@@ -47,7 +47,9 @@ needs `DEAD_LETTER_DATABASE_URL` plus `DEAD_LETTER_OPERATOR_TOKEN` and `DEAD_LET
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, migrations, tests, contracts, architecture and infra checks.
 `observability-ci.yml` runs when `infra/observability/**`, `packages/telemetry/**` or root dependency/TS config change;
 `desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/**`, `.gitmodules` or root dependency/TS config
-change. Check each workflow's `paths` before assuming a change is covered.
+change. Check each workflow's `paths` before assuming a change is covered. The observability job starts a real
+pipeline in Docker (`infra/observability/tests/synthetic-pipeline.sh`) and now and then fails there on its own; rerun
+the failed job before looking for a cause in the change.
 
 ## Production
 
