@@ -59,7 +59,8 @@ change. Check each workflow's `paths` before assuming a change is covered.
   still serves, then swaps api/web when healthy. A failed check means no deploy.
 - Dokploy always deploys the current `master` head. To retry a failed deploy, rerun the `deploy` job of the latest
   `master` run; rerunning an older run still deploys the head. To go back to an older commit, revert on `master`.
-  Never deploy from the Dokploy panel while a CI deploy is running.
+  Never deploy from the Dokploy panel while a CI deploy is running. How to check a deploy and which changes need
+  care is in [`docs/operations/deploys.md`](docs/operations/deploys.md).
 - The observability stack deploys separately from an immutable `observability-<sha>` tag:
   `bun run infra:observability:deploy` (see `infra/observability/deploy-via-dokploy.sh` for the required env).
 - Backup verifier and storage helpers are host installs (`infra/app/backups/install.sh`), not part of a deploy.
