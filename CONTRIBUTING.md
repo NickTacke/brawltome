@@ -47,7 +47,9 @@ needs `DEAD_LETTER_DATABASE_URL` plus `DEAD_LETTER_OPERATOR_TOKEN` and `DEAD_LET
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, migrations, tests, contracts, architecture and infra checks.
 `observability-ci.yml` runs when `infra/observability/**`, `packages/telemetry/**` or root dependency/TS config change;
 `desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/**`, `.gitmodules` or root dependency/TS config
-change. Check each workflow's `paths` before assuming a change is covered.
+change. Check each workflow's `paths` before assuming a change is covered. The observability job starts a real
+pipeline in Docker (`infra/observability/tests/synthetic-pipeline.sh`) and now and then fails there on its own; rerun
+the failed job before looking for a cause in the change.
 
 ## Production
 
@@ -59,7 +61,8 @@ change. Check each workflow's `paths` before assuming a change is covered.
   still serves, then swaps api/web when healthy. A failed check means no deploy.
 - Dokploy always deploys the current `master` head. To retry a failed deploy, rerun the `deploy` job of the latest
   `master` run; rerunning an older run still deploys the head. To go back to an older commit, revert on `master`.
-  Never deploy from the Dokploy panel while a CI deploy is running.
+  Never deploy from the Dokploy panel while a CI deploy is running. How to check a deploy and which changes need
+  care is in [`docs/operations/deploys.md`](docs/operations/deploys.md).
 - The observability stack deploys separately from an immutable `observability-<sha>` tag:
   `bun run infra:observability:deploy` (see `infra/observability/deploy-via-dokploy.sh` for the required env).
 - Backup verifier and storage helpers are host installs (`infra/app/backups/install.sh`), not part of a deploy.
@@ -122,3 +125,5 @@ change. Check each workflow's `paths` before assuming a change is covered.
 
 - Branch from `master`, one PR per change, conventional commit titles (`fix(worker): …`, `feat(web): …`).
 - Prefer differentiators (overlay, replays, freshness) over copying competitor features.
+- A new legend needs regenerated game data, an avatar and a route: see
+  [`docs/operations/new-legend.md`](docs/operations/new-legend.md).
