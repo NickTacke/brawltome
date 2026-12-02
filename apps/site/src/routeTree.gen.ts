@@ -17,6 +17,7 @@ import { Route as LearnRouteImport } from './routes/learn'
 import { Route as MatchesRouteImport } from './routes/matches'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QueueRouteImport } from './routes/queue'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TournamentsRouteImport } from './routes/tournaments'
@@ -67,6 +68,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
 const QueueRoute = QueueRouteImport.update({
   id: '/queue',
   path: '/queue',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/matches': typeof MatchesRoute
   '/privacy': typeof PrivacyRoute
   '/queue': typeof QueueRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
   '/tournaments': typeof TournamentsRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/matches': typeof MatchesRoute
   '/privacy': typeof PrivacyRoute
   '/queue': typeof QueueRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
   '/tournaments': typeof TournamentsRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/matches': typeof MatchesRoute
   '/privacy': typeof PrivacyRoute
   '/queue': typeof QueueRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/stats': typeof StatsRoute
   '/terms': typeof TermsRoute
   '/tournaments': typeof TournamentsRoute
@@ -201,6 +210,7 @@ export interface FileRouteTypes {
     | '/matches'
     | '/privacy'
     | '/queue'
+    | '/sitemap.xml'
     | '/stats'
     | '/terms'
     | '/tournaments'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/matches'
     | '/privacy'
     | '/queue'
+    | '/sitemap.xml'
     | '/stats'
     | '/terms'
     | '/tournaments'
@@ -243,6 +254,7 @@ export interface FileRouteTypes {
     | '/matches'
     | '/privacy'
     | '/queue'
+    | '/sitemap.xml'
     | '/stats'
     | '/terms'
     | '/tournaments'
@@ -265,6 +277,7 @@ export interface RootRouteChildren {
   MatchesRoute: typeof MatchesRoute
   PrivacyRoute: typeof PrivacyRoute
   QueueRoute: typeof QueueRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   StatsRoute: typeof StatsRoute
   TermsRoute: typeof TermsRoute
   TournamentsRoute: typeof TournamentsRoute
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: '/queue'
       fullPath: '/queue'
       preLoaderRoute: typeof QueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -436,6 +456,7 @@ const rootRouteChildren: RootRouteChildren = {
   MatchesRoute: MatchesRoute,
   PrivacyRoute: PrivacyRoute,
   QueueRoute: QueueRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   StatsRoute: StatsRoute,
   TermsRoute: TermsRoute,
   TournamentsRoute: TournamentsRoute,
