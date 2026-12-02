@@ -16,6 +16,7 @@ export const Route = createRootRoute({
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { name: 'theme-color', content: '#1e2530' },
       { title: 'BrawlTome' },
+      { name: 'description', content: 'Brawlhalla player stats, ranked leaderboards and guilds.' },
     ],
     links: [
       { rel: 'stylesheet', href: appStyles },

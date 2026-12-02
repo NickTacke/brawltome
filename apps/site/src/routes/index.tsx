@@ -24,6 +24,8 @@ export const Route = createFileRoute('/')({
 
     return { board, guilds, mostPlayedLegends, metaLegends, patches }
   },
+  // filters live in the address, so every board variant points search engines at the one home page
+  head: () => ({ links: [{ rel: 'canonical', href: 'https://brawltome.app/' }] }),
   component: Home,
 })
 
