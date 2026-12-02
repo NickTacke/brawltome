@@ -327,6 +327,25 @@ bun run operations:dead-letters replay <operation-id> --reason "fixed in #123"
 bun run operations:dead-letters discard <operation-id> --reason "player deleted"
 ```
 
+In production, run the same subcommands through compose on the Dokploy host, from `infra/app` in Dokploy's checkout of
+the repo. `<project>` is the compose project the application containers are named after (see
+[Useful commands](#useful-commands)), and Dokploy writes the compose environment to `.env` beside the compose file:
+
+```sh
+# the release that is running
+docker ps --filter name=<project>-api --format '{{.Image}}'
+export BRAWLTOME_IMAGE_TAG=<sha from the image tag>
+# type or paste your operator token; it is not echoed and stays out of the shell history
+read -rs DEAD_LETTER_OPERATOR_TOKEN && export DEAD_LETTER_OPERATOR_TOKEN
+docker compose -p <project> -f compose.yml --env-file .env --profile operator \
+  run --rm -q -e DEAD_LETTER_OPERATOR_TOKEN dead-letter-cli list --limit 20
+```
+
+The run first applies the migrations and the dead-letter role script of that tag, which is why the tag has to be the
+newest release. The `dead_letter_operator_tokens` secret holds one `{"actorId", "tokenSha256"}` record per operator
+(`packages/modules/queue/operator-auth.ts`), so the server only knows the SHA-256 of a token. A lost token can't be
+read back: make a new one and replace the hash in that operator's record.
+
 ### RankedCoverageDeadLettersElevated
 
 **Severity:** warning. A coverage refresh a visitor takes over leaves the cohort and pages through
