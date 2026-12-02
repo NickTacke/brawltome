@@ -397,8 +397,12 @@ ssh dokploy
 curl -s -o /dev/null -w '%{http_code}\n' "https://api.brawlhalla.com/rankings/1v1/all/1?api_key=<key>"
 ```
 
-A 503 confirms maintenance. Refreshes resume on their own when the API is back. If it lasts many hours, consider
-posting a notice on the site.
+A 503 confirms maintenance. A 403 only says the request carried no valid key: Brawlhalla answers every keyless
+request with 403, also while it is up. The key is the `brawlhalla_api_key` secret mounted into the operations-worker
+container. `infra/app/run-with-secrets.sh` exports it into the worker process only, so a `docker exec` shell in that
+container has no `BRAWLHALLA_API_KEY` in its environment; read the secret file there instead.
+
+Refreshes resume on their own when the API is back. If it lasts many hours, consider posting a notice on the site.
 
 ### HttpLatencyHigh
 
