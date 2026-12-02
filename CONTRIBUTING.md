@@ -123,3 +123,5 @@ change. Check each workflow's `paths` before assuming a change is covered.
 
 - Branch from `master`, one PR per change, conventional commit titles (`fix(worker): …`, `feat(web): …`).
 - Prefer differentiators (overlay, replays, freshness) over copying competitor features.
+- A new legend needs regenerated game data, an avatar and a route: see
+  [`docs/operations/new-legend.md`](docs/operations/new-legend.md).
