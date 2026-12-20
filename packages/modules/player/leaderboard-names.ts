@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import { decodeV0CareerNameCandidate } from './career/source'
 import { isUsablePlayerName } from './reference'
 
@@ -49,9 +49,7 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
       const playerNames = brawlhallaIds.map((brawlhallaId) => names.get(brawlhallaId) as string)
       const repairedNames = playerNames.map((name) => decodeV0CareerNameCandidate(name) ?? '')
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtext('players.leaderboard_name_observations'))`
 
         const changed = await sql<ChangedRow[]>`

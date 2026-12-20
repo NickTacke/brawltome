@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type { V0RankedSnapshot } from './ranked/source'
 import { isUsablePlayerName } from './reference'
 
@@ -70,7 +70,7 @@ export function readTeammateNames(snapshot: TeamNameSource): TeammateName[] {
 // Records the names a refreshed profile's team names give its teammates, for name verification to confirm. A team
 // name is a hint and not a fact: about one in nine does not match the name V0 gives the teammate at the same time.
 export async function recordTeammateNameSignals(
-  sql: Sql,
+  sql: Queryable,
   input: { profileBrawlhallaId: number; observedAt: Date; names: readonly TeammateName[] },
 ): Promise<{ recorded: number }> {
   if (input.names.length === 0) {

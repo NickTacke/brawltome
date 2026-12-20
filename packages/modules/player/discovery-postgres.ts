@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import { getLegendById } from '@brawltome/game-data/legends'
 import { legendSlug } from '@brawltome/game-data/reference-data'
 import { decodeV0CareerNameCandidate } from './career/source'
@@ -36,7 +36,7 @@ type LeaderboardRankedRow = { brawlhalla_id: number; region: string; rating: num
 
 const snapshotBatchSize = 1_000
 
-async function sourceVersion(sql: Sql): Promise<number> {
+async function sourceVersion(sql: Queryable): Promise<number> {
   const [state] = await sql<Array<{ source_version: string | number }>>`
     SELECT source_version FROM players.discovery_state WHERE singleton
   `
@@ -44,7 +44,7 @@ async function sourceVersion(sql: Sql): Promise<number> {
   return Number(state.source_version)
 }
 
-async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDiscoveryFact[]> {
+async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<PlayerDiscoveryFact[]> {
   if (requestedIds?.length === 0) {
     return []
   }
@@ -239,9 +239,7 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
         throw new Error('Player discovery event limit must be between 1 and 1000')
       }
 
-      return client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin('isolation level repeatable read read only', async (sql) => {
         const events = await sql<Array<{ event_id: string; brawlhalla_id: number }>>`
           SELECT event_id, brawlhalla_id
           FROM players.discovery_outbox
@@ -302,9 +300,7 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async withSnapshot<T>(consume: (snapshot: PlayerDiscoverySnapshotStream) => Promise<T>) {
-      return (await client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return (await client.begin('isolation level repeatable read read only', async (sql) => {
         const [pending] = await sql<Array<{ pending_count: number; oldest_pending_at: Date | null }>>`
           SELECT count(*)::integer AS pending_count, min(created_at) AS oldest_pending_at
           FROM players.discovery_outbox WHERE delivered_at IS NULL
@@ -355,9 +351,7 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     snapshot() {
-      return client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin('isolation level repeatable read read only', async (sql) => {
         const [pending] = await sql<Array<{ pending_count: number; oldest_pending_at: Date | null }>>`
           SELECT count(*)::integer AS pending_count, min(created_at) AS oldest_pending_at
           FROM players.discovery_outbox WHERE delivered_at IS NULL

@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import { legendSlug } from '@brawltome/game-data'
 import { getLegendById } from '@brawltome/game-data/legends'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
@@ -81,7 +81,7 @@ type PulseValuesRow = {
 type UpdateOrder = { createdAt: string | null; operationId: string | null }
 const RANKED_PLAYER_LOCK_NAMESPACE = 196
 
-async function lockRankedPlayer(sql: Sql, brawlhallaId: number): Promise<void> {
+async function lockRankedPlayer(sql: Queryable, brawlhallaId: number): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(${RANKED_PLAYER_LOCK_NAMESPACE}, ${brawlhallaId})`
 }
 
@@ -334,9 +334,7 @@ export function createPostgresRankedPlayers(
     },
 
     async byId(brawlhallaId) {
-      const profile = await client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      const profile = await client.begin('isolation level repeatable read read only', async (sql) => {
         const [profile] = await sql<ProfileRow[]>`
         SELECT profile.brawlhalla_id, profile.checked_at, profile.last_success_at, profile.region,
                profile.rating, profile.peak_rating, profile.tier, profile.wins, profile.games,
@@ -660,9 +658,7 @@ export function createPostgresRankedPlayers(
     },
 
     async recordChecked(brawlhallaId, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         if (!(await acquireActiveLease(sql, effect))) {
           return 'lease-lost' as const
         }
@@ -678,9 +674,7 @@ export function createPostgresRankedPlayers(
     },
 
     async recordPulseChecked(brawlhallaId, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         if (!(await commitInteractiveSection(sql, effect))) {
           return 'lease-lost' as const
         }
@@ -722,9 +716,7 @@ export function createPostgresRankedPlayers(
     },
 
     async applySnapshot(snapshot, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         if (!(await commitInteractiveSection(sql, effect))) {
           return 'lease-lost' as const
         }
@@ -939,9 +931,7 @@ export function createPostgresRankedPlayers(
     },
 
     async applyPulse(pulse, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         if (!(await commitInteractiveSection(sql, effect))) {
           return 'lease-lost' as const
         }

@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
 import type { CareerPlayerProfile, CareerPlayerQueries, CareerSnapshotSource } from './model'
 import { CAREER_FRESHNESS_SECONDS, careerFreshness } from './model'
@@ -146,9 +146,7 @@ export function createPostgresCareerPlayers(
     },
 
     async byId(brawlhallaId) {
-      return client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin('isolation level repeatable read read only', async (sql) => {
         const [profile] = await sql<ProfileRow[]>`
           SELECT brawlhalla_id, guild_id, guild_name, checked_at, last_success_at, snapshot_source,
                  xp, level, xp_percentage,
@@ -268,9 +266,7 @@ export function createPostgresCareerPlayers(
     },
 
     async recordChecked(brawlhallaId, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         if (!(await acquireActiveLease(sql, effect))) {
           return 'lease-lost' as const
         }
@@ -286,9 +282,7 @@ export function createPostgresCareerPlayers(
     },
 
     async applySnapshot(snapshot, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         if (!(await commitInteractiveSection(sql, effect))) {
           return 'lease-lost' as const
         }

@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 
 export type NameVerificationCandidate = { brawlhallaId: number; playerName: string; v0Name: string }
 export type NameVerificationBacklog = { rename_signal: number; demand: number; team_name: number; other: number }
@@ -42,7 +42,7 @@ const pendingHoldMs = 24 * 60 * 60 * 1000
 
 // Candidates are computed from current state, so a normal V0 refresh (visit, monitoring) settles them for free.
 async function selectCandidates(
-  sql: Sql,
+  sql: Queryable,
   policy: Omit<NameVerificationPolicy, 'perWindow' | 'windowMs'>,
   limit: number,
 ): Promise<CandidateRow[]> {
@@ -158,7 +158,7 @@ export function createPostgresPlayerNameVerifications(database: Database) {
 
   // Renamed when V0 moved off the name it had at claim time, confirmed stale when it kept it.
   async function settle(
-    sql: Sql,
+    sql: Queryable,
     brawlhallaId: number,
     playerName: string,
     spent: boolean,
@@ -199,9 +199,7 @@ export function createPostgresPlayerNameVerifications(database: Database) {
     async claim(
       policy: NameVerificationPolicy,
     ): Promise<{ backlog: NameVerificationBacklog; usedInWindow: number; claimed: NameVerificationCandidate[] }> {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtext('players.name_verifications'))`
         const now = policy.now ?? null
 
@@ -253,9 +251,7 @@ export function createPostgresPlayerNameVerifications(database: Database) {
 
     // Re-checked right before the call: another V0 refresh or a newer leaderboard or team name may have settled it.
     async prepare(brawlhallaId: number, playerName: string): Promise<NameVerificationPreparation> {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         const [row] = await sql<Array<{ observed: boolean; refreshed: boolean }>>`
           SELECT (observation.player_name IS NOT DISTINCT FROM attempt.player_name
                    OR team_name.player_name IS NOT DISTINCT FROM attempt.player_name) AS observed,

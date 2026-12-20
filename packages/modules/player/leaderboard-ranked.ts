@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 
 export type LeaderboardRankedObservation = {
   brawlhallaId: number
@@ -44,8 +44,8 @@ function observationsById(players: readonly LeaderboardRankedObservation[]): Lea
 // Changed-only, newer-only upsert of per-player standings. Unchanged rows keep their first observation time: V1
 // serves cached rows, so an unchanged row says nothing newer than a V0 refresh taken in between.
 async function upsertStandings(
-  sql: Sql,
-  table: ReturnType<Sql>,
+  sql: Queryable,
+  table: ReturnType<Queryable>,
   observations: readonly LeaderboardRankedObservation[],
   observedAt: Date,
 ): Promise<Array<{ brawlhalla_id: number }>> {
@@ -142,9 +142,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
         return { changed: 0 }
       }
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         const changed = await upsertStandings(
           sql,
           sql`players.leaderboard_ranked_observations`,
