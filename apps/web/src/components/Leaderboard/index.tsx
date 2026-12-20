@@ -99,8 +99,8 @@ export function Leaderboard() {
         setPreferencesSaving(true)
 
         void saveAccountPreferences(queryClient, account.id, preferenceUpdate)
-          .catch((cause: unknown) => {
-            console.error('[preferences] failed to save leaderboard defaults', cause)
+          .catch((error: unknown) => {
+            console.error('[preferences] failed to save leaderboard defaults', error)
             setPreferenceError('Could not save your leaderboard defaults. Your current filters still work.')
           })
           .finally(() => setPreferencesSaving(false))
@@ -155,12 +155,12 @@ export function Leaderboard() {
         setFetchedKey(`${bracket}:${region}:${page}`)
         setIsLoading(false)
       })
-      .catch((cause: unknown) => {
+      .catch((error: unknown) => {
         if (cancelled) {
           return
         }
 
-        console.error(`[leaderboard] request version ${requestVersion} failed`, cause)
+        console.error(`[leaderboard] request version ${requestVersion} failed`, error)
         setFailed(true)
         setIsLoading(false)
       })

@@ -210,12 +210,12 @@ export class BhApiClient {
 
     try {
       res = await fetch(url, { signal: AbortSignal.timeout(this.fetchTimeoutMs) })
-    } catch (err) {
-      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: err })
+    } catch (error) {
+      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: error })
       }
 
-      throw err
+      throw error
     }
 
     const fetchMs = Date.now() - fetchStart
@@ -264,14 +264,14 @@ export class BhApiClient {
 
     try {
       payload = await res.json()
-    } catch (err) {
+    } catch (error) {
       // AbortSignal.timeout() also aborts the response body stream, so a body-read
       // timeout surfaces here as AbortError/TimeoutError. Report it as a timeout.
-      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: err })
+      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: error })
       }
 
-      throw new Error(`Invalid JSON from Brawlhalla API for ${endpoint}`, { cause: err })
+      throw new Error(`Invalid JSON from Brawlhalla API for ${endpoint}`, { cause: error })
     }
 
     if (rejectNullPayload && payload === null) {

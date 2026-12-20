@@ -38,8 +38,8 @@ export async function verifyTurnstileResult(token: string, remoteIp: string): Pr
     }
 
     return 'unavailable'
-  } catch (err) {
-    console.error('[TURNSTILE] verification failed:', err)
+  } catch (error) {
+    console.error('[TURNSTILE] verification failed:', error)
 
     return 'unavailable'
   }

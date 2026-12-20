@@ -21,9 +21,9 @@ describe('internalProcedure', () => {
     try {
       await caller({ internalSecret: 'wrong' }).test()
       throw new Error('should have thrown')
-    } catch (e) {
-      expect(e).toBeInstanceOf(TRPCError)
-      expect((e as TRPCError).code).toBe('FORBIDDEN')
+    } catch (error) {
+      expect(error).toBeInstanceOf(TRPCError)
+      expect((error as TRPCError).code).toBe('FORBIDDEN')
     }
   })
 
@@ -31,9 +31,9 @@ describe('internalProcedure', () => {
     try {
       await caller({ internalSecret: undefined }).test()
       throw new Error('should have thrown')
-    } catch (e) {
-      expect(e).toBeInstanceOf(TRPCError)
-      expect((e as TRPCError).code).toBe('FORBIDDEN')
+    } catch (error) {
+      expect(error).toBeInstanceOf(TRPCError)
+      expect((error as TRPCError).code).toBe('FORBIDDEN')
     }
   })
 
@@ -46,9 +46,9 @@ describe('internalProcedure', () => {
     try {
       await emptyCaller({ internalSecret: '' }).test()
       throw new Error('should have thrown')
-    } catch (e) {
-      expect(e).toBeInstanceOf(TRPCError)
-      expect((e as TRPCError).code).toBe('FORBIDDEN')
+    } catch (error) {
+      expect(error).toBeInstanceOf(TRPCError)
+      expect((error as TRPCError).code).toBe('FORBIDDEN')
     }
   })
 })

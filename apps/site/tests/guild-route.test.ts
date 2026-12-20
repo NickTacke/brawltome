@@ -9,7 +9,7 @@ type RouteHook = (context: { params: { id: string } }) => unknown
 function failureOf(hook: unknown, id: string): Promise<unknown> {
   return Promise.resolve()
     .then(() => (hook as RouteHook)({ params: { id } }))
-    .catch((failure: unknown) => failure)
+    .catch((error: unknown) => error)
 }
 
 describe('parseEntityId', () => {

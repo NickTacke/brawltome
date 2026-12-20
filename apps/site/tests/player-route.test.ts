@@ -43,7 +43,7 @@ type RouteOptions = {
 let options: RouteOptions
 
 function failureOf(id: string): Promise<unknown> {
-  return options.loader({ params: { id } }).catch((failure: unknown) => failure)
+  return options.loader({ params: { id } }).catch((error: unknown) => error)
 }
 
 function titleOf(context: Parameters<RouteOptions['head']>[0]): string {

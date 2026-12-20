@@ -166,8 +166,8 @@ describe('fetch hardening', () => {
 
       try {
         await client.getPlayerRanked(PLAYER_ID)
-      } catch (err) {
-        caught = err
+      } catch (error) {
+        caught = error
       }
 
       expect(caught).toBeInstanceOf(RateLimitError)
@@ -207,8 +207,8 @@ describe('fetch hardening', () => {
 
       try {
         await client.getPlayerRanked(PLAYER_ID)
-      } catch (err) {
-        caught = err
+      } catch (error) {
+        caught = error
       }
 
       expect(caught).toBeInstanceOf(RateLimitError)

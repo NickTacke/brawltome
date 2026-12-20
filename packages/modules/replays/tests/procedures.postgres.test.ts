@@ -141,7 +141,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
   }
 
   async function errorCode(work: Promise<unknown>): Promise<string> {
-    const error = await work.then(() => null).catch((caught: unknown) => caught)
+    const error = await work.then(() => null).catch((error: unknown) => error)
 
     return error instanceof ORPCError ? error.code : String(error)
   }
