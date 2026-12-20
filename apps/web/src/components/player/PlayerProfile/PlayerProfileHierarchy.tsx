@@ -1,58 +1,28 @@
-import type { PlayerCareerProfileContract, PlayerRankedProfileContract } from '@brawltome/contracts'
-import { getLegendById, normalizeWeaponName } from '@brawltome/game-data'
-import type { LeaderboardStanding } from '@/lib/player-reference'
+import type { PlayerRankedProfileContract } from '@brawltome/contracts'
 import { oneVsOneFreshness } from '@/lib/section-freshness'
 import { aggregateRichWeaponStats } from '@/lib/weapon-aggregation'
 import { CombatCard } from '../CombatCard'
 import { LegendSection } from '../LegendSection'
+import type { CareerLegendView, PlayerProfileView, PlayerSummaryView } from '../player-view'
+import { toCareerLegendView } from '../player-view'
 import { RankedCard } from '../RankedCard'
 import { RatingChart } from '../RatingChart'
-import type { PlayerData } from '../shared'
 import { TeamSection } from '../TeamSection'
 import { WeaponSection } from '../WeaponSection'
 import { ProfileHeader } from './ProfileHeader'
 
-export interface CanonicalPlayerProfileView {
-  brawlhallaId: number
-  name: string
-  bestLegendNameKey?: string | null
-  legacyRating?: number | null
-  aliases: string[]
-  clan: { clanId: number; clanName: string } | null
-  currentSeason: PlayerRankedProfileContract | null
-  career: PlayerCareerProfileContract | null
-  leaderboardStanding?: LeaderboardStanding | null
-}
-
 interface PlayerProfileHierarchyProps {
-  player: CanonicalPlayerProfileView
+  player: PlayerProfileView
   refreshing: boolean
   careerRefreshing: boolean
 }
 
-function careerLegends(player: CanonicalPlayerProfileView): PlayerData[] {
+function careerLegends(player: PlayerProfileView): CareerLegendView[] {
   if (!player.career?.snapshot) {
     return []
   }
 
-  return player.career.snapshot.legends.map((legend) => {
-    const reference = getLegendById(legend.legendId)
-
-    return {
-      ...legend,
-      bioName: legend.legendNameKey,
-      weaponOne: reference ? normalizeWeaponName(reference.weaponOne) : null,
-      weaponTwo: reference ? normalizeWeaponName(reference.weaponTwo) : null,
-      timeHeldWeaponOne: legend.weaponOne.heldTime,
-      timeHeldWeaponTwo: legend.weaponTwo.heldTime,
-      koWeaponOne: legend.weaponOne.kos,
-      koWeaponTwo: legend.weaponTwo.kos,
-      koUnarmed: legend.unarmed.kos,
-      damageWeaponOne: legend.weaponOne.damage,
-      damageWeaponTwo: legend.weaponTwo.damage,
-      damageUnarmed: legend.unarmed.damage,
-    }
-  })
+  return player.career.snapshot.legends.map(toCareerLegendView)
 }
 
 function rankedTeams(profile: PlayerRankedProfileContract | null) {
@@ -72,7 +42,7 @@ function rankedTeams(profile: PlayerRankedProfileContract | null) {
   ].sort((left, right) => right.rating - left.rating)
 }
 
-function v2Player(player: CanonicalPlayerProfileView, legends: PlayerData[]): PlayerData {
+function playerSummary(player: PlayerProfileView): PlayerSummaryView {
   const ranked = player.currentSeason?.snapshot
   const career = player.career?.snapshot
   // Until the first V0 refresh lands, the 1v1 leaderboard standing stands in for the ranked snapshot.
@@ -81,13 +51,7 @@ function v2Player(player: CanonicalPlayerProfileView, legends: PlayerData[]): Pl
   const oneVsOneUpdated = oneVsOneFreshness(player.currentSeason, player.leaderboardStanding)
 
   return {
-    brawlhallaId: player.brawlhallaId,
-    name: player.name,
-    aliases: player.aliases,
-    clan: player.clan,
-    region: oneVsOne?.region ?? null,
     rating: oneVsOne?.rating ?? null,
-    legacyRating: player.legacyRating ?? null,
     peakRating: oneVsOne?.peakRating ?? null,
     tier: oneVsOne?.tier ?? null,
     rankedGames: oneVsOne?.games,
@@ -96,15 +60,12 @@ function v2Player(player: CanonicalPlayerProfileView, legends: PlayerData[]): Pl
     rankedSource: standing ? 'leaderboard' : ranked ? 'v0' : null,
     rankedFreshnessSource: oneVsOneUpdated?.source ?? null,
     ratingHistory: ranked?.ratingHistory ?? [],
-    rankedLegends: ranked?.rankedLegends ?? [],
     xp: career?.account.xp ?? null,
     level: career?.account.level ?? null,
     xpPercentage: career?.account.xpPercentage ?? null,
     totalGames: career?.combat.games,
     totalWins: career?.combat.wins,
-    matchTimeTotal: career?.combat.matchTime ?? 0,
     statsLastUpdated: career ? (player.career?.lastSuccessAt ?? null) : null,
-    statsLegends: legends,
   }
 }
 
@@ -112,7 +73,7 @@ export function PlayerProfileHierarchy({ player, refreshing }: PlayerProfileHier
   const allLegends = careerLegends(player).sort((left, right) => (right.xp ?? 0) - (left.xp ?? 0))
   const rankedLegends = player.currentSeason?.snapshot?.rankedLegends ?? []
   const teams = rankedTeams(player.currentSeason)
-  const display = v2Player(player, allLegends)
+  const display = playerSummary(player)
   const weaponStats = aggregateRichWeaponStats(allLegends, rankedLegends)
 
   const topLegend = player.career?.snapshot

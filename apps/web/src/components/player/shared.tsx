@@ -1,8 +1,5 @@
 'use client'
 
-// biome-ignore lint/suspicious/noExplicitAny: isolated V2 compatibility response
-export type PlayerData = any
-
 export const getRankBanner = (tier?: string | null) => {
   if (!tier) {
     return '/images/banners/Unranked.png'

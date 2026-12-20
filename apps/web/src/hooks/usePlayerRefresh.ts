@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { getPlayerAction, refreshPlayerAction } from '@/app/player/[id]/actions'
-import type { PlayerData } from '@/components/player/shared'
+import type { PlayerProfileView } from '@/components/player/player-view'
 import { flushAnalytics, track } from '@/lib/analytics/browser'
 import {
   abandonRefresh,
@@ -33,11 +33,11 @@ import { createRefreshEventPush, playerRefreshEventsUrl } from '@/lib/refresh-ev
 import { useStaleRefresh } from './useStaleRefresh'
 
 interface RefreshBaseline {
-  data: PlayerData | null
+  data: PlayerProfileView | null
   pending: PendingPlayerSections
 }
 
-function baselineFor(data: PlayerData | null): RefreshBaseline {
+function baselineFor(data: PlayerProfileView | null): RefreshBaseline {
   return { data, pending: getPendingPlayerSections(data) }
 }
 
@@ -47,7 +47,7 @@ function baselineFor(data: PlayerData | null): RefreshBaseline {
  * becomes visible again. While a refresh is in progress the API's completion stream wakes the page to refetch the
  * moment the refresh settles; polling remains as a slow safety net, and as the fallback when the stream is unavailable.
  */
-export function usePlayerRefresh({ id, initialData }: { id: string; initialData: PlayerData | null }) {
+export function usePlayerRefresh({ id, initialData }: { id: string; initialData: PlayerProfileView | null }) {
   const [state, dispatch] = useReducer(playerRefreshReducer, initialPlayerRefreshState)
   const [now, setNow] = useState(() => Date.now())
   const stateRef = useRef(state)
@@ -78,7 +78,7 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
 
   const push = useMemo(() => createRefreshEventPush(playerRefreshEventsUrl(publicApiUrl, Number(id))), [id])
 
-  const { data, error } = useStaleRefresh<PlayerData | null>({
+  const { data, error } = useStaleRefresh<PlayerProfileView | null>({
     initialData,
     queryFn,
     shouldStart: () => true,

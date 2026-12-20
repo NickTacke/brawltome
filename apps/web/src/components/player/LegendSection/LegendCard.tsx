@@ -1,13 +1,13 @@
 import { legendAvatarUrl, normalizeWeaponName } from '@brawltome/game-data'
 import { Avatar, AvatarFallback, AvatarImage, Badge } from '@/components/ui'
 import { formatNum } from '@/lib/utils'
-import type { PlayerData } from '../shared'
+import type { CareerLegendView, RankedLegendStanding } from '../player-view'
 import { calculateEloReset, formatCompact, formatHours, getRankBanner, parseNum, WinLossBar } from '../shared'
 import { WeaponStatRow } from './WeaponStatRow'
 
 interface LegendCardProps {
-  legend: PlayerData
-  rankedLegend: PlayerData | undefined
+  legend: CareerLegendView
+  rankedLegend: RankedLegendStanding | undefined
   rankedAvailable: boolean
   isExpanded: boolean
   hasOpened: boolean
@@ -111,8 +111,8 @@ export function LegendCard({
 }
 
 interface LegendCardExpandedProps {
-  legend: PlayerData
-  rankedLegend: PlayerData | undefined
+  legend: CareerLegendView
+  rankedLegend: RankedLegendStanding | undefined
   rankedAvailable: boolean
 }
 
@@ -289,7 +289,7 @@ function LegendCardExpanded({ legend, rankedLegend, rankedAvailable }: LegendCar
   )
 }
 
-function RankedSeasonPanel({ rankedLegend }: { rankedLegend: PlayerData }) {
+function RankedSeasonPanel({ rankedLegend }: { rankedLegend: RankedLegendStanding }) {
   const rankedWinrate = rankedLegend.games > 0 ? (rankedLegend.wins / rankedLegend.games) * 100 : 0
 
   return (

@@ -14,14 +14,14 @@ import { pinPlayer, unpinPlayer, usePinnedPlayers } from '@/lib/pinnedPlayers'
 import { getPlayerDataUpdatedAt } from '@/lib/player-refresh'
 import { getPlayerRefreshNotice } from '@/lib/player-refresh-status'
 import { timeAgo } from '@/lib/utils'
-import type { PlayerData } from '../shared'
+import type { PlayerProfileView } from '../player-view'
 import { LookupState } from './LookupState'
 import { PinnedPlayerButton } from './PinnedPlayerButton'
 import { PlayerProfileHierarchy } from './PlayerProfileHierarchy'
 import { hasPinnedPlayerLimitReached, shouldShowPinnedPlayerButton } from './player-profile-state'
 
 interface PlayerProfileProps {
-  initialData: PlayerData | null
+  initialData: PlayerProfileView | null
   id: string
 }
 
