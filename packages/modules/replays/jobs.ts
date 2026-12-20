@@ -67,7 +67,8 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
 
     if (replayBytes) return { ...job, replayBytes }
 
-    // the file is gone (expired with its patch), so this job can never run
+    // the file is gone (expired with its patch), so this job can never run. marked deleted, so the next request
+    // with the same bytes stores them again instead of queueing another job without a file
     await finishWithFailure(
       deps.database.sql,
       { id: job.jobId, digest: job.digest, leaseToken: job.leaseToken },
@@ -75,6 +76,10 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
       'the replay file is no longer stored',
       true,
     )
+
+    await deps.database.sql`
+      UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${job.digest} AND deleted_at IS NULL
+    `
   }
 }
 

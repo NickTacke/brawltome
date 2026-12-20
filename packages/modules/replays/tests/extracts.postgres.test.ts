@@ -247,6 +247,20 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'queued' })
   })
 
+  test('a job whose file went missing fails, and the next request stores the file again', async () => {
+    const replay = await requested()
+
+    await deps.objectStore.delete(`replays/${replay.hex}.replay`)
+
+    expect(await claimJob(deps, report)).toBeNull()
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'failed', failure: 'unreadable' })
+
+    await requested(replay)
+
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+    expect((await claimJob(deps, report))?.digest).toBe(replay.digest)
+  })
+
   test('a file nobody asked for, or a site parse nobody owned, reads as gone', async () => {
     const replay = fakeReplay()
 
