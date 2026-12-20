@@ -428,3 +428,17 @@ test('a speed the page sets off the list shows in the select, and one past 2x pl
   expect(select?.value).toBe('2')
   expect(stepOf(handle)).toBe(4)
 })
+
+test('a controlled step the page never moves stays where it is', () => {
+  const changes: number[] = []
+  const { handle } = render({ step: 100, playing: true, onStepChange: (step) => changes.push(step) })
+
+  runFrames(4)
+
+  expect(changes).toEqual([101, 101, 101])
+
+  act(() => handle.current?.stepBy(1))
+  act(() => handle.current?.stepBy(1))
+
+  expect(changes.slice(3)).toEqual([101, 101])
+})

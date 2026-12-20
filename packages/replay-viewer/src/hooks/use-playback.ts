@@ -132,7 +132,10 @@ export function usePlayback(options: PlaybackOptions): Playback {
   const [anySpeed, setAnySpeed] = useControllable(options.speed, options.defaultSpeed ?? 1, options.onSpeedChange)
   const speed = clampSpeed(anySpeed)
   const setSpeed = useCallback((next: number) => setAnySpeed(clampSpeed(next)), [setAnySpeed])
+  // the step the clock counts from: the shown one, or one set since that hasn't shown yet. a controlled step only
+  // moves when the page passes it back, so the clock never runs ahead of it
   const stepRef = useRef(step)
+  const isStepControlled = options.step !== undefined
   const heldMsRef = useRef(0)
   const isWaitingRef = useRef(false)
 
@@ -162,7 +165,10 @@ export function usePlayback(options: PlaybackOptions): Playback {
       return
     }
 
-    stepRef.current = next.step
+    if (!isStepControlled) {
+      stepRef.current = next.step
+    }
+
     setStep(next.step)
 
     if (next.isAtEnd) {
@@ -174,10 +180,13 @@ export function usePlayback(options: PlaybackOptions): Playback {
     (target: number) => {
       const clamped = clampStep(timeline, target)
 
-      stepRef.current = clamped
+      if (!isStepControlled) {
+        stepRef.current = clamped
+      }
+
       setStep(clamped)
     },
-    [timeline, setStep],
+    [timeline, setStep, isStepControlled],
   )
 
   // a step forwards or back lands on a whole step, as the game draws them
