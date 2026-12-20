@@ -814,7 +814,16 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
             payload jsonb NOT NULL CONSTRAINT operations_payload_by_kind CHECK (true),
             status text NOT NULL,
             created_at timestamptz NOT NULL,
-            completed_at timestamptz
+            completed_at timestamptz,
+            effect_operation_id uuid NOT NULL,
+            origin_schedule_occurrence_id uuid
+          )
+        `
+
+        await client`
+          CREATE TABLE refresh_operations.schedule_occurrences (
+            id uuid PRIMARY KEY,
+            deduplicated_to_operation_id uuid
           )
         `
 
