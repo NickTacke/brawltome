@@ -3,6 +3,9 @@ import type { CanonicalPlayerResponse, ClanRefreshResponse, ClanResponse, Player
 import { getBannerEmoji } from './emojis'
 import { escapeDiscordText } from './text'
 
+// player and clan refreshes answer with the same refresh shape
+type RefreshResult = PlayerRefreshResponse['refresh']
+
 const TIER_COLORS: Record<string, number> = {
   Valhallan: 0xffd700,
   Diamond: 0x35228a,
@@ -52,7 +55,7 @@ function getLegendAvatarUrl(legendNameKey: string | undefined): string | null {
   return `https://brawltome.app/images/legends/avatars/${encodeURIComponent(legendNameKey)}.png`
 }
 
-function refreshActive(refresh: PlayerRefreshResponse['refresh'] | ClanRefreshResponse['refresh']): boolean {
+function refreshActive(refresh: RefreshResult): boolean {
   return refresh.outcome === 'accepted' || refresh.outcome === 'alreadyRefreshing'
 }
 
@@ -75,10 +78,7 @@ function updatedLabel(
   return freshness === 'stale' ? `Update delayed • ${updated}` : updated
 }
 
-function retryLabel(
-  refresh: PlayerRefreshResponse['refresh'] | ClanRefreshResponse['refresh'],
-  now: number,
-): string | null {
+function retryLabel(refresh: RefreshResult, now: number): string | null {
   if (refresh.outcome !== 'rateLimited' && refresh.outcome !== 'temporarilyUnavailable') {
     return null
   }
