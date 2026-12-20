@@ -236,9 +236,26 @@ The viewer takes keys while focus is inside it, or after it was clicked while no
 
 ## Styling
 
-The viewer's elements have `btv-` classes and read these custom properties, which you can set on any parent:
-`--btv-background`, `--btv-surface`, `--btv-text`, `--btv-muted`, `--btv-line`, `--btv-control`,
-`--btv-control-hover`, `--btv-held` and `--btv-focus`.
+The viewer's elements have `btv-` classes and read these custom properties. Set them on the viewer (through
+`className` or `style`) or on any parent:
+
+| Property | Default | |
+| --- | --- | --- |
+| `--btv-background` | `#0f1012` | behind the stage and controls |
+| `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the HUD and input panels over the stage |
+| `--btv-text` | `#e8e9ec` | |
+| `--btv-muted` | `#9a9ea8` | stocks, time, labels |
+| `--btv-line` | `#2a2d33` | borders |
+| `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | buttons and selects |
+| `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
+| `--btv-focus` | `#8ab4f8` | the focus outline |
+
+```css
+.match-page {
+  --btv-background: #000;
+  --btv-text: #fff;
+}
+```
 
 ## Demo
 

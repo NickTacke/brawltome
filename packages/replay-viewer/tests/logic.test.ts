@@ -8,6 +8,7 @@ import { weaponOfObject } from '../src/plain-art/weapons'
 import { slotColor } from '../src/slot-colors'
 import { availableOverlays, formatClock } from '../src/ui/Controls'
 import { moveLabel } from '../src/ui/InputDisplay'
+import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
 import { viewerTimeline } from './fixture'
 
 const timeline = timelineFromReplay(viewerTimeline())
@@ -132,4 +133,10 @@ test('the follow camera plays at the playback speed, built once per speed', () =
   for (const step of [0, 100, 300, 500]) {
     expect(atDouble.at(step)).toEqual(expected.at(step))
   }
+})
+
+test('the theme properties are read with their defaults, never declared, so a parent can set them', () => {
+  expect(VIEWER_CSS).not.toMatch(/--btv-[a-z-]+\s*:/)
+  expect(VIEWER_CSS).not.toMatch(/var\(--btv-[a-z-]+\)/)
+  expect(VIEWER_CSS).toContain(`background: var(--btv-background, ${THEME_DEFAULTS.background})`)
 })

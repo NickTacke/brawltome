@@ -1,16 +1,37 @@
-// the viewer's own styles, scoped by the btv- prefix. a site restyles it through the custom properties on .btv or by
-// overriding the classes
-export const VIEWER_CSS = `
+// the defaults of the custom properties a site themes the viewer with. they sit inside each var() as its fallback,
+// so a value set on .btv or on any parent reaches the viewer
+export const THEME_DEFAULTS = {
+  background: '#0f1012',
+  surface: 'rgba(15, 16, 18, 0.78)',
+  text: '#e8e9ec',
+  muted: '#9a9ea8',
+  line: '#2a2d33',
+  control: '#1d1f24',
+  'control-hover': '#272a30',
+  focus: '#8ab4f8',
+  held: 'rgba(255, 255, 255, 0.18)',
+} as const
+
+type ThemeName = keyof typeof THEME_DEFAULTS
+
+function isThemeName(name: string): name is ThemeName {
+  return name in THEME_DEFAULTS
+}
+
+function withFallbacks(css: string): string {
+  return css.replaceAll(/var\(--btv-([a-z-]+)\)/g, (written, name: string) => {
+    if (!isThemeName(name)) {
+      throw new Error(`viewer styles: --btv-${name} has no default`)
+    }
+
+    return `var(--btv-${name}, ${THEME_DEFAULTS[name]})`
+  })
+}
+
+// the viewer's own styles, scoped by the btv- prefix. a site restyles it through the --btv- custom properties, set on
+// .btv or any parent, or by overriding the classes
+export const VIEWER_CSS = withFallbacks(`
 .btv {
-  --btv-background: #0f1012;
-  --btv-surface: rgba(15, 16, 18, 0.78);
-  --btv-text: #e8e9ec;
-  --btv-muted: #9a9ea8;
-  --btv-line: #2a2d33;
-  --btv-control: #1d1f24;
-  --btv-control-hover: #272a30;
-  --btv-focus: #8ab4f8;
-  --btv-held: rgba(255, 255, 255, 0.18);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -69,4 +90,4 @@ export const VIEWER_CSS = `
 .btv-toggles { display: flex; flex-wrap: wrap; gap: 4px 10px; width: 100%; }
 .btv-toggle { display: inline-flex; align-items: center; gap: 4px; color: var(--btv-muted); cursor: pointer; }
 .btv-toggle input { margin: 0; accent-color: var(--btv-text); }
-`
+`)
