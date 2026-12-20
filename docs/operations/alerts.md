@@ -209,17 +209,19 @@ A 401 in the log means the tokens differ; a 403 with `cf-mitigated` means Cloudf
 
 **Severity:** warning.
 
-**Meaning:** a match has waited over an hour for its art. Art is drawn when a visitor opens a match or a replay-api
-client reads a parse's art, by the replay worker on VM 106, newest match first. One worker draws about two matches a
-minute.
+**Meaning:** a match has waited over an hour for its art. Art is drawn after an upload is parsed, when a visitor
+opens a match that has none, or when a replay-api client reads a parse's art, by the replay worker on VM 106, newest
+match first. One worker draws about two matches a minute. A match whose worker died mid-draw counts as waiting too.
 
-**Likely causes:** a replay-api client asking for the art of every parse faster than the worker draws; an art
-format bump, which queues every match again; the worker stopped (then `ReplayQueueStuck` usually fires too).
+**Likely causes:** a replay-api client asking for the art of every parse faster than the worker draws; a burst of
+uploads; an art format bump, which queues every match again; a patch whose pre-drawn sets are missing, so its
+matches keep being put back; the worker stopped (then `ReplayQueueStuck` usually fires too).
 
 **First steps:** see which jobs wait and since when.
 
 ```sql
-SELECT kind, count(*), min(created_at) FROM replays.art_jobs WHERE status = 'pending' GROUP BY kind;
+SELECT kind, status, patch, count(*), min(created_at) FROM replays.art_jobs
+WHERE status IN ('pending', 'processing') GROUP BY kind, status, patch ORDER BY min(created_at);
 ```
 
 A backlog from one client can be eased with a second worker VM, or by asking the client to read the art only when
