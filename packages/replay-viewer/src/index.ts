@@ -20,6 +20,8 @@ export type {
   PlayerDrawing,
   StageDrawing,
 } from './art-adapter'
+export type { ArtFetch, ArtProgress, BrawltomeArtOptions } from './brawltome-art/art-options'
+export { brawltomeArt } from './brawltome-art/brawltome-art'
 export type { OverlayFrame } from './draw/draw-frame'
 export { SPEEDS } from './hooks/use-playback'
 export type { Match, PlayerInfo } from './match'
