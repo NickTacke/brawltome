@@ -110,6 +110,16 @@ describe('loading the level', () => {
     expect(isStageDrawn(stage)).toBe(true)
   })
 
+  test('keeps the pieces when only the background fails', async () => {
+    const noBackground = (url: string) =>
+      url.endsWith('sheets/bbb111.webp') ? Promise.resolve(new Response('', { status: 404 })) : storeFetch(url)
+
+    const stage = await loadStageArt(source, noBackground, new AbortController().signal)
+
+    expect(stage.background).toBeUndefined()
+    expect(stage.pieces.map((part) => sourceOf(part.image))).toEqual(['art/aaa111.webp'])
+  })
+
   test('leaves out a piece whose art would be fetched from outside the store', async () => {
     const asked: string[] = []
 

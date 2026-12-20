@@ -99,9 +99,14 @@ async function backgroundOf(source: StageSource, get: ArtFetch, signal: AbortSig
     return undefined
   }
 
-  const image = await imageAt(source.assetUrl(background.asset), get, signal)
+  // a background that fails leaves the level without one, as a piece that fails leaves it without that piece
+  try {
+    const image = await imageAt(source.assetUrl(background.asset), get, signal)
 
-  return { image, width: background.width, height: background.height }
+    return { image, width: background.width, height: background.height }
+  } catch {
+    return undefined
+  }
 }
 
 // urlsOf is where each piece's image lives, one entry per file however many pieces draw it. a file the export left
