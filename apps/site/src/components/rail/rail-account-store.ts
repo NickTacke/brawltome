@@ -88,18 +88,22 @@ export function createRailAccountStore(read: ReadRailAccount) {
     return reload()
   }
 
+  function subscribe(listener: () => void) {
+    listeners.add(listener)
+
+    return () => listeners.delete(listener)
+  }
+
+  function loadOnce() {
+    firstLoad ??= reload()
+
+    return firstLoad
+  }
+
   return {
     current: () => account,
-    subscribe(listener: () => void) {
-      listeners.add(listener)
-
-      return () => listeners.delete(listener)
-    },
-    loadOnce() {
-      firstLoad ??= reload()
-
-      return firstLoad
-    },
+    subscribe,
+    loadOnce,
     reload,
     showSignedOut,
     applyPinOrder,
