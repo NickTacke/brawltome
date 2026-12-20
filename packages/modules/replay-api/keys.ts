@@ -23,7 +23,7 @@ export function generateApiKey(): ApiKey {
   return key
 }
 
-/** The key when the value has a key's shape, so a request with junk never reaches the database. */
+// checked for a key's shape, so a request with junk never reaches the database
 export function parseApiKey(value: string | undefined): ApiKey | null {
   if (value === undefined || !isApiKey(value)) {
     return null

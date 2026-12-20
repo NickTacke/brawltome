@@ -24,7 +24,7 @@ export type ClientLimits = { dailyParseLimit?: number; requestLimitPerWindow?: n
 
 export class ClientNameTakenError extends Error {}
 
-/** Makes a client with a new key; the key is returned once and never stored. */
+// the key is returned once and never stored
 export async function createClient(
   sql: Sql,
   input: { name: string; dailyParseLimit: number; requestLimitPerWindow: number },
@@ -47,7 +47,7 @@ export async function createClient(
   return { client, key }
 }
 
-/** Changes a live key's limits, keeping the ones the caller leaves out; null when the site has no live key. */
+// keeps the limits the caller leaves out; null when the client has no live key
 export async function setClientLimits(sql: Sql, name: string, limits: ClientLimits): Promise<ApiClient | null> {
   const [client] = await sql<ApiClient[]>`
     UPDATE replay_api.clients SET
@@ -61,7 +61,7 @@ export async function setClientLimits(sql: Sql, name: string, limits: ClientLimi
   return client ?? null
 }
 
-/** Ends the live key of the named client; false when it has none. */
+// false when the client has no live key
 export async function revokeClient(sql: Sql, name: string): Promise<boolean> {
   const revoked = await sql`
     UPDATE replay_api.clients SET status = 'revoked' WHERE name = ${name} AND status = 'active'
@@ -70,7 +70,6 @@ export async function revokeClient(sql: Sql, name: string): Promise<boolean> {
   return revoked.count === 1
 }
 
-/** The client a request's key belongs to. */
 export async function authenticateClient(sql: Sql, rawKey: string | undefined): Promise<ClientAuthentication> {
   const key = parseApiKey(rawKey)
 

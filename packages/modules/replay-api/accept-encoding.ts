@@ -1,7 +1,6 @@
 // the replay data is kept gzipped, so it goes out as it is to a client that takes gzip and unpacked to one that
 // doesn't. RFC 9110: a caller that sends no Accept-Encoding takes any coding
 
-/** Whether the caller's Accept-Encoding allows a gzipped body. */
 export function acceptsGzip(acceptEncoding: string | undefined): boolean {
   if (acceptEncoding === undefined) {
     return true

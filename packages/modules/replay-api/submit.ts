@@ -23,7 +23,7 @@ const fileRefusals: Record<FileRejection, SubmitRefusal> = {
   'not-a-replay': 'not-a-replay',
 }
 
-/** Takes one file from a client: records its parse and queues the file, unless the file or the client's limits say no. */
+// records the parse and queues the file, unless the file or the client's limits say no
 export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: UploadFile): Promise<SubmitOutcome> {
   const read = await readReplayFile(upload)
 

@@ -5,15 +5,13 @@ import { PENDING_WINDOW_DAYS } from './limits'
 
 export type ParseCounts = { sentToday: number; recentDigests: string[] }
 
-/** Holds the client's row until the transaction ends, so its requests are counted and recorded one at a time. */
+// held until the transaction ends, so a client's requests are counted and recorded one at a time
 export async function lockClient(transaction: TransactionSql, clientId: string): Promise<void> {
   await transaction`SELECT 1 FROM replay_api.clients WHERE id = ${clientId} FOR UPDATE`
 }
 
-/**
- * The client's other files sent today (UTC), and those sent in the pending window. This file is left out, so
- * sending it again costs nothing.
- */
+// the client's other files sent today (UTC) and in the pending window. this file is left out, so sending it again
+// costs nothing
 export async function readParseCounts(
   sql: Sql | TransactionSql,
   clientId: string,
@@ -32,7 +30,7 @@ export async function readParseCounts(
   return { sentToday, recentDigests: recent.map((parse) => parse.digest) }
 }
 
-/** Records that the client sent the file and returns the parse's id; a file sent before keeps its id. */
+// a file sent before keeps its parse id
 export async function recordParse(transaction: TransactionSql, clientId: string, digest: string): Promise<string> {
   const [parse] = await transaction<Array<{ id: string }>>`
     INSERT INTO replay_api.parses (client_id, digest) VALUES (${clientId}, ${digest})
@@ -47,7 +45,7 @@ export async function recordParse(transaction: TransactionSql, clientId: string,
   return parse.id
 }
 
-/** The file of one of the client's parses; null when the client has no parse with this id. */
+// null when the client has no parse with this id
 export async function findParseDigest(sql: Sql, clientId: string, parseId: string): Promise<string | null> {
   const [parse] = await sql<Array<{ digest: string }>>`
     SELECT digest FROM replay_api.parses WHERE id = ${parseId} AND client_id = ${clientId}
