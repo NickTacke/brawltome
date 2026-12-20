@@ -24,7 +24,10 @@ function createTabCounter(): PageViewCounter | null {
     countPageView: (visit) => countPageView({ data: visit }),
   })
 
-  const navigations = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  const navigations = performance
+    .getEntriesByType('navigation')
+    .filter((entry) => entry instanceof PerformanceNavigationTiming)
+
   const isReload = isReloadNavigation(navigations)
 
   return createPageViewCounter({ isReload, send })
