@@ -91,7 +91,9 @@ export async function waitForRuntimeReady(runtime: RuntimeProcess, port: number,
       30_000,
     )
   } catch (error) {
-    throw new Error(`${error instanceof Error ? error.message : String(error)}; last health: ${lastHealth}`)
+    throw new Error(`${error instanceof Error ? error.message : String(error)}; last health: ${lastHealth}`, {
+      cause: error,
+    })
   }
 }
 
