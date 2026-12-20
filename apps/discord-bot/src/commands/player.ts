@@ -36,7 +36,7 @@ async function pollPlayerUntilSectionsComplete(
   requestTimeoutMs: number,
   limit: number,
 ): Promise<CanonicalPlayerResponse> {
-  let player = initial
+  const player = { ...initial }
   let rankedPending = initial.currentSeason?.freshness !== 'fresh'
   let careerPending = initial.career?.freshness !== 'fresh'
   const rankedBaseline = initial.currentSeason?.lastSuccessAt ?? null
@@ -70,7 +70,8 @@ async function pollPlayerUntilSectionsComplete(
           : Promise.resolve(player.career),
       ])
 
-      player = { ...player, currentSeason, career }
+      player.currentSeason = currentSeason
+      player.career = career
       rankedPending = rankedPending && (!currentSeason?.lastSuccessAt || currentSeason.lastSuccessAt === rankedBaseline)
       careerPending = careerPending && (!career?.lastSuccessAt || career.lastSuccessAt === careerBaseline)
     } catch {
