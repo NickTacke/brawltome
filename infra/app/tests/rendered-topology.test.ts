@@ -1,5 +1,4 @@
 import { beforeAll, describe, expect, test } from 'bun:test'
-import { readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { verifyAppRenderedTopology } from '../verify-rendered-topology'
 
@@ -161,7 +160,7 @@ describe('rendered application topology', () => {
     expect(verifyAppRenderedTopology(topology)).toEqual([])
   })
 
-  test('routes exactly the approved brawltome.app paths to site, above the Dokploy host rule', () => {
+  test('routes all of brawltome.app to site, above the Dokploy host rule', () => {
     const labels = siteLabels(renderedTopology())
 
     expect(labels).toEqual({
@@ -174,30 +173,15 @@ describe('rendered application topology', () => {
       'traefik.http.services.brawltome-site.loadbalancer.healthcheck.timeout': '1s',
       'traefik.http.routers.brawltome-site.entrypoints': 'websecure',
       'traefik.http.routers.brawltome-site.priority': '1000',
-      [siteRuleLabel]:
-        'Host(`brawltome.app`) && (PathPrefix(`/player/`) || PathPrefix(`/guild/`) || PathPrefix(`/clan/`) || PathPrefix(`/match/`) || ' +
-        'Path(`/`) || Path(`/matches`) || Path(`/leaderboard`) || Path(`/leaderboard/guilds`) || Path(`/guilds`) || Path(`/queue`) || Path(`/account`) || Path(`/privacy`) || Path(`/terms`) || Path(`/sitemap.xml`) || PathPrefix(`/assets/`) || PathPrefix(`/_serverFn/`) || ' +
-        'Path(`/stats`) || Path(`/learn`) || Path(`/tournaments`) || Path(`/images/legends/random.svg`) || Path(`/images/legends/avatars/qinghua-and-baobao.png`) || Path(`/images/legends/avatars/morgwyn.png`) || PathPrefix(`/images/flags/`) || PathPrefix(`/images/banners/`) || PathPrefix(`/patch-images/`) || PathRegexp(`^/images/weapons/[^/]+\\.svg$$`))',
+      [siteRuleLabel]: 'Host(`brawltome.app`)',
       'traefik.http.routers.brawltome-site.service': 'brawltome-site',
       'traefik.http.routers.brawltome-site.tls.certresolver': 'letsencrypt',
       'traefik.http.services.brawltome-site.loadbalancer.server.port': '3000',
     })
   })
 
-  test('sends the site weapon icons to site and leaves every web weapon icon on web', () => {
-    // the rendered label keeps compose's $$ escape for the end anchor
-    const rule = siteLabels(renderedTopology())[siteRuleLabel].replaceAll('$$', '$')
-    const weaponPattern = new RegExp(/PathRegexp\(`([^`]+)`\)/.exec(rule)?.[1] ?? '$^')
-
-    const iconPaths = (app: string) =>
-      readdirSync(resolve(root, `apps/${app}/public/images/weapons`)).map((file) => `/images/weapons/${file}`)
-
-    expect(iconPaths('site').filter((path) => !weaponPattern.test(path))).toEqual([])
-    expect(iconPaths('web').filter((path) => weaponPattern.test(path))).toEqual([])
-  })
-
   test.each([
-    ['a widened rule', siteRuleLabel, 'Host(`brawltome.app`)'],
+    ['a widened rule', siteRuleLabel, 'Host(`brawltome.app`) || PathPrefix(`/`)'],
     ['a lower priority', 'traefik.http.routers.brawltome-site.priority', '1'],
     ['a plain http entrypoint', 'traefik.http.routers.brawltome-site.entrypoints', 'web'],
     ['an extra router', 'traefik.http.routers.brawltome-site-extra.rule', 'PathPrefix(`/`)'],

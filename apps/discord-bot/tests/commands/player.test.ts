@@ -222,6 +222,27 @@ describe('/player canonical command', () => {
     expect(embedJson(fake)?.title).toContain('@\u200beveryone')
   })
 
+  test('links the main legend thumbnail to a file the site serves', async () => {
+    const fake = interaction([], '42')
+    const ranked = rankedProfile()
+
+    const client = commandClient({
+      refresh: { outcome: 'notNeeded', retry: { kind: 'none' } },
+      ranked: {
+        ...ranked,
+        snapshot: {
+          ...ranked.snapshot,
+          mainLegend: { legendId: 100, legendNameKey: 'qinghua & baobao', source: 'current-season' },
+        },
+      } as unknown as ReturnType<typeof rankedProfile>,
+      career: careerProfile(),
+    })
+
+    await createPlayerCommand({ client: client.value as never }).execute(fake.value)
+
+    expect(embedJson(fake)?.thumbnail?.url).toBe('https://brawltome.app/images/legends/avatars/qinghua-and-baobao.png')
+  })
+
   test('escapes user-controlled Markdown in public not-found output', async () => {
     const fake = interaction([], '[verify](https://attacker.example) @everyone')
 

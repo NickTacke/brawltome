@@ -97,15 +97,7 @@ const expectedServiceSecrets: Record<string, string[]> = {
   web: ['internal_api_secret', 'matches_preview_token', 'metrics_scrape_secret', 'otel_authorization'],
 }
 
-// the pages site has taken over from web. everything else on brawltome.app, including banners, legend portraits and the
-// favicon, falls through to Dokploy's plain Host rule for web. only the .svg weapon icons move, web serves its own .png
-// ones from the same directory. the silhouette and one renamed portrait only exist on site. compose config keeps the $$
-// escape, the container label gets a single $
-const siteRouterRule =
-  'Host(`brawltome.app`) && (PathPrefix(`/player/`) || PathPrefix(`/guild/`) || PathPrefix(`/clan/`) || PathPrefix(`/match/`) || ' +
-  'Path(`/`) || Path(`/matches`) || Path(`/leaderboard`) || Path(`/leaderboard/guilds`) || Path(`/guilds`) || Path(`/queue`) || Path(`/account`) || Path(`/privacy`) || Path(`/terms`) || Path(`/sitemap.xml`) || PathPrefix(`/assets/`) || PathPrefix(`/_serverFn/`) || ' +
-  'Path(`/stats`) || Path(`/learn`) || Path(`/tournaments`) || Path(`/images/legends/random.svg`) || ' +
-  'Path(`/images/legends/avatars/qinghua-and-baobao.png`) || Path(`/images/legends/avatars/morgwyn.png`) || PathPrefix(`/images/flags/`) || PathPrefix(`/images/banners/`) || PathPrefix(`/patch-images/`) || PathRegexp(`^/images/weapons/[^/]+\\.svg$$`))'
+const siteRouterRule = 'Host(`brawltome.app`)'
 
 const expectedSiteLabels: Record<string, string> = {
   'traefik.docker.network': 'dokploy-network',
