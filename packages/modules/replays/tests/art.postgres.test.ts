@@ -908,7 +908,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const pending = (await artJobs()).filter((job) => job.status === 'pending').map((job) => job.matchId)
 
-    expect(pending.sort()).toEqual([outdated, never].sort())
+    expect(pending).toHaveLength(2)
+    expect(pending).toEqual(expect.arrayContaining([outdated, never]))
     expect((await artOf(outdated))?.state).toBe('queued')
   })
 
