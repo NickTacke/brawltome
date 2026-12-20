@@ -111,13 +111,16 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
 type ExpiryRun = { cutoff: Date; keptPatches: string[]; now: Date }
 
 // the file is read again under its row's lock, because a request may have arrived since the list above: such a
-// request either shows up here, and the file stays, or waits for this commit and then puts the bytes back itself
+// request either shows up here, and the file stays, or waits for this commit and then puts the bytes back itself.
+// the lock comes first in a statement of its own: a statement that waited on a lock still reads other tables as
+// they were when it started, so it would miss the extract or job a request committed meanwhile
 async function deleteExpiredFile(deps: ReplaysDeps, digest: string, run: ExpiryRun): Promise<boolean> {
   return deps.database.sql.begin(async (transaction) => {
+    await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE`
+
     const [file] = await transaction<{ digest: string }[]>`
       SELECT file.digest FROM replays.replay_files AS file
       WHERE file.digest = ${digest} AND ${isExpired(transaction, run.cutoff, run.keptPatches)}
-      FOR UPDATE
     `
 
     if (!file) return false
