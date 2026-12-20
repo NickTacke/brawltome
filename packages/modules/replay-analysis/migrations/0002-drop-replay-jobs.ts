@@ -1,4 +1,4 @@
-// the prototype's jobs were only ever Nick's own tests; replays now live in the replays module
+// the prototype's jobs were only ever test uploads; replays live in the replays module
 const sql = `DROP SCHEMA IF EXISTS replay_analysis CASCADE;
 `
 
