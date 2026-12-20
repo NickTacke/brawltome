@@ -640,7 +640,7 @@ function readProperty(value: DiagnosticFields, key: keyof DiagnosticFields): unk
   }
 }
 
-// Messages may embed upstream URLs carrying credentials, so only allow-listed structured fields leave the process.
+// messages may embed upstream URLs carrying credentials, so only allow-listed fields leave the process
 function errorDiagnostics(error: Error): { code?: string; status?: number } {
   let code: string | undefined
   let status: number | undefined
@@ -1242,7 +1242,7 @@ export function createTelemetry(options: {
             }
           }
         } catch {
-          // Keep locally generated correlation identifiers when the provider cannot expose a valid span context.
+          // keep the local correlation ids when the provider has no valid span context
         }
       }
 
@@ -1257,7 +1257,7 @@ export function createTelemetry(options: {
           try {
             span?.setStatus({ code: SpanStatusCode.OK })
           } catch {
-            // Telemetry must never change the product result.
+            // telemetry must never change the product result
           }
 
           if (localContext.sampled) {
@@ -1274,13 +1274,13 @@ export function createTelemetry(options: {
           try {
             span?.recordException(error instanceof Error ? error : new Error('Unknown failure'))
           } catch {
-            // Error recording is independent from status recording and product error propagation.
+            // error recording is independent of status recording and product errors
           }
 
           try {
             span?.setStatus({ code: SpanStatusCode.ERROR })
           } catch {
-            // Telemetry must preserve the original product error.
+            // telemetry must keep the original product error
           }
 
           enqueueNormalized(
@@ -1295,7 +1295,7 @@ export function createTelemetry(options: {
           try {
             span?.end()
           } catch {
-            // Ending a provider span is fail-open.
+            // ending a provider span is fail-open
           }
         }
       }

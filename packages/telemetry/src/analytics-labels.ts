@@ -1,4 +1,4 @@
-// Pure label allow-lists and text scrubbers shared by browser and server code. Keep this file free of imports.
+// shared by browser and server code, so this file stays free of imports
 export const analyticsRoutes = [
   '/',
   '/account',
