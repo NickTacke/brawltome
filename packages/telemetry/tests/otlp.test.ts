@@ -63,7 +63,7 @@ describe('OTLP telemetry export', () => {
       expect(logRecord?.spanId).toBe(record.spanId)
       expect(JSON.parse(logRecord?.body.stringValue ?? '{}')).toMatchObject(record)
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   })
 

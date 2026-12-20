@@ -1458,7 +1458,7 @@ export function instrumentHttpHandler(
     )
 
     const started = performance.now()
-    let pathname = '/'
+    let pathname: string
 
     try {
       pathname = new URL(request.url).pathname

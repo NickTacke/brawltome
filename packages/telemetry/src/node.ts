@@ -36,9 +36,11 @@ function recordSupportingSpans(sampleRate: number): Sampler {
   }
 }
 
-function exportingBrawltomeSpans(processor: SpanProcessor): SpanProcessor {
-  const marked = (span: Span | ReadableSpan) => span.attributes['brawltome.span'] === true
+function marked(span: Span | ReadableSpan): boolean {
+  return span.attributes['brawltome.span'] === true
+}
 
+function exportingBrawltomeSpans(processor: SpanProcessor): SpanProcessor {
   return {
     onStart(span: Span, parentContext: Context) {
       if (marked(span)) {
