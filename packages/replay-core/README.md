@@ -2,8 +2,8 @@
 
 Plays back a Brawlhalla match from a [BrawlTome replay API](https://api.brawltome.app/docs) timeline, without any
 art: each player's animation frame, position, facing, weapon and tint at a step, the game objects drawn then, and the
-game's own camera. It is the part BrawlTome's match page and [`@brawltome/replay-viewer`](../replay-viewer) share. Use
-it directly to draw a match your own way; use the viewer for a ready React player.
+game's own camera. [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer) is built on
+it. Use it directly to draw a match your own way; use the viewer for a ready React player.
 
 No dependencies, no DOM, no Node APIs: it runs in a browser, a worker, Node, Bun or Deno.
 
@@ -56,7 +56,7 @@ function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
 }
 ```
 
-Steps are the game's 16 ms ticks (`timeline.stepMs`). Every function that takes a step takes a fractional one too:
+A step lasts `timeline.stepMs` ms. Every function that takes a step takes a fractional one too:
 positions and the camera ease between samples, everything else reads the step before. Level units are the game's,
 y down; a player's position is their feet.
 
@@ -82,53 +82,32 @@ y down; a player's position is their feet.
 
 ### Planned fields
 
-bh-native will record more than version 1 of the timeline has: the level's geometry (platforms, blast zones, camera
-bounds), positions every step, hit and hurt boxes, and launches with their knockback, stun and DI. Their shapes are in
-`src/planned.ts` (`StageGeometry`, `BoxFrame`, `BoxShape`, `Launch`), and `Timeline` has room for them, so code can be
-written for them now. They are a plan: they may change before the API carries them, and the timeline's `version` says
-when they do.
+Timelines will carry more than they do now: the stage (platforms, walls, blast zones, camera bounds), positions every
+step, hit and hurt boxes, and launches with their knockback, stun and DI. Each comes as a new timeline field. Their
+shapes are exported as types (`StageGeometry`, `StageSegment`, `BoxFrame`, `BoxShape`, `Launch`) and `Timeline` has
+room for them, so code can be written for them now. They are a plan and may change before the API carries them.
 
-## Files
-
-| File | What it does |
-| --- | --- |
-| `src/replay-timeline.ts` | the API's timeline and its conversion to the line shape |
-| `src/timeline.ts` | a player's pose and the objects drawn at a step of a replay line |
-| `src/state.ts` | a player's status, damage, stocks, move and buttons at a step |
-| `src/path.ts` | where a player went between two steps |
-| `src/stocks.ts` | a player's lives as spans of steps |
-| `src/steps.ts` | reads a line's lists of changes by step |
-| `src/tint.ts` | the colour the game draws a player in at a step |
-| `src/camera.ts` | the game's camera over a replay line |
-| `src/bounds.ts` | camera bounds for a timeline without the level |
-| `src/offscreen.ts` | the bubbles the game draws for players out of view |
-| `src/clock.ts` | steps and milliseconds |
-| `src/planned.ts`, `src/boxes.ts` | the fields bh-native will add, and reading them at a step |
-| `src/geometry.ts` | rectangles and matrices |
-
-The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so
-brawlhalla-anims' checks can run them unbundled, under Node and in a plain browser. npm gets the bundle in `dist/`;
-inside this repo the root `tsconfig.json` points the package name at `src/`.
+There is no stage in any timeline yet, so nothing here can tell you where the platforms are.
 
 ## Tints
 
 Besides the animation, the game draws each player in a colour transform: each channel times a multiplier plus an
 offset (alpha kept). It works the tint out once a frame, and the first match wins:
 
-| When | Tint (multiplier / offset) | From the line |
+| When | Tint (multiplier / offset) | From the timeline |
 | --- | --- | --- |
 | after a respawn (until they start a move or 2.5 s pass) | `ffffff / 666666` while the clock is in the first 100 ms of every 300, none between: a blink | `afterRespawn`, `stepZeroTime` |
 | the player can't be hit (a dodge, among others) | `ffffff / 333333`, lighter | `invulnerable` |
 | for 175 ms after a hit, its step included (11 steps) | `555555 /` the damage's colour: `aaaaaa` at 0, `aaaa00` at 50, `aa6600`, `aa0000`, `7f0000`, `5d0000`, `310000` from 300, in a straight line between, each channel cut to a whole number | `lastHit`, `damage` |
 | both air jumps used | `bbbbbb / 111111`, darker | `airJumpsUsed` |
 
-`tintAt(timeline, slot, step)` plays the rule; `poseAt` puts it in the pose as `tint`. A line without `stepZeroTime`
-has no tints. Modes the lines don't cover (volleyball, horde, the tutorial, the training room) are left out.
+`tintAt(timeline, slot, step)` plays the rule; `poseAt` puts it in the pose as `tint`. A timeline without `stepZeroTime`
+has no tints. Modes the timelines don't cover (volleyball, horde, the tutorial, the training room) are left out.
 
 ## The camera
 
 The game's camera updates once per drawn frame and eases by a fixed fraction per update, tuned for one step a frame.
-`src/camera.ts` plays its rules one step at a time over what the line carries, in the level's CameraBounds:
+`cameraTrack` plays its rules one step at a time over what the timeline carries, in the level's camera bounds:
 
 - each player is framed from 80 units above their feet, with 480 units of room to either side and 270 above and below.
   In a match of two players, thrown weapons and crates are framed too (320 by 180 of room), the view growing towards a
@@ -178,23 +157,15 @@ A caller that plays a match at more than one speed passes `cameraTrack` both of 
 
 When a player's feet are past an edge of the camera's view, by any amount, the game draws a bubble at the edge:
 
-- only while the player is in play (the line's `live`), and for 146 ms after a KO, while it fades and slides out by
+- only while the player is in play (status `live`), and for 146 ms after a KO, while it fades and slides out by
   630 units times how far it has faded;
 - each side the player is past holds the bubble's middle 210 units inside it; along an edge it follows the player.
   It's centred on the middle of the body, 80 units above the feet;
 - the player isn't drawn twice: their own sprite moves to the bubble (`bubble.player`), at the world's scale, with
   their weapon and tint. Objects stay where they are;
 - the art is a circle of radius 165 units with an arrow that turns in eight steps of 45 degrees, to the side or
-  corner the player is past. `bubbleMatrix(bubble)` places that art; BrawlTome's own player draws it from the export
-  (`manifest.offscreenBubble`) after everything else;
+  corner the player is past. `bubbleMatrix(bubble)` places that art; draw it after everything else;
 - two bubbles at the same side overlap; the game doesn't move one aside.
-
-## Publishing
-
-Bump `version` in `package.json`, merge, then push the tag `replay-core-v<version>` on that commit:
-`.github/workflows/replay-core-publish.yml` stages it on npm with provenance. It goes live once a maintainer approves it
-under Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA. Publish it before a viewer release that
-needs the new version.
 
 ## License
 
