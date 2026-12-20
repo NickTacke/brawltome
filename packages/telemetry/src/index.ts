@@ -48,6 +48,7 @@ export type MetricName =
   | 'operations_pruned_total'
   | 'replay_jobs'
   | 'replay_oldest_pending_age_ms'
+  | 'replay_art_oldest_pending_age_ms'
   | 'schedule_lateness_ms'
   | 'schedule_materializations_total'
   | 'schedule_missed_windows_total'
@@ -270,6 +271,11 @@ const metricsCatalog: Readonly<Record<MetricName, MetricDefinition>> = {
     labels: { status: ['pending', 'processing', 'completed', 'failed'] },
   },
   replay_oldest_pending_age_ms: { kind: 'gauge', help: 'Age of the oldest replay waiting to be parsed', labels: {} },
+  replay_art_oldest_pending_age_ms: {
+    kind: 'gauge',
+    help: 'Age of the oldest match waiting for its art to be drawn',
+    labels: {},
+  },
   operations_pruned_total: {
     kind: 'counter',
     help: 'Succeeded operations deleted after their kind kept them long enough',

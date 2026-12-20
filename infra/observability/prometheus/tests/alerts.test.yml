@@ -914,6 +914,37 @@ tests:
         alertname: ReplayQueueStuck
         exp_alerts: []
 
+  - name: match art waiting over an hour warns
+    interval: 1m
+    input_series:
+      - series: 'replay_art_oldest_pending_age_ms'
+        values: "4000000 4000000 4000000 4000000 4000000 4000000 0 0"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ReplayArtQueueBackedUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: brawltome
+              signal: replay-art-queue
+            exp_annotations:
+              summary: "Match art has waited over an hour"
+              description: "The oldest match waiting for its art has waited more than an hour for the replay worker on VM 106."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#replayartqueuebackedup"
+      - eval_time: 7m
+        alertname: ReplayArtQueueBackedUp
+        exp_alerts: []
+
+  - name: match art under an hour stays quiet
+    interval: 1m
+    input_series:
+      - series: 'replay_art_oldest_pending_age_ms'
+        values: "3000000 3000000 3000000 3000000 3000000 3000000 3000000"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ReplayArtQueueBackedUp
+        exp_alerts: []
+
   - name: replay queue under an hour stays quiet
     interval: 1m
     input_series:
