@@ -152,6 +152,40 @@ describe.skipIf(!connectionString)('replay-api clients', () => {
     })
   })
 
+  test('set-limits changes the limits the key is then authenticated with', async () => {
+    await run('create', '--name', 'site-a', '--daily-limit', '500', '--request-limit', '100')
+
+    const key = await readFile(join(keyFolder, 'site-a.key'), 'utf8')
+
+    await run('set-limits', '--name', 'site-a', '--request-limit', '400')
+
+    expect(await authenticateClient(database.sql, key)).toMatchObject({
+      client: { dailyParseLimit: 500, requestLimitPerWindow: 400 },
+    })
+
+    await run('set-limits', '--name', 'site-a', '--daily-limit', '2000')
+
+    expect(await authenticateClient(database.sql, key)).toMatchObject({
+      client: { dailyParseLimit: 2000, requestLimitPerWindow: 400 },
+    })
+  })
+
+  test('set-limits refuses a site without a live key, and a call that names no limit', async () => {
+    await run('create', '--name', 'site-a', '--daily-limit', '500')
+
+    await expect(run('set-limits', '--name', 'site-a')).rejects.toBeInstanceOf(ClientCommandError)
+
+    await expect(run('set-limits', '--name', 'site-b', '--daily-limit', '10')).rejects.toBeInstanceOf(
+      ClientCommandError,
+    )
+
+    await run('revoke', '--name', 'site-a')
+
+    await expect(run('set-limits', '--name', 'site-a', '--daily-limit', '10')).rejects.toBeInstanceOf(
+      ClientCommandError,
+    )
+  })
+
   test('the command lists clients without their keys', async () => {
     const { key } = await createClient(database.sql, {
       name: 'site-a',

@@ -1,11 +1,12 @@
 import { mkdir, open, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Sql } from '@brawltome/foundation'
-import { type ApiClient, createClient, listClients, revokeClient } from './clients'
+import { type ApiClient, createClient, listClients, revokeClient, setClientLimits } from './clients'
 import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_REQUEST_LIMIT_PER_WINDOW } from './limits'
 
 // bun run replay-api-client create --name <site> [--daily-limit <parses>] [--request-limit <requests>]
 //   [--folder <dir>]
+// bun run replay-api-client set-limits --name <site> [--daily-limit <parses>] [--request-limit <requests>]
 // bun run replay-api-client revoke --name <site>
 // bun run replay-api-client list
 //
@@ -23,11 +24,13 @@ export async function runClientCommand(args: string[], deps: ClientCommandDeps):
 
   if (command === 'create') return create(args, deps)
 
+  if (command === 'set-limits') return changeLimits(args, deps)
+
   if (command === 'revoke') return revoke(args, deps)
 
   if (command === 'list') return list(deps)
 
-  throw new ClientCommandError(`unknown command ${command ?? '(none)'}: use create, revoke or list`)
+  throw new ClientCommandError(`unknown command ${command ?? '(none)'}: use create, set-limits, revoke or list`)
 }
 
 async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
@@ -65,6 +68,25 @@ async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
 
 function isAlreadyThere(error: unknown): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === 'EEXIST'
+}
+
+async function changeLimits(args: string[], deps: ClientCommandDeps): Promise<void> {
+  const name = nameOf(args)
+
+  const limits = {
+    dailyParseLimit: limitOf(args, '--daily-limit'),
+    requestLimitPerWindow: limitOf(args, '--request-limit'),
+  }
+
+  if (limits.dailyParseLimit === undefined && limits.requestLimitPerWindow === undefined) {
+    throw new ClientCommandError('set-limits needs --daily-limit, --request-limit or both')
+  }
+
+  const client = await setClientLimits(deps.sql, name, limits)
+
+  if (!client) throw new ClientCommandError(`${name} has no live key`)
+
+  deps.print(`${client.name} now has ${describeLimits(client)}`)
 }
 
 async function revoke(args: string[], deps: ClientCommandDeps): Promise<void> {
