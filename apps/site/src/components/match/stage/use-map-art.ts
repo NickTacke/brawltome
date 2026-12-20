@@ -1,7 +1,7 @@
 import type { StageArt } from '@brawltome/contracts'
-import type { MapFile, Replay } from '@brawltome/replay-player'
+import type { Replay } from '@brawltome/replay-player'
 import { useEffect, useMemo, useState } from 'react'
-import type { PlacedArt } from './map-art'
+import type { MapArtAssets, PlacedArt } from './map-art'
 import { fetchMapFile, placedArtFor } from './map-art'
 
 // one list, so the still stage isn't handed a new one every frame
@@ -12,7 +12,7 @@ const noArt: PlacedArt[] = []
  * export wrote before it carried platform art, there is none and the stage keeps its collision lines alone.
  */
 export function useMapArt(replay: Replay | null, art: StageArt[]): PlacedArt[] {
-  const [mapFile, setMapFile] = useState<MapFile | null>(null)
+  const [mapFile, setMapFile] = useState<MapArtAssets | null>(null)
 
   useEffect(() => {
     setMapFile(null)
