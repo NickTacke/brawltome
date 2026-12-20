@@ -180,7 +180,7 @@ if (import.meta.main) {
   } else {
     void runDiscordSmoke(mode)
       .then(() => console.log(`Discord ${mode} preflight passed; live interaction checks remain pending.`))
-      .catch((error) => {
+      .catch((error: unknown) => {
         console.error(error instanceof Error ? error.message : 'Discord smoke preflight failed')
         process.exitCode = 1
       })

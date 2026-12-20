@@ -185,7 +185,7 @@ client.on(Events.InteractionCreate, (interaction: Interaction) => {
       () =>
         rejectedInteraction.reply({ content: 'BrawlTome is restarting. Please try again shortly.', ephemeral: true }),
       'discord.rejected_response.expired',
-    ).catch((error) => discordTelemetry.logger.error('discord.rejected_response.failed', error))
+    ).catch((error: unknown) => discordTelemetry.logger.error('discord.rejected_response.failed', error))
   }
 })
 
@@ -251,7 +251,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => void shutdown())
 }
 
-void client.login(discordToken).catch(async (error) => {
+void client.login(discordToken).catch(async (error: unknown) => {
   discordTelemetry.logger.error('discord.login.failed', error)
   process.exitCode = 1
   await shutdown()
