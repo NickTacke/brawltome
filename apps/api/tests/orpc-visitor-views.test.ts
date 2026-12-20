@@ -20,14 +20,18 @@ const siteHeaders = {
   'x-visitor-user-agent': browser,
 }
 
-type HarnessOptions = { admission?: ActorAdmissionResult; isStoreDown?: boolean }
+type HarnessOptions = { admission?: ActorAdmissionResult; isAdmissionDown?: boolean; isStoreDown?: boolean }
 
-function createHarness({ admission, isStoreDown }: HarnessOptions = {}) {
+function createHarness({ admission, isAdmissionDown, isStoreDown }: HarnessOptions = {}) {
   const admitted: AdmissionActor[] = []
   const recorded: number[] = []
 
   const requestAdmission = {
     admitActorOnce: async (actor: AdmissionActor) => {
+      if (isAdmissionDown) {
+        throw new Error('database unavailable')
+      }
+
       admitted.push(actor)
 
       return admission ?? { outcome: 'admitted' }
@@ -52,8 +56,8 @@ function createHarness({ admission, isStoreDown }: HarnessOptions = {}) {
   app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
 
   // goes through the same address check serve.ts runs before any route
-  async function view(headers: Record<string, string> = siteHeaders) {
-    const request = new Request('http://api.test/v1/players/7/views', { method: 'POST', headers })
+  async function view(headers: Record<string, string> = siteHeaders, playerId = 7) {
+    const request = new Request(`http://api.test/v1/players/${playerId}/views`, { method: 'POST', headers })
     const response = await app.fetch(requestWithVerifiedClientIp(request, siteAddress, internalSecret))
 
     return { status: response.status, body: await response.json() }
@@ -97,5 +101,19 @@ describe('visitor view procedure', () => {
     const harness = createHarness({ isStoreDown: true })
 
     expect(await harness.view()).toEqual({ status: 200, body: { recorded: false } })
+  })
+
+  test('answers without counting when the view budget cannot be checked', async () => {
+    const harness = createHarness({ isAdmissionDown: true })
+
+    expect(await harness.view()).toEqual({ status: 200, body: { recorded: false } })
+    expect(harness.recorded).toEqual([])
+  })
+
+  test('refuses a player id below 1 before charging anyone', async () => {
+    const harness = createHarness()
+
+    expect((await harness.view(siteHeaders, 0)).status).toBe(400)
+    expect(harness.admitted).toEqual([])
   })
 })

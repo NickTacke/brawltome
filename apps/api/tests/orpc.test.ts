@@ -7,6 +7,7 @@ import { createORPCClient } from '@orpc/client'
 import { RPCLink } from '@orpc/client/fetch'
 import type { RouterClient } from '@orpc/server'
 import { Hono } from 'hono'
+import { procedure } from '../src/orpc/context'
 import { createOrpcRoutes } from '../src/orpc/mount'
 import type { OrpcRouter } from '../src/orpc/router'
 import { createOrpcRouter } from '../src/orpc/router'
@@ -143,6 +144,25 @@ describe('oRPC next to tRPC', () => {
     const response = await app.fetch(new Request('http://api.test/openapi.json'))
 
     expect(await response.text()).toContain('The API is up and accepting requests')
+  })
+
+  test('answers an unexpected failure with 500 and keeps what went wrong out of the answer', async () => {
+    const failing = procedure.route({ method: 'GET', path: '/failing' }).handler(() => {
+      throw new Error('SELECT secret FROM internal_table')
+    })
+
+    const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
+    const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { broken: { failing } })
+    const app = new Hono()
+
+    app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
+
+    const response = await app.fetch(new Request('http://api.test/v1/failing'))
+    const body = await response.text()
+
+    expect(response.status).toBe(500)
+    expect(JSON.parse(body)).toMatchObject({ code: 'INTERNAL_SERVER_ERROR' })
+    expect(body).not.toContain('internal_table')
   })
 
   test('answers an unknown rpc path with 404', async () => {
