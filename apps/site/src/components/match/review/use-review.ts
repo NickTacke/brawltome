@@ -1,6 +1,7 @@
 import type { Moment } from '@brawltome/contracts'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Playback } from '../stage/use-playback'
+import { useOnChange } from '../use-on-change'
 import type { ReviewPhase } from './review-phase'
 import { holdMs, reviewPhaseOf } from './review-phase'
 
@@ -19,9 +20,9 @@ export function playInto(playback: Playback, timeMs: number) {
 
 // what the clock does along the way: slows into a stop, stops on it, and heads for the next one once played on
 function useReviewPacing({ phase, playback, index }: Pacing, { setIndex, setIsArriving }: Moves) {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: stops once, at the frame the replay reaches the moment
-  useEffect(() => {
-    if (!phase.hasArrived || !phase.stop) {
+  // stops once, at the frame the replay reaches the moment
+  useOnChange(phase.hasArrived, (hasArrived) => {
+    if (!hasArrived || !phase.stop) {
       return
     }
 
@@ -29,20 +30,22 @@ function useReviewPacing({ phase, playback, index }: Pacing, { setIndex, setIsAr
     playback.seek(phase.stop.timeMs + holdMs)
     playback.pause()
     setIsArriving(false)
-  }, [phase.hasArrived])
+  })
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the clock only changes pace when the easing starts or ends
-  useEffect(() => playback.setScale(phase.isEasing ? easeScale : 1), [phase.isEasing])
+  // the clock only changes pace when the easing starts or ends
+  useOnChange(phase.isEasing, (isEasing) => playback.setScale(isEasing ? easeScale : 1))
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: heads on once per stop played past
-  useEffect(() => {
-    if (!phase.hasPlayedOn) {
+  // heads on once per stop played past
+  const playedOnIndex = phase.hasPlayedOn ? index : null
+
+  useOnChange(playedOnIndex, (playedIndex) => {
+    if (playedIndex === null) {
       return
     }
 
-    setIndex(index + 1)
+    setIndex(playedIndex + 1)
     setIsArriving(true)
-  }, [phase.hasPlayedOn, index])
+  })
 }
 
 /** Steps through stops one at a time: plays into each, slows just before its first hit, stops on it, and waits. */
