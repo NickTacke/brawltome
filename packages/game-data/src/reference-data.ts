@@ -11,8 +11,8 @@ type LegendReferenceIndex = {
   getByKey: (key: string) => LegendReference | undefined
 }
 
-// Overrides must match the v0 API's legend_name_key exactly.
-// Qinghua ships 'qinghua & baobao' there, which the default slug already produces.
+// must match the V0 API's legend_name_key exactly
+// Qinghua's 'qinghua & baobao' already comes out of the default slug
 const LEGEND_SLUG_OVERRIDES: Record<number, string> = { 17: 'redraptor' }
 
 const WEAPON_NAME_MAP: Record<string, string> = {

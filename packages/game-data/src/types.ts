@@ -1,6 +1,5 @@
-// Weapon identifier. Kept as bare string rather than a literal union because
-// BMG owns the canonical list and we'd drift from it. Compare against
-// constants from game files, not hardcoded strings.
+// a bare string, not a union: BMG owns the list and a union would drift from it
+// compare against constants from game files, not hardcoded strings
 export type WeaponName = string
 
 export type Legend = {
