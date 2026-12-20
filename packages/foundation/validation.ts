@@ -16,7 +16,6 @@ export type ParsePositiveIntegerOptions = {
   maximum?: number
 }
 
-/** Reads a positive integer from environment text. Missing text means the fallback. */
 export function parsePositiveInteger(text: string | undefined, options: ParsePositiveIntegerOptions): number {
   const { name, fallback, maximum } = options
 
@@ -42,7 +41,7 @@ export type ParseBoundedIntegerOptions = {
   maximum: number
 }
 
-/** Reads an integer from minimum to maximum, inclusive, from environment text. Missing text means the fallback. */
+// minimum and maximum are inclusive
 export function parseBoundedInteger(text: string | undefined, options: ParseBoundedIntegerOptions): number {
   const { name, fallback, minimum, maximum } = options
   const value = text === undefined ? fallback : Number(text)

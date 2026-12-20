@@ -94,7 +94,7 @@ function orderDeployed(migrations: readonly Migration[]): Migration[] {
   return present
 }
 
-// kahn's algorithm, always taking the alphabetically first ready migration
+// Kahn's algorithm, always taking the alphabetically first ready migration
 function orderByDependencies(migrations: readonly Migration[], placed: ReadonlySet<string>): Migration[] {
   const remaining = new Map(migrations.map((migration) => [migration.identity, migration]))
   const done = new Set(placed)

@@ -17,10 +17,8 @@ const defaultSchema = 'public'
 // timestamp precision defaults to 6, so naming it changes nothing
 const defaultTimePrecisionPattern = /^timestamp\(6\)/
 
-/**
- * Throws one error listing every way the drizzle tables differ from the migrated database. Compares schema, table,
- * column names, column types and nullability; defaults, checks and indexes belong to the migrations.
- */
+// compares schema, table and column names, column types and nullability; defaults, checks and indexes belong to
+// the migrations
 export async function expectTablesMatchDatabase(database: Database, tables: readonly PgTable[]): Promise<void> {
   const differences: string[] = []
 

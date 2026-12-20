@@ -6,7 +6,6 @@ export type ModuleLogger = {
   error(event: string, error?: unknown, attributes?: Readonly<Record<string, unknown>>): void
 }
 
-/** What a process hands its modules once at startup, so each can build its procedures. */
 export type ModuleRuntime = {
   // no env: a module gets config through a named field here once it needs some, never the whole process env
   database: Database
@@ -17,7 +16,6 @@ export type ModuleRuntime = {
   replayOperatorAccountIds?: readonly string[]
   // whether everyone sees replays and match pages; until then only the operators do (REPLAYS_OPEN)
   replaysOpen?: boolean
-  // the public bucket of replay art and the address it is served at (ART_R2_BUCKET and ART_BASE_URL); absent where
-  // there is none
+  // the public bucket of replay art and the address it is served at (ART_R2_BUCKET and ART_BASE_URL)
   replayArt?: { store: ObjectStore; baseUrl: string }
 }

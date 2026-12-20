@@ -13,7 +13,6 @@ import type { ObjectStore } from './object-store'
 
 export { expectTablesMatchDatabase } from './table-drift'
 
-// a module logger for tests that don't look at what a module logs
 export const silentLogger: ModuleLogger = { error: () => undefined }
 
 export type CreateTestDatabaseOptions = {
@@ -33,7 +32,6 @@ const clientConnections = 5
 // lets tests that count connections in pg_stat_activity leave out their own
 const testApplicationName = 'brawltome-test'
 
-/** Creates a fresh database on the DATABASE_URL server and migrates the given modules into it. */
 export async function createTestDatabase({ label, modules }: CreateTestDatabaseOptions): Promise<TestDatabase> {
   const databaseName = testDatabaseName(label)
 
@@ -210,7 +208,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** An object store held in memory, for tests; keys() lists what it holds, sorted. */
+// keys() comes back sorted
 export function createMemoryObjectStore(): ObjectStore & { keys(): string[] } {
   const objects = new Map<string, Uint8Array>()
 

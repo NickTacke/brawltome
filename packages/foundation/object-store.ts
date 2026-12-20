@@ -1,9 +1,7 @@
-/** Files kept outside Postgres, addressed by key. */
 export type ObjectStore = {
   put(key: string, body: Uint8Array, contentType: string): Promise<void>
-  /** null when the key doesn't exist */
   get(key: string): Promise<Uint8Array | null>
-  /** deleting a key that doesn't exist is not an error */
+  // deleting a key that doesn't exist is not an error
   delete(key: string): Promise<void>
 }
 
@@ -14,7 +12,6 @@ export type S3ObjectStoreOptions = {
   secretAccessKey: string
 }
 
-/** An S3-compatible bucket, such as Cloudflare R2, through Bun's own client. */
 export function createS3ObjectStore(options: S3ObjectStoreOptions): ObjectStore {
   const client = new Bun.S3Client(options)
 
