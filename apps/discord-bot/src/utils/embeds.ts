@@ -47,12 +47,17 @@ function formatNumber(num: number | bigint): string {
   return n.toString()
 }
 
+// the site's file names, an & in a file name 404s once it is percent-encoded
+const avatarFileOverrides: Record<string, string> = { 'qinghua & baobao': 'qinghua-and-baobao' }
+
 function getLegendAvatarUrl(legendNameKey: string | undefined): string | null {
   if (!legendNameKey) {
     return null
   }
 
-  return `https://brawltome.app/images/legends/avatars/${encodeURIComponent(legendNameKey)}.png`
+  const fileName = avatarFileOverrides[legendNameKey] ?? legendNameKey
+
+  return `https://brawltome.app/images/legends/avatars/${encodeURIComponent(fileName)}.png`
 }
 
 function refreshActive(refresh: RefreshResult): boolean {
