@@ -7,7 +7,7 @@
     "./testing": "./testing.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@brawltome/foundation": "workspace:*",

@@ -6,7 +6,7 @@
     ".": "./index.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "write-site-fixtures": "bun run scripts/write-site-fixtures.ts"
   },
   "dependencies": {
