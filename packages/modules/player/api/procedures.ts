@@ -15,13 +15,12 @@ import { createPostgresCareerPlayers } from '../career/postgres'
 import { readRankedSummaries } from '../db/read-ranked-summaries'
 import { readSeasonStarts } from '../db/read-season-starts'
 import { createPostgresPlayerReferences } from '../player-references'
-import { createPostgresRankedPlayers } from '../ranked/postgres'
 import { createSeasonStartsCache } from '../ranked/season-starts-cache'
 import { createReadCache } from '../read-cache'
 import { mapPlayerCareerProfile } from './map-career-profile'
-import { mapPlayerRankedProfile } from './map-ranked-profile'
 import { readMetaLegends } from './read-meta-legends'
 import { readMostPlayedLegends } from './read-most-played-legends'
+import { readPlayerRankedProfile } from './read-ranked-profile'
 
 // shares over a season of snapshots move by fractions of a percent in an hour, and the read sums every one of them
 const mostPlayedLegendsLifetimeMs = 60 * 60 * 1000
@@ -30,11 +29,6 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
   const { database } = runtime
   const references = createPostgresPlayerReferences(database)
   const career = createPostgresCareerPlayers(database)
-
-  const ranked = createPostgresRankedPlayers(database, {
-    resolveCareerMainLegend: (brawlhallaId) => career.mainLegendById(brawlhallaId),
-  })
-
   const cachedSeasonStarts = createSeasonStartsCache(() => readSeasonStarts(database))
 
   const cachedMostPlayedLegends = createReadCache(
@@ -82,7 +76,7 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
     })
     .input(playerReferenceByIdInputSchema)
     .output(nullablePlayerRankedProfileSchema)
-    .handler(async ({ input }) => mapPlayerRankedProfile(await ranked.byId(input.id)))
+    .handler(({ input }) => readPlayerRankedProfile(database, input.id))
 
   const careerById = internalProcedure
     .route({
