@@ -8,10 +8,10 @@ import type {
   PrimaryPlayerVerificationState,
 } from './accounts'
 import {
-  ACCOUNT_THEMES,
   InvalidPinnedPlayerError,
-  LEADERBOARD_BRACKETS,
-  LEADERBOARD_REGIONS,
+  isAccountTheme,
+  isLeaderboardBracket,
+  isLeaderboardRegion,
   MAX_PINNED_PLAYERS,
 } from './accounts'
 
@@ -115,16 +115,10 @@ export function createPostgresAccountsStore(database: Database): {
   }
 }
 
-async function inTransaction<T>(client: Sql, run: (transaction: TransactionSql) => Promise<T>): Promise<T> {
-  const result = await client.begin(run)
-
-  return result as T
-}
-
 function postgresAccountsStore(client: Sql): AccountsStore {
   return {
     async upsertDiscordIdentity(profile) {
-      return inTransaction(client, async (transaction) => {
+      return client.begin(async (transaction) => {
         const lockKey = `discord:${profile.providerAccountId}`
 
         await transaction.unsafe('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [lockKey])
@@ -194,7 +188,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async createSession(session) {
-      await inTransaction(client, async (transaction) => {
+      await client.begin(async (transaction) => {
         await transaction.unsafe('INSERT INTO accounts.sessions (id, account_id, expires_at) VALUES ($1, $2, $3)', [
           session.id,
           session.accountId,
@@ -204,7 +198,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async findSessionAccount(id) {
-      return inTransaction(client, async (transaction) => {
+      return client.begin(async (transaction) => {
         const [current] = await transaction.unsafe<SessionAccountRow[]>(sessionAccountQuery, [id])
 
         return current ? mapSessionAccount(current) : null
@@ -212,13 +206,13 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async extendSession(id, expiresAt) {
-      await inTransaction(client, async (transaction) => {
+      await client.begin(async (transaction) => {
         await transaction.unsafe('UPDATE accounts.sessions SET expires_at = $2 WHERE id = $1', [id, expiresAt])
       })
     },
 
     async deleteSession(id) {
-      await inTransaction(client, async (transaction) => {
+      await client.begin(async (transaction) => {
         await transaction.unsafe('DELETE FROM accounts.sessions WHERE id = $1', [id])
       })
     },
@@ -235,7 +229,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async upsertPreferences(accountId, preferences) {
-      return inTransaction(client, async (transaction) => {
+      return client.begin(async (transaction) => {
         const values = [
           accountId,
           preferences.leaderboardBracket ?? null,
@@ -281,7 +275,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async beginPrimaryPlayerVerification(input) {
-      return inTransaction(client, async (transaction) => {
+      return client.begin(async (transaction) => {
         await transaction.unsafe(
           `INSERT INTO accounts.primary_player_verification_attempts (
              id, account_id, proof_provider, proof_subject, idempotency_key, started_at
@@ -311,7 +305,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async completePrimaryPlayerVerification(input) {
-      return inTransaction(client, async (transaction) => {
+      return client.begin(async (transaction) => {
         const [owner] = await transaction.unsafe<VerificationAttemptOwnerRow[]>(
           `SELECT account_id
            FROM accounts.primary_player_verification_attempts
@@ -460,7 +454,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async pinPlayer(accountId, brawlhallaId) {
-      return inTransaction(client, async (transaction) => {
+      return client.begin(async (transaction) => {
         await lockPinnedPlayers(transaction, accountId)
 
         const [primaryPlayer] = await transaction.unsafe<Array<{ brawlhalla_id: number }>>(
@@ -501,7 +495,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async unpinPlayer(accountId, brawlhallaId) {
-      await inTransaction(client, async (transaction) => {
+      await client.begin(async (transaction) => {
         await lockPinnedPlayers(transaction, accountId)
 
         const [removed] = await transaction.unsafe<Array<{ position: number }>>(
@@ -525,7 +519,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     },
 
     async reorderPinnedPlayers(accountId, orderedBrawlhallaIds) {
-      return inTransaction(client, async (transaction) => {
+      return client.begin(async (transaction) => {
         await lockPinnedPlayers(transaction, accountId)
         const current = await readPinnedPlayers(transaction, accountId)
         const currentIds = current.map(({ brawlhallaId }) => brawlhallaId).sort((left, right) => left - right)
@@ -615,20 +609,22 @@ function mapPinnedPlayer({ brawlhalla_id, position, pinned_at }: PinnedPlayerRow
 }
 
 function mapPreferences(row: PreferencesRow): AccountPreferences | null {
+  const { leaderboard_bracket, leaderboard_region, theme } = row
+
   if (
     row.schema_version !== 2 ||
-    !LEADERBOARD_BRACKETS.includes(row.leaderboard_bracket as AccountPreferences['leaderboardBracket']) ||
-    !LEADERBOARD_REGIONS.includes(row.leaderboard_region as AccountPreferences['leaderboardRegion']) ||
-    !ACCOUNT_THEMES.includes(row.theme as AccountPreferences['theme'])
+    !isLeaderboardBracket(leaderboard_bracket) ||
+    !isLeaderboardRegion(leaderboard_region) ||
+    !isAccountTheme(theme)
   ) {
     return null
   }
 
   return {
     version: 2,
-    leaderboardBracket: row.leaderboard_bracket as AccountPreferences['leaderboardBracket'],
-    leaderboardRegion: row.leaderboard_region as AccountPreferences['leaderboardRegion'],
-    theme: row.theme as AccountPreferences['theme'],
+    leaderboardBracket: leaderboard_bracket,
+    leaderboardRegion: leaderboard_region,
+    theme,
   }
 }
 

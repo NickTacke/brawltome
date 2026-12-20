@@ -25,6 +25,18 @@ export interface AccountPreferences {
   theme: (typeof ACCOUNT_THEMES)[number]
 }
 
+export function isLeaderboardBracket(value: unknown): value is AccountPreferences['leaderboardBracket'] {
+  return LEADERBOARD_BRACKETS.some((bracket) => bracket === value)
+}
+
+export function isLeaderboardRegion(value: unknown): value is AccountPreferences['leaderboardRegion'] {
+  return LEADERBOARD_REGIONS.some((region) => region === value)
+}
+
+export function isAccountTheme(value: unknown): value is AccountPreferences['theme'] {
+  return ACCOUNT_THEMES.some((theme) => theme === value)
+}
+
 export interface AccountPreferencesUpdate {
   leaderboardBracket?: AccountPreferences['leaderboardBracket']
   leaderboardRegion?: AccountPreferences['leaderboardRegion']
@@ -315,22 +327,24 @@ function requireBrawlhallaId(value: number): void {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function validPreferencesUpdate(preferences: unknown): preferences is AccountPreferencesUpdate {
-  if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
+  if (!isRecord(preferences)) {
     return false
   }
 
-  const value = preferences as Record<string, unknown>
-  const keys = Object.keys(value)
+  const keys = Object.keys(preferences)
+  const { leaderboardBracket, leaderboardRegion, theme } = preferences
 
   return (
     keys.length > 0 &&
     keys.every((key) => ['leaderboardBracket', 'leaderboardRegion', 'theme'].includes(key)) &&
-    (value.leaderboardBracket === undefined ||
-      LEADERBOARD_BRACKETS.includes(value.leaderboardBracket as AccountPreferences['leaderboardBracket'])) &&
-    (value.leaderboardRegion === undefined ||
-      LEADERBOARD_REGIONS.includes(value.leaderboardRegion as AccountPreferences['leaderboardRegion'])) &&
-    (value.theme === undefined || ACCOUNT_THEMES.includes(value.theme as AccountPreferences['theme']))
+    (leaderboardBracket === undefined || isLeaderboardBracket(leaderboardBracket)) &&
+    (leaderboardRegion === undefined || isLeaderboardRegion(leaderboardRegion)) &&
+    (theme === undefined || isAccountTheme(theme))
   )
 }
 
