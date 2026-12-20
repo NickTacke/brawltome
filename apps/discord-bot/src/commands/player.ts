@@ -1,5 +1,5 @@
 import type { ChatInputCommandInteraction, InteractionResponse, Message, StringSelectMenuInteraction } from 'discord.js'
-import { SlashCommandBuilder } from 'discord.js'
+import { ComponentType, SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
 import { discordTelemetry } from '../lib/telemetry'
@@ -10,9 +10,8 @@ import { buildCanonicalPlayerEmbed, buildErrorEmbed } from '../utils/embeds'
 import { escapeDiscordText } from '../utils/text'
 import type { Command } from './index'
 
-// Cache search results for select menu interactions (expires after 5 minutes)
 const searchCache = new Map<string, { players: SearchResponse['players']; timestamp: number }>()
-const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000
 const DEFAULT_POLL_LIMIT = 4
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
 const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
@@ -166,7 +165,6 @@ export function createPlayerCommand({
       const deadline = now() + workBudgetMs
 
       try {
-        // Check if query is a numeric ID
         const numericId = Number.parseInt(query, 10)
         const isNumericId = !Number.isNaN(numericId) && query === numericId.toString()
 
@@ -174,10 +172,8 @@ export function createPlayerCommand({
         let searchResults: SearchResponse['players'] = []
 
         if (isNumericId) {
-          // Direct ID lookup
           playerId = numericId
         } else {
-          // Search by name
           const results = await runBeforeInteractionDeadline({
             deadline,
             requestTimeoutMs,
@@ -200,7 +196,7 @@ export function createPlayerCommand({
             return
           }
 
-          // Discovery owns canonical result ordering.
+          // discovery owns canonical result ordering
           playerId = searchResults[0].brawlhallaId
         }
 
@@ -243,11 +239,9 @@ export function createPlayerCommand({
           components?: Array<ReturnType<typeof buildPlayerSelectMenu>>
         } = { embeds: [embed] }
 
-        // Add select menu if there are multiple search results
         if (searchResults.length > 1) {
           responseOptions.components = [buildPlayerSelectMenu(searchResults, playerId, interaction.id)]
 
-          // Cache the search results for select menu interactions
           const cacheKey = interaction.id
 
           searchCache.set(cacheKey, {
@@ -255,7 +249,6 @@ export function createPlayerCommand({
             timestamp: Date.now(),
           })
 
-          // Clean up old cache entries
           cleanupCache()
         }
 
@@ -367,7 +360,7 @@ export function createPlayerSelectHandler({
       if (interactionId) {
         const cached = searchCache.get(interactionId)
 
-        if (cached && now() - cached.timestamp < CACHE_TTL) {
+        if (cached && now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
           searchResults = cached.players
         }
       }
@@ -421,9 +414,9 @@ function getPlayersFromMessage(
 
     const select = row.components[0]
 
-    if (select?.type !== 3) {
+    if (select?.type !== ComponentType.StringSelect) {
       return []
-    } // 3 = StringSelect
+    }
 
     interface SelectOption {
       label: string
@@ -439,7 +432,6 @@ function getPlayersFromMessage(
       const ratingValue = Number.parseInt(desc.split(' • ')[0], 10)
       const rating = Number.isNaN(ratingValue) ? null : ratingValue
 
-      // Extract legend name from emoji (e.g., "avatar_bodvar" -> "bodvar")
       let bestLegendNameKey: string | null = null
 
       if (opt.emoji?.name?.startsWith('avatar_')) {
@@ -475,7 +467,7 @@ function cleanupCache() {
   const now = Date.now()
 
   for (const [key, value] of searchCache.entries()) {
-    if (now - value.timestamp > CACHE_TTL) {
+    if (now - value.timestamp > SEARCH_CACHE_TTL_MS) {
       searchCache.delete(key)
     }
   }

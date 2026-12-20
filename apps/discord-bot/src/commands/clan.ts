@@ -19,9 +19,8 @@ import { buildClanEmbed, buildErrorEmbed } from '../utils/embeds'
 import { escapeDiscordText } from '../utils/text'
 import type { Command } from './index'
 
-// Cache clan results for pagination (expires after 10 minutes)
 const clanCache = new Map<string, { clan: ClanResponse; timestamp: number }>()
-const CLAN_CACHE_TTL = 10 * 60 * 1000 // 10 minutes
+const CLAN_CACHE_TTL_MS = 10 * 60 * 1000
 
 const CLAN_FRESH_MS = 60 * 60 * 1_000
 const DISCORD_POLL_LIMIT = 4
@@ -172,7 +171,6 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
       const deadline = now() + workBudgetMs
 
       try {
-        // Check if query is a numeric ID
         const numericId = Number.parseInt(query, 10)
         const isNumericId = !Number.isNaN(numericId) && query === numericId.toString()
 
@@ -180,10 +178,8 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
         let searchResults: SearchResponse['clans'] = []
 
         if (isNumericId) {
-          // Direct ID lookup
           clanId = numericId
         } else {
-          // Search by name
           const results = await runBeforeInteractionDeadline({
             deadline,
             requestTimeoutMs,
@@ -206,7 +202,6 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
             return
           }
 
-          // Use the best result (first one)
           clanId = searchResults[0].clanId
         }
 
@@ -226,7 +221,6 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
         const embed = buildClanEmbed(clan, 0, refresh, now())
 
-        // Cache the clan for pagination
         clanCache.set(interaction.id, {
           clan,
           timestamp: Date.now(),
@@ -236,12 +230,10 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
         const components: ClanReplyRow[] = []
 
-        // Add pagination buttons if there are many members
         if (clan.roster?.lastSuccessAt && clan.members.length > 5) {
           components.push(buildClanPaginationButtons(interaction.id, 0, clan.members.length))
         }
 
-        // Add select menu if there are multiple search results
         if (searchResults.length > 1) {
           const clanOptions = searchResults.map((c: SearchResponse['clans'][number]) => ({
             clanId: c.clanId,
@@ -392,7 +384,7 @@ export async function handleClanPage(interaction: ButtonInteraction): Promise<vo
 
   const cached = clanCache.get(interactionId)
 
-  if (!cached || Date.now() - cached.timestamp > CLAN_CACHE_TTL) {
+  if (!cached || Date.now() - cached.timestamp > CLAN_CACHE_TTL_MS) {
     await runInteractionResponse(
       () =>
         interaction.reply({
@@ -408,12 +400,10 @@ export async function handleClanPage(interaction: ButtonInteraction): Promise<vo
   const { clan } = cached
   const embed = buildClanEmbed(clan, page)
 
-  // Update components (pagination buttons and preserved select menu)
   const components = interaction.message.components.map((row) => {
     const actionRow = row.toJSON()
 
-    if ('components' in actionRow && actionRow.components[0]?.type === 2) {
-      // Button (Pagination)
+    if ('components' in actionRow && actionRow.components[0]?.type === ComponentType.Button) {
       return buildClanPaginationButtons(interactionId, page, clan.members.length)
     }
 
@@ -434,7 +424,7 @@ function cleanupCache() {
   const now = Date.now()
 
   for (const [key, value] of clanCache.entries()) {
-    if (now - value.timestamp > CLAN_CACHE_TTL) {
+    if (now - value.timestamp > CLAN_CACHE_TTL_MS) {
       clanCache.delete(key)
     }
   }
