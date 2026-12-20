@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { verifyTurnstile, verifyTurnstileResult } from '../src/auth/turnstile'
 
 // Assigning undefined to process.env stores the string 'undefined', so unset by deleting the key.
@@ -11,6 +11,12 @@ function restoreEnv(env: Record<string, string | undefined>, name: string, value
 }
 
 describe('verifyTurnstile', () => {
+  const logger = { error: mock(() => undefined) }
+
+  beforeEach(() => {
+    logger.error.mockClear()
+  })
+
   test('returns true for valid token', async () => {
     process.env.TURNSTILE_SECRET_KEY = 'test-secret'
     const originalFetch = globalThis.fetch
@@ -20,7 +26,7 @@ describe('verifyTurnstile', () => {
     ) as unknown as typeof fetch
 
     try {
-      const result = await verifyTurnstile('valid-token', '1.2.3.4')
+      const result = await verifyTurnstile('valid-token', '1.2.3.4', logger)
 
       expect(result).toBe(true)
     } finally {
@@ -38,7 +44,7 @@ describe('verifyTurnstile', () => {
     ) as unknown as typeof fetch
 
     try {
-      const result = await verifyTurnstile('bad-token', '1.2.3.4')
+      const result = await verifyTurnstile('bad-token', '1.2.3.4', logger)
 
       expect(result).toBe(false)
     } finally {
@@ -56,7 +62,7 @@ describe('verifyTurnstile', () => {
     ) as unknown as typeof fetch
 
     try {
-      expect(await verifyTurnstileResult('token', '1.2.3.4')).toBe('unavailable')
+      expect(await verifyTurnstileResult('token', '1.2.3.4', logger)).toBe('unavailable')
     } finally {
       globalThis.fetch = originalFetch
       Reflect.deleteProperty(process.env, 'TURNSTILE_SECRET_KEY')
@@ -69,9 +75,10 @@ describe('verifyTurnstile', () => {
 
     globalThis.fetch = mock(() => Promise.reject(new Error('network error'))) as unknown as typeof fetch
     try {
-      const result = await verifyTurnstile('token', '1.2.3.4')
+      const result = await verifyTurnstile('token', '1.2.3.4', logger)
 
       expect(result).toBe(false)
+      expect(logger.error).toHaveBeenCalledWith('turnstile.verification_failed', expect.any(Error))
     } finally {
       globalThis.fetch = originalFetch
       Reflect.deleteProperty(process.env, 'TURNSTILE_SECRET_KEY')
@@ -86,7 +93,7 @@ describe('verifyTurnstile', () => {
     Reflect.deleteProperty(env, 'TURNSTILE_SECRET_KEY')
     Reflect.deleteProperty(env, 'NODE_ENV')
     try {
-      const result = await verifyTurnstile('any-token', '1.2.3.4')
+      const result = await verifyTurnstile('any-token', '1.2.3.4', logger)
 
       expect(result).toBe(true)
     } finally {
@@ -106,9 +113,10 @@ describe('verifyTurnstile', () => {
     Reflect.deleteProperty(env, 'TURNSTILE_SECRET_KEY')
     env.NODE_ENV = 'production'
     try {
-      const result = await verifyTurnstile('any-token', '1.2.3.4')
+      const result = await verifyTurnstile('any-token', '1.2.3.4', logger)
 
       expect(result).toBe(false)
+      expect(logger.error).toHaveBeenCalledWith('turnstile.secret_missing')
     } finally {
       if (originalEnv !== undefined) {
         env.TURNSTILE_SECRET_KEY = originalEnv

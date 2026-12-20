@@ -163,7 +163,7 @@ const sharedCtx = {
   playerRefreshReservations,
   requestAdmission,
   verifyRefreshChallenge: (token: string, remoteIp: string) =>
-    observeSourceCall(telemetry, 'turnstile', () => verifyTurnstileResult(token, remoteIp)),
+    observeSourceCall(telemetry, 'turnstile', () => verifyTurnstileResult(token, remoteIp, telemetry.logger)),
   rankingQueries: ranking.queries,
   statisticsQueries: statistics,
   clanRepo,

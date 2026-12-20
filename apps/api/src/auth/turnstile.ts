@@ -1,12 +1,19 @@
+import type { Telemetry } from '@brawltome/telemetry'
 import { z } from 'zod'
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
 export type TurnstileVerification = 'valid' | 'invalid' | 'unavailable'
 
+export type TurnstileLogger = Pick<Telemetry['logger'], 'error'>
+
 const siteverifyResponseSchema = z.object({ success: z.boolean().optional() })
 
-export async function verifyTurnstileResult(token: string, remoteIp: string): Promise<TurnstileVerification> {
+export async function verifyTurnstileResult(
+  token: string,
+  remoteIp: string,
+  logger: TurnstileLogger,
+): Promise<TurnstileVerification> {
   const secret = process.env.TURNSTILE_SECRET_KEY
 
   if (!secret) {
@@ -14,7 +21,7 @@ export async function verifyTurnstileResult(token: string, remoteIp: string): Pr
       return 'valid'
     }
 
-    console.error('[TURNSTILE] missing TURNSTILE_SECRET_KEY in production')
+    logger.error('turnstile.secret_missing')
 
     return 'unavailable'
   }
@@ -43,12 +50,12 @@ export async function verifyTurnstileResult(token: string, remoteIp: string): Pr
 
     return 'unavailable'
   } catch (error) {
-    console.error('[TURNSTILE] verification failed:', error)
+    logger.error('turnstile.verification_failed', error)
 
     return 'unavailable'
   }
 }
 
-export async function verifyTurnstile(token: string, remoteIp: string): Promise<boolean> {
-  return (await verifyTurnstileResult(token, remoteIp)) === 'valid'
+export async function verifyTurnstile(token: string, remoteIp: string, logger: TurnstileLogger): Promise<boolean> {
+  return (await verifyTurnstileResult(token, remoteIp, logger)) === 'valid'
 }
