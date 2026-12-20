@@ -219,6 +219,15 @@ export {
   replayJobSummarySchema,
 } from './replay-analysis'
 export {
+  REPLAY_DATA_VERSION,
+  type ReplayDataContract,
+  type ReplayEventContract,
+  type ReplayStateContract,
+  replayDataSchema,
+  replayEventSchema,
+  replayEventTypes,
+} from './replay-api'
+export {
   MAX_REPLAYS_PER_UPLOAD,
   type MatchDetailContract,
   type MatchSummaryContract,
