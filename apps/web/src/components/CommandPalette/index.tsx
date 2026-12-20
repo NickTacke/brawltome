@@ -19,8 +19,13 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 200)
+
   // the query is cleared after the palette closes, which ends the search without a flash during the fade
-  const { result, isSearching } = useLocalSearch(debouncedQuery, 'palette', debouncedQuery.trim().length >= 2)
+  const { result, isSearching } = useLocalSearch(debouncedQuery, 'palette', {
+    isActive: debouncedQuery.trim().length >= 2,
+    isEnabled: open,
+  })
+
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)

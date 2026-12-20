@@ -15,8 +15,13 @@ export interface LocalSearchResult {
 
 const MAX_LATENCY_MS = 600_000
 
+// isActive false clears the result; isEnabled false only stops new searches, so the result stays up while its
+// surface fades out
+type SearchOptions = { isActive: boolean; isEnabled?: boolean }
+
 // the last result stays up while a newer query runs, and a failed search keeps the previous hits
-export function useLocalSearch(query: string, source: SearchSource, isActive: boolean) {
+export function useLocalSearch(query: string, source: SearchSource, options: SearchOptions) {
+  const { isActive, isEnabled = true } = options
   const [result, setResult] = useState<LocalSearchResult | null>(null)
 
   if (!isActive && result !== null) {
@@ -24,7 +29,7 @@ export function useLocalSearch(query: string, source: SearchSource, isActive: bo
   }
 
   useEffect(() => {
-    if (!isActive) {
+    if (!isActive || !isEnabled) {
       return
     }
 
@@ -68,9 +73,9 @@ export function useLocalSearch(query: string, source: SearchSource, isActive: bo
     return () => {
       cancelled = true
     }
-  }, [query, source, isActive])
+  }, [query, source, isActive, isEnabled])
 
-  const isSearching = isActive && result?.query !== query
+  const isSearching = isActive && isEnabled && result?.query !== query
 
   return { result, isSearching }
 }

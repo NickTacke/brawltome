@@ -36,7 +36,7 @@ interface SearchBarProps {
 export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 500)
-  const { result, isSearching } = useLocalSearch(debouncedQuery, 'bar', debouncedQuery.length >= 2)
+  const { result, isSearching } = useLocalSearch(debouncedQuery, 'bar', { isActive: debouncedQuery.length >= 2 })
   const [clansOpenFor, setClansOpenFor] = useState<LocalSearchResult | null>(null)
   const [expandedPlayers, setExpandedPlayers] = useState({ query: '', count: 5 })
   const router = useRouter()
