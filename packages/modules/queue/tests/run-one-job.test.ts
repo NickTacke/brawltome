@@ -49,7 +49,9 @@ function waitForAbort(signal: AbortSignal): Promise<void> {
     return Promise.resolve()
   }
 
-  return new Promise((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+  return new Promise((resolve) => {
+    signal.addEventListener('abort', () => resolve(), { once: true })
+  })
 }
 
 async function waitForRenewals(renewals: readonly string[], method: string): Promise<void> {
