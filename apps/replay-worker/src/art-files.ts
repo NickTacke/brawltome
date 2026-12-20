@@ -80,7 +80,11 @@ export function readStoreMaps(store: string): ArtMap[] {
   return listStore(store)
     .filter((path) => path.startsWith('maps/'))
     .map((path) => {
-      const map = JSON.parse(readFileSync(join(store, path), 'utf8')) as { mapId: number; patch: string }
+      const map: unknown = JSON.parse(readFileSync(join(store, path), 'utf8'))
+
+      if (!isRecord(map) || typeof map.mapId !== 'number' || typeof map.patch !== 'string') {
+        throw new Error(`read the store's map file ${path}: it names no map id and patch`)
+      }
 
       return { patch: map.patch, mapId: map.mapId, path }
     })

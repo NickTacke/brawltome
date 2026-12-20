@@ -17,6 +17,7 @@ import {
   writeHave,
   writeStoreFile,
 } from './art-files'
+import { isRecord, isStringArray } from './json'
 import type { ProcessPool } from './process-pool'
 
 // beside the parse loop: claims an art job, has the export plan and draw only what the art bucket lacks, sends the
@@ -61,9 +62,34 @@ type StepOutput = { kind: 'done'; stdout: string } | Failure
 type ExportPlan = {
   patch: string
   mapId: number
-  groups: Array<{ path: string }>
-  map: { path: string }
-  sets?: string[]
+  groupPaths: string[]
+  mapPath: string
+  sets: string[]
+}
+
+// null when the export printed something other than a plan
+function readExportPlan(stdout: string): ExportPlan | null {
+  const plan: unknown = JSON.parse(stdout)
+
+  if (!isRecord(plan) || !isRecord(plan.map) || !Array.isArray(plan.groups)) {
+    return null
+  }
+
+  const groups: unknown[] = plan.groups
+  const groupPaths = groups.map((group) => (isRecord(group) ? group.path : undefined))
+  const sets = plan.sets ?? []
+  const { patch, mapId } = plan
+  const mapPath = plan.map.path
+
+  if (typeof patch !== 'string' || typeof mapId !== 'number' || typeof mapPath !== 'string') {
+    return null
+  }
+
+  if (!isStringArray(groupPaths) || !isStringArray(sets)) {
+    return null
+  }
+
+  return { patch, mapId, groupPaths, mapPath, sets }
 }
 
 export class ArtRunner {
@@ -169,9 +195,14 @@ export class ArtRunner {
       return planned
     }
 
-    const plan = JSON.parse(planned.stdout) as ExportPlan
-    const planPaths = [...plan.groups.map((group) => group.path), plan.map.path]
-    const setPaths = plan.sets ?? []
+    const plan = readExportPlan(planned.stdout)
+
+    if (!plan) {
+      return failure('export-failed', 'the plan is not an export plan')
+    }
+
+    const planPaths = [...plan.groupPaths, plan.mapPath]
+    const setPaths = plan.sets
     const strayPath = [...planPaths, ...setPaths].find((path) => !isStorePath(path))
 
     if (strayPath !== undefined) {
@@ -202,8 +233,13 @@ export class ArtRunner {
 
     await this.upload(attempt, present)
 
-    const manifest = JSON.parse(readFileSync(files.manifest, 'utf8')) as Record<string, unknown>
-    const maps = [{ patch: plan.patch, mapId: plan.mapId, path: plan.map.path }]
+    const manifest: unknown = JSON.parse(readFileSync(files.manifest, 'utf8'))
+
+    if (!isRecord(manifest)) {
+      return failure('export-failed', 'the manifest is not a json object')
+    }
+
+    const maps = [{ patch: plan.patch, mapId: plan.mapId, path: plan.mapPath }]
 
     return { kind: 'result', result: { manifest, maps, artFormat: this.artFormatOf(isFromSets) } }
   }
