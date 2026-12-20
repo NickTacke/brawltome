@@ -153,38 +153,38 @@ const toCandidate = (row: CandidateRow): NameVerificationCandidate => ({
   v0Name: row.v0_name,
 })
 
+// Renamed when V0 moved off the name it had at claim time, confirmed stale when it kept it.
+async function settle(
+  sql: Queryable,
+  brawlhallaId: number,
+  playerName: string,
+  spent: boolean,
+): Promise<NameVerificationOutcome> {
+  const [row] = await sql<Array<{ outcome: NameVerificationOutcome }>>`
+    WITH current AS (
+      SELECT (
+        SELECT player_name FROM players.ranked_profiles
+        WHERE brawlhalla_id = ${brawlhallaId} AND last_success_at IS NOT NULL
+      ) AS player_name
+    )
+    UPDATE players.name_verifications attempt
+    SET spent = ${spent},
+        outcome = CASE
+          WHEN current.player_name IS NULL THEN 'failed'
+          WHEN players.names_match(current.player_name, attempt.v0_name) THEN 'confirmed_stale'
+          ELSE 'renamed'
+        END,
+        failures = CASE WHEN current.player_name IS NULL THEN attempt.failures + 1 ELSE 0 END
+    FROM current
+    WHERE attempt.brawlhalla_id = ${brawlhallaId} AND attempt.player_name = ${playerName}
+    RETURNING attempt.outcome
+  `
+
+  return row?.outcome ?? 'failed'
+}
+
 export function createPostgresPlayerNameVerifications(database: Database) {
   const client = database.sql
-
-  // Renamed when V0 moved off the name it had at claim time, confirmed stale when it kept it.
-  async function settle(
-    sql: Queryable,
-    brawlhallaId: number,
-    playerName: string,
-    spent: boolean,
-  ): Promise<NameVerificationOutcome> {
-    const [row] = await sql<Array<{ outcome: NameVerificationOutcome }>>`
-      WITH current AS (
-        SELECT (
-          SELECT player_name FROM players.ranked_profiles
-          WHERE brawlhalla_id = ${brawlhallaId} AND last_success_at IS NOT NULL
-        ) AS player_name
-      )
-      UPDATE players.name_verifications attempt
-      SET spent = ${spent},
-          outcome = CASE
-            WHEN current.player_name IS NULL THEN 'failed'
-            WHEN players.names_match(current.player_name, attempt.v0_name) THEN 'confirmed_stale'
-            ELSE 'renamed'
-          END,
-          failures = CASE WHEN current.player_name IS NULL THEN attempt.failures + 1 ELSE 0 END
-      FROM current
-      WHERE attempt.brawlhalla_id = ${brawlhallaId} AND attempt.player_name = ${playerName}
-      RETURNING attempt.outcome
-    `
-
-    return row?.outcome ?? 'failed'
-  }
 
   return {
     async candidates(

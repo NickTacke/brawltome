@@ -247,21 +247,22 @@ type CrawlOnlyRow = {
   two_names: CrawlOnlyNames | null
 }
 
+function nameEvidence(name: string | null, at: string | null, legacy = false) {
+  return name ? { name, observedAt: at ? new Date(at) : null, legacy } : null
+}
+
 // The name the player reference would show: the same evidence, picked the same way.
 function crawlOnlyName(brawlhallaId: number, names: CrawlOnlyNames | null): string | null {
   if (!names) {
     return null
   }
 
-  const evidence = (name: string | null, at: string | null, legacy = false) =>
-    name ? { name, observedAt: at ? new Date(at) : null, legacy } : null
-
   return (
     selectCanonicalPlayerName({
       brawlhallaId,
-      ranked: evidence(names.ranked_name, names.ranked_at) ?? evidence(names.legacy_name, null),
-      career: evidence(names.career_name, names.career_at, names.career_legacy === true),
-      leaderboard: evidence(names.leaderboard_name, names.leaderboard_at),
+      ranked: nameEvidence(names.ranked_name, names.ranked_at) ?? nameEvidence(names.legacy_name, null),
+      career: nameEvidence(names.career_name, names.career_at, names.career_legacy === true),
+      leaderboard: nameEvidence(names.leaderboard_name, names.leaderboard_at),
     })?.name ?? null
   )
 }
