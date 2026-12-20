@@ -1,5 +1,5 @@
 import type { Moment } from '@brawltome/contracts'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { slotColour } from '../match-styles'
 import { bodyPxOf } from '../stage/body-ring'
 import { inFrame, unitInFrame, useStageView } from '../stage/play-camera'
@@ -51,11 +51,9 @@ export function ReviewCallout({ moment, lanes, poses, count, panel, obstacles }:
   const hasNoPlace = place?.isOnStopPlayers ?? false
 
   // an upright card with no place clear of the stop's players becomes the wide one, before it is painted
-  useLayoutEffect(() => {
-    if (hasNoPlace && !isWide) {
-      setWideKey(moment.key)
-    }
-  }, [hasNoPlace, isWide, moment.key])
+  if (hasNoPlace && !isWide) {
+    setWideKey(moment.key)
+  }
 
   const victim = framed.find((pose) => pose.slot === moment.victim && pose.isInPlay)
   const line = space && place && victim ? lineToRing(place, space, victim) : null
