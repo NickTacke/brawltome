@@ -37,7 +37,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   beforeEach(async () => {
     await database.sql`
       TRUNCATE replays.art_jobs, replays.art_files, replays.map_files, replays.art_formats, replays.jobs,
-        replays.match_uploads, replays.match_players, replays.matches, replays.uploads, replays.replay_files,
+        replays.match_uploads, replays.match_players, replays.matches, replays.uploads, replays.extracts, replays.replay_files,
         replays.worker_reports, replays.builds
     `
 

@@ -1,0 +1,404 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { randomUUID } from 'node:crypto'
+import type { Accounts } from '@brawltome/accounts'
+import { accountsTestModules } from '@brawltome/accounts/testing'
+import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import { readExtract, requestExtract } from '../extracts'
+import { replaysModule } from '../index'
+import { claimJob, completeJob, failJob } from '../jobs'
+import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
+import type { ReplaysDeps } from '../model'
+import { trackReplayFile } from '../replay-files'
+import { uploadReplays } from '../upload'
+import { makeLine } from './fixtures/lines'
+import { fakeReplay } from './fixtures/replays'
+
+const connectionString = process.env.DATABASE_URL
+const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
+const dayMs = 24 * 60 * 60 * 1000
+
+describe.skipIf(!connectionString)('replay extracts', () => {
+  let database: TestDatabase
+  let deps: ReplaysDeps & { objectStore: ReturnType<typeof createMemoryObjectStore> }
+  const primaryPlayers = new Map<string, number>()
+
+  beforeAll(async () => {
+    database = await createTestDatabase({ label: 'replays_extracts', modules: [...accountsTestModules, replaysModule] })
+  }, 20_000)
+
+  afterAll(async () => {
+    await database?.drop()
+  }, 20_000)
+
+  beforeEach(async () => {
+    await database.sql`
+      TRUNCATE replays.art_jobs, replays.jobs, replays.match_uploads, replays.match_players, replays.matches,
+        replays.uploads, replays.extracts, replays.replay_files, replays.worker_reports, replays.builds
+    `
+
+    await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch'`
+
+    const accounts = {
+      getPrimaryPlayerVerificationState: async (accountId: string) => {
+        const brawlhallaId = primaryPlayers.get(accountId)
+
+        return {
+          primaryPlayer: brawlhallaId ? { brawlhallaId, name: null, verifiedAt: new Date() } : null,
+          attempts: [],
+        }
+      },
+    } as unknown as Accounts
+
+    deps = { database, objectStore: createMemoryObjectStore(), artStore: null, accounts }
+  })
+
+  function fileOf(bytes: Uint8Array): File {
+    return new File([new Uint8Array(bytes)], 'a.replay')
+  }
+
+  async function requested(replay = fakeReplay()) {
+    const request = await requestExtract(deps, fileOf(replay.bytes))
+
+    expect(request).toEqual({ digest: replay.digest })
+
+    return replay
+  }
+
+  async function uploadAs(brawlhallaId: number, bytes: Uint8Array) {
+    const accountId = randomUUID()
+
+    await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
+    primaryPlayers.set(accountId, brawlhallaId)
+
+    const [outcome] = await uploadReplays(deps, { accountId, isOperator: false, files: [fileOf(bytes)] })
+
+    return outcome
+  }
+
+  async function completeNext(line = makeLine()) {
+    const claimed = await claimJob(deps, report)
+
+    expect(claimed).not.toBeNull()
+
+    return completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line,
+    })
+  }
+
+  async function jobsOf(digest: string): Promise<{ kind: string; status: string }[]> {
+    const jobs = await database.sql<{ kind: string; status: string }[]>`
+      SELECT kind, status FROM replays.jobs WHERE digest = ${digest} ORDER BY created_at
+    `
+
+    return [...jobs]
+  }
+
+  async function matchCount(): Promise<number> {
+    const [row] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.matches`
+
+    return row?.count ?? 0
+  }
+
+  test('a request stores the file and queues an extract job', async () => {
+    const replay = await requested()
+
+    expect(await jobsOf(replay.digest)).toEqual([{ kind: 'extract', status: 'pending' }])
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'queued' })
+  })
+
+  test('a file without the zlib header or over 2 MiB is refused and nothing is written', async () => {
+    const notReplay = new File([new Uint8Array([1, 2, 3])], 'a.replay')
+    const tooLarge = { name: 'a.replay', size: 3 * 1024 * 1024, arrayBuffer: () => Promise.reject(new Error('read')) }
+
+    expect(await requestExtract(deps, notReplay)).toEqual({ rejection: 'not-a-replay' })
+    expect(await requestExtract(deps, tooLarge)).toEqual({ rejection: 'too-large' })
+    expect(deps.objectStore.keys()).toEqual([])
+
+    const [jobs] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.jobs`
+
+    expect(jobs?.count).toBe(0)
+  })
+
+  test('the worker takes site uploads first, then extracts, then re-parses', async () => {
+    const reparse = fakeReplay()
+
+    await database.sql`INSERT INTO replays.replay_files (digest, byte_size) VALUES (${reparse.digest}, 64)`
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${reparse.digest}, 'reparse')`
+    await deps.objectStore.put(`replays/${reparse.hex}.replay`, reparse.bytes, 'application/octet-stream')
+    await requested()
+    await uploadAs(1001, fakeReplay().bytes)
+
+    const kinds: string[] = []
+
+    for (let claim = 0; claim < 3; claim++) kinds.push((await claimJob(deps, report))?.kind ?? 'none')
+
+    expect(kinds).toEqual(['parse', 'extract', 'reparse'])
+  })
+
+  test('an extract nobody uploaded ends completed, keeps its line and file, and becomes no match', async () => {
+    const replay = await requested()
+
+    expect(await completeNext(makeLine({ isReliable: false }))).toBe('completed')
+    expect(await jobsOf(replay.digest)).toEqual([{ kind: 'extract', status: 'completed' }])
+    expect(await matchCount()).toBe(0)
+
+    expect(await readExtract(database.sql, replay.digest)).toEqual({
+      status: 'done',
+      build: 'dev-1',
+      patch: '11.00',
+      isReliable: false,
+    })
+
+    const [extract] = await database.sql<{ lineKey: string }[]>`
+      SELECT line_key AS "lineKey" FROM replays.extracts WHERE digest = ${replay.digest}
+    `
+
+    expect(extract?.lineKey).toStartWith(`lines/${replay.hex}/dev-1-`)
+    expect(deps.objectStore.keys().sort()).toEqual([extract?.lineKey, `replays/${replay.hex}.replay`].sort())
+  })
+
+  test('a site upload by a player in the match turns the shared extract job into a match', async () => {
+    const replay = await requested()
+    const upload = await uploadAs(1001, replay.bytes)
+
+    expect(await jobsOf(replay.digest)).toEqual([{ kind: 'extract', status: 'pending' }])
+    expect(await completeNext()).toBe('completed')
+    expect(await matchCount()).toBe(1)
+
+    const [row] = await database.sql<{ status: string }[]>`
+      SELECT status FROM replays.uploads WHERE id = ${upload?.uploadId as string}
+    `
+
+    expect(row?.status).toBe('done')
+    expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done', build: 'dev-1' })
+
+    const extracts = await database.sql`SELECT 1 FROM replays.extracts`
+
+    expect(extracts.length).toBe(0)
+  })
+
+  test('a request joining a site parse nobody owns keeps the line as an extract instead of failing it', async () => {
+    const replay = fakeReplay()
+    const stranger = await uploadAs(7777, replay.bytes)
+
+    await requested(replay)
+
+    expect(await jobsOf(replay.digest)).toEqual([{ kind: 'parse', status: 'pending' }])
+    expect(await completeNext()).toBe('completed')
+    expect(await jobsOf(replay.digest)).toEqual([{ kind: 'parse', status: 'completed' }])
+    expect(await matchCount()).toBe(0)
+    expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done' })
+    expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
+
+    const [row] = await database.sql<{ status: string; code: string | null }[]>`
+      SELECT status, rejection->>'code' AS code FROM replays.uploads WHERE id = ${stranger?.uploadId as string}
+    `
+
+    expect(row).toEqual({ status: 'rejected', code: 'not-your-match' })
+  })
+
+  test('a request for a file that is a match already reads it from the match and queues nothing', async () => {
+    const replay = fakeReplay()
+
+    await uploadAs(1001, replay.bytes)
+    await completeNext()
+    await requested(replay)
+
+    expect(await jobsOf(replay.digest)).toEqual([{ kind: 'parse', status: 'completed' }])
+    expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done', build: 'dev-1' })
+  })
+
+  test('a request for a file already extracted queues nothing and keeps it longer', async () => {
+    const replay = await requested()
+
+    await completeNext()
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '3 days'`
+    await requested(replay)
+
+    expect(await jobsOf(replay.digest)).toEqual([{ kind: 'extract', status: 'completed' }])
+
+    const [extract] = await database.sql<{ isFresh: boolean }[]>`
+      SELECT requested_at > clock_timestamp() - interval '1 minute' AS "isFresh" FROM replays.extracts
+    `
+
+    expect(extract?.isFresh).toBe(true)
+  })
+
+  test('a failed extract reads as failed, and a new request queues it again', async () => {
+    const replay = await requested()
+    const claimed = await claimJob(deps, report)
+
+    await failJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code: 'patch-not-supported',
+      message: 'replay version 260',
+    })
+
+    expect(await readExtract(database.sql, replay.digest)).toEqual({
+      status: 'failed',
+      failure: 'patch-not-supported',
+    })
+
+    await requested(replay)
+
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'queued' })
+  })
+
+  test('a failed extract reads as gone once the cleanup expires its request', async () => {
+    const replay = await requested()
+    const claimed = await claimJob(deps, report)
+
+    await failJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code: 'patch-not-supported',
+      message: 'replay version 260',
+    })
+
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
+    await cleanupReplayFiles(deps, new Date())
+
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
+  })
+
+  test('a job whose file went missing fails, and the next request stores the file again', async () => {
+    const replay = await requested()
+
+    await deps.objectStore.delete(`replays/${replay.hex}.replay`)
+
+    expect(await claimJob(deps, report)).toBeNull()
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'failed', failure: 'unreadable' })
+
+    await requested(replay)
+
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+    expect((await claimJob(deps, report))?.digest).toBe(replay.digest)
+  })
+
+  test('a file nobody asked for, or a site parse nobody owned, reads as gone', async () => {
+    const replay = fakeReplay()
+
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
+
+    await uploadAs(7777, replay.bytes)
+
+    expect(await completeNext()).toBe('failed')
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
+  })
+
+  test('a site parse nobody owned takes the file with it, and a new request puts it back', async () => {
+    const replay = fakeReplay()
+
+    await uploadAs(7777, replay.bytes)
+
+    expect(await completeNext()).toBe('failed')
+    expect(deps.objectStore.keys()).toEqual([])
+
+    await requested(replay)
+
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+    expect((await claimJob(deps, report))?.digest).toBe(replay.digest)
+  })
+
+  test('a file whose bytes went while a request was on its way gets them back under the lock', async () => {
+    const replay = await requested()
+
+    // what a cleanup leaves behind when it runs after a request has already seen the file alive
+    await database.sql`UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${replay.digest}`
+    await deps.objectStore.delete(`replays/${replay.hex}.replay`)
+
+    await database.sql.begin((transaction) =>
+      trackReplayFile(deps.objectStore, transaction, replay.digest, replay.bytes),
+    )
+
+    const [file] = await database.sql<{ deleted: boolean }[]>`
+      SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${replay.digest}
+    `
+
+    expect(file?.deleted).toBe(false)
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+  })
+
+  test('a request that commits while the cleanup waits for the file keeps it', async () => {
+    const replay = await requested()
+
+    await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '30 days'`
+    await database.sql`DELETE FROM replays.jobs`
+    await database.sql`DELETE FROM replays.extracts`
+
+    const holding = Promise.withResolvers<void>()
+    const committing = Promise.withResolvers<void>()
+
+    const request = database.sql.begin(async (transaction) => {
+      await trackReplayFile(deps.objectStore, transaction, replay.digest, replay.bytes)
+      await transaction`INSERT INTO replays.extracts (digest) VALUES (${replay.digest})`
+
+      holding.resolve()
+
+      await committing.promise
+    })
+
+    await Promise.race([holding.promise, request])
+
+    const cleanup = cleanupReplayFiles(deps, new Date())
+
+    // long enough for the cleanup to reach the file's row and wait on the lock the request holds
+    await Bun.sleep(100)
+    committing.resolve()
+    await request
+
+    expect(await cleanup).toBe(0)
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+  })
+
+  test('a new build re-parses matches only, never extracts', async () => {
+    await requested()
+    await completeNext()
+    await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
+
+    const [jobs] = await database.sql<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM replays.jobs WHERE kind = 'reparse'
+    `
+
+    expect(jobs?.count).toBe(0)
+  })
+
+  test('the cleanup keeps an old file while its extract job waits', async () => {
+    const replay = await requested()
+
+    await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '30 days'`
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '30 days'`
+
+    expect(await cleanupReplayFiles(deps, new Date())).toBe(0)
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'queued' })
+  })
+
+  test('the cleanup keeps an extract and its file for 7 days after the last request, then deletes both', async () => {
+    const replay = await requested()
+
+    await completeNext()
+    await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '30 days'`
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '6 days'`
+
+    expect(await cleanupReplayFiles(deps, new Date())).toBe(0)
+    expect(deps.objectStore.keys().length).toBe(2)
+
+    expect(await cleanupReplayFiles(deps, new Date(Date.now() + 2 * dayMs))).toBe(1)
+    expect(deps.objectStore.keys()).toEqual([])
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
+  })
+
+  test('the queue inspection ages waiting extracts like uploads', async () => {
+    await requested()
+    await database.sql`UPDATE replays.jobs SET created_at = clock_timestamp() - interval '10 minutes'`
+
+    const inspection = await inspectReplayQueue(database.sql)
+
+    expect(inspection.oldestPendingAgeMs).toBeGreaterThanOrEqual(10 * 60 * 1000)
+  })
+})
