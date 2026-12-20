@@ -55,7 +55,7 @@ function separate(group: Labelled[], takenKeys: Set<string>): ResultLabel[] {
   return options.find(isFree) ?? byDay
 }
 
-// a short label for every result in the list, no two of them the same
+// no two labels are the same
 export function resultLabels(results: LabelInput[]): Map<string, ResultLabel> {
   const labelled = results.map((result) => ({ result, label: firstLabel(result) }))
   const groups = [...groupBy(labelled, ({ label }) => keyOf(label)).values()]

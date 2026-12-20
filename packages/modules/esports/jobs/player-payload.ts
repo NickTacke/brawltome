@@ -1,6 +1,5 @@
 import { hasOnlyFields, isPositive32BitInteger, readPayloadObject } from '@brawltome/queue'
 
-// both esports jobs work on one player
 export type EsportsPlayerPayload = { brawlhallaId: number }
 
 export function parseEsportsPlayerPayload(value: unknown, jobName: string): EsportsPlayerPayload {

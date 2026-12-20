@@ -2,10 +2,8 @@ import { failureBackoffMs, linkedTtlMs, noneTtlMs } from './refresh-timing'
 
 export type EsportsFreshness = 'fresh' | 'stale' | 'missing'
 
-// what the stored player row says about the last refresh
 export type RefreshState = { link: 'linked' | 'none'; checkedAt: Date; failureCount: number }
 
-/** Whether a player's stored esports data is due a refresh; missing when it was never fetched. */
 export function esportsFreshness(state: RefreshState | null, now: Date): EsportsFreshness {
   if (!state) {
     return 'missing'

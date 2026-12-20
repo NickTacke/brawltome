@@ -48,11 +48,8 @@ export function eventWeight(fullName: string, isOfficial: boolean): number {
   return seriesWeights[officialSeries(fullName)]
 }
 
-/**
- * How much a finish counts for the esports cards: placement points times the event's weight, a quarter more in
- * person, plus a few thousandths for the tier. A BCX 7th (96) beats a Galaxy Cup 3rd (48), a seasonal Champs 3rd
- * (120) beats both, and a Champs 4th online (100) beats a community 1st in person (100).
- */
+// a BCX 7th (96) beats a Galaxy Cup 3rd (48), a seasonal Champs 3rd (120) beats both, and the tier tie-break puts a
+// Champs 4th online (100) above a community 1st in person (100)
 export function importance(finish: ScoredFinish): number {
   const points = placementPoints.get(finish.placement) ?? 0
 

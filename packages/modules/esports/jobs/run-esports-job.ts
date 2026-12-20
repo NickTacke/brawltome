@@ -21,11 +21,9 @@ export function isFailedRefresh(error: unknown, leaseLost: AbortSignal): boolean
   return !isBrawltoolsRateLimited(error) && !isLeaseLost
 }
 
-/**
- * Runs the work of one esports job and completes it. Any failed refresh is counted, so the read waits a day before
- * asking again instead of asking on every view. When brawltools is down the job then completes all the same, where
- * a retry would ask within minutes; any other error still fails the job, so it shows up in the dead letters.
- */
+// every failed refresh is counted, so the read waits a day before asking again instead of asking on every view.
+// when brawltools is down the job then completes all the same, where a retry would ask within minutes; any other
+// error still fails the job, so it shows up in the dead letters
 export async function runEsportsJob(
   dependencies: EsportsJobDependencies,
   lease: Lease<EsportsPlayerPayload>,

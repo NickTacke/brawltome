@@ -66,10 +66,8 @@ async function requestRefresh({ database, logger }: EsportsReadDependencies, bra
   }
 }
 
-/**
- * A player's esports profile and whether the stored data is due a refresh, which the read then asks for. The profile
- * shows only when Brawltools links the account and the record can be trusted to be theirs.
- */
+// asks for a refresh when the stored data is due one. the profile shows only when Brawltools links the account and
+// the record can be trusted to be theirs
 export async function readPlayerEsports(
   dependencies: EsportsReadDependencies,
   brawlhallaId: number,

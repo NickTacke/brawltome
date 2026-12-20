@@ -43,12 +43,11 @@ export function legendLookupFrom(siteKeys: Iterable<string>): LegendLookup {
   return lookup
 }
 
-/** The lookup for every legend the site has art for. */
 export function buildLegendLookup(): LegendLookup {
   return legendLookupFrom(buildKnownLegendKeys())
 }
 
-/** The site key of a legend as brawltools names it, or null when the site has no art for it. */
+// null when the site has no art for the legend
 export function resolveLegendKey(brawltoolsName: string, lookup: LegendLookup): string | null {
   return lookup.get(lettersOf(brawltoolsName)) ?? null
 }

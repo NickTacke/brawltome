@@ -44,10 +44,7 @@ function placementsToKeep(input: RefreshInput): StoredPlacement[] {
   return bestPerEvent(validPlacements)
 }
 
-/**
- * Stores what a refresh learned about a player and replaces their placements, in one transaction. A success, so it
- * also clears the failure count. Event sets are left alone, they are saved per event.
- */
+// a success, so it also clears the failure count. event sets are left alone, they are saved per event
 export async function saveRefresh(database: Database, input: RefreshInput): Promise<void> {
   const { brawlhallaId, link, player, pr1v1, pr2v2, eventLegends, checkedAt } = input
 

@@ -168,10 +168,7 @@ async function refreshPlayer(
   }
 }
 
-/**
- * Refreshes one player's esports results from brawltools. A rerun is safe, since saveRefresh replaces what is
- * stored and saveEventSets upserts.
- */
+// a rerun is safe, since saveRefresh replaces what is stored and saveEventSets upserts
 export function createEsportsRefreshJob(
   dependencies: EsportsRefreshJobDependencies,
 ): JobDefinition<EsportsRefreshPayload> {

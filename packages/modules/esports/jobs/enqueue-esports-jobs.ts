@@ -31,7 +31,6 @@ async function enqueuePlayerJob(
   })
 }
 
-/** Asks for a refresh of a player's esports results, unless one is active already or too many are. */
 export async function enqueueEsportsRefresh(database: Database, brawlhallaId: number): Promise<void> {
   const activeRefreshes = await countActive(database, {
     kind: esportsRefreshContract.kind,
@@ -46,7 +45,6 @@ export async function enqueueEsportsRefresh(database: Database, brawlhallaId: nu
   await enqueuePlayerJob(database, esportsRefreshContract, brawlhallaId, 'esports-read')
 }
 
-/** Asks for the sets of a player's events that have none yet, unless a backfill is pending or running already. */
 export function enqueueEsportsSetsBackfill(database: Database, brawlhallaId: number): Promise<void> {
   return enqueuePlayerJob(database, esportsSetsBackfillContract, brawlhallaId, 'esports-refresh')
 }

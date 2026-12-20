@@ -110,7 +110,6 @@ async function backfillSets(
   }
 }
 
-/** Fetches the sets of every stored event of one player that has none yet, or only some from before it was final. */
 export function createEsportsSetsBackfillJob(
   dependencies: EsportsSetsBackfillJobDependencies,
 ): JobDefinition<EsportsSetsBackfillPayload> {
