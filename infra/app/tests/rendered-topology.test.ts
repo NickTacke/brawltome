@@ -167,6 +167,13 @@ describe('rendered application topology', () => {
       'traefik.docker.network': 'dokploy-network',
       'traefik.enable': 'true',
       'traefik.http.middlewares.brawltome-site-retry.retry.attempts': '3',
+      'traefik.http.routers.brawltome-site-http.rule': 'Host(`brawltome.app`)',
+      'traefik.http.routers.brawltome-site-http.priority': '1000',
+      'traefik.http.routers.brawltome-site-http.entrypoints': 'web',
+      'traefik.http.routers.brawltome-site-http.service': 'brawltome-site',
+      'traefik.http.routers.brawltome-site-http.middlewares': 'brawltome-site-https',
+      'traefik.http.middlewares.brawltome-site-https.redirectscheme.scheme': 'https',
+      'traefik.http.middlewares.brawltome-site-https.redirectscheme.permanent': 'true',
       'traefik.http.routers.brawltome-site.middlewares': 'brawltome-site-retry',
       'traefik.http.services.brawltome-site.loadbalancer.healthcheck.interval': '2s',
       'traefik.http.services.brawltome-site.loadbalancer.healthcheck.path': '/health/serving',
@@ -186,6 +193,7 @@ describe('rendered application topology', () => {
     ['a plain http entrypoint', 'traefik.http.routers.brawltome-site.entrypoints', 'web'],
     ['an extra router', 'traefik.http.routers.brawltome-site-extra.rule', 'PathPrefix(`/`)'],
     ['an extra middleware', 'traefik.http.middlewares.brawltome-site.headers.customrequestheaders.x', 'y'],
+    ['a redirect that is not permanent', 'traefik.http.middlewares.brawltome-site-https.redirectscheme.permanent', 'false'],
     ['a serving check on another path', 'traefik.http.services.brawltome-site.loadbalancer.healthcheck.path', '/'],
   ])('rejects site routing drift: %s', (_drift, label, value) => {
     const topology = renderedTopology()

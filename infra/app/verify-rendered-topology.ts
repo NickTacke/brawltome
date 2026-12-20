@@ -104,6 +104,13 @@ const expectedSiteLabels: Record<string, string> = {
   'traefik.http.routers.brawltome-site.tls.certresolver': 'letsencrypt',
   // the retry and the serving check are what let deploy.sh roll site without dropping requests
   'traefik.http.middlewares.brawltome-site-retry.retry.attempts': '3',
+  'traefik.http.routers.brawltome-site-http.rule': 'Host(`brawltome.app`)',
+  'traefik.http.routers.brawltome-site-http.priority': '1000',
+  'traefik.http.routers.brawltome-site-http.entrypoints': 'web',
+  'traefik.http.routers.brawltome-site-http.service': 'brawltome-site',
+  'traefik.http.routers.brawltome-site-http.middlewares': 'brawltome-site-https',
+  'traefik.http.middlewares.brawltome-site-https.redirectscheme.scheme': 'https',
+  'traefik.http.middlewares.brawltome-site-https.redirectscheme.permanent': 'true',
   'traefik.http.routers.brawltome-site.middlewares': 'brawltome-site-retry',
   'traefik.http.services.brawltome-site.loadbalancer.healthcheck.interval': '2s',
   'traefik.http.services.brawltome-site.loadbalancer.healthcheck.path': '/health/serving',
