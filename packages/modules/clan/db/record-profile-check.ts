@@ -15,7 +15,7 @@ export type ProfileCheck = {
   effect?: ClanRefreshEffect
 }
 
-/** recordProfileCheck inside the caller's transaction, for a job that writes more alongside the check. */
+// recordProfileCheck inside the caller's transaction
 export async function writeProfileCheck(transaction: Transaction, check: ProfileCheck): Promise<boolean> {
   const { clanId, checkedAt, provenance, effect } = check
 
@@ -40,10 +40,8 @@ export async function writeProfileCheck(transaction: Transaction, check: Profile
   return true
 }
 
-/**
- * Records a profile check that fetched nothing, leaving the stored profile and last success alone. An older check
- * than the one stored changes nothing. Returns false when the lease was lost.
- */
+// leaves the stored profile and last success alone; a check older than the one stored changes nothing. false when
+// the lease was lost
 export async function recordProfileCheck(database: Database, check: ProfileCheck): Promise<boolean> {
   return database.db.transaction((transaction) => writeProfileCheck(transaction, check))
 }

@@ -7,16 +7,12 @@ type ClanStanding = {
   lastWeekRank: number | null
 }
 
-/**
- * A stored clan's rank on guild points, on lifetime xp and on the guild points it earned last week, or null when its
- * profile was never fetched. A rank is one more than the clans strictly above, so tied clans share it. One statement,
- * so every rank comes from one snapshot.
- *
- * Last week is the latest finished weekly snapshot minus the one seven days before it, which must have finished too.
- * A clan missing either of them, or whose points went down, which is a reset rather than a week of play, has no
- * figure and no rank. Neither has any clan once the latest finished week is more than 14 days old, so a stalled job
- * never shows old numbers.
- */
+// null when the profile was never fetched. a rank is one more than the clans strictly above, so tied clans share it;
+// one statement keeps every rank on one snapshot
+//
+// last week is the latest finished weekly snapshot minus the one seven days before it, which must have finished too.
+// a clan missing either, or whose points went down (a reset rather than a week of play), has no figure and no rank.
+// no clan has one once the latest finished week is over 14 days old, so a stalled job never shows old numbers
 export async function readClanStanding(database: Database, clanId: number): Promise<ClanStanding | null> {
   // a comparison with null matches no row, so without the case a clan with no guild points would rank first
   const [standing] = await database.sql<ClanStanding[]>`

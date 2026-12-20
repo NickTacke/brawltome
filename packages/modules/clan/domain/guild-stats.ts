@@ -23,7 +23,6 @@ function parseTags(value: unknown): string[] {
   return value
 }
 
-/** Checks a guild stats payload for the clan and turns it into the profile to store. */
 export function parseGuildStats(payload: unknown, clanId: number): ClanProfileWrite {
   if (!isSourceRecord(payload) || payload.guild_id !== clanId) {
     throw new Error('guild stats payload has an unexpected guild ID')
@@ -59,7 +58,7 @@ export function parseGuildStats(payload: unknown, clanId: number): ClanProfileWr
 // source_rank is a Postgres integer, so a larger rank would fail the snapshot write on every attempt
 const maximumGuildRank = 2_147_483_647
 
-/** The rank V1 sends with a guild's stats, or null when it sends none. Optional, so it never fails the stats. */
+// null when V1 sends none, and never fails the stats
 export function parseGuildRank(payload: unknown): number | null {
   if (!isSourceRecord(payload)) {
     return null

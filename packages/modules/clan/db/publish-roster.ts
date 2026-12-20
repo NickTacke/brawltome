@@ -97,11 +97,8 @@ async function writeSuccessfulCheck(transaction: Transaction, publication: Roste
     })
 }
 
-/**
- * Replaces a clan's stored members with a fetched roster, unless the lease was lost or a newer success is already
- * stored. The lease check, the writes and marking the lease applied share one transaction, so the whole roster
- * changes when it commits.
- */
+// skipped when the lease was lost or a newer success is already stored. the lease check, the writes and marking the
+// lease applied share one transaction, so the whole roster changes when it commits
 export async function publishRoster(
   database: Database,
   publication: RosterPublication,

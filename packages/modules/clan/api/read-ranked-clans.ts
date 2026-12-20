@@ -15,7 +15,6 @@ function toRankedClanList(result: RankedClansPage, page: number): RankedClanList
   }
 }
 
-/** One page of the guild list, ranked across all stored guilds. */
 export async function readRankedClans(database: Database, page: number): Promise<RankedClanListContract> {
   const result = await listRankedClans(database, { page, pageSize: rankedClanPageSize })
 

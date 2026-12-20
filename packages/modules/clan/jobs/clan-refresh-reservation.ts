@@ -69,7 +69,6 @@ export function rejectClanRefresh(
   })
 }
 
-/** The reservation use cases bound to one database, for the API context. */
 export function createClanRefreshReservations(database: Database) {
   return {
     findActiveClanRefresh: (dedupeKey: string) => findActiveClanRefresh(database, dedupeKey),

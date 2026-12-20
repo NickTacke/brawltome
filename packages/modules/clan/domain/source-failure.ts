@@ -6,7 +6,6 @@ export type SourceFailure = {
   isRetryable: boolean
 }
 
-/** Sorts a failed source call by the retry delay its error carries, if any. */
 export function classifySourceFailure(error: unknown): SourceFailure {
   if (isSourceRecord(error) && Number.isFinite(error.retryAfterSeconds)) {
     return { outcome: 'admission-limited', isRetryable: true }

@@ -4,10 +4,7 @@ import type { ClanRefreshEffect } from '../domain/refresh-effect'
 import { matchesRefreshEffect } from './refresh-effect-fence'
 import { refreshEffects } from './tables'
 
-/**
- * Takes the lease away from a worker that is still calling the source, so its publication is fenced. An effect that
- * was already applied stays as it is.
- */
+// fences the publication of a worker still calling the source; an effect already applied stays as it is
 export async function revokeRefreshEffect(database: Database, effect: ClanRefreshEffect): Promise<void> {
   await database.db
     .update(refreshEffects)

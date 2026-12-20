@@ -9,7 +9,7 @@ import { classifySourceFailure } from '../domain/source-failure'
 
 type SourceCallOptions = { caller: 'on-demand' | 'background' }
 
-/** The guild endpoints; null means the source answered 404, which can't be told apart from a hiccup. */
+// null means the source answered 404, which can't be told apart from a hiccup
 export interface ClanSource {
   getGuildStatsV1(clanId: number, options: SourceCallOptions): Promise<unknown | null>
   getGuildMembersV1(clanId: number, options: SourceCallOptions): Promise<unknown | null>
@@ -17,7 +17,7 @@ export interface ClanSource {
 
 export type ClanRefreshResult = { section: ClanRefreshSection; outcome: 'published' | 'preserved'; error?: string }
 
-/** What refreshing a section reads and writes; the job adds what it needs to revoke a lost lease. */
+// the job adds what it needs to revoke a lost lease
 export type ClanSectionStore = Pick<
   PostgresClans,
   'prepareRefreshEffect' | 'publishProfile' | 'publishRoster' | 'recordProfileCheck' | 'recordRosterCheck'
@@ -81,10 +81,8 @@ async function recordFailedCheck(refresh: SectionRefresh, error: unknown): Promi
   return { section, outcome: 'preserved', error: message }
 }
 
-/**
- * Fetches one section of a clan and publishes it. With an effect, the lease is raised before the source is called,
- * so a fenced worker never spends a source call. A failed fetch keeps the stored section and records the check.
- */
+// with an effect, the lease is raised before the source is called, so a fenced worker never spends a source call.
+// a failed fetch keeps the stored section and records the check
 export async function processRefreshClanSection(
   clans: ClanSectionStore,
   source: ClanSource,
@@ -121,7 +119,7 @@ export async function processRefreshClanSection(
   }
 }
 
-/** Refreshes a clan's profile and roster independently, so one failing leaves the other published. */
+// profile and roster refresh independently, so one failing leaves the other published
 export async function processRefreshClan(
   dependencies: { clans: PostgresClans; source: ClanSource },
   clanId: number,

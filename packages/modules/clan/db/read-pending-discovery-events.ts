@@ -7,10 +7,7 @@ import { discoveryOutbox } from './tables'
 
 const maximumEventLimit = 1_000
 
-/**
- * The oldest undelivered outbox events, each with the current facts of its clan. A clan without a stored profile
- * has a null fact, which tells discovery to drop it.
- */
+// a clan without a stored profile has a null fact, which tells discovery to drop it
 export async function readPendingDiscoveryEvents(database: Database, limit: number): Promise<ClanDiscoveryEvent[]> {
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > maximumEventLimit) {
     throw new Error(`Clan discovery event limit must be between 1 and ${maximumEventLimit}`)

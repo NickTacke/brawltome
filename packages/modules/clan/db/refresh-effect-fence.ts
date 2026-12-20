@@ -18,7 +18,7 @@ export function matchesRefreshEffect(effect: ClanRefreshEffect): SQL | undefined
   return and(eq(refreshEffects.operationId, effect.operationId), eq(refreshEffects.section, effect.section))
 }
 
-/** Locks the effect row until the transaction ends, so a revoke waits for the publication or fences it. */
+// held until the transaction ends, so a revoke waits for the publication or fences it
 export async function lockRefreshEffect(
   transaction: Transaction,
   effect: ClanRefreshEffect,
@@ -46,7 +46,7 @@ export async function checkRefreshEffect(
   return effectPreparation(state, effect.leaseToken)
 }
 
-/** Marks the effect applied in the publishing transaction, and throws when the lease ran out since it was checked. */
+// throws when the lease ran out since it was checked
 export async function requireRefreshEffectApplied(
   transaction: Transaction,
   effect: ClanRefreshEffect | undefined,

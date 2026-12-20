@@ -13,10 +13,8 @@ export type RankedClansPage = { totalRows: number; rows: RankedClanRow[] }
 
 type ListRankedClansInput = { page: number; pageSize: number }
 
-/**
- * One page of the stored clans, most guild points first and ties by id. The rank is taken over every clan before the
- * page is cut, so a tied clan shares its rank as in readClanStanding. The total and the page come from one snapshot.
- */
+// the rank is taken over every clan before the page is cut, so a tied clan shares its rank as in readClanStanding.
+// the total and the page come from one snapshot
 export async function listRankedClans(database: Database, input: ListRankedClansInput): Promise<RankedClansPage> {
   const offset = (input.page - 1) * input.pageSize
 

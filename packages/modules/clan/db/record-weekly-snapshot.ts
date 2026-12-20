@@ -11,7 +11,7 @@ export type WeeklySnapshotRecord = {
   sourceRank: number | null
 }
 
-/** Saves a clan's points for the week and moves the run past it, in the caller's transaction. */
+// also moves the run past the clan
 export async function recordWeeklySnapshot(transaction: Transaction, record: WeeklySnapshotRecord): Promise<void> {
   const { weekStarting, clanId, guildPoints, sourceRank } = record
 

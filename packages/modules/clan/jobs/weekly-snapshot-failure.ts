@@ -27,11 +27,9 @@ export class ClanWeeklySnapshotAdmissionFailed extends Error {
   }
 }
 
-/**
- * Defers a yield, an outage and a 429, so none of them spends an attempt. Unlike the dispatcher's own source rule,
- * an outage doesn't pause V1: the run only knows its own calls failed, and a pause would hold every other caller.
- * null leaves the error to the dispatcher's source and execution rules.
- */
+// defers a yield, an outage and a 429, so none of them spends an attempt. unlike the dispatcher's own source rule,
+// an outage doesn't pause V1: the run only knows its own calls failed, and a pause would hold every other caller.
+// null leaves the error to the dispatcher's source and execution rules
 export function decideSnapshotFailure(error: unknown, retry: RetryTimings): FailureDecision | null {
   if (error instanceof JobLeaseLostError) {
     return { action: 'lease-lost' }

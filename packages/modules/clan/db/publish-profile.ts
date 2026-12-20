@@ -75,7 +75,7 @@ async function writeSuccessfulCheck(transaction: Transaction, publication: Profi
     })
 }
 
-/** publishProfile inside the caller's transaction, for a job that writes more alongside the profile. */
+// publishProfile inside the caller's transaction
 export async function writeProfilePublication(
   transaction: Transaction,
   publication: ProfilePublication,
@@ -103,10 +103,8 @@ export async function writeProfilePublication(
   return 'applied'
 }
 
-/**
- * Stores a fetched clan profile, unless the lease was lost or a newer success is already stored. The lease check,
- * the writes and marking the lease applied share one transaction.
- */
+// skipped when the lease was lost or a newer success is already stored. the lease check, the writes and marking the
+// lease applied share one transaction
 export async function publishProfile(
   database: Database,
   publication: ProfilePublication,

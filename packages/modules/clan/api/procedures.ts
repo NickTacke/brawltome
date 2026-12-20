@@ -14,7 +14,6 @@ import { readClanProfile } from './read-clan-profile'
 import { readPlayerClanMembership } from './read-player-clan-membership'
 import { readRankedClans } from './read-ranked-clans'
 
-/** The clan reads the API serves under clan, at /rpc/clan/* and /v1. Like on tRPC, only internal callers get them. */
 export function createClanProcedures(runtime: ModuleRuntime) {
   const { database } = runtime
 

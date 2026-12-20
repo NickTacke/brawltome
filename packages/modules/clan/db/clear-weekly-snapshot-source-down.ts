@@ -5,7 +5,7 @@ import { weeklySnapshotRuns } from './tables'
 import type { WeeklySnapshotWriteResult } from './weekly-snapshot-lease'
 import { writeUnderLease } from './weekly-snapshot-lease'
 
-/** Forgets the failing guilds once one answers, so the next run of failures starts its own clock. */
+// once a guild answers, so the next run of failures starts its own clock
 export async function clearWeeklySnapshotSourceDown(
   database: Database,
   lease: HeldLease,

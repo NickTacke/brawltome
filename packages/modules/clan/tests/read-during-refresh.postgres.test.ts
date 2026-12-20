@@ -151,7 +151,7 @@ function failWhenSettled(operation: Promise<unknown>, what: string): Promise<nev
   )
 }
 
-/** Resolves once some query in the test database waits on a lock; fails if the operation settles first. */
+// resolves once some query in the test database waits on a lock; fails if the operation settles first
 async function waitForLockWait(operation: Promise<unknown>, what: string): Promise<void> {
   const polling = new AbortController()
   const lockWait = Promise.race([pollForLockWait(polling.signal), failWhenSettled(operation, what)])

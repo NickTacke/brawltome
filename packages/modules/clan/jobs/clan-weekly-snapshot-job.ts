@@ -24,7 +24,7 @@ import { fetchGuildStats, markAdmissionFailures } from './weekly-snapshot-fetch'
 
 export const defaultClanWeeklySnapshotSliceGuilds = 100
 
-// guilds in a row that fail every retry before the run takes V1 to be down and waits. Each has failed three calls
+// guilds in a row that fail every retry before the run takes V1 to be down and waits. each has failed three calls
 // over about 2.5 s, so five in a row is 15 failed calls: a 1% error rate or a few broken guilds won't get there
 export const clanWeeklySnapshotOutageGuilds = 5
 
@@ -144,7 +144,7 @@ async function skipFailedGuilds(slice: SnapshotSlice, progress: SliceProgress): 
 }
 
 // failures at the end of a full slice wait for the next slice to confirm them, unless the slice moved past no guild:
-// a slice of nothing but failures would otherwise be fetched again forever. The last slice has no next one
+// a slice of nothing but failures would otherwise be fetched again forever. the last slice has no next one
 async function skipFailedGuildsAtSliceEnd(
   slice: SnapshotSlice,
   progress: SliceProgress,
@@ -259,7 +259,7 @@ async function completeOperation(lease: WeeklySnapshotLease, tools: JobTools): P
 }
 
 // the points fetched now belong to the next window, so filing them under this one would leave Last week near zero.
-// The week is left unfinished instead, which Last week reads as no figure, and the operation is done
+// the week is left unfinished instead, which Last week reads as no figure, and the operation is done
 async function abandonWeek(
   dependencies: ClanWeeklySnapshotJobDependencies,
   lease: WeeklySnapshotLease,

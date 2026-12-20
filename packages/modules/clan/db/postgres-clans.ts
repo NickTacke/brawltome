@@ -12,7 +12,6 @@ import { recordProfileCheck } from './record-profile-check'
 import { recordRosterCheck } from './record-roster-check'
 import { revokeRefreshEffect } from './revoke-refresh-effect'
 
-/** The clan use cases bound to one database, in the shape the api and the operations worker call today. */
 export function createPostgresClans(database: Database) {
   return {
     prepareRefreshEffect: (effect: ClanRefreshEffect) => prepareRefreshEffect(database, effect),

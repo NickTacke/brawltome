@@ -37,7 +37,6 @@ function toMemberContract(member: ClanMember): MemberContract {
   return { ...member, joinDate: toIsoString(member.joinDate) }
 }
 
-/** A stored clan in its public shape: dates as ISO text, and provenance without the operator-only import evidence. */
 export function toClanProfileContract(clan: ClanProfile): ClanProfileContract {
   const roster = clan.roster ? toSectionContract(clan.roster) : null
 

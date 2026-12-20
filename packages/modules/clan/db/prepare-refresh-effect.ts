@@ -16,10 +16,8 @@ const isLongerSameLease = and(
   lt(refreshEffects.leaseExpiresAt, excluded(refreshEffects.leaseExpiresAt)),
 )
 
-/**
- * Records the worker's lease on a clan section before it calls the source. A newer lease takes the row over and
- * clears the old holder's revoke and publication; an older or revoked lease leaves the row alone and is fenced.
- */
+// a newer lease takes the row over and clears the old holder's revoke and publication; an older or revoked lease
+// leaves the row alone and is fenced
 export async function prepareRefreshEffect(
   database: Database,
   effect: ClanRefreshEffect,
