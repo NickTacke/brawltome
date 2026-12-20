@@ -1,5 +1,14 @@
 type Schedule = (check: () => Promise<boolean>, intervalMs: number) => () => void
 
+// check never rejects, so its promise can be left alone
+const scheduleOnInterval: Schedule = (check, intervalMs) => {
+  const timer = setInterval(() => void check(), intervalMs)
+
+  timer.unref()
+
+  return () => clearInterval(timer)
+}
+
 export function createApiReadinessMonitor(options: {
   verify: () => Promise<boolean>
   now?: () => number
@@ -48,15 +57,7 @@ export function createApiReadinessMonitor(options: {
     return work
   }
 
-  const defaultSchedule: Schedule = (scheduledCheck, delay) => {
-    const timer = setInterval(() => void scheduledCheck(), delay)
-
-    timer.unref()
-
-    return () => clearInterval(timer)
-  }
-
-  const cancelSchedule = (options.schedule ?? defaultSchedule)(check, intervalMs)
+  const cancelSchedule = (options.schedule ?? scheduleOnInterval)(check, intervalMs)
 
   const clear = () => {
     lastSuccessAt = null

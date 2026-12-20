@@ -203,7 +203,6 @@ export function buildClanEmbed(
     }
   }
 
-  const formatDecimal = (value: string) => BigInt(value).toLocaleString('en-US')
   const active = refresh ? refreshActive(refresh) : false
   const rosterAvailable = clan.roster?.lastSuccessAt != null
   const totalPages = rosterAvailable ? Math.ceil(clan.members.length / ITEMS_PER_PAGE) : 0
@@ -279,4 +278,8 @@ export function buildErrorEmbed(title: string, description: string): EmbedBuilde
       iconURL: 'https://brawltome.com/images/logo.png',
     })
     .setTimestamp()
+}
+
+function formatDecimal(value: string): string {
+  return BigInt(value).toLocaleString('en-US')
 }
