@@ -172,6 +172,8 @@ export function Leaderboard() {
 
     return () => {
       cancelled = true
+      // a failure stands for this request only, so coming back to the same page later starts clean
+      setFailedRequestKey(null)
     }
   }, [bracket, region, page, waitForPreferences, requestVersion, scopeKey, requestKey])
 
