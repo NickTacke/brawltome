@@ -3,7 +3,6 @@
 .worktrees
 .pi-subagents
 **/node_modules
-**/.next
 **/dist
 **/target
 **/coverage

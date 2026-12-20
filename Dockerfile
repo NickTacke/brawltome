@@ -52,7 +52,6 @@ COPY apps/desktop/package.json apps/desktop/
 COPY apps/discord-bot/package.json apps/discord-bot/
 COPY apps/replay-worker/package.json apps/replay-worker/
 COPY apps/site/package.json apps/site/
-COPY apps/web/package.json apps/web/
 COPY packages/bhapi/package.json packages/bhapi/
 COPY packages/telemetry/package.json packages/telemetry/
 COPY packages/modules/accounts/package.json packages/modules/accounts/
@@ -79,7 +78,7 @@ COPY packages/contracts/package.json packages/contracts/
 COPY tooling/analytics-review/package.json tooling/analytics-review/
 COPY tooling/architecture/package.json tooling/architecture/
 COPY tooling/database-migrations/package.json tooling/database-migrations/
-# bun has intermittently failed extracting large tarballs (e.g. next) at the default network concurrency.
+# bun has intermittently failed extracting large tarballs at the default network concurrency.
 RUN bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
 
 FROM base AS build

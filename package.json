@@ -10,7 +10,6 @@
   ],
   "scripts": {
     "dev:api": "bun run --filter @brawltome/api dev",
-    "dev:web": "bun run --filter @brawltome/web dev",
     "dev:site": "bun run --filter @brawltome/site dev",
     "dev:operations-worker": "bun run --filter @brawltome/api dev:operations-worker",
     "operations:dead-letters": "bun run --filter @brawltome/api dead-letters --",

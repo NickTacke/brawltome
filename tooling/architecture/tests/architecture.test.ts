@@ -22,19 +22,19 @@ describe('dependency architecture', () => {
   })
 
   it('rejects app-to-app imports', () => {
-    const fixture = withImport('@fixture/web', '@fixture/api', { dependency: '@fixture/api' })
+    const fixture = withImport('@fixture/site', '@fixture/api', { dependency: '@fixture/api' })
 
     expect(rulesFor(fixture)).toContain('app-to-app')
   })
 
   it('rejects package subpaths that are not exported', () => {
-    const fixture = withImport('@fixture/web', '@fixture/contracts/internal', { dependency: '@fixture/contracts' })
+    const fixture = withImport('@fixture/site', '@fixture/contracts/internal', { dependency: '@fixture/contracts' })
 
     expect(rulesFor(fixture)).toContain('deep-import')
   })
 
   it('rejects relative imports that cross workspace boundaries', () => {
-    const fixture = withImport('@fixture/web', '../../../packages/contracts/src/index.ts')
+    const fixture = withImport('@fixture/site', '../../../packages/contracts/src/index.ts')
 
     expect(rulesFor(fixture)).toContain('cross-package-relative-import')
   })
@@ -44,13 +44,13 @@ describe('dependency architecture', () => {
   })
 
   it('rejects imports from undeclared workspace dependencies', () => {
-    const fixture = withImport('@fixture/web', '@fixture/players')
+    const fixture = withImport('@fixture/site', '@fixture/players')
 
     expect(rulesFor(fixture)).toContain('undeclared-dependency')
   })
 
   it('rejects imports from undeclared third-party dependencies', () => {
-    const fixture = withImport('@fixture/web', 'left-pad')
+    const fixture = withImport('@fixture/site', 'left-pad')
 
     expect(rulesFor(fixture)).toContain('undeclared-dependency')
   })
@@ -88,7 +88,7 @@ describe('dependency architecture', () => {
   })
 
   it('lets applications draw with browser packages', () => {
-    const fixture = withImport('@fixture/web', '@fixture/replay-player', { dependency: '@fixture/replay-player' })
+    const fixture = withImport('@fixture/site', '@fixture/replay-player', { dependency: '@fixture/replay-player' })
 
     expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
@@ -183,9 +183,9 @@ describe('dependency architecture', () => {
   })
 
   it('rejects unresolved and escaping aliases while allowing confined local aliases', () => {
-    const unresolved = withImport('@fixture/web', '#players')
-    const escaping = withImport('@fixture/web', '@/../../api/src/router')
-    const local = withImport('@fixture/web', '@/local-module')
+    const unresolved = withImport('@fixture/site', '#players')
+    const escaping = withImport('@fixture/site', '@/../../api/src/router')
+    const local = withImport('@fixture/site', '@/local-module')
 
     expect(rulesFor(unresolved)).toContain('unresolved-alias')
     expect(rulesFor(escaping)).toContain('unresolved-alias')
@@ -204,13 +204,13 @@ describe('dependency architecture', () => {
   })
 
   it('allows a single named package outside a workspace-specific role restriction', () => {
-    const allowed = withImport('@fixture/web', '@fixture/game-data', { dependency: '@fixture/game-data' })
-    const other = withImport('@fixture/web', '@fixture/rankings', { dependency: '@fixture/rankings' })
+    const allowed = withImport('@fixture/site', '@fixture/game-data', { dependency: '@fixture/game-data' })
+    const other = withImport('@fixture/site', '@fixture/rankings', { dependency: '@fixture/rankings' })
 
     const restrictedPolicy = {
       ...policy,
-      workspaceRoleDependencies: { '@fixture/web': ['contracts' as const, 'browser' as const] },
-      workspacePackageDependencies: { '@fixture/web': ['@fixture/game-data'] },
+      workspaceRoleDependencies: { '@fixture/site': ['contracts' as const, 'browser' as const] },
+      workspacePackageDependencies: { '@fixture/site': ['@fixture/game-data'] },
     }
 
     expect(checkArchitecture(allowed, restrictedPolicy).violations).toEqual([])
@@ -219,22 +219,22 @@ describe('dependency architecture', () => {
 
   it('rejects forbidden declared dependencies even when source does not import them', () => {
     const fixture = structuredClone(validFixture)
-    const web = fixture.workspaces.find(({ name }) => name === '@fixture/web')
+    const site = fixture.workspaces.find(({ name }) => name === '@fixture/site')
 
-    if (!web) {
-      throw new Error('Missing Web fixture')
+    if (!site) {
+      throw new Error('Missing Site fixture')
     }
 
-    web.dependencies.push('@fixture/api')
+    site.dependencies.push('@fixture/api')
 
     expect(rulesFor(fixture)).toContain('app-to-app')
   })
 
   it('reads type-only contract imports without exposing application source', () => {
     const repository = readArchitectureRepository(resolve(import.meta.dir, '../../..'))
-    const web = repository.workspaces.find(({ name }) => name === '@brawltome/web')
+    const site = repository.workspaces.find(({ name }) => name === '@brawltome/site')
 
-    expect(web?.sourceFiles.flatMap(({ imports }) => imports)).toContain('@brawltome/contracts')
+    expect(site?.sourceFiles.flatMap(({ imports }) => imports)).toContain('@brawltome/contracts')
     expect(repository.workspaces.find(({ name }) => name === '@brawltome/api')?.exports).toEqual(['.'])
   })
 
@@ -284,17 +284,17 @@ describe('dependency architecture', () => {
   })
 
   it('reports named temporary exceptions without allowing new import locations', () => {
-    const fixture = withImport('@fixture/web', '@fixture/api', { dependency: '@fixture/api' })
+    const fixture = withImport('@fixture/site', '@fixture/api', { dependency: '@fixture/api' })
 
     const resultPolicy = {
       ...policy,
       exceptions: [
         {
-          id: 'v2-web-imports-api-router',
+          id: 'v2-site-imports-api-router',
           rule: 'app-to-app' as const,
-          importer: '@fixture/web',
+          importer: '@fixture/site',
           dependency: '@fixture/api',
-          files: ['apps/web/package.json', 'apps/web/src/violation.ts'] as [string, ...string[]],
+          files: ['apps/site/package.json', 'apps/site/src/violation.ts'] as [string, ...string[]],
           reason: 'V2 clients still consume the API router type.',
           issue: '#186',
           expiresWhen: 'The transport contracts package owns AppRouter.',
@@ -305,25 +305,28 @@ describe('dependency architecture', () => {
     const result = checkArchitecture(fixture, resultPolicy)
 
     expect(result.violations).toEqual([])
-    expect(result.appliedExceptions.map(({ id }) => id)).toEqual(['v2-web-imports-api-router'])
+    expect(result.appliedExceptions.map(({ id }) => id)).toEqual(['v2-site-imports-api-router'])
 
-    const driftedFixture = withImport('@fixture/web', '@fixture/api', {
+    const driftedFixture = withImport('@fixture/site', '@fixture/api', {
       dependency: '@fixture/api',
-      file: 'apps/web/src/new-api-import.ts',
+      file: 'apps/site/src/new-api-import.ts',
     })
 
     expect(checkArchitecture(driftedFixture, resultPolicy).violations.map(({ rule }) => rule)).toContain('app-to-app')
   })
 
   it('rejects unscoped exceptions and reports partially stale file scopes', () => {
-    const fixture = withImport('@fixture/web', '@fixture/api', { dependency: '@fixture/api' })
+    const fixture = withImport('@fixture/site', '@fixture/api', { dependency: '@fixture/api' })
 
     const exception = {
-      id: 'v2-web-imports-api-router',
+      id: 'v2-site-imports-api-router',
       rule: 'app-to-app' as const,
-      importer: '@fixture/web',
+      importer: '@fixture/site',
       dependency: '@fixture/api',
-      files: ['apps/web/package.json', 'apps/web/src/violation.ts', 'apps/web/src/removed.ts'] as [string, ...string[]],
+      files: ['apps/site/package.json', 'apps/site/src/violation.ts', 'apps/site/src/removed.ts'] as [
+        string,
+        ...string[],
+      ],
       reason: 'V2 clients still consume the API router type.',
       issue: '#186',
       expiresWhen: 'The transport contracts package owns AppRouter.',

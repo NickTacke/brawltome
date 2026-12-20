@@ -15,14 +15,12 @@ export default defineConfig({
     ...cloudflare.ignorePatterns,
     '**/dist/**',
     '**/target/**',
-    '**/.next/**',
     '**/out/**',
     '**/.tanstack/**',
     'research/**',
     'packages/game-data/src/generated/**',
     'packages/contracts/openapi/**',
     'packages/api-client/src/generated/**',
-    'apps/web/next-env.d.ts',
     'apps/site/src/routeTree.gen.ts',
     'apps/desktop/app/gen/**',
   ],
@@ -204,12 +202,7 @@ export default defineConfig({
     },
     {
       // browser code reports failures to the devtools console; there is no server log to send them to
-      files: [
-        'apps/site/src/components/**',
-        'apps/web/src/app/**/error.tsx',
-        'apps/web/src/components/**',
-        'apps/desktop/ui/**',
-      ],
+      files: ['apps/site/src/components/**', 'apps/desktop/ui/**'],
       rules: { 'no-console': ['error', { allow: ['error', 'warn'] }] },
     },
     {
@@ -242,7 +235,6 @@ export default defineConfig({
       files: [
         'apps/site/src/components/match/review/ReviewFacts.tsx',
         'apps/site/src/components/player/ActivityBars.tsx',
-        'apps/web/src/components/Leaderboard/LeaderboardSkeleton.tsx',
       ],
       rules: { 'react/no-array-index-key': 'off' },
     },
@@ -276,10 +268,6 @@ export default defineConfig({
       files: ['packages/replay-player/src/load.ts'],
       rules: { 'no-unused-private-class-members': 'off' },
     },
-    // a .cjs file can only require
-    { files: ['**/*.cjs'], rules: { 'typescript/no-require-imports': 'off' } },
-    // radix primitives are documented as namespace imports
-    { files: ['apps/web/src/components/ui/**'], rules: { 'import/no-namespace': 'off' } },
     // html wants charset utf-8 with the dash
     { files: ['apps/site/src/routes/__root.tsx'], rules: { 'unicorn/text-encoding-identifier-case': 'off' } },
   ],

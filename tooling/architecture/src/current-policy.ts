@@ -8,7 +8,6 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/discord-bot': 'application',
     '@brawltome/replay-worker': 'application',
     '@brawltome/site': 'application',
-    '@brawltome/web': 'application',
     '@brawltome/bhapi': 'adapter',
     '@brawltome/database-migrations': 'tooling',
     '@brawltome/foundation': 'foundation',
@@ -57,7 +56,6 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/discord-bot': [],
     '@brawltome/replay-worker': [],
     '@brawltome/site': [],
-    '@brawltome/web': [],
     '@brawltome/bhapi': ['.'],
     '@brawltome/database-migrations': [],
     '@brawltome/foundation': ['.', './testing'],
@@ -109,7 +107,6 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
   contractsDependencies: ['@brawltome/game-data'],
   localImportAliases: {
     '@brawltome/desktop': ['@/'],
-    '@brawltome/web': ['@/'],
   },
   workspaceRoleDependencies: {
     '@brawltome/database-migrations': ['adapter', 'capability', 'foundation'],

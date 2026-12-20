@@ -106,7 +106,7 @@ function clientIpFromProxy(headers: Headers, peerAddress: string): string {
     return visitorBehindIngress(ingressPeer, cloudflareVisitor)
   }
 
-  // internal callers such as the web server forward the visitor they are acting for
+  // internal callers reach the api directly, without the X-Real-Ip Traefik sets
   return cloudflareVisitor ?? validIp(headers.get('x-forwarded-for')?.split(',')[0]) ?? peerAddress
 }
 
