@@ -7,6 +7,10 @@ on a canvas, drawn with your own art. It plays at game speed with a follow camer
 It comes with plain art (slot-coloured figures that show facing and the held weapon), so it works before you write
 any art of your own.
 
+There is no stage yet: timelines don't carry the platforms, walls or blast zones, so the plain art draws the players
+over a grid. The stage will come as a new timeline field. The plain art draws it then with no change on your side; your
+own art gets it in `drawStage`.
+
 ## Install
 
 ```sh
@@ -36,11 +40,13 @@ Then play it:
 
 ```tsx
 // browser
-import type { ReplayTimeline } from '@brawltome/api-client'
+import type { ReplayData, ReplayTimeline } from '@brawltome/api-client'
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import { useEffect, useState } from 'react'
 
-export function MatchReplay({ parseId }: { parseId: string }) {
+type Props = { parseId: string; players: ReplayData['match']['players'] }
+
+export function MatchReplay({ parseId, players }: Props) {
   const [timeline, setTimeline] = useState<ReplayTimeline>()
 
   useEffect(() => {
@@ -56,15 +62,14 @@ export function MatchReplay({ parseId }: { parseId: string }) {
   return (
     <ReplayViewer
       timeline={timeline}
-      players={[
-        { slot: 1, name: 'Player A' },
-        { slot: 2, name: 'Player B' },
-      ]}
+      players={players}
       defaultOverlays={{ inputs: true, trail: true }}
     />
   )
 }
 ```
+
+`players` is `data.match.players` from `getData`, as it is, for names in the HUD and the inputs.
 
 A timeline is a few hundred kilobytes to a few megabytes of JSON. It never changes once parsed, so cache it.
 
@@ -174,8 +179,8 @@ To change the plain art's colours, pass options: `plainArt({ background: '#000',
 | `timeline` | `ReplayTimelineInput` | required | what `getTimeline` returns |
 | `art` | `ArtAdapter` | `plainArt()` | |
 | `players` | `{ slot, name?, color? }[]` | | names for the HUD and inputs, colours for the art |
-| `stage` | `StageGeometry` | | the level's camera bounds, platforms and blast zones, until timelines carry them |
-| `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown. Steps are 16 ms; between two steps it's fractional |
+| `stage` | `StageGeometry` | | the level's camera bounds, platforms and blast zones, if you have them. Timelines don't carry the stage yet |
+| `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown. A step lasts `timeline.stepMs` ms; between two steps it's fractional |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 2 |
 | `loop` | `boolean` | `false` | start again at the end |
@@ -185,7 +190,7 @@ To change the plain art's colours, pass options: `plainArt({ background: '#000',
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
 | `controls` | `boolean` | `true` | the control bar under the stage |
 | `keyboard` | `boolean` | `true` | the shortcuts below |
-| `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent |
+| `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar and the inputs row add height below it |
 | `onError` | `(error: Error) => void` | `reportError` | a failed preload or a draw call that throws |
 | `className`, `style` | | | on the outer element |
 
@@ -209,8 +214,8 @@ const viewer = useRef<ReplayViewerHandle>(null)
 
 | Name | Shows |
 | --- | --- |
-| `hud` | each player's name, damage and stocks |
-| `inputs` | the buttons each player holds and their move |
+| `hud` | each player's name, damage and stocks, over the top of the stage. Its toggle reads "Damage and stocks" |
+| `inputs` | the buttons each player holds and their move, in a row under the control bar |
 | `trail` | the last `trailSteps` of each player's path |
 | `path` | each player's path through their current stock, from their latest spawn up to the step shown |
 | `stun` | a ring on players in hitstun |
@@ -242,11 +247,11 @@ The viewer's elements have `btv-` classes and read these custom properties. Set 
 | Property | Default | |
 | --- | --- | --- |
 | `--btv-background` | `#0f1012` | behind the stage and controls |
-| `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the HUD and input panels over the stage |
+| `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the HUD panels over the stage |
 | `--btv-text` | `#e8e9ec` | |
 | `--btv-muted` | `#9a9ea8` | stocks, time, labels |
 | `--btv-line` | `#2a2d33` | borders |
-| `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | buttons and selects |
+| `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | buttons, selects and the input panels |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
 
@@ -256,18 +261,6 @@ The viewer's elements have `btv-` classes and read these custom properties. Set 
   --btv-text: #fff;
 }
 ```
-
-## Demo
-
-From the repository: `bun run --filter @brawltome/replay-viewer demo` serves a page at http://127.0.0.1:3300 that plays
-a recorded match. `?overlays=trail,path,inputs`, `?step=2400` and `?play` set it up from the address.
-
-## Publishing
-
-Publish `@brawltome/replay-core` first when the viewer needs a new version of it. Bump `version` in `package.json`,
-merge, then push the tag `replay-viewer-v<version>` on that commit: `.github/workflows/replay-viewer-publish.yml` stages
-it on npm with provenance. It goes live once a maintainer approves it under Staged Packages on npmjs.com (or
-`npm stage approve <id>`), with 2FA.
 
 ## License
 

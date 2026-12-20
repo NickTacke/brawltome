@@ -26,7 +26,9 @@ function PlayerInputs({ match, slot, step }: { match: Match; slot: number; step:
   return (
     <div className="btv-input-player">
       <div className="btv-input-head">
-        <span style={{ color: match.colors.get(slot) }}>{match.names.get(slot)}</span>
+        <span className="btv-input-name" style={{ color: match.colors.get(slot) }}>
+          {match.names.get(slot)}
+        </span>
         <span className="btv-input-move">{moveLabel(state?.move ?? '')}</span>
       </div>
       <div className="btv-keys">
