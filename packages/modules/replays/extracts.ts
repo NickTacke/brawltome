@@ -42,6 +42,20 @@ export async function queueExtract(transaction: TransactionSql, file: ReplayFile
   `
 }
 
+/** Which of these files still wait on their parse: a job is queued or running and no line is stored yet. */
+export async function listPendingExtracts(sql: Sql | TransactionSql, digests: readonly string[]): Promise<string[]> {
+  if (digests.length === 0) return []
+
+  const pending = await sql<{ digest: string }[]>`
+    SELECT DISTINCT job.digest FROM replays.jobs AS job
+    WHERE job.digest = ANY(${digests}::text[]) AND job.status IN ('pending', 'processing')
+      AND NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = job.digest AND timeline_key IS NOT NULL)
+      AND NOT EXISTS (SELECT 1 FROM replays.extracts WHERE digest = job.digest AND completed_at IS NOT NULL)
+  `
+
+  return pending.map((row) => row.digest)
+}
+
 async function hasMatchLine(sql: Sql | TransactionSql, digest: string): Promise<boolean> {
   const [match] = await sql`SELECT 1 FROM replays.matches WHERE digest = ${digest} AND timeline_key IS NOT NULL`
 

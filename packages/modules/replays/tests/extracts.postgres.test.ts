@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { queueExtract, readExtract } from '../extracts'
+import { listPendingExtracts, queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
@@ -285,6 +285,47 @@ describe.skipIf(!connectionString)('replay extracts', () => {
 
     expect(await completeNext()).toBe('failed')
     expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
+  })
+
+  test('only files with a parse to wait on are pending, not done, failed or re-parsed matches', async () => {
+    // the worker takes these oldest first: the first is extracted, the second fails, the third still waits
+    const extracted = await requested()
+    const failed = await requested()
+    const queued = await requested()
+    const match = fakeReplay()
+
+    expect(await listPendingExtracts(database.sql, [])).toEqual([])
+
+    await completeNext()
+
+    const claimed = await claimJob(deps, report)
+
+    await failJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code: 'game-error',
+      message: 'bh-native exit 1',
+    })
+
+    await uploadAs(1001, match.bytes)
+    await completeNext()
+    await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
+    await uploadAs(2002, extracted.bytes)
+
+    // both have a job waiting, and a line already
+    expect(await jobsOf(match.digest)).toEqual([
+      { kind: 'parse', status: 'completed' },
+      { kind: 'reparse', status: 'pending' },
+    ])
+
+    expect(await jobsOf(extracted.digest)).toEqual([
+      { kind: 'extract', status: 'completed' },
+      { kind: 'parse', status: 'pending' },
+    ])
+
+    const digests = [queued.digest, extracted.digest, failed.digest, match.digest, fakeReplay().digest]
+
+    expect(await listPendingExtracts(database.sql, digests)).toEqual([queued.digest])
   })
 
   test('a new build re-parses matches only, never extracts', async () => {
