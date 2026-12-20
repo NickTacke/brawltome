@@ -32,6 +32,7 @@ import { dropScheduleKindConstraints } from './migrations/0030-drop-schedule-kin
 import { dropInteractiveSectionCheck } from './migrations/0031-drop-interactive-section-check'
 import { renameSchemaToQueue } from './migrations/0032-rename-schema-to-queue'
 import { indexAwaitingBinding } from './migrations/0033-index-awaiting-binding'
+import { indexDeadLetters } from './migrations/0034-index-dead-letters'
 
 export { type AcceptOperationInput, acceptOperation } from './db/accept-operation'
 export {
@@ -205,6 +206,7 @@ const migrations = [
   dropInteractiveSectionCheck,
   renameSchemaToQueue,
   indexAwaitingBinding,
+  indexDeadLetters,
 ] as const
 
 export type { InvalidRow } from './db/claim-operation'
