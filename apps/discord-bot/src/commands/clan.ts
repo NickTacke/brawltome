@@ -155,9 +155,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
     data: new SlashCommandBuilder()
       .setName('clan')
       .setDescription('Look up a Brawlhalla clan')
-      .addStringOption((option) =>
-        option.setName('query').setDescription('Clan name or clan ID').setRequired(true),
-      ) as SlashCommandBuilder,
+      .addStringOption((option) => option.setName('query').setDescription('Clan name or clan ID').setRequired(true)),
 
     async execute(interaction: ChatInputCommandInteraction): Promise<void> {
       const query = interaction.options.getString('query', true).trim()

@@ -5,7 +5,7 @@ import { playerCommand } from './player'
 import { statusCommand } from './status'
 
 export interface Command {
-  data: SlashCommandBuilder
+  data: Pick<SlashCommandBuilder, 'name' | 'toJSON'>
   execute: (interaction: ChatInputCommandInteraction) => Promise<void>
 }
 

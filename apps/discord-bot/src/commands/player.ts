@@ -153,7 +153,7 @@ export function createPlayerCommand({
       .setDescription('Look up a Brawlhalla player')
       .addStringOption((option) =>
         option.setName('query').setDescription('Player name or Brawlhalla ID').setRequired(true),
-      ) as SlashCommandBuilder,
+      ),
 
     async execute(interaction: ChatInputCommandInteraction): Promise<void> {
       const query = interaction.options.getString('query', true).trim()
