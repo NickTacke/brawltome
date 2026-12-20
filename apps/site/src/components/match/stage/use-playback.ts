@@ -60,11 +60,9 @@ export function usePlayback(durationMs: number) {
   const isAtEnd = timeMs >= durationMs
 
   // the match is over: it stops playing, so its frames stop and one press plays it again
-  useEffect(() => {
-    if (isPlaying && isAtEnd) {
-      setIsPlaying(false)
-    }
-  }, [isPlaying, isAtEnd])
+  if (isPlaying && isAtEnd) {
+    setIsPlaying(false)
+  }
 
   // playing on from the end starts over
   function toggle() {
