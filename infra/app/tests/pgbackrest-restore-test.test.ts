@@ -8,10 +8,12 @@ const temporaryDirectories: string[] = []
 const restoredTo = 1_797_000_000
 
 afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { force: true, recursive: true })
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { force: true, recursive: true })
+  }
 })
 
-// Stand-in for the docker CLI: one production postgres container, the restore run, and the copy it starts. The copy
+// stand-in for the docker CLI: one production postgres container, the restore run, and the copy it starts. The copy
 // answers the script's queries from FAKE_* variables.
 const dockerStub = `#!/usr/bin/env bash
 printf '%s\\n' "$*" >>"$FAKE_DIR/calls.log"
@@ -76,17 +78,21 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'brawltome-restore-test-'))
 
   temporaryDirectories.push(root)
+
   const bin = join(root, 'bin')
   const scratch = join(root, 'scratch')
   const metrics = join(root, 'metrics', 'restore-test.prom')
   const secrets = join(root, 'pgbackrest-restore-test.conf')
 
-  for (const directory of [bin, scratch, join(root, 'metrics')]) mkdirSync(directory)
+  for (const directory of [bin, scratch, join(root, 'metrics')]) {
+    mkdirSync(directory)
+  }
+
   writeFileSync(secrets, '[global]\nrepo1-s3-key=fixture\n')
+
   for (const [command, body] of [
     ['docker', dockerStub],
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: shell parameter expansion in a stub script
-    ['flock', '#!/bin/sh\nexit "${FAKE_LOCK_STATUS:-0}"\n'],
+    ['flock', '#!/bin/sh\nexit "$FAKE_LOCK_STATUS"\n'],
     // the data directory belongs to the container's postgres user, which the test user cannot chown to
     ['chown', '#!/bin/sh\nexit 0\n'],
   ] as const) {
@@ -100,6 +106,7 @@ function fixture() {
     FAKE_ARCHIVE_MODE: 'off',
     FAKE_COPY_STOPS: '0',
     FAKE_DIR: root,
+    FAKE_LOCK_STATUS: '0',
     FAKE_DUMP_STATUS: '0',
     FAKE_LAG: '120',
     FAKE_PRODUCTION_ROWS: '1000',
@@ -130,9 +137,13 @@ function run(env: Record<string, string | undefined>) {
 }
 
 function metric(file: string, name: string): number {
-  const match = readFileSync(file, 'utf8').match(new RegExp(`^${name.replace(/[{}]/g, '\\$&')} (\\d+)$`, 'm'))
+  const match = readFileSync(file, 'utf8').match(
+    new RegExp(`^${name.replaceAll(/[{}]/g, String.raw`\$&`)} (\\d+)$`, 'm'),
+  )
 
-  if (!match) throw new Error(`${name} is missing from ${file}`)
+  if (!match) {
+    throw new Error(`${name} is missing from ${file}`)
+  }
 
   return Number(match[1])
 }

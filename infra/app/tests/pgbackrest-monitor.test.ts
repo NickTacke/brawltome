@@ -9,7 +9,9 @@ const temporaryDirectories: string[] = []
 const hour = 3600
 
 afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { force: true, recursive: true })
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { force: true, recursive: true })
+  }
 })
 
 type Backup = { type: 'full' | 'diff' | 'incr'; stop: number; size: number; repositorySize: number }
@@ -100,7 +102,9 @@ function run(env: Record<string, string | undefined>) {
 function metric(file: string, name: string): number {
   const match = readFileSync(file, 'utf8').match(new RegExp(`^${name} (\\d+)$`, 'm'))
 
-  if (!match) throw new Error(`${name} is missing from ${file}`)
+  if (!match) {
+    throw new Error(`${name} is missing from ${file}`)
+  }
 
   return Number(match[1])
 }
