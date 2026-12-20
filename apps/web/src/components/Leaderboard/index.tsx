@@ -45,6 +45,15 @@ import {
 
 export { LeaderboardErrorState }
 
+interface LoadedLeaderboardPage {
+  requestKey: string
+  // null for an unavailable snapshot, so the next page starts clean as after a scope change
+  snapshotScopeKey: string | null
+  status: 'fresh' | 'stale' | 'unavailable'
+  entries: LeaderboardEntry[]
+  knownLastPage: number | null
+}
+
 export function Leaderboard() {
   const router = useRouter()
   const pathname = usePathname()
@@ -64,16 +73,14 @@ export function Leaderboard() {
 
   const { bracket, region, page } = filters
 
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const [fetchedKey, setFetchedKey] = useState('')
-  const [knownLastPage, setKnownLastPage] = useState<number | null>(null)
-  const [snapshotStatus, setSnapshotStatus] = useState<'fresh' | 'stale' | 'unavailable' | null>(null)
+  const [loaded, setLoaded] = useState<LoadedLeaderboardPage | null>(null)
+  const [failedRequestKey, setFailedRequestKey] = useState<string | null>(null)
   const snapshotRef = useRef<{ scopeKey: string; snapshotId: string } | null>(null)
   const [preferenceError, setPreferenceError] = useState<string | null>(null)
   const [preferencesSaving, setPreferencesSaving] = useState(false)
   const [requestVersion, setRequestVersion] = useState(0)
+  const scopeKey = `${bracket}:${region}`
+  const requestKey = `${scopeKey}:${page}:${requestVersion}`
 
   const updateFilters = useCallback(
     (next: Partial<LeaderboardFilters>) => {
@@ -118,16 +125,9 @@ export function Leaderboard() {
     }
 
     let cancelled = false
-    const scopeKey = `${bracket}:${region}`
-    const scopeChanged = snapshotRef.current?.scopeKey !== scopeKey
 
-    setIsLoading(true)
-    setFailed(false)
-    setKnownLastPage(null)
-    if (scopeChanged) {
+    if (snapshotRef.current?.scopeKey !== scopeKey) {
       snapshotRef.current = null
-      setEntries([])
-      setSnapshotStatus(null)
     }
 
     const request = trpc.leaderboard.get.query({
@@ -144,19 +144,22 @@ export function Leaderboard() {
           return
         }
 
-        setSnapshotStatus(data.status)
         if (data.status === 'unavailable') {
           snapshotRef.current = null
-          setEntries([])
-          setKnownLastPage(data.page)
-        } else {
-          snapshotRef.current = { scopeKey, snapshotId: data.snapshotId }
-          setEntries(data.entries)
-          setKnownLastPage(data.hasMore ? null : data.page)
+          setLoaded({ requestKey, snapshotScopeKey: null, status: data.status, entries: [], knownLastPage: data.page })
+
+          return
         }
 
-        setFetchedKey(`${bracket}:${region}:${page}`)
-        setIsLoading(false)
+        snapshotRef.current = { scopeKey, snapshotId: data.snapshotId }
+
+        setLoaded({
+          requestKey,
+          snapshotScopeKey: scopeKey,
+          status: data.status,
+          entries: data.entries,
+          knownLastPage: data.hasMore ? null : data.page,
+        })
       })
       .catch((error: unknown) => {
         if (cancelled) {
@@ -164,29 +167,25 @@ export function Leaderboard() {
         }
 
         console.error(`[leaderboard] request version ${requestVersion} failed`, error)
-        setFailed(true)
-        setIsLoading(false)
+        setFailedRequestKey(requestKey)
       })
 
     return () => {
       cancelled = true
     }
-  }, [bracket, region, page, waitForPreferences, requestVersion])
+  }, [bracket, region, page, waitForPreferences, requestVersion, scopeKey, requestKey])
 
-  const currentKey = `${bracket}:${region}:${page}`
-  const showLoading = isLoading || fetchedKey !== currentKey
-  const effectiveMaxPage = knownLastPage ?? MAX_PAGE
+  const currentPage = loaded?.requestKey === requestKey ? loaded : null
+  // while the next page loads, the snapshot notice of the same scope stays up
+  const scopePage = loaded?.snapshotScopeKey === scopeKey ? loaded : null
+  const snapshotStatus = (currentPage ?? scopePage)?.status ?? null
+  const entries = currentPage?.entries ?? []
+  const showLoading = currentPage === null
+  const effectiveMaxPage = currentPage?.knownLastPage ?? MAX_PAGE
+  const failed = failedRequestKey === requestKey
 
   if (failed) {
-    return (
-      <LeaderboardErrorState
-        onRetryAction={() => {
-          setFailed(false)
-          setIsLoading(true)
-          setRequestVersion((version) => version + 1)
-        }}
-      />
-    )
+    return <LeaderboardErrorState onRetryAction={() => setRequestVersion((version) => version + 1)} />
   }
 
   return (
