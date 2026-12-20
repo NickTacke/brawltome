@@ -1,12 +1,12 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { MAX_PENDING_PER_ACCOUNT, MAX_REPLAY_BYTES, MAX_UPLOADS_PER_DAY } from './limits'
+import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
-import { checkReplayBytes, digestOf, storeFile, type UploadFile } from './replay-files'
+import { type ReplayFile, readReplayFile, storeReplayFile, type UploadFile } from './replay-files'
 
 export type { UploadFile } from './replay-files'
 
-type ReadFile = { name: string; bytes: Uint8Array }
+type NamedFile = ReplayFile & { name: string }
 
 export type UploadRejectionCode = 'too-large' | 'not-a-replay' | 'too-many-pending' | 'daily-limit' | 'not-your-match'
 
@@ -34,14 +34,12 @@ export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promi
 }
 
 async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
-  if (upload.size > MAX_REPLAY_BYTES) return rejected(upload.name, 'too-large')
+  const read = await readReplayFile(upload)
 
-  const file: ReadFile = { name: upload.name, bytes: new Uint8Array(await upload.arrayBuffer()) }
-  const rejection = checkReplayBytes(file.bytes)
+  if ('rejection' in read) return rejected(upload.name, read.rejection)
 
-  if (rejection) return rejected(file.name, rejection)
-
-  const digest = digestOf(file.bytes)
+  const file: NamedFile = { ...read.file, name: upload.name }
+  const { digest } = file
   const existing = await findUpload(deps.database.sql, input.accountId, digest)
 
   if (existing) return { ...existing, fileName: file.name }
@@ -51,9 +49,9 @@ async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFil
 
   if (limit) return rejected(file.name, limit)
 
-  await storeFile(deps, digest, file.bytes)
+  await storeReplayFile(deps, file)
 
-  const recordLimit = await recordUpload(deps.database.sql, input, file, digest)
+  const recordLimit = await recordUpload(deps.database.sql, input, file)
 
   if (recordLimit) return rejected(file.name, recordLimit)
 
@@ -132,12 +130,9 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
 
 // one account's uploads are recorded one at a time, so two requests at once can't both pass the limits or both
 // insert the same file; a file already recorded by the other request is simply kept
-async function recordUpload(
-  sql: Sql,
-  input: UploadInput,
-  file: ReadFile,
-  digest: string,
-): Promise<UploadRejectionCode | null> {
+async function recordUpload(sql: Sql, input: UploadInput, file: NamedFile): Promise<UploadRejectionCode | null> {
+  const { digest } = file
+
   return sql.begin(async (transaction) => {
     await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${`replay-uploads:${input.accountId}`}, 0))`
 

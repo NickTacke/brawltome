@@ -3,12 +3,13 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { readExtract, requestExtract } from '../extracts'
+import { queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
 import { readReplayData } from '../replay-data'
+import { readReplayFile, storeReplayFile, type UploadFile } from '../replay-files'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
 import { makeLine } from './fixtures/lines'
@@ -57,8 +58,20 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     return new File([new Uint8Array(bytes)], 'a.replay')
   }
 
+  // what a replay-api parse request does with its file
+  async function requestExtract(upload: UploadFile) {
+    const read = await readReplayFile(upload)
+
+    if ('rejection' in read) return read
+
+    await storeReplayFile(deps, read.file)
+    await database.sql.begin((transaction) => queueExtract(transaction, read.file))
+
+    return { digest: read.file.digest }
+  }
+
   async function requested(replay = fakeReplay()) {
-    const request = await requestExtract(deps, fileOf(replay.bytes))
+    const request = await requestExtract(fileOf(replay.bytes))
 
     expect(request).toEqual({ digest: replay.digest })
 
@@ -114,8 +127,8 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     const notReplay = new File([new Uint8Array([1, 2, 3])], 'a.replay')
     const tooLarge = { name: 'a.replay', size: 3 * 1024 * 1024, arrayBuffer: () => Promise.reject(new Error('read')) }
 
-    expect(await requestExtract(deps, notReplay)).toEqual({ rejection: 'not-a-replay' })
-    expect(await requestExtract(deps, tooLarge)).toEqual({ rejection: 'too-large' })
+    expect(await requestExtract(notReplay)).toEqual({ rejection: 'not-a-replay' })
+    expect(await requestExtract(tooLarge)).toEqual({ rejection: 'too-large' })
     expect(deps.objectStore.keys()).toEqual([])
 
     const [jobs] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.jobs`

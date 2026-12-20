@@ -1,15 +1,11 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { JobFailureCode } from './jobs'
-import { MAX_REPLAY_BYTES } from './limits'
 import type { PlayedLine } from './line'
-import type { ReplaysDeps } from './model'
-import { checkReplayBytes, digestOf, type FileRejection, storeFile, type UploadFile } from './replay-files'
+import type { ReplayFile } from './replay-files'
 
 // a replay-api client's parse. the file is stored like an upload and played by the same worker, but it only becomes
 // a match when a BrawlTome player uploads it too. until then its line is kept as an extract, which nobody but a
 // holder of the file can ask for, for 7 days after the last request
-
-export type ExtractRequest = { digest: string } | { rejection: FileRejection }
 
 export type ExtractState =
   | { status: 'queued' }
@@ -18,37 +14,21 @@ export type ExtractState =
   // never asked for, or kept past its 7 days
   | { status: 'gone' }
 
-/** Stores the file and queues its parse, unless a match or an extract already holds its line. */
-export async function requestExtract(
-  deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
-  upload: UploadFile,
-): Promise<ExtractRequest> {
-  if (upload.size > MAX_REPLAY_BYTES) return { rejection: 'too-large' }
-
-  const bytes = new Uint8Array(await upload.arrayBuffer())
-  const rejection = checkReplayBytes(bytes)
-
-  if (rejection) return { rejection }
-
-  const digest = digestOf(bytes)
-
-  await storeFile(deps, digest, bytes)
-  await deps.database.sql.begin((transaction) => queueExtract(transaction, digest, bytes.byteLength))
-
-  return { digest }
-}
-
-async function queueExtract(transaction: TransactionSql, digest: string, byteSize: number): Promise<void> {
+/**
+ * Records a request for the file's line and queues its parse, unless a match or an extract already holds the line.
+ * Runs in the caller's transaction, so its own record of the request commits with it; store the bytes first.
+ */
+export async function queueExtract(transaction: TransactionSql, file: ReplayFile): Promise<void> {
   // the row a completing job locks, so a job finishing now either sees this request or is seen by it
   await transaction`
-    INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, ${byteSize})
+    INSERT INTO replays.replay_files (digest, byte_size) VALUES (${file.digest}, ${file.bytes.byteLength})
     ON CONFLICT (digest) DO UPDATE SET deleted_at = NULL
   `
 
-  if (await hasMatchLine(transaction, digest)) return
+  if (await hasMatchLine(transaction, file.digest)) return
 
   const [extract] = await transaction<{ isDone: boolean }[]>`
-    INSERT INTO replays.extracts (digest) VALUES (${digest})
+    INSERT INTO replays.extracts (digest) VALUES (${file.digest})
     ON CONFLICT (digest) DO UPDATE SET requested_at = clock_timestamp()
     RETURNING completed_at IS NOT NULL AS "isDone"
   `
@@ -57,7 +37,7 @@ async function queueExtract(transaction: TransactionSql, digest: string, byteSiz
 
   // an upload's parse of the same file may be queued already; the extract waits on that one
   await transaction`
-    INSERT INTO replays.jobs (digest, kind) VALUES (${digest}, 'extract')
+    INSERT INTO replays.jobs (digest, kind) VALUES (${file.digest}, 'extract')
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
 }
