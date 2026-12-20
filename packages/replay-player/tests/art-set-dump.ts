@@ -15,7 +15,9 @@ export function boneNamesOf(groups: AnyArtGroup[]): string[] {
     }
 
     for (const bones of Object.values(group.weapons)) {
-      for (const name of Object.keys(bones)) names.add(name)
+      for (const name of Object.keys(bones)) {
+        names.add(name)
+      }
     }
   }
 

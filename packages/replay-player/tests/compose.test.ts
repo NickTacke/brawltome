@@ -56,7 +56,9 @@ function differingBytes(composed: Uint8ClampedArray, expected: Uint8Array): numb
   let count = 0
 
   for (let at = 0; at < expected.length; at++) {
-    if (composed[at] !== expected[at]) count++
+    if (composed[at] !== expected[at]) {
+      count++
+    }
   }
 
   return count

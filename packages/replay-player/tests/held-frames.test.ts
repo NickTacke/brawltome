@@ -66,7 +66,7 @@ describe('a sprite frame past the end of a row', () => {
     const row = pickup.bones.a_OrbPickupFX
 
     expect(piecesShown([pickup], 'a_OrbPickupFX', 3)).toEqual([row[3]])
-    expect(piecesShown([pickup], 'a_OrbPickupFX', 20)).toEqual([row[row.length - 1]])
+    expect(piecesShown([pickup], 'a_OrbPickupFX', 20)).toEqual(row.slice(-1))
   })
 
   test('shows nothing in a format 3 group', () => {
