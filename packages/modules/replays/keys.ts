@@ -34,3 +34,8 @@ export function playbackKey(matchId: string, build: string, version: number): st
 export function replayDataKey(digest: string, build: string, version: number): string {
   return `replay-data/${digest.replace(/^sha256:/, '')}/${build}/${version}.json.gz`
 }
+
+// the full timeline, kept like the data
+export function replayTimelineKey(digest: string, build: string, version: number): string {
+  return `replay-timeline/${digest.replace(/^sha256:/, '')}/${build}/${version}.json.gz`
+}

@@ -58,6 +58,7 @@ describe('public API reference', () => {
       '/replay-api/parses',
       '/replay-api/parses/{id}',
       '/replay-api/parses/{id}/data',
+      '/replay-api/parses/{id}/timeline',
     ])
 
     expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([['replay-api', 'Replay API']])

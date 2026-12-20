@@ -61,7 +61,7 @@ const replayStatsSchema = z.object({
     .describe("Per weapon, the game's own counters under its own names. Game weapons only, no items"),
 })
 
-const attackEventSchema = z.object({
+export const attackEventSchema = z.object({
   step,
   type: z.literal('attack'),
   player: slot,
@@ -71,7 +71,7 @@ const attackEventSchema = z.object({
   air: z.boolean(),
 })
 
-const hitEventSchema = z.object({
+export const hitEventSchema = z.object({
   step,
   type: z.literal('hit'),
   attacker: slot,
@@ -83,7 +83,7 @@ const hitEventSchema = z.object({
   y: z.number().describe('Where the hit landed'),
 })
 
-const koEventSchema = z.object({
+export const koEventSchema = z.object({
   step,
   type: z.literal('ko'),
   player: slot,
@@ -91,7 +91,7 @@ const koEventSchema = z.object({
   damage: z.number(),
 })
 
-const dodgeEventSchema = z.object({
+export const dodgeEventSchema = z.object({
   step,
   type: z.literal('dodge'),
   player: slot,

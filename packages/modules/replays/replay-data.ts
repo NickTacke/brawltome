@@ -10,7 +10,7 @@ import type { ReplaysDeps } from './model'
 import { gzipJson, readStoredLine } from './stored-json'
 
 // the replay api's data for one replay, trimmed from its line. only what the schemas below name is kept: no looks,
-// animations, game objects or inputs, so nothing the match page draws with leaves BrawlTome
+// animations, game objects or inputs, which the full timeline (replay-timeline.ts) carries
 
 const step = z.number().int()
 

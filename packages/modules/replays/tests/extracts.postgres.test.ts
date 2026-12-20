@@ -12,6 +12,7 @@ import type { ReplaysDeps } from '../model'
 import { readReplayData } from '../replay-data'
 import type { UploadFile } from '../replay-files'
 import { readReplayFile, storeReplayFile, trackReplayFile } from '../replay-files'
+import { readReplayTimeline } from '../replay-timeline'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
 import { makeLine } from './fixtures/lines'
@@ -566,6 +567,48 @@ describe.skipIf(!connectionString)('replay extracts', () => {
 
     expect(deps.objectStore.keys()).toEqual([])
     expect(await readReplayData(deps, replay.digest)).toBeNull()
+  })
+
+  test('the timeline of a queued file is not there yet, and a custom room has none', async () => {
+    const queued = await requested()
+
+    expect(await readReplayTimeline(deps, queued.digest)).toEqual({ status: 'not-done' })
+
+    await completeNext(makeLine({ queue: 'custom' }))
+
+    expect(await readReplayTimeline(deps, queued.digest)).toEqual({ status: 'no-timeline' })
+  })
+
+  test('the timeline of an extract is trimmed from its line once and kept', async () => {
+    const replay = await requested()
+
+    await completeNext(makeLine({ queue: 'unranked' }))
+
+    const first = await readReplayTimeline(deps, replay.digest)
+    const gzipped = first.status === 'done' ? first.gzipped : new Uint8Array()
+
+    expect(gunzipJson(gzipped)).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00', stepMs: 16 })
+
+    // the kept timeline answers even once the line it came from is gone
+    for (const key of deps.objectStore.keys().filter((key) => key.startsWith('lines/'))) {
+      await deps.objectStore.delete(key)
+    }
+
+    expect(await readReplayTimeline(deps, replay.digest)).toEqual({ status: 'done', gzipped })
+  })
+
+  test('an expired extract takes its kept timeline with it', async () => {
+    const replay = await requested()
+
+    await completeNext(makeLine({ queue: 'unranked' }))
+    await readReplayData(deps, replay.digest)
+    await readReplayTimeline(deps, replay.digest)
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
+    await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
+    await cleanupReplayFiles(deps, new Date())
+
+    expect(deps.objectStore.keys()).toEqual([])
+    expect(await readReplayTimeline(deps, replay.digest)).toEqual({ status: 'not-done' })
   })
 
   test('the queue inspection ages waiting extracts like uploads', async () => {

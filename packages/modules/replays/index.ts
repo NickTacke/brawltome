@@ -38,6 +38,7 @@ export {
   storeReplayFile,
   trackReplayFile,
 } from './replay-files'
+export { type ReadReplayTimeline, readReplayTimeline, trimReplayTimeline } from './replay-timeline'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
 const migrations = [

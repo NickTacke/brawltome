@@ -1,7 +1,7 @@
-import { REPLAY_DATA_VERSION } from '@brawltome/contracts'
+import { REPLAY_DATA_VERSION, REPLAY_TIMELINE_VERSION } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
-import { replayDataKey, replayKey } from './keys'
+import { replayDataKey, replayKey, replayTimelineKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
 import type { ReplaysDeps, WorkerReport } from './model'
 import { comparePatchesNewestFirst } from './patches'
@@ -160,9 +160,9 @@ function isExpired(sql: Sql | TransactionSql, cutoff: Date, keptPatches: string[
   `
 }
 
-// an extract nobody asked for since the cutoff, and that no job still works on, with its line and the data trimmed
-// from it. the row goes first, so a request arriving meanwhile starts a new extract instead of finding one whose
-// line is gone
+// an extract nobody asked for since the cutoff, and that no job still works on, with its line and the data and
+// timeline trimmed from it. the row goes first, so a request arriving meanwhile starts a new extract instead of
+// finding one whose line is gone
 async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
   const expired = await deps.database.sql<Array<{ digest: string; build: string | null; lineKey: string | null }>>`
     DELETE FROM replays.extracts AS extract
@@ -178,6 +178,7 @@ async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
 
     await deps.objectStore.delete(lineKey)
     await deps.objectStore.delete(replayDataKey(digest, build, REPLAY_DATA_VERSION))
+    await deps.objectStore.delete(replayTimelineKey(digest, build, REPLAY_TIMELINE_VERSION))
   }
 }
 

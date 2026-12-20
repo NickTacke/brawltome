@@ -3,7 +3,7 @@
 Lets the sites we invite send a replay with a key and fetch the parsed match. It owns the keys and who sent which
 file; parsing is the `replays` module's. A ranked game sent here becomes a public BrawlTome match with no uploader;
 anything else stays private to its sender. The sites read the reference at <https://api.brawltome.app/docs>: its
-section text is `api/reference.ts`, the rest comes from the procedures and `replayDataSchema`.
+section text is `api/reference.ts`, the rest comes from the procedures, `replayDataSchema` and `replayTimelineSchema`.
 
 ## What it owns
 
@@ -37,7 +37,7 @@ site a new key, revoke the old one and create again.
 
 ## Procedures
 
-All three take the key as a bearer token, and each counts against the request budget on the client's row
+All four take the key as a bearer token, and each counts against the request budget on the client's row
 (`admitApiClient`).
 
 - `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
@@ -47,6 +47,8 @@ All three take the key as a bearer token, and each counts against the request bu
 - `GET /v1/replay-api/parses/{id}/data`: the trimmed result (`replayDataSchema`) from replays' `readReplayData`,
   gzip-encoded when the caller's `Accept-Encoding` takes gzip and plain JSON otherwise, always with
   `Vary: Accept-Encoding`.
+- `GET /v1/replay-api/parses/{id}/timeline`: the full timeline (`replayTimelineSchema`) from replays'
+  `readReplayTimeline`, served like the data. A custom room has none (`NO_TIMELINE`).
 
 ## What it needs
 
@@ -63,7 +65,7 @@ All three take the key as a bearer token, and each counts against the request bu
 - `parses.ts`, `submit.ts`, `limits.ts`: recording what a client sent, within its limits
 - `accept-encoding.ts`: whether the caller's `Accept-Encoding` takes a gzipped body
 - `parse-state.ts`: a parse as its client sees it
-- `api/procedures.ts`: the three procedures
+- `api/procedures.ts`: the four procedures
 - `api/reference.ts`: the module's section of the public API reference
 - `cli.ts` and `scripts/client.ts`: the `replay-api-client` command
 - `migrations/`, `db/tables.ts`, `tests/`

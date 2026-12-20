@@ -1,7 +1,13 @@
-import { replayDataSchema, replayParseIdSchema, replayParseInputSchema, replayParseSchema } from '@brawltome/contracts'
+import {
+  replayDataSchema,
+  replayParseIdSchema,
+  replayParseInputSchema,
+  replayParseSchema,
+  replayTimelineSchema,
+} from '@brawltome/contracts'
 import type { ModuleRuntime, ObjectStore } from '@brawltome/foundation'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
-import { readExtract, readReplayData } from '@brawltome/replays'
+import { readExtract, readReplayData, readReplayTimeline } from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
@@ -40,17 +46,24 @@ const submitErrors = {
   },
 }
 
-// the data is served as gzip-encoded JSON, which the generated document would call a plain file
-const [, replayDataJsonSchema] = new ZodToJsonSchemaConverter().convert(replayDataSchema, { strategy: 'output' })
+const notDone = { status: 409, message: 'This parse is not done; fetch its data once its status is done' }
 
-const replayDataResponse = {
-  description: 'ReplayData as JSON',
-  headers: {
-    'content-encoding': { schema: { type: 'string' as const, const: 'gzip' } },
-    vary: { schema: { type: 'string' as const, const: 'Accept-Encoding' } },
-  },
-  content: { 'application/json': { schema: toOpenAPISchema(replayDataJsonSchema) } },
+// the data and the timeline are served as gzip-encoded JSON, which the generated document would call a plain file
+function gzippedJsonResponse(schema: z.ZodType, description: string) {
+  const [, jsonSchema] = new ZodToJsonSchemaConverter().convert(schema, { strategy: 'output' })
+
+  return {
+    description,
+    headers: {
+      'content-encoding': { schema: { type: 'string' as const, const: 'gzip' } },
+      vary: { schema: { type: 'string' as const, const: 'Accept-Encoding' } },
+    },
+    content: { 'application/json': { schema: toOpenAPISchema(jsonSchema) } },
+  }
 }
+
+const replayDataResponse = gzippedJsonResponse(replayDataSchema, 'ReplayData as JSON')
+const replayTimelineResponse = gzippedJsonResponse(replayTimelineSchema, 'ReplayTimeline as JSON')
 
 const replayUploadBody = {
   required: true,
@@ -65,9 +78,9 @@ const replayUploadBody = {
   },
 }
 
-const replayDataHeaders = z.object({
-  vary: z.literal('Accept-Encoding'),
-  'content-encoding': z.literal('gzip').optional(),
+const gzippedJsonOutput = z.object({
+  headers: z.object({ vary: z.literal('Accept-Encoding'), 'content-encoding': z.literal('gzip').optional() }),
+  body: z.file(),
 })
 
 // what the sites we invite call with their key, server to server
@@ -174,12 +187,9 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
         responses: { ...operation.responses, 200: replayDataResponse },
       }),
     })
-    .errors({
-      NOT_FOUND: notFound,
-      NOT_DONE: { status: 409, message: 'This parse is not done; fetch its data once its status is done' },
-    })
+    .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })
     .input(replayParseIdSchema)
-    .output(z.object({ headers: replayDataHeaders, body: z.file() }))
+    .output(gzippedJsonOutput)
     .handler(async ({ context, input, errors }) => {
       const digest = await findParseDigest(database.sql, context.client.id, input.id)
 
@@ -193,18 +203,68 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
         throw errors.NOT_DONE()
       }
 
-      const isGzipped = acceptsGzip(context.acceptEncoding)
-      const bytes = isGzipped ? gzipped : Bun.gunzipSync(new Uint8Array(gzipped))
-      const body = new File([new Uint8Array(bytes)], `${input.id}.json`, { type: 'application/json' })
-
-      if (!isGzipped) {
-        return { headers: { vary: 'Accept-Encoding' }, body } as const
-      }
-
-      return { headers: { vary: 'Accept-Encoding', 'content-encoding': 'gzip' }, body } as const
+      return gzippedJsonBody(gzipped, input.id, context.acceptEncoding)
     })
 
-  return { submit, parse, data }
+  const timeline = keyedProcedure
+    .route({
+      method: 'GET',
+      path: '/replay-api/parses/{id}/timeline',
+      operationId: 'replayApi.timeline',
+      summary: 'Get the full timeline',
+      description:
+        'Every step of the players and game objects, with the animations and looks they are drawn in. ' +
+        'Gzipped when the request has `Accept-Encoding: gzip`: about 150 KB for a 1v1 and 300 KB for a 2v2. ' +
+        "Version 1 only adds fields, so ignore fields you don't know.",
+      tags,
+      outputStructure: 'detailed',
+      spec: (operation) => ({
+        ...operation,
+        security: keySecurity,
+        responses: { ...operation.responses, 200: replayTimelineResponse },
+      }),
+    })
+    .errors({
+      NOT_FOUND: notFound,
+      NOT_DONE: notDone,
+      NO_TIMELINE: { status: 404, message: 'This replay has no timeline: the game records none for a custom room' },
+    })
+    .input(replayParseIdSchema)
+    .output(gzippedJsonOutput)
+    .handler(async ({ context, input, errors }) => {
+      const digest = await findParseDigest(database.sql, context.client.id, input.id)
+
+      if (!digest) {
+        throw errors.NOT_FOUND()
+      }
+
+      const read = await readReplayTimeline({ database, objectStore: objectStore() }, digest)
+
+      if (read.status === 'not-done') {
+        throw errors.NOT_DONE()
+      }
+
+      if (read.status === 'no-timeline') {
+        throw errors.NO_TIMELINE()
+      }
+
+      return gzippedJsonBody(read.gzipped, input.id, context.acceptEncoding)
+    })
+
+  return { submit, parse, data, timeline }
+}
+
+// kept gzipped, so it goes out as it is to a caller that takes gzip and unpacked to one that doesn't
+function gzippedJsonBody(gzipped: Uint8Array, parseId: string, acceptEncoding: string | undefined) {
+  const isGzipped = acceptsGzip(acceptEncoding)
+  const bytes = isGzipped ? gzipped : Bun.gunzipSync(new Uint8Array(gzipped))
+  const body = new File([new Uint8Array(bytes)], `${parseId}.json`, { type: 'application/json' })
+
+  if (!isGzipped) {
+    return { headers: { vary: 'Accept-Encoding' }, body } as const
+  }
+
+  return { headers: { vary: 'Accept-Encoding', 'content-encoding': 'gzip' }, body } as const
 }
 
 function refusalError(errors: ORPCErrorConstructorMap<typeof submitErrors>, refusal: SubmitRefusal): Error {
