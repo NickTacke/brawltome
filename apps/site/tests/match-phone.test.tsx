@@ -227,7 +227,7 @@ describe('long names on a phone', () => {
 
 describe('tap targets on a phone', () => {
   // 44 px, as the guidelines for touch ask
-  const fingerSized = ['phone:size-11', 'phone:min-h-11', 'min-h-11']
+  const fingerSized = new Set(['phone:size-11', 'phone:min-h-11', 'min-h-11'])
 
   function buttonsOf(markup: string): string[] {
     return [...markup.matchAll(/<button[^>]*>/g)].map((match) => match[0])
@@ -239,7 +239,7 @@ describe('tap targets on a phone', () => {
     expect(buttons.length).toBeGreaterThan(0)
 
     for (const button of buttons) {
-      expect(classOf(button).some((name) => fingerSized.includes(name))).toBe(true)
+      expect(classOf(button).some((name) => fingerSized.has(name))).toBe(true)
     }
   }
 
