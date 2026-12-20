@@ -46,11 +46,15 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
   // a replay-api client's key; replay-api checks it, and only its procedures read it
   const apiKey = readBearerToken(request.headers.get('authorization'))
 
-  if (apiKey) context.apiKey = apiKey
+  if (apiKey) {
+    context.apiKey = apiKey
+  }
 
   const acceptEncoding = request.headers.get('accept-encoding')
 
-  if (acceptEncoding !== null) context.acceptEncoding = acceptEncoding
+  if (acceptEncoding !== null) {
+    context.acceptEncoding = acceptEncoding
+  }
 
   return context
 }

@@ -30,6 +30,7 @@ const runtime: ModuleRuntime = {
   logger: silentLogger,
   admitApiClient: async () => ({ outcome: 'admitted' }),
 }
+
 // the same goes for the api's own procedures and what they are handed
 const refresh = createVisitorRefreshProcedures({} as VisitorRefreshDependencies)
 const views = createVisitorViewProcedures({} as VisitorViewDependencies)
