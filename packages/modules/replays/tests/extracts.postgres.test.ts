@@ -262,6 +262,22 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'queued' })
   })
 
+  test('a failed extract reads as gone once the cleanup expires its request', async () => {
+    const replay = await requested()
+    const claimed = await claimJob(deps, report)
+
+    await failJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code: 'patch-not-supported',
+      message: 'replay version 260',
+    })
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
+    await cleanupReplayFiles(deps, new Date())
+
+    expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
+  })
+
   test('a job whose file went missing fails, and the next request stores the file again', async () => {
     const replay = await requested()
 
