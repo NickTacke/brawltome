@@ -18,6 +18,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/foundation` | Shared database client, the migration and module types, and the migration runner |
 | `packages/bhapi` | Brawlhalla API client (V0 keyed, V1 keyless) |
 | `packages/contracts` | Generated OpenAPI + Rust contracts (CI checks they are up to date) |
+| `packages/api-client` | `@brawltome/api-client`, the replay API client published to npm; imports no workspace package |
 | `packages/game-data`, `packages/telemetry` | Static game data; OpenTelemetry + metrics helpers |
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
 | `tooling/database-migrations` | `migrate` command and the list of modules it migrates |
@@ -62,6 +63,13 @@ apart, refresh it with `bun test --timings=.github/test-timings.json --update-ti
 change. Check each workflow's `paths` before assuming a change is covered. The observability job starts a real
 pipeline in Docker (`infra/observability/tests/synthetic-pipeline.sh`) and now and then fails there on its own; rerun
 the failed job before looking for a cause in the change.
+
+### The published api client
+
+`packages/api-client` types its answers from the public OpenAPI document, which `bun run api-client:generate` writes
+from the local router into `src/generated/`. Run it after changing a public procedure or its schemas; CI fails while
+the generated files are out of date. To publish, bump `version` in its `package.json`, merge, then push the tag
+`api-client-v<version>` on that commit: `.github/workflows/api-client-publish.yml` publishes it to npm with provenance.
 
 ## Production
 
