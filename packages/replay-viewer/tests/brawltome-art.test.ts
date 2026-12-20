@@ -43,6 +43,8 @@ let onProgressCalls: number
 let abortOnLoad: AbortController | undefined
 // players the loader marks missing as it loads, the way it reports a player whose art group or sheet failed
 let missingOnLoad: Array<[string, Error]>
+// the looks the adapter asked readiness for
+const readyLooks: Array<string | undefined> = []
 
 function fakeReplay() {
   return {
@@ -126,6 +128,8 @@ await mock.module('@brawltome/replay-art', () => ({
     if (!isFaked) {
       return realPlayer.isReady(from as never, drawable as never, animationIndex, look)
     }
+
+    readyLooks.push(look)
 
     return isObjectDrawn
   },
@@ -224,6 +228,7 @@ beforeEach(() => {
   onProgressCalls = 0
   abortOnLoad = undefined
   missingOnLoad = []
+  readyLooks.length = 0
   rest = restOfTheArt()
   replay = fakeReplay()
 })
@@ -512,6 +517,7 @@ describe('the bubble', () => {
     expect(arcsOf(under)).toEqual([])
     expect(drawnObjects).toHaveLength(1)
     expect(drawnObjects[0].pose.animationIndex).toBe(5)
+    expect(new Set(readyLooks)).toEqual(new Set([drawnObjects[0].pose.look]))
   })
 
   test('draws the plain ring under the player when the export has no bubble art', async () => {
