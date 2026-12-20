@@ -1,6 +1,6 @@
-// A stand-in for the browser's bitmaps and 2D canvas, enough for the loader's 2D compose path to run in bun. A test
+// a stand-in for the browser's bitmaps and 2D canvas, enough for the loader's 2D compose path to run in bun. a test
 // image is a blob of its width and height (u32, little-endian) and its RGBA bytes; any other blob decodes to an 8 by 8
-// transparent bitmap, as stubImageBitmaps does. There's no WebGL2, so sheets are composed on the 2D path
+// transparent bitmap, as stubImageBitmaps does. there's no WebGL2, so sheets are composed on the 2D path
 export class FakeBitmap {
   readonly width: number
   readonly height: number
@@ -85,7 +85,6 @@ export const composedSheets = () => composedCount
 
 export const readSheets = () => readCount
 
-// imageBlob is a test image's blob
 export function imageBlob(width: number, height: number, pixels: Uint8Array | number[]): Blob {
   const header = new Uint32Array([width, height])
 

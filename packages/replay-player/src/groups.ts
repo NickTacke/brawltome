@@ -1,5 +1,5 @@
-// The art groups a replay draws with, each in the colours it's drawn in. A format 3 group, or a set without weights,
-// is listed once whoever draws it. A set with weighted sheets is listed once per colouring its looks give it: two
+// the art groups a replay draws with, each in the colours it's drawn in. a format 3 group, or a set without weights,
+// is listed once whoever draws it. a set with weighted sheets is listed once per colouring its looks give it: two
 // players with one skin in two colour schemes draw the same set file from two groups
 
 import type { Swap } from './compose.ts'
@@ -89,7 +89,6 @@ export class Groups {
   jsonOf = (index: number): AnyArtGroup => this.list[index].json
 }
 
-// coloredPiecesOf is the pieces on one of a group's sheets, with their colours in the group
 export function coloredPiecesOf(group: Group, sheet: number): ColoredPiece[] {
   const pieces: ColoredPiece[] = []
 

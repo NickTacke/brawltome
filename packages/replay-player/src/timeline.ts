@@ -1,11 +1,10 @@
-// Reads a player's pose at a step from a bh-native replay line's timeline: what src/draw.ts needs to draw them.
-// No Node APIs.
+// reads a player's pose at a step from a bh-native replay line's timeline: what src/draw.ts needs to draw them.
+// no Node APIs
 
 import { lastAt, valueAt } from './steps.ts'
 import type { Tint } from './tint.ts'
 import { tintAt } from './tint.ts'
 
-// the parts of a line's timeline this reads
 export type Timeline = {
   stepMs?: number
   startStep: number
@@ -40,7 +39,6 @@ export type Timeline = {
   objects?: LineObject[]
 }
 
-// LineObject is one object the game drew besides the players, as the line has it
 export type LineObject = {
   from: number
   to: number // the first step it isn't drawn
@@ -76,8 +74,8 @@ export type PlayerPose = {
   tint?: Tint // the colour the game draws the player with on top of their art (src/tint.ts), when there's one
 }
 
-// positionAt is where a player's feet are at a step, between the samples taken every few steps. Steps may be
-// fractional, for drawing between steps.
+// positionAt is where a player's feet are at a step, between the samples taken every few steps. steps may be
+// fractional, for drawing between steps
 export function positionAt(
   timeline: Timeline,
   slot: string | number,
@@ -97,9 +95,9 @@ export function positionAt(
   return { x: samples.x[i] + (samples.x[j] - samples.x[i]) * t, y: samples.y[i] + (samples.y[j] - samples.y[i]) * t }
 }
 
-// poseAt is a player's pose at a step, or undefined when they show no animation (not spawned, knocked out). The frame
+// poseAt is a player's pose at a step, or undefined when they show no animation (not spawned, knocked out). the frame
 // shown is the run's start frame plus framesPerStep for each step since, as the game counts it; frameCount, when
-// given, keeps it on the animation's last frame.
+// given, keeps it on the animation's last frame
 export function poseAt(
   timeline: Timeline,
   slot: string | number,
@@ -206,7 +204,7 @@ function objectPoseAt(
 }
 
 // objectsAt lists the objects drawn at a step, in the order the line has them (the order they appeared). frameCount,
-// when given, keeps a frame on its animation's last.
+// when given, keeps a frame on its animation's last
 export function objectsAt(
   timeline: Timeline,
   step: number,

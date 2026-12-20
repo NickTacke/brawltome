@@ -1,6 +1,6 @@
-// Composes a weighted sheet of a pre-drawn set into a look's colours, once, into a bitmap src/draw.ts draws from
-// with drawImage as it does any sheet. A WebGL2 shader does it where there is one, one shared context for the page;
-// without it, or once that context is lost, a 2D canvas does the same sum over its pixels (src/compose.ts). Browser
+// composes a weighted sheet of a pre-drawn set into a look's colours, once, into a bitmap src/draw.ts draws from
+// with drawImage as it does any sheet. a WebGL2 shader does it where there is one, one shared context for the page;
+// without it, or once that context is lost, a 2D canvas does the same sum over its pixels (src/compose.ts). browser
 // only
 
 import type { PieceRect, SheetPixels } from './compose.ts'
@@ -18,11 +18,10 @@ function decodeWeighted(blob: Blob): Promise<ImageBitmap> {
   return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
 }
 
-// WeightedPixels are a weighted sheet's base and weight sheets as a canvas hands them back
 type WeightedPixels = { base: SheetPixels; weights: SheetPixels[] }
 
 // WeightedImages is a weighted sheet's decoded base and weight sheets, composed from in each colouring a match gives
-// the sheet. The 2D path reads their pixels once and every colouring shares them: a big sheet's are tens of MB
+// the sheet. the 2D path reads their pixels once and every colouring shares them: a big sheet's are tens of MB
 export class WeightedImages {
   readonly base: ImageBitmap
   readonly weights: ImageBitmap[]
@@ -51,7 +50,7 @@ export class WeightedImages {
   }
 }
 
-// decodeImages decodes a weighted sheet's base and weight sheets. When one fails, those that decoded are closed
+// decodeImages decodes a weighted sheet's base and weight sheets. when one fails, those that decoded are closed
 export async function decodeImages(base: Blob, weights: Blob[]): Promise<WeightedImages> {
   const results = await Promise.allSettled([base, ...weights].map(decodeWeighted))
   const decoded = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
@@ -70,7 +69,6 @@ export async function decodeImages(base: Blob, weights: Blob[]): Promise<Weighte
   return new WeightedImages(baseBitmap, weightBitmaps)
 }
 
-// composeSheet is a weighted sheet in its pieces' colours
 export async function composeSheet(images: WeightedImages, pieces: ColoredPiece[]): Promise<ImageBitmap> {
   return (await composeOnGpu(images, pieces)) ?? composeOnCanvas(images, pieces)
 }
@@ -91,7 +89,7 @@ function bitmapOf(canvas: Canvas): Promise<ImageBitmap> {
   return createImageBitmap(canvas)
 }
 
-// context2dOf is a canvas's 2D context. One that's read from is kept in memory rather than on the GPU, so reading it
+// context2dOf is a canvas's 2D context. one that's read from is kept in memory rather than on the GPU, so reading it
 // back doesn't wait on the GPU
 function context2dOf(canvas: Canvas, isRead: boolean): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D {
   const context = canvas.getContext('2d', { willReadFrequently: isRead })
@@ -142,8 +140,8 @@ void main() {
 
 // the base arrives as plain colour, so it's multiplied by its alpha and rounded to a byte, as the 2D path's canvas
 // holds it, before the weights are added; the sum is the premultiplied colour the canvas keeps, at most the alpha, as
-// the 2D path's bytes can't say more. A sampler array takes only constant indexes, so each weight sheet has its own
-// line. The framebuffer's first row is the bitmap's last, so a row is read from the other end of the sheet
+// the 2D path's bytes can't say more. a sampler array takes only constant indexes, so each weight sheet has its own
+// line. the framebuffer's first row is the bitmap's last, so a row is read from the other end of the sheet
 const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
@@ -195,7 +193,7 @@ export function isLostSheet(bitmap: ImageBitmap): boolean {
 }
 
 // onGpuLost calls a listener once the shared context is lost, so the sheets composed on it can be composed again on
-// the 2D path. Once the context is lost the 2D path takes over for good, so a listener is told at most once
+// the 2D path. once the context is lost the 2D path takes over for good, so a listener is told at most once
 export function onGpuLost(listener: () => void) {
   if (!isGpuLost) {
     lossListeners.add(listener)
@@ -283,7 +281,7 @@ const CHECK_WEIGHTS = [64, 32, 0, 255, 0, 0, 0, 255]
 const CHECK_PIECE: ColoredPiece = { sx: 0, sy: 0, sw: 2, sh: 1, colors: [0x204060, 0x102030] }
 
 // composesAsCanvas says whether the shader composes a small sheet as the 2D path does, to the level its own rounding
-// allows. A browser that premultiplies an image it was told not to, or reads a weight from the wrong channel, fails
+// allows. a browser that premultiplies an image it was told not to, or reads a weight from the wrong channel, fails
 async function composesAsCanvas(shader: ShaderSheet): Promise<boolean> {
   const images = await checkImages()
 
@@ -392,7 +390,6 @@ class ShaderSheet {
     this.largest = typeof largest === 'number' ? largest : 0
   }
 
-  // compose is the composed sheet, or null when this context can't compose it
   compose(images: WeightedImages, pieces: ColoredPiece[]): ImageBitmap | null {
     return this.render(images, pieces) ? this.canvas.transferToImageBitmap() : null
   }

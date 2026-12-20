@@ -1,6 +1,6 @@
 // format 4 files as the loader reads them: three real sets drawn by brawlhalla-anims `predraw draw --check` from
 // 11.01 (the PistolCowgirl and KatarDKSent weapon skins and the orb's FirstPickUp class set, its pickup flash), a
-// manifest naming them beside a format 3 group, and the ways a format 4 file can be wrong. A player's file that's
+// manifest naming them beside a format 3 group, and the ways a format 4 file can be wrong. a player's file that's
 // wrong marks that player missing; one the objects draw from fails the replay
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'

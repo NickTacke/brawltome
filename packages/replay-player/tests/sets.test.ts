@@ -1,6 +1,6 @@
 // drawing from pre-drawn sets, on a tiny synthetic store: a skin set of three sheets, two weighted and one plain, and
-// a katar weapon skin set of one weighted sheet. Player 1 has two looks, unarmed and with the katar, in the same skin
-// colours; player 2 wears the same skin in another colour. The start pack draws the body, the rest pack an arm, and
+// a katar weapon skin set of one weighted sheet. player 1 has two looks, unarmed and with the katar, in the same skin
+// colours; player 2 wears the same skin in another colour. the start pack draws the body, the rest pack an arm, and
 // nothing draws the leg, whose sheet is never fetched
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { PlayerPose, Replay } from '..'
@@ -220,7 +220,6 @@ async function loaded(manifest: unknown = manifestOf(), change: StoreChange = {}
   return { replay, store }
 }
 
-// sheetOfGroup is the bitmap a group draws one of its sheets from
 function sheetOfGroup(replay: Replay, url: string, sheet: number, nth = 0): FakeBitmap {
   const group = replay.groups.filter((candidate) => candidate.url === url)[nth]
 
@@ -450,7 +449,6 @@ function contextDrawingInto(sheets: unknown[]): CanvasRenderingContext2D {
   } as unknown as CanvasRenderingContext2D
 }
 
-// drawn is the sheets drawPlayer draws a pose from
 function drawn(replay: Replay, slot: string, pose: PlayerPose): DrawnSheet[] {
   const sheets: DrawnSheet[] = []
   const player = replay.players.get(slot)

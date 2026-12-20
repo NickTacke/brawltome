@@ -1,5 +1,5 @@
-// Draws players and objects on a 2D canvas from what src/load.ts loaded, from sprite sheets with drawImage. Browser
-// only; no Node APIs.
+// draws players and objects on a 2D canvas from what src/load.ts loaded, from sprite sheets with drawImage. browser
+// only; no Node APIs
 //
 //   const replay = await loadReplay(manifestUrl, { baseUrl, onProgress }) // the first seconds can be drawn
 //   // each animation frame:
@@ -11,11 +11,11 @@
 //   }
 //   for (const o of objects) if (!o.behind) drawObject(ctx, replay, o, levelToCanvas)
 //
-// A player or object is drawn whole or not at all: drawPlayer and drawObject draw nothing, and return false, while a
-// piece of its frame hasn't loaded yet, so the page can wait for it. A missing player (PlayerAssets.missing), whose art
+// a player or object is drawn whole or not at all: drawPlayer and drawObject draw nothing, and return false, while a
+// piece of its frame hasn't loaded yet, so the page can wait for it. a missing player (PlayerAssets.missing), whose art
 // will never load, draws nothing and returns true, as there's nothing to wait for; a player can be marked missing
 // mid-match, when a sheet of theirs fails, and draws nothing from then on. isReady says whether an animation can be
-// drawn at every frame; it never is for a missing player.
+// drawn at every frame; it never is for a missing player
 import type { ManifestLook, PieceRow, Rect } from './format.ts'
 import type { ObjectAssets, PlayerAssets, Replay } from './load.ts'
 import type { ArtSet, Frame, Matrix } from './placement.ts'
@@ -26,7 +26,7 @@ import type { Tint } from './tint.ts'
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 
 // isReady says whether an animation of a player (or of the objects, in a look) can be drawn at every frame the match
-// shows, with every weapon skin. A format 4 player's look is the index into their manifest looks, as a string; with
+// shows, with every weapon skin. a format 4 player's look is the index into their manifest looks, as a string; with
 // none given, the animation has to be ready in every look of theirs
 export function isReady(
   replay: Replay,
@@ -131,7 +131,7 @@ function drawFrame(
 }
 
 // lookIndexOf is the manifest look a pose is drawn in: the one with its look index and the weapon held, else the one
-// its look index names, else the one for the weapon held, else the first. A line lists a look once by its art and
+// its look index names, else the one for the weapon held, else the first. a line lists a look once by its art and
 // swaps, so two weapons whose skins look the same share an index, and the manifest has a look for each of them, with
 // its own weapon skin's set
 function lookIndexOf(looks: ManifestLook[], pose: PlayerPose): number {
@@ -152,7 +152,6 @@ function lookIndexOf(looks: ManifestLook[], pose: PlayerPose): number {
   return Math.max(byWeapon, 0)
 }
 
-// isPosesLook says whether a manifest look has the look index a pose is drawn in
 const isPosesLook = (look: ManifestLook, pose: PlayerPose) => pose.look !== undefined && look.look === pose.look
 
 // setOfPose is the set a player's pose is drawn with: in format 4, their look's
@@ -164,9 +163,9 @@ function setOfPose(player: PlayerAssets, pose: PlayerPose): ArtSet {
   return player.sets.get(String(lookIndexOf(player.info.looks, pose))) ?? player.set
 }
 
-// drawPlayer draws one player's pose. levelToCanvas takes level units to canvas pixels (include devicePixelRatio). It
+// drawPlayer draws one player's pose. levelToCanvas takes level units to canvas pixels (include devicePixelRatio). it
 // draws nothing and returns false while a piece of the frame hasn't loaded, and draws nothing and returns true for a
-// missing player, whom there's no waiting for. A pose with a tint (from poseAt) is drawn in the game's colours: see
+// missing player, whom there's no waiting for. a pose with a tint (from poseAt) is drawn in the game's colours: see
 // drawTinted
 export function drawPlayer(
   ctx: CanvasRenderingContext2D,
@@ -225,7 +224,7 @@ export function drawObject(
   return drawn
 }
 
-// PlacedFrame is a frame of a set, held with a weapon, and the matrix taking its animation's units to the canvas
+// place takes its animation's units to the canvas
 type PlacedFrame = { set: ArtSet; weapon: string; frame: Frame; place: Matrix }
 
 // the page's canvas, or the layer, which is an OffscreenCanvas where there is one
@@ -266,7 +265,6 @@ function layerOf(width: number, height: number): LayerCanvas {
 // Extent is the sides of what's been drawn so far, in canvas pixels
 type Extent = { left: number; top: number; right: number; bottom: number }
 
-// extendByPiece grows an extent by the corners of a piece's rectangle, under the matrix taking it to the canvas
 function extendByPiece(extent: Extent, piece: PieceRow, toCanvas: Matrix) {
   const [, , , , , x, y, w, h] = piece
   const [a, b, c, d, e, f] = toCanvas
@@ -316,7 +314,7 @@ function canvasBoxOf(ctx: CanvasRenderingContext2D, replay: Replay, placed: Plac
 
 // drawTinted draws a frame in a tint, as the game's shader does: each channel times the multiplier plus the offset,
 // alpha kept (in premultiplied colours, colour times multiplier plus offset times alpha; the game's multipliers are
-// all grey, m; another is taken as its channels' mean). The frame goes into a layer the size of its box on the
+// all grey, m; another is taken as its channels' mean). the frame goes into a layer the size of its box on the
 // canvas, where a fill over what's drawn ("source-atop") at alpha a turns colour P into P (1 - a) + fill a alpha:
 // - with m < 1 and the offset at most 255 (1 - m) (the hit flash, out of air jumps), one fill at a = 1 - m of the
 //   offset / (1 - m) makes P m + offset alpha, drawn onto the canvas as it is;

@@ -90,7 +90,6 @@ const sha256 = (steps: Float64Array) =>
 const viewAt = (steps: Float64Array, step: number) => [...steps.subarray(step * 4, step * 4 + 4)]
 
 describe('cameraTrack at 1x', () => {
-  // the hashes are of the tracks as they were before a track took a speed
   test('is the track it was before it took a speed, byte for byte', () => {
     const everyStep = cameraTrack(zigzagTimeline(), bounds, { floor })
     const at60 = cameraTrack(zigzagTimeline(), bounds, { floor, fps: 60 })

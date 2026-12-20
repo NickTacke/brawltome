@@ -1,10 +1,10 @@
-// How the game colours a player on top of their animation, worked out from a bh-native replay line. No Node APIs.
+// how the game colours a player on top of their animation, worked out from a bh-native replay line. no Node APIs
 //
-// The game's drawing (patch 11.00) colours each player once a frame, after the frame's steps, from their state then:
+// the game's drawing (patch 11.00) colours each player once a frame, after the frame's steps, from their state then:
 // a colour transform on the player's sprite, each channel times a multiplier plus an offset, the alpha left alone.
-// It runs in the drawing, not the step, so it isn't in the line as the game shows it (a replay draws a frame every 60
+// it runs in the drawing, not the step, so it isn't in the line as the game shows it (a replay draws a frame every 60
 // steps); the line has the state it reads, and tintAt plays the rule at any step, as the game shows it one step a
-// frame. Its first match wins:
+// frame. its first match wins:
 //
 // - after a respawn (status 5, until the player starts a move or 2.5 s pass): white plus 0x666666 while the game's
 //   clock is in the first 100 ms of every 300, nothing between: a blink;
@@ -12,12 +12,12 @@
 //   others): white plus 0x333333;
 // - for 175 ms after a hit taken, the hit's time included: times 0x555555 plus the damage's colour, from 0xaaaaaa at
 //   0 through 0xaaaa00, 0xaa6600, 0xaa0000, 0x7f0000 and 0x5d0000 every 50 damage to 0x310000 from 300, in a straight
-//   line between two, each channel cut to a whole number. The damage is the player's now, not at the hit;
+//   line between two, each channel cut to a whole number. the damage is the player's now, not at the hit;
 // - with both air jumps used: times 0xbbbbbb plus 0x111111, a darker player;
-// - otherwise none.
+// - otherwise none
 //
-// The game also tints for modes and settings the lines don't cover (volleyball, horde, the tutorial, the training
-// room's cooldowns and debug view); tintAt leaves those out.
+// the game also tints for modes and settings the lines don't cover (volleyball, horde, the tutorial, the training
+// room's cooldowns and debug view); tintAt leaves those out
 
 import { valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'

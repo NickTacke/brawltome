@@ -1,7 +1,7 @@
-// the compose arithmetic against brawlhalla-anims' own. Each fixture is a piece of a set `predraw draw --check` drew
+// the compose arithmetic against brawlhalla-anims' own. each fixture is a piece of a set `predraw draw --check` drew
 // from 11.01: skin 517 (FerrymanMoth, whose busiest piece keeps 22 colours on 8 weight sheets), katar weapon skin 2031
 // (its hands coloured by the skin holding it) and the orb's FirstPickUp class set (its pickup flash in a map's crate
-// colours). Each has the look --check composes it in, the colours anims resolves that look to, and in a .bin.gz the
+// colours). each has the look --check composes it in, the colours anims resolves that look to, and in a .bin.gz the
 // piece's decoded base (RGBA), its weight sheets (RGB) and the piece anims' composePiece made of them (RGBA)
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -51,7 +51,6 @@ function pixelsOf(name: string, fixture: Fixture): FixturePixels {
   return { base, weights, expected: bytes.subarray(expectedFrom, expectedFrom + area * 4) }
 }
 
-// differingBytes counts the bytes where two pieces differ
 function differingBytes(composed: Uint8ClampedArray, expected: Uint8Array): number {
   let count = 0
 

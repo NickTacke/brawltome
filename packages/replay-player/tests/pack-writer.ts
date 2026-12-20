@@ -1,5 +1,5 @@
-// The export's pack writer (brawlhalla-anims scripts), copied here only so the tests can make packs from synthetic
-// draws; the player itself only reads them. The layout is at the top of src/pack.ts. It writes the current format,
+// the export's pack writer (brawlhalla-anims scripts), copied here only so the tests can make packs from synthetic
+// draws; the player itself only reads them. the layout is at the top of src/pack.ts. it writes the current format,
 // BHA3, or the older BHA2 that packs already in the bucket have
 const MATRIX = 1024
 const TRANSLATE = 16

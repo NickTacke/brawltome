@@ -1,4 +1,4 @@
-// Which piece of which art group each draw of an animation shows, and where: the part of src/draw.ts that needs no
+// which piece of which art group each draw of an animation shows, and where: the part of src/draw.ts that needs no
 // DOM, so it runs outside a browser too
 
 import type { AnyArtGroup } from './format.ts'
@@ -44,7 +44,6 @@ function putPiece(table: Int32Array[], id: number, frame: number, ref: number) {
   putCandidate(row, frame, ref)
 }
 
-// putCandidate puts a piece in a row's first free candidate at a sprite frame, unless it's there already
 function putCandidate(row: Int32Array, frame: number, ref: number) {
   for (let candidate = 0; candidate < CANDIDATES; candidate++) {
     const at = frame * CANDIDATES + candidate
@@ -61,7 +60,6 @@ function putCandidate(row: Int32Array, frame: number, ref: number) {
   }
 }
 
-// putPieces adds a group's piece to a bone's row at each sprite frame that shows one
 function putPieces(table: Int32Array[], id: number, group: number, frames: number[]) {
   frames.forEach((piece, frame) => {
     if (piece >= 0) {
@@ -70,7 +68,7 @@ function putPieces(table: Int32Array[], id: number, group: number, frames: numbe
   })
 }
 
-// GroupRow is a bone's row in one group. In a format 4 group a sprite frame past the end of the row shows its last
+// GroupRow is a bone's row in one group. in a format 4 group a sprite frame past the end of the row shows its last
 // piece: a set draws each frame of a symbol, and the game shows a symbol's last frame for any frame past it
 type GroupRow = { group: number; frames: number[]; holdsLast: boolean }
 
@@ -115,14 +113,14 @@ function isTakenBySet(boneRows: GroupRow[] | undefined, weaponRows: GroupRow[]):
   return weaponRows[0].group !== first.group
 }
 
-// rowsShown are the rows a bone is drawn from. A bone a format 4 group has first takes its whole row from that group,
-// as the game takes a bone's art from one place: a look's sets come in the order it picks art in. Rows that start
+// rowsShown are the rows a bone is drawn from. a bone a format 4 group has first takes its whole row from that group,
+// as the game takes a bone's art from one place: a look's sets come in the order it picks art in. rows that start
 // with a format 3 group's are all kept, as the first seconds' group shares its bones with the whole match's
 function rowsShown(groupRows: GroupRow[]): GroupRow[] {
   return isSetFirst(groupRows) ? groupRows.slice(0, 1) : groupRows
 }
 
-// putRows adds a bone's rows from the groups it's drawn from, in lookup order. A format 4 group's row is stretched to
+// putRows adds a bone's rows from the groups it's drawn from, in lookup order. a format 4 group's row is stretched to
 // the longest, so its last piece stays a candidate where another group's row goes on
 function putRows(table: Table, id: number, groupRows: GroupRow[]) {
   const shown = rowsShown(groupRows)
@@ -194,7 +192,7 @@ export class ArtSet {
     return rows
   }
 
-  // weaponTable is the base table with the bones a weapon's skin changes replaced by that skin's pieces. A bone a
+  // weaponTable is the base table with the bones a weapon's skin changes replaced by that skin's pieces. a bone a
   // format 4 group has first takes its whole row from that group, its weapon's row too, so a later group's weapon row
   // doesn't replace it: a look's own format 3 groups come after its sets
   private weaponTable(
@@ -380,8 +378,8 @@ function drawAt(draws: Float32Array, offset: number, ref: number, place: Matrix,
 }
 
 // eachDraw calls draw for every draw of a frame that shows a piece, in order, with the first of its candidates
-// isLoaded allows and the matrix taking the piece's units to the space place takes the animation's units to. It
-// returns whether every piece had a loaded candidate, and draws nothing when one didn't. It allocates nothing
+// isLoaded allows and the matrix taking the piece's units to the space place takes the animation's units to. it
+// returns whether every piece had a loaded candidate, and draws nothing when one didn't. it allocates nothing
 export function eachDraw(
   set: ArtSet,
   weapon: string,

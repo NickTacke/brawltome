@@ -1,10 +1,10 @@
-// The bubble the game draws at the edge of the screen for a player out of the camera's view, worked out from a replay
-// line. No Node APIs. The README's "Off screen" lists each rule with where it is in the game's code: Entity's `_-Y3P`
-// in 11.00, as `bhnative dump --code` prints it, which runs once a step for each player after they move.
+// the bubble the game draws at the edge of the screen for a player out of the camera's view, worked out from a replay
+// line. no Node APIs. the README's "Off screen" lists each rule with where it is in the game's code: Entity's `_-Y3P`
+// in 11.00, as `bhnative dump --code` prints it, which runs once a step for each player after they move
 //
-// The game doesn't draw a second, smaller view of the player: it moves the player's own sprite to the bubble, at the
-// world's scale, and draws the bubble's art over it (the art's middle is white at 40 %). So a player in a bubble keeps
-// their weapon and tint, while objects (thrown weapons, effects) stay where they are, out of view.
+// the game doesn't draw a second, smaller view of the player: it moves the player's own sprite to the bubble, at the
+// world's scale, and draws the bubble's art over it (the art's middle is white at 40 %). so a player in a bubble keeps
+// their weapon and tint, while objects (thrown weapons, effects) stay where they are, out of view
 
 import type { Rect } from './format.ts'
 import type { Timeline } from './timeline.ts'
@@ -46,7 +46,6 @@ const ANGLES = new Map([
   [TOP | RIGHT, 315],
 ])
 
-// OffscreenPlayer is what the bubble reads of a player at a step
 export type OffscreenPlayer = {
   slot: string
   // the player's feet, in level units
@@ -58,7 +57,6 @@ export type OffscreenPlayer = {
   msSinceKo?: number
 }
 
-// Bubble is one bubble the game draws at a step
 export type Bubble = {
   slot: string
   // the bubble's middle, in level units
@@ -177,7 +175,7 @@ function bubbleOf(view: Rect, player: OffscreenPlayer): Bubble | undefined {
 }
 
 // bubblesAt is the bubbles the game draws over a view (a rectangle of the level, as src/camera.ts gives it), one per
-// player out of it, in the players' order: the order the game draws them in, each over the players. Two bubbles at
+// player out of it, in the players' order: the order the game draws them in, each over the players. two bubbles at
 // the same side or corner overlap; the game doesn't move one aside
 export function bubblesAt(view: Rect, players: OffscreenPlayer[]): Bubble[] {
   if (view.width <= 0 || view.height <= 0) {
@@ -202,7 +200,6 @@ function koStepAt(status: Array<[number, string]>, step: number): number | undef
   return last
 }
 
-// statusAt is a player's status at a step
 function statusAt(status: Array<[number, string]>, step: number): string | undefined {
   let found: string | undefined
 

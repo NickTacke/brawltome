@@ -1,5 +1,5 @@
 // in a format 4 group a sprite frame past the end of a bone's row shows the row's last piece; in format 3 it shows
-// none. A bone a format 4 group has first is drawn from that group alone
+// none. a bone a format 4 group has first is drawn from that group alone
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'

@@ -1,8 +1,8 @@
-// Loads what the brawlhalla-anims export writes for a match, for src/draw.ts: the manifest, the art groups' piece
-// tables, the animation packs and the sprite sheets. Browser only (createImageBitmap); no Node APIs.
+// loads what the brawlhalla-anims export writes for a match, for src/draw.ts: the manifest, the art groups' piece
+// tables, the animation packs and the sprite sheets. browser only (createImageBitmap); no Node APIs
 //
-// The manifest is the match's own file. Every path inside it (art/, sheets/, anims/, maps/) is relative to the art
-// store's root, baseUrl, which is shared by every match and can live on another domain.
+// the manifest is the match's own file. every path inside it (art/, sheets/, anims/, maps/) is relative to the art
+// store's root, baseUrl, which is shared by every match and can live on another domain
 
 import type { WeightedImages } from './compose-sheet.ts'
 import { composeSheet, decodeImages, isLostSheet, onGpuLost } from './compose-sheet.ts'
@@ -33,7 +33,6 @@ export type Progress = {
 }
 
 export type LoadOptions = {
-  // the art store's root, which the manifest's art/, sheets/, anims/ and maps/ paths are relative to
   baseUrl: string | URL
   onProgress?: (progress: Progress) => void
   fetch?: Fetch
@@ -57,11 +56,10 @@ const SHEETS_AT_ONCE = 4
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 
-// Drawable is a player's (or the objects') animations, with the art they're drawn with
 type Drawable = { animations: Animations; sets: Map<string, ArtSet>; ready: Map<string, boolean> }
 
 // a player's sets are by look: "" for a format 3 player's only one, or the index into their manifest looks. set is
-// the first. A player whose art can't be drawn (a set or a sheet failed to load, or they have no looks) is missing,
+// the first. a player whose art can't be drawn (a set or a sheet failed to load, or they have no looks) is missing,
 // with why: nothing of theirs draws, and the page can show their portrait instead
 export type PlayerAssets = Drawable & {
   slot: string
@@ -75,18 +73,15 @@ export type Replay = {
   manifest: AnyManifest
   players: Map<string, PlayerAssets>
   objects?: ObjectAssets
-  // settles once everything has loaded
   loaded: Promise<void>
   groups: Group[]
-  // isLoaded says whether a piece's sheet has loaded
   isLoaded: (ref: number) => boolean
-  // want moves a piece's sheet to the front of what's left to load
+  // moves a piece's sheet to the front of what's left to load
   want: (ref: number) => void
-  // assetUrl is where one of the manifest's paths is, such as its map's layout or its background
   assetUrl: (path: string) => string
 }
 
-// storeRootOf is the art store's root as a folder, so a baseUrl written without its trailing slash keeps its last part
+// a folder, so a baseUrl written without its trailing slash keeps its last part
 function storeRootOf(baseUrl: string | URL): URL {
   const root = new URL(baseUrl, globalThis.location?.href)
 
@@ -114,7 +109,6 @@ async function fetchManifest(manifestUrl: string | URL, options: LoadOptions): P
   return readManifest(await response.json(), url)
 }
 
-// Store fetches a match's files from the art store and counts their bytes for progress
 class Store {
   readonly manifest: AnyManifest
   started = false
@@ -138,8 +132,8 @@ class Store {
     this.totalBytes = Object.values(manifest.bytes).reduce((total, bytes) => total + bytes, 0)
   }
 
-  // urlOf is where a manifest path is in the art store. A path of another shape, or one that resolves outside the
-  // store, is refused: a tampered manifest mustn't make the page fetch from anywhere else
+  // a path of another shape, or one that resolves outside the store, is refused: a tampered manifest mustn't make the
+  // page fetch from anywhere else
   urlOf(path: string): string {
     const outside = new Error(`load replay file ${path}: outside the art store`)
 
@@ -160,7 +154,7 @@ class Store {
     this.signal?.throwIfAborted()
   }
 
-  // expect counts a file the manifest doesn't list into the total, once it's to be loaded
+  // counts a file the manifest doesn't list into the total, once it's to be loaded
   expect(path: string, bytes: number) {
     if (path in this.manifest.bytes || this.expected.has(path)) {
       return
@@ -170,7 +164,6 @@ class Store {
     this.totalBytes += bytes
   }
 
-  // progress counts a file in, by its path, and tells onProgress
   progress(path?: string) {
     if (path && !this.counted.has(path)) {
       this.counted.add(path)
@@ -214,20 +207,19 @@ class Store {
   }
 }
 
-// SheetFailed is told of a sheet that failed to load, and says whether that's taken care of (its players marked
-// missing) rather than a failure of the whole replay
+// says whether the failure is taken care of (its players marked missing) rather than a failure of the whole
+// replay
 type SheetFailed = (src: string, error: unknown) => boolean
 
-// GroupDrawn says whether anyone still draws from a group: no one does once all its players are missing
+// no one draws from a group once all its players are missing
 type GroupDrawn = (group: number) => boolean
 
-// SheetsHooks are what Sheets tells and asks the replay: a sheet that failed, whether a group is still drawn, and that
-// sheets it had were forgotten, as a lost GPU context took them
+// onForgotten: sheets it had were forgotten, as a lost GPU context took them
 type SheetsHooks = { onFailed: SheetFailed; isDrawn: GroupDrawn; onForgotten: () => void }
 
-// Sheets loads the sprite sheets: the ones asked for at once, then the rest from a queue a few at a time. A weighted
-// sheet loads with its weight sheets and is composed once in each colouring its groups give it. A sheet composed on
-// the GPU is lost with its context: it's forgotten then, and loaded and composed again on the 2D path
+// the ones asked for at once, then the rest from a queue a few at a time. a weighted sheet loads with its weight
+// sheets and is composed once in each colouring its groups give it. a sheet composed on the GPU is lost with its
+// context: it's forgotten then, and loaded and composed again on the 2D path
 class Sheets {
   private readonly store: Store
   private readonly groups: Group[]
@@ -276,7 +268,6 @@ class Sheets {
     return job
   }
 
-  // want moves a piece's sheet to the front of the queue
   want = (ref: number) => {
     const src = this.sheetOf(ref)
     const at = src === undefined ? -1 : this.queue.indexOf(src)
@@ -286,8 +277,8 @@ class Sheets {
     }
   }
 
-  // queueRest queues every sheet not asked for yet but a set's: those in order first, in it, then the others. A set
-  // holds far more than a match draws, so its sheets wait for queueDrawn. What's queued already, sheets a lost GPU
+  // queueRest queues every sheet not asked for yet but a set's: those in order first, in it, then the others. a set
+  // holds far more than a match draws, so its sheets wait for queueDrawn. what's queued already, sheets a lost GPU
   // context took during the first load, stays first
   queueRest(order: string[]) {
     const whole = this.groups.filter((group) => !isSetGroup(group.json))
@@ -378,7 +369,7 @@ class Sheets {
     this.queue.unshift(...lost)
 
     // until loadRest's own load has emptied the queue, it takes these too, so a sheet the objects draw from still
-    // fails replay.loaded. Once it has, replay.loaded has settled: a sheet that fails this time has its players marked
+    // fails replay.loaded. once it has, replay.loaded has settled: a sheet that fails this time has its players marked
     // missing, and one the objects draw from stays unloaded, as there's no load left to fail
     if (this.workers === 0 && this.hasEmptiedQueue) {
       this.loadQueued().catch(() => undefined)
@@ -402,7 +393,7 @@ class Sheets {
     )
   }
 
-  // failed hands a sheet's failure to onFailed, and fails the load if it's not taken care of. Once the replay is
+  // failed hands a sheet's failure to onFailed, and fails the load if it's not taken care of. once the replay is
   // abandoned, it fails with the abort
   private failed(src: string, error: unknown) {
     this.store.throwIfAborted()
@@ -454,7 +445,7 @@ class Sheets {
   }
 
   // fetchWeighted loads a weighted sheet and its weight sheets, and gives each group that has it the sheet in its
-  // colours. The decoded sheets, and their pixels once read, are shared by every colouring and let go once all are
+  // colours. the decoded sheets, and their pixels once read, are shared by every colouring and let go once all are
   // composed
   private async fetchWeighted(sheet: WeightedSheet) {
     const paths = [sheet.src, ...sheet.weights.map((weight) => weight.src)]
@@ -498,7 +489,7 @@ class Sheets {
 
   // composedAgainIfLost composes a sheet, and again when its GPU context was lost meanwhile, before the loss was
   // heard of: forgetLostSheets only finds sheets already in place, and a lost context leaves the second to the 2D path.
-  // A replay abandoned while composing keeps nothing
+  // a replay abandoned while composing keeps nothing
   private async composedAgainIfLost(group: Group, index: number, images: WeightedImages): Promise<ImageBitmap> {
     const bitmap = await this.composedIn(group, index, images)
 
@@ -532,10 +523,9 @@ class Sheets {
   }
 }
 
-// GroupFiles are the replay's art group files by path, and those that failed to load
 type GroupFiles = { jsons: Map<string, AnyArtGroup>; failed: Map<string, unknown> }
 
-// loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need. In
+// loadGroups loads every group's piece table first: they're small, and say which sheets the first seconds need. in
 // format 4 a player's group may fail without failing the replay: that player is missing
 async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFiles> {
   const arts = [...Object.values(manifest.players), ...(manifest.objects ? [manifest.objects] : [])]
@@ -684,7 +674,6 @@ function addPack(drawable: Drawable, pack: Pack) {
   }
 }
 
-// setsOf is each set a drawable has, once
 const setsOf = (drawable: Drawable) => [...new Set(drawable.sets.values())]
 
 // startFramesOf is every frame a player (in each of their looks) or the objects (by look) show in the first seconds,
@@ -786,7 +775,6 @@ async function loadRest(store: Store, drawables: Array<[ManifestArt, Drawable]>,
   await sheets.loadQueued()
 }
 
-// usesGroupOf says whether a drawable draws from any of some groups
 function usesGroupOf(drawable: Drawable, groups: Set<number>): boolean {
   return setsOf(drawable).some((set) => set.groups.some((group) => groups.has(group)))
 }
@@ -815,7 +803,7 @@ function markMissing(player: PlayerAssets, error: unknown, options: LoadOptions)
 }
 
 // missingOnFailure marks missing the players of a format 4 manifest that draw from a sheet that failed, and says
-// whether it did. A failed sheet the objects draw from, or one in format 3, still fails the replay
+// whether it did. a failed sheet the objects draw from, or one in format 3, still fails the replay
 function missingOnFailure(
   manifest: AnyManifest,
   groups: Group[],
@@ -847,7 +835,7 @@ function missingOnFailure(
 }
 
 // loadReplay loads a manifest and resolves once the players and objects the match's first seconds show
-// (manifest.start) can be drawn completely; the rest goes on loading, and replay.loaded settles when it's done. A
+// (manifest.start) can be drawn completely; the rest goes on loading, and replay.loaded settles when it's done. a
 // player whose art can't load is marked missing (PlayerAssets.missing), and the others still draw
 export async function loadReplay(manifestUrl: string | URL, options: LoadOptions): Promise<Replay> {
   const manifest = await fetchManifest(manifestUrl, options)

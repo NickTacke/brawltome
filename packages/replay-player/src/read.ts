@@ -1,5 +1,5 @@
-// Checks the manifest and art groups src/load.ts fetches before anything is drawn with them: that their format is one
-// this reads, and, in format 4, the shape it adds. A format 3 file is taken as it comes, as it always was
+// checks the manifest and art groups src/load.ts fetches before anything is drawn with them: that their format is one
+// this reads, and, in format 4, the shape it adds. a format 3 file is taken as it comes, as it always was
 import { MAX_WEIGHT_SHEETS, WEIGHTS_PER_SHEET } from './compose.ts'
 import type { AnyArtGroup, AnyManifest, SetKind } from './format.ts'
 import { FORMATS, SET_FORMAT } from './format.ts'
@@ -8,7 +8,6 @@ const SET_KINDS = new Set<unknown>(['skin', 'weaponSkin', 'class'] satisfies Set
 
 const LARGEST_COLOR = 0xffffff
 
-// readManifest is a fetched manifest, or an error naming what's wrong with it
 export function readManifest(json: unknown, url: string): AnyManifest {
   if (!isRecord(json) || !isKnownFormat(json.format)) {
     throw new Error(`load replay ${url}: manifest format ${String(formatOf(json))}, expected ${FORMATS.join(' or ')}`)
@@ -23,7 +22,6 @@ export function readManifest(json: unknown, url: string): AnyManifest {
   return json as AnyManifest
 }
 
-// readArtGroup is a fetched art group, or an error naming what's wrong with it
 export function readArtGroup(json: unknown, url: string): AnyArtGroup {
   if (!isRecord(json) || !isKnownFormat(json.format)) {
     throw new Error(

@@ -1,14 +1,14 @@
-// Animation packs: anims/<hash>.bin, the frames a replay line shows of each animation, in a small binary form. The
-// export writes them (brawlhalla-anims); this reads them.
+// animation packs: anims/<hash>.bin, the frames a replay line shows of each animation, in a small binary form. the
+// export writes them (brawlhalla-anims); this reads them
 //
-// A pack is little-endian: "BHA3"; a u16 count of names and each name as a u8 length and its UTF-8 bytes (what the
+// a pack is little-endian: "BHA3"; a u16 count of names and each name as a u8 length and its UTF-8 bytes (what the
 // draws draw, by name, so a pack doesn't depend on any table); a u16 count of animations, each a u16 index (into the
 // line's animations), a u16 frame count (the whole animation's), a u16 count of frames given, and each frame given as
 // a u16 frame number, a u16 count of draws and each draw in 22 bytes: u16 name, u16 sprite frame (0-based), u8 opacity
-// (of 255), a u8 0, then i16 a, b, c, d (in 1024ths) and i32 tx, ty (in 16ths). The matrix takes the art to the
+// (of 255), a u8 0, then i16 a, b, c, d (in 1024ths) and i32 tx, ty (in 16ths). the matrix takes the art to the
 // animation's units (x' = a x + c y + tx, y' = b x + d y + ty)
 //
-// A "BHA2" pack is the same with i16 tx, ty, so 18 bytes a draw. The export wrote those until a level's animation
+// a "BHA2" pack is the same with i16 tx, ty, so 18 bytes a draw. the export wrote those until a level's animation
 // moved past 2048 units; they stay in the bucket and are read as they are
 
 const MATRIX_UNITS = 1024
