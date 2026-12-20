@@ -5,6 +5,7 @@ import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
+import { acceptsGzip } from '../accept-encoding'
 import { authenticateClient } from '../clients'
 import { secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
@@ -17,10 +18,15 @@ const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 
 const notFound = { status: 404, message: 'You have no parse with this id' }
 
+const keyErrors = {
+  UNAUTHORIZED: { status: 401, message: 'Send your replay-api key as a bearer token' },
+  KEY_REVOKED: { status: 401, message: 'This key was revoked' },
+  RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
+}
+
 const submitErrors = {
   FILE_TOO_LARGE: { status: 413, message: 'A replay file is at most 2 MiB' },
   NOT_A_REPLAY: { status: 422, message: 'This file is not a Brawlhalla replay' },
-  RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
   DAILY_LIMIT: {
     status: 429,
     message: 'Your daily limit is used up; it starts over at midnight UTC',
@@ -36,10 +42,18 @@ const submitErrors = {
 const [, replayDataJsonSchema] = new ZodToJsonSchemaConverter().convert(replayDataSchema, { strategy: 'output' })
 
 const replayDataResponse = {
-  description: 'The parsed replay, gzip-encoded JSON',
-  headers: { 'content-encoding': { schema: { type: 'string' as const, const: 'gzip' } } },
+  description: 'The parsed replay as JSON, gzip-encoded for a caller whose Accept-Encoding takes gzip',
+  headers: {
+    'content-encoding': { schema: { type: 'string' as const, const: 'gzip' } },
+    vary: { schema: { type: 'string' as const, const: 'Accept-Encoding' } },
+  },
   content: { 'application/json': { schema: toOpenAPISchema(replayDataJsonSchema) } },
 }
+
+const replayDataHeaders = z.object({
+  vary: z.literal('Accept-Encoding'),
+  'content-encoding': z.literal('gzip').optional(),
+})
 
 // what the sites we invite call with their key, server to server
 export function createReplayApiProcedures(runtime: ModuleRuntime) {
@@ -53,18 +67,22 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     return runtime.objectStore
   }
 
+  // every request of a client counts against the same burst budget, reads included
   const keyedProcedure = publicProcedure
     .$route({ spec: (operation) => ({ ...operation, security: keySecurity }) })
-    .errors({
-      UNAUTHORIZED: { status: 401, message: 'Send your replay-api key as a bearer token' },
-      KEY_REVOKED: { status: 401, message: 'This key was revoked' },
-    })
+    .errors(keyErrors)
     .use(async ({ context, next, errors }) => {
       const authentication = await authenticateClient(database.sql, context.apiKey)
 
       if (authentication.status === 'revoked') throw errors.KEY_REVOKED()
 
       if (authentication.status === 'unknown') throw errors.UNAUTHORIZED()
+
+      const admission = await admitApiClient(authentication.client.id)
+
+      if (admission.outcome === 'rate-limited') {
+        throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
+      }
 
       return next({ context: { client: authentication.client } })
     })
@@ -81,12 +99,6 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     .input(replayParseInputSchema)
     .output(replayParseSchema)
     .handler(async ({ context, input, errors }) => {
-      const admission = await admitApiClient(context.client.id)
-
-      if (admission.outcome === 'rate-limited') {
-        throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
-      }
-
       const outcome = await submitParse({ database, objectStore: objectStore() }, context.client, input.file)
 
       if ('refusal' in outcome) throw refusalError(errors, outcome.refusal)
@@ -126,19 +138,23 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       NOT_DONE: { status: 409, message: 'This parse is not done; fetch its data once its status is done' },
     })
     .input(replayParseIdSchema)
-    .output(z.object({ headers: z.object({ 'content-encoding': z.literal('gzip') }), body: z.file() }))
+    .output(z.object({ headers: replayDataHeaders, body: z.file() }))
     .handler(async ({ context, input, errors }) => {
       const digest = await findParseDigest(database.sql, context.client.id, input.id)
 
       if (!digest) throw errors.NOT_FOUND()
 
-      const bytes = await readReplayData({ database, objectStore: objectStore() }, digest)
+      const gzipped = await readReplayData({ database, objectStore: objectStore() }, digest)
 
-      if (!bytes) throw errors.NOT_DONE()
+      if (!gzipped) throw errors.NOT_DONE()
 
+      const isGzipped = acceptsGzip(context.acceptEncoding)
+      const bytes = isGzipped ? gzipped : Bun.gunzipSync(new Uint8Array(gzipped))
       const body = new File([new Uint8Array(bytes)], `${input.id}.json`, { type: 'application/json' })
 
-      return { headers: { 'content-encoding': 'gzip' }, body } as const
+      if (!isGzipped) return { headers: { vary: 'Accept-Encoding' }, body } as const
+
+      return { headers: { vary: 'Accept-Encoding', 'content-encoding': 'gzip' }, body } as const
     })
 
   return { submit, parse, data }

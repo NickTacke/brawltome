@@ -227,7 +227,6 @@ export {
   type ReplayStateContract,
   replayDataSchema,
   replayEventSchema,
-  replayEventTypes,
   replayParseFailures,
   replayParseIdSchema,
   replayParseInputSchema,

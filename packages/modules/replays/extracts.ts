@@ -1,4 +1,4 @@
-import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
 import type { JobFailureCode } from './jobs'
 import type { PlayedLine } from './line'
 import { type ReplayFile, trackReplayFile } from './replay-files'
@@ -18,9 +18,13 @@ export type ExtractState =
  * Records a request for the file's line and queues its parse, unless a match or an extract already holds the line.
  * Runs in the caller's transaction, so its own record of the request commits with it; store the bytes first.
  */
-export async function queueExtract(transaction: TransactionSql, file: ReplayFile): Promise<void> {
+export async function queueExtract(
+  objectStore: ObjectStore,
+  transaction: TransactionSql,
+  file: ReplayFile,
+): Promise<void> {
   // the row a completing job locks, so a job finishing now either sees this request or is seen by it
-  await trackReplayFile(transaction, file)
+  await trackReplayFile(objectStore, transaction, file)
 
   if (await hasMatchLine(transaction, file.digest)) return
 
