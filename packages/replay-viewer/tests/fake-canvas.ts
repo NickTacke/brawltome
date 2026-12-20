@@ -1,26 +1,43 @@
 type Matrix = [number, number, number, number, number, number]
 
+// one drawImage call: the image, the destination box it was given, and the transform in force at the time
+export type Drawn = { image: unknown; box: number[]; transform: Matrix }
+
 type Counter = {
   depth: number
   moves: Array<[number, number]>
   arcs: Array<[number, number]>
   transform: Matrix
+  stack: Matrix[]
+  images: Drawn[]
 }
 
 const counters = new WeakMap<CanvasRenderingContext2D, Counter>()
 
-// a 2d context that draws nothing, counts save() against restore(), keeps where each line and arc started, and holds
-// the transform an adapter reads back with getTransform()
+const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
+
+// after applying `then`, as the canvas composes a transform onto the one it already has
+function composed(current: Matrix, then: Matrix): Matrix {
+  const [a, b, c, d, e, f] = current
+  const [g, h, i, j, k, l] = then
+
+  return [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f]
+}
+
+// a 2d context that draws nothing: it counts save() against restore(), keeps where each line and arc started, and
+// carries the transform the way a real canvas does, so a test can read back where a drawing landed
 export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  const counter: Counter = { depth: 0, moves: [], arcs: [], transform: [1, 0, 0, 1, 0, 0] }
+  const counter: Counter = { depth: 0, moves: [], arcs: [], transform: IDENTITY, stack: [], images: [] }
 
   const state: Record<string | symbol, unknown> = {
     canvas,
     save: () => {
       counter.depth++
+      counter.stack.push(counter.transform)
     },
     restore: () => {
       counter.depth--
+      counter.transform = counter.stack.pop() ?? IDENTITY
     },
     moveTo: (x: number, y: number) => {
       counter.moves.push([x, y])
@@ -35,6 +52,24 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
       const [a, b, c, d, e, f] = counter.transform
 
       return { a, b, c, d, e, f }
+    },
+    transform: (...matrix: Matrix) => {
+      counter.transform = composed(counter.transform, matrix)
+    },
+    translate: (x: number, y: number) => {
+      counter.transform = composed(counter.transform, [1, 0, 0, 1, x, y])
+    },
+    scale: (x: number, y: number) => {
+      counter.transform = composed(counter.transform, [x, 0, 0, y, 0, 0])
+    },
+    rotate: (radians: number) => {
+      const cos = Math.cos(radians)
+      const sin = Math.sin(radians)
+
+      counter.transform = composed(counter.transform, [cos, sin, -sin, cos, 0, 0])
+    },
+    drawImage: (image: unknown, ...box: number[]) => {
+      counter.images.push({ image, box, transform: counter.transform })
     },
   }
 
@@ -67,4 +102,26 @@ export function movesOf(ctx: CanvasRenderingContext2D): Array<[number, number]> 
 // the middles arc() was called with, in order
 export function arcsOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
   return counters.get(ctx)?.arcs ?? []
+}
+
+// every drawImage() call, in order
+export function imagesOf(ctx: CanvasRenderingContext2D): Drawn[] {
+  return counters.get(ctx)?.images ?? []
+}
+
+// the destination box of a drawImage call, whichever of its three forms was used
+function boxOf(box: number[]): { x: number; y: number; width: number; height: number } {
+  const [x = 0, y = 0, width = 0, height = 0] = box.length >= 8 ? box.slice(4, 8) : box.slice(0, 4)
+
+  return { x, y, width, height }
+}
+
+// where a point of an image lands, by the drawing's own units: (0, 0) is its top left corner, (1, 1) the far one
+export function cornerOf(drawn: Drawn, alongX: number, alongY: number): [number, number] {
+  const box = boxOf(drawn.box)
+  const [a, b, c, d, e, f] = drawn.transform
+  const x = box.x + alongX * box.width
+  const y = box.y + alongY * box.height
+
+  return [a * x + c * y + e, b * x + d * y + f]
 }

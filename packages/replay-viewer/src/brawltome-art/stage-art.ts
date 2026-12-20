@@ -162,6 +162,9 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
   const urls = urlsOf(source, mapPieces, artAssetsOf(map))
   const [background, images] = await Promise.all([backgroundOf(source, get, signal), imagesOf(urls, get, signal)])
 
+  // an image that was aborted counts as one that failed, so the signal is what says the level is no longer wanted
+  signal.throwIfAborted()
+
   const pieces = mapPieces.flatMap(({ file, ...piece }) => {
     const image = images.get(file)
 
@@ -171,21 +174,24 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
   return { background, pieces }
 }
 
-// a piece is drawn from its top left and turned about that corner; a negative width or height mirrors it, which the
-// canvas does for a negative destination size
+// a piece is drawn from its top left and turned about that corner. a negative width or height mirrors it, and the
+// canvas leaves a negative drawing size unmirrored, so the piece is flipped by its sign and drawn at its plain size.
+// the flip comes before the turn, as the game scales a piece and then turns it
 function drawPiece(ctx: CanvasRenderingContext2D, piece: StagePiece): void {
   ctx.save()
   ctx.translate(piece.x, piece.y)
   ctx.rotate((piece.rotation * Math.PI) / 180)
-  ctx.drawImage(piece.image, 0, 0, piece.width, piece.height)
+  ctx.scale(piece.width < 0 ? -1 : 1, piece.height < 0 ? -1 : 1)
+  ctx.drawImage(piece.image, 0, 0, Math.abs(piece.width), Math.abs(piece.height))
   ctx.restore()
 }
 
-// the background sits under the level in a layer the camera never moves, so it is placed in the canvas's own pixels
+// the background sits under the level in a layer the camera never moves, so it is placed in the canvas's own pixels,
+// at the size the manifest gives it: the matrix above it is built from that size, not the image's own
 export function drawStageArt(ctx: CanvasRenderingContext2D, stage: StageArt, frame: StageDrawing): void {
   if (stage.background) {
     ctx.setTransform(...backgroundToCanvas(stage.background, frame.width, frame.height))
-    ctx.drawImage(stage.background.image, 0, 0)
+    ctx.drawImage(stage.background.image, 0, 0, stage.background.width, stage.background.height)
   }
 
   ctx.setTransform(...frame.levelToCanvas)
