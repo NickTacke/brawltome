@@ -24,7 +24,7 @@ export function checkReplayBytes(bytes: Uint8Array): FileRejection | null {
   return null
 }
 
-/** `sha256:<hex>` of the file's bytes, the id every table of the module knows a file by. */
+// `sha256:<hex>`, the id every table of the module knows a file by
 export function digestOf(bytes: Uint8Array): string {
   return `sha256:${createHash('sha256').update(bytes).digest('hex')}`
 }
@@ -33,7 +33,6 @@ export type ReplayFile = { digest: string; bytes: Uint8Array }
 
 export type ReadReplayFile = { file: ReplayFile } | { rejection: FileRejection }
 
-/** Reads an uploaded file and its digest, unless it is too large or plainly not a replay. */
 export async function readReplayFile(upload: UploadFile): Promise<ReadReplayFile> {
   if (upload.size > MAX_REPLAY_BYTES) {
     return { rejection: 'too-large' }
@@ -66,11 +65,9 @@ export async function storeReplayFile(
   await deps.objectStore.put(replayKey(file.digest), file.bytes, 'application/octet-stream')
 }
 
-/**
- * Gives a stored file its row, so the cleanup can find it, and counts a row deleted earlier again. Every request
- * that keeps a file goes through here, and everything that deletes a file's bytes holds the same row, so a file
- * whose bytes went while the request was on its way gets them back before the row says they are there.
- */
+// gives a stored file its row, so the cleanup can find it, and counts a row deleted earlier again. every request
+// that keeps a file goes through here, and everything that deletes a file's bytes holds the same row, so a file
+// whose bytes went while the request was on its way gets them back before the row says they are there
 export async function trackReplayFile(
   objectStore: ObjectStore,
   transaction: TransactionSql,

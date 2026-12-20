@@ -15,10 +15,8 @@ export type ExtractState =
   // never asked for, or kept past its 7 days
   | { status: 'gone' }
 
-/**
- * Records a request for the file's line and queues its parse, unless a match or an extract already holds the line.
- * Runs in the caller's transaction, so its own record of the request commits with it; store the bytes first.
- */
+// records a request for the file's line and queues its parse, unless a match or an extract already holds the line.
+// runs in the caller's transaction, so its own record of the request commits with it; store the bytes first
 export async function queueExtract(
   objectStore: ObjectStore,
   transaction: TransactionSql,
@@ -48,7 +46,7 @@ export async function queueExtract(
   `
 }
 
-/** Which of these files still wait on their parse: a job is queued or running and no line is stored yet. */
+// pending: a job is queued or running and no line is stored yet
 export async function listPendingExtracts(sql: Sql | TransactionSql, digests: readonly string[]): Promise<string[]> {
   if (digests.length === 0) {
     return []
@@ -72,7 +70,7 @@ async function hasMatchLine(sql: Sql | TransactionSql, digest: string): Promise<
 
 export type StoredLine = { lineKey: string; build: string; patch: string; isReliable: boolean }
 
-/** The line a requested file's data comes from: its match's when it is one, else its extract's; null when none. */
+// the match's line when the file is one, else its extract's
 export async function findStoredLine(sql: Sql | TransactionSql, digest: string): Promise<StoredLine | null> {
   const [stored] = await sql<StoredLine[]>`
     SELECT timeline_key AS "lineKey", build, patch, is_reliable AS "isReliable" FROM replays.matches
@@ -85,7 +83,7 @@ export async function findStoredLine(sql: Sql | TransactionSql, digest: string):
   return stored ?? null
 }
 
-/** Where a requested file's parse stands. A file that is a match is done, read from the match's line. */
+// a file that is a match is done, read from the match's line
 export async function readExtract(sql: Sql | TransactionSql, digest: string): Promise<ExtractState> {
   const stored = await findStoredLine(sql, digest)
 
@@ -112,7 +110,7 @@ export async function readExtract(sql: Sql | TransactionSql, digest: string): Pr
   return { status: 'gone' }
 }
 
-/** Whether a replay-api client waits on this file's line; read inside the completing job's transaction. */
+// whether a replay-api client waits on this file's line; read inside the completing job's transaction
 export async function isExtractPending(transaction: TransactionSql, digest: string): Promise<boolean> {
   const [extract] = await transaction`
     SELECT 1 FROM replays.extracts WHERE digest = ${digest} AND completed_at IS NULL
@@ -121,7 +119,7 @@ export async function isExtractPending(transaction: TransactionSql, digest: stri
   return extract !== undefined
 }
 
-/** Keeps a line no player owns as the file's extract, inside the completing job's transaction. */
+// a line no player owns, kept inside the completing job's transaction
 export async function storeExtract(
   transaction: TransactionSql,
   stored: { digest: string; build: string; lineKey: string },
@@ -136,7 +134,7 @@ export async function storeExtract(
   `
 }
 
-/** A file that became a match answers its replay-api parses from the match, so a waiting extract is dropped. */
+// a file that became a match answers its replay-api parses from the match
 export async function dropPendingExtract(transaction: TransactionSql, digest: string): Promise<void> {
   await transaction`DELETE FROM replays.extracts WHERE digest = ${digest} AND completed_at IS NULL`
 }

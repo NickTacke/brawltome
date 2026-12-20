@@ -35,7 +35,7 @@ export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStor
   await queueWarmArt(deps.database.sql, patch)
 }
 
-/** Queues a stored match's art export; false when one is active already or the match has nothing to draw. */
+// false when an export is active already or the match has nothing to draw
 export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string): Promise<boolean> {
   const queued = await sql`
     WITH queued AS (

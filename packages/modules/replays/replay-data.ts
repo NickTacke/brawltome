@@ -59,7 +59,7 @@ const timelineSchema = z.object({
 
 type Timeline = z.infer<typeof timelineSchema>
 
-/** The replay data of a stored line, as parsed JSON; throws for a line of a replay that didn't play. */
+// throws for a line of a replay that didn't play
 export function trimReplayData(raw: unknown, build: string): ReplayDataContract {
   const line = readReplayLine(raw)
 
@@ -167,10 +167,7 @@ function isPlayerSlot(key: string): boolean {
   return Number.isInteger(slot) && slot >= 1
 }
 
-/**
- * A requested file's replay data, gzipped JSON, trimmed from its stored line on the first read and kept per build.
- * Null while the file has no stored line.
- */
+// gzipped JSON, trimmed from the stored line on the first read and kept per build; null while there is no line
 export async function readReplayData(
   deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
   digest: string,

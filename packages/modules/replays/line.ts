@@ -141,7 +141,7 @@ export function parseReplayLine(json: string): ParsedLine {
   return readReplayLine(JSON.parse(json))
 }
 
-/** parseReplayLine for a line that is parsed already, such as a stored one. */
+// for a line that is parsed already, such as a stored one
 export function readReplayLine(raw: unknown): ParsedLine {
   const failed = errorLineSchema.safeParse(raw)
 
