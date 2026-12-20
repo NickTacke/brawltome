@@ -430,7 +430,7 @@ describe('interactive player refresh job', () => {
         // the store would accept the snapshot, so only the lost lease can keep this from committing
         getRanked: async () => {
           sectionStarted = true
-          await new Promise((resolve) => setTimeout(resolve, 30))
+          await Bun.sleep(30)
 
           return rankedSnapshot
         },
