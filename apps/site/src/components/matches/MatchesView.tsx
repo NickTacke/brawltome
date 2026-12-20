@@ -62,7 +62,7 @@ function EveryonesMatches({ recent, now, action }: EveryonesMatchesProps) {
         {action}
       </div>
       <MatchList
-        title="Recently uploaded"
+        title="Recent matches"
         list="recent"
         page={recent}
         yourId={null}
@@ -94,7 +94,7 @@ function YourMatches({ page, now }: { page: Extract<MatchesPage, { kind: 'signed
             empty={<DropHere upload={upload} />}
           />
           <MatchList
-            title="Recently uploaded"
+            title="Recent matches"
             list="recent"
             page={page.recent}
             yourId={yourId}
