@@ -27,12 +27,12 @@ const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 
 const notFound = { status: 404, message: 'You have no parse with this id' }
 
-const invalidId = { status: 400, message: 'This is no parse id; a parse id is a UUID' }
+const invalidId = { status: 400, message: "This isn't a parse id; a parse id is a UUID" }
 
-const wrongKeyMessage = 'This key is wrong or was revoked'
+const wrongKeyMessage = "This key isn't known; check that it was copied whole"
 
 const keyErrors = {
-  UNAUTHORIZED: { status: 401, message: 'Send your key as a bearer token: `Authorization: Bearer <key>`' },
+  UNAUTHORIZED: { status: 401, message: 'Send your key in the header Authorization: Bearer <key>' },
   KEY_REVOKED: { status: 401, message: 'This key was revoked' },
   RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
 }
@@ -129,7 +129,8 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       return next({ context: { client: authentication.client } })
     })
 
-  // the id is checked after the key, so a request with a wrong key and a bad id hears about the key
+  // oRPC checks the input where .input() is called, after these middlewares, so its 400 for a bad id is caught here,
+  // after the key. the middleware has to stay before .input()
   const parseIdProcedure = keyedProcedure.errors({ INVALID_ID: invalidId }).use(async ({ next, errors }) => {
     try {
       return await next()

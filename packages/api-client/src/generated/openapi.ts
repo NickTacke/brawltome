@@ -147,7 +147,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
+                        /** @default Send your key in the header Authorization: Bearer <key> */
                         message: string;
                         data?: unknown;
                     } | {
@@ -320,7 +320,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This is no parse id; a parse id is a UUID */
+                        /** @default This isn't a parse id; a parse id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -346,7 +346,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
+                        /** @default Send your key in the header Authorization: Bearer <key> */
                         message: string;
                         data?: unknown;
                     } | {
@@ -644,7 +644,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This is no parse id; a parse id is a UUID */
+                        /** @default This isn't a parse id; a parse id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -670,7 +670,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
+                        /** @default Send your key in the header Authorization: Bearer <key> */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1094,7 +1094,7 @@ export interface operations {
                         code: "INVALID_ID";
                         /** @constant */
                         status: 400;
-                        /** @default This is no parse id; a parse id is a UUID */
+                        /** @default This isn't a parse id; a parse id is a UUID */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1120,7 +1120,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
+                        /** @default Send your key in the header Authorization: Bearer <key> */
                         message: string;
                         data?: unknown;
                     } | {

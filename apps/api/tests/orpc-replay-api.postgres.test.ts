@@ -158,12 +158,12 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect(codes).toEqual(['UNAUTHORIZED', 'UNAUTHORIZED', 'KEY_REVOKED'])
   })
 
-  test('a missing key is asked for, and a key that was sent but is unknown is called wrong', async () => {
+  test('a missing key is asked for, and a key that was sent but is unknown is called unknown', async () => {
     const missing = (await (await send(null)).json()) as ErrorBody
     const wrong = (await (await send('bt_unknownunknownunknownunknown00')).json()) as ErrorBody
 
     expect(missing.message).toContain('Bearer')
-    expect(wrong.message).toBe('This key is wrong or was revoked')
+    expect(wrong.message).toBe("This key isn't known; check that it was copied whole")
   })
 
   test('an id that is no UUID is refused with its own documented code, on every read', async () => {

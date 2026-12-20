@@ -156,7 +156,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "Send your key as a bearer token: `Authorization: Bearer <key>`"
+                          "default": "Send your key in the header Authorization: Bearer <key>"
                         },
                         "data": {}
                       },
@@ -604,7 +604,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This is no parse id; a parse id is a UUID"
+                          "default": "This isn't a parse id; a parse id is a UUID"
                         },
                         "data": {}
                       },
@@ -664,7 +664,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "Send your key as a bearer token: `Authorization: Bearer <key>`"
+                          "default": "Send your key in the header Authorization: Bearer <key>"
                         },
                         "data": {}
                       },
@@ -1662,7 +1662,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This is no parse id; a parse id is a UUID"
+                          "default": "This isn't a parse id; a parse id is a UUID"
                         },
                         "data": {}
                       },
@@ -1722,7 +1722,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "Send your key as a bearer token: `Authorization: Bearer <key>`"
+                          "default": "Send your key in the header Authorization: Bearer <key>"
                         },
                         "data": {}
                       },
@@ -3077,7 +3077,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This is no parse id; a parse id is a UUID"
+                          "default": "This isn't a parse id; a parse id is a UUID"
                         },
                         "data": {}
                       },
@@ -3137,7 +3137,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "Send your key as a bearer token: `Authorization: Bearer <key>`"
+                          "default": "Send your key in the header Authorization: Bearer <key>"
                         },
                         "data": {}
                       },
