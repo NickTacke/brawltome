@@ -17,13 +17,13 @@ export const getRankBanner = (tier?: string | null) => {
     return '/images/banners/Valhallan.png'
   }
 
-  const tiersWithSubs = ['Tin', 'Bronze', 'Silver', 'Gold', 'Platinum']
+  const tiersWithSubs = new Set(['Tin', 'Bronze', 'Silver', 'Gold', 'Platinum'])
 
-  if (tiersWithSubs.includes(baseTier) && subdivision !== undefined) {
+  if (tiersWithSubs.has(baseTier) && subdivision !== undefined) {
     return `/images/banners/${baseTier}%20${subdivision}.png`
   }
 
-  if (tiersWithSubs.includes(baseTier)) {
+  if (tiersWithSubs.has(baseTier)) {
     return `/images/banners/${baseTier}.png`
   }
 

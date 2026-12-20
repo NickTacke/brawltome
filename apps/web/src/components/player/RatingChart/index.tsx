@@ -52,7 +52,7 @@ export function RatingChart({ data }: RatingChartProps) {
     const result: ChartPoint[] = []
 
     for (let i = 0; i < allSorted.length; i++) {
-      const prev = result[result.length - 1]
+      const prev = result.at(-1)
       const curr = allSorted[i]
 
       if (prev) {
@@ -99,7 +99,10 @@ export function RatingChart({ data }: RatingChartProps) {
       .map((d) => d.timestamp)
   }, [sorted])
 
-  if (sorted.length < 2) {
+  const firstPoint = sorted.at(0)
+  const lastPoint = sorted.at(-1)
+
+  if (sorted.length < 2 || !firstPoint || !lastPoint) {
     return null
   }
 
@@ -109,8 +112,8 @@ export function RatingChart({ data }: RatingChartProps) {
 
   const visibleThresholds = TIER_THRESHOLDS.filter((t) => t.minRating >= minRating && t.minRating <= maxRating)
 
-  const firstTs = sorted[0].timestamp
-  const lastTs = sorted[sorted.length - 1].timestamp
+  const firstTs = firstPoint.timestamp
+  const lastTs = lastPoint.timestamp
 
   const visibleSeasonBoundaries = seasonsAsc.filter((s) => {
     const ts = s.startsAt.getTime()
