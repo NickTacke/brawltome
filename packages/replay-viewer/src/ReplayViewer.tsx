@@ -174,10 +174,10 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
   // read back from its key, so a new array with the same players keeps the match
   const players = playersKey(props.players)
   const match = useMemo(() => withPlayers(preparedMatch, readPlayers(players)), [preparedMatch, players])
-  const playback = usePlayback({ ...props, timeline: match.timeline })
+  const preload = usePreload(art, timeline, props.onError)
+  const playback = usePlayback({ ...props, timeline: match.timeline, isLoading: preload === 'loading' })
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const paths = useMemo(() => (overlays.path ? fullPaths(match) : undefined), [match, overlays.path])
-  const preload = usePreload(art, timeline, props.onError)
 
   useFrameDrawing({
     canvasRef,

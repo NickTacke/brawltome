@@ -379,3 +379,24 @@ test('a draw call that throws every frame is reported once', () => {
 
   expect(errors.map((error) => error.message)).toEqual(['no sprite for Run'])
 })
+
+test('playback waits for preload, however long it takes', async () => {
+  let finishPreload = () => {}
+
+  const preload = () =>
+    new Promise<void>((resolve) => {
+      finishPreload = resolve
+    })
+
+  const { art } = recordingArt({ preload })
+  const { handle } = render({ art, defaultPlaying: true })
+
+  runFrames(60, 100)
+
+  expect(stepOf(handle)).toBe(0)
+
+  await act(async () => finishPreload())
+  runFrames(3)
+
+  expect(stepOf(handle)).toBe(2)
+})

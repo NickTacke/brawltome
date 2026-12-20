@@ -24,6 +24,8 @@ export type PlaybackOptions = {
   defaultSpeed?: number
   onSpeedChange?: (speed: number) => void
   loop?: boolean
+  // the art's preload is still running: the clock stands still, however long it takes
+  isLoading?: boolean
 }
 
 export type Playback = {
@@ -104,7 +106,7 @@ export function usePlayback(options: PlaybackOptions): Playback {
     stepRef.current = step
   }, [step])
 
-  useFrameLoop(playing, (elapsedMs) => {
+  useFrameLoop(playing && !options.isLoading, (elapsedMs) => {
     // once the hold runs out, art that is still missing no longer stops the clock until some art arrives
     if (!isWaitingRef.current) {
       heldMsRef.current = 0
