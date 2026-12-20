@@ -6,9 +6,13 @@ import type { ReconciliationPayload } from './discovery-reconciliation-contract'
 import { discoveryReconciliationContract } from './discovery-reconciliation-contract'
 
 export type DiscoveryReconciliationJobDependencies = {
-  reconcile(owner: ProjectionOwner, effectOperationId: string, isLeaseActive: () => Promise<boolean>): Promise<unknown>
-  reconciliationEffectApplied(effectOperationId: string): Promise<boolean>
-  leaseActive(lease: Lease<unknown>): Promise<boolean>
+  reconcile: (
+    owner: ProjectionOwner,
+    effectOperationId: string,
+    isLeaseActive: () => Promise<boolean>,
+  ) => Promise<unknown>
+  reconciliationEffectApplied: (effectOperationId: string) => Promise<boolean>
+  leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
 export function createDiscoveryReconciliationJob(

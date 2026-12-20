@@ -6,9 +6,13 @@ import type { ProjectionPayload } from './projection-contract'
 export type { ProjectionPayload }
 
 export type ProjectionJobDependencies = {
-  deliverPending(batchSize: number, effectOperationId: string, isLeaseActive: () => Promise<boolean>): Promise<unknown>
-  projectionEffectState(effectOperationId: string): Promise<EffectState>
-  leaseActive(lease: Lease<unknown>): Promise<boolean>
+  deliverPending: (
+    batchSize: number,
+    effectOperationId: string,
+    isLeaseActive: () => Promise<boolean>,
+  ) => Promise<unknown>
+  projectionEffectState: (effectOperationId: string) => Promise<EffectState>
+  leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
 async function decideAppliedEffectFailure(
