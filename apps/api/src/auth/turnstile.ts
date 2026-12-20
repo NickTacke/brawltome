@@ -1,6 +1,10 @@
+import { z } from 'zod'
+
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
 export type TurnstileVerification = 'valid' | 'invalid' | 'unavailable'
+
+const siteverifyResponseSchema = z.object({ success: z.boolean().optional() })
 
 export async function verifyTurnstileResult(token: string, remoteIp: string): Promise<TurnstileVerification> {
   const secret = process.env.TURNSTILE_SECRET_KEY
@@ -27,13 +31,13 @@ export async function verifyTurnstileResult(token: string, remoteIp: string): Pr
       return 'unavailable'
     }
 
-    const data = (await res.json()) as { success?: unknown }
+    const parsed = siteverifyResponseSchema.safeParse(await res.json())
 
-    if (data.success === true) {
+    if (parsed.data?.success === true) {
       return 'valid'
     }
 
-    if (data.success === false) {
+    if (parsed.data?.success === false) {
       return 'invalid'
     }
 
