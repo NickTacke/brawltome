@@ -11,7 +11,7 @@ size has to follow are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md) under "Rule
    - it tags the images that are running as `:previous` and pulls the release images
    - it starts PostgreSQL only if it isn't running, and never recreates it
    - it runs the migrations while the old release still serves
-   - it replaces `api`, `web` and `site` one at a time: the new container starts beside the old one, and the old one
+   - it replaces `api` and `site` one at a time: the new container starts beside the old one, and the old one
      stops once the new one is healthy and Traefik routes to it
    - it recreates the other services (the operations worker is replaced, not overlapped)
    - it smoke-tests the new containers, and puts the `:previous` images back when a check fails
@@ -42,16 +42,12 @@ get an error page, at once or after the 10 s timeout in `apps/site/src/server/ap
   own labels. Traefik logs "Router defined multiple times with different configurations" and drops that router until
   the old container is gone, so its paths answer 404 or fall through to another router for a moment. This only
   happens on the deploy that changes the labels. Ship such a change on its own and outside busy hours.
-- **Adding a route to the site.** The paths the site answers are one Traefik rule on the `site` service in
-  `infra/app/compose.yml`; everything else on `brawltome.app` goes to `web`. A new path goes into that rule, into the
-  pinned copy in `infra/app/verify-rendered-topology.ts` and into `infra/app/tests/rendered-topology.test.ts`.
-  `bun run infra:app:check` fails when they differ. This changes the router's labels, so the point above applies.
 - **Turning on a Traefik health check.** Ship the endpoint one release before the label that points at it. A rollback
   starts the previous image with the new labels still known to Traefik; when that image doesn't answer the path, its
   container is marked down and the router answers 503 while `deploy.sh` reports a clean rollback.
-- **Recreating a domain in Dokploy.** The `api` and `web` labels name the router and service Dokploy generated for
-  each domain. A recreated domain gets new names, and the health check and retry labels then apply to nothing without
-  any error. Update the names in `infra/app/compose.yml` in the same change.
+- **Recreating a domain in Dokploy.** The `api` labels name the router and service Dokploy generated for its domain.
+  A recreated domain gets new names, and the health check and retry labels then apply to nothing without any error.
+  Update the names in `infra/app/compose.yml` in the same change.
 
 ## Rolling back by hand
 

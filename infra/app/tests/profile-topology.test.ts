@@ -172,16 +172,14 @@ describe('application profile topology', () => {
     const postgresInit = readFileSync(resolve(root, 'infra/app/postgres/10-runtime-role.sh'), 'utf8')
 
     expect(dockerfile).toContain('oven/bun:1.4.4@sha256:')
-    expect(dockerfile).toContain('node:22.14.0-bookworm-slim@sha256:')
     expect(dockerfile).toContain('postgres:16.16-alpine3.25@sha256:')
     expect(dockerfile).toContain('AS postgres')
-    expect(dockerfile).toContain('AS web')
+    expect(dockerfile).toContain('AS site')
     expect(dockerfile).toContain('COPY --from=install /app .')
-    expect(dockerfile).toContain('apps/web/.next/standalone')
 
     expect(
       dockerfile.match(/org\.opencontainers\.image\.source="https:\/\/github\.com\/NickTacke\/brawltome"/g),
-    ).toHaveLength(3)
+    ).toHaveLength(2)
 
     expect(dockerfile).not.toContain('org.opencontainers.image.created=""')
     expect(dockerfile).not.toContain('org.opencontainers.image.revision=""')

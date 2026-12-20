@@ -8,8 +8,8 @@ const root = resolve(import.meta.dir, '../../..')
 const deployScript = resolve(root, 'infra/app/deploy.sh')
 const dockerStub = resolve(import.meta.dir, 'fixtures/docker-stub.ts')
 const project = 'brawltome-test'
-const services = ['postgres', 'migration', 'api', 'site', 'web', 'operations-worker']
-const appServices = ['api', 'site', 'web', 'operations-worker']
+const services = ['postgres', 'migration', 'api', 'site', 'operations-worker']
+const appServices = ['api', 'site', 'operations-worker']
 const releaseSha = 'a'.repeat(40)
 const temporaryDirectories: string[] = []
 
@@ -72,7 +72,7 @@ function deploy({ firstDeploy = false, newServices = [], env = {} }: DeployOptio
 
   const { BRAWLTOME_IMAGE_TAG: _inherited, ...inheritedEnv } = process.env
 
-  const result = spawnSync('sh', [deployScript, project, 'infra/app/compose.yml', 'api', 'web', 'site'], {
+  const result = spawnSync('sh', [deployScript, project, 'infra/app/compose.yml', 'api', 'site'], {
     cwd: checkout,
     encoding: 'utf8',
     env: {
@@ -92,7 +92,7 @@ function deploy({ firstDeploy = false, newServices = [], env = {} }: DeployOptio
     outages?: string[]
   }
 
-  // whatever fails, api, web and site must keep a healthy container serving from the moment they first have one
+  // whatever fails, api and site must keep a healthy container serving from the moment they first have one
   expect(state.outages ?? []).toEqual([])
 
   // a run rejected before any docker call leaves no logs
@@ -118,13 +118,7 @@ describe('deploy smoke checks and rollback', () => {
 
     expect(result.stderr).toBe('')
     expect(result.status).toBe(0)
-    for (const check of [
-      'api /health/ready',
-      'web /api/health/ready',
-      'web renders /',
-      'site renders /privacy',
-      'api leaderboard read',
-    ]) {
+    for (const check of ['api /health/ready', 'site renders /privacy', 'api leaderboard read']) {
       expect(result.stdout).toContain(`smoke: ${check} ok`)
     }
 
@@ -146,7 +140,6 @@ describe('deploy smoke checks and rollback', () => {
       expect.stringMatching(/^exec api-\d+ bun -e .*http:\/\/127\.0\.0\.1:3000\/health\/ready/),
     )
 
-    expect(calls).toContainEqual(expect.stringMatching(/^exec web-\d+ node -e .*http:\/\/127\.0\.0\.1:3000\/'/))
     expect(calls).toContainEqual(expect.stringMatching(/^exec site-\d+ bun -e .*http:\/\/127\.0\.0\.1:3000\/privacy'/))
     expect(calls).toContainEqual(expect.stringMatching(/^exec api-\d+ bun -e .*\/trpc\/leaderboard\.get\?input=/))
   })
@@ -158,7 +151,7 @@ describe('deploy smoke checks and rollback', () => {
     const pulls = calls.filter((call) => call.includes(' pull '))
 
     expect(pulls).toHaveLength(1)
-    expect(pulls[0]).toEndWith(' pull --quiet api site web operations-worker migration')
+    expect(pulls[0]).toEndWith(' pull --quiet api site operations-worker migration')
     expect(calls.some((call) => call.includes(' build'))).toBe(false)
   })
 
@@ -225,7 +218,6 @@ describe('deploy smoke checks and rollback', () => {
     const rollbackCalls = calls.slice(rollbackStart)
 
     expect(rollbackCalls).toContainEqual(expect.stringContaining('--no-recreate --scale api=2 api'))
-    expect(rollbackCalls).toContainEqual(expect.stringContaining('--no-recreate --scale web=2 web'))
     expect(rollbackCalls).toContainEqual(expect.stringContaining('--no-recreate --scale site=2 site'))
     expect(imageOf('postgres')).toEqual(['sha256:old-postgres'])
   })
@@ -274,7 +266,7 @@ describe('deploy smoke checks and rollback', () => {
 
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('ROLLED BACK, but the previous release fails the smoke checks too')
-    expect(imageOf('web')).toEqual(['sha256:old-web'])
+    expect(imageOf('site')).toEqual(['sha256:old-site'])
   })
 
   test('a public service whose previous image fails its health check keeps serving the current release', () => {
@@ -287,7 +279,7 @@ describe('deploy smoke checks and rollback', () => {
     expect(result.stdout).toContain('rollback: api could not be restored; it keeps running this release')
     expect(result.stdout).toContain('ROLLBACK INCOMPLETE')
     expect(imageOf('api')).toEqual(['sha256:new-api'])
-    expect(imageOf('web')).toEqual(['sha256:old-web'])
+    expect(imageOf('site')).toEqual(['sha256:old-site'])
     expect(imageOf('operations-worker')).toEqual(['sha256:old-operations-worker'])
     // the tag follows what api runs, so a later compose up doesn't swap in the image that just failed
     expect(state.tags[releaseImage('api')]).toBe('sha256:new-api')
@@ -301,15 +293,15 @@ describe('deploy smoke checks and rollback', () => {
 
   test('when no public service can be restored both keep serving and the rest still roll back', () => {
     const { result, state, imageOf } = deploy({
-      env: { DOCKER_STUB_FAIL_IMAGE: 'new', DOCKER_STUB_UNHEALTHY_IMAGE: 'old-api,old-web,old-operations-worker' },
+      env: { DOCKER_STUB_FAIL_IMAGE: 'new', DOCKER_STUB_UNHEALTHY_IMAGE: 'old-api,old-site,old-operations-worker' },
     })
 
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('rollback: api could not be restored')
-    expect(result.stdout).toContain('rollback: web could not be restored')
+    expect(result.stdout).toContain('rollback: site could not be restored')
     expect(imageOf('api')).toEqual(['sha256:new-api'])
-    expect(imageOf('web')).toEqual(['sha256:new-web'])
-    expect(state.tags[releaseImage('web')]).toBe('sha256:new-web')
+    expect(imageOf('site')).toEqual(['sha256:new-site'])
+    expect(state.tags[releaseImage('site')]).toBe('sha256:new-site')
     // the worker isn't public: it is recreated on its previous image, which here fails its health check too
     expect(imageOf('operations-worker')).toEqual(['sha256:old-operations-worker'])
   })
@@ -329,7 +321,7 @@ describe('deploy smoke checks and rollback', () => {
     const rollbackCalls = calls.slice(calls.indexOf(`tag ${project}-api:previous ${releaseImage('api')}`))
 
     expect(rollbackCalls.some((call) => call.includes('--scale api='))).toBe(false)
-    expect(imageOf('web')).toEqual(['sha256:old-web'])
+    expect(imageOf('site')).toEqual(['sha256:old-site'])
     expect(imageOf('operations-worker')).toEqual(['sha256:old-operations-worker'])
   })
 
@@ -341,7 +333,6 @@ describe('deploy smoke checks and rollback', () => {
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('ROLLBACK INCOMPLETE')
     expect(imageOf('api')).toEqual(['sha256:old-api'])
-    expect(imageOf('web')).toEqual(['sha256:old-web'])
     expect(imageOf('operations-worker')).toEqual(['sha256:new-operations-worker'])
     expect(imageOf('site')).toEqual(['sha256:old-site'])
     const rollbackCalls = calls.slice(calls.indexOf(`tag ${project}-api:previous ${releaseImage('api')}`))
@@ -357,7 +348,7 @@ describe('deploy smoke checks and rollback', () => {
     expect(result.status).not.toBe(0)
     expect(result.stdout).toContain('api: the new container never became healthy; keeping the old one')
     expect(imageOf('api')).toEqual(['sha256:old-api'])
-    expect(imageOf('web')).toEqual(['sha256:old-web'])
+    expect(imageOf('site')).toEqual(['sha256:old-site'])
   })
 
   test('without previous images a failing release fails the deploy without a rollback', () => {

@@ -121,15 +121,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # the web image bakes this key into the browser bundle, and the Dockerfile only checks the API URL
-      - name: Require the public Turnstile site key
-        env:
-          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-        run: |
-          if [ -z "$TURNSTILE_SITE_KEY" ]; then
-            echo "repository variable TURNSTILE_SITE_KEY is empty, the web image would ship without it" >&2
-            exit 1
-          fi
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           cleanup: false
@@ -142,8 +133,6 @@ jobs:
       - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         env:
           IMAGE_TAG: ${{ github.sha }}-candidate
-          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-          NEXT_PUBLIC_ANALYTICS_ENABLED: ${{ vars.ANALYTICS_ENABLED }}
         with:
           source: .
           files: docker-bake.hcl
@@ -183,7 +172,7 @@ jobs:
       - name: Promote the checked images
         run: |
           pids=""
-          for target in migration dead-letter-role dead-letter-cli api web site operations-worker discord-bot replay-worker; do
+          for target in migration dead-letter-role dead-letter-cli api site operations-worker discord-bot replay-worker; do
             image=ghcr.io/nicktacke/brawltome-$target
             docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-candidate" &
             pids="$pids $!"

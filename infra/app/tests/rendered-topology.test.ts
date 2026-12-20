@@ -117,7 +117,7 @@ describe('rendered application topology', () => {
 
     current['discord-bot'] = { networks: { application: null } }
     current.api.ports = [{ published: '3000', target: 3000 }]
-    current.web.labels = { 'Traefik.enable': 'true' }
+    current['operations-worker'].labels = { 'Traefik.enable': 'true' }
     const networks = topology.networks as Record<string, unknown>
 
     networks.public = { external: true, name: 'dokploy-network' }
@@ -127,7 +127,7 @@ describe('rendered application topology', () => {
         expect.stringContaining('services must be exactly'),
         expect.stringContaining('networks must be exactly'),
         'api must not publish ports',
-        'web must not have Traefik labels beyond retry and health checks',
+        'operations-worker must not have Traefik labels beyond retry and health checks',
       ]),
     )
   })
@@ -146,15 +146,15 @@ describe('rendered application topology', () => {
       'traefik.http.services.brawltome.loadbalancer.server.port',
       'traefik.http.middlewares.brawltome.headers.customrequestheaders.x-forwarded-for',
     ]) {
-      current.web.labels = { ...(current.web.labels as Record<string, string>), [label]: 'x' }
+      current.api.labels = { ...(current.api.labels as Record<string, string>), [label]: 'x' }
 
       expect(verifyAppRenderedTopology(topology)).toContain(
-        'web must not have Traefik labels beyond retry and health checks',
+        'api must not have Traefik labels beyond retry and health checks',
       )
 
-      const { [label]: _removed, ...approved } = current.web.labels as Record<string, string>
+      const { [label]: _removed, ...approved } = current.api.labels as Record<string, string>
 
-      current.web.labels = approved
+      current.api.labels = approved
     }
 
     expect(verifyAppRenderedTopology(topology)).toEqual([])
@@ -206,15 +206,16 @@ describe('rendered application topology', () => {
   test('keeps the Dokploy network on site only and external', () => {
     const topology = renderedTopology()
     const current = services(topology)
+    const worker = current['operations-worker']
     const networks = topology.networks as Record<string, Record<string, unknown>>
 
-    current.web.networks = { ...(current.web.networks as Record<string, unknown>), 'dokploy-network': null }
+    worker.networks = { ...(worker.networks as Record<string, unknown>), 'dokploy-network': null }
     current.api.networks = { ...(current.api.networks as Record<string, unknown>), 'dokploy-network': null }
     networks['dokploy-network'] = { name: 'dokploy-network' }
 
     expect(verifyAppRenderedTopology(topology)).toEqual(
       expect.arrayContaining([
-        'web networks must match the approved topology',
+        'operations-worker networks must match the approved topology',
         'api networks must match the approved topology',
         'dokploy-network must be external network dokploy-network',
       ]),
@@ -235,7 +236,7 @@ describe('rendered application topology', () => {
     site.depends_on = {}
     site.stop_grace_period = '1s'
     environment.INTERNAL_API_URL = 'https://api.brawltome.app'
-    site.image = `ghcr.io/nicktacke/brawltome-web:${'0'.repeat(40)}`
+    site.image = `ghcr.io/nicktacke/brawltome-api:${'0'.repeat(40)}`
     site.deploy = { replicas: 2 }
 
     expect(verifyAppRenderedTopology(topology)).toEqual(
@@ -267,7 +268,7 @@ describe('rendered application topology', () => {
     postgresBuild.target = 'api'
     current.postgres.volumes = [{ source: '/', target: '/var/lib/postgresql/data', type: 'bind' }]
     current.api.secrets = []
-    current.web.image = 'ghcr.io/nicktacke/brawltome-web:latest'
+    current.site.image = 'ghcr.io/nicktacke/brawltome-site:latest'
     current.api.build = { target: 'api' }
     secrets.extra = { file: '/tmp/extra' }
 
@@ -278,7 +279,7 @@ describe('rendered application topology', () => {
         'operations-worker must retain the V1 safety ceiling of 1800 requests per five minutes',
         'operations-worker must retain four total operation slots',
         'postgres must use build target postgres',
-        'web must use image ghcr.io/nicktacke/brawltome-web tagged with the release commit',
+        'site must use image ghcr.io/nicktacke/brawltome-site tagged with the release commit',
         'api must not be built on the server',
         'postgres must bind only the approved data filesystem',
       ]),
@@ -303,10 +304,10 @@ describe('rendered application topology', () => {
     const topology = renderedTopology()
     const current = services(topology)
 
-    current.web.image = `ghcrXio/nicktacke/brawltome-web:${'a'.repeat(40)}`
+    current.site.image = `ghcrXio/nicktacke/brawltome-site:${'a'.repeat(40)}`
 
     expect(verifyAppRenderedTopology(topology)).toContain(
-      'web must use image ghcr.io/nicktacke/brawltome-web tagged with the release commit',
+      'site must use image ghcr.io/nicktacke/brawltome-site tagged with the release commit',
     )
   })
 
@@ -323,8 +324,8 @@ describe('rendered application topology', () => {
 
     apiEnvironment.DATABASE_URL = 'raw-secret'
     current.api.tmpfs = ['/run:rw']
-    current.web.labels = 'traefik.enable=true'
-    current.web.volumes = [{ source: '/', target: '/run/secrets', type: 'bind' }]
+    current['operations-worker'].labels = 'traefik.enable=true'
+    current['operations-worker'].volumes = [{ source: '/', target: '/run/secrets', type: 'bind' }]
 
     expect(verifyAppRenderedTopology(topology)).toEqual(
       expect.arrayContaining([
@@ -335,8 +336,8 @@ describe('rendered application topology', () => {
         'api must not override the image command or entrypoint',
         'api must not receive raw secret environment variables',
         'api tmpfs must not shadow secret targets',
-        'web labels must be an object',
-        'web must not add volumes',
+        'operations-worker labels must be an object',
+        'operations-worker must not add volumes',
       ]),
     )
   })
@@ -344,48 +345,48 @@ describe('rendered application topology', () => {
   test('rejects dependency, health, drain, and resource drift', () => {
     const topology = renderedTopology()
     const current = services(topology)
-    const webHealthcheck = current.web.healthcheck as Record<string, unknown>
+    const siteHealthcheck = current.site.healthcheck as Record<string, unknown>
     const workerDeploy = current['operations-worker'].deploy as Record<string, unknown>
 
     current.api.depends_on = {}
-    webHealthcheck.test = ['CMD', 'false']
+    siteHealthcheck.test = ['CMD', 'false']
     current.postgres.stop_grace_period = '1s'
     workerDeploy.resources = {}
 
     expect(verifyAppRenderedTopology(topology)).toEqual(
       expect.arrayContaining([
         'api dependencies must match the approved topology',
-        'web health check must use /api/health/live',
+        'site health check must use /health/live',
         'postgres must retain stop grace period 30s',
         'operations-worker must retain bounded memory and PID resources',
       ]),
     )
   })
 
-  test('keeps web routable through an API or database outage by probing liveness, not readiness', () => {
+  test('keeps site routable through an API or database outage by probing liveness, not readiness', () => {
     const topology = renderedTopology()
-    const webHealthcheck = services(topology).web.healthcheck as Record<string, unknown>
+    const siteHealthcheck = services(topology).site.healthcheck as Record<string, unknown>
 
-    webHealthcheck.test = [
+    siteHealthcheck.test = [
       'CMD',
-      'node',
+      'bun',
       '-e',
-      "fetch('http://localhost:3000/api/health/ready').then(r => { if (!r.ok) process.exit(1) })",
+      "const r = await fetch('http://localhost:3000/health/ready'); if (!r.ok) process.exit(1)",
     ]
 
-    expect(verifyAppRenderedTopology(topology)).toContain('web health check must use /api/health/live')
+    expect(verifyAppRenderedTopology(topology)).toContain('site health check must use /health/live')
   })
 
   test('rejects malformed service shapes and profile leakage', () => {
     const topology = renderedTopology()
     const current = topology.services as Record<string, unknown>
-    const web = current.web as Record<string, unknown>
+    const site = current.site as Record<string, unknown>
 
     current.api = null
-    web.ports = {}
+    site.ports = {}
 
     expect(verifyAppRenderedTopology(topology)).toEqual(
-      expect.arrayContaining(['api must be a service object', 'web must not publish ports']),
+      expect.arrayContaining(['api must be a service object', 'site must not publish ports']),
     )
   })
 })

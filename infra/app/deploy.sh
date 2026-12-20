@@ -6,8 +6,7 @@
 # serving, then replaces each public service by starting the new container beside the old one and stopping the old one
 # only once the new one is healthy. Traefik routes only to healthy containers; on SIGTERM the old container reports
 # draining on its /serving health check while it keeps answering, so Traefik moves traffic before it stops (api:
-# serve.ts, web: web-server.cjs, site: site-server.ts). The retry middleware replays requests that still race a
-# closing connection.
+# serve.ts, site: site-server.ts). The retry middleware replays requests that still race a closing connection.
 #
 # CI builds the images and pushes them to GHCR tagged with the commit (ghcr.io/nicktacke/brawltome-<service>:<sha>);
 # nothing is built here. The tag is the checked-out commit, read from .git because the deploy container has no git
@@ -19,12 +18,12 @@
 #   run --rm -v /var/run/docker.sock:/var/run/docker.sock
 #   -v /etc/dokploy/compose/<app>/code:/etc/dokploy/compose/<app>/code -w /etc/dokploy/compose/<app>/code
 #   docker:29-cli@sha256:b1805116a6a86cc591b5d5f60a910a0715cdcc9d18d866ad68b1457ead25c35c
-#   sh infra/app/deploy.sh <app> infra/app/compose.yml api web site
+#   sh infra/app/deploy.sh <app> infra/app/compose.yml api site
 #
 # Emergency rollback by hand: never clear the Command setting. Without it Dokploy runs
 # `compose up -d --build --remove-orphans`, which builds postgres and could recreate it. Instead, from the checkout on
 # the server, name only the app services so postgres is never touched:
-#   BRAWLTOME_IMAGE_TAG=<sha> docker compose -p <app> -f infra/app/compose.yml up -d --no-deps api web site operations-worker
+#   BRAWLTOME_IMAGE_TAG=<sha> docker compose -p <app> -f infra/app/compose.yml up -d --no-deps api site operations-worker
 # <sha> must be a commit whose images CI pushed. This restarts those services instead of rolling them.
 #
 # Migrations run while the previous release still serves, so they must stay compatible with it: add before use,
@@ -279,8 +278,6 @@ smoke() {
   smoke_deadline=$(($(date +%s) + smoke_timeout_seconds))
   smoke_failed=0
   smoke_check 'api /health/ready' probe_service api bun /health/ready || smoke_failed=1
-  smoke_check 'web /api/health/ready' probe_service web node /api/health/ready || smoke_failed=1
-  smoke_check 'web renders /' probe_service web node / || smoke_failed=1
   smoke_check 'site renders /privacy' probe_service site bun /privacy || smoke_failed=1
   # tRPC GET of leaderboard.get with the superjson input {"mode":"1v1","region":"all","page":1,"pageSize":10}.
   smoke_check 'api leaderboard read' probe_service api bun \

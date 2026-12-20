@@ -43,7 +43,7 @@ A restore replaces the database. The current data stays on the PostgreSQL filesy
    their compose labels:
 
    ```sh
-   writers=$(for service in api web site operations-worker; do
+   writers=$(for service in api site operations-worker; do
      docker ps -q --filter "label=com.docker.compose.project=$app" --filter "label=com.docker.compose.service=$service"
    done)
    docker stop $writers

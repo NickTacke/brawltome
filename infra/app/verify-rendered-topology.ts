@@ -2,7 +2,7 @@
 
 import { posix } from 'node:path'
 
-const expectedServices = ['migration', 'postgres', 'api', 'operations-worker', 'web', 'site'] as const
+const expectedServices = ['migration', 'postgres', 'api', 'operations-worker', 'site'] as const
 const releaseCommitPattern = /^[0-9a-f]{40}$/
 // same shape as desktopVersionSchema in packages/contracts, which the api checks at start-up
 const desktopVersionPattern = /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-[0-9A-Za-z.-]{1,20})?$/
@@ -14,7 +14,6 @@ const expectedServiceNetworks: Record<string, string[]> = {
   postgres: ['application'],
   // Dokploy only attaches its network to services with a Dokploy domain, and site is routed from compose instead
   site: ['application', 'dokploy-network'],
-  web: ['application', 'observability'],
 }
 
 const expectedDependencies: Record<string, [service: string, condition: string]> = {
@@ -22,17 +21,15 @@ const expectedDependencies: Record<string, [service: string, condition: string]>
   migration: ['postgres', 'service_healthy'],
   'operations-worker': ['migration', 'service_completed_successfully'],
   site: ['api', 'service_healthy'],
-  web: ['api', 'service_healthy'],
 }
 
 const expectedHealthPaths: Record<string, string> = {
   api: '/health/ready',
   postgres: 'pg_isready',
   'operations-worker': '/health/ready',
-  // liveness only: web readiness depends on the API and PostgreSQL, and the proxy drops an unhealthy container, which
+  // liveness only: site readiness depends on the API and PostgreSQL, and the proxy drops an unhealthy container, which
   // would take the whole site offline instead of rendering its error state during a database outage
   site: '/health/live',
-  web: '/api/health/live',
 }
 
 const expectedStopGracePeriods: Record<string, string> = {
@@ -40,7 +37,6 @@ const expectedStopGracePeriods: Record<string, string> = {
   postgres: '30s',
   'operations-worker': '1m10s',
   site: '20s',
-  web: '20s',
 }
 
 const expectedSecretFiles: Record<string, string> = {
@@ -49,7 +45,6 @@ const expectedSecretFiles: Record<string, string> = {
   discord_internal_api_secret: 'discord-internal-api-secret',
   migration_database_url: 'migration-database-url',
   internal_api_secret: 'internal-api-secret',
-  matches_preview_token: 'matches-preview-token',
   metrics_scrape_secret: 'metrics-scrape-secret',
   otel_authorization: 'otel-authorization',
   pgbackrest_repo: 'pgbackrest-repo.conf',
@@ -94,7 +89,6 @@ const expectedServiceSecrets: Record<string, string[]> = {
   'operations-worker': ['brawlhalla_api_key', 'metrics_scrape_secret', 'otel_authorization', 'runtime_database_url'],
   postgres: ['pgbackrest_repo', 'postgres_owner_password', 'postgres_runtime_password'],
   site: ['internal_api_secret'],
-  web: ['internal_api_secret', 'matches_preview_token', 'metrics_scrape_secret', 'otel_authorization'],
 }
 
 const siteRouterRule = 'Host(`brawltome.app`)'
@@ -103,7 +97,7 @@ const expectedSiteLabels: Record<string, string> = {
   'traefik.docker.network': 'dokploy-network',
   'traefik.enable': 'true',
   'traefik.http.routers.brawltome-site.entrypoints': 'websecure',
-  // Dokploy's Host rule for web gets the default priority, its length, so any explicit value this high wins
+  // a Host rule Dokploy generates gets the default priority, its length, so any explicit value this high wins
   'traefik.http.routers.brawltome-site.priority': '1000',
   'traefik.http.routers.brawltome-site.rule': siteRouterRule,
   'traefik.http.routers.brawltome-site.service': 'brawltome-site',
@@ -277,12 +271,10 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
     }
   }
 
-  for (const name of ['web', 'site']) {
-    const service = services[name]
+  const site = services.site
 
-    if (isRecord(service) && readPath(service, 'environment', 'INTERNAL_API_URL') !== 'http://api:3000') {
-      violations.push(`${name} must use the internal API origin for server calls`)
-    }
+  if (isRecord(site) && readPath(site, 'environment', 'INTERNAL_API_URL') !== 'http://api:3000') {
+    violations.push('site must use the internal API origin for server calls')
   }
 
   for (const [key, file] of Object.entries(expectedSecretFiles)) {
@@ -457,7 +449,6 @@ function checkSecretEnvironment(violations: string[], name: string, value: unkno
     'DISCORD_INTERNAL_API_SECRET',
     'DISCORD_TOKEN',
     'INTERNAL_API_SECRET',
-    'MATCHES_PREVIEW_TOKEN',
     'METRICS_SCRAPE_SECRET',
     'OTEL_EXPORTER_OTLP_AUTHORIZATION',
     'POSTGRES_DEAD_LETTER_PASSWORD',
