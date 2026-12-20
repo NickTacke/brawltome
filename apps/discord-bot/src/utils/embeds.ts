@@ -204,7 +204,7 @@ export function buildClanEmbed(
   }
 
   const active = refresh ? refreshActive(refresh) : false
-  const rosterAvailable = clan.roster?.lastSuccessAt != null
+  const rosterAvailable = (clan.roster?.lastSuccessAt ?? null) !== null
   const totalPages = rosterAvailable ? Math.ceil(clan.members.length / ITEMS_PER_PAGE) : 0
 
   embed.addFields({
