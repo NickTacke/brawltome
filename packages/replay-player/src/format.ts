@@ -1,8 +1,8 @@
 // the files the brawlhalla-anims export writes for a replay line, which src/load.ts loads in the browser. paths inside
 // them are relative to the art store's root, the baseUrl loadReplay is given
-export const FORMAT = 3
+import type { Rect } from '@brawltome/replay-core'
 
-export type Rect = { x: number; y: number; width: number; height: number }
+export const FORMAT = 3
 
 // manifest is one per line, and the only file named by the match; every other file is shared by the matches that draw
 // the same thing

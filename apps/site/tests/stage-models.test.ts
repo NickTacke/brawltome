@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, StageBox } from '@brawltome/contracts'
 import type { Bubble, CameraTrack, PlayerPose, Rect, Replay, Timeline } from '@brawltome/replay-player'
-import { cameraAt, cameraTrack } from '@brawltome/replay-player'
+import { bubblesBySlot, cameraAt, cameraTrack, intoBubble } from '@brawltome/replay-player'
 import { formatClock } from '../src/components/match/match-format'
 import { damageColour } from '../src/components/match/match-styles'
 import { artBoxOf } from '../src/components/match/stage/art-box'
@@ -14,7 +14,7 @@ import {
 } from '../src/components/match/stage/body-ring'
 import { isCameraMode } from '../src/components/match/stage/camera-mode'
 import { placedArtOf } from '../src/components/match/stage/map-art'
-import { bubblePose, bubblesBySlot, intoBubble } from '../src/components/match/stage/offscreen-bubbles'
+import { bubblePose } from '../src/components/match/stage/offscreen-bubbles'
 import {
   boxInFrame,
   cameraOn,

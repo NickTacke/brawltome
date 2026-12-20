@@ -1,12 +1,29 @@
+export type { Matrix, Rect } from '@brawltome/replay-core'
 export {
+  type Bubble,
   backgroundToCanvas,
+  bubbleMatrix,
+  bubblesAt,
+  bubblesBySlot,
   type CameraOptions,
   type CameraTrack,
   cameraAt,
   cameraOptions,
   cameraTrack,
+  intoBubble,
+  type ObjectPose,
+  OFFSCREEN,
+  type OffscreenPlayer,
+  objectsAt,
+  offscreenPlayersAt,
+  type PlayerPose,
+  poseAt,
+  positionAt,
+  type Timeline,
+  type Tint,
+  tintAt,
   viewToCanvas,
-} from './src/camera.ts'
+} from '@brawltome/replay-core'
 export { drawObject, drawPlayer, isReady, zoomOf } from './src/draw.ts'
 export {
   type AnyArtGroup,
@@ -25,7 +42,6 @@ export {
   type ManifestPlayerFormat4,
   type MapFile,
   NOTHING_TO_DRAW,
-  type Rect,
   SET_FORMAT,
   type SetIndex,
   type SetKind,
@@ -42,14 +58,3 @@ export {
   type Replay,
 } from './src/load.ts'
 export { mapArtUrl } from './src/map-art.ts'
-export {
-  type Bubble,
-  bubbleMatrix,
-  bubblesAt,
-  OFFSCREEN,
-  type OffscreenPlayer,
-  offscreenPlayersAt,
-} from './src/offscreen.ts'
-export type { Matrix } from './src/placement.ts'
-export { type ObjectPose, objectsAt, type PlayerPose, poseAt, positionAt, type Timeline } from './src/timeline.ts'
-export { type Tint, tintAt } from './src/tint.ts'

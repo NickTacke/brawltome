@@ -406,11 +406,47 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/replay-core": {
+      "name": "@brawltome/replay-core",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@brawltome/api-client": "workspace:*",
+        "@types/bun": "1.4.4",
+        "tsdown": "0.23.11",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/replay-player": {
       "name": "@brawltome/replay-player",
+      "dependencies": {
+        "@brawltome/replay-core": "workspace:*",
+      },
       "devDependencies": {
         "@types/bun": "latest",
         "typescript": "^5.7.0",
+      },
+    },
+    "packages/replay-viewer": {
+      "name": "@brawltome/replay-viewer",
+      "version": "0.1.0",
+      "dependencies": {
+        "@brawltome/replay-core": "workspace:^",
+      },
+      "devDependencies": {
+        "@brawltome/api-client": "workspace:*",
+        "@happy-dom/global-registrator": "21.0.4",
+        "@types/bun": "1.4.4",
+        "@types/react": "^19.0.0",
+        "@types/react-dom": "^19.0.0",
+        "@vitejs/plugin-react": "6.2.1",
+        "react": "^19.0.0",
+        "react-dom": "^19.0.0",
+        "tsdown": "0.23.11",
+        "typescript": "^5.7.0",
+        "vite": "8.3.6",
+      },
+      "peerDependencies": {
+        "react": "^18.2.0 || ^19.0.0",
       },
     },
     "packages/telemetry": {
@@ -597,7 +633,11 @@
 
     "@brawltome/replay-api": ["@brawltome/replay-api@workspace:packages/modules/replay-api"],
 
+    "@brawltome/replay-core": ["@brawltome/replay-core@workspace:packages/replay-core"],
+
     "@brawltome/replay-player": ["@brawltome/replay-player@workspace:packages/replay-player"],
+
+    "@brawltome/replay-viewer": ["@brawltome/replay-viewer@workspace:packages/replay-viewer"],
 
     "@brawltome/replay-worker": ["@brawltome/replay-worker@workspace:apps/replay-worker"],
 

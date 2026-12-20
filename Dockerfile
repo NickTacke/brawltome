@@ -71,7 +71,9 @@ COPY packages/modules/esports/package.json packages/modules/esports/
 COPY packages/modules/match-insights/package.json packages/modules/match-insights/
 COPY packages/game-data/package.json packages/game-data/
 COPY packages/replay-player/package.json packages/replay-player/
+COPY packages/replay-core/package.json packages/replay-core/
 COPY packages/api-client/package.json packages/api-client/
+COPY packages/replay-viewer/package.json packages/replay-viewer/
 COPY packages/foundation/package.json packages/foundation/
 COPY packages/contracts/package.json packages/contracts/
 COPY tooling/analytics-review/package.json tooling/analytics-review/

@@ -19,6 +19,9 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/bhapi` | Brawlhalla API client (V0 keyed, V1 keyless) |
 | `packages/contracts` | Generated OpenAPI + Rust contracts (CI checks they are up to date) |
 | `packages/api-client` | `@brawltome/api-client`, the replay API client published to npm; imports no workspace package |
+| `packages/replay-core` | `@brawltome/replay-core`, published to npm: plays a replay timeline back without art (poses, objects, the game's camera). The match page and the viewer share it |
+| `packages/replay-player` | Draws a match with BrawlTome's converted game art, for the match page |
+| `packages/replay-viewer` | `@brawltome/replay-viewer`, published to npm: the React replay viewer partner sites use with their own art |
 | `packages/game-data`, `packages/telemetry` | Static game data; OpenTelemetry + metrics helpers |
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
 | `tooling/database-migrations` | `migrate` command and the list of modules it migrates |
@@ -71,6 +74,14 @@ from the local router into `src/generated/`. Run it after changing a public proc
 the generated files are out of date. To publish, bump `version` in its `package.json`, merge, then push the tag
 `api-client-v<version>` on that commit: `.github/workflows/api-client-publish.yml` stages it on npm with provenance.
 It goes live once a maintainer approves it under Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA.
+
+### The published replay packages
+
+`packages/replay-core` and `packages/replay-viewer` publish the same way, with the tags `replay-core-v<version>` and
+`replay-viewer-v<version>`. Their workflows stage the version on npm; it goes live once a maintainer approves it under
+Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA. Publish the core first when the viewer needs a
+new version of it. Inside the repo both resolve to their source through the root `tsconfig.json` paths, so the site
+and the viewer's demo never need a build.
 
 ## Production
 

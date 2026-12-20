@@ -1,22 +1,11 @@
 // which piece of which art group each draw of an animation shows, and where: the part of src/draw.ts that needs no
 // DOM, so it runs outside a browser too
 
+import type { Matrix } from '@brawltome/replay-core'
 import type { AnyArtGroup } from './format.ts'
 import { SET_FORMAT } from './format.ts'
 import type { Pack, PackedAnimation } from './pack.ts'
 import { DRAW_FIELDS } from './pack.ts'
-
-// matrix is [a, b, c, d, e, f], as canvas setTransform takes it: x' = a*x + c*y + e, y' = b*x + d*y + f
-export type Matrix = [number, number, number, number, number, number]
-
-export const multiply = (p: Matrix, q: Matrix): Matrix => [
-  p[0] * q[0] + p[2] * q[1],
-  p[1] * q[0] + p[3] * q[1],
-  p[0] * q[2] + p[2] * q[3],
-  p[1] * q[2] + p[3] * q[3],
-  p[0] * q[4] + p[2] * q[5] + p[4],
-  p[1] * q[4] + p[3] * q[5] + p[5],
-]
 
 // a piece is named by its group (an index into the replay's list of groups) and its index there; each bone's sprite
 // frame has up to two, the earlier group's first

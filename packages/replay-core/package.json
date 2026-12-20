@@ -1,0 +1,42 @@
+{
+  "name": "@brawltome/replay-core",
+  "version": "0.1.0",
+  "description": "Plays back a Brawlhalla match from a BrawlTome replay timeline: poses, objects, the game's camera",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NickTacke/brawltome.git",
+    "directory": "packages/replay-core"
+  },
+  "homepage": "https://github.com/NickTacke/brawltome/tree/master/packages/replay-core#readme",
+  "keywords": [
+    "brawlhalla",
+    "replay",
+    "brawltome"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "test": "bun test",
+    "typecheck": "bun check --no-script"
+  },
+  "devDependencies": {
+    "@brawltome/api-client": "workspace:*",
+    "@types/bun": "1.4.4",
+    "tsdown": "0.23.11",
+    "typescript": "^5.7.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

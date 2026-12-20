@@ -4,6 +4,7 @@
 // the manifest is the match's own file. every path inside it (art/, sheets/, anims/, maps/) is relative to the art
 // store's root, baseUrl, which is shared by every match and can live on another domain
 
+import type { Matrix } from '@brawltome/replay-core'
 import type { WeightedImages } from './compose-sheet.ts'
 import { composeSheet, decodeImages, isLostSheet, onGpuLost } from './compose-sheet.ts'
 import type {
@@ -19,7 +20,7 @@ import type { Group, WeightedSheet } from './groups.ts'
 import { coloredPiecesOf, compositionKeyOf, Groups, isSetGroup, isWeighted } from './groups.ts'
 import type { Pack } from './pack.ts'
 import { readPack } from './pack.ts'
-import type { Frame, Matrix } from './placement.ts'
+import type { Frame } from './placement.ts'
 import { Animations, ArtSet, eachDraw, groupOf, pieceOf } from './placement.ts'
 import { readArtGroup, readManifest } from './read.ts'
 

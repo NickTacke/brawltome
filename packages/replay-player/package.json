@@ -9,6 +9,9 @@
     "typecheck": "bun check --no-script",
     "test": "bun test"
   },
+  "dependencies": {
+    "@brawltome/replay-core": "workspace:*"
+  },
   "devDependencies": {
     "@types/bun": "latest",
     "typescript": "^5.7.0"

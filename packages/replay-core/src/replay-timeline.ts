@@ -1,0 +1,169 @@
+// the replay api's timeline (GET /v1/replay-api/parses/{id}/timeline, version 1) and its conversion to the line shape
+// the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
+// keys them by slot and names animations as [class, name]. no Node APIs
+import type { BoxFrame, Launch, StageGeometry } from './planned.ts'
+import type { LineObject, Timeline } from './timeline.ts'
+
+type Series<Value> = Array<[number, Value]>
+
+type AnimationRun = [number, number | null, number, number]
+
+export type AnimationName = { class: string; name: string }
+
+export type ReplayLook = {
+  customArt: Array<{ file: string; name: string; artType: number; right: boolean }>
+  colorSwaps: Array<{ from: number; to: number; artType: number }>
+}
+
+export type ReplayPlayerState = {
+  slot: number
+  animation: AnimationRun[]
+  status?: Series<string>
+  damage?: Series<number>
+  stocks?: Series<number>
+  weapon?: Series<string>
+  move?: Series<string>
+  facingRight?: Series<boolean>
+  inAir?: Series<boolean>
+  onWall?: Series<boolean>
+  hitstun?: Series<boolean>
+  dodging?: Series<boolean>
+  gravityCancel?: Series<boolean>
+  airJumpsUsed?: Series<number>
+  invulnerable?: Series<boolean>
+  afterRespawn?: Series<boolean>
+  lastHit?: Series<number>
+  input?: Series<string[]>
+  look?: Series<number>
+}
+
+export type ReplayObject = {
+  from: number
+  to: number
+  owner: number | null
+  follows?: number | null
+  file: string
+  class: string
+  look?: number | null
+  behind?: boolean
+  animation: AnimationRun[]
+  transform: Array<[number, number, number, number, number, number, number]>
+  alpha?: Series<number>
+}
+
+export type ReplayEvent = { step: number; type: string }
+
+// what this package reads of a ReplayTimeline. @brawltome/api-client's ReplayTimeline fits it as it is
+export type ReplayTimelineInput = {
+  version?: number
+  stepMs: number
+  startStep: number
+  endStep: number
+  stepZeroTime?: number | null
+  events?: ReplayEvent[]
+  positions: { every: number; slots: Array<{ slot: number; from: number; x: number[]; y: number[] }> }
+  state: ReplayPlayerState[]
+  animations: AnimationName[]
+  playerLooks?: ReplayLook[]
+  objects?: ReplayObject[]
+  objectAnimations?: AnimationName[]
+  objectLooks?: ReplayLook[]
+  stage?: StageGeometry
+  hitboxes?: BoxFrame[]
+  hurtboxes?: BoxFrame[]
+  launches?: Launch[]
+}
+
+const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
+
+function objectOf(object: ReplayObject): LineObject {
+  const line: LineObject = {
+    from: object.from,
+    to: object.to,
+    owner: object.owner,
+    file: object.file,
+    class: object.class,
+    animation: object.animation,
+    transform: object.transform,
+  }
+
+  if (object.look !== undefined && object.look !== null) {
+    line.look = object.look
+  }
+
+  if (object.behind) {
+    line.behind = true
+  }
+
+  if (object.alpha && object.alpha.length > 0) {
+    line.alpha = object.alpha
+  }
+
+  return line
+}
+
+function stateOf(players: ReplayPlayerState[]): Timeline['state'] {
+  const state: Timeline['state'] = {}
+
+  for (const { slot, ...series } of players) {
+    state[String(slot)] = series
+  }
+
+  return state
+}
+
+function positionsOf(positions: ReplayTimelineInput['positions']): Timeline['positions'] {
+  const tracks: Timeline['positions'] = { every: positions.every }
+
+  for (const { slot, from, x, y } of positions.slots) {
+    tracks[String(slot)] = { from, x, y }
+  }
+
+  return tracks
+}
+
+// the planned fields are passed on only when the timeline carries them
+function plannedOf(replay: ReplayTimelineInput): Partial<Timeline> {
+  const planned: Partial<Timeline> = {}
+
+  if (replay.stage) {
+    planned.stage = replay.stage
+  }
+
+  if (replay.hitboxes) {
+    planned.hitboxes = replay.hitboxes
+  }
+
+  if (replay.hurtboxes) {
+    planned.hurtboxes = replay.hurtboxes
+  }
+
+  if (replay.launches) {
+    planned.launches = replay.launches
+  }
+
+  return planned
+}
+
+// timelineFromReplay reads a replay api timeline into the shape poseAt, objectsAt, cameraTrack and the rest take. the
+// arrays are shared with the input, not copied
+export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
+  const timeline: Timeline = {
+    stepMs: replay.stepMs,
+    startStep: replay.startStep,
+    endStep: replay.endStep,
+    animations: replay.animations.map(nameOf),
+    state: stateOf(replay.state),
+    positions: positionsOf(replay.positions),
+    objectAnimations: (replay.objectAnimations ?? []).map(nameOf),
+    objects: (replay.objects ?? []).map(objectOf),
+    ...plannedOf(replay),
+  }
+
+  // tints are worked out only when the clock is known at all (src/tint.ts)
+  if (typeof replay.stepZeroTime === 'number') {
+    timeline.stepZeroTime = replay.stepZeroTime
+  }
+
+  return timeline
+}

@@ -14,7 +14,7 @@
 // (`_-D5k._-w3Q`), so it lasts twice as many steps at 2x and half as many at 0.5x. `cameraTrack` takes the frame rate
 // and the speed, and plays the camera as the game would at them
 
-import type { Rect } from './format.ts'
+import type { Rect } from './geometry.ts'
 
 export const CAMERA = {
   // where a player is framed from: x, and y this far above their feet (the entity's own camera point, which the game

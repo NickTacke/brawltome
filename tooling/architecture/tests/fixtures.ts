@@ -10,6 +10,7 @@ export const policy: ArchitecturePolicy = {
     '@fixture/game-data': 'foundation',
     '@fixture/replay-player': 'browser',
     '@fixture/api-client': 'published',
+    '@fixture/replay-viewer': 'published',
   },
   moduleSchemas: {
     players: '@fixture/players',
@@ -25,6 +26,7 @@ export const policy: ArchitecturePolicy = {
     '@fixture/game-data': ['.', './testing'],
     '@fixture/replay-player': ['.'],
     '@fixture/api-client': ['.'],
+    '@fixture/replay-viewer': ['.'],
   },
   testOnlyExports: {
     '@fixture/game-data': ['./testing'],
@@ -100,6 +102,13 @@ const base: ArchitectureRepository = {
       dependencies: [],
       exports: ['.'],
       sourceFiles: [{ path: 'packages/api-client/src/index.ts', imports: [], source: '' }],
+    },
+    {
+      name: '@fixture/replay-viewer',
+      path: 'packages/replay-viewer',
+      dependencies: [],
+      exports: ['.'],
+      sourceFiles: [{ path: 'packages/replay-viewer/src/index.ts', imports: [], source: '' }],
     },
   ],
 }
