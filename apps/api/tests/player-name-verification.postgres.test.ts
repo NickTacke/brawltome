@@ -199,7 +199,7 @@ describe('Player name verification through durable operations', () => {
     expect(await run()).toBe(true)
     expect(await run()).toBe(false)
 
-    expect(v0Calls.sort()).toEqual([501, 502])
+    expect(v0Calls.toSorted((left, right) => left - right)).toEqual([501, 502])
     expect((await sourceAdmission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
 
     const outcomes = await control<Array<{ brawlhalla_id: number; outcome: string }>>`

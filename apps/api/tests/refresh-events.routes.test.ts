@@ -316,7 +316,7 @@ describe('refresh event streams', () => {
     const second = open(43, '203.0.113.7')
 
     openListen()
-    const statuses = [(await first).status, (await second).status].sort()
+    const statuses = [(await first).status, (await second).status].toSorted((left, right) => left - right)
 
     expect(statuses).toEqual([200, 429])
     expect(streams.openStreams).toBe(1)
