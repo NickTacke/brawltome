@@ -21,26 +21,20 @@ export {
   normalizeWeaponName,
 } from './src/reference-data'
 
-import { hurtboxes } from './src/generated/hurtboxes'
 import { legends } from './src/generated/legends'
 import { levels } from './src/generated/levels'
-import { powers } from './src/generated/powers'
 import { skins } from './src/generated/skins'
 import { legendAvatarUrl, legendSlug } from './src/reference-data'
-import type { Hurtbox, Legend, LevelMeta, PlayerAppearance, Power } from './src/types'
+import type { Legend, LevelMeta, PlayerAppearance } from './src/types'
 
-export { hurtboxes, legends, powers }
+export { legends }
 
 const legendById = new Map(legends.map((l) => [l.heroId, l]))
 const levelById = new Map(levels.map((l) => [l.levelId, l]))
-const powerById = new Map(powers.map((p) => [p.powerId, p]))
-const hurtboxByName = new Map(hurtboxes.map((h) => [h.hurtboxName, h]))
 const skinById = new Map(skins.map((skin) => [skin.skinId, skin]))
 
 export const getLegendById = (id: number): Legend | undefined => legendById.get(id)
 export const getLevelById = (id: number): LevelMeta | undefined => levelById.get(id)
-export const getPowerById = (id: number): Power | undefined => powerById.get(id)
-export const getHurtboxByName = (name: string): Hurtbox | undefined => hurtboxByName.get(name)
 
 export function resolvePlayerAppearance(legendId: number, skinId: number): PlayerAppearance {
   const legend = getLegendById(legendId)

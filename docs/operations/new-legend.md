@@ -23,8 +23,8 @@ The script reads its own layout, so convert the extract to it first:
 - `i` is the entry's number, written with three digits in the file name.
 - `sniff` is the root tag of an XML entry, or `binary` for anything else. XML entries end in `.xml`, the rest in
   `.bin`.
-- The script takes `HeroTypes` from `Game` and `LevelTypes` from `Init`, and finds the `powerTypes`, `hurtboxTypes`
-  and `costumeTypes` tables among the `binary` entries of `Game` by their first line.
+- The script takes `HeroTypes` from `Game` and `LevelTypes` from `Init`, and finds the `costumeTypes` table among
+  the `binary` entries of `Game` by its first line.
 
 Then run it with the absolute path of the extract root. It also asks Brawlhalla's site for the crossover list, so it
 needs a network connection:
