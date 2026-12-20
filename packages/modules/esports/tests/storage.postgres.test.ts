@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
@@ -42,23 +42,6 @@ function linkedRefresh(overrides: Partial<RefreshInput> = {}): RefreshInput {
     checkedAt: new Date('2026-11-20T00:00:00Z'),
     ...overrides,
   }
-}
-
-// the test database, counting each transaction a read opens on it
-function countingSnapshots() {
-  let snapshots = 0
-
-  const db = new Proxy(database.db, {
-    get(target, property, receiver) {
-      if (property === 'transaction') {
-        snapshots += 1
-      }
-
-      return Reflect.get(target, property, receiver)
-    },
-  })
-
-  return { database: { ...database, db }, snapshots: () => snapshots }
 }
 
 function daysBeforeNow(days: number): Date {
@@ -265,22 +248,29 @@ describe('saveEventSets and readStoredEsports', () => {
   })
 
   test('opens a snapshot only for a linked player', async () => {
-    const reader = countingSnapshots()
+    // a read's snapshot is a transaction; the saves' own are cleared before each read
+    const transactions = spyOn(database.db, 'transaction')
 
-    await saveRefresh(database, linkedRefresh({ link: 'none', player: null, placements: [] }))
+    try {
+      await saveRefresh(database, linkedRefresh({ link: 'none', player: null, placements: [] }))
+      transactions.mockClear()
 
-    const none = await readStoredEsports(reader.database, brawlhallaId)
+      const none = await readStoredEsports(database, brawlhallaId)
 
-    expect(none.row?.link).toBe('none')
-    expect(none.stored.placements).toEqual([])
-    expect(reader.snapshots()).toBe(0)
+      expect(none.row?.link).toBe('none')
+      expect(none.stored.placements).toEqual([])
+      expect(transactions).not.toHaveBeenCalled()
 
-    await saveRefresh(database, linkedRefresh())
+      await saveRefresh(database, linkedRefresh())
+      transactions.mockClear()
 
-    const linked = await readStoredEsports(reader.database, brawlhallaId)
+      const linked = await readStoredEsports(database, brawlhallaId)
 
-    expect(linked.stored.placements).toHaveLength(1)
-    expect(reader.snapshots()).toBe(1)
+      expect(linked.stored.placements).toHaveLength(1)
+      expect(transactions).toHaveBeenCalledTimes(1)
+    } finally {
+      transactions.mockRestore()
+    }
   })
 })
 
