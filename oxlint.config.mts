@@ -129,6 +129,8 @@ export default defineConfig({
     'quality/no-unknown-returns': 'off',
     // Record<string, unknown> is the narrowing step between unknown and a parsed type
     'quality/no-unsafe-dictionary-type': 'off',
+    // JSON.parse(JSON.stringify(value)) here means the json form of a value, which structuredClone does not give
+    'unicorn/prefer-structured-clone': 'off',
   },
   overrides: [
     {
