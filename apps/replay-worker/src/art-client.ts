@@ -1,5 +1,6 @@
 import type { WorkerReport } from './api-client'
 import { isSetIndexPath } from './art-files'
+import { isRecord, isStringArray } from './json'
 
 // the api's /internal/replays/art routes, as the worker calls them. the worker holds no storage keys: every art file
 // goes through the api, which checks it before it reaches the bucket
@@ -19,7 +20,11 @@ export type ArtReport = WorkerReport & { setFormat: number | null }
 // a match job draws one match, a warm job a patch's maps and default looks, a predraw job a patch's pre-drawn sets
 export type ArtJobKind = 'match' | 'warm' | 'predraw'
 
-const ART_JOB_KINDS: readonly string[] = ['match', 'warm', 'predraw'] satisfies ArtJobKind[]
+const artJobKinds: readonly ArtJobKind[] = ['match', 'warm', 'predraw']
+
+function isArtJobKind(kind: string): kind is ArtJobKind {
+  return artJobKinds.some((artJobKind) => artJobKind === kind)
+}
 
 export type ClaimedArt = {
   jobId: string
@@ -105,7 +110,14 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
         const response = await send(`/${job.jobId}/missing`, { lease: job.leaseToken, json: { paths: chunk } })
 
         await expectOk(response, `ask which art files job ${job.jobId} must send`)
-        missing.push(...((await response.json()) as { missing: string[] }).missing)
+
+        const body: unknown = await response.json()
+
+        if (!isRecord(body) || !isStringArray(body.missing)) {
+          throw new Error(`ask which art files job ${job.jobId} must send: the api answered without a missing list`)
+        }
+
+        missing.push(...body.missing)
       }
 
       return missing
@@ -200,7 +212,7 @@ async function claimFrom(response: Response): Promise<ClaimedArt | null> {
 
   const kind = requiredHeader(response, 'x-art-kind')
 
-  if (!ART_JOB_KINDS.includes(kind)) {
+  if (!isArtJobKind(kind)) {
     throw new Error(`claim an art job: unknown kind ${kind.slice(0, 60)}`)
   }
 
@@ -222,7 +234,7 @@ async function claimFrom(response: Response): Promise<ClaimedArt | null> {
   return {
     jobId,
     leaseToken: requiredHeader(response, 'x-art-lease'),
-    kind: kind as ArtJobKind,
+    kind,
     patch: requiredHeader(response, 'x-art-patch'),
     line: kind === 'match' ? Bun.gunzipSync(body) : null,
     setIndex,

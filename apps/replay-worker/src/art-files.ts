@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { ArtMap } from './art-client'
+import { isRecord } from './json'
 
 // one art job's files under the work folder, all named after the job so they go together: the line, the --have list,
 // the manifest, the patch's set index, and a store folder in the export's layout holding what the job downloaded and
@@ -155,8 +156,4 @@ function classSetNames(classes: Record<string, unknown>): unknown[] {
 
 function isSetPath(name: unknown): name is string {
   return typeof name === 'string' && name.startsWith('art/') && isStorePath(name)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
