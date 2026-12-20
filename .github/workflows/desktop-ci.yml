@@ -20,6 +20,10 @@ on:
       - "tsconfig.json"
       - ".github/workflows/desktop-ci.yml"
       - ".gitmodules"
+  # keeps the master Rust cache, which pull requests start from, from expiring after a week without a desktop change
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch: {}
 
 jobs:
   build:
@@ -37,9 +41,11 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      # pull requests can only read caches saved on master, so a cache saved by one pull request helps no other
       - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
         with:
           workspaces: apps/desktop
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -60,5 +66,6 @@ jobs:
         working-directory: apps/desktop
         run: cargo test --locked --workspace
 
+      # a debug build reuses the test build; desktop-release.yml checks the release-only settings at tag time
       - name: Build full Tauri application without release bundles
         run: bun run --filter @brawltome/desktop build:ci

@@ -1186,6 +1186,8 @@ describe('immutable Ranking snapshots for every mode', () => {
     }
 
     const failed = await leaseOperation(operations, '3v3', 'isolation-failure')
+    // published_at comes from the database clock, which may run ahead of this process when Postgres is in a VM
+    const [{ checkedAt }] = await admin<{ checkedAt: Date }[]>`SELECT clock_timestamp() AS "checkedAt"`
 
     expect(
       await ranking.recordCollectionFailure(
@@ -1193,7 +1195,7 @@ describe('immutable Ranking snapshots for every mode', () => {
         {
           mode: '3v3',
           scope: 'EU',
-          checkedAt: new Date(),
+          checkedAt,
           code: 'source_contract_invalid',
           message: 'drift',
         },
