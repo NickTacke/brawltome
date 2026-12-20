@@ -1358,7 +1358,7 @@
                                     "properties": {
                                       "step": {
                                         "type": "integer",
-                                        "description": "Step of the match, see `timeline.stepMs`"
+                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                       },
                                       "type": {
                                         "const": "jump"
@@ -1409,7 +1409,7 @@
                                     "properties": {
                                       "step": {
                                         "type": "integer",
-                                        "description": "Step of the match, see `timeline.stepMs`"
+                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                       },
                                       "type": {
                                         "enum": [

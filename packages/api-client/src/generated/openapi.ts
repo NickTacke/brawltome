@@ -565,7 +565,7 @@ export interface operations {
                                 /** @description A dodge in the air */
                                 air: boolean;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "jump";
@@ -579,7 +579,7 @@ export interface operations {
                                 type: "dash" | "respawn";
                                 player: number;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @enum {string} */
                                 type: "pickup" | "throw" | "drop";
