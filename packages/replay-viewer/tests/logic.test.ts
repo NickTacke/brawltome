@@ -114,6 +114,19 @@ test('speeds stay between 0.25x and 2x, and step to the listed neighbours of any
   expect(speedOptions(1)).toEqual([0.25, 0.5, 1, 1.5, 2])
 })
 
+test('the follow camera keeps the tracks of the four speeds used last', () => {
+  const match = prepareMatch(viewerTimeline(), undefined)
+  const atHalf = cameraFor(match, 0.5)
+  const atOne = cameraFor(match, 1)
+
+  for (const speed of [0.75, 1.25, 1.5]) {
+    cameraFor(match, speed)
+  }
+
+  expect(cameraFor(match, 1)).toBe(atOne)
+  expect(cameraFor(match, 0.5)).not.toBe(atHalf)
+})
+
 test('runsUntil keeps the part of a path up to a step', () => {
   const run = [0, 10, 20, 30].map((step) => ({ x: step, y: 0, step }))
 

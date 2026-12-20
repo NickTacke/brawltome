@@ -59,19 +59,25 @@ export function prepareMatch(source: ReplayTimelineInput, stage: StageGeometry |
 
 const cameras = new WeakMap<Timeline, Map<number, CameraTrack>>()
 
+// a slider can ask for a new speed every frame, and each track covers the whole match
+const keptCameraSpeeds = 4
+
 // cameraFor plays the camera through the whole match at a speed: the game eases it once per drawn frame, and a frame
-// runs more steps the faster the replay plays, so each speed has its own track. each is built once per timeline
+// runs more steps the faster the replay plays, so each speed has its own track, built once and kept
 export function cameraFor(match: Match, speed: number): CameraTrack {
   const bySpeed = cameras.get(match.timeline) ?? new Map<number, CameraTrack>()
-  const built = bySpeed.get(speed)
+  const track = bySpeed.get(speed) ?? cameraTrack(match.timeline, match.bounds, { fps: framesPerSecond, speed })
 
-  if (built) {
-    return built
+  // the map keeps insertion order, so the first key is the speed used longest ago
+  bySpeed.delete(speed)
+  bySpeed.set(speed, track)
+
+  const oldest = bySpeed.keys().next().value
+
+  if (bySpeed.size > keptCameraSpeeds && oldest !== undefined) {
+    bySpeed.delete(oldest)
   }
 
-  const track = cameraTrack(match.timeline, match.bounds, { fps: framesPerSecond, speed })
-
-  bySpeed.set(speed, track)
   cameras.set(match.timeline, bySpeed)
 
   return track
