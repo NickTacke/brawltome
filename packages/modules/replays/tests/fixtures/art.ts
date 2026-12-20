@@ -136,7 +136,7 @@ export function fakeSetIndex(patch: string, sets: string[], format = 4) {
     game: '0'.repeat(64),
     skins: { '1': sets[0], '2': 'nothing to draw' },
     weaponSkins: { '3': 'draw per look' },
-    classes: { Unarmed: { Idle: { set: sets[sets.length - 1], bones: ['a_Body'] } } },
+    classes: { Unarmed: { Idle: { set: sets.at(-1), bones: ['a_Body'] } } },
   }
 }
 
