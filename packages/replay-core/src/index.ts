@@ -36,6 +36,7 @@ export {
 } from './replay-timeline.ts'
 export { type PlayerState, playerStateAt, slotsOf } from './state.ts'
 export { lastAt, valueAt } from './steps.ts'
+export { type Stock, stockAt, stocksOf } from './stocks.ts'
 export {
   type LineObject,
   type ObjectPose,

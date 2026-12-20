@@ -71,6 +71,7 @@ y down; a player's position is their feet.
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
 | `slotsOf(timeline)` | the players' slots in order |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |
+| `stocksOf(timeline, slot)`, `stockAt(stocks, step)` | a player's lives as spans of steps, from each spawn to the next, and the one a step falls in |
 | `tintAt(timeline, slot, step)` | the colour the game draws a player in, see [Tints](#tints) |
 | `cameraTrack(timeline, bounds, options)`, `cameraAt(track, step)` | the game's camera, see [The camera](#the-camera) |
 | `cameraBoundsOf(timeline)` | the level's camera bounds: from the timeline once it carries the level, until then from where the players went |
@@ -95,6 +96,7 @@ when they do.
 | `src/timeline.ts` | a player's pose and the objects drawn at a step of a replay line |
 | `src/state.ts` | a player's status, damage, stocks, move and buttons at a step |
 | `src/path.ts` | where a player went between two steps |
+| `src/stocks.ts` | a player's lives as spans of steps |
 | `src/steps.ts` | reads a line's lists of changes by step |
 | `src/tint.ts` | the colour the game draws a player in at a step |
 | `src/camera.ts` | the game's camera over a replay line |
