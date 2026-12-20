@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { TransactionSql } from '@brawltome/foundation'
 import type { FailureDecision } from '../domain/failure-decision'
 import type { SourceDomain } from '../domain/job-errors'
 import type {
@@ -91,7 +91,7 @@ export type JobDefinition<Payload> = JobContract<Payload> & {
   run(lease: Lease<Payload>, tools: JobTools): Promise<AttemptOutcome>
   // reads inside claim's transaction when a lease has expired
   effectState?(
-    transaction: Sql,
+    transaction: TransactionSql,
     lease: Pick<Lease<Payload>, 'operationId' | 'effectOperationId' | 'payload'>,
   ): Promise<EffectState>
   // held for the rest of claim's transaction, on every claim of this kind

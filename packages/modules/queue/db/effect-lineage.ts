@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 
 export type EffectLineage = {
   hasUnfinished: boolean
@@ -15,7 +15,7 @@ type LineageRow = {
 
 // what the operations sharing an effect (the original and any replays) add up to; an effect with none is absent
 export async function readEffectLineage(
-  sql: Sql,
+  sql: Queryable,
   effectOperationIds: readonly string[],
 ): Promise<Map<string, EffectLineage>> {
   if (effectOperationIds.length === 0) {
@@ -51,7 +51,7 @@ export type OperationIdentity = {
   kind: string
 }
 
-export async function operationMatches(sql: Sql, identity: OperationIdentity): Promise<boolean> {
+export async function operationMatches(sql: Queryable, identity: OperationIdentity): Promise<boolean> {
   const [operation] = await sql<Array<{ matches: boolean }>>`
     SELECT effect_operation_id = ${identity.effectOperationId}
        AND operation_key = ${identity.operationKey}

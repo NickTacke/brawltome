@@ -9,9 +9,7 @@ export async function configureAdmission(database: Database, admission: Admissio
   validateAdmissionConfig(admission)
   const policy = admissionConfigHash(admission)
 
-  await client.begin(async (transaction) => {
-    const sql = transaction as unknown as typeof client
-
+  await client.begin(async (sql) => {
     await sql`SELECT pg_advisory_xact_lock(${admissionLockId})`
 
     const [active] = await sql<Array<{ count: string | number }>>`

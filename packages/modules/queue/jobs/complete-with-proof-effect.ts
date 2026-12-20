@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, TransactionSql } from '@brawltome/foundation'
 import type postgres from 'postgres'
 import type { AttemptOutcome, JobTools, Lease } from './job-definition'
 
@@ -16,7 +16,7 @@ export type ProofEffectWriteResult = 'applied' | 'already-applied' | 'effect-con
 // the owner of the proof effect table, given to the queue so it never names another module's table
 export type ProofEffectStore = {
   // runs inside the transaction that fenced the lease
-  write(sql: Sql, effect: ProofEffectWrite): Promise<ProofEffectWriteResult>
+  write(sql: TransactionSql, effect: ProofEffectWrite): Promise<ProofEffectWriteResult>
   // every stored row for the operation, for tests and operators
   readRows(database: Database, operationId: string): Promise<postgres.Row[]>
 }

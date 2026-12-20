@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable, TransactionSql } from '@brawltome/foundation'
 import type { AdmissionCreditRow } from '../domain/admission'
 import { admissionConfigHash, chooseBackgroundClass, validateAdmissionConfig } from '../domain/admission'
 import type { EffectState } from '../jobs/job-definition'
@@ -29,7 +29,7 @@ type WorkClassSelection = { workClass: WorkClass; nextCredits?: Map<BackgroundWo
 
 type ClaimOutcome = { kind: 'leased'; lease: OperationLease } | { kind: 'empty' } | { kind: 'retry' }
 
-async function checkAdmissionPolicy(sql: Sql, policy: AdmissionPolicy): Promise<void> {
+async function checkAdmissionPolicy(sql: Queryable, policy: AdmissionPolicy): Promise<void> {
   await sql`
     INSERT INTO queue.admission_policy (singleton, config_hash, config)
     VALUES (true, ${policy.hash}, ${sql.json(policy.document)})
@@ -45,7 +45,7 @@ async function checkAdmissionPolicy(sql: Sql, policy: AdmissionPolicy): Promise<
   }
 }
 
-async function readActiveCounts(sql: Sql): Promise<ActiveCounts> {
+async function readActiveCounts(sql: Queryable): Promise<ActiveCounts> {
   const rows = await sql<Array<{ work_class: WorkClass; count: string | number }>>`
     SELECT work_class, count(*)::bigint AS count
     FROM queue.operations
@@ -59,7 +59,7 @@ async function readActiveCounts(sql: Sql): Promise<ActiveCounts> {
   }
 }
 
-async function readDueClasses(sql: Sql, kind: string | undefined): Promise<Set<WorkClass>> {
+async function readDueClasses(sql: Queryable, kind: string | undefined): Promise<Set<WorkClass>> {
   const kindFilter = kind ? sql`AND kind = ${kind}` : sql``
 
   const rows = await sql<Array<{ work_class: WorkClass }>>`
@@ -74,7 +74,7 @@ async function readDueClasses(sql: Sql, kind: string | undefined): Promise<Set<W
 }
 
 async function selectBackgroundClass(
-  sql: Sql,
+  sql: Queryable,
   eligible: BackgroundWorkClass[],
   admission: AdmissionConfig,
 ): Promise<WorkClassSelection> {
@@ -99,7 +99,7 @@ async function selectBackgroundClass(
 }
 
 async function selectWorkClass(
-  sql: Sql,
+  sql: Queryable,
   active: ActiveCounts,
   { admission, kind }: ClaimOperationInput,
 ): Promise<WorkClassSelection | null> {
@@ -130,7 +130,7 @@ async function selectWorkClass(
 }
 
 async function pickCandidate(
-  sql: Sql,
+  sql: Queryable,
   workClass: WorkClass,
   kind: string | undefined,
 ): Promise<OperationRow | undefined> {
@@ -163,7 +163,7 @@ async function pickCandidate(
   return candidate
 }
 
-async function takeClaimLock(sql: Sql, job: ClaimJob | undefined, candidate: OperationRow): Promise<void> {
+async function takeClaimLock(sql: Queryable, job: ClaimJob | undefined, candidate: OperationRow): Promise<void> {
   const claimLockKey = job?.claimLockKey?.(candidate.effect_operation_id)
 
   if (!claimLockKey) {
@@ -177,7 +177,11 @@ async function takeClaimLock(sql: Sql, job: ClaimJob | undefined, candidate: Ope
   `
 }
 
-function readEffectState(job: ClaimJob | undefined, sql: Sql, candidate: OperationRow): Promise<EffectState> {
+function readEffectState(
+  job: ClaimJob | undefined,
+  sql: TransactionSql,
+  candidate: OperationRow,
+): Promise<EffectState> {
   if (!job?.effectState) {
     return Promise.resolve('none')
   }
@@ -189,7 +193,7 @@ function readEffectState(job: ClaimJob | undefined, sql: Sql, candidate: Operati
   })
 }
 
-async function finishAcknowledged(sql: Sql, candidate: OperationRow): Promise<void> {
+async function finishAcknowledged(sql: Queryable, candidate: OperationRow): Promise<void> {
   await sql`
     UPDATE queue.attempts
     SET finished_at = clock_timestamp(), outcome = 'succeeded'
@@ -205,7 +209,7 @@ async function finishAcknowledged(sql: Sql, candidate: OperationRow): Promise<vo
   `
 }
 
-async function expireAttempt(sql: Sql, candidate: OperationRow): Promise<void> {
+async function expireAttempt(sql: Queryable, candidate: OperationRow): Promise<void> {
   await sql`
     UPDATE queue.attempts
     SET finished_at = clock_timestamp(), outcome = 'lease_expired',
@@ -215,7 +219,7 @@ async function expireAttempt(sql: Sql, candidate: OperationRow): Promise<void> {
   `
 }
 
-async function deadLetterExhausted(sql: Sql, candidate: OperationRow): Promise<void> {
+async function deadLetterExhausted(sql: Queryable, candidate: OperationRow): Promise<void> {
   await sql`
     UPDATE queue.operations
     SET status = 'dead_letter', lease_owner = NULL, lease_expires_at = NULL,
@@ -241,7 +245,7 @@ function describeInvalidCandidate(job: ClaimJob | undefined, candidate: Operatio
 }
 
 // settled here rather than thrown: a throw would roll back this claim and pick the same row on every later poll
-async function deadLetterInvalidCandidate(sql: Sql, candidate: OperationRow, message: string): Promise<void> {
+async function deadLetterInvalidCandidate(sql: Queryable, candidate: OperationRow, message: string): Promise<void> {
   const failure = { code: 'invalid_payload', message, retryable: false }
 
   await sql`
@@ -261,7 +265,11 @@ async function deadLetterInvalidCandidate(sql: Sql, candidate: OperationRow, mes
 }
 
 // true when the expired lease ended the operation, so this candidate must not be leased again
-async function finishOrExpireLease(sql: Sql, job: ClaimJob | undefined, candidate: OperationRow): Promise<boolean> {
+async function finishOrExpireLease(
+  sql: TransactionSql,
+  job: ClaimJob | undefined,
+  candidate: OperationRow,
+): Promise<boolean> {
   const effectState = await readEffectState(job, sql, candidate)
 
   if (effectState === 'acknowledged') {
@@ -284,7 +292,7 @@ async function finishOrExpireLease(sql: Sql, job: ClaimJob | undefined, candidat
 }
 
 async function leaseCandidate(
-  sql: Sql,
+  sql: Queryable,
   candidate: OperationRow,
   { workerId, leaseMs }: ClaimOperationInput,
 ): Promise<OperationRow> {
@@ -308,7 +316,7 @@ async function leaseCandidate(
   return leased
 }
 
-async function saveNextCredits(sql: Sql, nextCredits: WorkClassSelection['nextCredits']): Promise<void> {
+async function saveNextCredits(sql: Queryable, nextCredits: WorkClassSelection['nextCredits']): Promise<void> {
   if (!nextCredits) {
     return
   }
@@ -322,7 +330,11 @@ async function saveNextCredits(sql: Sql, nextCredits: WorkClassSelection['nextCr
   }
 }
 
-async function claimOnce(sql: Sql, input: ClaimOperationInput, policy: AdmissionPolicy): Promise<ClaimOutcome> {
+async function claimOnce(
+  sql: TransactionSql,
+  input: ClaimOperationInput,
+  policy: AdmissionPolicy,
+): Promise<ClaimOutcome> {
   await sql`SELECT pg_advisory_xact_lock(${admissionLockId})`
 
   await checkAdmissionPolicy(sql, policy)
@@ -386,7 +398,7 @@ export async function claimOperation(database: Database, input: ClaimOperationIn
   const policy = admissionConfigHash(input.admission)
 
   for (;;) {
-    const outcome = await database.sql.begin((transaction) => claimOnce(transaction as unknown as Sql, input, policy))
+    const outcome = await database.sql.begin((transaction) => claimOnce(transaction, input, policy))
 
     if (outcome.kind === 'leased') {
       return outcome.lease

@@ -18,9 +18,7 @@ export async function commitProofEffect(
     throw new Error(`commit proof effect for operation ${lease.operationId}: no proof effect writer was configured`)
   }
 
-  return client.begin(async (transaction) => {
-    const sql = transaction as unknown as typeof client
-
+  return client.begin(async (sql) => {
     const [owned] = await sql<
       Array<{
         id: string

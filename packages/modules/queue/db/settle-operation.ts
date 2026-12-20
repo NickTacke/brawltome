@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import type { Lease } from '../jobs/job-definition'
 import type { OperationFailure, TransitionResult } from '../model'
 import { replaceNulInJson } from './storable-text'
@@ -9,9 +9,7 @@ export function retryAppliedEffect(
   lease: Lease<unknown>,
   retryDelayMs: number,
 ): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
+  return database.sql.begin(async (sql) => {
     const [updated] = await sql<Array<{ id: string }>>`
       UPDATE queue.operations
       SET status = 'pending', lease_owner = NULL, lease_expires_at = NULL,
@@ -56,9 +54,7 @@ export async function deferOperation(
     throw new Error('source admission retry delay must be a non-negative safe integer')
   }
 
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
+  return database.sql.begin(async (sql) => {
     const [owned] = await sql<Array<{ attempt_count: number }>>`
       SELECT attempt_count FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
@@ -99,9 +95,7 @@ export async function deferOperation(
 }
 
 export function completeOperation(database: Database, lease: Lease<unknown>): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
+  return database.sql.begin(async (sql) => {
     const updated = await sql<Array<{ id: string }>>`
       UPDATE queue.operations
       SET status = 'succeeded', lease_owner = NULL, lease_expires_at = NULL,
@@ -133,9 +127,7 @@ export function failOperation(
   failure: OperationFailure,
   retryDelayMs: number,
 ): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
+  return database.sql.begin(async (sql) => {
     const [owned] = await sql<Array<{ attempt_count: number; max_attempts: number }>>`
       SELECT attempt_count, max_attempts FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'

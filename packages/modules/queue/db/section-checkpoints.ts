@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import type { EffectState, Lease } from '../jobs/job-definition'
 import type { SectionCheckpointResult, TransitionResult } from '../model'
 
@@ -28,9 +28,7 @@ export async function beginSection(
 
 /** Records a finished section on the effect operation, so a later attempt or a replay does not run it again. */
 export function commitSection(database: Database, lease: Lease<unknown>, section: string): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
+  return database.sql.begin(async (sql) => {
     const [owned] = await sql<Array<{ id: string }>>`
       SELECT id FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
@@ -55,7 +53,7 @@ export function commitSection(database: Database, lease: Lease<unknown>, section
 
 /** Says whether every given section has a checkpoint on the effect operation, inside claim's transaction. */
 export async function allSectionsCommitted(
-  transaction: Sql,
+  transaction: Queryable,
   lease: Pick<Lease<unknown>, 'effectOperationId'>,
   sections: readonly string[],
 ): Promise<EffectState> {
@@ -76,7 +74,7 @@ export async function allSectionsCommitted(
 
 /** Says whether one section has a checkpoint on the effect operation, inside claim's transaction. */
 export function sectionCommitted(
-  transaction: Sql,
+  transaction: Queryable,
   lease: Pick<Lease<unknown>, 'effectOperationId'>,
   section: string,
 ): Promise<EffectState> {
