@@ -39,8 +39,16 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
 
   const [pinnedPlayerPending, setPinnedPlayerPending] = useState(false)
   const [optimisticPinned, setOptimisticPinned] = useState<boolean | null>(null)
+  const pinIdentity = `${account?.id ?? ''}:${id}`
+  const [optimisticPinIdentity, setOptimisticPinIdentity] = useState(pinIdentity)
   const [pinnedPlayerError, setPinnedPlayerError] = useState<string | null>(null)
   const [pinnedPlayerStatus, setPinnedPlayerStatus] = useState('')
+
+  // another account or profile starts without an optimistic pin
+  if (pinIdentity !== optimisticPinIdentity) {
+    setOptimisticPinIdentity(pinIdentity)
+    setOptimisticPinned(null)
+  }
 
   const {
     data: player,
@@ -93,11 +101,6 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
     primaryPlayerLoading,
     primaryPlayerError,
   })
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: profile identity changes reset the local optimistic state.
-  useEffect(() => {
-    setOptimisticPinned(null)
-  }, [account?.id, brawlhallaId])
 
   async function togglePinnedPlayer() {
     if (!account || !Number.isInteger(brawlhallaId) || brawlhallaId < 1) {

@@ -1,13 +1,22 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
+
+// the platform never changes while the page is open
+function subscribeToPlatform() {
+  return () => {}
+}
+
+function isApplePlatform() {
+  return /Mac|iPad|iPhone|iPod/.test(navigator.platform)
+}
+
+function isApplePlatformOnServer() {
+  return false
+}
 
 export function CommandFooter() {
-  const [isMac, setIsMac] = useState(false)
-
-  useEffect(() => {
-    setIsMac(/Mac|iPad|iPhone|iPod/.test(navigator.platform))
-  }, [])
+  const isMac = useSyncExternalStore(subscribeToPlatform, isApplePlatform, isApplePlatformOnServer)
 
   return (
     <div className="flex items-center justify-between px-4 py-2 border-t border-border bg-muted/20 text-[10px] text-muted-foreground">
