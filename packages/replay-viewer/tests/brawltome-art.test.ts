@@ -41,6 +41,8 @@ let isObjectDrawn = true
 let rest: Rest
 let onProgressCalls: number
 let abortOnLoad: AbortController | undefined
+// players the loader marks missing as it loads, the way it reports a player whose art group or sheet failed
+let missingOnLoad: Array<[string, Error]>
 
 function fakeReplay() {
   return {
@@ -74,7 +76,12 @@ await mock.module('@brawltome/replay-player', () => ({
   ...realPlayer,
   loadReplay: async (
     manifestUrl: string,
-    options: { baseUrl: string; signal?: AbortSignal; onProgress?: (progress: unknown) => void },
+    options: {
+      baseUrl: string
+      signal?: AbortSignal
+      onProgress?: (progress: unknown) => void
+      onMissing?: (slot: string, error: Error) => void
+    },
   ) => {
     if (!isFaked) {
       return realPlayer.loadReplay(manifestUrl, options)
@@ -90,6 +97,10 @@ await mock.module('@brawltome/replay-player', () => ({
 
     for (let call = 0; call < onProgressCalls; call++) {
       options.onProgress?.({ loaded: call, total: onProgressCalls, started: false })
+    }
+
+    for (const [slot, error] of missingOnLoad) {
+      options.onMissing?.(slot, error)
     }
 
     abortOnLoad?.abort()
@@ -205,6 +216,7 @@ beforeEach(() => {
   isObjectDrawn = true
   onProgressCalls = 0
   abortOnLoad = undefined
+  missingOnLoad = []
   rest = restOfTheArt()
   replay = fakeReplay()
 })
@@ -396,6 +408,18 @@ describe('art that never arrives', () => {
     expect(art.drawPlayer(ctx, playerDrawing())).toBe(true)
     expect(arcsOf(ctx).length).toBeGreaterThan(0)
     expect(failures.map((error) => error.message)).toEqual([`load the rest of the art at ${options.manifestUrl}`])
+    expect(failures[0].cause).toBeInstanceOf(Error)
+  })
+
+  test('passes on a player whose art the loader gave up on', async () => {
+    const failures: Error[] = []
+    const fetcher = fetchOf(okMapFile)
+    const art = brawltomeArt({ ...options, fetch: fetcher.get, onError: (error) => failures.push(error) })
+
+    missingOnLoad = [['2', new Error('sheet 3 is gone')]]
+    await art.preload?.(timeline, new AbortController().signal)
+
+    expect(failures.map((error) => error.message)).toEqual([`load the art of player 2 at ${options.manifestUrl}`])
     expect(failures[0].cause).toBeInstanceOf(Error)
   })
 

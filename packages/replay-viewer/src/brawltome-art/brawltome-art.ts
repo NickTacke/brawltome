@@ -101,6 +101,12 @@ async function loadArt(
       options.onProgress?.(progress)
       onChange()
     },
+    // a player whose art fails is drawn plain from then on, and the replay still loads, so this is the only word of it
+    onMissing: (slot, error) => {
+      if (!signal.aborted && !isAbort(error)) {
+        options.onError?.(new Error(`load the art of player ${slot} at ${options.manifestUrl}`, { cause: error }))
+      }
+    },
   })
 
   const art: LoadedArt = {
