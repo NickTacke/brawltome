@@ -14,4 +14,9 @@ export type ModuleRuntime = {
   // the public bucket of replay art and the address it is served at (ART_R2_BUCKET and ART_BASE_URL); absent where
   // there is none
   replayArt?: { store: ObjectStore; baseUrl: string }
+  // counts one parse request of a replay-api client against its budget for the window (request-admission's
+  // api-client actor); absent where nothing serves the replay api
+  admitApiClient?: (clientId: string) => Promise<ApiClientAdmission>
 }
+
+export type ApiClientAdmission = { outcome: 'admitted' } | { outcome: 'rate-limited'; retryAfterSeconds: number }

@@ -5,6 +5,8 @@ export type RequestContext = {
   isInternalCaller: boolean
   // the raw session token of the visitor an internal caller acts for, so accounts can check it; never set for others
   visitorSessionToken?: string
+  // the raw key a replay-api client sends as a bearer token, so replay-api can check it
+  apiKey?: string
 }
 
 /** The name the API's OpenAPI document gives the internal secret scheme. */
