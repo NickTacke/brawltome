@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, ReviewScope, StageArt } from '@brawltome/contracts'
-import type { Replay } from '@brawltome/replay-player'
+import type { Replay } from '@brawltome/replay-art'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ReactNode } from 'react'
 import { act } from 'react'

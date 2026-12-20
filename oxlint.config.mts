@@ -240,7 +240,7 @@ export default defineConfig({
     },
     {
       // format 3 files are taken as they come; a full parser could refuse files the player loads today
-      files: ['packages/replay-player/src/read.ts'],
+      files: ['packages/replay-art/src/read.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
     {
@@ -265,7 +265,7 @@ export default defineConfig({
     },
     {
       // forgetLostSheets is called through a WeakRef<this>, which the rule doesn't follow
-      files: ['packages/replay-player/src/load.ts'],
+      files: ['packages/replay-art/src/load.ts'],
       rules: { 'no-unused-private-class-members': 'off' },
     },
     // html wants charset utf-8 with the dash

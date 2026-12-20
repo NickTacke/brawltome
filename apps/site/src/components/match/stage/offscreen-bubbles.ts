@@ -1,5 +1,5 @@
-import type { Bubble, Matrix, ObjectPose, Replay } from '@brawltome/replay-player'
-import { bubbleMatrix, drawObject } from '@brawltome/replay-player'
+import type { Bubble, Matrix, ObjectPose, Replay } from '@brawltome/replay-art'
+import { bubbleMatrix, drawObject } from '@brawltome/replay-art'
 
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble at the world's
 // scale and draws the bubble's art over it

@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@brawltome/contracts": "workspace:*",
-    "@brawltome/replay-player": "workspace:*",
+    "@brawltome/replay-art": "workspace:*",
     "@brawltome/telemetry": "workspace:*",
     "@marsidev/react-turnstile": "^1.5.0",
     "@solar-icons/react": "^1.1.0",

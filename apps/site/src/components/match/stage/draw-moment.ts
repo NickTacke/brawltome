@@ -1,5 +1,5 @@
-import type { Matrix, Rect, Replay, Timeline } from '@brawltome/replay-player'
-import { bubblesBySlot, drawObject, drawPlayer, intoBubble, objectsAt, poseAt } from '@brawltome/replay-player'
+import type { Matrix, Rect, Replay, Timeline } from '@brawltome/replay-art'
+import { bubblesBySlot, drawObject, drawPlayer, intoBubble, objectsAt, poseAt } from '@brawltome/replay-art'
 import { drawBubbles } from './offscreen-bubbles'
 
 // a jump further than this from the last whole frame stops holding it

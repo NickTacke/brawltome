@@ -12,7 +12,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/database-migrations': 'tooling',
     '@brawltome/foundation': 'foundation',
     '@brawltome/game-data': 'foundation',
-    '@brawltome/replay-player': 'browser',
+    '@brawltome/replay-art': 'browser',
     '@brawltome/api-client': 'published',
     '@brawltome/replay-core': 'published',
     '@brawltome/replay-viewer': 'published',
@@ -60,7 +60,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/database-migrations': [],
     '@brawltome/foundation': ['.', './testing'],
     '@brawltome/game-data': ['.', './legends', './ranked', './reference-data'],
-    '@brawltome/replay-player': ['.'],
+    '@brawltome/replay-art': ['.'],
     '@brawltome/api-client': ['.'],
     '@brawltome/replay-core': ['.'],
     '@brawltome/replay-viewer': ['.'],
@@ -117,7 +117,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/site': ['@brawltome/telemetry'],
     // the viewer's brawltomeArt draws with the player, which tsdown bundles into its dist: a build dependency of a
     // published package, never one its readers have to install
-    '@brawltome/replay-viewer': ['@brawltome/replay-player'],
+    '@brawltome/replay-viewer': ['@brawltome/replay-art'],
   },
   deployedMigrations: deployedOrder,
   exceptions: [],

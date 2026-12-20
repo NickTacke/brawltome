@@ -88,19 +88,19 @@ describe('dependency architecture', () => {
   })
 
   it('lets applications draw with browser packages', () => {
-    const fixture = withImport('@fixture/site', '@fixture/replay-player', { dependency: '@fixture/replay-player' })
+    const fixture = withImport('@fixture/site', '@fixture/replay-art', { dependency: '@fixture/replay-art' })
 
     expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
 
   it('lets browser packages use published packages', () => {
-    const fixture = withImport('@fixture/replay-player', '@fixture/api-client', { dependency: '@fixture/api-client' })
+    const fixture = withImport('@fixture/replay-art', '@fixture/api-client', { dependency: '@fixture/api-client' })
 
     expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
 
   it('keeps browser packages from depending on other workspaces', () => {
-    const fixture = withImport('@fixture/replay-player', '@fixture/game-data', { dependency: '@fixture/game-data' })
+    const fixture = withImport('@fixture/replay-art', '@fixture/game-data', { dependency: '@fixture/game-data' })
 
     expect(rulesFor(fixture)).toContain('role-dependency')
   })

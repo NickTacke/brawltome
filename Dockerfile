@@ -69,7 +69,7 @@ COPY packages/modules/discovery/package.json packages/modules/discovery/
 COPY packages/modules/esports/package.json packages/modules/esports/
 COPY packages/modules/match-insights/package.json packages/modules/match-insights/
 COPY packages/game-data/package.json packages/game-data/
-COPY packages/replay-player/package.json packages/replay-player/
+COPY packages/replay-art/package.json packages/replay-art/
 COPY packages/replay-core/package.json packages/replay-core/
 COPY packages/api-client/package.json packages/api-client/
 COPY packages/replay-viewer/package.json packages/replay-viewer/

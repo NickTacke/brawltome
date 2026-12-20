@@ -1,6 +1,6 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
-import type { CameraTrack, Replay, Timeline } from '@brawltome/replay-player'
-import { cameraOptions, cameraTrack } from '@brawltome/replay-player'
+import type { CameraTrack, Replay, Timeline } from '@brawltome/replay-art'
+import { cameraOptions, cameraTrack } from '@brawltome/replay-art'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchPlaybackTimeline } from './playback-timeline'
 import { useStageTools } from './stage-tools'

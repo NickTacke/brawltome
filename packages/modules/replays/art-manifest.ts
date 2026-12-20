@@ -3,7 +3,7 @@ import { parseArtPath } from './art-paths'
 
 // a match's manifest comes from the replay worker and names the art files the page loads. it is stored only when
 // every file it names is a valid art path the bucket already holds. the shape is the brawlhalla-anims export's
-// format 3 or 4, as packages/replay-player/src/format.ts reads it (Manifest, ManifestFormat4, ManifestArt). format 4
+// format 3 or 4, as packages/replay-art/src/format.ts reads it (Manifest, ManifestFormat4, ManifestArt). format 4
 // adds each player's looks, which name the player's art groups by index, so they name no file of their own
 
 export const MANIFEST_FORMATS: readonly number[] = [3, 4]
@@ -111,7 +111,7 @@ function hasLooksAtItsArt(player: unknown): boolean {
   return areLooksAt(player.looks, player.art.length)
 }
 
-// a look as the page reads it (lookProblem in packages/replay-player/src/read.ts), so a manifest the page would refuse
+// a look as the page reads it (lookProblem in packages/replay-art/src/read.ts), so a manifest the page would refuse
 // fails the art job instead of being stored
 function areLooksAt(looks: unknown, groupCount: number): boolean {
   if (!Array.isArray(looks)) {

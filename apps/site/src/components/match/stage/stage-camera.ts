@@ -1,5 +1,5 @@
 import type { Stage } from '@brawltome/contracts'
-import { cameraAt } from '@brawltome/replay-player'
+import { cameraAt } from '@brawltome/replay-art'
 import type { CameraMode } from './camera-mode'
 import type { Camera } from './play-camera'
 import { cameraOn, fixedCamera } from './play-camera'
