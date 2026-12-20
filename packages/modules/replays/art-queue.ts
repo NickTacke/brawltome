@@ -33,8 +33,9 @@ export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStor
   await queueWarmArt(deps.database.sql, patch)
 }
 
-export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string): Promise<void> {
-  await sql`
+/** Queues a stored match's art export; false when one is active already or the match has nothing to draw. */
+export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string): Promise<boolean> {
+  const queued = await sql`
     WITH queued AS (
       INSERT INTO replays.art_jobs (kind, match_id, patch)
       SELECT 'match', id, patch FROM replays.matches WHERE id = ${matchId} AND has_timeline
@@ -43,6 +44,8 @@ export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string):
     )
     UPDATE replays.matches SET art_state = 'queued', art_failure = NULL WHERE id IN (SELECT match_id FROM queued)
   `
+
+  return queued.count === 1
 }
 
 export async function queueWarmArt(sql: Sql, patch: string): Promise<void> {

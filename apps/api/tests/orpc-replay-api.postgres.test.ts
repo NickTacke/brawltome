@@ -150,6 +150,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const done = (await (await read(key, parse.id)).json()) as Parse
     const response = await read(key, `${parse.id}/data`)
     const data = replayDataSchema.parse(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await response.bytes()))))
+
     const [match] = await database.sql<{ isRanked: boolean }[]>`
       SELECT is_ranked AS "isRanked" FROM replays.matches
     `

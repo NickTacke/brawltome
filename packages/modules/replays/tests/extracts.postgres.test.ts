@@ -195,6 +195,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     // the parse reads done from the match's line, and its waiting extract is gone
     expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done', build: 'dev-1' })
     expect((await database.sql`SELECT 1 FROM replays.extracts`).length).toBe(0)
+
     expect(deps.objectStore.keys().sort()).toEqual(
       [match?.timelineKey as string, `replays/${replay.hex}.replay`].sort(),
     )

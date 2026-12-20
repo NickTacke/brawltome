@@ -7,10 +7,13 @@ import { type ClaimedArtJob, claimArtJob, failArtJob, missingArtFiles, readArtFi
 import { completeArtJob } from '../art-complete'
 import { queueArtJob, queueWarmJob } from '../art-queue'
 import { storeArtFile } from '../art-upload'
+import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { claimJob, completeJob, type WorkerReport } from '../jobs'
 import { noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
+import { getMatch } from '../reads'
+import { storeReplayFile } from '../replay-files'
 import { uploadReplays } from '../upload'
 import { fakeArtExport } from './fixtures/art'
 import { makeLine } from './fixtures/lines'
@@ -20,6 +23,9 @@ const connectionString = process.env.DATABASE_URL
 const report: WorkerReport = { build: 'dev-1', patches: ['11.00'], artFormat: null }
 
 type MemoryStore = ReturnType<typeof createMemoryObjectStore>
+
+// these tests are about art, so no map has a picture
+const noPictures = async () => new Map<string, string>()
 
 describe.skipIf(!connectionString)('art jobs', () => {
   let database: TestDatabase
@@ -80,6 +86,30 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const [match] = await database.sql<{ id: string }[]>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
+    `
+
+    return match?.id as string
+  }
+
+  // a ranked game the replay api sent, which became a match nobody uploaded
+  async function apiMatch(): Promise<string> {
+    const replay = fakeReplay()
+
+    await storeReplayFile(deps, replay)
+    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, replay))
+
+    const claimed = await claimJob(deps, report)
+
+    const outcome = await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    expect(outcome).toBe('completed')
+
+    const [match] = await database.sql<{ id: string }[]>`
+      SELECT id FROM replays.matches WHERE digest = ${replay.digest}
     `
 
     return match?.id as string
@@ -160,6 +190,38 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await artJobs()).toEqual([])
     expect((await artOf(matchId))?.state).toBe('none')
+  })
+
+  test('a match nobody uploaded waits for a visitor to open it before its art is queued', async () => {
+    const matchId = await apiMatch()
+
+    expect(await artJobs()).toEqual([])
+    expect((await artOf(matchId))?.state).toBe('none')
+
+    const match = await getMatch({ ...deps, artBaseUrl: null, mapPictures: noPictures }, matchId)
+
+    expect(match?.art.state).toBe('queued')
+    expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+  })
+
+  test('a re-parse of a match nobody waits on queues no art', async () => {
+    const matchId = await apiMatch()
+
+    const [match] = await database.sql<{ digest: string }[]>`
+      SELECT digest FROM replays.matches WHERE id = ${matchId}
+    `
+
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match?.digest as string}, 'reparse')`
+
+    const claimed = await claimJob(deps, report)
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    expect(await artJobs()).toEqual([])
   })
 
   test('queueing art for a match without a timeline does nothing', async () => {

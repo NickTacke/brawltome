@@ -259,10 +259,23 @@ async function keepAsMatch(
   await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey }, job, line)
   await settleUploads(transaction, kept.uploads, kept.owners, stored.matchId)
 
-  if (deps.artStore && line.hasTimeline) await queueMatchArt(transaction, stored.matchId)
+  if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, kept.owners.size > 0))) {
+    await queueMatchArt(transaction, stored.matchId)
+  }
 
   await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`
   await dropPendingExtract(transaction, job.digest)
+}
+
+// art is drawn up front for a match somebody waits on: one a player uploaded, or one whose art was asked for
+// before. a match the replay api alone brought in waits for the visitor who opens it, so a partner's files don't
+// fill the worker's queue with art nobody looks at
+async function isArtWanted(transaction: TransactionSql, matchId: string, hasOwner: boolean): Promise<boolean> {
+  if (hasOwner) return true
+
+  const [match] = await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state <> 'none'`
+
+  return match !== undefined
 }
 
 async function markCompleted(transaction: TransactionSql, jobId: string): Promise<void> {
