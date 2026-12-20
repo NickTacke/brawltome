@@ -61,14 +61,7 @@ function EveryonesMatches({ recent, now, action }: EveryonesMatchesProps) {
         <h1 className="text-4xl leading-[1.15] font-black tracking-tight text-strong">Matches</h1>
         {action}
       </div>
-      <MatchList
-        title="Recent matches"
-        list="recent"
-        page={recent}
-        yourId={null}
-        now={now}
-        empty={<NoMatchesYet />}
-      />
+      <MatchList title="Recent matches" list="recent" page={recent} yourId={null} now={now} empty={<NoMatchesYet />} />
     </div>
   )
 }
