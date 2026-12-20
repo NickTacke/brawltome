@@ -100,21 +100,33 @@ export function workerDatabaseUrl(connectionString: string, config: WorkerDataba
   return url.toString()
 }
 
-const classEnvironment: Record<WorkClass, string> = {
-  interactive: 'OPERATIONS_INTERACTIVE_CONCURRENCY',
-  'primary-monitoring': 'OPERATIONS_PRIMARY_MONITORING_CONCURRENCY',
-  leaderboard: 'OPERATIONS_LEADERBOARD_CONCURRENCY',
-  'global-statistics': 'OPERATIONS_GLOBAL_STATISTICS_CONCURRENCY',
-  projection: 'OPERATIONS_PROJECTION_CONCURRENCY',
-  maintenance: 'OPERATIONS_MAINTENANCE_CONCURRENCY',
+const defaultClassSettingMaximum = 10_000
+
+function readClassConcurrency(env: NodeJS.ProcessEnv): Record<WorkClass, number> {
+  const read = (name: string, fallback: number, maximum = defaultClassSettingMaximum) =>
+    parsePositiveInteger(env[name], { name, fallback, maximum })
+
+  return {
+    interactive: read('OPERATIONS_INTERACTIVE_CONCURRENCY', 4),
+    'primary-monitoring': read('OPERATIONS_PRIMARY_MONITORING_CONCURRENCY', 2),
+    leaderboard: read('OPERATIONS_LEADERBOARD_CONCURRENCY', 1),
+    'global-statistics': read('OPERATIONS_GLOBAL_STATISTICS_CONCURRENCY', 1),
+    projection: read('OPERATIONS_PROJECTION_CONCURRENCY', 2, maxProjectionConcurrency),
+    maintenance: read('OPERATIONS_MAINTENANCE_CONCURRENCY', 1),
+  }
 }
 
-const weightEnvironment: Record<BackgroundWorkClass, string> = {
-  'primary-monitoring': 'OPERATIONS_PRIMARY_MONITORING_WEIGHT',
-  leaderboard: 'OPERATIONS_LEADERBOARD_WEIGHT',
-  'global-statistics': 'OPERATIONS_GLOBAL_STATISTICS_WEIGHT',
-  projection: 'OPERATIONS_PROJECTION_WEIGHT',
-  maintenance: 'OPERATIONS_MAINTENANCE_WEIGHT',
+function readBackgroundWeights(env: NodeJS.ProcessEnv): Record<BackgroundWorkClass, number> {
+  const read = (name: string, fallback: number) =>
+    parsePositiveInteger(env[name], { name, fallback, maximum: defaultClassSettingMaximum })
+
+  return {
+    'primary-monitoring': read('OPERATIONS_PRIMARY_MONITORING_WEIGHT', 8),
+    leaderboard: read('OPERATIONS_LEADERBOARD_WEIGHT', 4),
+    'global-statistics': read('OPERATIONS_GLOBAL_STATISTICS_WEIGHT', 2),
+    projection: read('OPERATIONS_PROJECTION_WEIGHT', 4),
+    maintenance: read('OPERATIONS_MAINTENANCE_WEIGHT', 1),
+  }
 }
 
 const leaderboardModes = [
@@ -241,25 +253,6 @@ export function leaderboardDeepCrawlScheduleDefinitions(
 }
 
 export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
-  const classDefaults: Record<WorkClass, number> = {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  }
-
-  const classMaximums: Partial<Record<WorkClass, number>> = { projection: maxProjectionConcurrency }
-
-  const weightDefaults: Record<BackgroundWorkClass, number> = {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  }
-
   const admission: AdmissionConfig = {
     totalConcurrency: parsePositiveInteger(env.OPERATIONS_TOTAL_CONCURRENCY, {
       name: 'OPERATIONS_TOTAL_CONCURRENCY',
@@ -271,26 +264,8 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       fallback: 2,
       maximum: 10_000,
     }),
-    classConcurrency: Object.fromEntries(
-      Object.entries(classEnvironment).map(([workClass, name]) => [
-        workClass,
-        parsePositiveInteger(env[name], {
-          name,
-          fallback: classDefaults[workClass as WorkClass],
-          maximum: classMaximums[workClass as WorkClass] ?? 10_000,
-        }),
-      ]),
-    ) as Record<WorkClass, number>,
-    backgroundWeights: Object.fromEntries(
-      Object.entries(weightEnvironment).map(([workClass, name]) => [
-        workClass,
-        parsePositiveInteger(env[name], {
-          name,
-          fallback: weightDefaults[workClass as BackgroundWorkClass],
-          maximum: 10_000,
-        }),
-      ]),
-    ) as Record<BackgroundWorkClass, number>,
+    classConcurrency: readClassConcurrency(env),
+    backgroundWeights: readBackgroundWeights(env),
   }
 
   // Retryable failures back off exponentially (2s, 6s, then capped at 15s by default) with +/-20% jitter so a
