@@ -906,7 +906,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         migratePostgres(databaseUrl.toString(), orderedMigrations),
       ])
 
-      expect(applications.sort()).toEqual([0, orderedMigrations.length])
+      expect(applications.sort((left, right) => left - right)).toEqual([0, orderedMigrations.length])
       expect(await migratePostgres(databaseUrl.toString(), orderedMigrations)).toBe(0)
 
       const failingSql = 'CREATE TABLE players.rollback_probe (id integer); SELECT * FROM players.missing_table;'

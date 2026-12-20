@@ -219,7 +219,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
 
       const claimOutcome = claim.then(
         () => 'committed',
-        (error: Error) => error.message,
+        (error: unknown) => (error instanceof Error ? error.message : String(error)),
       )
 
       await Promise.race([claiming, claimOutcome])
