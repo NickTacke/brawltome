@@ -9,12 +9,13 @@ const squareStyle =
   'flex size-10 items-center justify-center overflow-hidden rounded-control border-2 border-rail bg-raised text-soft transition-all group-hover:brightness-150'
 
 function AccountPicture({ avatarUrl }: { avatarUrl: string | null }) {
-  if (!avatarUrl) return <User className="size-6" weight="Linear" aria-hidden="true" />
+  if (!avatarUrl) {
+    return <User className="size-6" weight="Linear" aria-hidden="true" />
+  }
 
   return <img src={avatarUrl} alt="" className="size-full object-cover" />
 }
 
-/** The bottom of the rail: the sign-in icon, or the visitor's discord avatar once signed in. */
 export function RailAccountLink({ account }: { account: RailAccount }) {
   const isSignedIn = account.kind === 'signedIn'
   const tooltip = isSignedIn ? account.displayName : 'Sign in'

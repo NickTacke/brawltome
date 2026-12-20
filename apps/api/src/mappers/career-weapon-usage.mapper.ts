@@ -1,9 +1,5 @@
-import {
-  type CareerWeaponUsageHistoryOutputContract,
-  type CareerWeaponUsageOutputContract,
-  parseCareerWeaponUsageHistoryOutput,
-  parseCareerWeaponUsageOutput,
-} from '@brawltome/contracts'
+import type { CareerWeaponUsageHistoryOutputContract, CareerWeaponUsageOutputContract } from '@brawltome/contracts'
+import { parseCareerWeaponUsageHistoryOutput, parseCareerWeaponUsageOutput } from '@brawltome/contracts'
 import type { CareerWeaponUsageHistoryView, CareerWeaponUsageView } from '@brawltome/statistics'
 
 export function mapCareerWeaponUsageHistoryOutput(

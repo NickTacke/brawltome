@@ -21,7 +21,7 @@ function toRankedSummary(row: RankedSummaryRow): PlayerRankedSummaryContract {
   }
 }
 
-/** The ranked summary of each given player that has a row, in no particular order. */
+// in no particular order
 export async function readRankedSummaries(
   database: Database,
   brawlhallaIds: number[],

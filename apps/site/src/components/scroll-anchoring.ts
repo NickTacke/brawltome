@@ -5,10 +5,7 @@ const panelAnimationMs = 400
 
 let restoreTimer: ReturnType<typeof setTimeout> | undefined
 
-/**
- * Turns scroll anchoring off while a show more panel animates. With it on, a reader scrolled down to the footer sees
- * the browser scroll the page every frame to keep the button in place, instead of the rows opening below it.
- */
+// with anchoring on, a reader scrolled to the footer sees the browser scroll every frame to keep the button in place
 export function pauseScrollAnchoring(root: ScrollRoot = document.documentElement, durationMs = panelAnimationMs) {
   clearTimeout(restoreTimer)
   root.style.overflowAnchor = 'none'

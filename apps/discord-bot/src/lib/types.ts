@@ -1,6 +1,5 @@
 import type { api } from './trpc'
 
-// Infer canonical wire models from the tRPC client.
 export type PlayerReferenceResponse = NonNullable<Awaited<ReturnType<typeof api.player.referenceById.query>>>
 export type PlayerRankedResponse = Awaited<ReturnType<typeof api.player.rankedById.query>>
 export type PlayerCareerResponse = Awaited<ReturnType<typeof api.player.careerById.query>>

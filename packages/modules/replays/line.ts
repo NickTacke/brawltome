@@ -136,20 +136,24 @@ export type PlayedLine = {
 
 export type ParsedLine = FailedLine | PlayedLine
 
-/** Throws UnknownFormatError for a line shape this code doesn't know, and a zod error for a malformed one. */
+// throws UnknownFormatError for a line shape this code doesn't know, and a zod error for a malformed one
 export function parseReplayLine(json: string): ParsedLine {
   return readReplayLine(JSON.parse(json))
 }
 
-/** parseReplayLine for a line that is parsed already, such as a stored one. */
+// for a line that is parsed already, such as a stored one
 export function readReplayLine(raw: unknown): ParsedLine {
   const failed = errorLineSchema.safeParse(raw)
 
-  if (failed.success) return { played: false, exit: failed.data.exit }
+  if (failed.success) {
+    return { played: false, exit: failed.data.exit }
+  }
 
-  const format = (raw as { format?: unknown }).format
+  const format = typeof raw === 'object' && raw !== null && 'format' in raw ? raw.format : undefined
 
-  if (format !== SUPPORTED_FORMAT) throw new UnknownFormatError(`replay line format ${String(format)} isn't supported`)
+  if (format !== SUPPORTED_FORMAT) {
+    throw new UnknownFormatError(`replay line format ${String(format)} isn't supported`)
+  }
 
   const line = okLineSchema.parse(raw)
 
@@ -222,7 +226,9 @@ function weaponsOf(stats: Record<string, unknown>): Record<string, Record<string
   const weapons: Record<string, Record<string, number>> = {}
 
   for (const [key, value] of Object.entries(stats)) {
-    if (notWeapons.has(key) || !value || typeof value !== 'object' || Array.isArray(value)) continue
+    if (notWeapons.has(key) || !value || typeof value !== 'object' || Array.isArray(value)) {
+      continue
+    }
 
     weapons[key] = Object.fromEntries(
       Object.entries(value).filter((entry): entry is [string, number] => typeof entry[1] === 'number'),
@@ -232,10 +238,8 @@ function weaponsOf(stats: Record<string, unknown>): Record<string, Record<string
   return weapons
 }
 
-/**
- * What two players' recordings of one match should share: who played, where, how long, and when the first KO
- * fell. Not proven on a real pair yet, so it's only stored to find duplicates later, never to merge.
- */
+// what two players' recordings of one match should share. not proven on a real pair yet, so it's only stored to
+// find duplicates later, never to merge
 export function candidateKey(line: PlayedLine): string {
   const players = line.players.map((player) => player.brawlhallaId).sort((a, b) => a - b)
   const parts = [players.join(','), line.match.mapId, line.match.durationMs, line.match.firstKoStep ?? '']

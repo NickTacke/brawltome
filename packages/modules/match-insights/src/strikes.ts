@@ -1,6 +1,8 @@
 import type { HitEvent } from './line'
-import { areEnemies, type MatchRecord, stateOf } from './record'
-import { isClash, type Strike, strikeFromAttack, strikeFromClash, strikeFromThrow, thrownName } from './strike-sources'
+import type { MatchRecord } from './record'
+import { areEnemies, stateOf } from './record'
+import type { Strike } from './strike-sources'
+import { isClash, strikeFromAttack, strikeFromClash, strikeFromThrow, thrownName } from './strike-sources'
 
 // one strike per attack a player started, with the enemy hits it landed, so a multi-hit move counts once. a thrown
 // weapon or item, like a spike ball or a mine, is a strike of its own, made by its first hit
@@ -23,23 +25,31 @@ function closeSwings(record: MatchRecord, strikes: Strike[]) {
   const lastBySlot = new Map<number, Strike>()
 
   for (const strike of strikes) {
-    if (strike.kind !== 'swing') continue
+    if (strike.kind !== 'swing') {
+      continue
+    }
 
     const previous = lastBySlot.get(strike.attacker)
 
-    if (previous) previous.endStep = moveEndStep(record, previous, strike.step)
+    if (previous) {
+      previous.endStep = moveEndStep(record, previous, strike.step)
+    }
 
     lastBySlot.set(strike.attacker, strike)
   }
 
-  for (const strike of lastBySlot.values()) strike.endStep = moveEndStep(record, strike, record.endStep)
+  for (const strike of lastBySlot.values()) {
+    strike.endStep = moveEndStep(record, strike, record.endStep)
+  }
 }
 
 // a throw's hits on one step are one throw
 function throwOf(strikes: Strike[], hit: HitEvent): Strike {
   const lastThrow = strikes.findLast((strike) => strike.kind === 'throw' && strike.attacker === hit.attacker)
 
-  if (lastThrow?.step === hit.step && lastThrow.weapon === thrownName(hit).weapon) return lastThrow
+  if (lastThrow?.step === hit.step && lastThrow.weapon === thrownName(hit).weapon) {
+    return lastThrow
+  }
 
   const thrown = strikeFromThrow(hit)
 
@@ -52,9 +62,13 @@ function throwOf(strikes: Strike[], hit: HitEvent): Strike {
 function ownerOf(record: MatchRecord, strikes: Strike[], open: Map<number, Strike>, hit: HitEvent): Strike {
   const swing = open.get(hit.attacker)
 
-  if (isSwingHit(hit, swing)) return swing
+  if (isSwingHit(hit, swing)) {
+    return swing
+  }
 
-  if (!isClash(hit)) return throwOf(strikes, hit)
+  if (!isClash(hit)) {
+    return throwOf(strikes, hit)
+  }
 
   const clash = strikeFromClash(record, hit)
 
@@ -63,7 +77,6 @@ function ownerOf(record: MatchRecord, strikes: Strike[], open: Map<number, Strik
   return clash
 }
 
-/** Every attack, throw and clash in the match, in time order, with the enemy hits each one landed. */
 export function readStrikes(record: MatchRecord): Strike[] {
   const strikes: Strike[] = []
   const open = new Map<number, Strike>()
@@ -77,7 +90,9 @@ export function readStrikes(record: MatchRecord): Strike[] {
       continue
     }
 
-    if (event.type !== 'hit' || !areEnemies(record, event.attacker, event.target)) continue
+    if (event.type !== 'hit' || !areEnemies(record, event.attacker, event.target)) {
+      continue
+    }
 
     const owner = ownerOf(record, strikes, open, event)
 

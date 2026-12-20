@@ -1,19 +1,22 @@
 import { describe, expect, test } from 'bun:test'
 import { desktopVersionHeader } from '@brawltome/contracts'
 import { Hono } from 'hono'
+import type { DesktopVersion } from '../src/desktop/desktop-version'
 import {
-  type DesktopVersion,
   formatDesktopVersion,
   isOlderDesktopVersion,
   parseDesktopVersion,
   readMinimumDesktopVersion,
 } from '../src/desktop/desktop-version'
-import { type DesktopVariables, requireDesktopVersion } from '../src/desktop/require-desktop-version'
+import type { DesktopVariables } from '../src/desktop/require-desktop-version'
+import { requireDesktopVersion } from '../src/desktop/require-desktop-version'
 
 function version(text: string): DesktopVersion {
   const parsed = parseDesktopVersion(text)
 
-  if (!parsed) throw new Error(`test version ${text} does not parse`)
+  if (!parsed) {
+    throw new Error(`test version ${text} does not parse`)
+  }
 
   return parsed
 }

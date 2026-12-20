@@ -7,7 +7,7 @@ type PinWrites = { pin: PinWrite; unpin: PinWrite }
 
 const failed: PinWriteAnswer = { kind: 'failed' }
 
-/** Pins the player, or unpins them when they are pinned, and brings the rail in line with the answer. */
+// brings the rail in line with the answer
 export async function togglePin(store: RailAccountStore, writes: PinWrites, playerId: number): Promise<PinWriteAnswer> {
   const account = store.current()
   const isPinnedNow = account.kind === 'signedIn' && isPinned(account, playerId)

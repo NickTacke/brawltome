@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { LegendMetaInput } from '@brawltome/contracts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type { CohortCandidateSnapshot, LaunchCohortRegion } from '@brawltome/statistics'
 import {
-  type CohortCandidateSnapshot,
   createPostgresStatistics,
   createStatisticsReservations,
-  type LaunchCohortRegion,
   launchCohortRegions,
   statisticsModule,
 } from '@brawltome/statistics'
@@ -26,6 +27,14 @@ beforeAll(async () => {
 afterAll(async () => {
   await database?.drop()
 }, 30_000)
+
+async function runUntilIdle(runOne: () => Promise<boolean>): Promise<void> {
+  let didRun = await runOne()
+
+  while (didRun) {
+    didRun = await runOne()
+  }
+}
 
 function snapshots(generation: number, thinRegion: LaunchCohortRegion | null): CohortCandidateSnapshot[] {
   return launchCohortRegions.map((region, regionIndex) => {
@@ -132,7 +141,7 @@ describe('Statistics publication with a left-out cell', () => {
       const jobs = createStatisticsTestJobs(statistics)
       const options = { leaseMs: 5_000, retryDelayMs: 0, admission, jobs }
 
-      while (await runOneWithJobs(operations, 'publication-worker', options)) {}
+      await runUntilIdle(() => runOneWithJobs(operations, 'publication-worker', options))
     }
 
     await tick()
@@ -146,7 +155,9 @@ describe('Statistics publication with a left-out cell', () => {
 
     const pooled = await statistics.getLegendMeta({ region: 'all', bracket: 'all' })
 
-    if (pooled.status === 'unavailable') throw new Error('Legend Meta was not published')
+    if (pooled.status === 'unavailable') {
+      throw new Error('Legend Meta was not published')
+    }
 
     expect(pooled.cohortCells.filter(({ status }) => status === 'left-out')).toEqual([
       { region: 'EU', bracket: 'Platinum', status: 'left-out', eligiblePlayers: 1, selectedPlayers: 0 },
@@ -211,14 +222,16 @@ describe('Statistics history when the covered cells change', () => {
 
     for (let round = 0; round < 2; round++) {
       await reconcileStatisticsCohort(statistics, reservations, noLeaderboard)
-      while (await runOneWithJobs(operations, 'history-worker', options)) {}
+      await runUntilIdle(() => runOneWithJobs(operations, 'history-worker', options))
     }
 
     return statistics
   }
 
-  function reasonCodes(comparison: { status: string; reasons?: { code: string }[] } | null | undefined) {
-    if (!comparison) throw new Error('history comparison missing')
+  function reasonCodes(comparison: { status: string; reasons?: Array<{ code: string }> } | null | undefined) {
+    if (!comparison) {
+      throw new Error('history comparison missing')
+    }
 
     return comparison.reasons?.map(({ code }) => code) ?? []
   }
@@ -230,7 +243,9 @@ describe('Statistics history when the covered cells change', () => {
     const legendHistory = async (scope: LegendMetaInput) => {
       const history = await statistics.getLegendMetaHistory(scope)
 
-      if (history.status === 'unavailable') throw new Error('Legend Meta history missing')
+      if (history.status === 'unavailable') {
+        throw new Error('Legend Meta history missing')
+      }
 
       return reasonCodes(history.entries[0]?.comparisonToPrevious)
     }
@@ -238,7 +253,9 @@ describe('Statistics history when the covered cells change', () => {
     const careerHistory = async (filters: LegendMetaInput) => {
       const history = await statistics.getCareerWeaponUsageHistory(filters)
 
-      if (history.status === 'unavailable') throw new Error('Career history missing')
+      if (history.status === 'unavailable') {
+        throw new Error('Career history missing')
+      }
 
       return reasonCodes(history.entries[0]?.comparisonToPrevious)
     }

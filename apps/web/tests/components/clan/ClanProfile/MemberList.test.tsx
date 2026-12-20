@@ -25,13 +25,13 @@ describe('MemberList', () => {
   })
 
   test('uses lifetime clan XP for member contribution', async () => {
-    mock.module('@/app/clan/[id]/actions', () => ({
+    await mock.module('@/app/clan/[id]/actions', () => ({
       getClanAction: async () => null,
       refreshClanAction: async () => ({ clan: null, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }),
     }))
 
-    mock.module('@/components/NavBar', () => ({ NavBar: () => null }))
-    mock.module('@/components/TurnstileGate', () => ({ TurnstileGate: () => null }))
+    await mock.module('@/components/NavBar', () => ({ NavBar: () => null }))
+    await mock.module('@/components/TurnstileGate', () => ({ TurnstileGate: () => null }))
     const { ClanProfile } = await import('../../../../src/components/clan/ClanProfile')
     const provenance = { source: 'v1-guild-stats', outcome: 'success' } as const
 

@@ -1,4 +1,5 @@
-import { type analyticsDevices, analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
+import type { analyticsDevices } from '@brawltome/telemetry/analytics-labels'
+import { analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
 
 type AnalyticsRoute = (typeof analyticsRoutes)[number]
 type AnalyticsDevice = (typeof analyticsDevices)[number]
@@ -10,12 +11,17 @@ const routesWithId: ReadonlyArray<[RegExp, AnalyticsRoute]> = [
   [/^\/clan\/\d+$/, '/clan/[id]'],
 ]
 
-/** The route a path belongs to, so player ids never become metric labels. */
+function isAnalyticsRoute(path: string): path is AnalyticsRoute {
+  return analyticsRoutes.some((route) => route === path)
+}
+
+// so player ids never become metric labels
 export function routeOf(path: string): AnalyticsRoute {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path
-  const isFixedRoute = (analyticsRoutes as readonly string[]).includes(trimmed) && !trimmed.includes('[')
 
-  if (isFixedRoute) return trimmed as AnalyticsRoute
+  if (isAnalyticsRoute(trimmed) && !trimmed.includes('[')) {
+    return trimmed
+  }
 
   const match = routesWithId.find(([pattern]) => pattern.test(trimmed))
 
@@ -23,19 +29,29 @@ export function routeOf(path: string): AnalyticsRoute {
 }
 
 export function deviceOf(viewportWidth: number): AnalyticsDevice {
-  if (viewportWidth < 640) return 'mobile'
+  if (viewportWidth < 640) {
+    return 'mobile'
+  }
 
-  if (viewportWidth < 1024) return 'tablet'
+  if (viewportWidth < 1024) {
+    return 'tablet'
+  }
 
   return 'desktop'
 }
 
 export function viewportBucketOf(viewportWidth: number): ViewportBucket {
-  if (viewportWidth < 640) return '<640'
+  if (viewportWidth < 640) {
+    return '<640'
+  }
 
-  if (viewportWidth < 1024) return '640-1024'
+  if (viewportWidth < 1024) {
+    return '640-1024'
+  }
 
-  if (viewportWidth <= 1440) return '1024-1440'
+  if (viewportWidth <= 1440) {
+    return '1024-1440'
+  }
 
   return '>1440'
 }

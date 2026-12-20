@@ -6,7 +6,6 @@ import { readDiscoverySnapshot } from './read-discovery-snapshot'
 import { readPendingDiscoveryEvents } from './read-pending-discovery-events'
 import { replayDeliveredDiscoveryEvents } from './replay-delivered-discovery-events'
 
-/** The discovery outbox reads bound to one database, as the discovery module consumes them. */
 export function createPostgresClanDiscoverySource(database: Database): ClanDiscoverySource {
   return {
     pendingEvents: (limit) => readPendingDiscoveryEvents(database, limit),

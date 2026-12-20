@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { clanModule, createPostgresClans } from '../../index'
@@ -62,7 +63,9 @@ describe('clan refresh job on the real queue', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('expected a clan reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('expected a clan reservation')
+    }
 
     await activateClanRefresh(database, reserved.operationId, reserved.reservationToken)
 

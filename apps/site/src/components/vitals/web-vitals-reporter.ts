@@ -2,7 +2,6 @@ import type { SiteEventInputContract } from '@brawltome/contracts'
 
 type WebVitalEvent = Extract<SiteEventInputContract, { name: 'vitals' }>
 
-/** What the web vitals library says about one metric, as far as it is reported. */
 export type ReportedWebVital = { name: WebVitalEvent['metric']; value: number; navigationType: string }
 
 type WebVitalsReporterOptions = {
@@ -29,7 +28,6 @@ function isAboutTheLanding({ name, navigationType }: ReportedWebVital): boolean 
   return timesTheLoad && navigationType !== 'back-forward-cache'
 }
 
-/** Reports the tab's web vitals, without ever failing the page they were measured on. */
 export function createWebVitalsReporter(options: WebVitalsReporterOptions) {
   const { visitId, landingPath, currentPath, viewportWidth, countSiteEvent } = options
   let reportCount = 0
@@ -42,7 +40,9 @@ export function createWebVitalsReporter(options: WebVitalsReporterOptions) {
   }
 
   return function report(vital: ReportedWebVital): void {
-    if (reportCount >= mostReportsPerTab || !Number.isFinite(vital.value)) return
+    if (reportCount >= mostReportsPerTab || !Number.isFinite(vital.value)) {
+      return
+    }
 
     reportCount += 1
 

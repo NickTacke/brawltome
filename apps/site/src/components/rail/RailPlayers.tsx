@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import type { FocusEvent, PointerEvent, ReactNode } from 'react'
 import { playerLabel } from '../account/account-model'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
-import { type RailAccount, type RailPlayer, railPlayers } from './rail-account'
+import type { RailAccount, RailPlayer } from './rail-account'
+import { railPlayers } from './rail-account'
 import { railTooltipLook } from './rail-tooltip'
 
 // the list scrolls, which would clip a tooltip inside it, so the tooltip is fixed beside the rail at the link's height
@@ -58,18 +59,21 @@ function LegendPicture({ player }: { player: RailPlayer }) {
 }
 
 function shortcutsOf(account: RailAccount) {
-  if (account.kind === 'signedOut') return []
+  if (account.kind === 'signedOut') {
+    return []
+  }
 
   const verifiedId = account.verifiedPlayer?.brawlhallaId
 
   return railPlayers(account).map((player) => ({ player, isVerified: player.brawlhallaId === verifiedId }))
 }
 
-/** The visitor's verified account and pinned players as shortcuts in the rail, like on the old site. */
 export function RailPlayers({ account }: { account: RailAccount }) {
   const shortcuts = shortcutsOf(account)
 
-  if (shortcuts.length === 0) return null
+  if (shortcuts.length === 0) {
+    return null
+  }
 
   return (
     <ul aria-label="Player shortcuts">
@@ -90,11 +94,12 @@ export function RailPlayers({ account }: { account: RailAccount }) {
   )
 }
 
-/** The same shortcuts in the mobile menu, with the names written out. */
 export function MenuPlayers({ account, onClose }: { account: RailAccount; onClose: () => void }) {
   const shortcuts = shortcutsOf(account)
 
-  if (shortcuts.length === 0) return null
+  if (shortcuts.length === 0) {
+    return null
+  }
 
   return (
     <ul aria-label="Player shortcuts" className="mt-6">

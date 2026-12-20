@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
 import { createPlayerProcedures } from '../api/procedures'
@@ -59,7 +60,7 @@ async function insertRegulars(firstId: number, playerCount: number) {
 }
 
 function procedures() {
-  return createPlayerProcedures({ database })
+  return createPlayerProcedures({ database, logger: silentLogger })
 }
 
 beforeAll(async () => {

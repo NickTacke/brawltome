@@ -63,13 +63,13 @@ const standingState = {
   input: [[375, 0]],
 }
 
-/** One line as bh-native prints it; `exit` other than 0 gives an error line. */
+// an exit other than 0 gives an error line
 export function makeLine(options: FakeLineOptions = {}): string {
   const players = options.players ?? defaultPlayers
   const exit = options.exit ?? 0
   const queue = options.queue ?? 'ranked'
 
-  if (exit !== 0)
+  if (exit !== 0) {
     return JSON.stringify({
       replay: 'job.replay',
       exit,
@@ -77,6 +77,7 @@ export function makeLine(options: FakeLineOptions = {}): string {
       replayVersion: '270',
       gameVersion: '271',
     })
+  }
 
   const stats: Record<string, unknown> = {
     GameDuration: 180000,
@@ -88,7 +89,9 @@ export function makeLine(options: FakeLineOptions = {}): string {
     MapName: 'Big Crystal Temple',
   }
 
-  for (const player of players) stats[`Player${player.slot}`] = playerStats(player, options.timed ?? false)
+  for (const player of players) {
+    stats[`Player${player.slot}`] = playerStats(player, options.timed ?? false)
+  }
 
   const match = {
     map: { id: 136, name: 'Big Crystal Temple' },

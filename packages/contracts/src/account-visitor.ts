@@ -21,7 +21,6 @@ const signedInSessionSchema = z
   })
   .strict()
 
-/** The account of the visitor whose session the site forwards, as the API judged that session. */
 export const accountSessionSchema = z.discriminatedUnion('status', [anonymousSessionSchema, signedInSessionSchema])
 
 const accountPinnedPlayerSchema = z
@@ -32,7 +31,7 @@ const accountPinnedPlayerSchema = z
   })
   .strict()
 
-/** The visitor's pinned players in their stored order, without player facts: the site reads those from player. */
+// in stored order, without player facts: the site reads those from player
 export const accountPinnedPlayersSchema = z.array(accountPinnedPlayerSchema).max(maximumPinnedPlayers)
 
 export const accountSignOutSchema = z.object({ status: z.literal('signedOut') }).strict()

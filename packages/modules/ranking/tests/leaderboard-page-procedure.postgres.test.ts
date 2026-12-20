@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
@@ -96,7 +97,7 @@ afterAll(async () => {
 }, 20_000)
 
 function readPage(input: { mode: '1v1' | '2v2' | 'solo2v2' | '3v3'; region: 'all' | 'EU'; page: number }) {
-  const { leaderboardPage } = createRankingProcedures({ database })
+  const { leaderboardPage } = createRankingProcedures({ database, logger: silentLogger })
 
   return call(leaderboardPage, input, internalCaller)
 }
@@ -115,7 +116,9 @@ describe('leaderboardPage', () => {
   test('serves the first 30 rows with current names and best legends', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 1 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the published EU board')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the published EU board')
+    }
 
     expect(page).toMatchObject({ page: 1, pageSize: 30, hasMore: true, totalRows: boardSize })
     expect(page.entries).toHaveLength(30)
@@ -140,7 +143,9 @@ describe('leaderboardPage', () => {
   test('keeps the name a row captured when the player has no reference', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 1 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the published EU board')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the published EU board')
+    }
 
     expect(page.entries[2].identity).toEqual({
       type: 'one-vs-one-player',
@@ -151,7 +156,9 @@ describe('leaderboardPage', () => {
   test('ranks the board by rating, so a high rating deep in the official order leads page 1', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 1 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the published EU board')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the published EU board')
+    }
 
     expect(places(page.entries.slice(0, 2))).toEqual([
       { standing: 1, sourceRank: 95, rating: 2_700 },
@@ -164,7 +171,9 @@ describe('leaderboardPage', () => {
   test('breaks a rating tie by wins, more wins first, as the game does', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 1 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the published EU board')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the published EU board')
+    }
 
     expect(places(page.entries.slice(10, 13))).toEqual([
       { standing: 11, sourceRank: 92, rating: 2_490 },
@@ -176,7 +185,9 @@ describe('leaderboardPage', () => {
   test('carries the rows pushed off page 1 onto page 2', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 2 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the published EU board')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the published EU board')
+    }
 
     expect(page.entries[0]).toMatchObject({ standing: 31, sourceRank: 29 })
   })
@@ -184,7 +195,9 @@ describe('leaderboardPage', () => {
   test('serves the rest of the board on the last page, without the rows that moved up', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 4 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the published EU board')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the published EU board')
+    }
 
     expect(page).toMatchObject({ page: 4, pageSize: 30, hasMore: false, totalRows: boardSize })
     expect(page.entries.map(({ standing }) => standing)).toEqual(Array.from({ length: 10 }, (_, index) => 91 + index))
@@ -202,7 +215,7 @@ describe('leaderboardPage', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { leaderboardPage } = createRankingProcedures({ database })
+    const { leaderboardPage } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(call(leaderboardPage, { mode: '1v1', region: 'EU', page: 1 }, outsideCaller)).rejects.toThrow()
   })

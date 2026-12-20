@@ -16,7 +16,9 @@ type LivePlayerProps = PlayerPage & { isUnarmedExcluded: boolean }
 type PlayerRouteData = ({ kind: 'player' } & LivePlayerProps) | { kind: 'lookup'; playerId: number }
 
 function pageTitle(playerName: string | undefined, status: string): string {
-  if (playerName) return `${fixEncoding(playerName)} | BrawlTome`
+  if (playerName) {
+    return `${fixEncoding(playerName)} | BrawlTome`
+  }
 
   return status === 'error' ? 'Player unavailable | BrawlTome' : 'Player not found | BrawlTome'
 }
@@ -34,11 +36,15 @@ export const Route = createFileRoute('/player/$id')({
   loader: async ({ params }): Promise<PlayerRouteData> => {
     const playerId = parseEntityId(params.id)
 
-    if (playerId === null) throw notFound()
+    if (playerId === null) {
+      throw notFound()
+    }
 
     const [page, isUnarmedExcluded] = await Promise.all([getPlayer({ data: playerId }), getIsUnarmedExcluded()])
 
-    if (!page) return { kind: 'lookup', playerId }
+    if (!page) {
+      return { kind: 'lookup', playerId }
+    }
 
     return { kind: 'player', ...page, isUnarmedExcluded }
   },
@@ -122,7 +128,9 @@ function LookupPlayer({ playerId }: { playerId: number }) {
 function PlayerRoute() {
   const data = Route.useLoaderData()
 
-  if (data.kind === 'lookup') return <LookupPlayer key={data.playerId} playerId={data.playerId} />
+  if (data.kind === 'lookup') {
+    return <LookupPlayer key={data.playerId} playerId={data.playerId} />
+  }
 
   const { kind: _kind, ...page } = data
 

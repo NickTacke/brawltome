@@ -5,7 +5,7 @@ import { openerHabit, signatureHabit, swingHabit } from './attack-habits'
 import { dodgeAfterHitHabit, dodgeDirectionHabit, dodgeTimingHabit } from './dodge-habits'
 import { afterDodgeHabit, afterHitHabit, landingHabit } from './reaction-habits'
 
-/** Every habit of one player, in the order the page lists them by default. */
+// in the order the page lists them by default
 export function readHabits(facts: MatchFacts, slot: number): Habit[] {
   return [
     afterHitHabit(facts, slot),

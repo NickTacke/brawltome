@@ -1,15 +1,10 @@
 import type { AttemptOutcome, JobDefinition, LeaderboardOperationKind, QueueWorker } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-import {
-  createLeaderboardCollectionJob,
-  type LeaderboardCollectionJobDependencies,
-} from '../../jobs/leaderboard-collection-job'
-import {
-  createLeaderboardDeepCrawlJob,
-  defaultDeepCrawlSlicePages,
-  type LeaderboardDeepCrawlJobDependencies,
-} from '../../jobs/leaderboard-deep-crawl-job'
+import type { LeaderboardCollectionJobDependencies } from '../../jobs/leaderboard-collection-job'
+import { createLeaderboardCollectionJob } from '../../jobs/leaderboard-collection-job'
+import type { LeaderboardDeepCrawlJobDependencies } from '../../jobs/leaderboard-deep-crawl-job'
+import { createLeaderboardDeepCrawlJob, defaultDeepCrawlSlicePages } from '../../jobs/leaderboard-deep-crawl-job'
 import type { RankingPublicationStore } from '../../leaderboard'
 
 export type LeaderboardJobOverrides = Partial<
@@ -62,9 +57,11 @@ export function createTestLeaderboardJob(
 ): JobDefinition<unknown> {
   const dependencies = { ...idleDependencies(), ...overrides }
 
-  if (kind === 'leaderboard-deep-crawl') return createLeaderboardDeepCrawlJob(dependencies) as JobDefinition<unknown>
+  if (kind === 'leaderboard-deep-crawl') {
+    return createLeaderboardDeepCrawlJob(dependencies)
+  }
 
-  return createLeaderboardCollectionJob(kind as LeaderboardOperationKind, dependencies) as JobDefinition<unknown>
+  return createLeaderboardCollectionJob(kind as LeaderboardOperationKind, dependencies)
 }
 
 // claims the given lease through the queue and runs the leaderboard job of its kind on it

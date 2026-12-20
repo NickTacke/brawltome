@@ -5,7 +5,7 @@ import type { EventTab } from './search-events'
 
 type ClientErrorEvent = Extract<SiteEventInputContract, { name: 'error.client' }>
 
-/** One error in a visitor's browser: counted by kind and route, with its message in the log for whoever fixes it. */
+// counted by kind and route, with its message in the log for whoever fixes it
 export function recordClientError(
   { metrics, logger }: Pick<Telemetry, 'metrics' | 'logger'>,
   tab: EventTab,

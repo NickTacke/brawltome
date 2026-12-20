@@ -1,18 +1,18 @@
-// The game's camera (Camera.hx in its code, the class `_-M2v` in 11.00), worked out from a replay line: the rectangle of
-// the level it shows at each step. No Node APIs. The README's "The camera" lists each rule with where it is in the
-// game's code; the offsets below are into `_-M2v._-452`, its update, as `bhnative dump --code` prints it.
+// the game's camera (Camera.hx in its code, the class `_-M2v` in 11.00), worked out from a replay line: the rectangle of
+// the level it shows at each step. no Node APIs. the README's "The camera" lists each rule with where it is in the
+// game's code; the offsets below are into `_-M2v._-452`, its update, as `bhnative dump --code` prints it
 //
-// The update runs once per drawn frame, after that frame's steps, and only when a step ran (`_-D5k._-F4J` calls it
-// with the last step's time; it returns at once for a time it has seen, 0x0149). Its rates are per update, not per
+// the update runs once per drawn frame, after that frame's steps, and only when a step ran (`_-D5k._-F4J` calls it
+// with the last step's time; it returns at once for a time it has seen, 0x0149). its rates are per update, not per
 // millisecond: tuned once for a 16 ms step (0.384, `_-519._-G4c`, is 24 frames a second over a 16 ms step), never
-// scaled by the frame's time. At 60 frames a second and 62.5 steps, one step in 25 shares its frame with the next and
-// gets no update of its own.
+// scaled by the frame's time. at 60 frames a second and 62.5 steps, one step in 25 shares its frame with the next and
+// gets no update of its own
 //
-// A replay's speed changes how many steps a frame runs, not how often the camera updates: the replay clock moves by
-// the frame's time times the speed (`_-D5k._-763` 0x0318-0x04b4). So at 2x the camera eases once for every two steps,
-// and at 0.5x once a step but only every other frame. The half second's hold is timed by the real clock
+// a replay's speed changes how many steps a frame runs, not how often the camera updates: the replay clock moves by
+// the frame's time times the speed (`_-D5k._-763` 0x0318-0x04b4). so at 2x the camera eases once for every two steps,
+// and at 0.5x once a step but only every other frame. the half second's hold is timed by the real clock
 // (`_-D5k._-w3Q`), so it lasts twice as many steps at 2x and half as many at 0.5x. `cameraTrack` takes the frame rate
-// and the speed, and plays the camera as the game would at them.
+// and the speed, and plays the camera as the game would at them
 
 import type { Rect } from './format.ts'
 
@@ -58,28 +58,26 @@ export const CAMERA = {
   screen: { width: 1920, height: 1080 },
 }
 
-// the parts of a line's timeline the camera reads
 export type CameraTimeline = {
   endStep: number
-  state: Record<string, { status?: [number, string][] }>
+  state: Record<string, { status?: Array<[number, string]> }>
   positions: { every: number } & Record<string, { from: number; x: number[]; y: number[] } | number>
-  objects?: {
+  objects?: Array<{
     from: number
     to: number
     class: string
     owner: number | null
-    transform: [number, number, number, number, number, number, number][]
-    alpha?: [number, number][]
-  }[]
+    transform: Array<[number, number, number, number, number, number, number]>
+    alpha?: Array<[number, number]>
+  }>
 }
 
-// what the camera frames at one update: each player's position (their feet) and whether they're on the spawn bot,
-// and the items that pull at it
+// a player's x and y are their feet
 export type CameraInput = {
-  players: { x: number; y: number; onSpawnBot: boolean }[]
+  players: Array<{ x: number; y: number; onSpawnBot: boolean }>
   // hard: the view takes its room whole, but none below it (a thrown weapon in flight, in a match of two players);
   // soft: the view grows towards its room by no more than itemReach an update
-  items: { x: number; y: number; hard: boolean }[]
+  items: Array<{ x: number; y: number; hard: boolean }>
 }
 
 export type CameraOptions = {
@@ -92,16 +90,16 @@ export type CameraOptions = {
   // above where its art is drawn
   itemHeights?: Record<string, number>
   // the screen's frame rate, for a camera updated once per drawn frame as the game's is: a frame that runs two steps
-  // updates once, after the second, and the half second's hold is timed by the frame's clock. Left out, a frame lasts
+  // updates once, after the second, and the half second's hold is timed by the frame's clock. left out, a frame lasts
   // one step's 16 ms, so at 1x it updates every step, as on a screen of 63 Hz or more
   fps?: number
   // how fast the replay plays, as the game's 0.25, 0.5, 1, 2 and 5: the steps a frame runs are its time times this.
-  // Left out, 1. Zero and less are refused: paused, the game runs no step and its camera stays where it is, and
+  // left out, 1. zero and less are refused: paused, the game runs no step and its camera stays where it is, and
   // backwards it moves on from wherever a rewind found it, which no track from the match's start can hold
   speed?: number
 }
 
-// Box is a rectangle kept as its sides, as the game's flash.geom.Rectangle sets them
+// kept as its sides, as the game's flash.geom.Rectangle sets them
 class Box {
   left: number
   top: number
@@ -133,14 +131,18 @@ class Box {
 // growX sets a box's width about its middle, kept inside the window (`_-a1z`); growY its height (`_-R2P`)
 function growX(box: Box, width: number, window: Box) {
   box.left = Math.max(window.left, box.left - (width - box.width) / 2)
-  if (box.left + width > window.right) box.left = window.right - width
+  if (box.left + width > window.right) {
+    box.left = window.right - width
+  }
 
   box.right = box.left + width
 }
 
 function growY(box: Box, height: number, window: Box) {
   box.top = Math.max(window.top, box.top - (height - box.height) / 2)
-  if (box.top + height > window.bottom) box.top = window.bottom - height
+  if (box.top + height > window.bottom) {
+    box.top = window.bottom - height
+  }
 
   box.bottom = box.top + height
 }
@@ -150,8 +152,9 @@ function fit(box: Box, aspect: number, window: Box) {
   if (box.width / box.height > aspect) {
     const height = box.width / aspect
 
-    if (height <= window.height) growY(box, height, window)
-    else {
+    if (height <= window.height) {
+      growY(box, height, window)
+    } else {
       box.top = window.top
       box.bottom = window.bottom
       growX(box, box.height * aspect, window)
@@ -159,8 +162,9 @@ function fit(box: Box, aspect: number, window: Box) {
   } else if (box.width / box.height < aspect) {
     const width = box.height * aspect
 
-    if (width < window.width) growX(box, width, window)
-    else {
+    if (width < window.width) {
+      growX(box, width, window)
+    } else {
       box.left = window.left
       box.right = window.right
       growY(box, box.width / aspect, window)
@@ -179,14 +183,15 @@ const fastestOut = (way: number, lastWay: number, speedUp: number) =>
 // easeIn is how far a side moving in goes this update: it keeps `keep` of its way to go, moves at least the dead zone,
 // and stops within it
 function easeIn(way: number, deadZone: number): number {
-  if (way <= deadZone) return 0
+  if (way <= deadZone) {
+    return 0
+  }
 
   const move = way * CAMERA.keep
 
   return way - move < deadZone ? way - deadZone : move
 }
 
-// GameCamera is the game's camera, updated once per drawn frame with what it frames
 export class GameCamera {
   readonly view: Box
   private readonly bounds: Box
@@ -228,23 +233,33 @@ export class GameCamera {
     this.panWindow()
     this.keepTargetInWindow()
 
-    for (const item of input.items) this.frameItem(item)
+    for (const item of input.items) {
+      this.frameItem(item)
+    }
 
-    if (input.items.length > 0) this.keepTargetInWindow()
+    if (input.items.length > 0) {
+      this.keepTargetInWindow()
+    }
 
     const isGrowing = this.easeSides(ms, now)
 
     // at least the least size, grown about its middle, then the screen's shape (0x241c)
-    if (this.target.width < this.minWidth) growX(this.target, this.minWidth, this.window)
+    if (this.target.width < this.minWidth) {
+      growX(this.target, this.minWidth, this.window)
+    }
 
-    if (this.target.height < this.minHeight) growY(this.target, this.minHeight, this.window)
+    if (this.target.height < this.minHeight) {
+      growY(this.target, this.minHeight, this.window)
+    }
 
     fit(this.target, this.aspect, this.window)
 
     // the view takes the target, unless it's holding (0x250f)
     const isHeld = !isGrowing && ms > CAMERA.settleMs && this.grewAt + CAMERA.holdMs > now
 
-    if (ms >= CAMERA.stillMs && !isHeld) this.view.copy(this.target)
+    if (ms >= CAMERA.stillMs && !isHeld) {
+      this.view.copy(this.target)
+    }
   }
 
   // framePlayers sets the target to the players, each with their room (0x065c-0x0999), or to the view with none
@@ -265,19 +280,27 @@ export class GameCamera {
       target.bottom = Math.max(target.bottom, y + CAMERA.roomY + this.roomBelow(player))
     }
 
-    if (players.length === 0) target.copy(this.view)
+    if (players.length === 0) {
+      target.copy(this.view)
+    }
   }
 
   // roomBelow is the room a player riding the spawn bot gets below them, which stops at the bottom of the level's
   // collision (0x06b3-0x0757)
   private roomBelow(player: CameraInput['players'][number]): number {
-    if (!player.onSpawnBot || !this.floor) return 0
+    if (!player.onSpawnBot || !this.floor) {
+      return 0
+    }
 
     const floor = this.floor.bottom
 
-    if (player.y > floor) return -CAMERA.roomY
+    if (player.y > floor) {
+      return -CAMERA.roomY
+    }
 
-    if (player.y < floor - CAMERA.spawnBotRoom - CAMERA.roomY) return CAMERA.spawnBotRoom
+    if (player.y < floor - CAMERA.spawnBotRoom - CAMERA.roomY) {
+      return CAMERA.spawnBotRoom
+    }
 
     return floor - player.y - CAMERA.roomY
   }
@@ -351,7 +374,9 @@ export class GameCamera {
 
     const isGrowing = Object.values(ways).some((way) => way < CAMERA.growing)
 
-    if (isGrowing || ms <= CAMERA.settleMs) this.grewAt = now
+    if (isGrowing || ms <= CAMERA.settleMs) {
+      this.grewAt = now
+    }
 
     this.limitSpeedUp(ways)
 
@@ -419,9 +444,9 @@ export const cameraOptions = (manifest: {
   ...(manifest.itemHeights ? { itemHeights: manifest.itemHeights } : {}),
 })
 
-// CameraTrack is the camera over a match. steps is the view the game shows at each step, four numbers a step.
-// frameTimes is when each frame that updates the camera is drawn, in steps, and frameViews its view, four numbers a
-// frame. at is the view at a step, fractional between steps, eased in time between the frames around it
+// steps is the view the game shows at each step, four numbers a step. frameTimes is when each frame that updates the
+// camera is drawn, in steps, and frameViews its view, four numbers a frame. at is the view at a step, fractional
+// between steps, eased in time between the frames around it
 export type CameraTrack = {
   steps: Float64Array
   frameTimes: Float64Array
@@ -435,19 +460,22 @@ type Samples = { from: number; x: number[]; y: number[] }
 
 type CameraObject = NonNullable<CameraTimeline['objects']>[number]
 
-// Item is a weapon or crate that pulls at the camera from one step until another
+// a weapon or crate that pulls at the camera from one step until another
 type Item = { from: number; to: number; hard: boolean; keys: Key[]; drop: number }
 
-// keyAt is an object's place at a step, between its transform keys
 function keyAt(keys: Key[], step: number): { x: number; y: number } {
   let i = 0
 
-  while (i + 1 < keys.length && keys[i + 1][0] <= step) i++
+  while (i + 1 < keys.length && keys[i + 1][0] <= step) {
+    i++
+  }
 
   const a = keys[i]
   const b = keys[i + 1]
 
-  if (!b || step <= a[0]) return { x: a[5], y: a[6] }
+  if (!b || step <= a[0]) {
+    return { x: a[5], y: a[6] }
+  }
 
   const t = (step - a[0]) / (b[0] - a[0])
 
@@ -471,11 +499,12 @@ function samplesOf(timeline: CameraTimeline, slot: string): Samples | undefined 
   return !samples || typeof samples === 'number' || samples.x.length === 0 ? undefined : samples
 }
 
-// feetAt is a player's feet at a step, between the samples, or undefined before the first
 function feetAt(samples: Samples, every: number, step: number): { x: number; y: number } | undefined {
   const at = (step - samples.from) / every
 
-  if (at < 0) return undefined
+  if (at < 0) {
+    return undefined
+  }
 
   const i = Math.min(samples.x.length - 1, Math.floor(at))
   const j = Math.min(samples.x.length - 1, i + 1)
@@ -491,7 +520,9 @@ function hiddenFromOf(timeline: CameraTimeline): Map<string, number> {
   for (const [slot, state] of Object.entries(timeline.state)) {
     const eliminated = (state.status ?? []).find(([, name]) => name === 'eliminated')
 
-    if (eliminated) hiddenFrom.set(slot, eliminated[0] + CAMERA.eliminatedSteps)
+    if (eliminated) {
+      hiddenFrom.set(slot, eliminated[0] + CAMERA.eliminatedSteps)
+    }
   }
 
   return hiddenFrom
@@ -505,7 +536,9 @@ function botStartAfterKo(samples: Samples, every: number, koStep: number, until:
   for (let k = first + 1; k < samples.x.length && samples.from + k * every < until; k++) {
     const hasMoved = Math.abs(samples.x[k] - samples.x[first]) > 0.5 || Math.abs(samples.y[k] - samples.y[first]) > 0.5
 
-    if (hasMoved) return samples.from + (k - 1) * every + 1
+    if (hasMoved) {
+      return samples.from + (k - 1) * every + 1
+    }
   }
 
   return until
@@ -513,19 +546,23 @@ function botStartAfterKo(samples: Samples, every: number, koStep: number, until:
 
 // spawnBotSpansOf is when a player is on the spawn bot (its states 2 and 3): from where a KO'd player starts back to
 // the respawn point, through respawning; before that they wait where they were knocked out (state 1)
-function spawnBotSpansOf(timeline: CameraTimeline, slot: string): [number, number][] {
+function spawnBotSpansOf(timeline: CameraTimeline, slot: string): Array<[number, number]> {
   const status = timeline.state[slot].status ?? []
   const samples = samplesOf(timeline, slot)
   const every = timeline.positions.every
-  const spans: [number, number][] = []
+  const spans: Array<[number, number]> = []
 
   for (let i = 0; i < status.length; i++) {
     const [from, name] = status[i]
     const to = status[i + 1]?.[0] ?? timeline.endStep + 1
 
-    if (name === 'respawning') spans.push([from, to])
+    if (name === 'respawning') {
+      spans.push([from, to])
+    }
 
-    if (name === 'ko' && samples) spans.push([botStartAfterKo(samples, every, from, to), to])
+    if (name === 'ko' && samples) {
+      spans.push([botStartAfterKo(samples, every, from, to), to])
+    }
   }
 
   return spans
@@ -539,7 +576,9 @@ function flightEndOf(object: CameraObject): number {
     const [a, b, c] = [at(step - 2), at(step - 1), at(step)]
     const turn = Math.hypot(c.x - 2 * b.x + a.x, c.y - 2 * b.y + a.y)
 
-    if (turn > flightTurn) return Math.hypot(c.x - b.x, c.y - b.y) < 0.5 ? step - 1 : step
+    if (turn > flightTurn) {
+      return Math.hypot(c.x - b.x, c.y - b.y) < 0.5 ? step - 1 : step
+    }
   }
 
   return object.to
@@ -549,13 +588,17 @@ function flightEndOf(object: CameraObject): number {
 // a crate from when it falls until 5 seconds after it was made; in any match, a thrown weapon in its last steps as it
 // fades
 function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: CameraOptions): Item[] {
-  if (!object.class.startsWith('a__AnimationWeapon') || object.transform.length === 0) return []
+  if (!object.class.startsWith('a__AnimationWeapon') || object.transform.length === 0) {
+    return []
+  }
 
   const drop = (options.itemHeights?.[object.class] ?? defaultItemHeight) / 2
   const keys = object.transform
 
   if (object.class === 'a__AnimationWeaponCrate') {
-    if (!isTwoPlayers) return []
+    if (!isTwoPlayers) {
+      return []
+    }
 
     const made = object.from - crateLead
     const to = Math.min(object.to, made + Math.ceil(CAMERA.itemMs / CAMERA.stepMs))
@@ -563,19 +606,33 @@ function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: Cam
     return [{ from: made + crateWait, to, hard: false, keys, drop }]
   }
 
-  if (object.owner === null) return []
+  if (object.owner === null) {
+    return []
+  }
 
   const items: Item[] = []
 
-  if (isTwoPlayers) items.push({ from: object.from, to: flightEndOf(object), hard: true, keys, drop })
+  if (isTwoPlayers) {
+    items.push({ from: object.from, to: flightEndOf(object), hard: true, keys, drop })
+  }
 
-  if (object.alpha?.length) items.push({ from: object.to - fadeSteps, to: object.to, hard: false, keys, drop })
+  if (object.alpha?.length) {
+    items.push({ from: object.to - fadeSteps, to: object.to, hard: false, keys, drop })
+  }
 
   return items
 }
 
-// cameraInputs works out, from a line, what the camera frames at each step: each player's position and spawn-bot
-// state, and the weapons and crates that pull at it
+function itemAt(item: Item, step: number) {
+  if (step < item.from || step >= item.to) {
+    return []
+  }
+
+  const at = keyAt(item.keys, step)
+
+  return [{ x: at.x, y: at.y - item.drop, hard: item.hard }]
+}
+
 export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = {}): (step: number) => CameraInput {
   const slots = Object.keys(timeline.state)
   const every = timeline.positions.every
@@ -588,19 +645,13 @@ export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = 
     const samples = samplesOf(timeline, slot)
     const feet = samples && feetAt(samples, every, step)
 
-    if (!feet || step >= (hiddenFrom.get(slot) ?? Infinity)) return []
+    if (!feet || step >= (hiddenFrom.get(slot) ?? Infinity)) {
+      return []
+    }
 
     const onSpawnBot = (spawnBotSpans.get(slot) ?? []).some(([from, to]) => step >= from && step < to)
 
     return [{ x: feet.x, y: feet.y, onSpawnBot }]
-  }
-
-  const itemAt = (item: Item, step: number) => {
-    if (step < item.from || step >= item.to) return []
-
-    const at = keyAt(item.keys, step)
-
-    return [{ x: at.x, y: at.y - item.drop, hard: item.hard }]
   }
 
   return (step: number) => ({
@@ -620,14 +671,14 @@ export function framedItems(input: CameraInput, bounds: Rect): CameraInput {
   return { players: input.players, items }
 }
 
-// Pace is how a replay is played: how long a drawn frame lasts on the real clock, and how fast the replay clock runs
-// against it
 type Pace = { frameMs: number; speed: number }
 
 function paceOf(options: CameraOptions): Pace {
   const speed = options.speed ?? 1
 
-  if (!Number.isFinite(speed) || speed <= 0) throw new RangeError(`camera track: speed must be above 0, got ${speed}`)
+  if (!Number.isFinite(speed) || speed <= 0) {
+    throw new RangeError(`camera track: speed must be above 0, got ${speed}`)
+  }
 
   return { frameMs: options.fps ? 1000 / options.fps : CAMERA.stepMs, speed }
 }
@@ -644,14 +695,18 @@ function clockWhenRun(step: number, pace: Pace): number {
   const now = Math.ceil(((step + 1) * CAMERA.stepMs) / pace.speed)
 
   // a speed like 0.7 doesn't divide evenly, and the division can land a millisecond to either side
-  if (stepsRunBy(now - 1, pace) > step) return now - 1
+  if (stepsRunBy(now - 1, pace) > step) {
+    return now - 1
+  }
 
-  if (stepsRunBy(now, pace) <= step) return now + 1
+  if (stepsRunBy(now, pace) <= step) {
+    return now + 1
+  }
 
   return now
 }
 
-// frameOf is the frame a step is drawn in: its clock, and whether the step is the frame's last. At 2x two steps share
+// frameOf is the frame a step is drawn in: its clock, and whether the step is the frame's last. at 2x two steps share
 // each frame; below 1x some frames run no step, and no step is drawn in those
 function frameOf(step: number, pace: Pace): { now: number; isLast: boolean } {
   const frame = Math.ceil((clockWhenRun(step, pace) - 1) / pace.frameMs)
@@ -661,23 +716,24 @@ function frameOf(step: number, pace: Pace): { now: number; isLast: boolean } {
 }
 
 // frameTimeOf is when a frame is drawn, on the track's scale of steps: the replay clock at the frame, in steps, less
-// one, as a step shows once the replay clock has passed its end. It lies between the frame's last step and the next
+// one, as a step shows once the replay clock has passed its end. it lies between the frame's last step and the next
 const frameTimeOf = (now: number, pace: Pace) => (now * pace.speed) / CAMERA.stepMs - 1
 
-// centredOnLastSteps moves every frame's time back by how far, on average, a frame is drawn after its last step. The
+// centredOnLastSteps moves every frame's time back by how far, on average, a frame is drawn after its last step. the
 // game shows a frame's view with the players at its last step, and a viewer draws the players at the step it shows,
-// so left at their drawing times the views would trail the players by about half a step at 60 fps. Moved back by the
+// so left at their drawing times the views would trail the players by about half a step at 60 fps. moved back by the
 // same amount each, the frames keep their even spacing
 function centredOnLastSteps(frameTimes: number[]): Float64Array {
-  if (frameTimes.length === 0) return new Float64Array()
+  if (frameTimes.length === 0) {
+    return new Float64Array()
+  }
 
   const pastLastStep = frameTimes.reduce((sum, time) => sum + (time - Math.floor(time)), 0) / frameTimes.length
 
   return Float64Array.from(frameTimes, (time) => time - pastLastStep)
 }
 
-// lastFrameAtOrBefore is the last of a track's frames drawn at or before a time, by a binary search of their times;
-// the first frame for a time before it
+// binary search; the first frame for a time before every frame
 function lastFrameAtOrBefore(frameTimes: Float64Array, time: number): number {
   let low = 0
   let high = frameTimes.length - 1
@@ -685,18 +741,23 @@ function lastFrameAtOrBefore(frameTimes: Float64Array, time: number): number {
   while (low < high) {
     const middle = Math.ceil((low + high) / 2)
 
-    if (frameTimes[middle] <= time) low = middle
-    else high = middle - 1
+    if (frameTimes[middle] <= time) {
+      low = middle
+    } else {
+      high = middle - 1
+    }
   }
 
   return low
 }
 
-// viewBetweenFrames is a track's view at a time in steps, eased in time between the frames drawn around it. The
+// viewBetweenFrames is a track's view at a time in steps, eased in time between the frames drawn around it. the
 // game draws a frame about every 1.07 steps at 60 Hz, so a view kept per step stands still for a step about every 25
 // steps and then jumps two steps' worth; kept at its frame's time, the camera moves as evenly as the game drew it
 function viewBetweenFrames(frameTimes: Float64Array, frameViews: Float64Array, time: number): Rect | undefined {
-  if (frameTimes.length === 0) return undefined
+  if (frameTimes.length === 0) {
+    return undefined
+  }
 
   const before = lastFrameAtOrBefore(frameTimes, time)
   const after = Math.min(frameTimes.length - 1, before + 1)
@@ -709,8 +770,7 @@ function viewBetweenFrames(frameTimes: Float64Array, frameViews: Float64Array, t
   return { x: value(0), y: value(1), width: value(2), height: value(3) }
 }
 
-// cameraTrack plays the camera over a line's steps, from the first, at one frame rate and one speed. bounds is the
-// level's CameraBounds (LevelDesc, Dynamic.swz); see CameraOptions for the rest
+// bounds is the level's CameraBounds (LevelDesc, Dynamic.swz); see CameraOptions for the rest
 export function cameraTrack(timeline: CameraTimeline, bounds: Rect, options: CameraOptions = {}): CameraTrack {
   const camera = new GameCamera(bounds, options)
   const inputAt = cameraInputs(timeline, options)
@@ -723,13 +783,17 @@ export function cameraTrack(timeline: CameraTimeline, bounds: Rect, options: Cam
     const { now, isLast } = frameOf(step, pace)
 
     // the steps before a frame's last were never drawn at this pace: they keep the view of the frame before
-    if (isLast) camera.update(step * CAMERA.stepMs, framedItems(inputAt(step), bounds), now)
+    if (isLast) {
+      camera.update(step * CAMERA.stepMs, framedItems(inputAt(step), bounds), now)
+    }
 
     const view = [camera.view.left, camera.view.top, camera.view.width, camera.view.height]
 
     steps.set(view, step * 4)
 
-    if (!isLast) continue
+    if (!isLast) {
+      continue
+    }
 
     frameTimes.push(frameTimeOf(now, pace))
     frameViews.push(...view)
@@ -747,7 +811,7 @@ export function cameraTrack(timeline: CameraTimeline, bounds: Rect, options: Cam
   return { steps, frameTimes: times, frameViews: views, at: (step) => viewBetweenFrames(times, views, step) }
 }
 
-// cameraAt is the camera's rectangle at a step (steps may be fractional), or undefined for an empty track
+// steps may be fractional; undefined for an empty track
 export const cameraAt = (track: CameraTrack, step: number) => track.at(step)
 
 // viewToCanvas is the matrix taking level units to a canvas width by height pixels that shows the rectangle, centred
@@ -767,7 +831,7 @@ export function viewToCanvas(
 // backgroundToCanvas is the matrix taking a level's background image (its LevelDesc's Background, at its own width by
 // height) to a canvas width by height pixels, as the game draws it: in a layer under the level that the camera never
 // moves, scaled once to cover the screen with two pixels to spare on each side, from its top left (`_-M2v._-452`
-// 0x1b26-0x1c59). A LevelDesc's AnimatedBackground without Midground="true" is drawn in the same layer, in the image's
+// 0x1b26-0x1c59). a LevelDesc's AnimatedBackground without Midground="true" is drawn in the same layer, in the image's
 // units; with it, it moves with the level
 export function backgroundToCanvas(
   image: { width: number; height: number },

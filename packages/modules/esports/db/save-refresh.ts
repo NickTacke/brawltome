@@ -2,7 +2,8 @@ import type { Database } from '@brawltome/foundation'
 import { eq } from 'drizzle-orm'
 import type { StoredPlacement } from '../domain'
 import type { RawLegendCount, RawPlayer, RawPr } from '../source/raw-types'
-import { type EsportsLink, placements, players } from './tables'
+import type { EsportsLink } from './tables'
+import { placements, players } from './tables'
 
 export type RefreshInput = {
   brawlhallaId: number
@@ -23,7 +24,9 @@ function bestPerEvent(candidates: StoredPlacement[]): StoredPlacement[] {
     const eventKey = `${candidate.mode}:${candidate.tournamentId}`
     const best = bestByEvent.get(eventKey)
 
-    if (!best || candidate.placement < best.placement) bestByEvent.set(eventKey, candidate)
+    if (!best || candidate.placement < best.placement) {
+      bestByEvent.set(eventKey, candidate)
+    }
   }
 
   return [...bestByEvent.values()]
@@ -32,17 +35,16 @@ function bestPerEvent(candidates: StoredPlacement[]): StoredPlacement[] {
 // the table only accepts finishes from 1 up and one row per event, and one odd row from brawltools must not fail
 // the whole refresh
 function placementsToKeep(input: RefreshInput): StoredPlacement[] {
-  if (input.link === 'none') return []
+  if (input.link === 'none') {
+    return []
+  }
 
   const validPlacements = input.placements.filter((stored) => stored.placement >= 1)
 
   return bestPerEvent(validPlacements)
 }
 
-/**
- * Stores what a refresh learned about a player and replaces their placements, in one transaction. A success, so it
- * also clears the failure count. Event sets are left alone, they are saved per event.
- */
+// a success, so it also clears the failure count. event sets are left alone, they are saved per event
 export async function saveRefresh(database: Database, input: RefreshInput): Promise<void> {
   const { brawlhallaId, link, player, pr1v1, pr2v2, eventLegends, checkedAt } = input
 
@@ -68,7 +70,9 @@ export async function saveRefresh(database: Database, input: RefreshInput): Prom
 
     await transaction.delete(placements).where(eq(placements.brawlhallaId, brawlhallaId))
 
-    if (rows.length === 0) return
+    if (rows.length === 0) {
+      return
+    }
 
     await transaction.insert(placements).values(rows)
   })

@@ -1,10 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import {
-  type CreateLeaderboardDeepCrawlSchedule,
-  type CreateLeaderboardSchedule,
-  disableFixedSchedule,
-  reconcileFixedSchedule,
-} from '@brawltome/queue'
+import type { CreateLeaderboardDeepCrawlSchedule, CreateLeaderboardSchedule } from '@brawltome/queue'
+import { disableFixedSchedule, reconcileFixedSchedule } from '@brawltome/queue'
 import { leaderboardCollectionContract, leaderboardDeepCrawlContract } from './leaderboard-job-contracts'
 
 export function reconcileLeaderboardSchedule(database: Database, schedule: CreateLeaderboardSchedule) {

@@ -9,9 +9,13 @@ import { isRealWeapon, weaponLabel } from './weapon-names'
 
 // a throw lands when it hits; any other use when the swing hit an enemy
 function isLandedUse(strike: Strike, weapon: string, key: string): boolean {
-  if (strike.weapon !== weapon || strike.hits.length === 0) return false
+  if (strike.weapon !== weapon || strike.hits.length === 0) {
+    return false
+  }
 
-  if (key === 'Throw') return strike.kind === 'throw'
+  if (key === 'Throw') {
+    return strike.kind === 'throw'
+  }
 
   return strike.kind === 'swing' && counterKeyOf(strike.move) === key
 }

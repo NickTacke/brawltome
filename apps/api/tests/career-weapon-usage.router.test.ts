@@ -121,13 +121,10 @@ describe('statistics.careerWeaponUsage', () => {
   })
 
   test('rejects malformed producer output', async () => {
-    const malformed = callerFor(
-      async () =>
-        ({
-          ...available,
-          rows: [{ ...available.rows[0], medianDamagePerMinute: { numerator: '0', denominator: '0' } }],
-        }) as CareerWeaponUsageView,
-    )
+    const malformed = callerFor(async () => ({
+      ...available,
+      rows: [{ ...available.rows[0], medianDamagePerMinute: { numerator: '0', denominator: '0' } }],
+    }))
 
     await expect(malformed.careerWeaponUsage({ region: 'EU', bracket: 'Diamond+' })).rejects.toThrow()
   })

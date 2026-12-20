@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { DesktopLobbyContract, DesktopLobbyInputContract, DesktopStandingContract } from '@brawltome/contracts'
 import { buildLobbyCards } from '../src/desktop/lobby-cards'
-import { type LobbyReads, readStoredLobby } from '../src/desktop/read-lobby'
+import type { LobbyReads } from '../src/desktop/read-lobby'
+import { readStoredLobby } from '../src/desktop/read-lobby'
 import { fakeLobbyReads, rankedProfile, snapshotFixedTeam } from './fixtures/desktop-stored-data'
 
 function contractFixture(name: '1v1' | '2v2' | 'no-data'): DesktopLobbyContract {

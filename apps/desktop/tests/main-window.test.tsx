@@ -4,7 +4,8 @@ import path from 'node:path'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { AppStatus, OverlayPosition, Settings } from '../ui/window/app-status'
-import { MainWindow, type MainWindowProps } from '../ui/window/MainWindow'
+import type { MainWindowProps } from '../ui/window/MainWindow'
+import { MainWindow } from '../ui/window/MainWindow'
 import { menuAction, spotGroups, spotLabel } from '../ui/window/overlay-spots'
 import { PositionPicker } from '../ui/window/PositionPicker'
 import { RecentMatches } from '../ui/window/RecentMatches'
@@ -42,14 +43,16 @@ function render(status: AppStatus, overrides: Partial<MainWindowProps> = {}): st
 }
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]*>/g, '')
+  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 // the markup of the first element carrying the class, so a test can read one part of the window
 function partOf(html: string, className: string): string {
   const start = html.search(new RegExp(`<[a-z]+[^>]*? class="([^"]* )?${className}( [^"]*)?"`))
 
-  if (start === -1) return ''
+  if (start === -1) {
+    return ''
+  }
 
   const tags = /<(\/?)[a-z]+[^>]*?(\/?)>/g
   let depth = 0
@@ -60,11 +63,15 @@ function partOf(html: string, className: string): string {
     const isClosing = match[1] === '/'
     const isSelfClosing = match[2] === '/' || match[0].startsWith('<img')
 
-    if (isSelfClosing) continue
+    if (isSelfClosing) {
+      continue
+    }
 
     depth += isClosing ? -1 : 1
 
-    if (depth === 0) return html.slice(start, match.index + match[0].length)
+    if (depth === 0) {
+      return html.slice(start, match.index + match[0].length)
+    }
   }
 
   return ''
@@ -85,13 +92,17 @@ function elementWithClass(node: ReactNode, className: string): ElementProps | nu
     for (const child of node) {
       const found = elementWithClass(child, className)
 
-      if (found !== null) return found
+      if (found !== null) {
+        return found
+      }
     }
 
     return null
   }
 
-  if (typeof node !== 'object' || node === null || !('props' in node)) return null
+  if (typeof node !== 'object' || node === null || !('props' in node)) {
+    return null
+  }
 
   if ('type' in node && typeof node.type === 'function') {
     const component = node.type as (props: unknown) => ReactNode
@@ -101,7 +112,9 @@ function elementWithClass(node: ReactNode, className: string): ElementProps | nu
 
   const props = node.props as ElementProps
 
-  if (props.className === className) return props
+  if (props.className === className) {
+    return props
+  }
 
   return elementWithClass(props.children, className)
 }

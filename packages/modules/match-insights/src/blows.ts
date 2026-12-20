@@ -32,7 +32,7 @@ function blowsOfStrike(strike: Strike): Blow[] {
   })
 }
 
-/** Every blow of the match, in the order their first hits landed. */
+// in the order their first hits landed
 export function readBlows(strikes: Strike[]): Blow[] {
   return strikes.flatMap(blowsOfStrike).sort((left, right) => left.step - right.step)
 }

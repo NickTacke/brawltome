@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { initializeDiscovery } from '../migrations/0001-initialize-discovery'
 import { generalizeDiscovery } from '../migrations/0002-generalize-discovery'
@@ -28,7 +29,7 @@ describe('Discovery generalized migration', () => {
     try {
       await setup.unsafe(initializeDiscovery.sql)
 
-      const [generation] = await setup<{ generation_id: string }[]>`
+      const [generation] = await setup<Array<{ generation_id: string }>>`
         UPDATE discovery.player_generations SET source_version = 7
         WHERE active RETURNING generation_id
       `

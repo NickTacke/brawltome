@@ -1,11 +1,31 @@
-import type { ClanProfileContract } from '@brawltome/contracts'
+import type { ClanProfileContract, RefreshOutcomeContract } from '@brawltome/contracts'
 
 export type PendingClanSections = { profile: boolean; roster: boolean }
 
 const CLAN_TTL_MS = 60 * 60 * 1_000
 
+const UNAVAILABLE_OUTCOME: RefreshOutcomeContract = {
+  outcome: 'temporarilyUnavailable',
+  retry: { kind: 'after', afterSeconds: 30 },
+}
+
+// a failed request reads as a temporary outage, so the page shows it as delayed instead of failed
+export async function requestClanRefresh(
+  request: () => Promise<{ refresh: RefreshOutcomeContract }>,
+): Promise<RefreshOutcomeContract> {
+  try {
+    const response = await request()
+
+    return response.refresh
+  } catch {
+    return UNAVAILABLE_OUTCOME
+  }
+}
+
 function stale(value: string | null | undefined, now: number): boolean {
-  if (!value) return true
+  if (!value) {
+    return true
+  }
 
   const timestamp = new Date(value).getTime()
 
@@ -24,7 +44,9 @@ export function hasCompletedClanRefresh(
   next: ClanProfileContract | null,
   pending: PendingClanSections,
 ): boolean {
-  if (!next) return false
+  if (!next) {
+    return false
+  }
 
   return (
     (!pending.profile ||

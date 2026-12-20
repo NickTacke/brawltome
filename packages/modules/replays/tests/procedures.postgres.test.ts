@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call, ORPCError } from '@orpc/server'
 import { createReplayProcedures } from '../api/procedures'
 import { replaysModule } from '../index'
@@ -42,6 +43,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     procedures = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operatorAccountId],
       replaysOpen: true,
@@ -94,7 +96,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     await verify(account.id, brawlhallaId)
     await call(procedures.upload, { files: [replayFile()] }, visitor(sessionToken))
 
-    const deps = { database, objectStore, artStore: null, accounts }
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
 
     await completeJob(deps, {
@@ -109,10 +111,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     })
 
     const [match] = await database.sql<
-      { id: string }[]
+      Array<{ id: string }>
     >`SELECT id FROM replays.matches ORDER BY created_at DESC LIMIT 1`
 
-    return match?.id as string
+    return match?.id
   }
 
   // an operator's upload of a real 1v1, which the match page reads
@@ -121,7 +123,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
 
-    const deps = { database, objectStore, artStore: null, accounts }
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
     const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
     const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
@@ -132,15 +134,15 @@ describe.skipIf(!connectionString)('replay procedures', () => {
       line: insightLine(),
     })
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   async function errorCode(work: Promise<unknown>): Promise<string> {
-    const error = await work.then(() => null).catch((caught: unknown) => caught)
+    const error = await work.then(() => null).catch((error: unknown) => error)
 
     return error instanceof ORPCError ? error.code : String(error)
   }
@@ -168,6 +170,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     procedures = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operator.account.id],
       replaysOpen: true,
@@ -354,6 +357,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const closed = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operator.account.id],
       replaysOpen: false,
@@ -397,6 +401,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const open = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operator.account.id],
       replaysOpen: true,

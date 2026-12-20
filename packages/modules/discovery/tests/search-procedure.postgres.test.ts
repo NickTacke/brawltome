@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
 import { createDiscoveryProcedures } from '../api/procedures'
@@ -51,7 +52,7 @@ afterAll(async () => {
 
 describe('discovery.search', () => {
   test('returns the players and guilds the search panel shows, current names first', async () => {
-    const { search } = createDiscoveryProcedures({ database })
+    const { search } = createDiscoveryProcedures({ database, logger: silentLogger })
 
     expect(await call(search, { query: 'comet' }, internalCaller)).toEqual({
       players: [
@@ -79,13 +80,13 @@ describe('discovery.search', () => {
   })
 
   test('rejects callers from outside', async () => {
-    const { search } = createDiscoveryProcedures({ database })
+    const { search } = createDiscoveryProcedures({ database, logger: silentLogger })
 
     await expect(call(search, { query: 'comet' }, outsideCaller)).rejects.toThrow()
   })
 
   test('is served under the discovery module', () => {
     expect(discoveryModule.name).toBe('discovery')
-    expect(Object.keys(discoveryModule.routes({ database }))).toEqual(['search'])
+    expect(Object.keys(discoveryModule.routes({ database, logger: silentLogger }))).toEqual(['search'])
   })
 })

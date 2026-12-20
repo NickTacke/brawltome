@@ -21,9 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui'
+import { isOneOf } from '@/lib/is-one-of'
 import { timeAgo } from '@/lib/utils'
 import { MemberRow } from './MemberRow'
-import { type ClanMember, filterMembers, paginateMembers, type SortKey, sortMembers } from './utils'
+import type { ClanMember, SortKey } from './utils'
+import { filterMembers, paginateMembers, SORT_KEYS, sortMembers } from './utils'
 
 interface MemberListProps {
   members: ClanMember[]
@@ -80,8 +82,12 @@ export function MemberList({
               <span className="text-sm text-muted-foreground font-bold uppercase">Sort:</span>
               <Select
                 value={sortBy}
-                onValueChange={(v) => {
-                  onSortChange(v as SortKey)
+                onValueChange={(value) => {
+                  if (!isOneOf(SORT_KEYS, value)) {
+                    return
+                  }
+
+                  onSortChange(value)
                   onPageChange(1)
                 }}
               >
@@ -156,9 +162,11 @@ export function MemberList({
                 className="h-8 w-16 text-center font-mono"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
-                    const val = Number.parseInt(e.currentTarget.value)
+                    const val = Number.parseInt(e.currentTarget.value, 10)
 
-                    if (!Number.isNaN(val) && val >= 1 && val <= totalPages) onPageChange(val)
+                    if (!Number.isNaN(val) && val >= 1 && val <= totalPages) {
+                      onPageChange(val)
+                    }
                   }
                 }}
               />

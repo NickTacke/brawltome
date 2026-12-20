@@ -19,7 +19,9 @@ function stateEvent(
 }
 
 function changed(previous: PlayerRefreshStatus, next: PlayerRefreshStatus): boolean {
-  if (previous.kind !== next.kind) return true
+  if (previous.kind !== next.kind) {
+    return true
+  }
 
   const previousReason = 'reason' in previous ? previous.reason : undefined
   const nextReason = 'reason' in next ? next.reason : undefined
@@ -27,13 +29,14 @@ function changed(previous: PlayerRefreshStatus, next: PlayerRefreshStatus): bool
   return previousReason !== nextReason
 }
 
-/** Maps a refresh status transition to the user-visible state worth measuring, or null. */
 export function refreshStateEvent(
   previous: PlayerRefreshStatus,
   next: PlayerRefreshStatus,
   hasData: boolean,
 ): AnalyticsEventInput | null {
-  if (!changed(previous, next)) return null
+  if (!changed(previous, next)) {
+    return null
+  }
 
   switch (next.kind) {
     case 'requesting':
@@ -51,15 +54,18 @@ export function refreshStateEvent(
   }
 }
 
-/** Lets each refresh.state value through at most once per refresh cycle. */
 export function createStateDeduper() {
   const seen = new Set<string>()
 
   return {
     allow(event: AnalyticsEventInput): boolean {
-      if (event.name !== 'refresh.state') return true
+      if (event.name !== 'refresh.state') {
+        return true
+      }
 
-      if (seen.has(event.state)) return false
+      if (seen.has(event.state)) {
+        return false
+      }
 
       seen.add(event.state)
 
@@ -69,8 +75,7 @@ export function createStateDeduper() {
   }
 }
 
-/** Tracks refresh.abandoned once per cycle while a refresh is still active. */
-// A page hide into the back/forward cache is not an exit: the page can be restored and finish its refresh.
+// a page hidden into the back/forward cache can be restored and finish its refresh
 export const isPageExit = (event: { persisted: boolean }): boolean => !event.persisted
 
 export function abandonRefresh(
@@ -79,9 +84,13 @@ export function abandonRefresh(
   waitedMs: number,
   deps: { track: (event: AnalyticsEventInput) => void; flush: () => void },
 ): boolean {
-  if (trackedRef.current) return false
+  if (trackedRef.current) {
+    return false
+  }
 
-  if (statusKind !== 'requesting' && statusKind !== 'polling' && statusKind !== 'waiting') return false
+  if (statusKind !== 'requesting' && statusKind !== 'polling' && statusKind !== 'waiting') {
+    return false
+  }
 
   trackedRef.current = true
   deps.track({ name: 'refresh.abandoned', waitedMs: clampWaitMs(waitedMs) })

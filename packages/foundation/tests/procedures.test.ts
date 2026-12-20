@@ -25,7 +25,9 @@ describe('oRPC base procedures', () => {
 
     expect(typeof spec).toBe('function')
 
-    if (typeof spec !== 'function') return
+    if (typeof spec !== 'function') {
+      return
+    }
 
     expect(spec({ responses: {} }).security).toEqual([{ internalSecret: [] }])
   })

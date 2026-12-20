@@ -36,8 +36,8 @@ export interface Context {
   internalSecret: string | undefined
   discordInternalSecret: string | undefined
   account: Account | null
-  // Optional so router tests need not provide it; production wires the Players view counter.
+  // optional so router tests needn't provide it; production wires the Players view counter
   profileViews?: { recordView(brawlhallaId: number): Promise<void> }
-  // Optional so router tests need not provide it; production wires the Players leaderboard observations.
+  // optional so router tests needn't provide it; production wires the Players leaderboard observations
   leaderboardStandings?: Pick<PostgresLeaderboardRanked, 'standingById'>
 }

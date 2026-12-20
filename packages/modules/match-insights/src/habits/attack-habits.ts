@@ -1,13 +1,12 @@
 import type { Habit, HabitMoment } from '@brawltome/contracts'
-import { type Cost, costWithin, type MatchFacts } from '../facts'
+import type { Cost, MatchFacts } from '../facts'
+import { costWithin } from '../facts'
 import { moveCode } from '../move-notation'
 import { stateOf, toMs } from '../record'
 import { valueAt } from '../series'
 import type { Strike } from '../strikes'
 import { weaponLabel } from '../weapon-names'
 import { makeHabit, minimumSample } from './habit'
-
-// what a player swings with: the move they open neutral with, how many swings miss, and their signatures
 
 const swingLabels = { hit: 'Hit', missed: 'Missed' }
 
@@ -24,7 +23,9 @@ function swingsOf(facts: MatchFacts, slot: number): Strike[] {
 }
 
 function whiffCost(facts: MatchFacts, strike: Strike): Cost {
-  if (strike.hits.length > 0) return { costDamage: 0, costStep: null }
+  if (strike.hits.length > 0) {
+    return { costDamage: 0, costStep: null }
+  }
 
   return costWithin(facts, strike.attacker, strike.step, strike.endStep + whiffPunishedSteps)
 }
@@ -63,7 +64,9 @@ export function openerHabit(facts: MatchFacts, slot: number): Habit {
   const openers = swings.filter((strike, index) => isNeutralOpener(facts, strike, swings[index - 1]))
   const counts = new Map<string, number>()
 
-  for (const strike of openers) counts.set(moveName(strike), (counts.get(moveName(strike)) ?? 0) + 1)
+  for (const strike of openers) {
+    counts.set(moveName(strike), (counts.get(moveName(strike)) ?? 0) + 1)
+  }
 
   const ranked = [...counts.entries()].sort((left, right) => right[1] - left[1])
   const labels = Object.fromEntries(ranked.map(([name]) => [name, name]))

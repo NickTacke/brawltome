@@ -8,7 +8,7 @@ type BoardQuery = z.infer<typeof leaderboardPageInputSchema>
 export type BoardMode = BoardQuery['mode']
 export type BoardRegion = BoardQuery['region']
 
-export const bracketOptions: FilterOption[] = [
+export const bracketOptions: Array<FilterOption<BoardMode>> = [
   { value: '1v1', label: '1v1' },
   { value: '2v2', label: '2v2' },
   { value: 'solo2v2', label: 'Solo 2v2' },
@@ -19,16 +19,16 @@ export const defaultMode: BoardMode = '1v1'
 export const defaultRegion: BoardRegion = 'all'
 
 // checked against the contract in the tests, the contract's schemas stay out of the browser bundle
-function isOption(options: FilterOption[], value: unknown): value is string {
+function isOption<Value extends string>(options: ReadonlyArray<FilterOption<Value>>, value: unknown): value is Value {
   return options.some((option) => option.value === value)
 }
 
 export function parseMode(value: unknown): BoardMode {
-  return isOption(bracketOptions, value) ? (value as BoardMode) : defaultMode
+  return isOption(bracketOptions, value) ? value : defaultMode
 }
 
 export function parseRegion(value: unknown): BoardRegion | undefined {
-  return isOption(regionOptions, value) ? (value as BoardRegion) : undefined
+  return isOption(regionOptions, value) ? value : undefined
 }
 
 export type BoardSearch = { mode?: BoardMode; region?: BoardRegion }

@@ -60,7 +60,7 @@ flowchart LR
 | Data | PostgreSQL 16 + Drizzle ORM |
 | UI | Tailwind CSS 4 + Radix UI |
 | Telemetry | OpenTelemetry |
-| Tooling | Biome |
+| Tooling | oxlint, Biome |
 
 ### Repository layout
 

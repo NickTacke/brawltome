@@ -1,17 +1,18 @@
-import {
-  type DesktopLobbyContract,
-  type DesktopLobbyInputContract,
-  desktopLobbyInputSchema,
-} from '@brawltome/contracts'
+import type { DesktopLobbyContract, DesktopLobbyInputContract } from '@brawltome/contracts'
+import { desktopLobbyInputSchema } from '@brawltome/contracts'
 import type { Telemetry } from '@brawltome/telemetry'
-import { type Context, Hono, type MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
+import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { readClientIp } from '../client-ip'
 import type { DesktopVersion } from '../desktop/desktop-version'
 import { buildLobbyCards } from '../desktop/lobby-cards'
-import { type LobbyReads, readStoredLobby, type StoredLobby } from '../desktop/read-lobby'
-import { type DesktopRefresher, opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
-import { type DesktopVariables, requireDesktopVersion } from '../desktop/require-desktop-version'
+import type { LobbyReads, StoredLobby } from '../desktop/read-lobby'
+import { readStoredLobby } from '../desktop/read-lobby'
+import type { DesktopRefresher } from '../desktop/request-refresh'
+import { opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
+import type { DesktopVariables } from '../desktop/require-desktop-version'
+import { requireDesktopVersion } from '../desktop/require-desktop-version'
 import type { StoredPlayer } from '../desktop/stored-player'
 import type { VisitLimiter } from '../visits'
 
@@ -82,7 +83,9 @@ async function readLobbyInput(context: Context<DesktopEnvironment>): Promise<Des
 
   const checked = desktopLobbyInputSchema.safeParse(body)
 
-  if (!checked.success) return null
+  if (!checked.success) {
+    return null
+  }
 
   return checked.data
 }
@@ -95,11 +98,15 @@ async function requestRefreshes(
 ): Promise<Set<number>> {
   const stalePlayers = players.filter((player) => player.isStale)
 
-  if (stalePlayers.length === 0) return new Set()
+  if (stalePlayers.length === 0) {
+    return new Set()
+  }
 
   const isBudgetOpen = await refresher.isBudgetOpen(opponentRefreshMaxUsageRatio)
 
-  if (!isBudgetOpen) return new Set()
+  if (!isBudgetOpen) {
+    return new Set()
+  }
 
   const states = await Promise.all(
     stalePlayers.map((player) =>
@@ -148,7 +155,9 @@ function recordLobby(
 async function answerLobby(dependencies: DesktopV1RouteDependencies, context: Context<DesktopEnvironment>) {
   const input = await readLobbyInput(context)
 
-  if (!input) return context.json({ error: 'invalid_request' }, 400)
+  if (!input) {
+    return context.json({ error: 'invalid_request' }, 400)
+  }
 
   let stored: StoredLobby
 

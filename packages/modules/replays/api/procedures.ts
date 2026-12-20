@@ -1,4 +1,5 @@
-import { type Accounts, createPostgresAccounts } from '@brawltome/accounts'
+import type { Accounts } from '@brawltome/accounts'
+import { createPostgresAccounts } from '@brawltome/accounts'
 import {
   matchDetailSchema,
   matchIdSchema,
@@ -12,7 +13,8 @@ import {
   replayUploadInputSchema,
   replayUploadResultSchema,
 } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime, type ObjectStore } from '@brawltome/foundation'
+import type { ModuleRuntime, ObjectStore } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
 import { createMapPictures } from '../map-picture'
@@ -23,7 +25,6 @@ import { uploadReplays } from '../upload'
 
 const tags = ['replays']
 
-// the worker reports its build in at most 64 characters
 const buildSchema = z.string().min(1).max(64)
 
 const playbackInputSchema = z.object({
@@ -38,19 +39,21 @@ const playbackOutputSchema = z.object({
   body: z.file(),
 })
 
-// the site calls these for its visitor; key holders of the public api will get the same procedures later
 export function createReplayProcedures(runtime: ModuleRuntime) {
   const { accounts } = createPostgresAccounts(runtime.database)
   const operators = new Set(runtime.replayOperatorAccountIds ?? [])
   const isOpen = runtime.replaysOpen ?? false
   const artStore = runtime.replayArt?.store ?? null
   const artBaseUrl = runtime.replayArt?.baseUrl ?? null
-  const mapPictures = createMapPictures({ sql: runtime.database.sql, artStore, artBaseUrl })
+  const { logger } = runtime
+  const mapPictures = createMapPictures({ sql: runtime.database.sql, artStore, artBaseUrl, logger })
   const lists = { sql: runtime.database.sql, mapPictures }
 
   // until replays open to everyone, only operators see anything; to others the pages don't exist yet
   async function canSee(sessionToken: string | undefined): Promise<boolean> {
-    if (isOpen) return true
+    if (isOpen) {
+      return true
+    }
 
     const authentication = await accounts.authenticate(sessionToken ?? null)
 
@@ -61,19 +64,27 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
   async function canUpload(sessionToken: string | undefined): Promise<boolean> {
     const authentication = await accounts.authenticate(sessionToken ?? null)
 
-    if (authentication.status === 'anonymous') return false
+    if (authentication.status === 'anonymous') {
+      return false
+    }
 
-    if (operators.has(authentication.account.id)) return true
+    if (operators.has(authentication.account.id)) {
+      return true
+    }
 
     return hasVerifiedPlayer(accounts, authentication.account.id)
   }
 
   async function requireSight(sessionToken: string | undefined, code: 'NOT_FOUND' | 'FORBIDDEN'): Promise<void> {
-    if (!(await canSee(sessionToken))) throw new ORPCError(code)
+    if (!(await canSee(sessionToken))) {
+      throw new ORPCError(code)
+    }
   }
 
   function objectStore(): ObjectStore {
-    if (!runtime.objectStore) throw new Error('replays need an object store, and this process has none')
+    if (!runtime.objectStore) {
+      throw new Error('replays need an object store, and this process has none')
+    }
 
     return runtime.objectStore
   }
@@ -96,7 +107,7 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
       }
 
       const outcomes = await uploadReplays(
-        { database: runtime.database, objectStore: objectStore(), accounts },
+        { database: runtime.database, objectStore: objectStore(), accounts, logger },
         { accountId: account.id, isOperator, files: input.files },
       )
 
@@ -111,11 +122,13 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
 
       const found = await getMatch(
-        { database: runtime.database, objectStore: objectStore(), artStore, artBaseUrl, mapPictures },
+        { database: runtime.database, objectStore: objectStore(), artStore, artBaseUrl, mapPictures, logger },
         input.id,
       )
 
-      if (!found) throw new ORPCError('NOT_FOUND')
+      if (!found) {
+        throw new ORPCError('NOT_FOUND')
+      }
 
       return found
     })
@@ -158,7 +171,9 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
 
       const { primaryPlayer } = await accounts.getPrimaryPlayerVerificationState(account.id)
 
-      if (!primaryPlayer) return { player: null, record: emptyRecord, matches: [], nextCursor: null }
+      if (!primaryPlayer) {
+        return { player: null, record: emptyRecord, matches: [], nextCursor: null }
+      }
 
       // the record covers every match, so only the first page carries it
       const [record, page] = await Promise.all([
@@ -186,10 +201,13 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
 
       const file = await getReplayFile({ database: runtime.database, objectStore: objectStore() }, input.id)
 
-      if (file === null) throw new ORPCError('NOT_FOUND')
+      if (file === null) {
+        throw new ORPCError('NOT_FOUND')
+      }
 
-      if (file === 'gone')
+      if (file === 'gone') {
         throw new ORPCError('GONE', { status: 410, message: 'This replay’s patch is no longer kept' })
+      }
 
       return new File([new Uint8Array(file.bytes)], file.fileName, { type: 'application/octet-stream' })
     })
@@ -213,7 +231,9 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
         version: input.version,
       })
 
-      if (!bytes) throw new ORPCError('NOT_FOUND')
+      if (!bytes) {
+        throw new ORPCError('NOT_FOUND')
+      }
 
       const body = new File([new Uint8Array(bytes)], `${input.build}.json.gz`, { type: 'application/gzip' })
 
@@ -249,7 +269,9 @@ const emptyRecord = { games: 0, wins: 0, draws: 0, lastParsedAt: null, legends: 
 async function requireAccount(accounts: Accounts, sessionToken: string | undefined) {
   const authentication = await accounts.authenticate(sessionToken ?? null)
 
-  if (authentication.status === 'anonymous') throw new ORPCError('UNAUTHORIZED')
+  if (authentication.status === 'anonymous') {
+    throw new ORPCError('UNAUTHORIZED')
+  }
 
   return authentication.account
 }

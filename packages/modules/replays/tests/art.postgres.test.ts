@@ -2,14 +2,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { type ClaimedArtJob, claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
+import type { ClaimedArtJob } from '../art'
+import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob } from '../art-complete'
 import { queueArtJob, queueWarmJob } from '../art-queue'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
-import { claimJob, completeJob, type WorkerReport } from '../jobs'
+import type { WorkerReport } from '../jobs'
+import { claimJob, completeJob } from '../jobs'
 import { noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
 import { getMatch } from '../reads'
@@ -52,17 +55,18 @@ describe.skipIf(!connectionString)('art jobs', () => {
     await database.sql`INSERT INTO replays.worker_reports (patch) VALUES ('11.00')`
     await database.sql`INSERT INTO replays.builds (build) VALUES ('dev-1')`
 
-    const [warmed] = await database.sql<{ id: string }[]>`
+    const [warmed] = await database.sql<Array<{ id: string }>>`
       INSERT INTO replays.art_jobs (kind, patch, status) VALUES ('warm', '11.00', 'completed') RETURNING id
     `
 
-    earlierWarmJobId = warmed?.id as string
+    earlierWarmJobId = warmed?.id
 
     deps = {
       database,
       objectStore: createMemoryObjectStore(),
       artStore: createMemoryObjectStore(),
       accounts: {} as Accounts,
+      logger: silentLogger,
     }
   })
 
@@ -84,11 +88,11 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(outcome).toBe('completed')
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   // a ranked game the replay api sent, which became a match nobody uploaded
@@ -108,14 +112,13 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(outcome).toBe('completed')
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT id FROM replays.matches WHERE digest = ${replay.digest}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
-  // a stored match whose art job the worker has claimed
   async function claimedMatchJob(): Promise<ClaimedArtJob> {
     await parsedMatch()
 
@@ -124,7 +127,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
   async function artOf(matchId: string) {
     const [match] = await database.sql<
-      { state: string; manifestKey: string | null; format: number | null; failure: { code: string } | null }[]
+      Array<{ state: string; manifestKey: string | null; format: number | null; failure: { code: string } | null }>
     >`
       SELECT art_state AS state, art_manifest_key AS "manifestKey", art_format AS format, art_failure AS failure
       FROM replays.matches WHERE id = ${matchId}
@@ -133,9 +136,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
     return match
   }
 
-  // the jobs this test queued
   async function artJobs() {
-    const jobs = await database.sql<{ kind: string; matchId: string | null; patch: string; status: string }[]>`
+    const jobs = await database.sql<Array<{ kind: string; matchId: string | null; patch: string; status: string }>>`
       SELECT kind, match_id AS "matchId", patch, status FROM replays.art_jobs WHERE id <> ${earlierWarmJobId}
       ORDER BY created_at
     `
@@ -144,7 +146,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   }
 
   async function mapFiles() {
-    const maps = await database.sql<{ patch: string; mapId: number; path: string }[]>`
+    const maps = await database.sql<Array<{ patch: string; mapId: number; path: string }>>`
       SELECT patch, map_id AS "mapId", path FROM replays.map_files
     `
 
@@ -217,11 +219,11 @@ describe.skipIf(!connectionString)('art jobs', () => {
   test('a re-parse of a match nobody waits on queues no art', async () => {
     const matchId = await apiMatch()
 
-    const [match] = await database.sql<{ digest: string }[]>`
+    const [match] = await database.sql<Array<{ digest: string }>>`
       SELECT digest FROM replays.matches WHERE id = ${matchId}
     `
 
-    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match?.digest as string}, 'reparse')`
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match?.digest}, 'reparse')`
 
     const claimed = await claimJob(deps, report)
 
@@ -298,7 +300,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const manifests = deps.artStore.keys().filter((key) => key.startsWith('matches/'))
 
     expect(manifests).toEqual([`matches/${matchId}/dev-1-${second.leaseToken}/manifest.json`])
-    expect((await artOf(matchId))?.manifestKey).toBe(manifests[0] as string)
+    expect((await artOf(matchId))?.manifestKey).toBe(manifests[0])
   })
 
   test('an attempt that stalls past its lease never replaces the manifest of the one after it', async () => {
@@ -306,7 +308,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const stalled = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, stalled.jobId, stalled.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, stalled.jobId, stalled.leaseToken, path, bytes)
+    }
 
     // the stalled attempt's manifest write waits until the attempt after it has finished
     const artStore = deps.artStore
@@ -409,7 +413,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const result = { manifest: art.manifest, maps: [], artFormat: 3 }
     const stalling = stallingArtStore()
@@ -457,7 +463,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const second = await claimedMatchJob()
     const again = fakeArtExport()
-    const newSheet = fakeArtExport('two').manifest.sheetOrder[0] as string
+    const newSheet = fakeArtExport('two').manifest.sheetOrder[0]
 
     const missing = await missingArtFiles(deps, second.jobId, second.leaseToken, [...again.files.keys(), newSheet])
 
@@ -471,7 +477,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const [skipped] = art.files.keys()
 
     for (const [path, bytes] of art.files) {
-      if (path !== skipped) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+      if (path !== skipped) {
+        await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+      }
     }
 
     const outcome = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
@@ -516,7 +524,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const outcome = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
       manifest: { ...art.manifest, format: 2 },
@@ -541,7 +551,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   test('a file from an attempt that lost its lease is not stored', async () => {
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
-    const [path, bytes] = [...art.files][0] as [string, Uint8Array]
+    const [path, bytes] = [...art.files][0]
 
     await releaseArtJob(deps, claimed.jobId, claimed.leaseToken)
 
@@ -554,8 +564,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
-    const [groupPath, groupBytes] = [...art.files][0] as [string, Uint8Array]
-    const sheetPath = art.manifest.sheetOrder[0] as string
+    const [groupPath, groupBytes] = [...art.files][0]
+    const sheetPath = art.manifest.sheetOrder[0]
     const read = (path: string) => readArtFile(deps, claimed.jobId, claimed.leaseToken, path)
 
     expect(await read(groupPath)).toEqual({ status: 'found', bytes: groupBytes })
@@ -716,7 +726,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     await database.sql`
       UPDATE replays.art_files SET state = 'uploading', job_id = ${claimed.jobId}, lease_token = ${claimed.leaseToken}
@@ -855,7 +867,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const matchId = await parsedMatch()
     const objectStore = deps.objectStore
 
-    const [{ oldKey }] = await database.sql<{ oldKey: string }[]>`
+    const [{ oldKey }] = await database.sql<Array<{ oldKey: string }>>`
       SELECT timeline_key AS "oldKey" FROM replays.matches WHERE id = ${matchId}
     `
 
@@ -866,7 +878,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
       objectStore: {
         ...objectStore,
         get: async (key) => {
-          if (key !== oldKey || newerKey) return objectStore.get(key)
+          if (key !== oldKey || newerKey) {
+            return objectStore.get(key)
+          }
 
           newerKey = await replaceLine(matchId)
           await objectStore.delete(oldKey)
@@ -913,7 +927,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     // the map file after the sheets it names
     const warmed = [...art.files].filter(([path]) => path.startsWith('sheets/') || path === art.mapPath)
 
-    for (const [path, bytes] of warmed) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of warmed) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const outcome = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
       manifest: null,
@@ -963,7 +979,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const pending = (await artJobs()).filter((job) => job.status === 'pending').map((job) => job.matchId)
 
-    expect(pending.sort()).toEqual([outdated, never].sort())
+    expect(pending).toHaveLength(2)
+    expect(pending).toEqual(expect.arrayContaining([outdated, never]))
     expect((await artOf(outdated))?.state).toBe('queued')
   })
 

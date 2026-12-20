@@ -6,7 +6,9 @@ export type AccountLinks = {
 function readApiOrigin(publicApiUrl: string | undefined): string {
   const failure = 'account links: PUBLIC_API_URL must be the http origin of the public api'
 
-  if (!publicApiUrl) throw new Error(failure)
+  if (!publicApiUrl) {
+    throw new Error(failure)
+  }
 
   let url: URL
 
@@ -19,15 +21,14 @@ function readApiOrigin(publicApiUrl: string | undefined): string {
   const isHttp = url.protocol === 'http:' || url.protocol === 'https:'
   const hasExtras = url.username || url.password || url.pathname !== '/' || url.search || url.hash
 
-  if (!isHttp || hasExtras) throw new Error(failure)
+  if (!isHttp || hasExtras) {
+    throw new Error(failure)
+  }
 
   return url.origin
 }
 
-/**
- * Sign-in and steam verification run on the api, which sets the cookies, so these are plain links the browser
- * follows to it, the same routes the old site used.
- */
+// plain links: the api runs sign-in and steam verification and sets the cookies itself
 export function accountLinks(publicApiUrl: string | undefined): AccountLinks {
   const apiOrigin = readApiOrigin(publicApiUrl)
 

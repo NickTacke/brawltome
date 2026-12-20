@@ -100,8 +100,6 @@ export interface BhApiRankedTeam {
   global_rank: number
 }
 
-// v1 types (keyless API, additive)
-
 export interface BhV1Guild {
   guild_id: number
   name: string

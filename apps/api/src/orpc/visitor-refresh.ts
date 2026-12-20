@@ -1,13 +1,12 @@
-import {
-  type VisitorRefreshInputContract,
-  type VisitorRefreshResponseContract,
-  visitorRefreshInputSchema,
-  visitorRefreshResponseSchema,
-} from '@brawltome/contracts'
+import type { VisitorRefreshInputContract, VisitorRefreshResponseContract } from '@brawltome/contracts'
+import { visitorRefreshInputSchema, visitorRefreshResponseSchema } from '@brawltome/contracts'
 import { issueRefreshTrust, verifyRefreshTrust } from '../auth/refresh-trust-cookie'
-import { type ClanRefreshContext, requestClanRefresh } from '../clan-refresh-request'
-import { type PlayerRefreshContext, requestPlayerRefresh } from '../player-refresh-request'
-import { internalApiProcedure, type OrpcContext } from './context'
+import type { ClanRefreshContext } from '../clan-refresh-request'
+import { requestClanRefresh } from '../clan-refresh-request'
+import type { PlayerRefreshContext } from '../player-refresh-request'
+import { requestPlayerRefresh } from '../player-refresh-request'
+import type { OrpcContext } from './context'
+import { internalApiProcedure } from './context'
 
 // what each request brings: who the visitor is and whether they passed the challenge before
 type VisitorFields = 'telemetry' | 'clientIp' | 'account' | 'refreshTrust'
@@ -27,7 +26,9 @@ function createVisitor(context: OrpcContext, input: VisitorRefreshInputContract,
   const refreshTrust = {
     trusted: isTrusted,
     grant: () => {
-      if (!isTrusted) grantedTrust = issueRefreshTrust(secret)
+      if (!isTrusted) {
+        grantedTrust = issueRefreshTrust(secret)
+      }
     },
   }
 
@@ -40,7 +41,7 @@ function createVisitor(context: OrpcContext, input: VisitorRefreshInputContract,
   }
 }
 
-/** Refreshes the site asks for on behalf of a visitor, under the same admission, challenge and budget as tRPC's. */
+// same admission, challenge and budget as tRPC's
 export function createVisitorRefreshProcedures(dependencies: VisitorRefreshDependencies) {
   const { refreshTrustSecret, now = Date.now } = dependencies
 

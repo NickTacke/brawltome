@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  buildCareerWeaponUsageHistory,
-  buildLegendMetaHistory,
-  type CareerWeaponHistorySnapshot,
-  classifyAdjacentSnapshots,
-  type LegendMetaHistorySnapshot,
-} from '../history'
+import type { CareerWeaponHistorySnapshot, LegendMetaHistorySnapshot } from '../history'
+import { buildCareerWeaponUsageHistory, buildLegendMetaHistory, classifyAdjacentSnapshots } from '../history'
 
 const scope = { region: 'EU', bracket: 'Diamond+' }
 
@@ -248,7 +243,9 @@ describe('product-specific adjacent deltas', () => {
     const eligibleLegend = legendSnapshot('legend-new', '2026-08-15T00:00:00.000Z')
     const fixtureRow = legendSnapshot('fixture', '2026-08-01T00:00:00.000Z').rows[0]
 
-    if (!fixtureRow) throw new Error('Legend history fixture row missing')
+    if (!fixtureRow) {
+      throw new Error('Legend history fixture row missing')
+    }
 
     const insufficientLegend = legendSnapshot('legend-old', '2026-08-08T00:00:00.000Z', {
       rows: [{ ...fixtureRow, eligible: false, rank: null }],

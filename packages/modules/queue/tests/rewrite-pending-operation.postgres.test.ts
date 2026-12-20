@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { acceptOperation, queueModule, reserveForAdmission, rewritePendingOperation } from '@brawltome/queue'
 import { createPassthroughJobContract } from '@brawltome/queue/testing'
 
@@ -33,7 +34,7 @@ async function acceptPending(payload: Record<string, unknown>): Promise<string> 
 
 async function readOperation(operationId: string) {
   const [row] = await database.sql<
-    { work_class: string; payload: unknown; available_at: Date; attempt_count: number; updated_at: Date }[]
+    Array<{ work_class: string; payload: unknown; available_at: Date; attempt_count: number; updated_at: Date }>
   >`
     SELECT work_class, payload, available_at, attempt_count, updated_at FROM queue.operations WHERE id = ${operationId}
   `
@@ -101,7 +102,9 @@ describe('rewritePendingOperation', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('expected a reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('expected a reservation')
+    }
 
     const isRewritten = await rewritePendingOperation(database, {
       job: refreshContract,

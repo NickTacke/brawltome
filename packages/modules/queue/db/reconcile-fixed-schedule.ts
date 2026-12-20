@@ -11,7 +11,8 @@ import type {
   CreateRankingRetentionSchedule,
   CreateScheduleResult,
 } from '../model'
-import { type ScheduleDefinition, scheduleDefinitionMatches } from './schedule-definition-matches'
+import type { ScheduleDefinition } from './schedule-definition-matches'
+import { scheduleDefinitionMatches } from './schedule-definition-matches'
 import { lockScheduleKey } from './schedule-lock'
 import { schedules } from './tables'
 import type { Transaction } from './transaction'
@@ -63,10 +64,7 @@ async function insertSchedule(
   return scheduleId
 }
 
-/**
- * Fixed schedules are owned by worker configuration: a changed definition retires the old schedule and starts a new
- * one under the same key instead of rewriting history.
- */
+// a changed definition retires the old schedule and starts a new one under the same key instead of rewriting history
 export async function reconcileFixedSchedule(
   database: Database,
   { job, schedule, reenable = false }: ReconcileFixedScheduleInput,
@@ -105,9 +103,13 @@ export async function reconcileFixedSchedule(
       return { outcome: 'reconciled' as const, scheduleId: existing.id }
     }
 
-    if (existing?.matches) return { outcome: 'already-exists' as const, scheduleId: existing.id }
+    if (existing?.matches) {
+      return { outcome: 'already-exists' as const, scheduleId: existing.id }
+    }
 
-    if (existing) await retireSchedule(transaction, existing.id)
+    if (existing) {
+      await retireSchedule(transaction, existing.id)
+    }
 
     const scheduleId = await insertSchedule(transaction, schedule.scheduleKey, definition)
 

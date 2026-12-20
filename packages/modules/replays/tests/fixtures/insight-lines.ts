@@ -15,7 +15,7 @@ type Line = {
 
 const fixtureFolder = resolve(import.meta.dir, '../../../match-insights/tests/fixtures')
 
-/** A fixture's line as text, the way the worker sends it; the 1v1 duel-a unless named. */
+// the 1v1 duel-a unless named
 export function insightLine(name: InsightFixtureName = 'duel-a'): string {
   return gunzipSync(readFileSync(resolve(fixtureFolder, `${name}.line.gz`))).toString('utf8')
 }
@@ -24,7 +24,7 @@ function readLine(): Line {
   return JSON.parse(insightLine()) as Line
 }
 
-/** The same 1v1, played as a timed match, which the match page wasn't designed for. */
+// played as a timed match, which the match page wasn't designed for
 export function timedLine(): string {
   const line = readLine()
 
@@ -33,7 +33,7 @@ export function timedLine(): string {
   return JSON.stringify(line)
 }
 
-/** The same 1v1 with its players' state missing, so its insights can't be worked out. */
+// its players' state missing, so its insights can't be worked out
 export function brokenLine(): string {
   const line = readLine()
 

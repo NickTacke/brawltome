@@ -3,13 +3,7 @@ import type { Database } from '@brawltome/foundation'
 import { and, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type {
-  AcceptOperationResult,
-  OperationLease,
-  OperationProvenance,
-  ReserveInteractiveRefreshResult,
-  WorkClass,
-} from '../model'
+import type { AcceptOperationResult, OperationProvenance, ReserveInteractiveRefreshResult, WorkClass } from '../model'
 import { readActiveOperation } from './find-operations'
 import { deadLetterReservation, reservationExpiredFailure } from './reservation-failure'
 import { operations } from './tables'
@@ -30,7 +24,6 @@ export type ReserveForAdmissionInput<Payload> = {
   reservationTtlSeconds: number
 }
 
-/** Holds a place in the queue as awaiting_admission until the caller activates or rejects it with the token. */
 export async function reserveForAdmission<Payload>(
   database: Database,
   input: ReserveForAdmissionInput<Payload>,
@@ -45,7 +38,9 @@ export async function reserveForAdmission<Payload>(
     })
 
     // the holder finished between the failed insert and the lookup, so try the insert again
-    if (result) return result
+    if (result) {
+      return result
+    }
   }
 }
 
@@ -69,7 +64,9 @@ async function expireOverdueReservations<Payload>(
 // an operation with a resource conflicts with any unique index, including the one allowing one active operation per
 // resource; one without conflicts only on its dedupe key
 function conflictTarget<Payload>(input: ReserveForAdmissionInput<Payload>) {
-  if (input.resourceKey !== undefined) return undefined
+  if (input.resourceKey !== undefined) {
+    return undefined
+  }
 
   return {
     target: [operations.kind, operations.dedupeKey],
@@ -94,7 +91,7 @@ async function insertReservation<Payload>(
       operationKey: input.operationKey,
       resourceKey: input.resourceKey,
       workClass: input.workClass,
-      payload: input.payload as OperationLease['payload'],
+      payload: input.payload,
       provenance: input.provenance,
       status: 'awaiting_admission',
       maxAttempts: input.maxAttempts,
@@ -104,7 +101,9 @@ async function insertReservation<Payload>(
     .onConflictDoNothing(conflictTarget(input))
     .returning({ id: operations.id })
 
-  if (inserted) return { outcome: 'reserved', operationId, reservationToken }
+  if (inserted) {
+    return { outcome: 'reserved', operationId, reservationToken }
+  }
 
   const active = await readActiveOperation(transaction, {
     kind: input.job.kind,
@@ -131,7 +130,6 @@ export type ReserveForBindingInput<Payload> = {
   mismatchMessage: string
 }
 
-/** Reserves an operation as awaiting_binding, one per stable operation key, until its owner activates it. */
 export async function reserveForBinding<Payload>(
   database: Database,
   input: ReserveForBindingInput<Payload>,
@@ -146,7 +144,9 @@ export async function reserveForBinding<Payload>(
     const existing = await readBoundDefinition(transaction, input)
 
     if (existing) {
-      if (!existing.matches) throw new Error(input.mismatchMessage)
+      if (!existing.matches) {
+        throw new Error(input.mismatchMessage)
+      }
 
       return { outcome: 'already-active' as const, operationId: existing.id }
     }
@@ -160,7 +160,7 @@ export async function reserveForBinding<Payload>(
       dedupeKey: input.dedupeKey,
       operationKey: input.operationKey,
       workClass: input.workClass,
-      payload: input.payload as OperationLease['payload'],
+      payload: input.payload,
       provenance: input.provenance,
       maxAttempts: input.maxAttempts ?? defaultMaxAttempts,
       status: 'awaiting_binding',
@@ -176,7 +176,7 @@ async function readBoundDefinition<Payload>(transaction: Transaction, input: Res
     eq(operations.kind, input.job.kind),
     eq(operations.dedupeKey, input.dedupeKey),
     eq(operations.workClass, input.workClass),
-    eq(operations.payload, input.payload as OperationLease['payload']),
+    eq(operations.payload, input.payload),
     eq(operations.provenance, input.provenance),
     eq(operations.maxAttempts, input.maxAttempts ?? defaultMaxAttempts),
   )

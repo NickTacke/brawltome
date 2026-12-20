@@ -1,31 +1,23 @@
 import type { Database } from '@brawltome/foundation'
+import type { ActiveOperation, ActiveOperationDetails, WorkClass } from '@brawltome/queue'
 import {
-  type ActiveOperation,
-  type ActiveOperationDetails,
   findActiveOperationDetails,
   rankedCoverageCohort,
   recentlyViewedCohort,
   rewritePendingOperation,
-  type WorkClass,
 } from '@brawltome/queue'
-import {
-  type InteractivePlayerRefreshPayload,
-  interactivePlayerRefreshContract,
-  type PlayerRefreshSection,
-} from './interactive-player-refresh-contract'
+import type { InteractivePlayerRefreshPayload, PlayerRefreshSection } from './interactive-player-refresh-contract'
+import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
 
 const playerRefreshKind = 'interactive-player-refresh'
 const sectionOrder: readonly PlayerRefreshSection[] = ['ranked', 'stats']
-const backgroundCohorts: readonly unknown[] = [recentlyViewedCohort, rankedCoverageCohort]
+const backgroundCohorts: ReadonlySet<string> = new Set([recentlyViewedCohort, rankedCoverageCohort])
 // a takeover can race a worker's claim or another visitor's takeover; after this many misses they ask again
 const takeoverAttempts = 3
 
-/**
- * What a visitor does about the refresh already holding their player:
- * - attach: it covers their sections, so they wait on it as it is
- * - take-over: it's queued without one of their sections, so it becomes theirs and takes those on
- * - ask-again: it's running, or another visitor is still being admitted for it, without one of their sections
- */
+// attach: it covers their sections, so they wait on it as it is
+// take-over: it's queued without one of their sections, so it becomes theirs and takes those on
+// ask-again: it's running, or another visitor is still being admitted for it, without one of their sections
 export type VisitorFit =
   | { action: 'attach' }
   | { action: 'take-over'; workClass: WorkClass; payload: InteractivePlayerRefreshPayload }
@@ -35,43 +27,48 @@ export type ActiveRefreshForVisitor = ActiveOperation & { fit: VisitorFit['actio
 
 export type VisitorTakeover = { outcome: 'attached'; operationId: string } | { outcome: 'busy' } | { outcome: 'none' }
 
-function readPayload(payload: unknown): Record<string, unknown> {
-  return typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {}
-}
-
-function readSections(payload: Record<string, unknown>): readonly string[] {
-  return Array.isArray(payload.staleSections) ? payload.staleSections : []
-}
-
 // a union: a section someone else asked for is never dropped
-function joinSections(held: readonly string[], wanted: readonly PlayerRefreshSection[]): PlayerRefreshSection[] {
+function joinSections(
+  held: readonly PlayerRefreshSection[],
+  wanted: readonly PlayerRefreshSection[],
+): PlayerRefreshSection[] {
   return sectionOrder.filter((section) => held.includes(section) || wanted.includes(section))
 }
 
 // a visitor's refresh belongs to no cohort, so its dead letters page like any other visitor's
 function takenOverPayload(
-  payload: Record<string, unknown>,
+  payload: InteractivePlayerRefreshPayload,
   isBackgroundCohort: boolean,
   staleSections: PlayerRefreshSection[],
 ): InteractivePlayerRefreshPayload {
-  if (!isBackgroundCohort) return { ...(payload as InteractivePlayerRefreshPayload), staleSections }
+  if (!isBackgroundCohort) {
+    return { ...payload, staleSections }
+  }
 
-  return { brawlhallaId: payload.brawlhallaId as number, staleSections }
+  return { brawlhallaId: payload.brawlhallaId, staleSections }
 }
 
-/** Decides how a visitor needing these sections deals with the refresh already holding their player. */
+function isBackgroundRefresh(workClass: WorkClass, payload: InteractivePlayerRefreshPayload): boolean {
+  return workClass === 'primary-monitoring' && payload.cohort !== undefined && backgroundCohorts.has(payload.cohort)
+}
+
 export function fitForVisitor(
   active: Pick<ActiveOperationDetails, 'workClass' | 'status' | 'payload'>,
   staleSections: readonly PlayerRefreshSection[],
 ): VisitorFit {
-  const payload = readPayload(active.payload)
-  const heldSections = readSections(payload)
+  // every write path checked this payload against the contract, so a stored one parses
+  const payload = interactivePlayerRefreshContract.parsePayload(active.payload, active.workClass)
+  const heldSections = payload.staleSections
 
-  if (staleSections.every((section) => heldSections.includes(section))) return { action: 'attach' }
+  if (staleSections.every((section) => heldSections.includes(section))) {
+    return { action: 'attach' }
+  }
 
-  if (active.status !== 'pending') return { action: 'ask-again' }
+  if (active.status !== 'pending') {
+    return { action: 'ask-again' }
+  }
 
-  const isBackgroundCohort = active.workClass === 'primary-monitoring' && backgroundCohorts.includes(payload.cohort)
+  const isBackgroundCohort = isBackgroundRefresh(active.workClass, payload)
 
   return {
     action: 'take-over',
@@ -88,14 +85,15 @@ function readActivePlayerRefresh(database: Database, brawlhallaId: number, dedup
   })
 }
 
-/** The refresh holding the player, by player or dedupe key, with how a visitor needing these sections deals with it. */
 export async function findActiveRefreshForVisitor(
   database: Database,
   input: { dedupeKey: string; brawlhallaId: number; staleSections: readonly PlayerRefreshSection[] },
 ): Promise<ActiveRefreshForVisitor | null> {
   const active = await readActivePlayerRefresh(database, input.brawlhallaId, input.dedupeKey)
 
-  if (!active) return null
+  if (!active) {
+    return null
+  }
 
   return {
     operationId: active.operationId,
@@ -105,11 +103,8 @@ export async function findActiveRefreshForVisitor(
   }
 }
 
-/**
- * Makes the player's queued refresh cover the visitor: it takes on their sections, and a background one becomes
- * interactive work. Only for a visitor who passed verification and admission. Each write checks the payload it built
- * on is still there, so two visitors taking over at once both get their sections.
- */
+// a background refresh becomes interactive work. only for a visitor who passed verification and admission; each
+// write checks the payload it built on is still there, so two visitors taking over at once both get their sections
 export async function takeOverPlayerRefresh(
   database: Database,
   input: { brawlhallaId: number; staleSections: readonly PlayerRefreshSection[] },
@@ -117,13 +112,19 @@ export async function takeOverPlayerRefresh(
   for (let attempt = 0; attempt < takeoverAttempts; attempt++) {
     const active = await readActivePlayerRefresh(database, input.brawlhallaId)
 
-    if (!active) return { outcome: 'none' }
+    if (!active) {
+      return { outcome: 'none' }
+    }
 
     const fit = fitForVisitor(active, input.staleSections)
 
-    if (fit.action === 'attach') return { outcome: 'attached', operationId: active.operationId }
+    if (fit.action === 'attach') {
+      return { outcome: 'attached', operationId: active.operationId }
+    }
 
-    if (fit.action === 'ask-again') return { outcome: 'busy' }
+    if (fit.action === 'ask-again') {
+      return { outcome: 'busy' }
+    }
 
     const isRewritten = await rewritePendingOperation(database, {
       job: interactivePlayerRefreshContract,
@@ -133,7 +134,9 @@ export async function takeOverPlayerRefresh(
       payload: fit.payload,
     })
 
-    if (isRewritten) return { outcome: 'attached', operationId: active.operationId }
+    if (isRewritten) {
+      return { outcome: 'attached', operationId: active.operationId }
+    }
   }
 
   return { outcome: 'busy' }

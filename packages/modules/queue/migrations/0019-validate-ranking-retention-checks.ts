@@ -1,7 +1,7 @@
-// Validates the checks refresh-operations/0018 added NOT VALID. VALIDATE CONSTRAINT takes only SHARE UPDATE EXCLUSIVE,
-// so workers keep reading and writing operations and schedules while existing rows are scanned. It runs as its own
+// validates the checks refresh-operations/0018 added NOT VALID. VALIDATE CONSTRAINT takes only SHARE UPDATE EXCLUSIVE,
+// so workers keep reading and writing operations and schedules while existing rows are scanned. it runs as its own
 // migration because the runner wraps each migration in one transaction, and 0018's ACCESS EXCLUSIVE lock would
-// otherwise be held through the scan.
+// otherwise be held through the scan
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations VALIDATE CONSTRAINT operations_kind_check;

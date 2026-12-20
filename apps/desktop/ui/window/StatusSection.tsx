@@ -2,7 +2,6 @@ import type { StatusLine } from './status-format'
 
 type StatusSectionProps = { lines: StatusLine[]; onResume: () => void }
 
-// one quiet line when all is well, one more for each thing that needs the player
 export function StatusSection({ lines, onResume }: StatusSectionProps) {
   return (
     <section className="status-lines">

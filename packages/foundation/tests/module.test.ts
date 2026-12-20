@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { Migration } from '../migration'
 import { checksumSql } from '../migrations/plan'
-import { type BrawltomeModule, checkModuleList } from '../module'
+import type { BrawltomeModule } from '../module'
+import { checkModuleList } from '../module'
 
 function migration(identity: string, predecessor: string | null): Migration {
   const sql = `SELECT '${identity}'`

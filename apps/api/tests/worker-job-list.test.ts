@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 import { proofEffectState } from '@brawltome/accounts'
-import { type JobDefinition, type Lease, workClasses } from '@brawltome/queue'
+import type { JobDefinition, Lease } from '@brawltome/queue'
+import { workClasses } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
-import {
-  createStatisticsJobs,
-  createWorkerJobs,
-  type WorkerAccountsDependencies,
-  type WorkerClanDependencies,
-  type WorkerDiscoveryDependencies,
-  type WorkerPlayerDependencies,
-  type WorkerStatisticsDependencies,
+import type {
+  WorkerAccountsDependencies,
+  WorkerClanDependencies,
+  WorkerDiscoveryDependencies,
+  WorkerPlayerDependencies,
+  WorkerStatisticsDependencies,
 } from '../src/worker/job-list'
+import { createStatisticsJobs, createWorkerJobs } from '../src/worker/job-list'
 import {
   idleClanWeeklySnapshotDependencies,
   idleEsportsDependencies,
@@ -97,10 +97,12 @@ function createRecordingJobs(
   return { calls, jobs }
 }
 
-function jobOfKind(jobs: JobDefinition<unknown>[], kind: string): JobDefinition<unknown> {
+function jobOfKind(jobs: Array<JobDefinition<unknown>>, kind: string): JobDefinition<unknown> {
   const job = jobs.find((candidate) => candidate.kind === kind)
 
-  if (!job) throw new Error(`job list has no job for ${kind}`)
+  if (!job) {
+    throw new Error(`job list has no job for ${kind}`)
+  }
 
   return job
 }

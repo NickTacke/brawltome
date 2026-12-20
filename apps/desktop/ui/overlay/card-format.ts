@@ -15,14 +15,18 @@ const failureTexts: Record<FailureReason, string> = {
 }
 
 export function winRatePercent(wins: number, games: number): number | null {
-  if (games === 0) return null
+  if (games === 0) {
+    return null
+  }
 
   return Math.round((wins / games) * 100)
 }
 
 // the same thresholds as the site's player page
 export function winRateClass(percent: number): 'rate-high' | 'rate-mid' | 'rate-low' {
-  if (percent >= 60) return 'rate-high'
+  if (percent >= 60) {
+    return 'rate-high'
+  }
 
   return percent >= 50 ? 'rate-mid' : 'rate-low'
 }
@@ -38,26 +42,34 @@ export function tierLabel(tier: string): string {
 
 // the site's rankBanner rule: Diamond and Valhallan have one banner, the other tiers one per subdivision
 export function tierBannerPath(tier: string | null): string | null {
-  if (tier === null) return null
+  if (tier === null) {
+    return null
+  }
 
-  if (tier === 'none') return '/banners/Unranked.png'
+  if (tier === 'none') {
+    return '/banners/Unranked.png'
+  }
 
   const [base, subdivision] = tier.split(' ')
 
-  if (base === 'Diamond' || base === 'Valhallan' || subdivision === undefined) return `/banners/${base}.png`
+  if (base === 'Diamond' || base === 'Valhallan' || subdivision === undefined) {
+    return `/banners/${base}.png`
+  }
 
   return `/banners/${base}%20${subdivision}.png`
 }
 
 export function legendPortraitPath(legend: string | null): string | null {
-  if (legend === null) return null
+  if (legend === null) {
+    return null
+  }
 
   return `/legends/${legendFileName(legend)}.png`
 }
 
 // the game writes names like BÖDVAR; the art files are plain lowercase, like bodvar
 function legendFileName(legend: string): string {
-  const withoutAccents = legend.normalize('NFD').replace(/\p{Mark}/gu, '')
+  const withoutAccents = legend.normalize('NFD').replaceAll(/\p{Mark}/gu, '')
 
   return withoutAccents.toLowerCase()
 }
@@ -77,7 +89,7 @@ export function cardScale(monitorHeightPx: number, devicePixelRatio: number): nu
 }
 
 // the floors the site's rating graph uses, matched to the banner art
-const tierFloors: [string, number][] = [
+const tierFloors: Array<[string, number]> = [
   ['Diamond', 2000],
   ['Platinum', 1680],
   ['Gold', 1390],
@@ -99,17 +111,17 @@ export function isInPlacement(known: Known): boolean {
   return known.games < PLACEMENT_GAMES
 }
 
-// the tier memory alone can tell: the base tier of the elo, none while in placement
 export function knownTier(known: Known): string | null {
   return isInPlacement(known) ? null : baseTierFor(known.rating)
 }
 
-// a team without a stored rating, usually a new duo, is shown by the mean of the players' personal 2v2 elo, when
-// the game gave it for every player
+// a team without a stored rating, usually a new duo, gets the mean personal 2v2 elo when the game gave it for all
 export function teamAverage(players: TeamPlayer[]): number | null {
   const ratings = players.map((player) => player.known?.rating ?? null)
 
-  if (ratings.length === 0 || ratings.some((rating) => rating === null)) return null
+  if (ratings.length === 0 || ratings.some((rating) => rating === null)) {
+    return null
+  }
 
   const total = ratings.reduce<number>((sum, rating) => sum + (rating ?? 0), 0)
 

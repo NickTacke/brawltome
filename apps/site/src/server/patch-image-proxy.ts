@@ -1,8 +1,9 @@
-import { type CachedImage, createImageCache, type ImageCache } from './image-cache'
+import type { CachedImage, ImageCache } from './image-cache'
+import { createImageCache } from './image-cache'
 import { loadPatches } from './load-patches'
-import { failureText } from './optional-read'
 import type { PatchNote } from './patch-feed'
 import { findPatchImageSource } from './patch-image-names'
+import { logFailure } from './telemetry'
 
 type ProxyOptions = {
   loadNotes: () => Promise<PatchNote[] | null>
@@ -46,23 +47,26 @@ async function fetchImage(sourceUrl: string): Promise<CachedImage> {
   // a redirect could lead anywhere, so it counts as a failure
   const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(imageTimeoutMs), redirect: 'error' })
 
-  if (!response.ok) throw new Error(`fetch patch image ${sourceUrl}: cms answered ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`fetch patch image ${sourceUrl}: cms answered ${response.status}`)
+  }
 
   const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
 
-  if (!rasterTypes.has(contentType)) throw new Error(`fetch patch image ${sourceUrl}: cms sent "${contentType}"`)
+  if (!rasterTypes.has(contentType)) {
+    throw new Error(`fetch patch image ${sourceUrl}: cms sent "${contentType}"`)
+  }
 
   const bytes = new Uint8Array(await response.arrayBuffer())
 
-  if (bytes.byteLength > maxImageBytes) throw new Error(`fetch patch image ${sourceUrl}: ${bytes.byteLength} bytes`)
+  if (bytes.byteLength > maxImageBytes) {
+    throw new Error(`fetch patch image ${sourceUrl}: ${bytes.byteLength} bytes`)
+  }
 
   return { bytes, contentType }
 }
 
-/**
- * Serves the feed's patch art from BrawlTome. Only urls on the cms that the feed currently names are fetched, so a
- * visitor can't make the site ask anything else.
- */
+// only cms urls the feed names right now are fetched, so a visitor can't make the site ask anything else
 export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
   const pendingFetches = new Map<string, Promise<CachedImage | null>>()
 
@@ -74,7 +78,7 @@ export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
 
       return image
     } catch (error) {
-      console.error(failureText(error))
+      logFailure('site.patch_image.load_failed', error)
 
       return null
     }
@@ -83,7 +87,9 @@ export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
   function sharedFetch(name: string, sourceUrl: string): Promise<CachedImage | null> {
     const pending = pendingFetches.get(name)
 
-    if (pending) return pending
+    if (pending) {
+      return pending
+    }
 
     const started = fetchIntoCache(name, sourceUrl).finally(() => pendingFetches.delete(name))
 
@@ -96,11 +102,15 @@ export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
     const notes = await loadNotes()
     const sourceUrl = notes ? findPatchImageSource(notes, name) : null
 
-    if (!sourceUrl || !isCmsUrl(sourceUrl)) return missingImage(404)
+    if (!sourceUrl || !isCmsUrl(sourceUrl)) {
+      return missingImage(404)
+    }
 
     const image = cache.get(name) ?? (await sharedFetch(name, sourceUrl))
 
-    if (!image) return missingImage(502)
+    if (!image) {
+      return missingImage(502)
+    }
 
     return imageResponse(image)
   }

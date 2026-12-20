@@ -5,17 +5,19 @@ import type { PlayerData } from '../../server/load-player'
 const guildFreshForMs = 60 * 60 * 1_000
 
 function isNewer(after: string | null | undefined, before: string | null | undefined): boolean {
-  if (!after) return false
+  if (!after) {
+    return false
+  }
 
   return !before || Date.parse(after) > Date.parse(before)
 }
 
-/** The api works out freshness when it reads a player, so a section is stale unless it said fresh. */
+// the api works out freshness when it reads a player, so a section is stale unless it said fresh
 export function isPlayerStale(player: PlayerData): boolean {
   return player.currentSeason?.freshness !== 'fresh' || player.career?.freshness !== 'fresh'
 }
 
-/** Whether every section that was stale in the baseline has a newer success now. */
+// every section that was stale in the baseline has a newer success now
 export function isPlayerRefreshed(baseline: PlayerData, current: PlayerData): boolean {
   const before = { ranked: baseline.currentSeason, career: baseline.career }
   const after = { ranked: current.currentSeason, career: current.career }
@@ -30,7 +32,9 @@ export function isPlayerRefreshed(baseline: PlayerData, current: PlayerData): bo
 }
 
 function isOld(lastSuccessAt: string | null | undefined, now: Date): boolean {
-  if (!lastSuccessAt) return true
+  if (!lastSuccessAt) {
+    return true
+  }
 
   return now.getTime() - Date.parse(lastSuccessAt) > guildFreshForMs
 }
@@ -39,7 +43,7 @@ export function isGuildStale(clan: ClanProfileContract, now: Date): boolean {
   return isOld(clan.profile.lastSuccessAt, now) || isOld(clan.roster?.lastSuccessAt, now)
 }
 
-/** Whether every section that was stale in the baseline has a newer success now. */
+// every section that was stale in the baseline has a newer success now
 export function isGuildRefreshed(baseline: ClanProfileContract, current: ClanProfileContract, loadedAt: Date): boolean {
   const isProfileDone =
     !isOld(baseline.profile.lastSuccessAt, loadedAt) ||

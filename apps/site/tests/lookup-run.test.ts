@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { type LookupStatus, runLookup } from '../src/components/lookup/lookup-run'
+import type { LookupStatus } from '../src/components/lookup/lookup-run'
+import { runLookup } from '../src/components/lookup/lookup-run'
 import type { RefreshAnswer } from '../src/components/refresh/refresh-answer'
 
 type FakeOptions = {
@@ -11,7 +12,7 @@ type FakeOptions = {
 // answers come in order, the last one repeats; time only moves when the run waits
 function fakeLookup({ answers, challengeToken = 'token', foundAfterLoads = 1 }: FakeOptions) {
   const statuses: LookupStatus[] = []
-  const tokens: (string | undefined)[] = []
+  const tokens: Array<string | undefined> = []
   const waitsMs: number[] = []
   let loads = 0
 
@@ -128,7 +129,6 @@ describe('runLookup', () => {
     const fake = fakeLookup({ answers: [refreshing], foundAfterLoads: neverFound })
     let isCancelled = false
 
-    // the visitor leaves while the lookup waits for the first look
     const leaveWhileWaiting = async () => {
       isCancelled = true
     }

@@ -5,9 +5,10 @@ import { clearWeeklySnapshotSourceDown } from './clear-weekly-snapshot-source-do
 import { completeWeeklySnapshot } from './complete-weekly-snapshot'
 import { listClansAfter } from './list-clans-after'
 import { markWeeklySnapshotSourceDown } from './mark-weekly-snapshot-source-down'
-import { type SkippedWeeklyGuild, type StoredWeeklyGuild, skipWeeklyGuild, storeWeeklyGuild } from './save-weekly-guild'
+import type { SkippedWeeklyGuild, StoredWeeklyGuild } from './save-weekly-guild'
+import { skipWeeklyGuild, storeWeeklyGuild } from './save-weekly-guild'
 
-/** The weekly snapshot use cases bound to one database, for the snapshot job. Every write checks the job's lease. */
+// every write checks the job's lease
 export function createPostgresWeeklySnapshots(database: Database) {
   return {
     begin: (weekStarting: string) => beginWeeklySnapshot(database, weekStarting),

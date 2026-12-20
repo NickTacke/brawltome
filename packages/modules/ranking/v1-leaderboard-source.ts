@@ -1,4 +1,5 @@
-import { type RankedMode, type RankedRegion, rankedModes, rankedRegions } from '@brawltome/game-data/ranked'
+import type { RankedMode, RankedRegion } from '@brawltome/game-data/ranked'
+import { rankedModes, rankedRegions } from '@brawltome/game-data/ranked'
 import { normalizeRegion } from './commands/sweep-helpers'
 
 export const regionalLeaderboardScopes = rankedRegions
@@ -7,7 +8,6 @@ export type RegionalLeaderboardScope = RankedRegion
 export const leaderboardModes = rankedModes
 export type LeaderboardMode = RankedMode
 
-/** The rows the source is asked for per page, so a scan of `depth` pages lists at most this many times `depth`. */
 export const leaderboardSourcePageSize = 50
 
 export type SourcePlayer = { id: number; username: string }
@@ -62,11 +62,15 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 function requiredInteger(value: unknown, field: string, minimum: number): number {
-  if (!Number.isSafeInteger(value) || (value as number) < minimum || (value as number) > 2_147_483_647) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum || value > 2_147_483_647) {
     invalid(`${field} must be an integer between ${minimum} and 2147483647`)
   }
 
-  return value as number
+  return value
+}
+
+function isRegionalScope(value: unknown): value is RegionalLeaderboardScope {
+  return regionalLeaderboardScopes.some((scope) => scope === value)
 }
 
 function requiredName(value: unknown, field: string, playerId: number): string {
@@ -78,7 +82,9 @@ function requiredName(value: unknown, field: string, playerId: number): string {
 }
 
 function decodePlayer(value: unknown, field: string): SourcePlayer {
-  if (!isObject(value)) invalid(`${field} must be an object`)
+  if (!isObject(value)) {
+    invalid(`${field} must be an object`)
+  }
 
   const id = requiredInteger(value.id, `${field}.id`, 1)
 
@@ -89,7 +95,9 @@ function decodePlayer(value: unknown, field: string): SourcePlayer {
 }
 
 function decodeIdentity(value: unknown, mode: LeaderboardMode, index: number): SourceLeaderboardIdentity {
-  if (!Array.isArray(value)) invalid(`rankings[${index}].players must be an array`)
+  if (!Array.isArray(value)) {
+    invalid(`rankings[${index}].players must be an array`)
+  }
 
   const expectedCount = mode === '2v2' ? 2 : 1
 
@@ -104,7 +112,9 @@ function decodeIdentity(value: unknown, mode: LeaderboardMode, index: number): S
   if (mode === '2v2') {
     const [first, second] = players
 
-    if (!first || !second) invalid(`rankings[${index}].players must contain two players`)
+    if (!first || !second) {
+      invalid(`rankings[${index}].players must contain two players`)
+    }
 
     if (first.id === second.id && first.username === second.username) {
       throw new LeaderboardSourceError(
@@ -114,31 +124,39 @@ function decodeIdentity(value: unknown, mode: LeaderboardMode, index: number): S
       )
     }
 
-    const canonical =
+    const canonical: [SourcePlayer, SourcePlayer] =
       first.id < second.id || (first.id === second.id && first.username.localeCompare(second.username) < 0)
         ? [first, second]
         : [second, first]
 
-    return { type: 'fixed-two-vs-two-team', players: canonical as [SourcePlayer, SourcePlayer] }
+    return { type: 'fixed-two-vs-two-team', players: canonical }
   }
 
   const player = players[0]
 
-  if (!player) invalid(`rankings[${index}].players must contain one player`)
+  if (!player) {
+    invalid(`rankings[${index}].players must contain one player`)
+  }
 
-  if (mode === '1v1') return { type: 'one-vs-one-player', player }
+  if (mode === '1v1') {
+    return { type: 'one-vs-one-player', player }
+  }
 
-  if (mode === 'solo2v2') return { type: 'solo-two-vs-two-player', player }
+  if (mode === 'solo2v2') {
+    return { type: 'solo-two-vs-two-player', player }
+  }
 
   return { type: 'three-vs-three-player', player }
 }
 
 function decodeRow(value: unknown, mode: LeaderboardMode, index: number): SourceLeaderboardRow {
-  if (!isObject(value)) invalid(`rankings[${index}] must be an object`)
+  if (!isObject(value)) {
+    invalid(`rankings[${index}] must be an object`)
+  }
 
   const region = typeof value.region === 'string' ? normalizeRegion(value.region) : value.region
 
-  if (!regionalLeaderboardScopes.includes(region as RegionalLeaderboardScope)) {
+  if (!isRegionalScope(region)) {
     invalid(`rankings[${index}].region must be a supported region`)
   }
 
@@ -150,13 +168,15 @@ function decodeRow(value: unknown, mode: LeaderboardMode, index: number): Source
 
   const rating = requiredInteger(value.rating, `rankings[${index}].rating`, 0)
   const bestRating = requiredInteger(value.best_rating, `rankings[${index}].best_rating`, 0)
-  // Live V1 rows sometimes report a season peak below the current rating (several per deep US-E page range). Rejecting
-  // them cost whole 50-row pages, so the peak is raised to the current rating instead: it can never be lower.
+  // live V1 rows sometimes report a season peak below the current rating (several per deep US-E page range).
+  // rejecting them cost whole 50-row pages, so the peak is raised to the current rating instead
   const peakRating = Math.max(bestRating, rating)
   const wins = requiredInteger(value.wins, `rankings[${index}].wins`, 0)
   const losses = requiredInteger(value.losses, `rankings[${index}].losses`, 0)
 
-  if (wins + losses > 2_147_483_647) invalid(`rankings[${index}] wins plus losses exceeds int32`)
+  if (wins + losses > 2_147_483_647) {
+    invalid(`rankings[${index}] wins plus losses exceeds int32`)
+  }
 
   return {
     identity: decodeIdentity(value.players, mode, index),
@@ -165,7 +185,7 @@ function decodeRow(value: unknown, mode: LeaderboardMode, index: number): Source
     rank: requiredInteger(value.rank, `rankings[${index}].rank`, 1),
     wins,
     losses,
-    region: region as RegionalLeaderboardScope,
+    region,
     tier: typeof tier === 'string' ? tier : null,
   }
 }
@@ -174,11 +194,17 @@ export function decodeLeaderboardPage(
   value: unknown,
   expected: { mode: LeaderboardMode; region: RegionalLeaderboardScope; page: number },
 ): SourceLeaderboardPage {
-  if (!leaderboardModes.includes(expected.mode)) invalid(`unsupported leaderboard mode ${expected.mode}`)
+  if (!leaderboardModes.includes(expected.mode)) {
+    invalid(`unsupported leaderboard mode ${expected.mode}`)
+  }
 
-  if (!isObject(value)) invalid('leaderboard response must be an object')
+  if (!isObject(value)) {
+    invalid('leaderboard response must be an object')
+  }
 
-  if (!Array.isArray(value.rankings)) invalid('rankings must be an array')
+  if (!Array.isArray(value.rankings)) {
+    invalid('rankings must be an array')
+  }
 
   if (value.rankings.length > leaderboardSourcePageSize) {
     invalid(`rankings cannot contain more than ${leaderboardSourcePageSize} rows`)
@@ -186,8 +212,10 @@ export function decodeLeaderboardPage(
 
   const totalPages = requiredInteger(value.total_pages, 'total_pages', 0)
 
-  // Empty regions report zero pages, e.g. after a season reset.
-  if (totalPages === 0 && value.rankings.length > 0) invalid('total_pages 0 cannot contain rankings')
+  // empty regions report zero pages, e.g. after a season reset
+  if (totalPages === 0 && value.rankings.length > 0) {
+    invalid('total_pages 0 cannot contain rankings')
+  }
 
   if (!Number.isSafeInteger(expected.page) || expected.page < 1 || expected.page > Math.max(1, totalPages)) {
     invalid(`requested page ${expected.page} exceeds total_pages ${totalPages}`)
@@ -212,11 +240,15 @@ function retryAfterSeconds(response: Response): number {
   const value = response.headers.get('retry-after') ?? ''
   const seconds = Number.parseInt(value, 10)
 
-  if (Number.isFinite(seconds) && seconds > 0) return seconds + 1
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return seconds + 1
+  }
 
   const dateMs = Date.parse(value)
 
-  if (Number.isFinite(dateMs) && dateMs > Date.now()) return Math.ceil((dateMs - Date.now()) / 1_000) + 1
+  if (Number.isFinite(dateMs) && dateMs > Date.now()) {
+    return Math.ceil((dateMs - Date.now()) / 1_000) + 1
+  }
 
   return 6
 }

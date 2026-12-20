@@ -1,7 +1,6 @@
 import { Spinner } from './CardHead'
 import type { StatusView } from './overlay-view'
 
-// shown when the game starts, so the player knows the app found it and whether it can read this patch
 export function StatusCard({ status }: { status: StatusView }) {
   return (
     <div className="card status-card">
@@ -20,7 +19,9 @@ export function StatusCard({ status }: { status: StatusView }) {
 }
 
 function StatusLine({ status }: { status: StatusView }) {
-  if (status.state === 'connecting') return <span className="sub">Connecting to Brawlhalla</span>
+  if (status.state === 'connecting') {
+    return <span className="sub">Connecting to Brawlhalla</span>
+  }
 
   if (status.state === 'unsupported') {
     const version = status.patch === null ? 'This game version' : `Patch ${status.patch}`

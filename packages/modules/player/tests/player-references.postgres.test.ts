@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { getLegendById, legendSlug } from '@brawltome/game-data'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
@@ -115,7 +116,9 @@ describe('player references', () => {
   test('prefers a leaderboard name over a legacy import, and keeps the import rating and best legend', async () => {
     const legend = getLegendById(3)
 
-    if (!legend) throw new Error('game data has no legend 3')
+    if (!legend) {
+      throw new Error('game data has no legend 3')
+    }
 
     await control`
       INSERT INTO players.legacy_profile_discovery

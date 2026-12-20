@@ -6,13 +6,8 @@ import { BrandSocialPills } from './BrandSocialPills'
 
 export type WipFeatureSlug = keyof typeof wipFeatures
 
-/**
- * Shared "coming soon" page for unreleased features. Marked "use client" so
- * its Solar icon value imports (via wipFeatures) stay out of the server graph
- * — importing them server-side triggers a createContext error during Next's
- * page config collection. The page stubs that render this component only pass
- * a plain string slug, keeping the server/client boundary clean.
- */
+// a client component so the Solar icon imports stay out of the server graph, where they throw a createContext error
+// during Next's page config collection
 export function WorkInProgress({ slug }: { slug: WipFeatureSlug }) {
   const feature = wipFeatures[slug]
   const Icon = feature.icon

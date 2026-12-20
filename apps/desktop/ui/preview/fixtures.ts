@@ -14,7 +14,9 @@ export function overlayFixture(name: string): OverlayView | null {
 function requireFixture(name: string): OverlayView {
   const view = overlayFixture(name)
 
-  if (view === null) throw new Error(`load preview fixture ${name}: no overlay-view-${name}.json`)
+  if (view === null) {
+    throw new Error(`load preview fixture ${name}: no overlay-view-${name}.json`)
+  }
 
   return view
 }
@@ -22,7 +24,9 @@ function requireFixture(name: string): OverlayView {
 function soloCard(view: OverlayView): Extract<Card, { kind: 'solo' }> {
   const [card] = view.cards
 
-  if (card?.kind !== 'solo') throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a solo card`)
+  if (card?.kind !== 'solo') {
+    throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a solo card`)
+  }
 
   return card
 }
@@ -30,7 +34,9 @@ function soloCard(view: OverlayView): Extract<Card, { kind: 'solo' }> {
 function teamCard(view: OverlayView): Extract<Card, { kind: 'team' }> {
   const [card] = view.cards
 
-  if (card?.kind !== 'team') throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a team card`)
+  if (card?.kind !== 'team') {
+    throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a team card`)
+  }
 
   return card
 }
@@ -154,7 +160,7 @@ export function stateCells(): StateCell[] {
 
 // one 1v1 card per tier, since the banners hang to different lengths
 export function tierCells(): StateCell[] {
-  const tiers: { tier: string; rating: number; peakRating: number }[] = [
+  const tiers: Array<{ tier: string; rating: number; peakRating: number }> = [
     { tier: 'Tin 3', rating: 812, peakRating: 905 },
     { tier: 'Bronze 4', rating: 1105, peakRating: 1180 },
     { tier: 'Silver 2', rating: 1302, peakRating: 1344 },
@@ -179,9 +185,8 @@ export function tierCells(): StateCell[] {
   }))
 }
 
-// the card that says the app found the game, in each of its states
 export function statusCells(): StateCell[] {
-  const statuses: { title: string; status: StatusView }[] = [
+  const statuses: Array<{ title: string; status: StatusView }> = [
     { title: 'Connecting', status: { state: 'connecting' } },
     { title: 'Ready', status: { state: 'ready', patch: '11.01' } },
     { title: 'Patch not supported', status: { state: 'unsupported', patch: '11.02' } },

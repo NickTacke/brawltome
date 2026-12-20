@@ -9,18 +9,16 @@ export async function configureAdmission(database: Database, admission: Admissio
   validateAdmissionConfig(admission)
   const policy = admissionConfigHash(admission)
 
-  await client.begin(async (transaction) => {
-    const sql = transaction as unknown as typeof client
-
+  await client.begin(async (sql) => {
     await sql`SELECT pg_advisory_xact_lock(${admissionLockId})`
 
-    const [active] = await sql<{ count: string | number }[]>`
+    const [active] = await sql<Array<{ count: string | number }>>`
       SELECT count(*)::bigint AS count
       FROM queue.operations
       WHERE status = 'leased' AND lease_expires_at > clock_timestamp()
     `
 
-    const [existing] = await sql<{ config_hash: string }[]>`
+    const [existing] = await sql<Array<{ config_hash: string }>>`
       SELECT config_hash FROM queue.admission_policy WHERE singleton FOR UPDATE
     `
 

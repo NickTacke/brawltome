@@ -224,7 +224,10 @@ describe('/clan canonical command', () => {
 
     await createClanSelectHandler({ client: client as never, now: () => Date.parse(observedAt) })(select)
 
-    expect(JSON.stringify((selectedReply as InteractionEditReplyOptions).components)).toContain('clan_select')
+    const selectedJson = JSON.stringify((selectedReply as InteractionEditReplyOptions).components)
+
+    expect(selectedJson).toContain('clan_select')
+    expect(selectedJson).toContain('"description":"42 members"')
   })
 
   test('escapes canonical clan names in embed titles', async () => {
@@ -243,7 +246,7 @@ describe('/clan canonical command', () => {
 
     await createClanCommand({ client: client as never, now: () => Date.parse(observedAt) }).execute(fake.value)
 
-    expect(fake.embed()?.title).toContain('\\[verify]')
+    expect(fake.embed()?.title).toContain(String.raw`\[verify]`)
     expect(fake.embed()?.title).toContain('@\u200beveryone')
   })
 
@@ -347,7 +350,11 @@ describe('/clan canonical command', () => {
       search: { local: { query: async () => ({ players: [], clans: [] }) } },
       clan: {
         byId: { query: async () => stale },
-        refreshDiscord: { mutate: async () => Promise.reject(new Error('temporary failure')) },
+        refreshDiscord: {
+          mutate: async () => {
+            throw new Error('temporary failure')
+          },
+        },
       },
     }
 

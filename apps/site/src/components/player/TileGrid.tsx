@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
-import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { readRootFontSizePx } from '../root-font-size'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
 
@@ -35,7 +36,9 @@ function useColumnCount() {
   useEffect(() => {
     const grid = gridRef.current
 
-    if (!grid) return
+    if (!grid) {
+      return
+    }
 
     const measure = () => setColumns(getComputedStyle(grid).gridTemplateColumns.split(' ').length)
     const observer = new ResizeObserver(measure)
@@ -72,7 +75,9 @@ function useHoverCard<Item>(containerRef: RefObject<HTMLDivElement | null>) {
     clearTimeout(timer.current)
 
     timer.current = setTimeout(() => {
-      if (!containerRef.current) return
+      if (!containerRef.current) {
+        return
+      }
 
       const tileBox = tile.getBoundingClientRect()
       const containerBox = containerRef.current.getBoundingClientRect()
@@ -146,11 +151,16 @@ type TileRowsProps<Item> = Pick<
   onClose: () => void
 }
 
-function gridStyles(columnsClass: string | undefined, minimumTileRem: number, itemCount: number, clampRows?: number) {
-  const columnStyle =
+function gridStyles(
+  columnsClass: string | undefined,
+  minimumTileRem: number,
+  itemCount: number,
+  clampRows?: number,
+): CSSProperties {
+  const columnStyle: CSSProperties =
     columnsClass === undefined
       ? { gridTemplateColumns: `repeat(auto-fill, minmax(${minimumTileRem}rem, 1fr))` }
-      : ({ '--tile-count': itemCount } as CSSProperties)
+      : { '--tile-count': itemCount }
 
   // the server can't know the column count, so css limits the rows until the grid has been measured
   const clampStyle =
@@ -181,7 +191,9 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
       )
     }
 
-    if (index !== closingRowEnd || closing === undefined) return null
+    if (index !== closingRowEnd || closing === undefined) {
+      return null
+    }
 
     return (
       <DetailPanel key={`detail-${index}`} isClosing>
@@ -204,7 +216,9 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
 
         // an open tile's details are already on screen, its hover card would only cover them
         function showCard(tile: HTMLElement) {
-          if (!isSelected) onHover(item, tile)
+          if (!isSelected) {
+            onHover(item, tile)
+          }
         }
 
         return [
@@ -269,7 +283,6 @@ function HoverCard<Item>({ card, renderCard, isHintShown }: HoverCardProps<Item>
   )
 }
 
-/** A grid of tiles with a hover card, and a details panel that opens under the row of the clicked tile. */
 export function TileGrid<Item>({
   items,
   keyOf,
@@ -302,7 +315,9 @@ export function TileGrid<Item>({
   }
 
   function toggleExpanded() {
-    if (isExpanded && remainingItems.some((item) => keyOf(item) === selectedKey)) select(null)
+    if (isExpanded && remainingItems.some((item) => keyOf(item) === selectedKey)) {
+      select(null)
+    }
 
     pauseScrollAnchoring()
     setIsExpanded(!isExpanded)

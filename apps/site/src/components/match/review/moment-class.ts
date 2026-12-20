@@ -7,8 +7,7 @@ import {
   LEAD_TRADE_MS,
 } from '@brawltome/contracts/match-insights-rules'
 
-// the classes the insights put each exchange in, as players would name them. each is a rule over what the line
-// records, never a judgement of how well it was played
+// each class is a rule over what the line records, never a judgement of how well it was played
 
 export const classLabels: Record<MomentClass, string> = {
   'team-ko': 'Team KO',
@@ -25,7 +24,6 @@ export const classLabels: Record<MomentClass, string> = {
   free: 'Clean hit',
 }
 
-// a window of the rules in seconds, as `0.16 s`
 function seconds(timeMs: number): string {
   return `${(timeMs / 1000).toFixed(2)} s`
 }

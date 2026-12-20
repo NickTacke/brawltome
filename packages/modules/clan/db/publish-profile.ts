@@ -2,7 +2,8 @@ import type { Database } from '@brawltome/foundation'
 import { eq, sql } from 'drizzle-orm'
 import type { ClanProfileWrite } from '../domain/guild-stats'
 import type { ClanProvenance } from '../domain/provenance'
-import { type ClanPublicationResult, isOlderThanLastSuccess } from '../domain/publication'
+import type { ClanPublicationResult } from '../domain/publication'
+import { isOlderThanLastSuccess } from '../domain/publication'
 import type { ClanRefreshEffect } from '../domain/refresh-effect'
 import { ensureClanIdentity } from './ensure-clan-identity'
 import { excluded } from './excluded'
@@ -74,7 +75,7 @@ async function writeSuccessfulCheck(transaction: Transaction, publication: Profi
     })
 }
 
-/** publishProfile inside the caller's transaction, for a job that writes more alongside the profile. */
+// publishProfile inside the caller's transaction
 export async function writeProfilePublication(
   transaction: Transaction,
   publication: ProfilePublication,
@@ -82,7 +83,9 @@ export async function writeProfilePublication(
   const { profile, checkedAt, effect } = publication
   const preparation = await checkRefreshEffect(transaction, effect)
 
-  if (preparation !== 'execute') return preparation
+  if (preparation !== 'execute') {
+    return preparation
+  }
 
   await ensureClanIdentity(transaction, profile.clanId)
   const lastSuccessAt = await lockLastSuccessAt(transaction, profile.clanId)
@@ -100,10 +103,8 @@ export async function writeProfilePublication(
   return 'applied'
 }
 
-/**
- * Stores a fetched clan profile, unless the lease was lost or a newer success is already stored. The lease check,
- * the writes and marking the lease applied share one transaction.
- */
+// skipped when the lease was lost or a newer success is already stored. the lease check, the writes and marking the
+// lease applied share one transaction
 export async function publishProfile(
   database: Database,
   publication: ProfilePublication,

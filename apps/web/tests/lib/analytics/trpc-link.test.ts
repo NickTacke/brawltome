@@ -27,11 +27,11 @@ describe('analyticsLink', () => {
   const run = (
     source: (observer: { next: (v: unknown) => void; error: (e: unknown) => void; complete: () => void }) => void,
   ) => {
-    const link = analyticsLink({} as never)
+    const link = analyticsLink({})
     const seen: unknown[] = []
     const op = { path: 'player.get' } as never
 
-    link({ op, next: () => observable(source as never) } as never).subscribe({
+    link({ op, next: () => observable(source as never) }).subscribe({
       next: (value) => seen.push(['next', value]),
       error: (err) => seen.push(['error', err]),
       complete: () => seen.push(['complete']),

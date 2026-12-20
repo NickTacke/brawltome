@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { refreshGeneratedData, resolveExtractRoot, validateGeneratedData } from '../scripts/ingest'
+import type { OfficialCrossover } from '../scripts/skin-catalog'
 import {
   buildSkinCatalog,
   fetchOfficialCrossovers,
   OFFICIAL_CROSSOVER_QUERY,
-  type OfficialCrossover,
   parseCostumeSources,
   parseOfficialCrossovers,
 } from '../scripts/skin-catalog'
@@ -155,7 +155,9 @@ test('leaves disposable generated outputs untouched when late refresh validation
     mkdirSync(join(root, 'Game'))
     mkdirSync(join(root, 'Init'))
     mkdirSync(outputDir)
-    for (const path of generatedPaths) writeFileSync(path, 'sentinel')
+    for (const path of generatedPaths) {
+      writeFileSync(path, 'sentinel')
+    }
 
     writeFileSync(
       join(root, 'Game', '_manifest.json'),
@@ -207,7 +209,9 @@ test('leaves disposable generated outputs untouched when late refresh validation
 
     await expect(refreshGeneratedData(root, fetcher, outputDir)).rejects.toThrow('legend heroId contains duplicate 3')
     expect(fetchCalls).toBe(1)
-    for (const path of generatedPaths) expect(readFileSync(path, 'utf8')).toBe('sentinel')
+    for (const path of generatedPaths) {
+      expect(readFileSync(path, 'utf8')).toBe('sentinel')
+    }
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

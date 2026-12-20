@@ -2,12 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import type { DesktopLobbyContract } from '@brawltome/contracts'
 import type { PlayerRefreshReservations } from '@brawltome/player'
-import { createMemorySink, createTelemetry, type Telemetry } from '@brawltome/telemetry'
+import type { Telemetry } from '@brawltome/telemetry'
+import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { readMinimumDesktopVersion } from '../src/desktop/desktop-version'
 import type { LobbyReads } from '../src/desktop/read-lobby'
-import { createDesktopRefresher, type DesktopRefresher, type DesktopRefreshState } from '../src/desktop/request-refresh'
+import type { DesktopRefresher, DesktopRefreshState } from '../src/desktop/request-refresh'
+import { createDesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopV1Routes, lobbiesPerMinute } from '../src/routes/desktop-v1.routes'
-import { createVisitLimiter, type VisitLimiter } from '../src/visits'
+import type { VisitLimiter } from '../src/visits'
+import { createVisitLimiter } from '../src/visits'
 import { fakeLobbyReads, rankedProfile } from './fixtures/desktop-stored-data'
 
 function contractFixture(name: '1v1' | 'no-data'): DesktopLobbyContract {
@@ -65,7 +68,7 @@ type QueueOptions = { usedV0Calls?: number; isUsageUnreadable?: boolean }
 
 // in-memory reservations and admission behind a real refresher, recording what each was handed
 function fakeRefreshQueue({ usedV0Calls = 0, isUsageUnreadable = false }: QueueOptions = {}) {
-  const reserved: Parameters<PlayerRefreshReservations['reserveInteractivePlayerRefresh']>[0][] = []
+  const reserved: Array<Parameters<PlayerRefreshReservations['reserveInteractivePlayerRefresh']>[0]> = []
   const admittedActors: unknown[] = []
 
   const playerRefreshReservations = {
@@ -89,7 +92,9 @@ function fakeRefreshQueue({ usedV0Calls = 0, isUsageUnreadable = false }: QueueO
     admitActorOnce: async () => ({ outcome: 'admitted' as const }),
     hasActorReservation: async () => false,
     inspectCurrentUsage: async () => {
-      if (isUsageUnreadable) throw new Error('admission database unavailable')
+      if (isUsageUnreadable) {
+        throw new Error('admission database unavailable')
+      }
 
       return {
         observedAt: '2026-11-16T10:00:00.000Z',

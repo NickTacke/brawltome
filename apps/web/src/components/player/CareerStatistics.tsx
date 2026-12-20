@@ -1,8 +1,8 @@
 import type { PlayerCareerProfileContract, PlayerRankedProfileContract } from '@brawltome/contracts'
-import { getLegendById, normalizeWeaponName } from '@brawltome/game-data'
 import { Card, Progress } from '@/components/ui'
 import { CombatCard } from './CombatCard'
 import { LegendSection } from './LegendSection'
+import { toCareerLegendView } from './player-view'
 import { formatHours, getWeaponIcon } from './shared'
 
 interface CareerStatisticsProps {
@@ -57,24 +57,7 @@ export function CareerStatistics({ career, currentSeason = null, refreshing = fa
   const snapshot = career?.snapshot
   const totalWeaponHeldTime = snapshot?.weapons.reduce((total, weapon) => total + weapon.heldTime, 0) ?? 0
 
-  const legends =
-    snapshot?.legends.map((legend) => {
-      const reference = getLegendById(legend.legendId)
-
-      return {
-        ...legend,
-        weaponOne: reference ? normalizeWeaponName(reference.weaponOne) : null,
-        weaponTwo: reference ? normalizeWeaponName(reference.weaponTwo) : null,
-        timeHeldWeaponOne: legend.weaponOne.heldTime,
-        timeHeldWeaponTwo: legend.weaponTwo.heldTime,
-        koWeaponOne: legend.weaponOne.kos,
-        koWeaponTwo: legend.weaponTwo.kos,
-        koUnarmed: legend.unarmed.kos,
-        damageWeaponOne: legend.weaponOne.damage,
-        damageWeaponTwo: legend.weaponTwo.damage,
-        damageUnarmed: legend.unarmed.damage,
-      }
-    }) ?? []
+  const legends = snapshot?.legends.map(toCareerLegendView) ?? []
 
   const rankedLegends = currentSeason?.snapshot?.rankedLegends ?? []
 

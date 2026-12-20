@@ -1,6 +1,7 @@
 'use client'
 
-import { type PinnedPlayersContract, pinnedPlayersSchema } from '@brawltome/contracts'
+import type { PinnedPlayersContract } from '@brawltome/contracts'
+import { pinnedPlayersSchema } from '@brawltome/contracts'
 import type { useQueryClient } from '@tanstack/react-query'
 
 const PINNED_PLAYERS_KEY = ['account', 'pinnedPlayers'] as const
@@ -32,7 +33,9 @@ const mutationGuards = new WeakMap<object, ReturnType<typeof createLatestPinnedP
 function mutationGuard(queryClient: object) {
   const existing = mutationGuards.get(queryClient)
 
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
 
   const created = createLatestPinnedPlayerMutationGuard()
 
@@ -54,12 +57,16 @@ export async function updatePinnedPlayersCache(
 
     if (isLatest()) {
       await queryClient.cancelQueries({ queryKey: pinnedPlayersKey(accountId) })
-      if (isLatest()) queryClient.setQueryData(pinnedPlayersKey(accountId), pinnedPlayers)
+      if (isLatest()) {
+        queryClient.setQueryData(pinnedPlayersKey(accountId), pinnedPlayers)
+      }
     }
 
     return pinnedPlayers
   } catch (error) {
-    if (isLatest()) await queryClient.invalidateQueries({ queryKey: pinnedPlayersKey(accountId) })
+    if (isLatest()) {
+      await queryClient.invalidateQueries({ queryKey: pinnedPlayersKey(accountId) })
+    }
 
     throw error
   }

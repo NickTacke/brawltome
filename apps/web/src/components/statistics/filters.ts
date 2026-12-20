@@ -1,4 +1,5 @@
-import { type CareerWeaponUsageInputContract, careerWeaponUsageInputSchema } from '@brawltome/contracts'
+import type { CareerWeaponUsageInputContract } from '@brawltome/contracts'
+import { careerWeaponUsageInputSchema } from '@brawltome/contracts'
 
 export type CareerWeaponUsageSearchParams = Record<string, string | string[] | undefined>
 

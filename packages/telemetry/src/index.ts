@@ -1,16 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { type RankedMode, rankedRegions } from '@brawltome/game-data/ranked'
-import {
-  type Context,
-  isSpanContextValid,
-  context as otelContext,
-  trace as otelTrace,
-  type Span,
-  type SpanContext,
-  SpanStatusCode,
-  type Tracer,
-} from '@opentelemetry/api'
+import type { RankedMode } from '@brawltome/game-data/ranked'
+import { rankedRegions } from '@brawltome/game-data/ranked'
+import type { Context, Span, SpanContext, Tracer } from '@opentelemetry/api'
+import { isSpanContextValid, context as otelContext, trace as otelTrace, SpanStatusCode } from '@opentelemetry/api'
 import {
   analyticsDevices,
   analyticsFeatures,
@@ -28,13 +21,8 @@ export {
 } from './analytics-labels'
 
 import { otlpSignalUrl } from './otlp'
-import {
-  formatTraceparent,
-  parseTraceparent,
-  requestContextFromHeaders,
-  type TelemetryContext,
-  type TelemetryIds,
-} from './propagation'
+import type { TelemetryContext, TelemetryIds } from './propagation'
+import { formatTraceparent, parseTraceparent, requestContextFromHeaders } from './propagation'
 
 export type { TelemetryContext, TelemetryIds }
 export { formatTraceparent, parseTraceparent, requestContextFromHeaders }
@@ -580,21 +568,29 @@ const defaultIds: TelemetryIds = {
 }
 
 function redact(value: string): string {
-  return value.replace(secretValue, '[REDACTED]').slice(0, 512)
+  return value.replaceAll(secretValue, '[REDACTED]').slice(0, 512)
 }
 
 function normalizeAttributes(attributes?: TelemetryAttributes): Readonly<Record<string, TelemetryScalar>> | undefined {
-  if (!attributes || typeof attributes !== 'object') return undefined
+  if (!attributes || typeof attributes !== 'object') {
+    return undefined
+  }
 
   const output: Record<string, TelemetryScalar> = {}
   let inspected = 0
 
   for (const key in attributes) {
-    if (!Object.hasOwn(attributes, key)) continue
+    if (!Object.hasOwn(attributes, key)) {
+      continue
+    }
 
-    if (inspected++ >= 24) break
+    if (inspected++ >= 24) {
+      break
+    }
 
-    if (forbiddenAttribute.test(key)) continue
+    if (forbiddenAttribute.test(key)) {
+      continue
+    }
 
     let value: unknown
 
@@ -634,15 +630,17 @@ const safeErrorNames = new Set([
 
 const safeErrorCode = /^[a-z0-9_.-]{1,64}$/i
 
-function readProperty(value: object, key: string): unknown {
+type DiagnosticFields = { cause?: unknown; code?: unknown; status?: unknown; statusCode?: unknown }
+
+function readProperty(value: DiagnosticFields, key: keyof DiagnosticFields): unknown {
   try {
-    return (value as Record<string, unknown>)[key]
+    return value[key]
   } catch {
     return undefined
   }
 }
 
-// Messages may embed upstream URLs carrying credentials, so only allow-listed structured fields leave the process.
+// messages may embed upstream URLs carrying credentials, so only allow-listed fields leave the process
 function errorDiagnostics(error: Error): { code?: string; status?: number } {
   let code: string | undefined
   let status: number | undefined
@@ -652,21 +650,25 @@ function errorDiagnostics(error: Error): { code?: string; status?: number } {
     if (code === undefined) {
       const candidate = readProperty(current, 'code')
 
-      if (typeof candidate === 'string' && safeErrorCode.test(candidate)) code = candidate
+      if (typeof candidate === 'string' && safeErrorCode.test(candidate)) {
+        code = candidate
+      }
     }
 
     if (status === undefined) {
-      for (const key of ['status', 'statusCode']) {
+      for (const key of ['status', 'statusCode'] as const) {
         const candidate = readProperty(current, key)
 
-        if (Number.isInteger(candidate) && (candidate as number) >= 100 && (candidate as number) <= 599) {
-          status = candidate as number
+        if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate >= 100 && candidate <= 599) {
+          status = candidate
           break
         }
       }
     }
 
-    if (code !== undefined && status !== undefined) break
+    if (code !== undefined && status !== undefined) {
+      break
+    }
 
     current = readProperty(current, 'cause')
   }
@@ -675,7 +677,9 @@ function errorDiagnostics(error: Error): { code?: string; status?: number } {
 }
 
 function normalizeError(error: unknown): TelemetryError {
-  if (!(error instanceof Error)) return { name: 'Error', message: 'Unknown failure' }
+  if (!(error instanceof Error)) {
+    return { name: 'Error', message: 'Unknown failure' }
+  }
 
   const name = safeErrorNames.has(error.name) ? error.name : 'Error'
 
@@ -699,14 +703,18 @@ function labelsKey(labels: MetricLabels): string {
 }
 
 function foldUnknownLabels(definition: MetricDefinition, labels: MetricLabels): MetricLabels {
-  if (!definition.unknownAsOther) return labels
+  if (!definition.unknownAsOther) {
+    return labels
+  }
 
   const folded = { ...labels }
 
   for (const key of definition.unknownAsOther) {
     const isUnknown = key in folded && !definition.labels[key].includes(folded[key])
 
-    if (isUnknown) folded[key] = 'other'
+    if (isUnknown) {
+      folded[key] = 'other'
+    }
   }
 
   return folded
@@ -716,16 +724,18 @@ function validLabels(definition: MetricDefinition, labels: MetricLabels): boolea
   const expected = Object.keys(definition.labels).sort()
   const actual = Object.keys(labels).sort()
 
-  if (expected.length !== actual.length || expected.some((key, index) => key !== actual[index])) return false
+  if (expected.length !== actual.length || expected.some((key, index) => key !== actual[index])) {
+    return false
+  }
 
   return expected.every((key) => definition.labels[key].includes(labels[key]))
 }
 
 function escapePrometheus(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll('"', '\\"')
+  return value.replaceAll('\\', String.raw`\\`).replaceAll('\n', String.raw`\n`).replaceAll('"', String.raw`\"`)
 }
 
-function renderLabels(labels: MetricLabels, extra?: readonly [string, string][]): string {
+function renderLabels(labels: MetricLabels, extra?: ReadonlyArray<[string, string]>): string {
   const entries = [...Object.entries(labels), ...(extra ?? [])].sort(([a], [b]) => a.localeCompare(b))
 
   return entries.length === 0
@@ -750,9 +760,11 @@ export function renderPrometheus(snapshot: MetricSnapshot): string {
           )
         }
 
-        lines.push(`${metric.name}_bucket${renderLabels(series.labels, [['le', '+Inf']])} ${series.count ?? 0}`)
-        lines.push(`${metric.name}_sum${renderLabels(series.labels)} ${series.sum ?? 0}`)
-        lines.push(`${metric.name}_count${renderLabels(series.labels)} ${series.count ?? 0}`)
+        lines.push(
+          `${metric.name}_bucket${renderLabels(series.labels, [['le', '+Inf']])} ${series.count ?? 0}`,
+          `${metric.name}_sum${renderLabels(series.labels)} ${series.sum ?? 0}`,
+          `${metric.name}_count${renderLabels(series.labels)} ${series.count ?? 0}`,
+        )
       } else {
         lines.push(`${metric.name}${renderLabels(series.labels)} ${series.value}`)
       }
@@ -809,22 +821,30 @@ export function createJsonConsoleSink(options: JsonConsoleSinkOptions = {}): Tel
         process.stdout.once('drain', onDrain)
         process.stdout.once('error', onError)
         signal.addEventListener('abort', onAbort, { once: true })
-        if (signal.aborted) onAbort()
+        if (signal.aborted) {
+          onAbort()
+        }
       }))
 
   return {
     export: async (records, signal) => {
       for (const record of records) {
-        if (signal.aborted) throw new DOMException('Telemetry output aborted', 'AbortError')
+        if (signal.aborted) {
+          throw new DOMException('Telemetry output aborted', 'AbortError')
+        }
 
-        if (write(`${JSON.stringify(record)}\n`) === false) await waitForDrain(signal)
+        if (write(`${JSON.stringify(record)}\n`) === false) {
+          await waitForDrain(signal)
+        }
       }
     },
   }
 }
 
 function otlpId(hex: string | undefined): string | undefined {
-  if (!hex || !/^[0-9a-f]+$/i.test(hex) || hex.length % 2 !== 0) return undefined
+  if (!hex || !/^[0-9a-f]+$/i.test(hex) || hex.length % 2 !== 0) {
+    return undefined
+  }
 
   return hex.toLowerCase()
 }
@@ -839,7 +859,9 @@ export function createOtlpHttpSink(options: {
 
   return {
     export: async (records, signal) => {
-      if (records.length === 0) return
+      if (records.length === 0) {
+        return
+      }
 
       const byService = new Map<string, TelemetryRecord[]>()
 
@@ -881,19 +903,25 @@ export function createOtlpHttpSink(options: {
         signal,
       })
 
-      if (!response.ok) throw new Error(`OTLP log export failed (${response.status})`)
+      if (!response.ok) {
+        throw new Error(`OTLP log export failed (${response.status})`)
+      }
     },
   }
 }
 
 export function createFanoutSink(sinks: readonly TelemetrySink[]): TelemetrySink {
-  if (sinks.length === 0) throw new Error('At least one telemetry sink is required')
+  if (sinks.length === 0) {
+    throw new Error('At least one telemetry sink is required')
+  }
 
   return {
     export: async (records, signal) => {
       const results = await Promise.allSettled(sinks.map((sink) => sink.export(records, signal)))
 
-      if (results.some(({ status }) => status === 'rejected')) throw new Error('One or more telemetry sinks failed')
+      if (results.some(({ status }) => status === 'rejected')) {
+        throw new Error('One or more telemetry sinks failed')
+      }
     },
   }
 }
@@ -951,7 +979,19 @@ export function createTelemetry(options: {
     event: string,
     error?: unknown,
     attributes?: TelemetryAttributes,
-    attributesNormalized = false,
+  ): void {
+    try {
+      enqueueNormalized(level, event, error, normalizeAttributes(attributes))
+    } catch {
+      dropped++
+    }
+  }
+
+  function enqueueNormalized(
+    level: TelemetryRecord['level'],
+    event: string,
+    error: unknown,
+    normalizedAttributes: Readonly<Record<string, TelemetryScalar>> | undefined,
   ): void {
     try {
       if (closed || queue.length >= capacity) {
@@ -961,10 +1001,6 @@ export function createTelemetry(options: {
       }
 
       const context = storage.getStore()
-
-      const normalizedAttributes = attributesNormalized
-        ? (attributes as Readonly<Record<string, TelemetryScalar>> | undefined)
-        : normalizeAttributes(attributes)
 
       queue.push({
         schema: 1,
@@ -1025,14 +1061,18 @@ export function createTelemetry(options: {
         byLabels.set(key, current)
       }
 
-      if (mode === 'counter') current.value += value
-      else if (mode === 'gauge') current.value = value
-      else {
+      if (mode === 'counter') {
+        current.value += value
+      } else if (mode === 'gauge') {
+        current.value = value
+      } else {
         current.count = (current.count ?? 0) + 1
         current.sum = (current.sum ?? 0) + value
         const bucket = definition.buckets?.findIndex((limit) => value <= limit) ?? -1
 
-        if (bucket >= 0 && current.buckets) current.buckets[bucket]++
+        if (bucket >= 0 && current.buckets) {
+          current.buckets[bucket]++
+        }
       }
     } catch {
       seriesDropped++
@@ -1040,7 +1080,9 @@ export function createTelemetry(options: {
   }
 
   async function drain(deadlineMs: number): Promise<void> {
-    if (!options.sink) return
+    if (!options.sink) {
+      return
+    }
 
     if (!activeExport && queue.length > 0) {
       const batch = queue.splice(0, Math.min(queue.length, 100))
@@ -1051,10 +1093,14 @@ export function createTelemetry(options: {
       const exportPromise = Promise.resolve()
         .then(() => options.sink?.export(batch, controller.signal))
         .catch(() => {
-          if (!activeExportTimedOut) exportFailures++
+          if (!activeExportTimedOut) {
+            exportFailures++
+          }
         })
         .finally(() => {
-          if (activeExport === exportPromise) activeExport = undefined
+          if (activeExport === exportPromise) {
+            activeExport = undefined
+          }
         })
 
       activeExport = exportPromise
@@ -1064,7 +1110,9 @@ export function createTelemetry(options: {
       void exportPromise.finally(() => clearTimeout(timeout))
     }
 
-    if (!activeExport) return
+    if (!activeExport) {
+      return
+    }
 
     const observedExport = activeExport
     let timeout: ReturnType<typeof setTimeout> | undefined
@@ -1086,7 +1134,9 @@ export function createTelemetry(options: {
       }),
     ])
 
-    if (timeout) clearTimeout(timeout)
+    if (timeout) {
+      clearTimeout(timeout)
+    }
   }
 
   const timer = drainIntervalMs > 0 ? setInterval(() => void drain(exportTimeoutMs), drainIntervalMs) : undefined
@@ -1126,7 +1176,9 @@ export function createTelemetry(options: {
     headers: Readonly<Record<string, string | null | undefined>>,
     contextOptions: { acceptIncoming?: boolean } = {},
   ): TelemetryContext {
-    if (contextOptions.acceptIncoming) return requestContextFromHeaders(headers, ids, contextOptions)
+    if (contextOptions.acceptIncoming) {
+      return requestContextFromHeaders(headers, ids, contextOptions)
+    }
 
     return childContext()
   }
@@ -1190,12 +1242,14 @@ export function createTelemetry(options: {
             }
           }
         } catch {
-          // Keep locally generated correlation identifiers when the provider cannot expose a valid span context.
+          // keep the local correlation ids when the provider has no valid span context
         }
       }
 
       const execute = async (): Promise<T> => {
-        if (localContext.sampled) enqueue('debug', 'trace.started', undefined, normalized, true)
+        if (localContext.sampled) {
+          enqueueNormalized('debug', 'trace.started', undefined, normalized)
+        }
 
         try {
           const result = await invokeProduct()
@@ -1203,38 +1257,37 @@ export function createTelemetry(options: {
           try {
             span?.setStatus({ code: SpanStatusCode.OK })
           } catch {
-            // Telemetry must never change the product result.
+            // telemetry must never change the product result
           }
 
-          if (localContext.sampled)
-            enqueue(
+          if (localContext.sampled) {
+            enqueueNormalized(
               'debug',
               'trace.completed',
               undefined,
               normalizeAttributes({ durationMs: now() - started, ...normalized }),
-              true,
             )
+          }
 
           return result
         } catch (error) {
           try {
             span?.recordException(error instanceof Error ? error : new Error('Unknown failure'))
           } catch {
-            // Error recording is independent from status recording and product error propagation.
+            // error recording is independent of status recording and product errors
           }
 
           try {
             span?.setStatus({ code: SpanStatusCode.ERROR })
           } catch {
-            // Telemetry must preserve the original product error.
+            // telemetry must keep the original product error
           }
 
-          enqueue(
+          enqueueNormalized(
             'error',
             'trace.failed',
             error,
             normalizeAttributes({ durationMs: now() - started, ...normalized }),
-            true,
           )
 
           throw error
@@ -1242,7 +1295,7 @@ export function createTelemetry(options: {
           try {
             span?.end()
           } catch {
-            // Ending a provider span is fail-open.
+            // ending a provider span is fail-open
           }
         }
       }
@@ -1255,14 +1308,16 @@ export function createTelemetry(options: {
         return invocation
       }
 
-      if (!span) return invoke()
+      if (!span) {
+        return await invoke()
+      }
 
       let activeContext: Context
 
       try {
         activeContext = (options.openTelemetry?.active ?? (() => otelContext.active()))()
       } catch {
-        return invoke()
+        return await invoke()
       }
 
       try {
@@ -1270,7 +1325,7 @@ export function createTelemetry(options: {
           options.openTelemetry?.setSpan ?? ((context, activeSpan) => otelTrace.setSpan(context, activeSpan))
         )(activeContext, span)
       } catch {
-        return invoke()
+        return await invoke()
       }
 
       try {
@@ -1279,7 +1334,7 @@ export function createTelemetry(options: {
           invoke,
         )
       } catch {
-        return invocation ?? invoke()
+        return await (invocation ?? invoke())
       }
     } catch {
       return productInvocation ?? invokeProduct()
@@ -1300,10 +1355,14 @@ export function createTelemetry(options: {
   }
 
   async function shutdown(deadlineMs: number): Promise<void> {
-    if (closed) return
+    if (closed) {
+      return
+    }
 
     closed = true
-    if (timer) clearInterval(timer)
+    if (timer) {
+      clearInterval(timer)
+    }
 
     await flush(deadlineMs).catch(() => undefined)
   }
@@ -1330,27 +1389,49 @@ export function createTelemetry(options: {
 }
 
 export function normalizeHttpRoute(pathname: string): (typeof route)[number] {
-  if (pathname === '/health/live') return 'health_live'
+  if (pathname === '/health/live') {
+    return 'health_live'
+  }
 
-  if (pathname === '/health/ready') return 'health_ready'
+  if (pathname === '/health/ready') {
+    return 'health_ready'
+  }
 
-  if (pathname === '/health/serving' || pathname === '/api/health/serving') return 'health_serving'
+  if (pathname === '/health/serving' || pathname === '/api/health/serving') {
+    return 'health_serving'
+  }
 
-  if (pathname === '/metrics' || pathname === '/internal/metrics' || pathname === '/api/metrics') return 'metrics'
+  if (pathname === '/metrics' || pathname === '/internal/metrics' || pathname === '/api/metrics') {
+    return 'metrics'
+  }
 
-  if (pathname.startsWith('/trpc')) return 'trpc'
+  if (pathname.startsWith('/trpc')) {
+    return 'trpc'
+  }
 
-  if (pathname.startsWith('/rpc') || pathname.startsWith('/v1/') || pathname === '/openapi.json') return 'orpc'
+  if (pathname.startsWith('/rpc') || pathname.startsWith('/v1/') || pathname === '/openapi.json') {
+    return 'orpc'
+  }
 
-  if (pathname.startsWith('/auth')) return 'auth'
+  if (pathname.startsWith('/auth')) {
+    return 'auth'
+  }
 
-  if (pathname.startsWith('/internal/operations')) return 'operations'
+  if (pathname.startsWith('/internal/operations')) {
+    return 'operations'
+  }
 
-  if (pathname.startsWith('/api/overlay')) return 'overlay'
+  if (pathname.startsWith('/api/overlay')) {
+    return 'overlay'
+  }
 
-  if (pathname.startsWith('/desktop/')) return 'desktop'
+  if (pathname.startsWith('/desktop/')) {
+    return 'desktop'
+  }
 
-  if (pathname.startsWith('/events/')) return 'events'
+  if (pathname.startsWith('/events/')) {
+    return 'events'
+  }
 
   return 'other'
 }
@@ -1358,7 +1439,7 @@ export function normalizeHttpRoute(pathname: string): (typeof route)[number] {
 export function statusClassOf(status: number): (typeof statusClass)[number] {
   const value = `${Math.max(1, Math.min(5, Math.floor(status / 100)))}xx`
 
-  return statusClass.includes(value as never) ? (value as (typeof statusClass)[number]) : '5xx'
+  return statusClass.find((candidate) => candidate === value) ?? '5xx'
 }
 
 export function instrumentHttpHandler(
@@ -1377,7 +1458,7 @@ export function instrumentHttpHandler(
     )
 
     const started = performance.now()
-    let pathname = '/'
+    let pathname: string
 
     try {
       pathname = new URL(request.url).pathname

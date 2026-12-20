@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
 import {
   createPostgresRefreshOperations,
@@ -42,7 +43,7 @@ function reservationInput(key: string = randomUUID(), brawlhallaId = nextBrawlha
     dedupeKey: `player:${key}`,
     operationKey: `player:${key}`,
     brawlhallaId,
-    staleSections: ['ranked', 'stats'] as ('ranked' | 'stats')[],
+    staleSections: ['ranked', 'stats'] as Array<'ranked' | 'stats'>,
     provenance: { source: 'integration-test' },
     reservationTtlSeconds: 30,
   }
@@ -51,7 +52,9 @@ function reservationInput(key: string = randomUUID(), brawlhallaId = nextBrawlha
 async function reservePlayer(key?: string, brawlhallaId?: number) {
   const reserved = await reserveInteractivePlayerRefresh(database, reservationInput(key, brawlhallaId))
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a player reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a player reservation')
+  }
 
   return reserved
 }
@@ -70,7 +73,9 @@ async function reserveOtherKind() {
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a proof reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a proof reservation')
+  }
 
   return reserved
 }

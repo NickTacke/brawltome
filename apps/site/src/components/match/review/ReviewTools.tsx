@@ -30,11 +30,6 @@ function ModeButton({ label, isOn, onPress }: { label: string; isOn: boolean; on
   )
 }
 
-/**
- * Next to the replay's heading: what a review steps through, how the camera moves, and watching or reviewing. On a
- * phone, watching or reviewing stays next to the heading and the two menus take a row of their own under it, so the
- * switch doesn't move when a review adds its menu.
- */
 export function ReviewTools(props: ReviewToolsProps) {
   const { isReview, onReview, choices } = props
 
@@ -46,14 +41,16 @@ export function ReviewTools(props: ReviewToolsProps) {
   const pickScope = (value: string) => {
     const choice = choices.find((entry) => entry.key === value)
 
-    if (choice) props.onScope(choice.key)
+    if (choice) {
+      props.onScope(choice.key)
+    }
   }
 
   const hasMenus = isReview || props.cameraMode !== null
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 phone:contents">
-      {/* on a phone the menus drop to a row of their own after the switch, so a review's menu never moves it */}
+      {/* on a phone the menus drop to their own row after the switch, so a review's menu never moves it */}
       {hasMenus ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 phone:order-1 phone:w-full">
           {isReview ? (

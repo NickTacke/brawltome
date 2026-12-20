@@ -1,10 +1,7 @@
-import { and, eq, gt, isNull, type SQL, sql } from 'drizzle-orm'
-import {
-  type ClanEffectPreparation,
-  type ClanRefreshEffect,
-  effectPreparation,
-  type RefreshEffectState,
-} from '../domain/refresh-effect'
+import type { SQL } from 'drizzle-orm'
+import { and, eq, gt, isNull, sql } from 'drizzle-orm'
+import type { ClanEffectPreparation, ClanRefreshEffect, RefreshEffectState } from '../domain/refresh-effect'
+import { effectPreparation } from '../domain/refresh-effect'
 import { refreshEffects } from './tables'
 import type { Transaction } from './transaction'
 
@@ -21,7 +18,7 @@ export function matchesRefreshEffect(effect: ClanRefreshEffect): SQL | undefined
   return and(eq(refreshEffects.operationId, effect.operationId), eq(refreshEffects.section, effect.section))
 }
 
-/** Locks the effect row until the transaction ends, so a revoke waits for the publication or fences it. */
+// held until the transaction ends, so a revoke waits for the publication or fences it
 export async function lockRefreshEffect(
   transaction: Transaction,
   effect: ClanRefreshEffect,
@@ -40,19 +37,23 @@ export async function checkRefreshEffect(
   transaction: Transaction,
   effect: ClanRefreshEffect | undefined,
 ): Promise<ClanEffectPreparation> {
-  if (!effect) return 'execute'
+  if (!effect) {
+    return 'execute'
+  }
 
   const state = await lockRefreshEffect(transaction, effect)
 
   return effectPreparation(state, effect.leaseToken)
 }
 
-/** Marks the effect applied in the publishing transaction, and throws when the lease ran out since it was checked. */
+// throws when the lease ran out since it was checked
 export async function requireRefreshEffectApplied(
   transaction: Transaction,
   effect: ClanRefreshEffect | undefined,
 ): Promise<void> {
-  if (!effect) return
+  if (!effect) {
+    return
+  }
 
   const applied = await transaction
     .update(refreshEffects)

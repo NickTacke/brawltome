@@ -6,7 +6,7 @@ import { TimelineReadout } from './TimelineReadout'
 import { pointerTimeMs } from './timeline-readout'
 import type { PlotHover } from './use-plot-hover'
 
-// how close, as a share of the match, the pointer has to be to an exchange or a KO to read it out
+// how near the pointer reads out an exchange or a KO, as a share of the match
 const reachShare = 0.006
 
 type TimelineHoverProps = {
@@ -15,18 +15,13 @@ type TimelineHoverProps = {
   lanes: LanePlayer[]
   timeline: Timeline | null
   selectedSlot: number
-  // under the timeline when it lies along the stage's top edge, over it otherwise
   opensBelow: boolean
 }
 
-// as wide as what it says, however near the timeline's end it is placed; on a phone no wider than the timeline,
-// where its players wrap onto a second line
+// w-max keeps it from shrinking near the timeline's end; on a phone its players wrap instead
 const readoutWidth = 'w-max phone:max-w-full'
 
-/**
- * The readout at the pointer. It slides along with it and is held by the same share of its own width, so it reaches
- * neither end of the timeline before the pointer does and never leaves it.
- */
+// shifted back by the same share of its own width, so it never runs past either end of the timeline
 export function TimelineHover({ hover, insights, lanes, timeline, selectedSlot, opensBelow }: TimelineHoverProps) {
   const { moments, knockouts, stage } = insights.insights
   const timeMs = pointerTimeMs(hover.share, stage.durationMs, stage.stepMs)

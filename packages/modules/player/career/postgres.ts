@@ -1,13 +1,9 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
-import {
-  CAREER_FRESHNESS_SECONDS,
-  type CareerPlayerProfile,
-  type CareerPlayerQueries,
-  type CareerSnapshotSource,
-  careerFreshness,
-} from './model'
-import { decodeV0CareerNameCandidate, type V0CareerSnapshot } from './source'
+import type { CareerPlayerProfile, CareerPlayerQueries, CareerSnapshotSource } from './model'
+import { CAREER_FRESHNESS_SECONDS, careerFreshness } from './model'
+import type { V0CareerSnapshot } from './source'
+import { decodeV0CareerNameCandidate } from './source'
 
 export type CanonicalCareerEffect = {
   operationId: string
@@ -19,30 +15,37 @@ export type CanonicalCareerEffect = {
 
 type FencedResult = 'applied' | 'already-applied' | 'lease-lost'
 
-type ProfileRow = {
+type ProfileIdentityRow = {
   brawlhalla_id: number
   guild_id: number | null
   guild_name: string | null
   checked_at: Date
-  last_success_at: Date | null
   snapshot_source: CareerSnapshotSource
-  xp: number | null
-  level: number | null
-  xp_percentage: number | null
-  games: number | null
-  wins: number | null
-  match_time: number | null
-  damage_bomb: string | null
-  damage_mine: string | null
-  damage_spikeball: string | null
-  damage_sidekick: string | null
-  snowball_hits: number | null
-  bomb_kos: number | null
-  mine_kos: number | null
-  spikeball_kos: number | null
-  sidekick_kos: number | null
-  snowball_kos: number | null
 }
+
+type ProfileSnapshotRow = {
+  xp: number
+  level: number
+  xp_percentage: number
+  games: number
+  wins: number
+  match_time: number
+  damage_bomb: string
+  damage_mine: string
+  damage_spikeball: string
+  damage_sidekick: string
+  snowball_hits: number
+  bomb_kos: number
+  mine_kos: number
+  spikeball_kos: number
+  sidekick_kos: number
+  snowball_kos: number
+}
+
+// the table's check keeps every snapshot column null until the first successful refresh, and all of them set after
+type ProfileRow =
+  | (ProfileIdentityRow & { last_success_at: null } & { [Column in keyof ProfileSnapshotRow]: null })
+  | (ProfileIdentityRow & { last_success_at: Date } & ProfileSnapshotRow)
 
 type LegendRow = {
   legend_id: number
@@ -101,13 +104,13 @@ export function createPostgresCareerPlayers(
   return {
     async referenceById(brawlhallaId) {
       const [profile] = await client<
-        {
+        Array<{
           brawlhalla_id: number
           player_name: string
           last_success_at: Date
           snapshot_source: string
           legend_name_key: string | null
-        }[]
+        }>
       >`
         SELECT profile.brawlhalla_id, profile.player_name, profile.last_success_at, profile.snapshot_source,
           legend.legend_name_key
@@ -134,7 +137,7 @@ export function createPostgresCareerPlayers(
     },
 
     async mainLegendById(brawlhallaId) {
-      const [legend] = await client<{ legend_id: number; legend_name_key: string }[]>`
+      const [legend] = await client<Array<{ legend_id: number; legend_name_key: string }>>`
         SELECT legend_id, legend_name_key
         FROM players.career_legends
         WHERE brawlhalla_id = ${brawlhallaId}
@@ -150,9 +153,7 @@ export function createPostgresCareerPlayers(
     },
 
     async byId(brawlhallaId) {
-      return client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin('isolation level repeatable read read only', async (sql) => {
         const [profile] = await sql<ProfileRow[]>`
           SELECT brawlhalla_id, guild_id, guild_name, checked_at, last_success_at, snapshot_source,
                  xp, level, xp_percentage,
@@ -162,7 +163,9 @@ export function createPostgresCareerPlayers(
           WHERE brawlhalla_id = ${brawlhallaId}
         `
 
-        if (!profile) return null
+        if (!profile) {
+          return null
+        }
 
         const freshness = careerFreshness(profile.last_success_at, profile.snapshot_source, now())
 
@@ -210,24 +213,24 @@ export function createPostgresCareerPlayers(
                 ? { guildId: profile.guild_id, guildName: profile.guild_name }
                 : null,
             account: {
-              xp: profile.xp as number,
-              level: profile.level as number,
-              xpPercentage: profile.xp_percentage as number,
+              xp: profile.xp,
+              level: profile.level,
+              xpPercentage: profile.xp_percentage,
             },
             combat: {
-              games: profile.games as number,
-              wins: profile.wins as number,
-              matchTime: profile.match_time as number,
-              damageBomb: profile.damage_bomb as string,
-              damageMine: profile.damage_mine as string,
-              damageSpikeball: profile.damage_spikeball as string,
-              damageSidekick: profile.damage_sidekick as string,
-              snowballHits: profile.snowball_hits as number,
-              bombKos: profile.bomb_kos as number,
-              mineKos: profile.mine_kos as number,
-              spikeballKos: profile.spikeball_kos as number,
-              sidekickKos: profile.sidekick_kos as number,
-              snowballKos: profile.snowball_kos as number,
+              games: profile.games,
+              wins: profile.wins,
+              matchTime: profile.match_time,
+              damageBomb: profile.damage_bomb,
+              damageMine: profile.damage_mine,
+              damageSpikeball: profile.damage_spikeball,
+              damageSidekick: profile.damage_sidekick,
+              snowballHits: profile.snowball_hits,
+              bombKos: profile.bomb_kos,
+              mineKos: profile.mine_kos,
+              spikeballKos: profile.spikeball_kos,
+              sidekickKos: profile.sidekick_kos,
+              snowballKos: profile.snowball_kos,
             },
             legends: legends.map((legend) => ({
               legendId: legend.legend_id,
@@ -270,10 +273,10 @@ export function createPostgresCareerPlayers(
     },
 
     async recordChecked(brawlhallaId, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        if (!(await acquireActiveLease(sql, effect))) return 'lease-lost' as const
+      return client.begin(async (sql) => {
+        if (!(await acquireActiveLease(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
         await sql`
           INSERT INTO players.career_profiles (brawlhalla_id, checked_at)
@@ -286,12 +289,12 @@ export function createPostgresCareerPlayers(
     },
 
     async applySnapshot(snapshot, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
+      return client.begin(async (sql) => {
+        if (!(await commitInteractiveSection(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
-        if (!(await commitInteractiveSection(sql, effect))) return 'lease-lost' as const
-
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token, effect_version)
           VALUES (${effect.effectOperationId ?? effect.operationId}::uuid, ${effect.section}, ${effect.leaseToken}, 1)
           ON CONFLICT (operation_id, section) DO UPDATE SET
@@ -301,17 +304,19 @@ export function createPostgresCareerPlayers(
           RETURNING operation_id
         `
 
-        if (!inserted[0]) return 'already-applied' as const
+        if (!inserted[0]) {
+          return 'already-applied' as const
+        }
 
-        const [clock] = await sql<{ observed_at: Date }[]>`SELECT clock_timestamp() AS observed_at`
+        const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
         const observedAt = clock.observed_at
 
-        const [previous] = await sql<{ player_name: string | null }[]>`
+        const [previous] = await sql<Array<{ player_name: string | null }>>`
           SELECT player_name FROM players.career_profiles
           WHERE brawlhalla_id = ${snapshot.brawlhallaId} FOR UPDATE
         `
 
-        const evidenceRows = await sql<{ player_name: string }[]>`
+        const evidenceRows = await sql<Array<{ player_name: string }>>`
           SELECT player_name FROM players.ranked_profiles
           WHERE brawlhalla_id = ${snapshot.brawlhallaId} AND last_success_at IS NOT NULL AND player_name IS NOT NULL
           UNION ALL
@@ -326,7 +331,9 @@ export function createPostgresCareerPlayers(
 
         const nameEvidence = new Set(evidenceRows.map((row) => row.player_name))
 
-        if (previous?.player_name) nameEvidence.add(previous.player_name)
+        if (previous?.player_name) {
+          nameEvidence.add(previous.player_name)
+        }
 
         const candidate = decodeV0CareerNameCandidate(snapshot.name)
         const playerName = candidate && nameEvidence.has(candidate) ? candidate : snapshot.name

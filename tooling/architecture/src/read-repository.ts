@@ -30,7 +30,9 @@ export function readArchitectureRepository(root: string): ArchitectureRepository
 function readWorkspace(root: string, manifestPath: string): Workspace {
   const manifest = readManifest(resolve(root, manifestPath))
 
-  if (!manifest.name) throw new Error(`Workspace manifest has no name: ${manifestPath}`)
+  if (!manifest.name) {
+    throw new Error(`Workspace manifest has no name: ${manifestPath}`)
+  }
 
   const workspacePath = manifestPath.slice(0, -'/package.json'.length)
 
@@ -61,7 +63,45 @@ function scanImports(source: string): string[] {
 }
 
 function readManifest(path: string): PackageManifest {
-  return JSON.parse(readFileSync(path, 'utf8')) as PackageManifest
+  const manifest: unknown = JSON.parse(readFileSync(path, 'utf8'))
+
+  if (!isRecord(manifest)) {
+    throw new Error(`Package manifest is not an object: ${path}`)
+  }
+
+  return {
+    name: typeof manifest.name === 'string' ? manifest.name : undefined,
+    workspaces: stringList(manifest.workspaces),
+    exports: manifest.exports,
+    dependencies: dependencyMap(manifest.dependencies),
+    devDependencies: dependencyMap(manifest.devDependencies),
+    optionalDependencies: dependencyMap(manifest.optionalDependencies),
+    peerDependencies: dependencyMap(manifest.peerDependencies),
+  }
+}
+
+function stringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) {
+    return undefined
+  }
+
+  const items: unknown[] = value
+
+  return items.filter((item) => typeof item === 'string')
+}
+
+function dependencyMap(value: unknown): Record<string, string> | undefined {
+  if (!isRecord(value)) {
+    return undefined
+  }
+
+  const versions = Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+
+  return Object.fromEntries(versions)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 function declaredDependencies(manifest: PackageManifest): string[] {
@@ -74,9 +114,13 @@ function declaredDependencies(manifest: PackageManifest): string[] {
 }
 
 function exportedSubpaths(exportsField: unknown): string[] {
-  if (typeof exportsField === 'string' || Array.isArray(exportsField)) return ['.']
+  if (typeof exportsField === 'string' || Array.isArray(exportsField)) {
+    return ['.']
+  }
 
-  if (!exportsField || typeof exportsField !== 'object') return []
+  if (!exportsField || typeof exportsField !== 'object') {
+    return []
+  }
 
   const keys = Object.keys(exportsField)
 

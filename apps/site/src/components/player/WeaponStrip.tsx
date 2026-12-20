@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { FilterSelect } from '../FilterSelect'
 import { excludeUnarmedCookie, formatCompact, formatHours, winPercent, winRateColour } from './player-format'
 import { sectionTitle } from './player-styles'
-import { sortWeapons, type WeaponSortKey, weaponSortOptions, weaponSorts } from './roster-sort'
+import type { WeaponSortKey } from './roster-sort'
+import { sortWeapons, weaponSortOptions, weaponSorts } from './roster-sort'
 import { CardStat } from './StatCells'
 import { TileGrid } from './TileGrid'
 import { weaponsShown } from './unarmed-stats'
@@ -88,7 +89,9 @@ export function WeaponStrip({ legends, rankedLegends, isUnarmedExcludedAtStart }
   const active = weaponSorts[sort]
   const weapons = sortWeapons(weaponsShown(legends, rankedLegends, isUnarmedExcluded), sort)
 
-  if (weapons.length === 0) return null
+  if (weapons.length === 0) {
+    return null
+  }
 
   const highestScore = Math.max(...weapons.map(active.score), 1)
 
@@ -116,7 +119,7 @@ export function WeaponStrip({ legends, rankedLegends, isUnarmedExcludedAtStart }
           value={sort}
           options={weaponSortOptions}
           footer={<UnarmedToggle isExcluded={isUnarmedExcluded} onChange={changeUnarmedExcluded} />}
-          onChange={(value) => setSort(value as WeaponSortKey)}
+          onChange={setSort}
         />
       </div>
       <div className="mt-3">

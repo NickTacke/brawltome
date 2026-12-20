@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { clanModule, createPostgresClans } from '@brawltome/clan'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { createClanRouter } from '../src/router/clan.router'
 import type { Context } from '../src/trpc/context'
@@ -46,9 +47,13 @@ beforeAll(async () => {
     unpublishedProfileClan,
   ]
 
-  for (const scenario of scenarios) await seedClan(database, scenario.clan)
+  for (const scenario of scenarios) {
+    await seedClan(database, scenario.clan)
+  }
 
-  for (const clan of [freshClan, boundaryClan, rosterStaleClan, profileStaleClan]) await seedClan(database, clan)
+  for (const clan of [freshClan, boundaryClan, rosterStaleClan, profileStaleClan]) {
+    await seedClan(database, clan)
+  }
 }, 20_000)
 
 afterAll(async () => {
@@ -57,7 +62,7 @@ afterAll(async () => {
 
 function createCaller() {
   const operationId = crypto.randomUUID()
-  const reservations: { dedupeKey: string; clanId: number; staleSections: string[] }[] = []
+  const reservations: Array<{ dedupeKey: string; clanId: number; staleSections: string[] }> = []
 
   const context = {
     internalSecret: secret,

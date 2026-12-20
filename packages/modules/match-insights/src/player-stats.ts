@@ -52,7 +52,7 @@ export type WeaponCounters = {
   heldMs: number
   damageTaken: number | null
   // the game's own move keys, such as nLight or GroundPound
-  moves: [string, MoveCounters][]
+  moves: Array<[string, MoveCounters]>
 }
 
 export type PlayerStats = z.infer<typeof countersSchema> & { weapons: WeaponCounters[] }
@@ -77,11 +77,12 @@ function weaponOf(weapon: string, counters: Record<string, unknown>): WeaponCoun
   }
 }
 
-/** A player's counters, with every object in their dump that isn't the loadout read as a weapon. */
 export function readPlayerStats(line: Line, slot: number): PlayerStats {
   const dump = line.stats[`Player${slot}`]
 
-  if (!isObject(dump)) throw new Error(`read stats for slot ${slot}: the line has no Player${slot}`)
+  if (!isObject(dump)) {
+    throw new Error(`read stats for slot ${slot}: the line has no Player${slot}`)
+  }
 
   const weapons = Object.entries(dump)
     .filter((entry): entry is [string, Record<string, unknown>] => !notWeapons.has(entry[0]) && isObject(entry[1]))

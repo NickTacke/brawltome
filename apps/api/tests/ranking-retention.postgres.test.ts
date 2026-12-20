@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, ensureServerRoles, type TestDatabase } from '@brawltome/foundation/testing'
+import type { Queryable } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, ensureServerRoles } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
+import type { LeaderboardMode, LeaderboardScope } from '@brawltome/ranking'
 import {
   createPostgresRanking,
   createRankingRetentionJob,
   disableRankingRetentionSchedule,
-  type LeaderboardMode,
-  type LeaderboardScope,
   rankingModule,
   rankingRetentionContract,
   reconcileRankingRetentionSchedule,
@@ -51,7 +52,9 @@ const databases: string[] = []
 const testDatabases: TestDatabase[] = []
 
 beforeAll(async () => {
-  if (!baseUrl) throw new Error('DATABASE_URL is required for Ranking retention PostgreSQL tests')
+  if (!baseUrl) {
+    throw new Error('DATABASE_URL is required for Ranking retention PostgreSQL tests')
+  }
 
   const adminUrl = new URL(baseUrl)
 
@@ -64,9 +67,13 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await Promise.all(testDatabases.map((database) => database.drop()))
-  if (!admin) return
+  if (!admin) {
+    return
+  }
 
-  for (const name of databases) await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+  for (const name of databases) {
+    await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+  }
 
   await admin.end()
 }, 60_000)
@@ -86,9 +93,11 @@ async function migratedDatabase() {
 type Sql = ReturnType<typeof postgres>
 
 async function databaseNow(sql: Sql): Promise<Date> {
-  const [row] = await sql<{ now: Date }[]>`SELECT clock_timestamp() AS now`
+  const [row] = await sql<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`
 
-  if (!row) throw new Error('Expected database time')
+  if (!row) {
+    throw new Error('Expected database time')
+  }
 
   return row.now
 }
@@ -96,7 +105,7 @@ async function databaseNow(sql: Sql): Promise<Date> {
 type GenerationFixture = { generationId: string; snapshots: Record<LeaderboardScope, string> }
 
 async function insertGeneration(
-  sql: Sql,
+  sql: Queryable,
   input: {
     mode: LeaderboardMode
     windowAt: Date
@@ -176,7 +185,7 @@ async function insertGeneration(
 
 const bulkScopes = ['all', 'US-E', 'US-W', 'EU', 'SEA', 'AUS', 'BRZ', 'JPN', 'ME', 'SA'] as const
 
-// A V1 generation with one snapshot per scope and `rowsPerSnapshot` rows each, inserted set-based.
+// a V1 generation with one snapshot per scope and rowsPerSnapshot rows each, inserted set-based
 async function insertBulkGeneration(sql: Sql, windowAt: Date, rowsPerSnapshot: number): Promise<string> {
   const generationId = randomUUID()
 
@@ -231,19 +240,19 @@ async function referenceFromLegacyImportSet(
 }
 
 async function storedGenerationIds(sql: Sql): Promise<string[]> {
-  return (await sql<{ id: string }[]>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`).map(
+  return (await sql<Array<{ id: string }>>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`).map(
     ({ id }) => id,
   )
 }
 
 async function storedGenerationIdsVisibleTo(transaction: postgres.TransactionSql): Promise<string[]> {
-  return (await transaction<{ id: string }[]>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`).map(
-    ({ id }) => id,
-  )
+  return (
+    await transaction<Array<{ id: string }>>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`
+  ).map(({ id }) => id)
 }
 
 async function orphanCounts(sql: Sql, generationIds: string[]) {
-  const [counts] = await sql<{ snapshots: number; rows: number }[]>`
+  const [counts] = await sql<Array<{ snapshots: number; rows: number }>>`
     SELECT
       (SELECT count(*)::int FROM rankings.snapshots WHERE generation_id = ANY(${sql.array(generationIds)}::uuid[]))
         AS snapshots,
@@ -256,12 +265,14 @@ async function orphanCounts(sql: Sql, generationIds: string[]) {
 }
 
 async function expireWithBacklog(sql: Sql, cutoff: Date, maxGenerations: number) {
-  const [row] = await sql<{ deleted_generations: number; expirable_generations: number }[]>`
+  const [row] = await sql<Array<{ deleted_generations: number; expirable_generations: number }>>`
     SELECT deleted_generations, expirable_generations
     FROM rankings.expire_v1_generations(${cutoff}, ${maxGenerations})
   `
 
-  if (!row) throw new Error('Expected a retention result')
+  if (!row) {
+    throw new Error('Expected a retention result')
+  }
 
   return { deleted: row.deleted_generations, expirable: row.expirable_generations }
 }
@@ -300,7 +311,7 @@ describe('Ranking snapshot retention', () => {
         await insertGeneration(sql, { mode: '1v1', windowAt: at(15 * minute) }),
       ]
 
-      // 2v2 stopped publishing long ago: only its oldest generation may go; the newest two stay regardless of age.
+      // 2v2 stopped publishing long ago: only its oldest generation may go; the newest two stay regardless of age
       const twoVsTwoOldest = await insertGeneration(sql, { mode: '2v2', windowAt: at(41 * hour) })
 
       const twoVsTwoNewest = [
@@ -308,7 +319,7 @@ describe('Ranking snapshot retention', () => {
         await insertGeneration(sql, { mode: '2v2', windowAt: at(39 * hour) }),
       ]
 
-      // 3v3: an old V1 generation still referenced by legacy migration evidence is never expired.
+      // 3v3: an old V1 generation still referenced by legacy migration evidence is never expired
       const referencedV1 = await insertGeneration(sql, { mode: '3v3', windowAt: at(50 * hour) })
 
       await referenceFromLegacyImportSet(sql, '3v3', 'EU', referencedV1)
@@ -318,7 +329,7 @@ describe('Ranking snapshot retention', () => {
         await insertGeneration(sql, { mode: '3v3', windowAt: at(1 * hour) }),
       ]
 
-      // solo2v2: frozen v2-legacy history and an unfinalized publication are never touched.
+      // solo2v2: frozen v2-legacy history and an unfinalized publication are never touched
       const legacy = await insertGeneration(sql, { mode: 'solo2v2', windowAt: at(100 * hour), source: 'v2-legacy' })
 
       await referenceFromLegacyImportSet(sql, 'solo2v2', 'EU', legacy)
@@ -333,7 +344,7 @@ describe('Ranking snapshot retention', () => {
 
       const cutoff = at(24 * hour)
 
-      // Each call also reports how many generations are still expirable after its batch.
+      // each call also reports how many generations are still expirable after its batch
       expect(await expireWithBacklog(sql, cutoff, 2)).toEqual({ deleted: 2, expirable: 2 })
       const afterFirstBatch = await storedGenerationIds(sql)
 
@@ -376,7 +387,7 @@ describe('Ranking snapshot retention', () => {
       const beforeCutoff = await insertGeneration(sql, { mode: '1v1', windowAt: new Date(cutoff.getTime() - 1) })
       const atCutoff = await insertGeneration(sql, { mode: '1v1', windowAt: cutoff })
 
-      // Legacy evidence may name a different generation than the snapshot it pins; the snapshot alone protects.
+      // legacy evidence may name a different generation than the snapshot it pins; the snapshot alone protects
       const pinnedBySnapshot = await insertGeneration(sql, {
         mode: '1v1',
         windowAt: new Date(now.getTime() - 40 * hour),
@@ -434,7 +445,7 @@ describe('Ranking snapshot retention', () => {
       const expiredBy = async (transaction: postgres.TransactionSql) =>
         (await storedGenerationIdsVisibleTo(transaction)).length
 
-      // The first call holds its locked batch open while the second runs: SKIP LOCKED hands it the rest.
+      // the first call holds its locked batch open while the second runs: SKIP LOCKED hands it the rest
       let release: () => void = () => undefined
 
       const held = new Promise<void>((resolve) => {
@@ -450,7 +461,7 @@ describe('Ranking snapshot retention', () => {
       const before = await storedGenerationIds(sql)
 
       const first = sql.begin(async (transaction) => {
-        const [row] = await transaction<{ deleted: number }[]>`
+        const [row] = await transaction<Array<{ deleted: number }>>`
           SELECT deleted_generations AS deleted FROM rankings.expire_v1_generations(${cutoff}, 3)
         `
 
@@ -465,7 +476,7 @@ describe('Ranking snapshot retention', () => {
       await started
 
       const second = await sql.begin(async (transaction) => {
-        const [row] = await transaction<{ deleted: number }[]>`
+        const [row] = await transaction<Array<{ deleted: number }>>`
           SELECT deleted_generations AS deleted FROM rankings.expire_v1_generations(${cutoff}, 3)
         `
 
@@ -483,9 +494,12 @@ describe('Ranking snapshot retention', () => {
 
       const remaining = await storedGenerationIds(sql)
 
-      for (const { generationId } of old) expect(remaining).not.toContain(generationId)
+      for (const { generationId } of old) {
+        expect(remaining).not.toContain(generationId)
+      }
+
       expect(remaining).toHaveLength(2)
-      // The second call's batch was the three the first did not lock.
+      // the second call's batch was the three the first didn't lock
       const secondDeleted = before.filter((id) => !second.remaining.includes(id))
 
       expect(secondDeleted).toHaveLength(3)
@@ -497,7 +511,7 @@ describe('Ranking snapshot retention', () => {
         ),
       ).toEqual({ snapshots: 0, rows: 0 })
 
-      // Unsynchronised concurrent calls with nothing left also succeed.
+      // unsynchronised concurrent calls with nothing left also succeed
       expect(await Promise.all([expire(sql, cutoff, 5), expire(sql, cutoff, 5)])).toEqual([0, 0])
     } finally {
       await sql.end()
@@ -526,9 +540,9 @@ describe('Ranking snapshot retention', () => {
         written = resolve
       })
 
-      // An unfinalized generation (even an old window) is mid-publication in another open transaction.
+      // an unfinalized generation (even an old window) is mid-publication in another open transaction
       const publication = sql.begin(async (transaction) => {
-        const fixture = await insertGeneration(transaction as unknown as Sql, {
+        const fixture = await insertGeneration(transaction, {
           mode: '1v1',
           windowAt: new Date(now.getTime() - 50 * hour),
           finalized: false,
@@ -552,7 +566,7 @@ describe('Ranking snapshot retention', () => {
       expect(remaining).toContain(published.generationId)
       expect(await orphanCounts(sql, [published.generationId])).toEqual({ snapshots: 2, rows: 4 })
 
-      const [finalized] = await sql<{ finalized: boolean }[]>`
+      const [finalized] = await sql<Array<{ finalized: boolean }>>`
         SELECT finalized FROM rankings.generations WHERE id = ${published.generationId}
       `
 
@@ -608,7 +622,7 @@ describe('Ranking snapshot retention', () => {
         expect(await errorMessage(() => sql.unsafe(statement))).toContain(immutable)
       }
 
-      // The retention setting alone grants nothing: TRUNCATE and UPDATE stay blocked even for the owner.
+      // the retention setting alone grants nothing: TRUNCATE and UPDATE stay blocked even for the owner
       for (const statement of [
         'TRUNCATE rankings.snapshot_rows',
         `UPDATE rankings.snapshot_rows SET rating = rating + 1 WHERE snapshot_id = '${old.snapshots.all}'`,
@@ -624,7 +638,7 @@ describe('Ranking snapshot retention', () => {
         ).toContain(immutable)
       }
 
-      // The retention function re-closes the deletion path before it returns.
+      // the retention function closes the deletion path again before it returns
       expect(
         await errorMessage(() =>
           sql.begin(async (transaction) => {
@@ -645,7 +659,7 @@ describe('Ranking snapshot retention', () => {
     const { sql } = await migratedDatabase()
 
     try {
-      const [definition] = await sql<{ config: string[] | null }[]>`
+      const [definition] = await sql<Array<{ config: string[] | null }>>`
         SELECT proconfig AS config
         FROM pg_proc
         WHERE oid = 'rankings.expire_v1_generations(timestamptz, integer)'::regprocedure
@@ -665,7 +679,7 @@ describe('Ranking snapshot retention', () => {
     const { sql } = await migratedDatabase()
 
     try {
-      const [trigger] = await sql<{ rowLevel: boolean }[]>`
+      const [trigger] = await sql<Array<{ rowLevel: boolean }>>`
         SELECT (tgtype & 1) = 1 AS "rowLevel"
         FROM pg_trigger
         WHERE tgrelid = 'rankings.snapshot_rows'::regclass AND tgname = 'snapshot_rows_are_immutable'
@@ -692,12 +706,12 @@ describe('Ranking snapshot retention', () => {
         expect((await connection`SHOW enable_indexscan`)[0]?.enable_indexscan).toBe('on')
         expect((await connection`SHOW enable_seqscan`)[0]?.enable_seqscan).toBe('on')
 
-        const [row] = await connection<{ deleted_generations: number }[]>`
+        const [row] = await connection<Array<{ deleted_generations: number }>>`
           SELECT deleted_generations FROM rankings.expire_v1_generations(clock_timestamp() - interval '24 hours', 5)
         `
 
         expect(row?.deleted_generations).toBe(1)
-        // The function-scoped settings are restored on exit: the same session keeps its own planner configuration.
+        // the function-scoped settings are restored on exit: the same session keeps its own planner configuration
         expect((await connection`SHOW enable_indexscan`)[0]?.enable_indexscan).toBe('on')
         expect((await connection`SHOW enable_seqscan`)[0]?.enable_seqscan).toBe('on')
       } finally {
@@ -799,7 +813,7 @@ describe('Ranking snapshot retention', () => {
         await insertBulkGeneration(sql, at(1 * hour), rowsPerSnapshot),
       ]
 
-      // A generation that never got snapshots must expire without touching the null snapshot array.
+      // a generation that never got snapshots must expire without touching the null snapshot array
       const emptyGenerationId = randomUUID()
 
       await sql`
@@ -817,7 +831,7 @@ describe('Ranking snapshot retention', () => {
         await insertGeneration(sql, { mode: '2v2', windowAt: at(39 * hour) }),
       ]
 
-      const [before] = await sql<{ rows: number }[]>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
+      const [before] = await sql<Array<{ rows: number }>>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
 
       expect(before?.rows).toBe(5 * bulkScopes.length * rowsPerSnapshot + keepers.length * 4)
 
@@ -832,7 +846,7 @@ describe('Ranking snapshot retention', () => {
         rows: kept.length * bulkScopes.length * rowsPerSnapshot,
       })
 
-      const [after] = await sql<{ rows: number }[]>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
+      const [after] = await sql<Array<{ rows: number }>>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
 
       expect(after?.rows).toBe(2 * bulkScopes.length * rowsPerSnapshot + keepers.length * 4)
 
@@ -853,11 +867,11 @@ describe('Ranking snapshot retention', () => {
 
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 2 * hour) })
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 1 * hour) })
-      // Production default privileges give the runtime role DML on every owner-created table.
+      // production default privileges give the runtime role DML on every owner-created table
       await sql.unsafe(`GRANT USAGE ON SCHEMA rankings TO ${runtimeRole}`)
       await sql.unsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA rankings TO ${runtimeRole}`)
 
-      const [definition] = await sql<{ security_definer: boolean; config: string[] | null }[]>`
+      const [definition] = await sql<Array<{ security_definer: boolean; config: string[] | null }>>`
         SELECT prosecdef AS security_definer, proconfig AS config
         FROM pg_proc
         WHERE oid = 'rankings.expire_v1_generations(timestamptz, integer)'::regprocedure
@@ -866,8 +880,8 @@ describe('Ranking snapshot retention', () => {
       expect(definition?.security_definer).toBe(true)
       expect(definition?.config).toContain('search_path=pg_catalog, pg_temp')
 
-      // The trigger helper runs inside the definer function's deletes, so it pins its own search_path too.
-      const [helper] = await sql<{ config: string[] | null }[]>`
+      // the trigger helper runs inside the definer function's deletes, so it pins its own search_path too
+      const [helper] = await sql<Array<{ config: string[] | null }>>`
         SELECT proconfig AS config
         FROM pg_proc
         WHERE oid = 'rankings.retention_delete_authorized(oid)'::regprocedure
@@ -875,7 +889,7 @@ describe('Ranking snapshot retention', () => {
 
       expect(helper?.config).toContain('search_path=pg_catalog, pg_temp')
 
-      const [privileges] = await sql<{ runtime: boolean; public: boolean }[]>`
+      const [privileges] = await sql<Array<{ runtime: boolean; public: boolean }>>`
         SELECT
           has_function_privilege(${runtimeRole}, 'rankings.expire_v1_generations(timestamptz, integer)', 'EXECUTE')
             AS runtime,
@@ -896,7 +910,7 @@ describe('Ranking snapshot retention', () => {
           return work(transaction)
         })
 
-      // A runtime session cannot forge the retention setting to delete directly.
+      // a runtime session can't forge the retention setting to delete directly
       expect(
         await errorMessage(() =>
           asRuntime(async (transaction) => {
@@ -907,7 +921,7 @@ describe('Ranking snapshot retention', () => {
       ).toContain('published ranking snapshots are immutable')
 
       const deleted = await asRuntime(async (transaction) => {
-        const [row] = await transaction<{ deleted: number }[]>`
+        const [row] = await transaction<Array<{ deleted: number }>>`
           SELECT deleted_generations AS deleted
           FROM rankings.expire_v1_generations(clock_timestamp() - interval '24 hours', 10)
         `
@@ -975,7 +989,9 @@ describe('Ranking snapshot retention', () => {
 
       const activity = await ranking.queries.getRecentActivity({ mode: '1v1', region: 'all', page: 1, now })
 
-      if (activity.status === 'unavailable') throw new Error(`Expected recent activity, got ${activity.reason}`)
+      if (activity.status === 'unavailable') {
+        throw new Error(`Expected recent activity, got ${activity.reason}`)
+      }
 
       expect(activity.currentSnapshotId).toBe(current.snapshots.all)
       expect(activity.previousObservedAt).toBe(new Date(now.getTime() - 75 * minute + 1_000).toISOString())
@@ -1029,14 +1045,16 @@ describe('Ranking snapshot retention', () => {
         snapshotId: pinned.snapshots.all,
       })
 
-      if (leaderboard.status === 'unavailable') throw new Error(`Expected leaderboard, got ${leaderboard.reason}`)
+      if (leaderboard.status === 'unavailable') {
+        throw new Error(`Expected leaderboard, got ${leaderboard.reason}`)
+      }
 
       expect(leaderboard.totalRows).toBe(2)
       expect(leaderboard.entries).toHaveLength(2)
       expect(await storedGenerationIds(sql)).not.toContain(pinned.generationId)
       expect(await storedGenerationIds(sql)).not.toContain(previous.generationId)
 
-      // The pin is gone for later requests, so it reports snapshot_not_found rather than an empty success.
+      // the pin is gone for later requests, so it reports snapshot_not_found rather than an empty success
       expect(
         await ranking.queries.getLeaderboard({
           mode: '1v1',
@@ -1092,7 +1110,9 @@ describe('Ranking snapshot retention', () => {
         snapshotId: pinned.snapshots.all,
       })
 
-      if (activity.status === 'unavailable') throw new Error(`Expected recent activity, got ${activity.reason}`)
+      if (activity.status === 'unavailable') {
+        throw new Error(`Expected recent activity, got ${activity.reason}`)
+      }
 
       expect(activity.totalRows).toBe(2)
       expect(activity.entries.map(({ gamesDelta }) => gamesDelta)).toEqual([3, 3])
@@ -1140,10 +1160,12 @@ describe('Ranking snapshot retention', () => {
         }),
       ])
 
-      // A stale lease cannot expire anything: the delete commits only with the lease row locked and current.
+      // a stale lease can't expire anything: the delete commits only with the lease row locked and current
       const lease = await operations.claim('retention-worker', 30_000, admission, 'ranking-retention')
 
-      if (lease?.kind !== 'ranking-retention') throw new Error('Expected a ranking retention lease')
+      if (lease?.kind !== 'ranking-retention') {
+        throw new Error('Expected a ranking retention lease')
+      }
 
       expect(lease.payload).toEqual({ retentionHours: 24, maxGenerations: 2 })
 
@@ -1156,7 +1178,7 @@ describe('Ranking snapshot retention', () => {
 
       expect(await storedGenerationIds(sql)).toContain(expiredGenerations[0]?.generationId)
 
-      // Completion is only possible from the transaction that locked the current lease row.
+      // completion is only possible from the transaction that locked the current lease row
       expect(
         await errorMessage(
           () => sql`
@@ -1197,7 +1219,7 @@ describe('Ranking snapshot retention', () => {
       expect(counter?.series).toEqual([expect.objectContaining({ labels: {}, value: 2 })])
       const metrics = telemetry.metrics.snapshot()
 
-      // One old generation is still past the window after the batch of two.
+      // one old generation is still past the window after the batch of two
       expect(metrics.find(({ name }) => name === 'ranking_retention_expirable_generations')?.series).toEqual([
         expect.objectContaining({ labels: {}, value: 1 }),
       ])
@@ -1254,7 +1276,7 @@ describe('Ranking snapshot retention', () => {
 
       expect((await operations.materializeDueSchedules()).occurrences).toEqual([])
 
-      // The run materialized before the switch flipped completes without touching the retention function.
+      // the run materialized before the switch flipped completes without touching the retention function
       const untouchable = {
         expireGenerations: async () => {
           throw new Error('ranking retention must not run while disabled')
@@ -1268,7 +1290,7 @@ describe('Ranking snapshot retention', () => {
         }),
       ).toBe('succeeded')
 
-      const [operation] = await sql<{ id: string; status: string }[]>`
+      const [operation] = await sql<Array<{ id: string; status: string }>>`
         SELECT id, status FROM queue.operations WHERE kind = 'ranking-retention'
       `
 
@@ -1282,10 +1304,10 @@ describe('Ranking snapshot retention', () => {
         deletedGenerations: 0,
       })
 
-      // Turning retention back on re-enables the same schedule.
+      // turning retention back on enables the same schedule again
       expect((await reconcileRankingRetentionSchedule(database, definition)).outcome).toBe('reconciled')
 
-      const [enabled] = await sql<{ enabled: boolean }[]>`
+      const [enabled] = await sql<Array<{ enabled: boolean }>>`
         SELECT enabled FROM queue.schedules WHERE id = ${schedule.scheduleId}
       `
 
@@ -1318,7 +1340,7 @@ describe('Ranking snapshot retention', () => {
       await reconcileRankingRetentionSchedule(database, rankingRetentionScheduleDefinition(config))
       await operations.materializeDueSchedules()
 
-      // A reader holding SHARE on snapshot_rows stalls the delete for longer than the 300ms lease.
+      // a reader holding SHARE on snapshot_rows stalls the delete for longer than the 300ms lease
       const leaseMs = 300
       let release: () => void = () => undefined
 
@@ -1352,18 +1374,18 @@ describe('Ranking snapshot retention', () => {
       await blocker
       expect(await run).toBe('succeeded')
 
-      const [operation] = await sql<{ id: string; status: string }[]>`
+      const [operation] = await sql<Array<{ id: string; status: string }>>`
         SELECT id, status FROM queue.operations WHERE kind = 'ranking-retention'
       `
 
       expect(operation?.status).toBe('succeeded')
 
-      const attempts = await sql<{ outcome: string | null }[]>`
-        SELECT outcome FROM queue.attempts WHERE operation_id = ${operation?.id as string}
+      const attempts = await sql<Array<{ outcome: string | null }>>`
+        SELECT outcome FROM queue.attempts WHERE operation_id = ${operation?.id}
       `
 
       expect([...attempts]).toEqual([{ outcome: 'succeeded' }])
-      // Nothing is left to reclaim, so the batch is not re-run back to back.
+      // nothing is left to reclaim, so the batch doesn't run again back to back
       expect(await operations.claim('retention-worker', leaseMs, admission, 'ranking-retention')).toBeNull()
       const remaining = await storedGenerationIds(sql)
 
@@ -1397,7 +1419,7 @@ describe('Ranking snapshot retention', () => {
       }
 
       const constraints = async () =>
-        sql<{ name: string; validated: boolean }[]>`
+        sql<Array<{ name: string; validated: boolean }>>`
           SELECT conname AS name, convalidated AS validated
           FROM pg_constraint
           WHERE conname IN (
@@ -1408,7 +1430,7 @@ describe('Ranking snapshot retention', () => {
 
       expect((await constraints()).map(({ validated }) => validated)).toEqual([false, false, false, false])
 
-      // Unvalidated checks are still enforced for new rows.
+      // unvalidated checks are still enforced for new rows
       expect(
         await errorMessage(
           () => sql`
@@ -1423,9 +1445,9 @@ describe('Ranking snapshot retention', () => {
       ).toContain('schedules_payload_by_kind')
 
       const locks = await sql.begin(async (transaction) => {
-        await transaction.unsafe(validation?.sql as string)
+        await transaction.unsafe(validation?.sql)
 
-        return transaction<{ relation: string; mode: string }[]>`
+        return transaction<Array<{ relation: string; mode: string }>>`
           SELECT relation::regclass::text AS relation, mode
           FROM pg_locks
           WHERE pid = pg_backend_pid()
@@ -1434,7 +1456,7 @@ describe('Ranking snapshot retention', () => {
         `
       })
 
-      // VALIDATE CONSTRAINT scans under SHARE UPDATE EXCLUSIVE, which lets reads and writes continue.
+      // VALIDATE CONSTRAINT scans under SHARE UPDATE EXCLUSIVE, which lets reads and writes continue
       expect(locks.map(({ mode }) => mode)).not.toContain('AccessExclusiveLock')
       expect(locks).toContainEqual({ relation: 'refresh_operations.operations', mode: 'ShareUpdateExclusiveLock' })
       expect(locks).toContainEqual({ relation: 'refresh_operations.schedules', mode: 'ShareUpdateExclusiveLock' })
@@ -1446,7 +1468,6 @@ describe('Ranking snapshot retention', () => {
 
   test('rejects ranking retention payloads outside the safe bounds', async () => {
     const { sql, database } = await migratedDatabase()
-    const operations = createTestQueue({ database })
 
     try {
       const definition = rankingRetentionScheduleDefinition(readOperationsWorkerConfig({}).rankingRetention)

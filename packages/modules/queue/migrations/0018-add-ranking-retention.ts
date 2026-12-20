@@ -1,6 +1,6 @@
-// The widened checks are added NOT VALID so this migration never scans a table while it holds ACCESS EXCLUSIVE.
-// They are enforced for new rows at once; refresh-operations/0019 validates existing rows in its own transaction
-// under SHARE UPDATE EXCLUSIVE. Every existing row already satisfies them: they only add an alternative.
+// the widened checks are added NOT VALID so this migration never scans a table while it holds ACCESS EXCLUSIVE.
+// they are enforced for new rows at once; refresh-operations/0019 validates existing rows in its own transaction
+// under SHARE UPDATE EXCLUSIVE. every existing row already satisfies them: they only add an alternative
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations

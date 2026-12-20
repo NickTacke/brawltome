@@ -1,5 +1,3 @@
-// the api's /internal/replays routes, as the worker calls them
-
 const REQUEST_TIMEOUT_MS = 30_000
 
 export type ClaimedReplay = { jobId: string; leaseToken: string; kind: string; bytes: Uint8Array }
@@ -36,9 +34,13 @@ export function createApiClient(config: { apiUrl: string; token: string }): ApiC
         body: JSON.stringify(report),
       })
 
-      if (response.status === 204) return null
+      if (response.status === 204) {
+        return null
+      }
 
-      if (!response.ok) throw new Error(`claim a replay job: the api answered ${response.status}`)
+      if (!response.ok) {
+        throw new Error(`claim a replay job: the api answered ${response.status}`)
+      }
 
       return {
         jobId: requiredHeader(response, 'x-replay-job'),
@@ -57,8 +59,9 @@ export function createApiClient(config: { apiUrl: string; token: string }): ApiC
       })
 
       // 409: the lease ran out and another attempt owns the job now, so this answer no longer matters
-      if (!response.ok && response.status !== 409)
+      if (!response.ok && response.status !== 409) {
         throw new Error(`send the result of job ${jobId}: ${response.status}`)
+      }
     },
 
     async failure(jobId, leaseToken, code, message) {
@@ -67,8 +70,9 @@ export function createApiClient(config: { apiUrl: string; token: string }): ApiC
         body: JSON.stringify({ code, message }),
       })
 
-      if (!response.ok && response.status !== 409)
+      if (!response.ok && response.status !== 409) {
         throw new Error(`send the failure of job ${jobId}: ${response.status}`)
+      }
     },
 
     async renew(jobId, leaseToken) {
@@ -82,7 +86,9 @@ export function createApiClient(config: { apiUrl: string; token: string }): ApiC
 function requiredHeader(response: Response, name: string): string {
   const value = response.headers.get(name)
 
-  if (!value) throw new Error(`claim a replay job: the answer has no ${name}`)
+  if (!value) {
+    throw new Error(`claim a replay job: the answer has no ${name}`)
+  }
 
   return value
 }

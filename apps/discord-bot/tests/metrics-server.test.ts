@@ -49,9 +49,9 @@ describe('Discord metrics and health listener', () => {
       telemetry,
       port: 3002,
       secret: 'secret',
-      serve: (() => {
+      serve: () => {
         throw new Error('address in use')
-      }) as never,
+      },
     })
 
     await telemetry.flush(50)

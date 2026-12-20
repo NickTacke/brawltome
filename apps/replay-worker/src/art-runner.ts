@@ -1,21 +1,13 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import {
-  type ArtClient,
-  type ArtFailureCode,
-  type ArtJob,
-  ArtRefusedError,
-  type ArtResult,
-  type ClaimedArt,
-  LeaseLostError,
-  ResultUnansweredError,
-} from './art-client'
+import type { ArtClient, ArtFailureCode, ArtJob, ArtResult, ClaimedArt } from './art-client'
+import { ArtRefusedError, LeaseLostError, ResultUnansweredError } from './art-client'
 import type { Exporter } from './art-export'
+import type { JobFiles } from './art-files'
 import {
   isSetIndexPath,
   isStorePath,
-  type JobFiles,
   jobFiles,
   listStore,
   readIndexOrigin,
@@ -25,6 +17,7 @@ import {
   writeHave,
   writeStoreFile,
 } from './art-files'
+import { isRecord, isStringArray } from './json'
 import type { ProcessPool } from './process-pool'
 
 // beside the parse loop: claims an art job, has the export plan and draw only what the art bucket lacks, sends the
@@ -45,7 +38,6 @@ export type ArtRunnerDeps = {
   // bh-native processes left running while the export draws
   processesDuringArt: number
   renewEveryMs: number
-  // how long a plan or render may take, and how long a warm may
   exportTimeoutMs: number
   warmTimeoutMs: number
   // how long naming a patch's sets may take, and how long drawing them may
@@ -66,17 +58,50 @@ type StepOutput = { kind: 'done'; stdout: string } | Failure
 
 // what the runner reads of the export's plan (ExportPlan in the export's scripts/export-plan.ts); with --sets, the
 // sets its manifest will name, which the art bucket must hold before the manifest is sent
-type ExportPlan = { patch: string; mapId: number; groups: { path: string }[]; map: { path: string }; sets?: string[] }
+type ExportPlan = {
+  patch: string
+  mapId: number
+  groupPaths: string[]
+  mapPath: string
+  sets: string[]
+}
+
+// null when the export printed something other than a plan
+function readExportPlan(stdout: string): ExportPlan | null {
+  const plan: unknown = JSON.parse(stdout)
+
+  if (!isRecord(plan) || !isRecord(plan.map) || !Array.isArray(plan.groups)) {
+    return null
+  }
+
+  const groups: unknown[] = plan.groups
+  const groupPaths = groups.map((group) => (isRecord(group) ? group.path : undefined))
+  const sets = plan.sets ?? []
+  const { patch, mapId } = plan
+  const mapPath = plan.map.path
+
+  if (typeof patch !== 'string' || typeof mapId !== 'number' || typeof mapPath !== 'string') {
+    return null
+  }
+
+  if (!isStringArray(groupPaths) || !isStringArray(sets)) {
+    return null
+  }
+
+  return { patch, mapId, groupPaths, mapPath, sets }
+}
 
 export class ArtRunner {
   constructor(private readonly deps: ArtRunnerDeps) {}
 
-  /** Claims one art job, exports its art and answers; 'idle' when the api had nothing to do. */
+  // claims one art job, exports its art and answers
   async runOnce(): Promise<'idle' | 'done'> {
     const report = { ...this.deps.pool.report(), artFormat: this.deps.artFormat, setFormat: this.deps.setFormat }
     const job = await this.deps.art.claim(report)
 
-    if (!job) return 'idle'
+    if (!job) {
+      return 'idle'
+    }
 
     const artDir = join(this.deps.workDir, 'art')
     const leaseLost = new AbortController()
@@ -94,7 +119,9 @@ export class ArtRunner {
 
   private async renew(job: ArtJob, leaseLost: AbortController): Promise<void> {
     try {
-      if (!(await this.deps.art.renew(job))) leaseLost.abort()
+      if (!(await this.deps.art.renew(job))) {
+        leaseLost.abort()
+      }
     } catch (error) {
       console.error(`renew art job ${job.jobId}:`, error)
     }
@@ -108,14 +135,20 @@ export class ArtRunner {
 
       throwIfLeaseLost(attempt)
 
-      if (outcome.kind === 'result') await this.deps.art.result(job, outcome.result)
-      else if (outcome.kind === 'waiting') await this.waitForSets(job, outcome.missingSets)
-      else await this.deps.art.failure(job, outcome.code, outcome.message)
+      if (outcome.kind === 'result') {
+        await this.deps.art.result(job, outcome.result)
+      } else if (outcome.kind === 'waiting') {
+        await this.waitForSets(job, outcome.missingSets)
+      } else {
+        await this.deps.art.failure(job, outcome.code, outcome.message)
+      }
     } catch (error) {
       console.error(`art job ${job.jobId}:`, error)
 
       // another attempt owns the job now, or the result may have been taken: either way nothing more is sent
-      if (error instanceof LeaseLostError || error instanceof ResultUnansweredError) return
+      if (error instanceof LeaseLostError || error instanceof ResultUnansweredError) {
+        return
+      }
 
       const code = error instanceof ArtRefusedError ? 'export-failed' : 'worker-error'
 
@@ -134,9 +167,13 @@ export class ArtRunner {
 
     mkdirSync(files.store, { recursive: true })
 
-    if (job.kind === 'warm') return this.exportWarm(attempt, gameFolder)
+    if (job.kind === 'warm') {
+      return this.exportWarm(attempt, gameFolder)
+    }
 
-    if (job.kind === 'predraw') return this.exportPredraw(attempt, gameFolder)
+    if (job.kind === 'predraw') {
+      return this.exportPredraw(attempt, gameFolder)
+    }
 
     return this.exportMatch(attempt, gameFolder)
   }
@@ -153,20 +190,31 @@ export class ArtRunner {
     const setsArgs = isFromSets ? ['--sets', files.index] : []
     const planned = await this.step(attempt, ['plan', gameFolder, files.line, ...setsArgs])
 
-    if (planned.kind === 'failure') return planned
+    if (planned.kind === 'failure') {
+      return planned
+    }
 
-    const plan = JSON.parse(planned.stdout) as ExportPlan
-    const planPaths = [...plan.groups.map((group) => group.path), plan.map.path]
-    const setPaths = plan.sets ?? []
+    const plan = readExportPlan(planned.stdout)
+
+    if (!plan) {
+      return failure('export-failed', 'the plan is not an export plan')
+    }
+
+    const planPaths = [...plan.groupPaths, plan.mapPath]
+    const setPaths = plan.sets
     const strayPath = [...planPaths, ...setPaths].find((path) => !isStorePath(path))
 
-    if (strayPath !== undefined) return failure('export-failed', `the plan names ${strayPath}, not a store path`)
+    if (strayPath !== undefined) {
+      return failure('export-failed', `the plan names ${strayPath}, not a store path`)
+    }
 
     // the api refuses a manifest naming a file it lacks, and drawing the players here would be thrown away once the
     // sets are there; a match without an index has none to wait for
     const missingSets = await this.deps.art.missing(job, setPaths)
 
-    if (missingSets.length > 0) return { kind: 'waiting', missingSets }
+    if (missingSets.length > 0) {
+      return { kind: 'waiting', missingSets }
+    }
 
     const present = await this.presentOf(job, planPaths)
 
@@ -178,12 +226,19 @@ export class ArtRunner {
     const renderArgs = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
     const rendered = await this.whileLimited(() => this.step(attempt, renderArgs))
 
-    if (rendered.kind === 'failure') return rendered
+    if (rendered.kind === 'failure') {
+      return rendered
+    }
 
     await this.upload(attempt, present)
 
-    const manifest = JSON.parse(readFileSync(files.manifest, 'utf8')) as Record<string, unknown>
-    const maps = [{ patch: plan.patch, mapId: plan.mapId, path: plan.map.path }]
+    const manifest: unknown = JSON.parse(readFileSync(files.manifest, 'utf8'))
+
+    if (!isRecord(manifest)) {
+      return failure('export-failed', 'the manifest is not a json object')
+    }
+
+    const maps = [{ patch: plan.patch, mapId: plan.mapId, path: plan.mapPath }]
 
     return { kind: 'result', result: { manifest, maps, artFormat: this.artFormatOf(isFromSets) } }
   }
@@ -192,13 +247,17 @@ export class ArtRunner {
   private async canDrawFromSets(attempt: Attempt, gameFolder: string): Promise<boolean> {
     const { job, files } = attempt
 
-    if (!job.setIndex) return false
+    if (!job.setIndex) {
+      return false
+    }
 
     writeFileSync(files.index, await this.deps.art.readFile(job, job.setIndex))
 
     const refusal = this.setsRefusal(files.index, gameFolder)
 
-    if (refusal === null) return true
+    if (refusal === null) {
+      return true
+    }
 
     console.warn(`art job ${job.jobId}: draws the match without ${job.setIndex}: ${refusal}`)
 
@@ -210,7 +269,9 @@ export class ArtRunner {
   private setsRefusal(indexFile: string, gameFolder: string): string | null {
     const origin = readIndexOrigin(indexFile)
 
-    if (!origin) return 'it is not a set index'
+    if (!origin) {
+      return 'it is not a set index'
+    }
 
     if (origin.format !== this.deps.setFormat) {
       const format = String(origin.format).slice(0, 20)
@@ -220,16 +281,22 @@ export class ArtRunner {
 
     const gameFile = join(gameFolder, 'BrawlhallaAir.swf')
 
-    if (!existsSync(gameFile)) return `${gameFolder} has no BrawlhallaAir.swf`
+    if (!existsSync(gameFile)) {
+      return `${gameFolder} has no BrawlhallaAir.swf`
+    }
 
-    if (origin.game !== fileDigest(gameFile)) return `it was named from another BrawlhallaAir.swf than ${gameFolder}'s`
+    if (origin.game !== fileDigest(gameFile)) {
+      return `it was named from another BrawlhallaAir.swf than ${gameFolder}'s`
+    }
 
     return null
   }
 
   // a match drawn from sets is in the sets' format, so raising the reported format to it later finds the match done
   private artFormatOf(isFromSets: boolean): number {
-    if (isFromSets && this.deps.setFormat !== null) return this.deps.setFormat
+    if (isFromSets && this.deps.setFormat !== null) {
+      return this.deps.setFormat
+    }
 
     return this.deps.artFormat
   }
@@ -249,7 +316,9 @@ export class ArtRunner {
     const nameArgs = ['predraw', 'name', gameFolder, '--patch', job.patch, '--index', files.index]
     const named = await this.whileLimited(() => this.step(attempt, nameArgs, timeoutMs))
 
-    if (named.kind === 'failure') return named
+    if (named.kind === 'failure') {
+      return named
+    }
 
     const indexPath = named.stdout.trim()
 
@@ -259,7 +328,9 @@ export class ArtRunner {
 
     const setPaths = readIndexSets(files.index)
 
-    if (!setPaths) return failure('export-failed', `predraw name wrote ${indexPath}, which is not a set index`)
+    if (!setPaths) {
+      return failure('export-failed', `predraw name wrote ${indexPath}, which is not a set index`)
+    }
 
     writeHave(files, await this.presentOf(job, setPaths))
 
@@ -269,7 +340,9 @@ export class ArtRunner {
 
     await this.upload(attempt, [])
 
-    if (drawn.kind === 'failure') return drawn
+    if (drawn.kind === 'failure') {
+      return drawn
+    }
 
     const unstored = await this.deps.art.missing(job, setPaths)
 
@@ -290,12 +363,16 @@ export class ArtRunner {
     const warmArgs = ['warm', gameFolder, files.store, '--patch', job.patch]
     const listed = await this.step(attempt, [...warmArgs, '--list'])
 
-    if (listed.kind === 'failure') return listed
+    if (listed.kind === 'failure') {
+      return listed
+    }
 
     const listedPaths = listed.stdout.split('\n').filter(Boolean)
     const strayPath = listedPaths.find((path) => !isStorePath(path))
 
-    if (strayPath !== undefined) return failure('export-failed', `warm --list names ${strayPath}, not a store path`)
+    if (strayPath !== undefined) {
+      return failure('export-failed', `warm --list names ${strayPath}, not a store path`)
+    }
 
     const present = await this.presentOf(job, listedPaths)
 
@@ -308,7 +385,9 @@ export class ArtRunner {
     const warmHaveArgs = [...warmArgs, '--have', files.have]
     const warmed = await this.whileLimited(() => this.step(attempt, warmHaveArgs, this.deps.warmTimeoutMs))
 
-    if (warmed.kind === 'failure') return warmed
+    if (warmed.kind === 'failure') {
+      return warmed
+    }
 
     await this.upload(attempt, present)
 
@@ -325,7 +404,9 @@ export class ArtRunner {
   }
 
   private async download(job: ArtJob, paths: string[], store: string): Promise<void> {
-    for (const path of paths) writeStoreFile(store, path, await this.deps.art.readFile(job, path))
+    for (const path of paths) {
+      writeStoreFile(store, path, await this.deps.art.readFile(job, path))
+    }
   }
 
   // sends what the export wrote that the bucket still lacks: a sheet shared with another match may be there already.
@@ -337,7 +418,9 @@ export class ArtRunner {
     const writtenPaths = new Set(written)
     const missing = await this.deps.art.missing(job, written)
 
-    for (const path of missing.filter((path) => writtenPaths.has(path))) await this.sendFile(attempt, path)
+    for (const path of missing.filter((path) => writtenPaths.has(path))) {
+      await this.sendFile(attempt, path)
+    }
   }
 
   // another attempt may be uploading the same path, a sheet two matches share, or one request may get no answer. the
@@ -352,7 +435,9 @@ export class ArtRunner {
 
       const outcome = await this.deps.art.putFile(attempt.job, path, bytes)
 
-      if (outcome === 'stored') return
+      if (outcome === 'stored') {
+        return
+      }
 
       const delayMs = delaysMs[tries - 1]
 
@@ -388,17 +473,23 @@ export class ArtRunner {
 
     console.log(`export ${command}: ${ending} after ${elapsedSeconds} s`)
 
-    if (run.kind === 'stopped') throw new LeaseLostError(`export ${command} for job ${attempt.job.jobId}: stopped`)
+    if (run.kind === 'stopped') {
+      throw new LeaseLostError(`export ${command} for job ${attempt.job.jobId}: stopped`)
+    }
 
     if (run.kind === 'timed-out') {
       return failure('export-failed', `export ${command} was stopped after ${run.timeoutMs} ms`)
     }
 
     // the export's own answer for a line without animations
-    if (run.exitCode === 2) return failure('no-animations', run.stderr.trim().slice(-500))
+    if (run.exitCode === 2) {
+      return failure('no-animations', run.stderr.trim().slice(-500))
+    }
 
     // and for a predraw that couldn't draw some sets, which it names on stdout
-    if (run.exitCode === 3) return failure('export-failed', failedSetsMessage(run.stdout))
+    if (run.exitCode === 3) {
+      return failure('export-failed', failedSetsMessage(run.stdout))
+    }
 
     if (run.exitCode !== 0) {
       return failure('export-failed', `export ${command} exited with ${run.exitCode}: ${run.stderr.trim().slice(-400)}`)
@@ -419,7 +510,9 @@ function fileDigest(path: string): string {
 
 // the step as the log names it: `warm --list`, `predraw draw`, `render`
 function commandOf(args: string[]): string {
-  if (args[0] === 'predraw') return `predraw ${args[1]}`
+  if (args[0] === 'predraw') {
+    return `predraw ${args[1]}`
+  }
 
   return args.includes('--list') ? `${args[0]} --list` : (args[0] ?? '')
 }
@@ -444,7 +537,9 @@ function warningsIn(stderr: string): string[] {
 
 // another attempt may own the job now, so this one stops before it sends anything more
 function throwIfLeaseLost(attempt: Attempt): void {
-  if (attempt.leaseLost.aborted) throw new LeaseLostError(`art job ${attempt.job.jobId}: the lease was lost`)
+  if (attempt.leaseLost.aborted) {
+    throw new LeaseLostError(`art job ${attempt.job.jobId}: the lease was lost`)
+  }
 }
 
 function failure(code: ArtFailureCode, message: string): Failure {

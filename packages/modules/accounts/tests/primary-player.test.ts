@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AccountsStore,
-  createAccounts,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  type PrimaryPlayerVerificationAttempt,
-  type PrimaryPlayerVerificationState,
-} from '../src/accounts'
+import type { AccountsStore, PrimaryPlayerVerificationAttempt, PrimaryPlayerVerificationState } from '../src/accounts'
+import { createAccounts, DEFAULT_ACCOUNT_PREFERENCES } from '../src/accounts'
 
 const accountId = '2f1b5ca7-0c73-4ac8-93ea-a22a663cb295'
 const startedAt = new Date('2026-08-10T10:00:00.000Z')
@@ -39,7 +34,9 @@ function createStore(): AccountsStore {
         throw new Error('Steam proof was already used by another account')
       }
 
-      if (existing) return attempts.get(existing.attemptId) as PrimaryPlayerVerificationAttempt
+      if (existing) {
+        return attempts.get(existing.attemptId) as PrimaryPlayerVerificationAttempt
+      }
 
       const attempt: PrimaryPlayerVerificationAttempt = {
         id: input.attemptId,
@@ -65,9 +62,13 @@ function createStore(): AccountsStore {
     async completePrimaryPlayerVerification(input) {
       const current = attempts.get(input.attemptId)
 
-      if (!current) throw new Error('Unknown Primary Player verification attempt')
+      if (!current) {
+        throw new Error('Unknown Primary Player verification attempt')
+      }
 
-      if (current.status !== 'pending') return current
+      if (current.status !== 'pending') {
+        return current
+      }
 
       const attempt: PrimaryPlayerVerificationAttempt = input.evidence
         ? {

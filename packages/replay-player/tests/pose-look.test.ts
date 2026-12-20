@@ -1,6 +1,7 @@
 // a line that records each player's looks says which one a player is drawn in at each step
 import { expect, test } from 'bun:test'
-import { poseAt, type Timeline } from '..'
+import type { Timeline } from '..'
+import { poseAt } from '..'
 
 test("poseAt gives the pose's look from the line's state", () => {
   const timeline: Timeline = {

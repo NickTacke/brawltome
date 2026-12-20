@@ -2,11 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import type { OperationFailure } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-import type { StatisticsTracer } from '../../index'
+import type { StatisticsCollectionJobDependencies } from '../../jobs/statistics-collection-job'
 import {
   createStatisticsLifetimeCollectionJob,
   createStatisticsRankedCollectionJob,
-  type StatisticsCollectionJobDependencies,
   StatisticsSourceOutageError,
 } from '../../jobs/statistics-collection-job'
 import { createQueueSpy, statisticsLease } from './job-fixtures'
@@ -30,7 +29,7 @@ function dependencies(
       recordCollectionAttempt: async () => 'recorded',
       commitObservation: async () => 'applied',
       ...statistics,
-    } as StatisticsCollectionJobDependencies['statistics'],
+    },
     sourceAdmission: { admitSource: async () => ({ outcome: 'admitted' }) },
     collectEvidence: async () => ({}) as never,
     collectionPace: { waitMsForTurn: () => 0 },
@@ -174,11 +173,11 @@ describe('statistics collection job', () => {
     const commits: unknown[] = []
 
     const statistics: StatisticsStub = {
-      commitObservation: (async (observation: unknown) => {
+      commitObservation: async (observation: unknown) => {
         commits.push(observation)
 
         return 'applied'
-      }) as StatisticsTracer['commitObservation'],
+      },
     }
 
     const collected: string[] = []
@@ -186,7 +185,10 @@ describe('statistics collection job', () => {
     const collectEvidence: StatisticsCollectionJobDependencies['collectEvidence'] = async (lease) => {
       collected.push(lease.kind)
 
-      return { evidenceFor: lease.kind } as never
+      // only lifetime evidence has combat facts
+      const combat = lease.kind === 'statistics-lifetime-collection' ? { combat: {} } : {}
+
+      return { evidenceFor: lease.kind, ...combat } as never
     }
 
     const rankedSpy = createQueueSpy(rankedLease())
@@ -221,6 +223,32 @@ describe('statistics collection job', () => {
 
     expect(rankedSpy.completions()).toBe(1)
     expect(lifetimeSpy.completions()).toBe(1)
+  })
+
+  test('commits no evidence of the other kind', async () => {
+    const commits: unknown[] = []
+
+    const statistics: StatisticsStub = {
+      commitObservation: async (observation: unknown) => {
+        commits.push(observation)
+
+        return 'applied'
+      },
+    }
+
+    const collectEvidence: StatisticsCollectionJobDependencies['collectEvidence'] = async () =>
+      ({ combat: {} }) as never
+
+    const spy = createQueueSpy(rankedLease())
+
+    expect(
+      await runJobOnce(
+        spy.queue as never,
+        createStatisticsRankedCollectionJob(dependencies(statistics, { collectEvidence })),
+      ),
+    ).toBe('retry')
+
+    expect(commits).toEqual([])
   })
 
   test('admits one source call per attempt under its own reservation key', async () => {
@@ -311,7 +339,7 @@ describe('statistics collection job', () => {
     retryable: false,
   }
 
-  const terminalCases: [string, StatisticsStub, OperationFailure][] = [
+  const terminalCases: Array<[string, StatisticsStub, OperationFailure]> = [
     [
       'an effect conflict in the preflight',
       { preflightCollection: async () => 'effect-conflict' },
@@ -349,7 +377,7 @@ describe('statistics collection job', () => {
     expect(spy.completions()).toBe(0)
   })
 
-  const lostCases: [string, StatisticsStub][] = [
+  const lostCases: Array<[string, StatisticsStub]> = [
     ['the attempt preflight', { preflightCollectionAttempt: async () => 'lease-lost' }],
     ['recording', { recordCollectionAttempt: async () => 'lease-lost' }],
     ['the commit', { commitObservation: async () => 'lease-lost' }],

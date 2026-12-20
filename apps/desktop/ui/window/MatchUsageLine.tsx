@@ -1,7 +1,7 @@
 import type { MatchUsage } from './app-status'
 import { percentText, requestText } from './usage-format'
 
-// what the app itself used during the last match, read from windows' totals at its start and end
+// read from Windows' totals at the match's start and end
 export function MatchUsageLine({ usage }: { usage: MatchUsage }) {
   return (
     <p className="usage">

@@ -19,14 +19,13 @@ describe('RequestQueue', () => {
       await queue.acquire('on-demand')
       const elapsed = Date.now() - start
 
-      expect(elapsed).toBeGreaterThanOrEqual(40) // allow small timing tolerance
+      expect(elapsed).toBeGreaterThanOrEqual(40)
     })
 
     it('serializes concurrent callers', async () => {
       const queue = new RequestQueue({ minSpacingMs: 50, sustainedLimit: 150, sustainedWindowMs: 900_000 })
       const start = Date.now()
 
-      // Fire 3 concurrent acquire() calls
       const results = await Promise.all([
         queue.acquire('on-demand'),
         queue.acquire('on-demand'),
@@ -35,9 +34,8 @@ describe('RequestQueue', () => {
 
       const totalElapsed = Date.now() - start
 
-      // 3 requests with 50ms spacing = at least 100ms total
+      // three requests 50ms apart take at least 100ms
       expect(totalElapsed).toBeGreaterThanOrEqual(90)
-      // First should be near-instant, others should have waited
       expect(results[0]).toBeLessThan(10)
       expect(results[1]).toBeGreaterThanOrEqual(40)
       expect(results[2]).toBeGreaterThanOrEqual(90)
@@ -114,12 +112,11 @@ describe('RequestQueue headroom', () => {
       onDemandHeadroom: 3,
     })
 
-    // Background effective limit = 10 - 3 = 7
+    // 3 of the 10 slots are held back for on-demand calls
     for (let i = 0; i < 7; i++) {
       await q.acquire('background')
     }
 
-    // 8th background acquire should block; race it against a short sleep
     const blocked = await Promise.race([
       q.acquire('background').then(() => 'acquired'),
       Bun.sleep(100).then(() => 'blocked'),
@@ -140,7 +137,6 @@ describe('RequestQueue headroom', () => {
       await q.acquire('background')
     }
 
-    // On-demand should still get through for the next 3 slots
     for (let i = 0; i < 3; i++) {
       await q.acquire('on-demand')
     }

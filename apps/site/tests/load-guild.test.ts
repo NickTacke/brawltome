@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { ClanProfileContract } from '@brawltome/contracts'
 import { batchIds, loadGuild } from '../src/server/load-guild'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const apiUrl = 'http://api.test'
 const provenance = { source: 'v1-guild-stats', outcome: 'success' } as const
@@ -11,8 +12,11 @@ const originalSecret = process.env.INTERNAL_API_SECRET
 
 // assigning undefined would store the text "undefined"
 function restoreSetting(name: string, value: string | undefined) {
-  if (value === undefined) delete process.env[name]
-  else process.env[name] = value
+  if (value === undefined) {
+    delete process.env[name]
+  } else {
+    process.env[name] = value
+  }
 }
 
 type Call = { path: string; body: { ids: number[] } | null }
@@ -73,10 +77,13 @@ function stubApi(answer: (call: Call) => Answer): Call[] {
 }
 
 function healthyAnswer(memberCount: number, call: Call): Answer {
-  if (call.path === '/clans/42') return { status: 200, body: profile(memberCount) }
+  if (call.path === '/clans/42') {
+    return { status: 200, body: profile(memberCount) }
+  }
 
-  if (call.path === '/clans/42/standing')
+  if (call.path === '/clans/42/standing') {
     return { status: 200, body: { guildPointsRank: 3, lifetimeXpRank: 9, lastWeekPoints: null, lastWeekRank: null } }
+  }
 
   return { status: 200, body: (call.body?.ids ?? []).map(summaryFor) }
 }
@@ -103,7 +110,7 @@ describe('loadGuild', () => {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
     process.env.INTERNAL_API_SECRET = 'test-internal-secret'
-    spyOn(console, 'error').mockImplementation(() => undefined)
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
@@ -180,7 +187,9 @@ describe('loadGuild', () => {
     let summaryCalls = 0
 
     stubApi((call) => {
-      if (call.path !== '/players/ranked-summaries') return healthyAnswer(300, call)
+      if (call.path !== '/players/ranked-summaries') {
+        return healthyAnswer(300, call)
+      }
 
       summaryCalls += 1
 
@@ -214,7 +223,9 @@ describe('loadGuild', () => {
 
   test('keeps the batches that answered when one fails', async () => {
     stubApi((call) => {
-      if (call.path === '/players/ranked-summaries' && call.body?.ids.length === 1) return { status: 503, body: {} }
+      if (call.path === '/players/ranked-summaries' && call.body?.ids.length === 1) {
+        return { status: 503, body: {} }
+      }
 
       return healthyAnswer(251, call)
     })
@@ -232,7 +243,9 @@ describe('loadGuild', () => {
     delete process.env.INTERNAL_API_SECRET
     stubApi((call) => healthyAnswer(2, call))
 
-    const failure = await loadGuild(42).catch((error: Error) => error.message)
+    const failure = await loadGuild(42).catch((error: unknown) =>
+      error instanceof Error ? error.message : String(error),
+    )
 
     expect(failure).toBe('load guild 42: the guild could not be read')
   })

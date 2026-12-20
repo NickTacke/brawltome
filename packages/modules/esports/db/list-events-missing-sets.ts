@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { and, eq, isNull, or, type SQL, sql } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, eq, isNull, or, sql } from 'drizzle-orm'
 import { eventSets, placements } from './tables'
 
 // sets of an event that started longer ago than this are final
@@ -7,10 +8,8 @@ const finalAfterDays = 7
 
 export type MissingEvent = { tournamentId: string; tournamentName: string }
 
-/**
- * The player's events whose sets are worth fetching: events never fetched, and events fetched while they
- * were under 7 days old that are final now, since their sets may have been incomplete.
- */
+// events never fetched, and events fetched while under 7 days old that are final now, since their sets may have
+// been incomplete
 export async function listEventsMissingSets(
   database: Database,
   brawlhallaId: number,

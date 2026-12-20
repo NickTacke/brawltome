@@ -3,6 +3,9 @@ import type { CanonicalPlayerResponse, ClanRefreshResponse, ClanResponse, Player
 import { getBannerEmoji } from './emojis'
 import { escapeDiscordText } from './text'
 
+// player and clan refreshes answer with the same refresh shape
+type RefreshResult = PlayerRefreshResponse['refresh']
+
 const TIER_COLORS: Record<string, number> = {
   Valhallan: 0xffd700,
   Diamond: 0x35228a,
@@ -33,20 +36,26 @@ function formatPlaytime(seconds: number): string {
 function formatNumber(num: number | bigint): string {
   const n = Number(num)
 
-  if (n >= 1000000) return `${(n / 1000000).toFixed(1)}M`
+  if (n >= 1000000) {
+    return `${(n / 1000000).toFixed(1)}M`
+  }
 
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`
+  if (n >= 1000) {
+    return `${(n / 1000).toFixed(1)}K`
+  }
 
   return n.toString()
 }
 
 function getLegendAvatarUrl(legendNameKey: string | undefined): string | null {
-  if (!legendNameKey) return null
+  if (!legendNameKey) {
+    return null
+  }
 
   return `https://brawltome.app/images/legends/avatars/${encodeURIComponent(legendNameKey)}.png`
 }
 
-function refreshActive(refresh: PlayerRefreshResponse['refresh'] | ClanRefreshResponse['refresh']): boolean {
+function refreshActive(refresh: RefreshResult): boolean {
   return refresh.outcome === 'accepted' || refresh.outcome === 'alreadyRefreshing'
 }
 
@@ -55,9 +64,13 @@ function updatedLabel(
   freshness: 'fresh' | 'stale' | 'unavailable',
   active: boolean,
 ): string {
-  if (active && freshness !== 'fresh') return 'Refreshing'
+  if (active && freshness !== 'fresh') {
+    return 'Refreshing'
+  }
 
-  if (!lastSuccessAt || freshness === 'unavailable') return 'Unavailable'
+  if (!lastSuccessAt || freshness === 'unavailable') {
+    return 'Unavailable'
+  }
 
   const unixSeconds = Math.floor(new Date(lastSuccessAt).getTime() / 1_000)
   const updated = Number.isFinite(unixSeconds) ? `Updated <t:${unixSeconds}:R>` : 'Updated'
@@ -65,11 +78,10 @@ function updatedLabel(
   return freshness === 'stale' ? `Update delayed • ${updated}` : updated
 }
 
-function retryLabel(
-  refresh: PlayerRefreshResponse['refresh'] | ClanRefreshResponse['refresh'],
-  now: number,
-): string | null {
-  if (refresh.outcome !== 'rateLimited' && refresh.outcome !== 'temporarilyUnavailable') return null
+function retryLabel(refresh: RefreshResult, now: number): string | null {
+  if (refresh.outcome !== 'rateLimited' && refresh.outcome !== 'temporarilyUnavailable') {
+    return null
+  }
 
   const retryAt = Math.floor(now / 1_000) + refresh.retry.afterSeconds
 
@@ -95,11 +107,15 @@ export function buildCanonicalPlayerEmbed(
   const mainLegend = rankedSnapshot?.mainLegend?.legendNameKey
   const avatarUrl = getLegendAvatarUrl(mainLegend)
 
-  if (avatarUrl) embed.setThumbnail(avatarUrl)
+  if (avatarUrl) {
+    embed.setThumbnail(avatarUrl)
+  }
 
   const retry = retryLabel(refresh, now)
 
-  if (retry) embed.setDescription(retry)
+  if (retry) {
+    embed.setDescription(retry)
+  }
 
   const competitive = rankedSnapshot
     ? [
@@ -142,17 +158,25 @@ export function buildCanonicalPlayerEmbed(
 }
 
 function clanSectionLabel(lastSuccessAt: string | null | undefined, now: number, active: boolean): string {
-  if (active && !lastSuccessAt) return 'Refreshing'
+  if (active && !lastSuccessAt) {
+    return 'Refreshing'
+  }
 
-  if (!lastSuccessAt) return 'Unavailable'
+  if (!lastSuccessAt) {
+    return 'Unavailable'
+  }
 
   const timestamp = new Date(lastSuccessAt).getTime()
 
-  if (!Number.isFinite(timestamp)) return 'Unavailable'
+  if (!Number.isFinite(timestamp)) {
+    return 'Unavailable'
+  }
 
   const updated = `Updated <t:${Math.floor(timestamp / 1_000)}:R>`
 
-  if (active && now - timestamp > 60 * 60 * 1_000) return 'Refreshing'
+  if (active && now - timestamp > 60 * 60 * 1_000) {
+    return 'Refreshing'
+  }
 
   return now - timestamp > 60 * 60 * 1_000 ? `Update delayed • ${updated}` : updated
 }
@@ -174,12 +198,13 @@ export function buildClanEmbed(
   if (refresh) {
     const retry = retryLabel(refresh, now)
 
-    if (retry) embed.setDescription(retry)
+    if (retry) {
+      embed.setDescription(retry)
+    }
   }
 
-  const formatDecimal = (value: string) => BigInt(value).toLocaleString('en-US')
   const active = refresh ? refreshActive(refresh) : false
-  const rosterAvailable = clan.roster?.lastSuccessAt != null
+  const rosterAvailable = (clan.roster?.lastSuccessAt ?? null) !== null
   const totalPages = rosterAvailable ? Math.ceil(clan.members.length / ITEMS_PER_PAGE) : 0
 
   embed.addFields({
@@ -236,7 +261,9 @@ export function buildClanEmbed(
 }
 
 function truncate(str: string, maxLength: number): string {
-  if (str.length <= maxLength) return str
+  if (str.length <= maxLength) {
+    return str
+  }
 
   return `${str.slice(0, maxLength - 3)}...`
 }
@@ -251,4 +278,8 @@ export function buildErrorEmbed(title: string, description: string): EmbedBuilde
       iconURL: 'https://brawltome.com/images/logo.png',
     })
     .setTimestamp()
+}
+
+function formatDecimal(value: string): string {
+  return BigInt(value).toLocaleString('en-US')
 }

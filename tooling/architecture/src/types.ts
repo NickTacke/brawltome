@@ -63,6 +63,8 @@ export interface ArchitecturePolicy {
   contractsDependencies: string[]
   localImportAliases: Record<string, string[]>
   workspaceRoleDependencies: Record<string, WorkspaceRole[]>
+  // single packages a workspace may use outside the roles it may depend on
+  workspacePackageDependencies: Record<string, string[]>
   // migration identities production has applied; their sql can't change, so the cross-module sql rule skips them
   deployedMigrations: readonly string[]
   exceptions: TemporaryArchitectureException[]

@@ -25,6 +25,18 @@ export interface AccountPreferences {
   theme: (typeof ACCOUNT_THEMES)[number]
 }
 
+export function isLeaderboardBracket(value: unknown): value is AccountPreferences['leaderboardBracket'] {
+  return LEADERBOARD_BRACKETS.some((bracket) => bracket === value)
+}
+
+export function isLeaderboardRegion(value: unknown): value is AccountPreferences['leaderboardRegion'] {
+  return LEADERBOARD_REGIONS.some((region) => region === value)
+}
+
+export function isAccountTheme(value: unknown): value is AccountPreferences['theme'] {
+  return ACCOUNT_THEMES.some((theme) => theme === value)
+}
+
 export interface AccountPreferencesUpdate {
   leaderboardBracket?: AccountPreferences['leaderboardBracket']
   leaderboardRegion?: AccountPreferences['leaderboardRegion']
@@ -204,13 +216,17 @@ export function createAccounts({
     },
 
     async authenticate(sessionToken) {
-      if (!sessionToken) return { status: 'anonymous' }
+      if (!sessionToken) {
+        return { status: 'anonymous' }
+      }
 
       const sessionId = hashSessionToken(sessionToken)
       const current = await store.findSessionAccount(sessionId)
       const checkedAt = now()
 
-      if (!current || current.expiresAt.getTime() <= checkedAt.getTime()) return { status: 'anonymous' }
+      if (!current || current.expiresAt.getTime() <= checkedAt.getTime()) {
+        return { status: 'anonymous' }
+      }
 
       if (current.expiresAt.getTime() - checkedAt.getTime() >= SESSION_EXTEND_THRESHOLD_MS) {
         return { status: 'signedIn', account: current.account, expiresAt: current.expiresAt, extended: false }
@@ -228,13 +244,17 @@ export function createAccounts({
     },
 
     async getPreferences(accountId) {
-      if (!accountId) return { ...DEFAULT_ACCOUNT_PREFERENCES }
+      if (!accountId) {
+        return { ...DEFAULT_ACCOUNT_PREFERENCES }
+      }
 
       return (await store.findPreferences(accountId)) ?? { ...DEFAULT_ACCOUNT_PREFERENCES }
     },
 
     async updatePreferences(accountId, preferences) {
-      if (!validPreferencesUpdate(preferences)) throw new InvalidAccountPreferencesError()
+      if (!validPreferencesUpdate(preferences)) {
+        throw new InvalidAccountPreferencesError()
+      }
 
       return store.upsertPreferences(accountId, preferences)
     },
@@ -250,9 +270,13 @@ export function createAccounts({
     async resolvePrimaryPlayerVerification(attemptId, resolver) {
       const pending = await store.findPrimaryPlayerVerificationAttempt(attemptId)
 
-      if (!pending) throw new Error('Unknown Primary Player verification attempt')
+      if (!pending) {
+        throw new Error('Unknown Primary Player verification attempt')
+      }
 
-      if (pending.attempt.status !== 'pending') return pending.attempt
+      if (pending.attempt.status !== 'pending') {
+        return pending.attempt
+      }
 
       const evidence = await resolver.resolve(pending.steamId)
 
@@ -284,7 +308,9 @@ export function createAccounts({
         throw new InvalidPinnedPlayerError('Pinned Player order contains duplicate players')
       }
 
-      for (const brawlhallaId of orderedBrawlhallaIds) requireBrawlhallaId(brawlhallaId)
+      for (const brawlhallaId of orderedBrawlhallaIds) {
+        requireBrawlhallaId(brawlhallaId)
+      }
 
       return store.reorderPinnedPlayers(accountId, orderedBrawlhallaIds)
     },
@@ -301,20 +327,24 @@ function requireBrawlhallaId(value: number): void {
   }
 }
 
-function validPreferencesUpdate(preferences: unknown): preferences is AccountPreferencesUpdate {
-  if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) return false
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
-  const value = preferences as Record<string, unknown>
-  const keys = Object.keys(value)
+function validPreferencesUpdate(preferences: unknown): preferences is AccountPreferencesUpdate {
+  if (!isRecord(preferences)) {
+    return false
+  }
+
+  const keys = Object.keys(preferences)
+  const { leaderboardBracket, leaderboardRegion, theme } = preferences
 
   return (
     keys.length > 0 &&
     keys.every((key) => ['leaderboardBracket', 'leaderboardRegion', 'theme'].includes(key)) &&
-    (value.leaderboardBracket === undefined ||
-      LEADERBOARD_BRACKETS.includes(value.leaderboardBracket as AccountPreferences['leaderboardBracket'])) &&
-    (value.leaderboardRegion === undefined ||
-      LEADERBOARD_REGIONS.includes(value.leaderboardRegion as AccountPreferences['leaderboardRegion'])) &&
-    (value.theme === undefined || ACCOUNT_THEMES.includes(value.theme as AccountPreferences['theme']))
+    (leaderboardBracket === undefined || isLeaderboardBracket(leaderboardBracket)) &&
+    (leaderboardRegion === undefined || isLeaderboardRegion(leaderboardRegion)) &&
+    (theme === undefined || isAccountTheme(theme))
   )
 }
 

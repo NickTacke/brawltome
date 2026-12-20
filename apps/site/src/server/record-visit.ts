@@ -1,8 +1,11 @@
 import '@tanstack/react-start/server-only'
-import { type SiteEventInputContract, type SiteVisitInputContract, siteVisitResponseSchema } from '@brawltome/contracts'
+import type { SiteEventInputContract, SiteVisitInputContract } from '@brawltome/contracts'
+import { siteVisitResponseSchema } from '@brawltome/contracts'
 import { postApi } from './api'
-import { failureText, optionalRead } from './optional-read'
-import { isCountableVisit, type VisitSignals } from './visit-signals'
+import { optionalRead } from './optional-read'
+import { logFailure } from './telemetry'
+import type { VisitSignals } from './visit-signals'
+import { isCountableVisit } from './visit-signals'
 import type { Visitor } from './visitor-headers'
 
 export type VisitRequest = { signals: VisitSignals; visitor: Visitor }
@@ -12,21 +15,22 @@ export type VisitRequest = { signals: VisitSignals; visitor: Visitor }
 async function passToApi(path: string, counted: unknown, action: string, request: VisitRequest): Promise<void> {
   const { signals, visitor } = request
 
-  if (!isCountableVisit(signals)) return
+  if (!isCountableVisit(signals)) {
+    return
+  }
 
   try {
     await postApi(path, counted, siteVisitResponseSchema, action, { ...optionalRead, headers: visitor.headers })
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.visits.send_failed', error)
   }
 }
 
-/** Passes a page view to the api, which keys it to the visitor for the day. */
+// the api keys a view to the visitor for the day
 export function recordVisit(visit: SiteVisitInputContract, request: VisitRequest): Promise<void> {
   return passToApi('/visits', visit, 'count a page view', request)
 }
 
-/** Passes something a visitor did on a page, like a search, to the api under the same rules as a page view. */
 export function recordSiteEvent(event: SiteEventInputContract, request: VisitRequest): Promise<void> {
   return passToApi('/visits/events', event, 'count a site event', request)
 }

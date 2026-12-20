@@ -1,11 +1,8 @@
 import type { Telemetry } from '@brawltome/telemetry'
-import {
-  decideExecutionFailure,
-  decideSourceFailure,
-  type FailureDecision,
-  retryDelayForAttempt,
-} from '../domain/failure-decision'
-import { SourceAdmissionLimitedError, type SourceDomain } from '../domain/job-errors'
+import type { FailureDecision } from '../domain/failure-decision'
+import { decideExecutionFailure, decideSourceFailure, retryDelayForAttempt } from '../domain/failure-decision'
+import type { SourceDomain } from '../domain/job-errors'
+import { SourceAdmissionLimitedError } from '../domain/job-errors'
 import { cohortOf } from '../domain/queue-telemetry'
 import type { AdmissionConfig, OperationFailure, TransitionResult } from '../model'
 import type {
@@ -54,7 +51,9 @@ const safeFailureCode = /^[a-z0-9_.-]{1,64}$/i
 const leaseLostSettlement: AttemptRecord = { outcome: 'lease_lost', category: 'lease_lost' }
 
 function recordTelemetry(telemetry: Telemetry | undefined, recording: (active: Telemetry) => void): void {
-  if (!telemetry) return
+  if (!telemetry) {
+    return
+  }
 
   try {
     recording(telemetry)
@@ -64,7 +63,9 @@ function recordTelemetry(telemetry: Telemetry | undefined, recording: (active: T
 }
 
 function executionRetryDelayMs(lease: Lease<unknown>, options: RunOneJobOptions): number {
-  if (!options.retryBackoff) return options.retryDelayMs
+  if (!options.retryBackoff) {
+    return options.retryDelayMs
+  }
 
   return retryDelayForAttempt(lease.attemptNumber, {
     baseDelayMs: options.retryDelayMs,
@@ -84,14 +85,18 @@ async function decideAttemptFailure(
 ): Promise<FailureDecision> {
   const jobDecision = parsedLease ? await job.decideFailure?.(error, parsedLease) : null
 
-  if (jobDecision) return jobDecision
+  if (jobDecision) {
+    return jobDecision
+  }
 
   const sourceDecision = decideSourceFailure(error, {
     retryDelayMs: options.retryDelayMs,
     sourceUnavailableRetryMs: options.sourceUnavailableRetryMs ?? 60_000,
   })
 
-  if (sourceDecision) return sourceDecision
+  if (sourceDecision) {
+    return sourceDecision
+  }
 
   return decideExecutionFailure(error, job.failureCode, executionRetryDelayMs(claimed, options))
 }
@@ -123,7 +128,9 @@ async function settleFailure(
   options: RunOneJobOptions,
   decision: FailureDecision,
 ): Promise<AttemptRecord> {
-  if (decision.action === 'lease-lost') return leaseLostSettlement
+  if (decision.action === 'lease-lost') {
+    return leaseLostSettlement
+  }
 
   if (decision.action === 'complete') {
     const transition = await queue.complete(lease)
@@ -138,7 +145,9 @@ async function settleFailure(
   }
 
   if (decision.action === 'defer') {
-    if (decision.pauseSource) await pauseSource(options, decision.pauseSource)
+    if (decision.pauseSource) {
+      await pauseSource(options, decision.pauseSource)
+    }
 
     const transition = await queue.defer(lease, decision.failure, decision.delayMs)
 
@@ -168,9 +177,13 @@ function createSourceAdmitter(
       caller: lease.workClass === 'interactive' ? 'on-demand' : 'background',
     })
 
-    if (!admission) throw new Error('Source admission is unavailable')
+    if (!admission) {
+      throw new Error('Source admission is unavailable')
+    }
 
-    if (admission.outcome === 'rate-limited') throw new SourceAdmissionLimitedError(admission.retryAfterSeconds)
+    if (admission.outcome === 'rate-limited') {
+      throw new SourceAdmissionLimitedError(admission.retryAfterSeconds)
+    }
   }
 }
 
@@ -212,7 +225,9 @@ async function settleThrownError(
   attempt.outcome = settlement.outcome
   attempt.category = settlement.category
 
-  if (decision.action !== 'fail') return
+  if (decision.action !== 'fail') {
+    return
+  }
 
   const failureCode = decision.failure.code
 
@@ -284,7 +299,9 @@ async function executeAttempt(
     parsedLease = withParsedPayload(claimed, job)
     attempt.outcome = await job.run(parsedLease, tools)
 
-    if (attempt.outcome === 'lease_lost') attempt.category = 'lease_lost'
+    if (attempt.outcome === 'lease_lost') {
+      attempt.category = 'lease_lost'
+    }
   } catch (error) {
     await settleThrownError(queue, claimed, parsedLease, job, error, attempt, options)
   } finally {
@@ -304,7 +321,9 @@ export async function runClaimedJob(
   const telemetry = options.telemetry
   const execute = () => executeAttempt(queue, claimed, job, options)
 
-  if (!telemetry) return execute()
+  if (!telemetry) {
+    return execute()
+  }
 
   const context = telemetry.childContext()
 
@@ -333,7 +352,9 @@ export async function runOneJob(
     active.metrics.observe('operation_claim_duration_ms', claimDurationMs, { outcome: claimed ? 'claimed' : 'empty' }),
   )
 
-  if (!claimed) return false
+  if (!claimed) {
+    return false
+  }
 
   await runClaimedJob(queue, claimed, registry.get(claimed.kind), options)
 

@@ -6,7 +6,8 @@ import type { MatchPlayer } from '../match-players'
 import { HabitDetail } from './HabitDetail'
 import { HabitTile } from './HabitTile'
 import { HabitVersusCard } from './HabitVersusCard'
-import { readHabitVersus, type VersusSortKey, versusSortOptions } from './habit-versus'
+import type { VersusSortKey } from './habit-versus'
+import { readHabitVersus, versusSortOptions } from './habit-versus'
 import { insetTiles } from './module-styles'
 
 const tileRem = 12.5
@@ -16,7 +17,9 @@ const teamRows = 1
 const duelRows = 3
 
 function ToWatch({ count }: { count: number }) {
-  if (count === 0) return null
+  if (count === 0) {
+    return null
+  }
 
   return (
     <span className="text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
@@ -27,7 +30,6 @@ function ToWatch({ count }: { count: number }) {
 
 type PlayerHabitsProps = { matchPlayer: MatchPlayer; players: MatchPlayer[]; durationMs: number }
 
-/** Every player's own habit in each situation, the picked player first, so a different pick stands out. */
 export function PlayerHabits({ matchPlayer, players, durationMs }: PlayerHabitsProps) {
   const [sort, setSort] = useState<VersusSortKey>('watch')
   const habits = readHabitVersus(matchPlayer, players, sort)
@@ -42,12 +44,7 @@ export function PlayerHabits({ matchPlayer, players, durationMs }: PlayerHabitsP
           </h2>
           <ToWatch count={flagged} />
         </div>
-        <FilterSelect
-          label="Sort"
-          value={sort}
-          options={versusSortOptions}
-          onChange={(value) => setSort(value as VersusSortKey)}
-        />
+        <FilterSelect label="Sort" value={sort} options={versusSortOptions} onChange={setSort} />
       </div>
       <div className={`mt-2 ${insetTiles}`}>
         <TileGrid

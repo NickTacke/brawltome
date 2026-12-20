@@ -1,13 +1,12 @@
 import type { Database, ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
+import type { FileRejection, UploadFile } from '@brawltome/replays'
 import {
-  type FileRejection,
   listPendingExtracts,
   queueExtract,
   readExtract,
   readReplayFile,
   storeReplayFile,
   trackReplayFile,
-  type UploadFile,
 } from '@brawltome/replays'
 import type { ApiClient } from './clients'
 import { MAX_PENDING_PARSES } from './limits'
@@ -24,17 +23,21 @@ const fileRefusals: Record<FileRejection, SubmitRefusal> = {
   'not-a-replay': 'not-a-replay',
 }
 
-/** Takes one file from a client: records its parse and queues the file, unless the file or the client's limits say no. */
+// records the parse and queues the file, unless the file or the client's limits say no
 export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: UploadFile): Promise<SubmitOutcome> {
   const read = await readReplayFile(upload)
 
-  if ('rejection' in read) return { refusal: fileRefusals[read.rejection] }
+  if ('rejection' in read) {
+    return { refusal: fileRefusals[read.rejection] }
+  }
 
   const { file } = read
   // checked here too, so a refused file never reaches the bucket; checked again under the client's lock
   const earlyRefusal = await checkLimits(deps.database.sql, client, file.digest)
 
-  if (earlyRefusal) return { refusal: earlyRefusal }
+  if (earlyRefusal) {
+    return { refusal: earlyRefusal }
+  }
 
   await storeReplayFile(deps, file)
 
@@ -65,16 +68,22 @@ async function checkLimits(
 ): Promise<'daily-limit' | 'too-many-pending' | null> {
   const counts = await readParseCounts(sql, client.id, digest)
 
-  if (counts.sentToday >= client.dailyParseLimit) return 'daily-limit'
+  if (counts.sentToday >= client.dailyParseLimit) {
+    return 'daily-limit'
+  }
 
   const pending = await listPendingExtracts(sql, counts.recentDigests)
 
-  if (pending.length < MAX_PENDING_PARSES) return null
+  if (pending.length < MAX_PENDING_PARSES) {
+    return null
+  }
 
   // a file parsed already adds no work, so it is taken even at the cap
   const state = await readExtract(sql, digest)
 
-  if (state.status === 'done') return null
+  if (state.status === 'done') {
+    return null
+  }
 
   return 'too-many-pending'
 }

@@ -1,15 +1,10 @@
-import {
-  type ArtFailureCode,
-  type CompleteOutcome,
-  MAX_ART_FILE_BYTES,
-  MAX_ART_PATHS_PER_CALL,
-  parseArtPath,
-  type ReplayArtJobs,
-  type StoreArtOutcome,
-} from '@brawltome/replays'
-import { type Context, Hono } from 'hono'
+import type { ArtFailureCode, CompleteOutcome, ReplayArtJobs, StoreArtOutcome } from '@brawltome/replays'
+import { MAX_ART_FILE_BYTES, MAX_ART_PATHS_PER_CALL, parseArtPath } from '@brawltome/replays'
+import type { Context } from 'hono'
+import { Hono } from 'hono'
 import { z } from 'zod'
-import { type Lease, leaseOf, readBounded, workerReportSchema } from './replay-worker-requests'
+import type { Lease } from './replay-worker-requests'
+import { leaseOf, readBounded, workerReportSchema } from './replay-worker-requests'
 
 // after a match is stored the replay worker exports its art: it claims an art job, asks which files the art bucket
 // lacks, sends those one by one, then the manifest. a predraw job ends with its patch's set index instead, and a match
@@ -42,11 +37,15 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
   app.post('/claim', async (c) => {
     const report = workerReportSchema.safeParse(await c.req.json().catch(() => null))
 
-    if (!report.success) return c.body(null, 400)
+    if (!report.success) {
+      return c.body(null, 400)
+    }
 
     const job = await art.claim(report.data)
 
-    if (!job) return c.body(null, 204)
+    if (!job) {
+      return c.body(null, 204)
+    }
 
     const headers: Record<string, string> = {
       'content-type': 'application/gzip',
@@ -56,9 +55,13 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
       'x-art-patch': job.patch,
     }
 
-    if (job.matchId) headers['x-art-match'] = job.matchId
+    if (job.matchId) {
+      headers['x-art-match'] = job.matchId
+    }
 
-    if (job.setIndex) headers['x-art-set-index'] = job.setIndex
+    if (job.setIndex) {
+      headers['x-art-set-index'] = job.setIndex
+    }
 
     return new Response(job.line ? new Uint8Array(job.line) : null, { headers })
   })
@@ -67,15 +70,21 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
     const lease = leaseFrom(c)
     const read = await readJson(c.req.raw, MAX_MISSING_BODY_BYTES)
 
-    if (!read) return c.body(null, 413)
+    if (!read) {
+      return c.body(null, 413)
+    }
 
     const body = missingSchema.safeParse(read.json)
 
-    if (!lease || !body.success) return c.body(null, 400)
+    if (!lease || !body.success) {
+      return c.body(null, 400)
+    }
 
     const missing = await art.missing(lease.jobId, lease.leaseToken, body.data.paths)
 
-    if (missing === 'lease-lost') return c.body(null, 409)
+    if (missing === 'lease-lost') {
+      return c.body(null, 409)
+    }
 
     return c.json({ missing })
   })
@@ -84,14 +93,20 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
     const lease = leaseFrom(c)
     const path = c.req.param('path')
 
-    if (!lease) return c.body(null, 400)
+    if (!lease) {
+      return c.body(null, 400)
+    }
 
     // refused before the body is read, so a stray upload costs nothing
-    if (!parseArtPath(path)) return c.text(`${path} is not an art file path`, 422)
+    if (!parseArtPath(path)) {
+      return c.text(`${path} is not an art file path`, 422)
+    }
 
     const bytes = await readBounded(c.req.raw, MAX_ART_FILE_BYTES)
 
-    if (!bytes) return c.body(null, 413)
+    if (!bytes) {
+      return c.body(null, 413)
+    }
 
     const outcome = await art.store(lease.jobId, lease.leaseToken, path, bytes)
 
@@ -101,7 +116,9 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
   app.get('/:id/files/:path{.+}', async (c) => {
     const lease = leaseFrom(c)
 
-    if (!lease) return c.body(null, 400)
+    if (!lease) {
+      return c.body(null, 400)
+    }
 
     const outcome = await art.read(lease.jobId, lease.leaseToken, c.req.param('path'))
 
@@ -109,7 +126,9 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
       return new Response(new Uint8Array(outcome.bytes), { headers: { 'content-type': 'application/json' } })
     }
 
-    if (outcome.status === 'refused') return c.text(outcome.reason, 422)
+    if (outcome.status === 'refused') {
+      return c.text(outcome.reason, 422)
+    }
 
     return c.body(null, outcome.status === 'not-found' ? 404 : 409)
   })
@@ -118,11 +137,15 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
     const lease = leaseFrom(c)
     const read = await readJson(c.req.raw, MAX_RESULT_BODY_BYTES)
 
-    if (!read) return c.body(null, 413)
+    if (!read) {
+      return c.body(null, 413)
+    }
 
     const result = resultSchema.safeParse(read.json)
 
-    if (!lease || !result.success) return c.body(null, 400)
+    if (!lease || !result.success) {
+      return c.body(null, 400)
+    }
 
     const outcome = await art.complete(lease.jobId, lease.leaseToken, result.data)
 
@@ -133,7 +156,9 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
     const lease = leaseFrom(c)
     const failure = failureSchema.safeParse(await c.req.json().catch(() => null))
 
-    if (!lease || !failure.success) return c.body(null, 400)
+    if (!lease || !failure.success) {
+      return c.body(null, 400)
+    }
 
     const recorded = await art.fail(lease.jobId, lease.leaseToken, failure.data)
 
@@ -144,7 +169,9 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
   app.post('/:id/wait', async (c) => {
     const lease = leaseFrom(c)
 
-    if (!lease) return c.body(null, 400)
+    if (!lease) {
+      return c.body(null, 400)
+    }
 
     return c.body(null, (await art.wait(lease.jobId, lease.leaseToken)) ? 204 : 409)
   })
@@ -152,7 +179,9 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
   app.post('/:id/renew', async (c) => {
     const lease = leaseFrom(c)
 
-    if (!lease) return c.body(null, 400)
+    if (!lease) {
+      return c.body(null, 400)
+    }
 
     return c.body(null, (await art.renew(lease.jobId, lease.leaseToken)) ? 204 : 409)
   })
@@ -163,11 +192,17 @@ export function createReplayWorkerArtRoutes(art: ReplayArtJobs): Hono {
 // 423 while another attempt holds the path: the worker tries the file again later. it isn't 409, which tells the
 // worker its own lease is gone, nor 503, which a proxy in front of the api may answer too
 function storeAnswer(c: Context, outcome: StoreArtOutcome): Response {
-  if (outcome.status === 'rejected') return c.text(outcome.reason, 422)
+  if (outcome.status === 'rejected') {
+    return c.text(outcome.reason, 422)
+  }
 
-  if (outcome.status === 'in-progress') return c.body(null, 423, { 'retry-after': String(UPLOAD_RETRY_AFTER_SECONDS) })
+  if (outcome.status === 'in-progress') {
+    return c.body(null, 423, { 'retry-after': String(UPLOAD_RETRY_AFTER_SECONDS) })
+  }
 
-  if (outcome.status === 'lease-lost') return c.body(null, 409)
+  if (outcome.status === 'lease-lost') {
+    return c.body(null, 409)
+  }
 
   return c.body(null, 204)
 }
@@ -180,7 +215,9 @@ function leaseFrom(c: Context): Lease | null {
 async function readJson(request: Request, limit: number): Promise<{ json: unknown } | null> {
   const bytes = await readBounded(request, limit)
 
-  if (!bytes) return null
+  if (!bytes) {
+    return null
+  }
 
   try {
     return { json: JSON.parse(new TextDecoder().decode(bytes)) }
@@ -191,11 +228,17 @@ async function readJson(request: Request, limit: number): Promise<{ json: unknow
 
 // a result the art jobs refused failed the job; the worker hears so, though there is nothing left for it to do
 function statusOf(outcome: CompleteOutcome): 204 | 404 | 409 | 422 {
-  if (outcome === 'failed') return 422
+  if (outcome === 'failed') {
+    return 422
+  }
 
-  if (outcome === 'lease-lost') return 409
+  if (outcome === 'lease-lost') {
+    return 409
+  }
 
-  if (outcome === 'not-found') return 404
+  if (outcome === 'not-found') {
+    return 404
+  }
 
   return 204
 }

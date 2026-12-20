@@ -1,4 +1,5 @@
-import { internalSecuritySchemeName, type RequestContext } from '@brawltome/foundation'
+import type { RequestContext } from '@brawltome/foundation'
+import { internalSecuritySchemeName } from '@brawltome/foundation'
 import type { Telemetry } from '@brawltome/telemetry'
 import { ORPCError, os } from '@orpc/server'
 import { internalSecretValid } from '../auth/internal-secret'
@@ -38,16 +39,22 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
     isInternalCaller,
   }
 
-  if (visitorSessionToken) context.visitorSessionToken = visitorSessionToken
+  if (visitorSessionToken) {
+    context.visitorSessionToken = visitorSessionToken
+  }
 
   // a replay-api client's key; replay-api checks it, and only its procedures read it
   const apiKey = readBearerToken(request.headers.get('authorization'))
 
-  if (apiKey) context.apiKey = apiKey
+  if (apiKey) {
+    context.apiKey = apiKey
+  }
 
   const acceptEncoding = request.headers.get('accept-encoding')
 
-  if (acceptEncoding !== null) context.acceptEncoding = acceptEncoding
+  if (acceptEncoding !== null) {
+    context.acceptEncoding = acceptEncoding
+  }
 
   return context
 }
@@ -60,13 +67,14 @@ function readBearerToken(authorization: string | null): string | null {
 
 export const procedure = os.$context<OrpcContext>()
 
-/** The API's own procedures that only BrawlTome's services may call, guarded like foundation's internalProcedure. */
 export const internalApiProcedure = procedure
   .$route({
     spec: (operation) => ({ ...operation, security: [{ [internalSecuritySchemeName]: [] }] }),
   })
   .use(({ context, next }) => {
-    if (!context.isInternalCaller) throw new ORPCError('FORBIDDEN')
+    if (!context.isInternalCaller) {
+      throw new ORPCError('FORBIDDEN')
+    }
 
     return next()
   })

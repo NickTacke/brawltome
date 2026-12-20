@@ -3,7 +3,7 @@ import type { Database } from '@brawltome/foundation'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type { AcceptOperationResult, OperationLease, OperationProvenance, WorkClass } from '../model'
+import type { AcceptOperationResult, OperationProvenance, WorkClass } from '../model'
 import { readActiveOperation } from './find-operations'
 import { operations } from './tables'
 import type { Transaction } from './transaction'
@@ -14,7 +14,9 @@ const defaultMaxAttempts = 3
 // an operation with a resource conflicts with any unique index, including the one allowing one active operation per
 // resource; one without conflicts only on its dedupe key
 function conflictTarget<Payload>(input: AcceptOperationInput<Payload>) {
-  if (input.resourceKey !== undefined) return undefined
+  if (input.resourceKey !== undefined) {
+    return undefined
+  }
 
   return {
     target: [operations.kind, operations.dedupeKey],
@@ -62,7 +64,6 @@ export type AcceptOperationInput<Payload> = {
   maxAttempts?: number
 }
 
-/** Queues an operation as pending, or reports the active one that already holds this dedupe or resource key. */
 export async function acceptOperation<Payload>(
   database: Database,
   input: AcceptOperationInput<Payload>,
@@ -83,7 +84,7 @@ export async function acceptOperation<Payload>(
           operationKey: input.operationKey,
           resourceKey: input.resourceKey,
           workClass: input.workClass,
-          payload: input.payload as OperationLease['payload'],
+          payload: input.payload,
           provenance: input.provenance,
           maxAttempts: input.maxAttempts ?? defaultMaxAttempts,
         })
@@ -102,6 +103,8 @@ export async function acceptOperation<Payload>(
     })
 
     // the holder finished between the failed insert and the lookup, so try the insert again
-    if (result) return result
+    if (result) {
+      return result
+    }
   }
 }

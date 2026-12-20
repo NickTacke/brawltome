@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { sumDamage } from './derive'
 import { damageBefore, endsInKo, hitsWithin, swingCount } from './derive-openings'
-import { type Fixture, fixtures, insightOf } from './insights'
+import type { Fixture } from './insights'
+import { fixtures, insightOf } from './insights'
 
 // from here on the game draws a player's damage in red
 const killDamage = 150
@@ -61,8 +62,11 @@ describe.each(cases)('neutral of $label', ({ fixture, slot }) => {
     expect(neutral.killChances).toBe(expected.killChances)
     expect(neutral.killConversions).toBe(expected.killConversions)
 
-    if (expected.openingsPerKo === null) expect(neutral.openingsPerKo).toBeNull()
-    else expect(neutral.openingsPerKo).toBeCloseTo(expected.openingsPerKo, 6)
+    if (expected.openingsPerKo === null) {
+      expect(neutral.openingsPerKo).toBeNull()
+    } else {
+      expect(neutral.openingsPerKo).toBeCloseTo(expected.openingsPerKo, 6)
+    }
   })
 
   test('the causes add up to the openings and their damage', () => {

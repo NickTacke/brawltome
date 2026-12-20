@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { isTrustedLink, type LinkEvidence } from '../../domain/trust'
+import type { LinkEvidence } from '../../domain/trust'
+import { isTrustedLink } from '../../domain/trust'
 
 const noEvidence: LinkEvidence = {
   esportsName: 'Somebody',

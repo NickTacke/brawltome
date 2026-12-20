@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import type { ClanProfileContract } from '../src/clan'
 import {
-  type ClanProfileContract,
   clanProfileSchema,
   clanRefreshResponseSchema,
   clanStandingSchema,

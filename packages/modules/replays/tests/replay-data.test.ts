@@ -2,13 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { gzipSync } from 'node:zlib'
 import { replayDataSchema } from '@brawltome/contracts'
 import { trimReplayData } from '../replay-data'
-import { type InsightFixtureName, insightFixtureNames, insightLine } from './fixtures/insight-lines'
+import type { InsightFixtureName } from './fixtures/insight-lines'
+import { insightFixtureNames, insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
 
 type RawLine = {
   stats: Record<string, Record<string, unknown>>
   timeline: {
-    events: Record<string, unknown>[]
+    events: Array<Record<string, unknown>>
     state: Record<string, Record<string, unknown>>
     positions: Record<string, unknown>
   }
@@ -38,12 +39,16 @@ function readFixtureLine(name: InsightFixtureName): unknown {
 
 function keysIn(value: unknown, found = new Set<string>()): Set<string> {
   if (Array.isArray(value)) {
-    for (const item of value) keysIn(item, found)
+    for (const item of value) {
+      keysIn(item, found)
+    }
 
     return found
   }
 
-  if (typeof value !== 'object' || value === null) return found
+  if (typeof value !== 'object' || value === null) {
+    return found
+  }
 
   for (const [key, child] of Object.entries(value)) {
     found.add(key)
@@ -100,7 +105,7 @@ describe('replay data', () => {
 
   test('keeps the weapons the game has and drops any other block of the stats dump', () => {
     const line = readFixtureLine('duel-a') as RawLine
-    const player = line.stats.Player1 as Record<string, unknown>
+    const player = line.stats.Player1
 
     player.Cosmetics = { SkinId: 42, ColourId: 7 }
     player.ProxMine = { Hits: 2 }
@@ -113,7 +118,7 @@ describe('replay data', () => {
   test('leaves out a key of state or positions that is no player slot', () => {
     const line = readFixtureLine('duel-a') as RawLine
 
-    line.timeline.state.total = { ...(line.timeline.state['1'] as Record<string, unknown>) }
+    line.timeline.state.total = { ...line.timeline.state['1'] }
     line.timeline.positions.camera = { from: 0, x: [1], y: [2] }
 
     const data = trimReplayData(line, 'dev-1')

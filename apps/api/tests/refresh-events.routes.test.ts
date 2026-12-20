@@ -3,7 +3,8 @@ import type { PlayerRefreshSettled } from '@brawltome/queue'
 import { createTelemetry, renderPrometheus } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { createRefreshEventStreams, type RefreshEventStreamsOptions } from '../src/refresh-event-streams'
+import type { RefreshEventStreamsOptions } from '../src/refresh-event-streams'
+import { createRefreshEventStreams } from '../src/refresh-event-streams'
 import { createRefreshEventRoutes } from '../src/routes/refresh-events.routes'
 
 function fakeSource() {
@@ -11,14 +12,16 @@ function fakeSource() {
     listens: 0,
     unlistens: 0,
     fail: false,
-    /** While set, LISTEN stays pending until the promise resolves, as when Postgres is slow to accept it. */
+    // while set, LISTEN stays pending until the promise resolves, as when Postgres is slow to accept it
     gate: undefined as Promise<void> | undefined,
     onSettled: undefined as ((event: PlayerRefreshSettled) => void) | undefined,
     onListen: undefined as (() => void) | undefined,
     async listenPlayerRefreshSettled(onSettled: (event: PlayerRefreshSettled) => void, onListen?: () => void) {
       source.listens++
       await source.gate
-      if (source.fail) throw new Error('listen failed')
+      if (source.fail) {
+        throw new Error('listen failed')
+      }
 
       source.onSettled = onSettled
       source.onListen = onListen
@@ -47,10 +50,10 @@ function setup(overrides: Partial<Omit<RefreshEventStreamsOptions, 'source' | 't
   app.use('/*', cors({ origin: (origin) => (origin === 'https://brawltome.app' ? origin : null), credentials: true }))
   app.route('/events', createRefreshEventRoutes(streams))
 
-  const open = (id: number | string, ip = '203.0.113.7', init: RequestInit = {}) =>
+  const open = (id: number | string, ip = '203.0.113.7', { signal }: { signal?: AbortSignal } = {}) =>
     app.request(`/events/player/${id}/refresh`, {
-      ...init,
-      headers: { 'x-client-ip': ip, origin: 'https://brawltome.app', ...init.headers },
+      signal,
+      headers: { 'x-client-ip': ip, origin: 'https://brawltome.app' },
     })
 
   const metrics = () => renderPrometheus(telemetry.metrics.snapshot())
@@ -61,7 +64,9 @@ function setup(overrides: Partial<Omit<RefreshEventStreamsOptions, 'source' | 't
 const decoder = new TextDecoder()
 
 function reader(response: Response) {
-  if (!response.body) throw new Error('Expected a streaming body')
+  if (!response.body) {
+    throw new Error('Expected a streaming body')
+  }
 
   const stream = response.body.getReader()
   let text = ''
@@ -78,11 +83,15 @@ function reader(response: Response) {
       const deadline = Date.now() + timeoutMs
 
       while (!predicate(text)) {
-        if (done) throw new Error(`stream ended before expectation; received ${JSON.stringify(text)}`)
+        if (done) {
+          throw new Error(`stream ended before expectation; received ${JSON.stringify(text)}`)
+        }
 
         const remaining = deadline - Date.now()
 
-        if (remaining <= 0) throw new Error(`timed out; received ${JSON.stringify(text)}`)
+        if (remaining <= 0) {
+          throw new Error(`timed out; received ${JSON.stringify(text)}`)
+        }
 
         let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -94,10 +103,15 @@ function reader(response: Response) {
         ])
 
         clearTimeout(timer)
-        if (chunk === 'timeout') continue
+        if (chunk === 'timeout') {
+          continue
+        }
 
-        if (chunk.done) done = true
-        else text += decoder.decode(chunk.value, { stream: true })
+        if (chunk.done) {
+          done = true
+        } else {
+          text += decoder.decode(chunk.value, { stream: true })
+        }
       }
 
       return text
@@ -108,7 +122,9 @@ function reader(response: Response) {
       while (!done) {
         const remaining = deadline - Date.now()
 
-        if (remaining <= 0) throw new Error(`stream still open; received ${JSON.stringify(text)}`)
+        if (remaining <= 0) {
+          throw new Error(`stream still open; received ${JSON.stringify(text)}`)
+        }
 
         let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -120,10 +136,15 @@ function reader(response: Response) {
         ])
 
         clearTimeout(timer)
-        if (chunk === 'timeout') continue
+        if (chunk === 'timeout') {
+          continue
+        }
 
-        if (chunk.done) done = true
-        else text += decoder.decode(chunk.value, { stream: true })
+        if (chunk.done) {
+          done = true
+        } else {
+          text += decoder.decode(chunk.value, { stream: true })
+        }
       }
 
       return text
@@ -295,7 +316,7 @@ describe('refresh event streams', () => {
     const second = open(43, '203.0.113.7')
 
     openListen()
-    const statuses = [(await first).status, (await second).status].sort()
+    const statuses = [(await first).status, (await second).status].toSorted((left, right) => left - right)
 
     expect(statuses).toEqual([200, 429])
     expect(streams.openStreams).toBe(1)

@@ -9,7 +9,7 @@ type ReplayWithArtProps = {
   selectedSlot: number
 }
 
-/** The replay as the match page gives it: loading the match's art and timeline itself. */
+// loads the match's art and timeline itself, as the match page does
 export function ReplayWithArt({ insights, art, playbackPath, selectedSlot }: ReplayWithArtProps) {
   const legends = useLegends(art, playbackPath)
 

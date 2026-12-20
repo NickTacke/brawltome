@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SearchResults } from '../../server/search'
-import { movedIndex, type SearchTarget } from './search-keys'
+import type { SearchTarget } from './search-keys'
+import { movedIndex } from './search-keys'
 
 const initialPlayerCount = 5
 const playerCountStep = 10
@@ -20,7 +21,6 @@ function targetsOf(players: SearchResults['players'], guilds: SearchResults['gui
   return [...playerTargets, ...guildTargets]
 }
 
-/** Which results are shown and which one the arrow keys have highlighted. */
 export function useResultView(results: SearchResults) {
   const [storedState, setStoredState] = useState(() => freshState(results))
 

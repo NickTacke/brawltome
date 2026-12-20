@@ -9,7 +9,7 @@ import { useCanvasSize } from './use-canvas-size'
 import { useHeldFor } from './use-held-for'
 import { useMomentDrawing } from './use-moment-drawing'
 
-// a wait shorter than this shows no spinner, as a sheet often comes in a frame or two late
+// a sheet often comes in a frame or two late
 const spinnerDelayMs = 250
 
 type AnimatedPosesProps = {
@@ -19,21 +19,19 @@ type AnimatedPosesProps = {
   box: StageBox
   camera: Camera
   timeMs: number
-  // true while the moment on screen can't be drawn whole, so the clock waits for its art
   onBuffering: (isBuffering: boolean) => void
 }
 
-/** Draws each player as their animated legend on a canvas over the stage, with their weapon, damage and stocks above them. */
 export function AnimatedPoses({ match, poses, selectedSlot, box, camera, timeMs, onBuffering }: AnimatedPosesProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  // the canvas covers the frame, so its size on screen is the frame's
+  // the canvas covers the frame
   const frame = useCanvasSize(canvasRef)
   const isBuffering = useMomentDrawing({ canvasRef, canvasSize: frame, match, camera, timeMs })
   const isSpinnerShown = useHeldFor(isBuffering, spinnerDelayMs)
 
   useEffect(() => onBuffering(isBuffering), [isBuffering, onBuffering])
 
-  // a stage that goes away mid-wait leaves the clock free
+  // unmounting mid-wait frees the clock
   useEffect(() => () => onBuffering(false), [onBuffering])
 
   return (

@@ -1,12 +1,5 @@
-import {
-  type CareerLegend,
-  emptyWeaponStats,
-  type RankedLegend,
-  type WeaponStats,
-  wasUsed,
-  weaponStats,
-  withShares,
-} from './weapon-stats'
+import type { CareerLegend, RankedLegend, WeaponStats } from './weapon-stats'
+import { emptyWeaponStats, wasUsed, weaponStats, withShares } from './weapon-stats'
 
 function sum(legends: CareerLegend[], amountOf: (legend: CareerLegend) => number): number {
   return legends.reduce((total, legend) => total + amountOf(legend), 0)
@@ -26,7 +19,7 @@ export function unarmedStats(legends: CareerLegend[]): WeaponStats {
   }
 }
 
-/** The weapons on the page: an unused unarmed entry is left out, so a player with no career gets no section. */
+// an unused unarmed entry is left out, so a player with no career gets no section
 export function weaponsShown(
   legends: CareerLegend[],
   rankedLegends: RankedLegend[],
@@ -34,7 +27,9 @@ export function weaponsShown(
 ): WeaponStats[] {
   const held = weaponStats(legends, rankedLegends)
 
-  if (isUnarmedExcluded) return held
+  if (isUnarmedExcluded) {
+    return held
+  }
 
   const unarmed = unarmedStats(legends)
 

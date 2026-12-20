@@ -7,8 +7,9 @@ const query = { mode: '2v2', region: 'US-E', page: 3 } as const
 
 function answerBoth(activity: unknown, movers: unknown) {
   return stubFetch((url) => {
-    if (url.includes('/recent-movers'))
+    if (url.includes('/recent-movers')) {
       return movers === null ? { status: 503, body: {} } : { status: 200, body: movers }
+    }
 
     return { status: 200, body: activity }
   })

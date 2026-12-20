@@ -4,7 +4,6 @@ import type postgres from 'postgres'
 import type { ProofEffectStore } from '../jobs/complete-with-proof-effect'
 import { attempts, operations } from './tables'
 
-/** One operation with every stored row about it, as the database holds them, for tests and operators. */
 export async function inspectOperation(
   database: Database,
   operationId: string,

@@ -4,8 +4,10 @@ import { legendAvatarUrl } from '../../guild/legend-avatar-url'
 import { MobileCollapse } from '../MobileCollapse'
 import { sectionTitle } from '../player-styles'
 import { TileGrid } from '../TileGrid'
-import { EsportsHeadline, hasHeadline, type ModeFilter, ModeSelect } from './EsportsHeadline'
-import { type EsportsResult, ordinal, placementColour, placementFrame } from './esports-format'
+import type { ModeFilter } from './EsportsHeadline'
+import { EsportsHeadline, hasHeadline, ModeSelect } from './EsportsHeadline'
+import type { EsportsResult } from './esports-format'
+import { ordinal, placementColour, placementFrame } from './esports-format'
 import { ResultCard } from './ResultCard'
 import { RunPanel } from './RunPanel'
 
@@ -151,10 +153,6 @@ function Rest({ results }: { results: EsportsResult[] }) {
 
 type EsportsSectionProps = { esports: EsportsProfile; loadedAt: string }
 
-/**
- * A player's esports results: the finishes of the last year that count most lead as large cards with the legend
- * played there, the rest follow small.
- */
 export function EsportsSection({ esports, loadedAt }: EsportsSectionProps) {
   const [mode, setMode] = useState<ModeFilter>('all')
   const hasBothModes = new Set(esports.results.map((result) => result.mode)).size > 1

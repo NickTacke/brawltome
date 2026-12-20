@@ -1,4 +1,5 @@
-import { type LineHead, lineHeadSchema } from './line'
+import type { LineHead } from './line'
+import { lineHeadSchema } from './line'
 
 // the page only reads stock 1v1s and 2v2s with a timeline; anything else stays a plain match page
 
@@ -20,7 +21,9 @@ function isDoubles(head: LineHead): boolean {
 export function isInsightMatch(line: unknown): boolean {
   const head = lineHeadSchema.safeParse(line)
 
-  if (!head.success || head.data.match.rules.mode.name !== 'Stock') return false
+  if (!head.success || head.data.match.rules.mode.name !== 'Stock') {
+    return false
+  }
 
   return isDuel(head.data) || isDoubles(head.data)
 }

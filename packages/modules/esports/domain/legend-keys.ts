@@ -15,7 +15,9 @@ export function buildKnownLegendKeys(): ReadonlySet<string> {
     const key = legendSlug(legend.heroId, legend.displayName)
     const isPlayable = key !== '' && key !== randomPick
 
-    if (isPlayable) keys.add(key)
+    if (isPlayable) {
+      keys.add(key)
+    }
   }
 
   return keys
@@ -26,25 +28,26 @@ export function buildKnownLegendKeys(): ReadonlySet<string> {
 function lettersOf(name: string): string {
   return name
     .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
+    .replaceAll(/\p{Diacritic}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z]/g, '')
+    .replaceAll(/[^a-z]/g, '')
 }
 
 export function legendLookupFrom(siteKeys: Iterable<string>): LegendLookup {
   const lookup = new Map<string, string>()
 
-  for (const key of siteKeys) lookup.set(lettersOf(key), key)
+  for (const key of siteKeys) {
+    lookup.set(lettersOf(key), key)
+  }
 
   return lookup
 }
 
-/** The lookup for every legend the site has art for. */
 export function buildLegendLookup(): LegendLookup {
   return legendLookupFrom(buildKnownLegendKeys())
 }
 
-/** The site key of a legend as brawltools names it, or null when the site has no art for it. */
+// null when the site has no art for the legend
 export function resolveLegendKey(brawltoolsName: string, lookup: LegendLookup): string | null {
   return lookup.get(lettersOf(brawltoolsName)) ?? null
 }

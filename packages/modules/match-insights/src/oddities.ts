@@ -5,15 +5,13 @@ import { pressesBetween } from './inputs'
 import { isLive, sideOf, stateOf, statsOf } from './record'
 import { valueAt } from './series'
 
-// the small counts that are fun to know: mashing in hitstun, chase dodges, gravity cancels, the longest airtime
-
 function countGravityCancels(facts: MatchFacts, slot: number): number {
   const moves = statsOf(facts.record, slot).weapons.flatMap((weapon) => weapon.moves)
 
   return moves.reduce((total, [, counters]) => total + counters.GCUses, 0)
 }
 
-function stunnedSteps(hitstun: [number, boolean][]): number {
+function stunnedSteps(hitstun: Array<[number, boolean]>): number {
   return hitstun.reduce((total, [step, isStunned], index) => {
     const until = hitstun[index + 1]?.[0] ?? step
 
@@ -27,7 +25,9 @@ function mashPerSecond(facts: MatchFacts, slot: number): number {
   let previousBits = 0
 
   for (const [step, bits] of state.input) {
-    if (valueAt(state.hitstun, step, false)) presses += pressesBetween(previousBits, bits, facts.record.buttonMask)
+    if (valueAt(state.hitstun, step, false)) {
+      presses += pressesBetween(previousBits, bits, facts.record.buttonMask)
+    }
 
     previousBits = bits
   }
@@ -45,7 +45,9 @@ function longestAirMs(facts: MatchFacts, slot: number): number {
     const until = inAir[index + 1]?.[0] ?? step
     const isInPlay = isLive(facts.record, slot, step) && isLive(facts.record, slot, until)
 
-    if (isUp && isInPlay) longestSteps = Math.max(longestSteps, until - step)
+    if (isUp && isInPlay) {
+      longestSteps = Math.max(longestSteps, until - step)
+    }
   }
 
   return longestSteps * facts.record.stepMs

@@ -33,11 +33,13 @@ type ReviewStageProps = {
   tools: ReactNode
 }
 
-// a review's stop ringed on the stage while it is headed for, and its hits numbered where they landed once it stands on it
+// the stop is ringed while headed for, and its hits are numbered once the replay stands on it
 function markersOf({ insights, mode, poses }: ReviewStageProps): ReactNode {
   const { stop } = mode.review
 
-  if (!mode.isReview || !stop) return undefined
+  if (!mode.isReview || !stop) {
+    return undefined
+  }
 
   const { explained } = mode
 
@@ -48,7 +50,6 @@ function markersOf({ insights, mode, poses }: ReviewStageProps): ReactNode {
   return <ReviewMarkers moment={stop} poses={poses} hits={hits} />
 }
 
-/** The stage of the replay, with the lanes and controls on it, and a review's markers and card at its stops. */
 export function ReviewStage(props: ReviewStageProps) {
   const { insights, legends, playback, controls, fullscreen, fold, mode } = props
   const { durationMs } = insights.insights.stage

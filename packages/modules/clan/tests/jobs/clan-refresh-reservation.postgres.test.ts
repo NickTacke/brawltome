@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   createPostgresRefreshOperations,
   interactiveRefreshMaxAttempts,
@@ -38,7 +39,7 @@ function reservationInput(key: string = randomUUID()) {
     dedupeKey: `clan:${key}`,
     operationKey: `clan:${key}`,
     clanId: 77,
-    staleSections: ['profile', 'roster'] as ('profile' | 'roster')[],
+    staleSections: ['profile', 'roster'] as Array<'profile' | 'roster'>,
     provenance: { source: 'integration-test' },
     reservationTtlSeconds: 30,
   }
@@ -47,7 +48,9 @@ function reservationInput(key: string = randomUUID()) {
 async function reserveClan(key?: string) {
   const reserved = await reserveClanRefresh(database, reservationInput(key))
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a clan reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a clan reservation')
+  }
 
   return reserved
 }
@@ -66,7 +69,9 @@ async function reserveOtherKind() {
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a proof reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a proof reservation')
+  }
 
   return reserved
 }

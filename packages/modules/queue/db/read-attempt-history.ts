@@ -27,7 +27,7 @@ type AttemptHistoryRow = {
   last_dead_lettered_at: Date | null
 }
 
-/** The recent history of a kind's operations, one row per value of a payload field. */
+// one row per value of a payload field
 export async function readAttemptHistory(
   database: Database,
   input: ReadAttemptHistoryInput,

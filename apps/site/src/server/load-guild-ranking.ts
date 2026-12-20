@@ -1,4 +1,5 @@
-import { type RankedClanListContract, rankedClanListSchema } from '@brawltome/contracts'
+import type { RankedClanListContract } from '@brawltome/contracts'
+import { rankedClanListSchema } from '@brawltome/contracts'
 import type { RankedPage } from '../components/ranked-page'
 import { readApi } from './api'
 import { readOptional } from './optional-read'
@@ -11,7 +12,7 @@ async function readGuildRanking(page: number): Promise<RankedPage<RankedGuild>> 
   return { entries: list.entries, totalRows: list.totalRows, pageSize: list.pageSize }
 }
 
-/** One page of guilds ranked by guild points, or null when it couldn't be read, so the page can still show. */
+// null on a failed read, so the page still shows
 export function loadGuildRanking(page: number): Promise<RankedPage<RankedGuild> | null> {
   return readOptional(() => readGuildRanking(page), null)
 }

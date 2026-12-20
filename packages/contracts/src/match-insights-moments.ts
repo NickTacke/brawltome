@@ -1,7 +1,5 @@
 import { z } from './zod'
 
-// the exchanges of a match: every punish, every KO, and the moments a review steps through
-
 const count = z.number().int().nonnegative()
 const slot = z.number().int().min(1)
 const timeMs = z.number().int().nonnegative()

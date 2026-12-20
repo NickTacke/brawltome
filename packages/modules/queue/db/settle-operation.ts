@@ -1,18 +1,16 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import type { Lease } from '../jobs/job-definition'
 import type { OperationFailure, TransitionResult } from '../model'
 import { replaceNulInJson } from './storable-text'
 
-/** Puts an operation whose effect landed back in the queue, to wait for its owner to acknowledge the effect. */
+// waits for the effect's owner to acknowledge it
 export function retryAppliedEffect(
   database: Database,
   lease: Lease<unknown>,
   retryDelayMs: number,
 ): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
-    const [updated] = await sql<{ id: string }[]>`
+  return database.sql.begin(async (sql) => {
+    const [updated] = await sql<Array<{ id: string }>>`
       UPDATE queue.operations
       SET status = 'pending', lease_owner = NULL, lease_expires_at = NULL,
           available_at = clock_timestamp() + (${retryDelayMs} * interval '1 millisecond'),
@@ -27,7 +25,9 @@ export function retryAppliedEffect(
       RETURNING id
     `
 
-    if (!updated) return 'lease-lost' as const
+    if (!updated) {
+      return 'lease-lost' as const
+    }
 
     await sql`
       UPDATE queue.attempts
@@ -43,7 +43,7 @@ export function retryAppliedEffect(
   })
 }
 
-/** Gives the attempt back: the operation waits for its delay and the deferred attempt does not count. */
+// the deferred attempt does not count
 export async function deferOperation(
   database: Database,
   lease: Lease<unknown>,
@@ -54,10 +54,8 @@ export async function deferOperation(
     throw new Error('source admission retry delay must be a non-negative safe integer')
   }
 
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
-    const [owned] = await sql<{ attempt_count: number }[]>`
+  return database.sql.begin(async (sql) => {
+    const [owned] = await sql<Array<{ attempt_count: number }>>`
       SELECT attempt_count FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
@@ -65,16 +63,20 @@ export async function deferOperation(
       FOR UPDATE
     `
 
-    if (!owned || owned.attempt_count !== lease.attemptNumber) return 'lease-lost' as const
+    if (!owned || owned.attempt_count !== lease.attemptNumber) {
+      return 'lease-lost' as const
+    }
 
-    const [removed] = await sql<{ operation_id: string }[]>`
+    const [removed] = await sql<Array<{ operation_id: string }>>`
       DELETE FROM queue.attempts
       WHERE operation_id = ${lease.operationId} AND attempt_number = ${lease.attemptNumber}
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
       RETURNING operation_id
     `
 
-    if (!removed) return 'lease-lost' as const
+    if (!removed) {
+      return 'lease-lost' as const
+    }
 
     const storedFailure = replaceNulInJson(failure)
 
@@ -93,10 +95,8 @@ export async function deferOperation(
 }
 
 export function completeOperation(database: Database, lease: Lease<unknown>): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
-    const updated = await sql<{ id: string }[]>`
+  return database.sql.begin(async (sql) => {
+    const updated = await sql<Array<{ id: string }>>`
       UPDATE queue.operations
       SET status = 'succeeded', lease_owner = NULL, lease_expires_at = NULL,
           completed_at = clock_timestamp(), updated_at = clock_timestamp()
@@ -106,7 +106,9 @@ export function completeOperation(database: Database, lease: Lease<unknown>): Pr
       RETURNING id
     `
 
-    if (!updated[0]) return 'lease-lost' as const
+    if (!updated[0]) {
+      return 'lease-lost' as const
+    }
 
     await sql`
       UPDATE queue.attempts
@@ -118,17 +120,15 @@ export function completeOperation(database: Database, lease: Lease<unknown>): Pr
   })
 }
 
-/** Ends the attempt with a failure: retried while attempts remain and the failure allows it, otherwise dead letter. */
+// retried while attempts remain and the failure allows it, otherwise dead letter
 export function failOperation(
   database: Database,
   lease: Lease<unknown>,
   failure: OperationFailure,
   retryDelayMs: number,
 ): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
-    const [owned] = await sql<{ attempt_count: number; max_attempts: number }[]>`
+  return database.sql.begin(async (sql) => {
+    const [owned] = await sql<Array<{ attempt_count: number; max_attempts: number }>>`
       SELECT attempt_count, max_attempts FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
@@ -136,7 +136,9 @@ export function failOperation(
       FOR UPDATE
     `
 
-    if (!owned) return 'lease-lost' as const
+    if (!owned) {
+      return 'lease-lost' as const
+    }
 
     const retry = failure.retryable && owned.attempt_count < owned.max_attempts
     const storedFailure = replaceNulInJson(failure)

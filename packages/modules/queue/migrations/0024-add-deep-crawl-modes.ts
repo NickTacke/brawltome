@@ -1,5 +1,5 @@
-// The deep crawl also reads the solo 2v2 and fixed 2v2 leaderboards. A payload without a mode stays a 1v1 crawl, so
-// existing schedules and operations remain valid. Widened NOT VALID; refresh-operations/0025 validates.
+// the deep crawl also reads the solo 2v2 and fixed 2v2 leaderboards. a payload without a mode stays a 1v1 crawl, so
+// existing schedules and operations remain valid. widened NOT VALID; refresh-operations/0025 validates
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations DROP CONSTRAINT operations_payload_by_kind;

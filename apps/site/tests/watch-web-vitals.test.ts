@@ -4,7 +4,7 @@ import type { ReportedWebVital } from '../src/components/vitals/web-vitals-repor
 
 type Report = (vital: ReportedWebVital) => void
 
-// stands in for the library: remembers who asked for which metric
+// remembers who asked for which metric
 function fakeLibrary() {
   const watched = new Map<string, Report>()
 

@@ -1,9 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import {
-  type Accounts,
-  type PrimaryPlayerVerificationAttempt,
-  primaryPlayerVerificationContract,
-} from '@brawltome/accounts'
+import type { Accounts, PrimaryPlayerVerificationAttempt } from '@brawltome/accounts'
+import { primaryPlayerVerificationContract } from '@brawltome/accounts'
 import type { AcceptOperationInput, AcceptOperationResult } from '@brawltome/queue'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
@@ -50,7 +47,9 @@ function normalizeOrigin(value: string | undefined): string {
 }
 
 function stateMatches(expected: string | undefined, provided: string | undefined): boolean {
-  if (!expected || !provided) return false
+  if (!expected || !provided) {
+    return false
+  }
 
   const expectedBytes = Buffer.from(expected)
   const providedBytes = Buffer.from(provided)
@@ -69,18 +68,22 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
   async function existingSessionCookies(cookieHeader: string | undefined): Promise<string[] | null> {
     const rawToken = parseCookies(cookieHeader)[SESSION_COOKIE]
 
-    if (!rawToken) return null
+    if (!rawToken) {
+      return null
+    }
 
     try {
       const authentication = await accounts.authenticate(rawToken)
 
-      if (authentication.status === 'anonymous') return null
+      if (authentication.status === 'anonymous') {
+        return null
+      }
 
       const remainingSec = Math.floor((authentication.expiresAt.getTime() - Date.now()) / 1000)
 
       return reissueSessionCookies(rawToken, remainingSec, sessionCookieDomain)
-    } catch (err) {
-      logger.error('auth.discord_login.session_check_failed', err)
+    } catch (error) {
+      logger.error('auth.discord_login.session_check_failed', error)
 
       return null
     }
@@ -90,7 +93,9 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     const sessionCookies = await existingSessionCookies(c.req.header('cookie'))
 
     if (sessionCookies) {
-      for (const cookie of sessionCookies) c.header('Set-Cookie', cookie, { append: true })
+      for (const cookie of sessionCookies) {
+        c.header('Set-Cookie', cookie, { append: true })
+      }
 
       return c.redirect(`${config.webOrigin}/account`)
     }
@@ -137,8 +142,8 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
       )
 
       accessToken = exchange.accessToken
-    } catch (err) {
-      logger.error('auth.discord_token_exchange.failed', err)
+    } catch (error) {
+      logger.error('auth.discord_token_exchange.failed', error)
 
       return c.redirect(`${config.webOrigin}/account?error=discord`)
     }
@@ -147,8 +152,8 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
 
     try {
       profile = await observe('discord', () => fetchDiscordUser(accessToken))
-    } catch (err) {
-      logger.error('auth.discord_user_fetch.failed', err)
+    } catch (error) {
+      logger.error('auth.discord_user_fetch.failed', error)
 
       return c.redirect(`${config.webOrigin}/account?error=discord`)
     }
@@ -164,8 +169,8 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
       for (const cookie of reissueSessionCookies(sessionToken, SESSION_COOKIE_TTL_SEC, sessionCookieDomain)) {
         c.header('Set-Cookie', cookie, { append: true })
       }
-    } catch (err) {
-      logger.error('auth.discord_sign_in.failed', err)
+    } catch (error) {
+      logger.error('auth.discord_sign_in.failed', error)
 
       return c.redirect(`${config.webOrigin}/account?error=server`)
     }
@@ -188,14 +193,16 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
     if (raw) {
       try {
         await accounts.signOut(raw)
-      } catch (err) {
-        logger.error('auth.signout.failed', err)
+      } catch (error) {
+        logger.error('auth.signout.failed', error)
 
         return c.json({ error: 'signout_failed' }, 500)
       }
     }
 
-    for (const cookie of clearSessionCookies(sessionCookieDomain)) c.header('Set-Cookie', cookie, { append: true })
+    for (const cookie of clearSessionCookies(sessionCookieDomain)) {
+      c.header('Set-Cookie', cookie, { append: true })
+    }
 
     return c.body(null, 204)
   })
@@ -252,8 +259,8 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
       steamId = await observe('steam', () =>
         verifySteamLogin(openidParams, `${config.steamReturnUrl}?state=${providedState}`),
       )
-    } catch (err) {
-      logger.error('auth.steam_verification.failed', err)
+    } catch (error) {
+      logger.error('auth.steam_verification.failed', error)
 
       return c.redirect(`${config.webOrigin}/account?error=steam`)
     }
@@ -298,8 +305,8 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
         steamId,
         idempotencyKey,
       })
-    } catch (err) {
-      logger.error('auth.primary_player_verification.failed', err)
+    } catch (error) {
+      logger.error('auth.primary_player_verification.failed', error)
 
       return c.redirect(`${config.webOrigin}/account?error=server`)
     }
@@ -315,7 +322,9 @@ export function createAuthRoutes(deps: CreateAuthRoutesDeps): Hono {
         maxAttempts: 3,
       })
 
-      if (operation.outcome === 'already-active') return c.redirect(`${config.webOrigin}/account`)
+      if (operation.outcome === 'already-active') {
+        return c.redirect(`${config.webOrigin}/account`)
+      }
     }
 
     return c.redirect(`${config.webOrigin}/account`)

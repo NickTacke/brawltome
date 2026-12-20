@@ -1,6 +1,7 @@
 import { matchIdSchema } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
+import { z } from 'zod'
 import { loadMatchesPage } from './load-matches-page'
 import { loadMyMatches, loadRecentMatches } from './match-lists'
 import { loadMatch, uploadForVisitor } from './replay-data'
@@ -16,7 +17,9 @@ export const getMatchesPage = createServerFn({ method: 'GET' }).handler(() => {
 
 export const uploadReplays = createServerFn({ method: 'POST' })
   .validator((data: unknown) => {
-    if (!(data instanceof FormData)) throw new Error('upload replays: expected form data')
+    if (!(data instanceof FormData)) {
+      throw new Error('upload replays: expected form data')
+    }
 
     return data
   })
@@ -35,26 +38,30 @@ export const getMatch = createServerFn({ method: 'GET' })
     return loadMatch(id, currentSession().token)
   })
 
-type MorePageInput = { list: 'mine' | 'recent'; cursor: string }
+const morePageInputSchema = z.object({ list: z.enum(['mine', 'recent']), cursor: z.string() })
 
-/** The next page of one of the matches page's lists. */
 export const getMoreMatches = createServerFn({ method: 'GET' })
-  .validator((data: unknown): MorePageInput => {
-    const input = data as Partial<MorePageInput> | null
-    const isList = input?.list === 'mine' || input?.list === 'recent'
+  .validator((data: unknown) => {
+    const parsed = morePageInputSchema.safeParse(data)
 
-    if (!isList || typeof input?.cursor !== 'string') throw new Error('load more matches: expected a list and a cursor')
+    if (!parsed.success) {
+      throw new Error('load more matches: expected a list and a cursor')
+    }
 
-    return { list: input.list as MorePageInput['list'], cursor: input.cursor }
+    return parsed.data
   })
   .handler(async ({ data }) => {
     setResponseHeader('cache-control', 'private, no-store')
 
     const token = currentSession().token
 
-    if (data.list === 'recent') return loadRecentMatches(token, data.cursor)
+    if (data.list === 'recent') {
+      return loadRecentMatches(token, data.cursor)
+    }
 
-    if (!token) return { matches: [], nextCursor: null }
+    if (!token) {
+      return { matches: [], nextCursor: null }
+    }
 
     const page = await loadMyMatches(token, data.cursor)
 

@@ -1,4 +1,5 @@
-import { type MostPlayedLegendsContract, mostPlayedLegendsSchema } from '@brawltome/contracts'
+import type { MostPlayedLegendsContract } from '@brawltome/contracts'
+import { mostPlayedLegendsSchema } from '@brawltome/contracts'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
 
@@ -17,7 +18,7 @@ async function readMostPlayedLegends(): Promise<MostPlayedLegend[]> {
   return counts?.legends.slice(0, shownLegendCount) ?? []
 }
 
-/** This season's most played legends, or none when they couldn't be read, so the section hides and Home still shows. */
+// none on a failed read, so the section hides and Home still shows
 export function loadMostPlayedLegends(): Promise<MostPlayedLegend[]> {
   return readOptional(readMostPlayedLegends, [])
 }

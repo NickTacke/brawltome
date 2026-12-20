@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type PlayerCareerProfileContract,
-  parsePlayerCareerProfileOutput,
-  playerCareerProfileSchema,
-} from '../src/player-career'
+import type { PlayerCareerProfileContract } from '../src/player-career'
+import { parsePlayerCareerProfileOutput, playerCareerProfileSchema } from '../src/player-career'
 
 const legend = {
   legendId: 3,

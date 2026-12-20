@@ -13,14 +13,18 @@ export type WorkerDeps = {
   artFormat: number | null
 }
 
-/** Claims one replay, plays it and sends the answer; 'idle' when the api had nothing to do. */
+// claims one replay, plays it and sends the answer
 export async function runOnce(deps: WorkerDeps): Promise<'idle' | 'done'> {
   // with no bh-native running every claim would fail its job, so nothing is claimed until one is back
-  if (!deps.pool.isReady()) return 'idle'
+  if (!deps.pool.isReady()) {
+    return 'idle'
+  }
 
   const job = await deps.api.claim({ ...deps.pool.report(), artFormat: deps.artFormat })
 
-  if (!job) return 'idle'
+  if (!job) {
+    return 'idle'
+  }
 
   // bh-native names its answer after the file, so the job id makes it unique
   const path = join(deps.workDir, `${job.jobId}.replay`)
@@ -34,8 +38,11 @@ export async function runOnce(deps: WorkerDeps): Promise<'idle' | 'done'> {
 
     const answer = await deps.pool.play(path)
 
-    if (answer.kind === 'line') await deps.api.result(job.jobId, job.leaseToken, answer.raw)
-    else await deps.api.failure(job.jobId, job.leaseToken, answer.code, answer.message)
+    if (answer.kind === 'line') {
+      await deps.api.result(job.jobId, job.leaseToken, answer.raw)
+    } else {
+      await deps.api.failure(job.jobId, job.leaseToken, answer.code, answer.message)
+    }
   } finally {
     clearInterval(renewal)
     rmSync(path, { force: true })

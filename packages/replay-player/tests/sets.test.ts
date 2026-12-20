@@ -1,12 +1,14 @@
 // drawing from pre-drawn sets, on a tiny synthetic store: a skin set of three sheets, two weighted and one plain, and
-// a katar weapon skin set of one weighted sheet. Player 1 has two looks, unarmed and with the katar, in the same skin
-// colours; player 2 wears the same skin in another colour. The start pack draws the body, the rest pack an arm, and
+// a katar weapon skin set of one weighted sheet. player 1 has two looks, unarmed and with the katar, in the same skin
+// colours; player 2 wears the same skin in another colour. the start pack draws the body, the rest pack an arm, and
 // nothing draws the leg, whose sheet is never fetched
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { drawPlayer, isReady, loadReplay, type PlayerPose, type Replay } from '..'
+import type { PlayerPose, Replay } from '..'
+import { drawPlayer, isReady, loadReplay } from '..'
 import type { ArtGroupFormat4, Manifest, ManifestFormat4, ManifestLook } from '../src/format.ts'
 import { groupOf } from '../src/placement.ts'
-import { composedSheets, type FakeBitmap, imageBlob, installFakeCanvas, removeFakeCanvas } from './fake-canvas.ts'
+import type { FakeBitmap } from './fake-canvas.ts'
+import { composedSheets, imageBlob, installFakeCanvas, removeFakeCanvas } from './fake-canvas.ts'
 import { writePack } from './pack-writer.ts'
 
 const artUrl = 'https://art.test/'
@@ -177,17 +179,27 @@ function stubStore(manifest: unknown, change: StoreChange = {}) {
 
     const path = url.slice(artUrl.length)
 
-    if (url === manifestUrl) return Response.json(manifest)
+    if (url === manifestUrl) {
+      return Response.json(manifest)
+    }
 
-    if (change.missing?.includes(path)) return new Response(null, { status: 404 })
+    if (change.missing?.includes(path)) {
+      return new Response(null, { status: 404 })
+    }
 
-    if (path === startPackPath) return new Response(startPack)
+    if (path === startPackPath) {
+      return new Response(startPack)
+    }
 
-    if (path === restPackPath) return new Response(restPack)
+    if (path === restPackPath) {
+      return new Response(restPack)
+    }
 
     const sheet = sheetFiles.get(path)
 
-    if (sheet) return new Response(sheet)
+    if (sheet) {
+      return new Response(sheet)
+    }
 
     return groups.has(path) ? Response.json(groups.get(path)) : new Response(null, { status: 404 })
   }
@@ -208,7 +220,6 @@ async function loaded(manifest: unknown = manifestOf(), change: StoreChange = {}
   return { replay, store }
 }
 
-// sheetOfGroup is the bitmap a group draws one of its sheets from
 function sheetOfGroup(replay: Replay, url: string, sheet: number, nth = 0): FakeBitmap {
   const group = replay.groups.filter((candidate) => candidate.url === url)[nth]
 
@@ -280,7 +291,7 @@ describe('loading a match drawn from sets', () => {
   })
 
   test('counts the sets’ sheets into the progress, as the set files give their sizes', async () => {
-    const progress: { loaded: number; total: number }[] = []
+    const progress: Array<{ loaded: number; total: number }> = []
     const store = stubStore(manifestOf())
 
     const replay = await loadReplay(manifestUrl, {
@@ -302,7 +313,9 @@ describe("a player's readiness", () => {
     const { replay } = await loaded()
     const katar = replay.groups.find((group) => group.url === katarPath)
 
-    if (katar) katar.sheets[0] = undefined
+    if (katar) {
+      katar.sheets[0] = undefined
+    }
 
     return { replay, player: replay.players.get('1') }
   }
@@ -369,7 +382,7 @@ describe('a player whose art cannot load', () => {
 
   test('is told of once, at load and mid-match, with why', async () => {
     const manifest = manifestOf()
-    const told: [string, string][] = []
+    const told: Array<[string, string]> = []
 
     manifest.players['2'].art = [katarPath, 'art/dddddddddddddddddddddddddddddddd.json', ownPath]
 
@@ -395,7 +408,9 @@ describe('a player whose art cannot load', () => {
 
     expect(player && isReady(replay, player, BODY_ANIMATION)).toBe(true)
 
-    if (player) player.missing = new Error('a sheet failed')
+    if (player) {
+      player.missing = new Error('a sheet failed')
+    }
 
     expect(player && isReady(replay, player, BODY_ANIMATION)).toBe(false)
   })
@@ -434,12 +449,13 @@ function contextDrawingInto(sheets: unknown[]): CanvasRenderingContext2D {
   } as unknown as CanvasRenderingContext2D
 }
 
-// drawn is the sheets drawPlayer draws a pose from
 function drawn(replay: Replay, slot: string, pose: PlayerPose): DrawnSheet[] {
   const sheets: DrawnSheet[] = []
   const player = replay.players.get(slot)
 
-  if (player) drawPlayer(contextDrawingInto(sheets), replay, player, pose, [1, 0, 0, 1, 0, 0])
+  if (player) {
+    drawPlayer(contextDrawingInto(sheets), replay, player, pose, [1, 0, 0, 1, 0, 0])
+  }
 
   return sheets
 }

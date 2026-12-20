@@ -12,7 +12,9 @@ function boundedWidth(value: number, denominator: number): string {
 }
 
 function formatNumber(value: number | null): string {
-  if (value === null) return '—'
+  if (value === null) {
+    return '—'
+  }
 
   return Number.isInteger(value) ? String(value) : value.toFixed(1)
 }
@@ -39,7 +41,7 @@ export function ComparisonBars({
   percentage = false,
 }: {
   label: string
-  values: readonly { id: string | number; name: string; value: number | null }[]
+  values: ReadonlyArray<{ id: string | number; name: string; value: number | null }>
   percentage?: boolean
 }): React.ReactNode {
   const denominator = Math.max(...values.map(({ value }) => value ?? 0), 1)
@@ -153,15 +155,17 @@ export function KnockoutTimeline({
   durationMs: number
   knockouts: readonly ReplayReportKnockout[]
 }): React.ReactNode {
-  if (knockouts.length === 0) return <p className="text-sm text-muted-foreground">No knockouts were recorded.</p>
+  if (knockouts.length === 0) {
+    return <p className="text-sm text-muted-foreground">No knockouts were recorded.</p>
+  }
 
   return (
     <>
       <svg viewBox="0 0 1000 92" className="h-24 w-full" role="img" aria-label="Knockout sequence timeline">
         <line x1="20" x2="980" y1="44" y2="44" className="stroke-border" strokeWidth="4" />
-        {knockouts.map((knockout, index) => (
+        {knockouts.map((knockout) => (
           <circle
-            key={`${knockout.timestampMs}-${knockout.victimName}-${index}`}
+            key={`${knockout.timestampMs}-${knockout.victimName}`}
             cx={timelineX(knockout.timestampMs, durationMs)}
             cy="44"
             r="10"
@@ -171,9 +175,9 @@ export function KnockoutTimeline({
         ))}
       </svg>
       <ol className="mt-4 grid gap-2 sm:grid-cols-2">
-        {knockouts.map((knockout, index) => (
+        {knockouts.map((knockout) => (
           <li
-            key={`${knockout.timestampMs}-${knockout.victimName}-${index}`}
+            key={`${knockout.timestampMs}-${knockout.victimName}`}
             className="flex items-center gap-3 rounded-md border border-border/70 bg-muted/20 p-3 text-sm"
           >
             <span className="shrink-0 font-mono text-xs font-bold text-primary">

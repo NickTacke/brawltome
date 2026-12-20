@@ -79,7 +79,9 @@ describe('web vitals reporter', () => {
   test('a tab stops reporting after 20 web vitals', () => {
     const { report, sent } = recordingReporter()
 
-    for (let index = 0; index < 25; index++) report({ name: 'CLS', value: index / 100, navigationType: 'navigate' })
+    for (let index = 0; index < 25; index++) {
+      report({ name: 'CLS', value: index / 100, navigationType: 'navigate' })
+    }
 
     expect(sent).toHaveLength(20)
   })
@@ -95,6 +97,6 @@ describe('web vitals reporter', () => {
     expect(() => throws({ name: 'LCP', value: 1834.5, navigationType: 'navigate' })).not.toThrow()
 
     // a rejection left unhandled would surface after the calls return
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await Bun.sleep(0)
   })
 })

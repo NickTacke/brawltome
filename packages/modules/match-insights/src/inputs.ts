@@ -5,14 +5,18 @@ export function countSetBits(bits: number): number {
   let count = 0
 
   // unsigned, so a value with the top bit set still runs out of bits
-  for (let rest = bits >>> 0; rest; rest >>>= 1) count += rest & 1
+  for (let rest = bits >>> 0; rest; rest >>>= 1) {
+    count += rest & 1
+  }
 
   return count
 }
 
-/** The bits of every button the line's inputBits map names, or every bit when the line has no map. */
+// every bit when the line has no inputBits map
 export function buttonMaskOf(inputBits: Record<string, number> | undefined): number {
-  if (!inputBits) return 0xffff_ffff
+  if (!inputBits) {
+    return 0xffff_ffff
+  }
 
   return Object.values(inputBits).reduce((mask, bit) => mask | bit, 0)
 }
@@ -21,7 +25,7 @@ export function pressesBetween(previousBits: number, bits: number, buttonMask: n
   return countSetBits(bits & ~previousBits & buttonMask)
 }
 
-export function countPresses(input: [number, number][], buttonMask: number): number {
+export function countPresses(input: Array<[number, number]>, buttonMask: number): number {
   let presses = 0
   let previousBits = 0
 

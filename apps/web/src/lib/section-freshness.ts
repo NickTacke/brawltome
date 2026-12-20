@@ -1,6 +1,6 @@
 import { timeAgo } from './utils'
 
-/** Where a profile section's numbers came from: a V0 refresh, or the V1 leaderboard crawl. */
+// a V0 refresh, or the V1 leaderboard crawl
 export type FreshnessSource = 'refresh' | 'leaderboard'
 
 export interface SectionFreshness {
@@ -20,37 +20,39 @@ interface LeaderboardObservation extends OneVsOneValues {
 }
 
 function validTime(value: string | Date | null | undefined): number | null {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
 
   const time = new Date(value).getTime()
 
   return Number.isNaN(time) ? null : time
 }
 
-/** A section drawn wholly from one V0 refresh: legends, teams, career stats. */
+// for sections drawn wholly from one V0 refresh: legends, teams, career stats
 export function refreshFreshness(lastSuccessAt: string | Date | null | undefined): SectionFreshness | null {
   return lastSuccessAt && validTime(lastSuccessAt) !== null ? { at: lastSuccessAt, source: 'refresh' } : null
 }
 
-/**
- * When the 1v1 numbers were observed. Without a V0 snapshot they are the leaderboard standing itself. With one, the
- * API swaps in a leaderboard observation newer than the refresh; the ranked contract carries no time for that, so the
- * overlay is recognised by the standing being newer than the refresh and matching the shown numbers. Anything else
- * (no standing, an older one, or numbers from another source) is labelled with the refresh time.
- */
+// the API swaps in a leaderboard observation newer than the refresh, but the ranked contract carries no time for it,
+// so the swap is recognised by a newer standing that matches the shown numbers
 export function oneVsOneFreshness(
   currentSeason: RankedProfileTimes | null | undefined,
   standing: LeaderboardObservation | null | undefined,
 ): SectionFreshness | null {
   const snapshot = currentSeason?.snapshot
 
-  if (!snapshot) return standing && validTime(standing.observedAt) !== null ? leaderboard(standing) : null
+  if (!snapshot) {
+    return standing && validTime(standing.observedAt) !== null ? leaderboard(standing) : null
+  }
 
   const refreshed = refreshFreshness(currentSeason.lastSuccessAt)
   const observedAt = validTime(standing?.observedAt)
   const refreshedAt = validTime(currentSeason.lastSuccessAt)
 
-  if (!standing || observedAt === null || (refreshedAt !== null && observedAt <= refreshedAt)) return refreshed
+  if (!standing || observedAt === null || (refreshedAt !== null && observedAt <= refreshedAt)) {
+    return refreshed
+  }
 
   const shown = snapshot.oneVsOne
 
@@ -67,10 +69,7 @@ function leaderboard(standing: LeaderboardObservation): SectionFreshness {
   return { at: standing.observedAt, source: 'leaderboard' }
 }
 
-/**
- * The label parts: `prefix` from the sm breakpoint up and `compactPrefix` on phones, where a refresh label shows only
- * its age (screen readers still get the full prefix).
- */
+// `compactPrefix` is for phones, where a refresh label shows only its age; screen readers still get `prefix`
 export function freshnessLabel(freshness: SectionFreshness, now: Date = new Date()) {
   const age = timeAgo(freshness.at, now)
 

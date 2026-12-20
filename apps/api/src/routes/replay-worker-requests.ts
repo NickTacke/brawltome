@@ -1,7 +1,5 @@
 import { z } from 'zod'
 
-// what the replay worker's parse and art routes read from a request the same way
-
 const idSchema = z.uuid()
 
 // artFormat is the art export format the worker runs; a worker without the export sends none. setFormat is the
@@ -15,23 +13,32 @@ export const workerReportSchema = z.object({
 
 export type Lease = { jobId: string; leaseToken: string }
 
-/** The job and lease a request names, or null when either isn't an id. */
+// null when either isn't an id
 export function leaseOf(jobId: string, leaseToken: string | undefined): Lease | null {
-  if (!idSchema.safeParse(jobId).success || !idSchema.safeParse(leaseToken).success) return null
+  const parsedJobId = idSchema.safeParse(jobId)
+  const parsedLeaseToken = idSchema.safeParse(leaseToken)
 
-  return { jobId, leaseToken: leaseToken as string }
+  if (!parsedJobId.success || !parsedLeaseToken.success) {
+    return null
+  }
+
+  return { jobId: parsedJobId.data, leaseToken: parsedLeaseToken.data }
 }
 
-/** The request's body, or null once it passes limit bytes; it stops reading there. */
+// null once the body passes limit bytes; reading stops there
 export async function readBounded(request: Request, limit: number): Promise<Uint8Array | null> {
-  if (Number(request.headers.get('content-length') ?? 0) > limit) return null
+  if (Number(request.headers.get('content-length') ?? 0) > limit) {
+    return null
+  }
 
   const chunks: Uint8Array[] = []
   let size = 0
 
   for await (const chunk of request.body ?? []) {
     size += chunk.byteLength
-    if (size > limit) return null
+    if (size > limit) {
+      return null
+    }
 
     chunks.push(chunk)
   }

@@ -4,14 +4,15 @@ import { MobileCollapse } from './MobileCollapse'
 import { formatGrouped } from './player-format'
 import { RatingChart } from './RatingChart'
 import { RecentMatches } from './RecentMatches'
-import { type ChartPoint, type HistoryPoint, seasonsWithPoints } from './rating-seasons'
+import type { ChartPoint, HistoryPoint } from './rating-seasons'
+import { lastPoint, seasonsWithPoints } from './rating-seasons'
 import { SeasonTiles } from './SeasonTiles'
 
 const sectionTitle = 'flex h-9 items-center text-xl font-bold text-strong'
 
 function SeasonLine({ points, isCurrent }: { points: ChartPoint[]; isCurrent: boolean }) {
-  const first = points[0] as ChartPoint
-  const last = points.at(-1) as ChartPoint
+  const first = points[0]
+  const last = lastPoint(points)
   const change = last.rating - first.rating
 
   const facts = [
@@ -41,7 +42,9 @@ export function RatingHistory({ history, seasonStarts }: RatingHistoryProps) {
   const [seasonId, setSeasonId] = useState(String(seasons[0]?.id ?? ''))
   const selected = seasons.find((season) => String(season.id) === seasonId)
 
-  if (!selected) return null
+  if (!selected) {
+    return null
+  }
 
   const isCurrent = selected.id === seasonStarts.at(-1)?.season
   const seasonLine = <SeasonLine points={selected.points} isCurrent={isCurrent} />

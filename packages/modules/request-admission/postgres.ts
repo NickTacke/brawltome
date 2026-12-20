@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { type Database, requirePositiveInteger } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
+import { requirePositiveInteger } from '@brawltome/foundation'
 import type {
   ActorAdmissionResult,
   AdmissionActor,
@@ -30,9 +31,21 @@ type DatabaseTime = { now: Date }
 type SourceReservation = { admitted_at: Date; units: number }
 type SourceState = { last_admitted_at: Date | null; paused_until: Date }
 
-function actorDimensions(actor: AdmissionActor, authenticatedIpLimit: number) {
-  const hash = (value: string) => createHash('sha256').update(value).digest('hex')
+const knownSourceDomains: Record<SourceDomain, true> = {
+  'brawlhalla-v0': true,
+  'brawlhalla-v1': true,
+  brawltools: true,
+}
 
+function isSourceDomain(value: string): value is SourceDomain {
+  return Object.hasOwn(knownSourceDomains, value)
+}
+
+function hash(value: string) {
+  return createHash('sha256').update(value).digest('hex')
+}
+
+function actorDimensions(actor: AdmissionActor, authenticatedIpLimit: number) {
   switch (actor.kind) {
     case 'verified-anonymous':
       return [{ domain: 'anonymous-refresh', key: hash(actor.ip), limit: 20 }]
@@ -45,9 +58,9 @@ function actorDimensions(actor: AdmissionActor, authenticatedIpLimit: number) {
       return [{ domain: 'discord-refresh', key: hash(actor.discordUserId), limit: 20 }]
     case 'desktop':
       return [{ domain: 'desktop-ranked-refresh', key: hash(actor.ip), limit: 60 }]
-    // A view only adds background refresh demand, so the cap bounds how many players one address can push into the
+    // a view only adds background refresh demand, so the cap bounds how many players one address can push into the
     // planner. 20 per 15-minute window (80 an hour) is well above browsing pace, and a view over it is just not
-    // counted; the visitor never sees a difference.
+    // counted; the visitor never sees a difference
     case 'profile-view':
       return [{ domain: 'profile-view', key: hash(actor.ip), limit: 20 }]
     // every request a replay-api client makes, sends and reads alike. its daily limit and pending cap bound the
@@ -109,7 +122,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
   const client = database.sql
 
-  async function captureWindow(sql: typeof client, durationSeconds = windowSeconds) {
+  async function captureWindow(sql: Queryable, durationSeconds = windowSeconds) {
     const [databaseTime] = await sql<DatabaseTime[]>`SELECT clock_timestamp() AS now`
 
     await config.afterWindowCaptured?.(databaseTime.now)
@@ -130,17 +143,17 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
       `${left.domain}:${left.key}`.localeCompare(`${right.domain}:${right.key}`),
     )
 
-    return client.begin(async (transaction) => {
-      const sql = transaction as unknown as typeof client
-
+    return client.begin(async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`actor:${reservationKey}`}, 0))`
 
-      const [existing] = await sql<{ reservation_key: string }[]>`
+      const [existing] = await sql<Array<{ reservation_key: string }>>`
         SELECT reservation_key FROM request_admission.actor_reservations
         WHERE reservation_key = ${reservationKey}
       `
 
-      if (existing) return { outcome: 'admitted' as const }
+      if (existing) {
+        return { outcome: 'admitted' as const }
+      }
 
       const window = await captureWindow(sql)
       const reservationCutoff = new Date(window.now.getTime() - actorReservationRetentionSeconds * 1_000)
@@ -208,9 +221,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
       `${left.domain}:${left.key}`.localeCompare(`${right.domain}:${right.key}`),
     )
 
-    return client.begin(async (transaction) => {
-      const sql = transaction as unknown as typeof client
-
+    return client.begin(async (sql) => {
       for (const dimension of dimensions) {
         await sql`
           SELECT pg_advisory_xact_lock(
@@ -286,7 +297,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     admitActorOnce,
 
     async hasActorReservation(reservationKey: string): Promise<boolean> {
-      const [existing] = await client<{ exists: boolean }[]>`
+      const [existing] = await client<Array<{ exists: boolean }>>`
         SELECT EXISTS (
           SELECT 1 FROM request_admission.actor_reservations WHERE reservation_key = ${reservationKey}
         ) AS exists
@@ -303,7 +314,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     }): Promise<SourceAdmissionResult> {
       const configuredLimit = sourceLimits[input.domain]
 
-      if (!configuredLimit) throw new Error(`Unknown source admission domain: ${input.domain}`)
+      if (!configuredLimit) {
+        throw new Error(`Unknown source admission domain: ${input.domain}`)
+      }
 
       const sourceWindow = sourceWindowSeconds[input.domain] ?? windowSeconds
 
@@ -314,9 +327,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
       const units = requirePositiveInteger(input.units, 'source units')
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`source-domain:${input.domain}`}, 0))`
         let window = await captureWindow(sql, sourceWindow)
 
@@ -353,12 +364,14 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
           WHERE domain = ${input.domain} AND window_started_at < ${window.windowStartedAt}
         `
 
-        const [existing] = await sql<{ units: number }[]>`
+        const [existing] = await sql<Array<{ units: number }>>`
           SELECT units FROM request_admission.source_reservations
           WHERE domain = ${input.domain} AND reservation_key = ${input.reservationKey}
         `
 
-        if (existing) return { outcome: 'admitted' as const, deduplicated: true }
+        if (existing) {
+          return { outcome: 'admitted' as const, deduplicated: true }
+        }
 
         const reservations = await sql<SourceReservation[]>`
           SELECT admitted_at, units FROM request_admission.source_reservations
@@ -376,7 +389,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
           for (const reservation of reservations) {
             expiringUnits += reservation.units
             retryAt = reservation.admitted_at.getTime() + sourceWindow * 1_000
-            if (expiringUnits >= unitsToExpire) break
+            if (expiringUnits >= unitsToExpire) {
+              break
+            }
           }
 
           return {
@@ -408,13 +423,13 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     },
 
     async pauseSource(domain: SourceDomain, retryAfterSeconds: number): Promise<void> {
-      if (!sourceLimits[domain]) throw new Error(`Unknown source admission domain: ${domain}`)
+      if (!sourceLimits[domain]) {
+        throw new Error(`Unknown source admission domain: ${domain}`)
+      }
 
       const duration = requirePositiveInteger(retryAfterSeconds, 'source retryAfterSeconds')
 
-      await client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      await client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`source-domain:${domain}`}, 0))`
 
         await sql`
@@ -428,9 +443,11 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
     // when a 429 or an outage pause on the source ends, or null when it isn't paused
     async sourcePausedUntil(domain: SourceDomain): Promise<Date | null> {
-      if (!sourceLimits[domain]) throw new Error(`Unknown source admission domain: ${domain}`)
+      if (!sourceLimits[domain]) {
+        throw new Error(`Unknown source admission domain: ${domain}`)
+      }
 
-      const [state] = await client<{ paused_until: Date }[]>`
+      const [state] = await client<Array<{ paused_until: Date }>>`
         SELECT paused_until FROM request_admission.source_backoffs
         WHERE domain = ${domain} AND paused_until > clock_timestamp()
       `
@@ -440,11 +457,11 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
     async inspectCurrentUsage(): Promise<SourceQuotaUsage> {
       const window = await captureWindow(client)
-      const domains = (Object.keys(sourceLimits) as SourceDomain[]).sort()
+      const domains = Object.keys(sourceLimits).filter(isSourceDomain).sort()
       const maximumWindow = Math.max(...domains.map((domain) => sourceWindowSeconds[domain] ?? windowSeconds))
       const rollingStartedAt = new Date(window.now.getTime() - maximumWindow * 1_000)
 
-      const rows = await client<{ domain: SourceDomain; admitted_at: Date; units: number }[]>`
+      const rows = await client<Array<{ domain: SourceDomain; admitted_at: Date; units: number }>>`
         SELECT domain, admitted_at, units
         FROM request_admission.source_reservations
         WHERE admitted_at > ${rollingStartedAt}
@@ -469,16 +486,16 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     },
 
     async inspectUsage() {
-      const [actors] = await client<{ units: number }[]>`
+      const [actors] = await client<Array<{ units: number }>>`
         SELECT coalesce(sum(units), 0)::integer AS units FROM request_admission.actor_windows
       `
 
-      const sources = await client<{ domain: SourceDomain; units: number }[]>`
+      const sources = await client<Array<{ domain: SourceDomain; units: number }>>`
         SELECT domain, coalesce(sum(units), 0)::integer AS units
         FROM request_admission.source_windows GROUP BY domain
       `
 
-      const [reservations] = await client<{ count: number }[]>`
+      const [reservations] = await client<Array<{ count: number }>>`
         SELECT count(*)::integer AS count FROM request_admission.source_reservations
       `
 

@@ -2,7 +2,10 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
-import { type ReplayFile, readReplayFile, storeReplayFile, trackReplayFile, type UploadFile } from './replay-files'
+import type { ReplayRejection } from './rejection'
+import { storedRejection } from './rejection'
+import type { ReplayFile, UploadFile } from './replay-files'
+import { readReplayFile, storeReplayFile, trackReplayFile } from './replay-files'
 
 export type { UploadFile } from './replay-files'
 
@@ -15,7 +18,7 @@ export type UploadOutcome = {
   fileName: string
   status: 'queued' | 'done' | 'rejected'
   matchId: string | null
-  rejection: UploadRejectionCode | null
+  rejection: ReplayRejection | null
 }
 
 // an upload never exports art
@@ -23,12 +26,14 @@ type UploadDeps = Omit<ReplaysDeps, 'artStore'>
 
 type UploadInput = { accountId: string; isOperator: boolean; files: UploadFile[] }
 
-/** Stores each file once and queues one parse job per distinct file; one outcome per file, in order. */
+// stores each file once and queues one parse job per distinct file; one outcome per file, in order
 export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promise<UploadOutcome[]> {
   const outcomes: UploadOutcome[] = []
 
   // one at a time, so each file's limit check sees the files before it
-  for (const file of input.files) outcomes.push(await uploadOne(deps, input, file))
+  for (const file of input.files) {
+    outcomes.push(await uploadOne(deps, input, file))
+  }
 
   return outcomes
 }
@@ -36,39 +41,55 @@ export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promi
 async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
   const read = await readReplayFile(upload)
 
-  if ('rejection' in read) return rejected(upload.name, read.rejection)
+  if ('rejection' in read) {
+    return rejected(upload.name, read.rejection)
+  }
 
   const file: NamedFile = { ...read.file, name: upload.name }
   const { digest } = file
   const existing = await findUpload(deps.database.sql, input.accountId, digest)
 
-  if (existing) return { ...existing, fileName: file.name }
+  if (existing) {
+    return { ...existing, fileName: file.name }
+  }
 
   // checked here too, so a refused file never reaches the bucket; recordUpload checks again under the lock
   const limit = await checkLimits(deps.database.sql, input.accountId)
 
-  if (limit) return rejected(file.name, limit)
+  if (limit) {
+    return rejected(file.name, limit)
+  }
 
   await storeReplayFile(deps, file)
 
   const recordLimit = await recordUpload(deps, input, file)
 
-  if (recordLimit) return rejected(file.name, recordLimit)
+  if (recordLimit) {
+    return rejected(file.name, recordLimit)
+  }
 
   await joinExistingMatch(deps, digest)
 
   const recorded = await findUpload(deps.database.sql, input.accountId, digest)
 
-  return { ...(recorded as Omit<UploadOutcome, 'fileName'>), fileName: file.name }
+  if (!recorded) {
+    throw new Error(`upload replay ${digest} for account ${input.accountId}: the recorded upload is gone`)
+  }
+
+  return { ...recorded, fileName: file.name }
 }
 
 // a file that was already parsed needs no job: its new uploader joins the match if they played in it
 async function joinExistingMatch(deps: UploadDeps, digest: string): Promise<void> {
-  const [match] = await deps.database.sql<{ id: string }[]>`SELECT id FROM replays.matches WHERE digest = ${digest}`
+  const [match] = await deps.database.sql<
+    Array<{ id: string }>
+  >`SELECT id FROM replays.matches WHERE digest = ${digest}`
 
-  if (!match) return
+  if (!match) {
+    return
+  }
 
-  const players = await deps.database.sql<{ brawlhallaId: number }[]>`
+  const players = await deps.database.sql<Array<{ brawlhallaId: number }>>`
     SELECT brawlhalla_id AS "brawlhallaId" FROM replays.match_players WHERE match_id = ${match.id}
   `
 
@@ -93,7 +114,7 @@ async function findUpload(
   digest: string,
 ): Promise<Omit<UploadOutcome, 'fileName'> | null> {
   const [row] = await sql<
-    { id: string; status: UploadOutcome['status']; matchId: string | null; code: string | null }[]
+    Array<{ id: string; status: UploadOutcome['status']; matchId: string | null; code: string | null }>
   >`
     SELECT upload.id, upload.status, link.match_id AS "matchId", upload.rejection->>'code' AS code
     FROM replays.uploads AS upload
@@ -101,18 +122,20 @@ async function findUpload(
     WHERE upload.account_id = ${accountId} AND upload.digest = ${digest}
   `
 
-  if (!row) return null
+  if (!row) {
+    return null
+  }
 
   return {
     uploadId: row.id,
     status: row.status,
     matchId: row.matchId,
-    rejection: row.code as UploadRejectionCode | null,
+    rejection: storedRejection(row.code),
   }
 }
 
 async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promise<UploadRejectionCode | null> {
-  const [counts] = await sql<{ pending: number; today: number }[]>`
+  const [counts] = await sql<Array<{ pending: number; today: number }>>`
     SELECT
       (SELECT count(*)::int FROM replays.uploads AS upload
         WHERE upload.account_id = ${accountId} AND upload.status = 'queued') AS pending,
@@ -121,9 +144,13 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
           AND created_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS today
   `
 
-  if ((counts?.pending ?? 0) >= MAX_PENDING_PER_ACCOUNT) return 'too-many-pending'
+  if ((counts?.pending ?? 0) >= MAX_PENDING_PER_ACCOUNT) {
+    return 'too-many-pending'
+  }
 
-  if ((counts?.today ?? 0) >= MAX_UPLOADS_PER_DAY) return 'daily-limit'
+  if ((counts?.today ?? 0) >= MAX_UPLOADS_PER_DAY) {
+    return 'daily-limit'
+  }
 
   return null
 }
@@ -140,11 +167,15 @@ async function recordUpload(
   return deps.database.sql.begin(async (transaction) => {
     await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${`replay-uploads:${input.accountId}`}, 0))`
 
-    if (await findUpload(transaction, input.accountId, digest)) return null
+    if (await findUpload(transaction, input.accountId, digest)) {
+      return null
+    }
 
     const limit = await checkLimits(transaction, input.accountId)
 
-    if (limit) return limit
+    if (limit) {
+      return limit
+    }
 
     await trackReplayFile(deps.objectStore, transaction, file)
 

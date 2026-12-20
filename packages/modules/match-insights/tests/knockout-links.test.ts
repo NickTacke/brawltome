@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchInsights } from '@brawltome/contracts'
 import { readMatchInsights } from '../index'
-import { asRawLine, eventsOf, msOf, type RawEvent, type RawLine } from './derive'
+import type { RawEvent, RawLine } from './derive'
+import { asRawLine, eventsOf, msOf } from './derive'
 import { resetSteps } from './derive-openings'
 import { readFixtureLine } from './fixtures'
 import { fixtures } from './insights'
@@ -37,7 +38,7 @@ describe.each(fixtures())('KOs of $name', (fixture) => {
 describe('two KOs by one killer, only the first right after a punish', () => {
   const line = asRawLine(readFixtureLine('duel-a'))
   const [firstKo, secondKo] = eventsOf(line, 'ko').filter((event) => event.player === 1 && event.killer === 2)
-  const secondStep = (secondKo as RawEvent).step
+  const secondStep = secondKo.step
 
   line.timeline.events = line.timeline.events.filter(
     (event) =>

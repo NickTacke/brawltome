@@ -2,10 +2,28 @@
 
 import type { ClanProfileContract } from '@brawltome/contracts'
 import { Calendar, Clock, TrendingUp, Trophy, Users } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { Badge, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { formatDate } from '@/lib/format'
 import { fixEncoding, formatNum, timeAgo } from '@/lib/utils'
+
+const MINUTE_MS = 60_000
+
+function subscribeToMinutes(onTick: () => void) {
+  const intervalId = setInterval(onTick, MINUTE_MS)
+
+  return () => clearInterval(intervalId)
+}
+
+// whole minutes, so the snapshot only changes when the relative time can
+function currentMinute() {
+  return Math.floor(Date.now() / MINUTE_MS)
+}
+
+// the server renders no relative time, its clock would not match the browser's
+function serverMinute() {
+  return null
+}
 
 interface ClanHeaderProps {
   clan: ClanProfileContract
@@ -15,21 +33,14 @@ interface ClanHeaderProps {
 }
 
 export function ClanHeader({ clan, id, memberCount, refreshing }: ClanHeaderProps) {
-  const [relativeUpdated, setRelativeUpdated] = useState<string | null>(null)
+  const minute = useSyncExternalStore(subscribeToMinutes, currentMinute, serverMinute)
+  const lastSuccessAt = clan.profile.lastSuccessAt
+  const relativeUpdated = minute === null || !lastSuccessAt ? null : timeAgo(lastSuccessAt)
 
   const updateDelayed =
     clan.profile.checkedAt !== null &&
     clan.profile.lastSuccessAt !== null &&
     new Date(clan.profile.checkedAt).getTime() > new Date(clan.profile.lastSuccessAt).getTime()
-
-  useEffect(() => {
-    if (!clan.profile.lastSuccessAt) return
-
-    setRelativeUpdated(timeAgo(clan.profile.lastSuccessAt))
-    const intervalId = setInterval(() => setRelativeUpdated(timeAgo(clan.profile.lastSuccessAt as string)), 60_000)
-
-    return () => clearInterval(intervalId)
-  }, [clan.profile.lastSuccessAt])
 
   return (
     <div id="overview" className="flex flex-col gap-6">

@@ -8,10 +8,13 @@ import {
   discoveryModule,
   discoveryReconciliationContract,
 } from '@brawltome/discovery'
-import { type BrawltomeModule, type Database, migratePostgres, orderMigrations } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { BrawltomeModule, Database } from '@brawltome/foundation'
+import { migratePostgres, orderMigrations } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
 
@@ -182,7 +185,9 @@ describe('Clan Discovery delivery and reconciliation', () => {
 
       const deadLease = await operations.claim('dead-letter-worker', 10_000, admission, 'clan-discovery-projection')
 
-      if (deadLease?.kind !== 'clan-discovery-projection') throw new Error('Expected Clan projection lease')
+      if (deadLease?.kind !== 'clan-discovery-projection') {
+        throw new Error('Expected Clan projection lease')
+      }
 
       await operations.fail(deadLease, { code: 'repairable', message: 'repairable', retryable: false }, 0)
       await clans.publishProfile(profile('Current Clan', '900719925474099312345'), new Date('2024-01-02'), provenance)
@@ -193,7 +198,9 @@ describe('Clan Discovery delivery and reconciliation', () => {
         reason: 'projection dependency repaired',
       })
 
-      if (replay.outcome !== 'replayed') throw new Error('Expected dead-letter replay')
+      if (replay.outcome !== 'replayed') {
+        throw new Error('Expected dead-letter replay')
+      }
 
       await runOneWithJobs(operations, 'replay-worker', projectionOptions)
 
@@ -290,7 +297,9 @@ describe('Clan Discovery delivery and reconciliation', () => {
 
       const lateLease = await operations.claim('late-worker', 10_000, admission, 'discovery-reconciliation')
 
-      if (lateLease?.kind !== 'discovery-reconciliation') throw new Error('Expected late lease')
+      if (lateLease?.kind !== 'discovery-reconciliation') {
+        throw new Error('Expected late lease')
+      }
 
       await control`
         UPDATE queue.operations

@@ -75,18 +75,24 @@ describe('web production telemetry registry', () => {
         'http_server_duration_ms_count{method="GET",route="web",runtime="web",status_class="2xx"} 1',
       )
 
-      // Readiness probes are labelled apart so HttpErrorRateHigh can leave out deploy-time 503s.
+      // readiness probes are labelled apart so HttpErrorRateHigh can leave out deploy-time 503s
       expect(output).toContain(
         'http_server_requests_total{method="GET",route="health_serving",runtime="web",status_class="5xx"} 1',
       )
 
       await provider.shutdown()
     } finally {
-      if (previousNodeEnv === undefined) Reflect.deleteProperty(process.env, 'NODE_ENV')
-      else Reflect.set(process.env, 'NODE_ENV', previousNodeEnv)
+      if (previousNodeEnv === undefined) {
+        Reflect.deleteProperty(process.env, 'NODE_ENV')
+      } else {
+        Reflect.set(process.env, 'NODE_ENV', previousNodeEnv)
+      }
 
-      if (previousSecret === undefined) Reflect.deleteProperty(process.env, 'METRICS_SCRAPE_SECRET')
-      else Reflect.set(process.env, 'METRICS_SCRAPE_SECRET', previousSecret)
+      if (previousSecret === undefined) {
+        Reflect.deleteProperty(process.env, 'METRICS_SCRAPE_SECRET')
+      } else {
+        Reflect.set(process.env, 'METRICS_SCRAPE_SECRET', previousSecret)
+      }
     }
   })
 })

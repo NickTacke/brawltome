@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { ReactNode } from 'react'
+import { act } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { shownOnStage } from '../src/components/match/stage/StageControls'
 import { StageFrame } from '../src/components/match/stage/StageFrame'
 import { useStageControls } from '../src/components/match/stage/use-stage-controls'
@@ -39,7 +41,9 @@ async function mount(element: ReactNode): Promise<void> {
 function find(selector: string): HTMLElement {
   const element = container.querySelector(selector)
 
-  if (!(element instanceof HTMLElement)) throw new Error(`find ${selector}: not on the page`)
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`find ${selector}: not on the page`)
+  }
 
   return element
 }
@@ -61,7 +65,6 @@ const shownControls = {
 
 type ProbeProps = { isPlaying: boolean; isPhone?: boolean; isFullscreen?: boolean; isAtStop?: boolean }
 
-// a stage with only its picture and a bar of controls, which says whether the controls show
 function ControlsProbe({ isPlaying, isPhone = false, isFullscreen = false, isAtStop = false }: ProbeProps) {
   const controls = useStageControls({ isPlaying, onToggle: ignore, isPhone, isFullscreen, isAtStop })
 

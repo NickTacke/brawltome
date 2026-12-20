@@ -1,6 +1,5 @@
 import type { PinnedPlayerRow, SignedInAccount, Verification } from '../account/account-model'
 
-/** A player in the rail: enough for a shortcut with the legend avatar and the name in a tooltip. */
 export type RailPlayer = {
   brawlhallaId: number
   name: string | null
@@ -43,7 +42,7 @@ export function toRailAccount({ account, verification, pins }: SignedInParts, pi
   }
 }
 
-/** The players the rail shows: the verified account first, then the other pins in their order. */
+// the verified account first, then the other pins in their order
 export function railPlayers(rail: SignedInRail): RailPlayer[] {
   return rail.verifiedPlayer ? [rail.verifiedPlayer, ...rail.pins] : rail.pins
 }

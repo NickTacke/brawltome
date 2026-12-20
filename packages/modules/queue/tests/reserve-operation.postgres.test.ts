@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   acceptOperation,
   activateBound,
   activateReserved,
   findActiveOperation,
-  listAwaiting,
+  listAwaitingBinding,
   queueModule,
   rejectReserved,
   reserveForAdmission,
@@ -58,13 +59,13 @@ function bindingInput(overrides: { payload?: { value: string } } = {}) {
 
 async function readRow(operationId: string) {
   const [row] = await database.sql<
-    {
+    Array<{
       status: string
       work_class: string
       reservation_token: string | null
       reservation_expires_at: Date | null
       last_error: { code: string } | null
-    }[]
+    }>
   >`
     SELECT status, work_class, reservation_token, reservation_expires_at, last_error
     FROM queue.operations WHERE id = ${operationId}
@@ -136,7 +137,9 @@ describe('reserveForAdmission', () => {
   test('reserves, then activates with the reservation token', async () => {
     const reserved = await reserveForAdmission(database, admissionInput())
 
-    if (reserved.outcome !== 'reserved') throw new Error('expected a reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('expected a reservation')
+    }
 
     const awaiting = await readRow(reserved.operationId)
 
@@ -174,7 +177,9 @@ describe('reserveForAdmission', () => {
     const input = admissionInput({ reservationTtlSeconds: 0 })
     const expired = await reserveForAdmission(database, input)
 
-    if (expired.outcome !== 'reserved') throw new Error('expected a reservation')
+    if (expired.outcome !== 'reserved') {
+      throw new Error('expected a reservation')
+    }
 
     const replacement = await reserveForAdmission(database, { ...input, reservationTtlSeconds: 60 })
 
@@ -206,7 +211,9 @@ describe('reserveForAdmission', () => {
   test('rejects a reservation with its token and records the reason', async () => {
     const reserved = await reserveForAdmission(database, admissionInput())
 
-    if (reserved.outcome !== 'reserved') throw new Error('expected a reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('expected a reservation')
+    }
 
     const rejection = {
       operationId: reserved.operationId,
@@ -246,7 +253,7 @@ describe('reserveForBinding', () => {
     expect(second).toEqual({ outcome: 'already-active', operationId: first.operationId })
     expect((await readRow(first.operationId)).status).toBe('awaiting_binding')
 
-    const awaiting = await listAwaiting(database, { kinds: ['test-job'], status: 'awaiting_binding', limit: 500 })
+    const awaiting = await listAwaitingBinding(database, { kinds: ['test-job'], limit: 500 })
 
     expect(awaiting).toContain(first.operationId)
 
@@ -256,6 +263,7 @@ describe('reserveForBinding', () => {
 
     expect(wakeups).toEqual([first.operationId])
     expect((await readRow(first.operationId)).status).toBe('pending')
+    expect(await listAwaitingBinding(database, { kinds: ['test-job'], limit: 500 })).not.toContain(first.operationId)
     expect(await activateBound(database, first.operationId, { kinds: ['test-job'] })).toBe('transitioned')
     expect(await activateBound(database, randomUUID(), { kinds: ['test-job'] })).toBe('lease-lost')
   })
@@ -274,7 +282,7 @@ describe('reserveForBinding', () => {
     await reserveForBinding(database, bindingInput())
     await reserveForBinding(database, bindingInput())
 
-    const awaiting = await listAwaiting(database, { kinds: ['test-job'], status: 'awaiting_binding', limit: 1 })
+    const awaiting = await listAwaitingBinding(database, { kinds: ['test-job'], limit: 1 })
 
     expect(awaiting).toHaveLength(1)
   })

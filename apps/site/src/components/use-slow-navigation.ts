@@ -6,10 +6,13 @@ export function useSlowNavigation(delayMs = 150): boolean {
   const isPending = useRouterState({ select: (state) => state.status === 'pending' })
   const [isSlow, setIsSlow] = useState(false)
 
+  // a navigation that finished starts its wait over at the next one
+  if (!isPending && isSlow) {
+    setIsSlow(false)
+  }
+
   useEffect(() => {
     if (!isPending) {
-      setIsSlow(false)
-
       return
     }
 
@@ -18,5 +21,5 @@ export function useSlowNavigation(delayMs = 150): boolean {
     return () => clearTimeout(timer)
   }, [isPending, delayMs])
 
-  return isSlow
+  return isPending && isSlow
 }

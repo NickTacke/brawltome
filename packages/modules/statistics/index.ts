@@ -25,6 +25,7 @@ import { addLegendMetaPublications } from './migrations/0003-add-legend-meta-pub
 import { addCareerWeaponUsage } from './migrations/0004-add-career-weapon-usage'
 import { moveEffectTables } from './migrations/0005-move-effect-tables'
 import { dropEffectTableCompatibility } from './migrations/0006-drop-effect-table-compatibility'
+import { dropInsufficientCohortMembers } from './migrations/0007-drop-insufficient-cohort-members'
 import type { CellCollectionProgress, PublicationDecisionEvidence, PublicationProduct } from './publication'
 import type { LifetimeEvidence, RankedEvidence } from './source'
 
@@ -368,7 +369,7 @@ export type LegendMetaHistoryView =
       status: 'available'
       region: LegendMetaFilterRegion
       bracket: LegendMetaFilterBracket
-      entries: StatisticsHistoryEntry<LegendMetaHistoryViewSnapshot, LegendMetaHistoryDelta>[]
+      entries: Array<StatisticsHistoryEntry<LegendMetaHistoryViewSnapshot, LegendMetaHistoryDelta>>
     }
 
 export type CareerWeaponHistoryViewSnapshot = CareerWeaponHistorySnapshot & {
@@ -386,7 +387,7 @@ export type CareerWeaponUsageHistoryView =
   | {
       status: 'available'
       filters: CareerWeaponUsageFilters
-      entries: StatisticsHistoryEntry<CareerWeaponHistoryViewSnapshot, CareerWeaponHistoryDelta>[]
+      entries: Array<StatisticsHistoryEntry<CareerWeaponHistoryViewSnapshot, CareerWeaponHistoryDelta>>
     }
 
 export interface StatisticsHistoryQueries {
@@ -492,6 +493,7 @@ const migrations = [
   addCareerWeaponUsage,
   moveEffectTables,
   dropEffectTableCompatibility,
+  dropInsufficientCohortMembers,
 ] as const
 
 // statistics tables reference queue.operations, and its writes are fenced by lease functions

@@ -1,6 +1,5 @@
-import { fallsOf, type RawLine, sideOf, stateSeries, stepAt, valueAt } from './derive'
-
-// what a player's state series say over the match: where they were, when a flag switched, their damage and standing
+import type { RawLine } from './derive'
+import { fallsOf, sideOf, stateSeries, stepAt, valueAt } from './derive'
 
 export function isLiveAt(line: RawLine, slot: number, step: number): boolean {
   return valueAt<string>(stateSeries(line, slot, 'status'), step, '') === 'live'
@@ -12,11 +11,17 @@ export function secondsByPlace(line: RawLine, slot: number): { air: number; grou
   const { startStep, endStep, stepMs } = line.timeline
 
   for (let step = startStep; step < endStep; step += 4) {
-    if (!isLiveAt(line, slot, step) || valueAt(stateSeries(line, slot, 'hitstun'), step, false)) continue
+    if (!isLiveAt(line, slot, step) || valueAt(stateSeries(line, slot, 'hitstun'), step, false)) {
+      continue
+    }
 
-    if (valueAt(stateSeries(line, slot, 'onWall'), step, false)) samples.wall += 1
-    else if (valueAt(stateSeries(line, slot, 'inAir'), step, false)) samples.air += 1
-    else samples.ground += 1
+    if (valueAt(stateSeries(line, slot, 'onWall'), step, false)) {
+      samples.wall += 1
+    } else if (valueAt(stateSeries(line, slot, 'inAir'), step, false)) {
+      samples.air += 1
+    } else {
+      samples.ground += 1
+    }
   }
 
   const seconds = (count: number) => Math.round((count * 4 * stepMs) / 1000)
@@ -24,7 +29,7 @@ export function secondsByPlace(line: RawLine, slot: number): { air: number; grou
   return { air: seconds(samples.air), ground: seconds(samples.ground), wall: seconds(samples.wall) }
 }
 
-/** The steps at which a state flag switched to false, leaving out the first entry, which is no switch. */
+// the first entry is no switch
 export function switchesOff(line: RawLine, slot: number, name: string): number[] {
   const series = stateSeries(line, slot, name)
 
@@ -48,18 +53,24 @@ export function standingAt(line: RawLine, slot: number, timeMs: number): number 
   const isInPlay = status === 'live' || status === 'held'
   const spent = isInPlay ? Math.min(damageAt(line, slot, step) / stockDamage, mostSpentShare) : 0
 
-  if (lost >= stocks) return 0
+  if (lost >= stocks) {
+    return 0
+  }
 
   return stocks - lost - spent
 }
 
-/** Every half second from the start, and the end of the match when it falls between two. */
+// and the end of the match when it falls between two samples
 export function leadTimes(durationMs: number, sampleMs: number): number[] {
   const times: number[] = []
 
-  for (let timeMs = 0; timeMs <= durationMs; timeMs += sampleMs) times.push(timeMs)
+  for (let timeMs = 0; timeMs <= durationMs; timeMs += sampleMs) {
+    times.push(timeMs)
+  }
 
-  if (times.at(-1) !== durationMs) times.push(durationMs)
+  if (times.at(-1) !== durationMs) {
+    times.push(durationMs)
+  }
 
   return times
 }
@@ -83,7 +94,6 @@ function pressedBits(previousBits: number, bits: number, buttons: number): numbe
   return ((bits & ~previousBits & buttons) >>> 0).toString(2).replaceAll('0', '').length
 }
 
-/** Buttons pressed over the match, and while stunned, with the seconds spent stunned. */
 export function pressesOf(
   line: RawLine,
   slot: number,
@@ -93,7 +103,7 @@ export function pressesOf(
   let stunnedPresses = 0
   let previousBits = 0
 
-  for (const [step, bits] of stateSeries(line, slot, 'input') as [number, number][]) {
+  for (const [step, bits] of stateSeries(line, slot, 'input') as Array<[number, number]>) {
     const pressed = pressedBits(previousBits, bits, knownButtons(line))
 
     presses += pressed
@@ -109,7 +119,7 @@ export function pressesOf(
   return { presses, stunnedPresses, stunnedSeconds: (stunnedSteps * line.timeline.stepMs) / 1000 }
 }
 
-/** The longest stretch in the air between two changes, while in play at both ends. */
+// only stretches in play at both ends count
 export function longestAirMs(line: RawLine, slot: number): number {
   const inAir = stateSeries(line, slot, 'inAir')
   let longest = 0
@@ -117,7 +127,9 @@ export function longestAirMs(line: RawLine, slot: number): number {
   for (const [index, [step, isUp]] of inAir.entries()) {
     const until = inAir[index + 1]?.[0] ?? step
 
-    if (isUp && isLiveAt(line, slot, step) && isLiveAt(line, slot, until)) longest = Math.max(longest, until - step)
+    if (isUp && isLiveAt(line, slot, step) && isLiveAt(line, slot, until)) {
+      longest = Math.max(longest, until - step)
+    }
   }
 
   return longest * line.timeline.stepMs

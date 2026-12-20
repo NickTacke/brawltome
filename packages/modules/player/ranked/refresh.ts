@@ -1,11 +1,6 @@
 import type { CanonicalRankedEffect, PostgresRankedPlayers, RankedWriteResult } from './postgres'
-import {
-  decodeV0RankedSnapshot,
-  decodeV1FixedTeamPulses,
-  decodeV1OneVsOnePulse,
-  type V0RankedSnapshot,
-  type V1FixedTeamPulse,
-} from './source'
+import type { RankedPulseValues, V0RankedSnapshot, V1FixedTeamPulse } from './source'
+import { decodeV0RankedSnapshot, decodeV1FixedTeamPulses, decodeV1OneVsOnePulse } from './source'
 
 export interface V0RankedSource {
   getRanked(
@@ -34,7 +29,7 @@ export async function refreshRankedPlayerPulse(
 ): Promise<Exclude<RankedWriteResult, 'lease-lost'>> {
   let attempted = false
   let oneVsOneAttempted = false
-  let oneVsOne = null
+  let oneVsOne: RankedPulseValues | null
 
   try {
     const payload = await source.getOneVsOne(brawlhallaId, {
@@ -47,13 +42,15 @@ export async function refreshRankedPlayerPulse(
 
     oneVsOne = payload === null ? null : decodeV1OneVsOnePulse(payload, brawlhallaId)
   } catch (error) {
-    if (!oneVsOneAttempted) throw error
+    if (!oneVsOneAttempted) {
+      throw error
+    }
 
     oneVsOne = null
   }
 
   let fixedTeamsAttempted = false
-  let fixedTeams: V1FixedTeamPulse[] = []
+  let fixedTeams: V1FixedTeamPulse[]
 
   try {
     const payload = await source.getFixedTeams(brawlhallaId, {
@@ -66,7 +63,9 @@ export async function refreshRankedPlayerPulse(
 
     fixedTeams = decodeV1FixedTeamPulses(payload, brawlhallaId)
   } catch (error) {
-    if (!fixedTeamsAttempted) throw error
+    if (!fixedTeamsAttempted) {
+      throw error
+    }
 
     fixedTeams = []
   }
@@ -74,14 +73,18 @@ export async function refreshRankedPlayerPulse(
   if (!oneVsOne && fixedTeams.length === 0) {
     const checked = attempted ? await players.recordPulseChecked(brawlhallaId, effect) : 'no-op'
 
-    if (checked === 'lease-lost') throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+    if (checked === 'lease-lost') {
+      throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+    }
 
     return 'no-op'
   }
 
   const result = await players.applyPulse({ brawlhallaId, oneVsOne, fixedTeams }, effect)
 
-  if (result === 'lease-lost') throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+  if (result === 'lease-lost') {
+    throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+  }
 
   return result
 }
@@ -104,7 +107,9 @@ export async function refreshCanonicalRankedPlayer(
       },
     })
 
-    if (payload === null) throw new Error(`V0 ranked snapshot unavailable for player ${brawlhallaId}`)
+    if (payload === null) {
+      throw new Error(`V0 ranked snapshot unavailable for player ${brawlhallaId}`)
+    }
 
     snapshot = decodeV0RankedSnapshot(payload, brawlhallaId)
   } catch (error) {
@@ -118,7 +123,9 @@ export async function refreshCanonicalRankedPlayer(
   try {
     const result = await players.applySnapshot(snapshot, effect)
 
-    if (result === 'lease-lost') throw new Error(`Ranked refresh lease lost for player ${brawlhallaId}`)
+    if (result === 'lease-lost') {
+      throw new Error(`Ranked refresh lease lost for player ${brawlhallaId}`)
+    }
 
     return result
   } catch (error) {

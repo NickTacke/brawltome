@@ -1,10 +1,13 @@
 import type { MatchSummaryContract } from '@brawltome/contracts'
 import { useRouter } from '@tanstack/react-router'
-import { type ChangeEvent, type DragEvent, type ReactNode, useEffect, useState } from 'react'
+import type { ChangeEvent, DragEvent, ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { ComingSoonPage } from '../coming-soon/ComingSoonPage'
 import { MatchList } from './MatchList'
-import { isUnfinished, type MatchesPage, uploadsInView } from './matches-model'
-import { type ReplayUpload, useReplayUpload } from './use-replay-upload'
+import type { MatchesPage } from './matches-model'
+import { isUnfinished, uploadsInView } from './matches-model'
+import type { ReplayUpload } from './use-replay-upload'
+import { useReplayUpload } from './use-replay-upload'
 import { YourColumn } from './YourColumn'
 
 const refreshEveryMs = 3000
@@ -20,7 +23,9 @@ const listColumn =
   'min-w-0 divide-y divide-line/50 [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 2xl:border-l 2xl:border-line/50 2xl:pl-14'
 
 export function MatchesView({ page }: { page: MatchesPage }) {
-  if (page.kind === 'comingSoon') return <ComingSoonPage slug="matches" />
+  if (page.kind === 'comingSoon') {
+    return <ComingSoonPage slug="matches" />
+  }
 
   const now = new Date(page.loadedAt)
 
@@ -105,7 +110,9 @@ function useRefreshWhileReading(isReading: boolean) {
   const router = useRouter()
 
   useEffect(() => {
-    if (!isReading) return
+    if (!isReading) {
+      return
+    }
 
     const timer = setInterval(() => void router.invalidate(), refreshEveryMs)
 
@@ -113,15 +120,19 @@ function useRefreshWhileReading(isReading: boolean) {
   }, [isReading, router])
 }
 
+// a dragged link or bit of text isn't an upload
+function carriesFiles(event: DragEvent): boolean {
+  return event.dataTransfer.types.includes('Files')
+}
+
 // replay files dropped anywhere on the page are uploaded
 function DropZone({ upload, children }: { upload: ReplayUpload; children: ReactNode }) {
   const [isDragging, setIsDragging] = useState(false)
 
-  // a dragged link or bit of text isn't an upload
-  const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files')
-
   function onDragOver(event: DragEvent) {
-    if (!carriesFiles(event) || upload.isUploading) return
+    if (!carriesFiles(event) || upload.isUploading) {
+      return
+    }
 
     event.preventDefault()
     setIsDragging(true)
@@ -129,14 +140,20 @@ function DropZone({ upload, children }: { upload: ReplayUpload; children: ReactN
 
   // moving between the page's own elements fires a leave too; only leaving the page ends the drag
   function onDragLeave(event: DragEvent) {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false)
+    const enteredNode = event.relatedTarget instanceof Node ? event.relatedTarget : null
+
+    if (!event.currentTarget.contains(enteredNode)) {
+      setIsDragging(false)
+    }
   }
 
   function onDrop(event: DragEvent) {
     event.preventDefault()
     setIsDragging(false)
 
-    if (!upload.isUploading) void upload.upload([...event.dataTransfer.files])
+    if (!upload.isUploading) {
+      void upload.upload([...event.dataTransfer.files])
+    }
   }
 
   return (

@@ -1,6 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm'
-import { type ClanEffectPreparation, type ClanRefreshEffect, effectPreparation } from '../domain/refresh-effect'
+import type { ClanEffectPreparation, ClanRefreshEffect } from '../domain/refresh-effect'
+import { effectPreparation } from '../domain/refresh-effect'
 import { excluded } from './excluded'
 import { lockRefreshEffect, refreshEffectStateColumns } from './refresh-effect-fence'
 import { refreshEffects } from './tables'
@@ -15,10 +16,8 @@ const isLongerSameLease = and(
   lt(refreshEffects.leaseExpiresAt, excluded(refreshEffects.leaseExpiresAt)),
 )
 
-/**
- * Records the worker's lease on a clan section before it calls the source. A newer lease takes the row over and
- * clears the old holder's revoke and publication; an older or revoked lease leaves the row alone and is fenced.
- */
+// a newer lease takes the row over and clears the old holder's revoke and publication; an older or revoked lease
+// leaves the row alone and is fenced
 export async function prepareRefreshEffect(
   database: Database,
   effect: ClanRefreshEffect,

@@ -5,15 +5,17 @@ import type {
   PlayerShortcuts,
   PrimaryPlayerVerificationState,
 } from '@brawltome/accounts'
+import type {
+  AccountPreferencesContract,
+  AccountViewContract,
+  PinnedPlayersContract,
+  PlayerRankedProfileContract,
+  PlayerReferenceContract,
+  PlayerShortcutsContract,
+  PrimaryPlayerVerificationStateContract,
+} from '@brawltome/contracts'
 import {
-  type AccountPreferencesContract,
-  type AccountViewContract,
   accountPreferencesSchema,
-  type PinnedPlayersContract,
-  type PlayerRankedProfileContract,
-  type PlayerReferenceContract,
-  type PlayerShortcutsContract,
-  type PrimaryPlayerVerificationStateContract,
   parseAccountViewOutput,
   parsePinnedPlayersOutput,
   parsePlayerShortcutsOutput,

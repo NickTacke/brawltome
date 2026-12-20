@@ -12,7 +12,7 @@ function ticksFor(wins: number, losses: number): Tick[] {
   return [...tickRun(winTicks, 'win', 'bg-record-win/85'), ...tickRun(lossTicks, 'loss', 'bg-record-loss/70')]
 }
 
-/** Wins then losses, one tick each, beside the record it draws. The record itself is the text. */
+// hidden from screen readers, the record beside it is the text
 export function QueueTicks({ wins, losses }: { wins: number; losses: number }) {
   return (
     <div className="flex h-2.5 w-[4.875rem] items-stretch gap-0.5" aria-hidden="true">

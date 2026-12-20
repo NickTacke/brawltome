@@ -124,9 +124,13 @@ describe('leaderboard deep crawl job', () => {
               expect(mode).toBe('1v1')
               expect(region).toBe('AUS')
               fetched.push(page)
-              if (page === input.failOnPage) throw input.failure
+              if (page === input.failOnPage) {
+                throw input.failure
+              }
 
-              if (totalPages === 0) return { rankings: [], totalPages: 0 }
+              if (totalPages === 0) {
+                return { rankings: [], totalPages: 0 }
+              }
 
               return {
                 totalPages,
@@ -174,7 +178,7 @@ describe('leaderboard deep crawl job', () => {
 
     expect(empty).toMatchObject({ fetched: [1], nameWrites: [], transitions: ['complete'] })
 
-    // A malformed deep page is skipped rather than failing the region.
+    // a malformed deep page is skipped rather than failing the region
     const skipped = await run(45, {
       failOnPage: 30,
       failure: new LeaderboardSourceError('source_contract_invalid', 'rating exceeds best_rating', false),
@@ -183,7 +187,7 @@ describe('leaderboard deep crawl job', () => {
     expect(skipped.nameWrites).toEqual([20, 20, 4])
     expect(skipped.transitions).toEqual(['complete'])
 
-    // A leaderboard that shrank mid-crawl ends it.
+    // a leaderboard that shrank mid-crawl ends it
     const shrank = await run(45, {
       failOnPage: 31,
       failure: new LeaderboardSourceError('source_contract_invalid', 'requested page 31 exceeds total_pages 30', false),
@@ -193,7 +197,7 @@ describe('leaderboard deep crawl job', () => {
     expect(shrank.nameWrites).toEqual([20, 10])
     expect(shrank.transitions).toEqual(['complete'])
 
-    // An unavailable source defers; a bad first page still fails.
+    // an unavailable source defers; a bad first page still fails
     const unavailable = await run(45, {
       failOnPage: 3,
       failure: new LeaderboardSourceError('source_unavailable', 'maintenance', true),
@@ -208,13 +212,13 @@ describe('leaderboard deep crawl job', () => {
 
     expect(badFirst.transitions).toEqual(['fail:source_contract_invalid'])
 
-    // The page delay paces the crawl between pages, not after the last one.
+    // the page delay paces the crawl between pages, not after the last one
     const paced = await run(5, { pageDelayMs: 400 })
 
     expect(paced.waits).toEqual([400, 400, 400, 400])
     expect(paced.transitions).toEqual(['complete'])
 
-    // Slices yield the leaderboard slot and the next attempt resumes where the last chunk stopped.
+    // slices yield the leaderboard slot and the next attempt resumes where the last chunk stopped
     const firstSlice = await run(100, { slicePages: 40 })
 
     expect(firstSlice.fetched).toEqual(Array.from({ length: 40 }, (_, index) => index + 1))

@@ -17,7 +17,9 @@ export function ratingRange(points: ChartPoint[]): { low: number; high: number }
 export function smoothPath(coordinates: Array<{ x: number; y: number }>): string {
   const [first, ...rest] = coordinates
 
-  if (!first) return ''
+  if (!first) {
+    return ''
+  }
 
   let path = `M ${first.x} ${first.y}`
   let previous = first
@@ -41,7 +43,9 @@ export function ratingAxisTicks(low: number, high: number): number[] {
   const step = span <= 300 ? 50 : span <= 800 ? 100 : 250
   const ticks: number[] = []
 
-  for (let tick = Math.ceil(low / step) * step; tick < high; tick += step) ticks.push(tick)
+  for (let tick = Math.ceil(low / step) * step; tick < high; tick += step) {
+    ticks.push(tick)
+  }
 
   return ticks
 }
@@ -58,7 +62,9 @@ export function activityBars(points: ChartPoint[], start: number, end: number): 
     const previous = points[index - 1]
     const played = previous ? point.games - previous.games : 0
 
-    if (played <= 0 || end === start) return
+    if (played <= 0 || end === start) {
+      return
+    }
 
     const bar = activityBarAt(point.time, start, end)
 

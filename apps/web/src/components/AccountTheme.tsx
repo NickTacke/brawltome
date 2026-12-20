@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react'
 import { useAccount, useAccountPreferences } from '@/lib/auth'
-import { type AccountTheme as AccountThemeValue, applyAccountTheme } from '@/lib/theme'
+import type { AccountTheme as AccountThemeValue } from '@/lib/theme'
+import { applyAccountTheme } from '@/lib/theme'
 
 type AccountThemeState = {
   account: { id: string } | null
@@ -21,7 +22,9 @@ export function resolveAccountTheme({
   preferencesLoading,
   preferencesError,
 }: AccountThemeState): AccountThemeValue | null {
-  if (accountLoading || accountError || preferencesLoading || preferencesError) return null
+  if (accountLoading || accountError || preferencesLoading || preferencesError) {
+    return null
+  }
 
   return account ? (preferences?.theme ?? 'neutral') : 'neutral'
 }
@@ -45,7 +48,9 @@ export function AccountTheme() {
   })
 
   useEffect(() => {
-    if (theme !== null) applyAccountTheme(theme)
+    if (theme !== null) {
+      applyAccountTheme(theme)
+    }
   }, [theme])
 
   return null

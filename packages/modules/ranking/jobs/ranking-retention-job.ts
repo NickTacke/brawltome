@@ -1,4 +1,5 @@
-import { type AttemptOutcome, defineJob, type JobDefinition, type JobTools, type Lease } from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease } from '@brawltome/queue'
+import { defineJob } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { RankingRetentionInput, RankingRetentionStore } from '../retention'
 import { rankingRetentionContract } from './ranking-retention-contract'
@@ -17,7 +18,9 @@ async function completeWithoutExpiring(
 ): Promise<AttemptOutcome> {
   const transition = await tools.queue.complete(lease)
 
-  if (transition === 'lease-lost') return 'lease_lost'
+  if (transition === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   try {
     telemetry.logger.info('ranking.retention.skipped', {
@@ -69,9 +72,13 @@ export function createRankingRetentionJob(
     ...rankingRetentionContract,
     failureCode: 'ranking_retention_failed',
     async run(lease, tools) {
-      if (!isEnabled) return completeWithoutExpiring(lease, tools, telemetry)
+      if (!isEnabled) {
+        return completeWithoutExpiring(lease, tools, telemetry)
+      }
 
-      if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') return 'lease_lost'
+      if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') {
+        return 'lease_lost'
+      }
 
       const startedAt = performance.now()
 
@@ -80,7 +87,9 @@ export function createRankingRetentionJob(
         lease.payload,
       )
 
-      if (result.outcome === 'lease-lost') return 'lease_lost'
+      if (result.outcome === 'lease-lost') {
+        return 'lease_lost'
+      }
 
       recordExpired(telemetry, lease, result, Math.round(performance.now() - startedAt))
 

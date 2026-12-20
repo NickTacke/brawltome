@@ -14,15 +14,15 @@ export type RosterCheck = {
   effect?: ClanRefreshEffect
 }
 
-/**
- * Records a roster check that fetched nothing, leaving the stored members and last success alone. An older check
- * than the one stored changes nothing. Returns false when the lease was lost.
- */
+// leaves the stored members and last success alone; a check older than the one stored changes nothing. false when
+// the lease was lost
 export async function recordRosterCheck(database: Database, check: RosterCheck): Promise<boolean> {
   const { clanId, checkedAt, provenance, effect } = check
 
   return database.db.transaction(async (transaction) => {
-    if ((await checkRefreshEffect(transaction, effect)) !== 'execute') return false
+    if ((await checkRefreshEffect(transaction, effect)) !== 'execute') {
+      return false
+    }
 
     await ensureClanIdentity(transaction, clanId)
 

@@ -17,8 +17,9 @@ function fixture(secretValues: Record<string, string>) {
 
   mkdirSync(secrets)
   mkdirSync(bin)
-  for (const [name, value] of Object.entries(secretValues))
+  for (const [name, value] of Object.entries(secretValues)) {
     writeFileSync(join(secrets, name), `${value}\n`, { mode: 0o400 })
+  }
 
   const executable = `#!/bin/sh
 printf 'args=%s\\n' "$*"
@@ -51,7 +52,9 @@ printf 'turnstile=%s\\n' "\${TURNSTILE_SECRET_KEY:-}"
 }
 
 afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { force: true, recursive: true })
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { force: true, recursive: true })
+  }
 })
 
 describe('application secret bootstrap', () => {
@@ -81,7 +84,10 @@ describe('application secret bootstrap', () => {
 
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('args=run apps/api/src/serve.ts')
-    for (const value of Object.values(values)) expect(result.stdout).toContain(value)
+    for (const value of Object.values(values)) {
+      expect(result.stdout).toContain(value)
+    }
+
     expect(result.stdout.split('\n')[0]).not.toContain('secret')
   })
 
@@ -102,7 +108,10 @@ describe('application secret bootstrap', () => {
 
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('args=infra/app/web-server.cjs')
-    for (const value of Object.values(values)) expect(result.stdout).toContain(value)
+    for (const value of Object.values(values)) {
+      expect(result.stdout).toContain(value)
+    }
+
     expect(result.stdout.split('\n')[0]).not.toContain('secret')
   })
 

@@ -1,4 +1,5 @@
-import { type BoardMode, type BoardRegion, parseBoardSearch } from '../home/home-filters'
+import type { BoardMode, BoardRegion } from '../home/home-filters'
+import { parseBoardSearch } from '../home/home-filters'
 import { parsePage } from '../page-number'
 
 // checked against the contract in the tests, the contract's schemas stay out of the browser bundle

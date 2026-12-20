@@ -7,7 +7,7 @@ import { OptionBar } from './OptionBar'
 
 type LineProps = { line: HabitLine; isOwn: boolean; ownPick: string | undefined }
 
-// one player's own pick in the situation; a pick that differs from the picked player's is the one to notice
+// a pick that differs from the picked player's is the one to notice
 function Line({ line, isOwn, ownPick }: LineProps) {
   const { habit, matchPlayer } = line
   const isFaint = isThin(habit)
@@ -31,7 +31,6 @@ function Line({ line, isOwn, ownPick }: LineProps) {
   )
 }
 
-/** A situation with every player's own pick in it, the picked player first. */
 export function HabitTile({ versus, isSelected }: { versus: HabitVersus; isSelected: boolean }) {
   const selectedStyle = isSelected ? 'bg-white/[0.05] ring-2 ring-primary' : ''
 

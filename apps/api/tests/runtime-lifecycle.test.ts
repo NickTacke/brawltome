@@ -36,7 +36,9 @@ describe('runtime lifecycle', () => {
         {
           name: 'postgres-schema',
           check: async () => {
-            if (!databaseAvailable) throw new Error('unavailable')
+            if (!databaseAvailable) {
+              throw new Error('unavailable')
+            }
           },
         },
       ],
@@ -105,7 +107,9 @@ describe('runtime lifecycle', () => {
     lifecycle.markReady()
     const release = lifecycle.startWork()
 
-    if (!release) throw new Error('work should be accepted')
+    if (!release) {
+      throw new Error('work should be accepted')
+    }
 
     const work = new Promise<void>((resolve) => {
       finishWork = () => {

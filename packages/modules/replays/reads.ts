@@ -4,24 +4,27 @@ import { legendNamesOf } from '@brawltome/match-insights'
 import { queueMatchArt } from './art-queue'
 import { insightsOf, logInsightsFailure } from './insights'
 import { replayKey } from './keys'
-import { type MapPictures, mapKey } from './map-picture'
+import type { MapPictures } from './map-picture'
+import { mapKey } from './map-picture'
 import { winningSlots } from './match-result'
-import { type ArtState, findMatchRow, type StoredMatchRow } from './match-row'
+import type { ArtState, StoredMatchRow } from './match-row'
+import { findMatchRow } from './match-row'
 import { summaryOf } from './match-summary'
 import type { ReplaysDeps } from './model'
 import { playbackPathOf } from './playback'
-
-// what /v1 serves about matches and uploads; shapes come from @brawltome/contracts
+import { storedRejection } from './rejection'
 
 type PlayerRow = Omit<MatchDetailContract['players'][number], 'isWinner' | 'legendKey'> & { matchId: string }
 
-/** The game's own replay file names: `[11.00] BigCrystalTemple.replay`. */
+// the game's own replay file names: [11.00] BigCrystalTemple.replay
 export function replayFileName(patch: string, mapName: string): string {
-  return `[${patch}] ${mapName.replace(/\s+/g, '')}.replay`
+  return `[${patch}] ${mapName.replaceAll(/\s+/g, '')}.replay`
 }
 
 async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {
-  if (matchIds.length === 0) return []
+  if (matchIds.length === 0) {
+    return []
+  }
 
   const rows = await sql<PlayerRow[]>`
     SELECT match_id AS "matchId", slot, brawlhalla_id AS "brawlhallaId", name, team, legend_id AS "legendId",
@@ -37,8 +40,8 @@ async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {
   return rows.map((row) => ({ ...row, brawlhallaId: Number(row.brawlhallaId) }))
 }
 
-/** What reading a match needs: the art bucket's address is null when this process has no art bucket. */
-export type MatchReadDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore'> & {
+// artBaseUrl is null when this process has no art bucket
+export type MatchReadDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore' | 'logger'> & {
   artBaseUrl: string | null
   mapPictures: MapPictures
 }
@@ -53,14 +56,18 @@ function artOf(row: StoredMatchRow, state: ArtState, artBaseUrl: string | null):
 // nothing drew the art of a match the replay api brought in, so the visitor opening it asks for it; the page shows
 // the legends once the worker is through
 async function artFor(deps: MatchReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
-  if (!deps.artStore || row.artState !== 'none' || !row.hasTimeline) return artOf(row, row.artState, deps.artBaseUrl)
+  if (!deps.artStore || row.artState !== 'none' || !row.hasTimeline) {
+    return artOf(row, row.artState, deps.artBaseUrl)
+  }
 
   const isQueued = await queueMatchArt(deps.database.sql, row.id)
 
-  if (isQueued) return artOf(row, 'queued', deps.artBaseUrl)
+  if (isQueued) {
+    return artOf(row, 'queued', deps.artBaseUrl)
+  }
 
   // another visit queued it first, or its art finished since the row was read
-  const [current] = await deps.database.sql<{ artState: ArtState }[]>`
+  const [current] = await deps.database.sql<Array<{ artState: ArtState }>>`
     SELECT art_state AS "artState" FROM replays.matches WHERE id = ${row.id}
   `
 
@@ -72,7 +79,7 @@ async function insightsOrNull(deps: MatchReadDeps, row: StoredMatchRow): Promise
   try {
     return await insightsOf(deps, row)
   } catch (error) {
-    logInsightsFailure(row.id, error)
+    logInsightsFailure(deps.logger, row.id, error)
 
     return null
   }
@@ -82,7 +89,9 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
   const sql = deps.database.sql
   const row = await findMatchRow(sql, id)
 
-  if (!row) return null
+  if (!row) {
+    return null
+  }
 
   const players = await playersOf(sql, [row.id])
   const insights = await insightsOrNull(deps, row)
@@ -109,10 +118,9 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
   }
 }
 
-/** The visitor's own uploads, newest first, with where each one stands. */
 export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Promise<MyReplayContract[]> {
   const rows = await sql<
-    {
+    Array<{
       uploadId: string
       fileName: string | null
       status: string
@@ -120,7 +128,7 @@ export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Pr
       matchId: string | null
       parsing: boolean
       createdAt: Date
-    }[]
+    }>
   >`
     SELECT upload.id AS "uploadId", upload.file_name AS "fileName", upload.status,
       upload.rejection->>'code' AS code, link.match_id AS "matchId", upload.created_at AS "createdAt",
@@ -136,34 +144,44 @@ export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Pr
     uploadId: row.uploadId,
     fileName: row.fileName,
     status: myStatus(row.status, row.parsing),
-    rejection: (row.code as MyReplayContract['rejection']) ?? null,
+    rejection: storedRejection(row.code),
     matchId: row.matchId,
     createdAt: row.createdAt.toISOString(),
   }))
 }
 
 function myStatus(status: string, parsing: boolean): MyReplayContract['status'] {
-  if (status === 'done') return 'done'
+  if (status === 'done') {
+    return 'done'
+  }
 
-  if (status === 'rejected') return 'rejected'
+  if (status === 'rejected') {
+    return 'rejected'
+  }
 
   return parsing ? 'parsing' : 'waiting'
 }
 
-/** The replay file of a match while it's still kept; 'gone' after its patch expired. */
+// 'gone' after its patch expired
 export async function getReplayFile(
   deps: { database: { sql: Sql }; objectStore: ObjectStore },
   matchId: string,
 ): Promise<{ bytes: Uint8Array; fileName: string } | 'gone' | null> {
   const row = await findMatchRow(deps.database.sql, matchId)
 
-  if (!row) return null
+  if (!row) {
+    return null
+  }
 
-  if (row.fileDeleted) return 'gone'
+  if (row.fileDeleted) {
+    return 'gone'
+  }
 
   const bytes = await deps.objectStore.get(replayKey(row.digest))
 
-  if (!bytes) return 'gone'
+  if (!bytes) {
+    return 'gone'
+  }
 
   return { bytes, fileName: replayFileName(row.patch, row.mapName) }
 }

@@ -1,4 +1,5 @@
-import { type MetaLegendsContract, metaLegendsSchema } from '@brawltome/contracts'
+import type { MetaLegendsContract } from '@brawltome/contracts'
+import { metaLegendsSchema } from '@brawltome/contracts'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
 
@@ -12,7 +13,7 @@ async function readMetaLegends(): Promise<MetaLegend[]> {
   return meta?.legends.slice(0, shownLegendCount) ?? []
 }
 
-/** The legends high rated players play this season, or none when they couldn't be read, so the section hides. */
+// none on a failed read, so the section hides
 export function loadMetaLegends(): Promise<MetaLegend[]> {
   return readOptional(readMetaLegends, [])
 }

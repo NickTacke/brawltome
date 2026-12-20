@@ -7,7 +7,7 @@ import { NavBar } from '@/components/NavBar'
 import { TurnstileGate } from '@/components/TurnstileGate'
 import { RefreshTimeoutError, useStaleRefresh } from '@/hooks/useStaleRefresh'
 import { track } from '@/lib/analytics/browser'
-import { getPendingClanSections, hasCompletedClanRefresh } from '@/lib/clan-refresh'
+import { getPendingClanSections, hasCompletedClanRefresh, requestClanRefresh } from '@/lib/clan-refresh'
 import { ClanHeader } from './ClanHeader'
 import { MemberList } from './MemberList'
 import type { SortKey } from './utils'
@@ -53,32 +53,39 @@ export function ClanProfile({ initialData, id }: ClanProfileProps) {
 
   const requestRefresh = useCallback(
     async (token?: string) => {
-      const response = await refreshClanAction(clanId, token)
+      const refresh = await requestClanRefresh(() => refreshClanAction(clanId, token))
 
-      setRefresh(response.refresh)
-      setNeedsVerification(response.refresh.outcome === 'verificationRequired')
-      setPoll(response.refresh.outcome === 'accepted' || response.refresh.outcome === 'alreadyRefreshing')
+      setRefresh(refresh)
+      setNeedsVerification(refresh.outcome === 'verificationRequired')
+      setPoll(refresh.outcome === 'accepted' || refresh.outcome === 'alreadyRefreshing')
     },
     [clanId],
   )
 
   useEffect(() => {
-    if (requested.current) return
+    if (requested.current) {
+      return
+    }
 
     requested.current = true
 
-    void requestRefresh().catch(() =>
-      setRefresh({ outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } }),
-    )
+    void requestRefresh()
   }, [requestRefresh])
+
+  // requestRefresh never rejects, a failed request becomes a delayed outcome
+  const submitToken = useCallback((token: string) => void requestRefresh(token), [requestRefresh])
 
   const hasClan = Boolean(clan)
 
   useEffect(() => {
-    if (hasClan) track({ name: 'feature.used', feature: 'clan.view' })
+    if (hasClan) {
+      track({ name: 'feature.used', feature: 'clan.view' })
+    }
   }, [hasClan])
 
-  if (error && !(error instanceof RefreshTimeoutError)) throw error
+  if (error && !(error instanceof RefreshTimeoutError)) {
+    throw error
+  }
 
   const delayed =
     error instanceof RefreshTimeoutError ||
@@ -92,7 +99,7 @@ export function ClanProfile({ initialData, id }: ClanProfileProps) {
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
           {!delayed && !needsVerification && <p>Looking up clan...</p>}
           {delayed && <p>Clan data is unavailable. Try again later.</p>}
-          {needsVerification && <TurnstileGate onToken={requestRefresh} onError={() => setNeedsVerification(false)} />}
+          {needsVerification && <TurnstileGate onToken={submitToken} onError={() => setNeedsVerification(false)} />}
         </div>
       </div>
     )
@@ -100,7 +107,7 @@ export function ClanProfile({ initialData, id }: ClanProfileProps) {
 
   return (
     <div className="space-y-8">
-      {needsVerification && <TurnstileGate onToken={requestRefresh} onError={() => setNeedsVerification(false)} />}
+      {needsVerification && <TurnstileGate onToken={submitToken} onError={() => setNeedsVerification(false)} />}
       <NavBar showBack />
       {delayed && <p className="text-sm text-muted-foreground">Update delayed. Last-known clan data is shown.</p>}
       <ClanHeader clan={clan} id={id} memberCount={clan.members.length} refreshing={isRefreshing} />

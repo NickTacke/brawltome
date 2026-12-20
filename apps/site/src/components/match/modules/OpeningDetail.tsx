@@ -6,7 +6,6 @@ import { WatchButton } from '../WatchButton'
 import { DetailHeader } from './DetailHeader'
 import type { OpeningRecord } from './opening-records'
 
-// exchanges one under the other: when each started, its hits in order, and whether it ended in a KO
 function ExchangeList({ title, moments }: { title: string; moments: Moment[] }) {
   return (
     <div className="min-w-0">
@@ -28,7 +27,6 @@ function ExchangeList({ title, moments }: { title: string; moments: Moment[] }) 
 
 type OpeningDetailProps = { record: OpeningRecord; onClose: () => void }
 
-/** Every exchange that began this way: the ones the picked player landed, and the ones they took. */
 export function OpeningDetail({ record, onClose }: OpeningDetailProps) {
   return (
     <div className="space-y-4">

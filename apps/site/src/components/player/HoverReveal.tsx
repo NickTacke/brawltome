@@ -1,4 +1,5 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type HoverRevealProps = {
   label: string
@@ -13,10 +14,16 @@ export function HoverReveal({ label, triggerClassName = '', trigger, children }:
   const rootRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      return
+    }
 
     function closeIfOutside(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false)
+      const isInside = event.target instanceof Node && rootRef.current?.contains(event.target)
+
+      if (!isInside) {
+        setIsOpen(false)
+      }
     }
 
     document.addEventListener('pointerdown', closeIfOutside)

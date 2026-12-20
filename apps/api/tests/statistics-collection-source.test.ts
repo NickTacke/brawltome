@@ -112,7 +112,7 @@ describe('Statistics collection worker wiring', () => {
     legends: [],
   })
 
-  const outages: [string, () => Promise<Response> | Response][] = [
+  const outages: Array<[string, () => Promise<Response> | Response]> = [
     ['a 503', () => new Response('down', { status: 503 })],
     ['a plain 500', () => new Response('broken', { status: 500 })],
     ['a timeout', () => new Promise<Response>(() => {})],
@@ -136,7 +136,7 @@ describe('Statistics collection worker wiring', () => {
 
       expect(collection.collectionPace.waitMsForTurn('next')).toBeGreaterThan(STATISTICS_COLLECTION_SPACING_MS)
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   })
 
@@ -196,7 +196,7 @@ describe('Statistics collection worker wiring', () => {
 
       expect(collection.collectionPace.waitMsForTurn('next')).toBe(0)
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   })
 
@@ -235,7 +235,7 @@ describe('Statistics collection worker wiring', () => {
       expect(outcome).toBe('waiting')
       expect(requests).toBe(1)
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   })
 })

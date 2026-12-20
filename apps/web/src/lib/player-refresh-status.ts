@@ -1,11 +1,8 @@
 import type { PendingPlayerSections } from './player-refresh'
 import type { RefreshClientOutcome } from './refresh-outcome'
 
-/** Automatic retries per refresh cycle for rate-limited or unavailable responses. */
 export const MAX_AUTO_RETRIES = 3
-/** Retry delay used when the refresh request itself fails (network or server action error). */
 const REQUEST_FAILED_RETRY_SECONDS = 30
-/** Minimum time between visibility-triggered staleness checks. */
 const VISIBILITY_RECHECK_MIN_INTERVAL_MS = 60_000
 
 export type BlockedRefreshReason = 'rateLimited' | 'temporarilyUnavailable'
@@ -22,9 +19,8 @@ export type PlayerRefreshStatus =
 
 export interface PlayerRefreshState {
   status: PlayerRefreshStatus
-  /** Automatic retries already scheduled in the current cycle. */
   autoRetries: number
-  /** Incremented for every accepted refresh so polling restarts from the latest data. */
+  // bumped on every accepted refresh so polling restarts from the latest data
   pollRun: number
   lastRequestAt: number | null
 }
@@ -70,7 +66,9 @@ export function playerRefreshReducer(state: PlayerRefreshState, event: PlayerRef
         lastRequestAt: event.now,
       }
     case 'outcome': {
-      if (state.status.kind !== 'requesting') return state
+      if (state.status.kind !== 'requesting') {
+        return state
+      }
 
       const { refresh } = event
 
@@ -91,11 +89,15 @@ export function playerRefreshReducer(state: PlayerRefreshState, event: PlayerRef
     }
 
     case 'requestFailed':
-      if (state.status.kind !== 'requesting') return state
+      if (state.status.kind !== 'requesting') {
+        return state
+      }
 
       return blocked(state, 'temporarilyUnavailable', REQUEST_FAILED_RETRY_SECONDS, event.now)
     case 'pollSettled':
-      if (state.status.kind !== 'polling') return state
+      if (state.status.kind !== 'polling') {
+        return state
+      }
 
       return { ...state, status: event.settlement === 'timeout' ? { kind: 'timedOut' } : { kind: 'idle' } }
     case 'verificationFailed':
@@ -114,7 +116,9 @@ export function shouldRecheckOnVisible(state: PlayerRefreshState, pending: Pendi
     state.status.kind === 'gaveUp' ||
     state.status.kind === 'verificationFailed'
 
-  if (!settled || (!pending.ranked && !pending.stats)) return false
+  if (!settled || (!pending.ranked && !pending.stats)) {
+    return false
+  }
 
   return state.lastRequestAt === null || now - state.lastRequestAt >= VISIBILITY_RECHECK_MIN_INTERVAL_MS
 }
@@ -130,7 +134,7 @@ export interface PlayerRefreshNotice {
 interface NoticeContext {
   hasData: boolean
   secondsLeft: number | null
-  /** Relative age of the cached data, e.g. "3h ago". */
+  // e.g. "3h ago"
   dataAge: string | null
 }
 
@@ -205,7 +209,6 @@ export function getPlayerRefreshNotice(
   }
 }
 
-/** Tags each request so a slower, older response can never overwrite the outcome of a newer one. */
 export function createLatestRequestTracker() {
   let latest = 0
 

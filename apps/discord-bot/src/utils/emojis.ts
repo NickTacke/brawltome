@@ -1,4 +1,5 @@
-import { type REST, Routes } from 'discord.js'
+import type { REST } from 'discord.js'
+import { Routes } from 'discord.js'
 import { discordTelemetry } from '../lib/telemetry'
 
 interface DiscordEmoji {
@@ -9,6 +10,18 @@ interface DiscordEmoji {
 let emojiCache: Map<string, DiscordEmoji> | null = null
 let restClient: REST | null = null
 let appClientId: string | null = null
+
+function hasItems(response: unknown): response is { items: unknown[] } {
+  return typeof response === 'object' && response !== null && 'items' in response && Array.isArray(response.items)
+}
+
+function isDiscordEmoji(value: unknown): value is DiscordEmoji {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  return 'id' in value && typeof value.id === 'string' && 'name' in value && typeof value.name === 'string'
+}
 
 export async function initEmojis(rest: REST, clientId: string): Promise<void> {
   restClient = rest
@@ -24,9 +37,15 @@ export async function loadEmojis(): Promise<Map<string, DiscordEmoji>> {
   }
 
   try {
-    const response = (await restClient.get(Routes.applicationEmojis(appClientId))) as { items: DiscordEmoji[] }
+    const response = await restClient.get(Routes.applicationEmojis(appClientId))
 
-    emojiCache = new Map(response.items.map((e) => [e.name, e]))
+    if (!hasItems(response)) {
+      throw new Error(`load application emojis for ${appClientId}: the response has no items list`)
+    }
+
+    const emojis = response.items.filter(isDiscordEmoji)
+
+    emojiCache = new Map(emojis.map((emoji) => [emoji.name, emoji]))
     discordTelemetry.logger.info('discord.emojis.loaded', { emojiCount: emojiCache.size })
 
     return emojiCache
@@ -39,7 +58,9 @@ export async function loadEmojis(): Promise<Map<string, DiscordEmoji>> {
 }
 
 export function getEmoji(name: string, fallback = ''): string {
-  if (!emojiCache) return fallback
+  if (!emojiCache) {
+    return fallback
+  }
 
   const emoji = emojiCache.get(name)
 

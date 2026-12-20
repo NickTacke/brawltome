@@ -1,7 +1,7 @@
-// Background freshness refreshes for recently viewed players run in the primary-monitoring work class without an
-// account assignment. The widened check is added NOT VALID (no table scan under ACCESS EXCLUSIVE) and validated by
-// refresh-operations/0021. It also makes the assignment test NULL-safe; production had no primary-monitoring row
-// without an assignmentId when this was written.
+// background freshness refreshes for recently viewed players run in the primary-monitoring work class without an
+// account assignment. the widened check is added NOT VALID (no table scan under ACCESS EXCLUSIVE) and validated by
+// refresh-operations/0021. it also makes the assignment test NULL-safe; production had no primary-monitoring row
+// without an assignmentId when this was written
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations DROP CONSTRAINT operations_payload_by_kind;

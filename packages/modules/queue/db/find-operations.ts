@@ -7,6 +7,11 @@ import { operations } from './tables'
 const activeStatuses = ['awaiting_admission', 'pending', 'leased'] as const
 
 type OperationStatus = typeof operations.$inferSelect.status
+type ActiveStatus = (typeof activeStatuses)[number]
+
+function isActiveStatus(status: OperationStatus): status is ActiveStatus {
+  return activeStatuses.some((active) => active === status)
+}
 
 // a drizzle database or a transaction on it
 type Reader = Pick<Database['db'], 'select'>
@@ -55,11 +60,10 @@ export function findActiveOperation(
 
 export type ActiveOperationDetails = ActiveOperation & {
   workClass: WorkClass
-  status: (typeof activeStatuses)[number]
+  status: ActiveStatus
   payload: unknown
 }
 
-/** The active operation of a kind on a resource, or under a dedupe key, with its class, status and payload too. */
 export async function findActiveOperationDetails(
   database: Database,
   input: { kind: string; resourceKey: string; dedupeKey?: string },
@@ -82,23 +86,30 @@ export async function findActiveOperationDetails(
       and(eq(operations.kind, input.kind), or(sameResource, sameDedupeKey), inArray(operations.status, activeStatuses)),
     )
 
-  if (!active) return null
+  if (!active) {
+    return null
+  }
 
-  return { ...active, status: active.status as ActiveOperationDetails['status'] }
+  if (!isActiveStatus(active.status)) {
+    throw new Error(`find active ${input.kind} operation ${active.operationId}: status ${active.status} is not active`)
+  }
+
+  return { ...active, status: active.status }
 }
 
-export type ListAwaitingInput = {
-  kinds: readonly string[]
-  status: OperationStatus
-  limit: number
-}
+// oldest first
+export async function listAwaitingBinding(
+  database: Database,
+  input: { kinds: readonly string[]; limit: number },
+): Promise<string[]> {
+  // written into the statement rather than bound, so a cached generic plan still sees it and can use the partial
+  // index of refresh-operations/0033
+  const isAwaitingBinding = sql`${operations.status} = 'awaiting_binding'`
 
-/** Operation ids of these kinds in this status, oldest first. */
-export async function listAwaiting(database: Database, input: ListAwaitingInput): Promise<string[]> {
   const rows = await database.db
     .select({ id: operations.id })
     .from(operations)
-    .where(and(inArray(operations.kind, input.kinds), eq(operations.status, input.status)))
+    .where(and(inArray(operations.kind, input.kinds), isAwaitingBinding))
     .orderBy(asc(operations.createdAt), asc(operations.id))
     .limit(input.limit)
 
@@ -117,7 +128,6 @@ export type CountActiveInput = {
 const isLiveReservation = sql`(${operations.status} <> 'awaiting_admission'
   OR ${operations.reservationExpiresAt} > clock_timestamp())`
 
-/** How many operations of this kind and class are waiting for admission, pending or leased; expired reservations aside. */
 export async function countActive(database: Database, input: CountActiveInput): Promise<number> {
   const [row] = await database.db
     .select({ count: sql<number>`count(*)::integer` })

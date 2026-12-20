@@ -3,7 +3,8 @@ import { Check } from 'lucide-react'
 import { useEffect } from 'react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { PlayerLink } from '../guild/PlayerLink'
-import { type PinnedPlayerRow, playerLabel, type Verification } from './account-model'
+import type { PinnedPlayerRow, Verification } from './account-model'
+import { playerLabel } from './account-model'
 
 // the worker usually checks steam within seconds; past a minute a reload is fine
 const pendingCheckEveryMs = 3_000
@@ -12,12 +13,13 @@ const longestPendingCheckMs = 60_000
 const buttonStyle =
   'mt-3 inline-flex h-9 items-center rounded-control bg-white/[0.08] px-4 text-sm font-semibold text-strong transition-colors hover:bg-white/[0.12]'
 
-// like the old account page, which asked again every two seconds while the check ran
 function useReloadWhilePending(isPending: boolean) {
   const router = useRouter()
 
   useEffect(() => {
-    if (!isPending) return
+    if (!isPending) {
+      return
+    }
 
     const startedAt = Date.now()
 
@@ -68,9 +70,13 @@ const unverifiedText: Record<'unverified' | 'stalled' | 'failed' | 'conflict', s
 type VerificationStateProps = { verification: Verification; verifySteamUrl: string }
 
 function VerificationState({ verification, verifySteamUrl }: VerificationStateProps) {
-  if (verification.status === 'verified') return <VerifiedPlayer player={verification.player} />
+  if (verification.status === 'verified') {
+    return <VerifiedPlayer player={verification.player} />
+  }
 
-  if (verification.status === 'pending') return <p className="mt-2 text-soft">Verifying your account…</p>
+  if (verification.status === 'pending') {
+    return <p className="mt-2 text-soft">Verifying your account…</p>
+  }
 
   return (
     <>

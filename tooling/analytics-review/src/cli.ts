@@ -9,11 +9,16 @@ function parseArgs(argv: string[]): { days: number; out?: string } {
   let out: string | undefined
 
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--days') days = Number(argv[++i])
-    else if (argv[i] === '--out') out = argv[++i]
+    if (argv[i] === '--days') {
+      days = Number(argv[++i])
+    } else if (argv[i] === '--out') {
+      out = argv[++i]
+    }
   }
 
-  if (!Number.isInteger(days) || days < 1) throw new Error('--days must be a positive integer')
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error('--days must be a positive integer')
+  }
 
   return { days, out }
 }
@@ -25,7 +30,7 @@ let config: ReturnType<typeof resolveGrafanaConfig>
 try {
   config = resolveGrafanaConfig(process.env)
 } catch (error) {
-  console.error((error as Error).message)
+  console.error(error instanceof Error ? error.message : String(error))
   process.exit(1)
 }
 

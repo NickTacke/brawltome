@@ -65,10 +65,11 @@ export function parseLeaderboardSearchParams(
   }
 }
 
-// Saved preferences only fill in a bracket or region the URL leaves out, so while they load the leaderboard only
-// has to wait when the URL does not already name both.
+// saved preferences only fill a bracket or region the URL leaves out, so only wait when the URL lacks one
 export function shouldWaitForPreferences(params: URLSearchParams, preferencesLoading: boolean): boolean {
-  if (!preferencesLoading) return false
+  if (!preferencesLoading) {
+    return false
+  }
 
   const bracket = params.get('bracket')
   const region = params.get('region')
@@ -87,7 +88,9 @@ export function preferencesForLeaderboardUpdate(
   next: Partial<LeaderboardFilters>,
   signedIn: boolean,
 ): AccountPreferencesUpdateContract | null {
-  if (!signedIn || (next.bracket === undefined && next.region === undefined)) return null
+  if (!signedIn || (next.bracket === undefined && next.region === undefined)) {
+    return null
+  }
 
   const merged = { ...current, ...next }
 
@@ -110,19 +113,29 @@ export function playerHref(brawlhallaId: number): string | null {
 }
 
 export function snapshotNotice(status: 'fresh' | 'stale' | 'unavailable' | null): string | null {
-  if (status === 'stale') return null
+  if (status === 'stale') {
+    return null
+  }
 
-  if (status === 'unavailable') return 'Leaderboard unavailable until the first validated collection succeeds.'
+  if (status === 'unavailable') {
+    return 'Leaderboard unavailable until the first validated collection succeeds.'
+  }
 
   return null
 }
 
 export function getRankStyle(rank: number): string {
-  if (rank === 1) return 'text-yellow-500 font-black text-xl'
+  if (rank === 1) {
+    return 'text-yellow-500 font-black text-xl'
+  }
 
-  if (rank === 2) return 'text-slate-400 font-black text-xl'
+  if (rank === 2) {
+    return 'text-slate-400 font-black text-xl'
+  }
 
-  if (rank === 3) return 'text-amber-700 font-black text-xl'
+  if (rank === 3) {
+    return 'text-amber-700 font-black text-xl'
+  }
 
   return 'text-muted-foreground font-mono'
 }
@@ -131,9 +144,13 @@ export function leaderboardPageFeatures(
   currentPage: number,
   next: { bracket?: unknown; region?: unknown; page?: number },
 ): Array<'leaderboard.page_next' | 'leaderboard.page_depth_5plus'> {
-  if (next.page === undefined || next.bracket !== undefined || next.region !== undefined) return []
+  if (next.page === undefined || next.bracket !== undefined || next.region !== undefined) {
+    return []
+  }
 
-  if (next.page <= currentPage) return []
+  if (next.page <= currentPage) {
+    return []
+  }
 
   return currentPage < 5 && next.page >= 5
     ? ['leaderboard.page_next', 'leaderboard.page_depth_5plus']

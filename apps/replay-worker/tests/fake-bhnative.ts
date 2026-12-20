@@ -14,7 +14,9 @@ function playedLine(replay: string): string {
 }
 
 // a game folder that isn't there makes the start fail, like a real missing patch
-if (!existsSync(gameFolder)) process.exit(2)
+if (!existsSync(gameFolder)) {
+  process.exit(2)
+}
 
 await Bun.sleep(readyDelayMs)
 console.error('the game has started; reading replay paths, one a line')
@@ -24,12 +26,18 @@ for await (const chunk of Bun.stdin.stream()) {
     const replay = basename(path)
     const content = readFileSync(path, 'utf8').trim()
 
-    if (content === 'crash') process.exit(9)
+    if (content === 'crash') {
+      process.exit(9)
+    }
 
-    if (content === 'slow') await Bun.sleep(700)
+    if (content === 'slow') {
+      await Bun.sleep(700)
+    }
 
     // never answers, like a game stuck in a loop
-    if (content === 'hang') await new Promise(() => undefined)
+    if (content === 'hang') {
+      await new Promise<never>(() => {})
+    }
 
     if (content === 'old' && gameVersion !== 270) {
       console.log(

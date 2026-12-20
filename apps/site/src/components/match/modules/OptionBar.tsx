@@ -1,6 +1,5 @@
 import type { Habit } from '@brawltome/contracts'
 
-/** A habit's options as one thin split bar, built like the win bar: the most picked option stands out. */
 export function OptionBar({ habit, accentClass }: { habit: Habit; accentClass: string }) {
   const used = habit.options.filter((option) => option.count > 0).sort((left, right) => right.count - left.count)
 

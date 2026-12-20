@@ -1,4 +1,5 @@
-import { type LeaderboardEntry, leaderboardOutputSchema } from '@brawltome/contracts'
+import type { LeaderboardEntry } from '@brawltome/contracts'
+import { leaderboardOutputSchema } from '@brawltome/contracts'
 import type { BoardMode, BoardRegion } from '../components/home/home-filters'
 import { readApi } from './api'
 import { readOptional } from './optional-read'
@@ -10,12 +11,14 @@ async function readTopPlayers(mode: BoardMode, region: BoardRegion): Promise<Lea
   const board = await readApi(`/leaderboards/${mode}/${region}?page=1`, leaderboardOutputSchema, description)
 
   // a board that isn't published yet has nobody on it, same as an empty one
-  if (board.status === 'unavailable') return []
+  if (board.status === 'unavailable') {
+    return []
+  }
 
   return board.entries.slice(0, topPlayerCount)
 }
 
-/** The top of one board, or null when it couldn't be read, so the rest of Home can still show. */
+// null on a failed read, so the rest of Home still shows
 export function loadTopPlayers(mode: BoardMode, region: BoardRegion): Promise<LeaderboardEntry[] | null> {
   return readOptional(() => readTopPlayers(mode, region), null)
 }

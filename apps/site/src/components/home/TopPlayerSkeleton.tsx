@@ -2,7 +2,7 @@ import { skeletonAvatarStyle, skeletonBarStyle, stripedTallRowStyle } from '../t
 
 const nameWidths = ['w-24', 'w-36', 'w-20', 'w-32', 'w-28']
 
-// enough rows for a full page, each with its own key
+// a full page of rows
 const skeletonRows = Array.from({ length: 30 }, (_, index) => ({
   id: `skeleton-${index}`,
   nameWidth: nameWidths[index % nameWidths.length],
@@ -50,7 +50,6 @@ function SkeletonRow({ nameWidth, avatarCount, rankWidthStyle }: SkeletonRowProp
 
 type TopPlayerSkeletonProps = { avatarCount: number; rowCount?: number; rankWidthStyle?: string }
 
-/** Stands in for the rows while a slow filter change loads, shaped like them so nothing jumps. */
 export function TopPlayerSkeleton({ avatarCount, rowCount = 5, rankWidthStyle = 'w-12' }: TopPlayerSkeletonProps) {
   return (
     <>

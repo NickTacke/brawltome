@@ -5,7 +5,6 @@ import { scrubQuery } from '@brawltome/telemetry/analytics-labels'
 type EventTelemetry = Pick<Telemetry, 'metrics' | 'logger'>
 type SearchEvent<TName extends SiteEventInputContract['name']> = Extract<SiteEventInputContract, { name: TName }>
 
-/** What every event's log line says about the tab it came from. */
 export type EventTab = { visitId: string; route: string }
 
 export function recordSearchPerformed(

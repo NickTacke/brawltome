@@ -1,5 +1,7 @@
-import { type PlayerAppearance, resolvePlayerAppearance } from '@brawltome/game-data'
-import { type ReplayReport, safeRatio } from './replay-report'
+import type { PlayerAppearance } from '@brawltome/game-data'
+import { resolvePlayerAppearance } from '@brawltome/game-data'
+import type { ReplayReport } from './replay-report'
+import { safeRatio } from './replay-report'
 
 export type PreviewPlayer = {
   readonly id: string
@@ -33,16 +35,16 @@ export type PreviewMatch = {
   readonly durationMs: number
   readonly winningTeamId: string
   readonly participants: readonly PreviewParticipant[]
-  readonly knockouts: readonly {
+  readonly knockouts: ReadonlyArray<{
     readonly timestampMs: number
     readonly scorerPlayerId: string | null
     readonly victimPlayerId: string
-  }[]
-  readonly events: readonly {
+  }>
+  readonly events: ReadonlyArray<{
     readonly timestampMs: number
     readonly kind: 'unsupported'
     readonly label: 'Unsupported event'
-  }[]
+  }>
 }
 
 export const previewPlayers = [
@@ -238,7 +240,9 @@ export function replayReportFromPreview(match: PreviewMatch): ReplayReport {
     players: match.participants.flatMap((participant, slot) => {
       const player = playersById.get(participant.playerId)
 
-      if (!player) return []
+      if (!player) {
+        return []
+      }
 
       return [
         {

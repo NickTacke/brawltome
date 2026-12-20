@@ -2,14 +2,17 @@ import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { legendAvatarUrl } from '../../guild/legend-avatar-url'
 import { statLabel } from '../player-styles'
-import { type EsportsResult, type EsportsSet, formatSetRecord, ordinal, placementColour } from './esports-format'
+import type { EsportsResult, EsportsSet } from './esports-format'
+import { formatSetRecord, ordinal, placementColour } from './esports-format'
 import { eventFacts } from './ResultCard'
 
 type Opponent = EsportsSet['opponents'][number]
 
 // brawltools can't tie every opponent to an account, and those stay plain text
 function OpponentName({ opponent }: { opponent: Opponent }) {
-  if (opponent.brawlhallaId === null) return opponent.name
+  if (opponent.brawlhallaId === null) {
+    return opponent.name
+  }
 
   return (
     <Link
@@ -62,7 +65,6 @@ function SetCell({ set }: { set: EsportsSet }) {
 
 type RunPanelProps = { result: EsportsResult; onClose: () => void }
 
-/** The way through one event, first round first, read left to right like a bracket path. */
 export function RunPanel({ result, onClose }: RunPanelProps) {
   return (
     <div>

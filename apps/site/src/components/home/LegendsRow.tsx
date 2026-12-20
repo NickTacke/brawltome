@@ -16,7 +16,9 @@ export function LegendsRow({ mostPlayed, meta }: LegendsRowProps) {
   const hasMostPlayed = mostPlayed.length > 0
   const hasMeta = meta.length > 0
 
-  if (!hasMostPlayed && !hasMeta) return null
+  if (!hasMostPlayed && !hasMeta) {
+    return null
+  }
 
   // pinned to the right column, so it keeps its place when most played is missing
   const metaStyle = `min-w-0 xl:col-start-2 xl:pl-12 ${hasMostPlayed ? stackedLineStyle : ''}`

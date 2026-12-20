@@ -7,7 +7,9 @@ export function otlpSignalUrl(endpoint: string, signal: 'logs' | 'traces'): URL 
 
   const suffix = `/v1/${signal}`
 
-  if (!url.pathname.endsWith(suffix)) url.pathname = `${url.pathname.replace(/\/$/, '')}${suffix}`
+  if (!url.pathname.endsWith(suffix)) {
+    url.pathname = `${url.pathname.replace(/\/$/, '')}${suffix}`
+  }
 
   return url
 }

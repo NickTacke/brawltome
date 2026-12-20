@@ -1,9 +1,11 @@
-import { type MouseEvent, useId, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { useId, useState } from 'react'
 import { formatDay, formatDayAndMonth } from '../../lib'
 import { ActivityBars } from './ActivityBars'
 import { axisDates, ratingAxisTicks, ratingRange, smoothPath } from './chart-geometry'
 import { formatGrouped, ratingBands, tierColour, tierName } from './player-format'
-import { type ChartPoint, highestPoint } from './rating-seasons'
+import type { ChartPoint } from './rating-seasons'
+import { highestPoint, lastPoint } from './rating-seasons'
 
 const lowestTierLabelPercent = 92
 const markerLabelGapPercent = { x: 20, y: 12 }
@@ -22,16 +24,15 @@ function TierGradient({ id, yPercent, high }: { id: string; yPercent: Scale['yPe
     const end = band.rating === 0 ? 100 : clampPercent(yPercent(band.rating))
 
     return [
-      { offset: start, colour: band.colour },
-      { offset: end, colour: band.colour },
+      { key: `${band.name}-top`, offset: start, colour: band.colour },
+      { key: `${band.name}-bottom`, offset: end, colour: band.colour },
     ]
   })
 
   return (
     <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-      {stops.map(({ offset, colour }, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: stops never reorder
-        <stop key={index} offset={`${offset}%`} stopColor={colour} />
+      {stops.map(({ key, offset, colour }) => (
+        <stop key={key} offset={`${offset}%`} stopColor={colour} />
       ))}
     </linearGradient>
   )
@@ -40,7 +41,9 @@ function TierGradient({ id, yPercent, high }: { id: string; yPercent: Scale['yPe
 type MarkerProps = { x: number; y: number; colour: string; label: string; isBelow?: boolean }
 
 function markerAlignment(x: number): string {
-  if (x > 82) return 'right-0'
+  if (x > 82) {
+    return 'right-0'
+  }
 
   return x < 18 ? 'left-0' : '-translate-x-1/2'
 }
@@ -63,7 +66,7 @@ function Marker({ x, y, colour, label, isBelow = false }: MarkerProps) {
 
 function PeakAndLastMarkers({ points, xPercent, yPercent }: Scale & { points: ChartPoint[] }) {
   const peak = highestPoint(points)
-  const last = points.at(-1) as ChartPoint
+  const last = lastPoint(points)
 
   const isLastFarFromPeak =
     Math.abs(xPercent(last.time) - xPercent(peak.time)) > markerLabelGapPercent.x ||
@@ -123,7 +126,7 @@ function ChartGuides({ yPercent, low, high }: { yPercent: Scale['yPercent']; low
 }
 
 function ChartLine({ line, yPercent, high }: { line: string; yPercent: Scale['yPercent']; high: number }) {
-  const gradientId = `tier-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const gradientId = `tier-${useId().replaceAll(/[^a-zA-Z0-9]/g, '')}`
 
   return (
     <svg
@@ -156,7 +159,9 @@ function ChartLine({ line, yPercent, high }: { line: string; yPercent: Scale['yP
 }
 
 function ChangeSincePrevious({ hovered, previous }: { hovered: ChartPoint; previous: ChartPoint | undefined }) {
-  if (!previous || hovered.rating === previous.rating) return null
+  if (!previous || hovered.rating === previous.rating) {
+    return null
+  }
 
   const change = hovered.rating - previous.rating
 
@@ -201,7 +206,9 @@ function nearestIndex(xPositions: number[], percent: number): number {
   let nearest = 0
 
   xPositions.forEach((x, index) => {
-    if (Math.abs(x - percent) < Math.abs((xPositions[nearest] ?? 0) - percent)) nearest = index
+    if (Math.abs(x - percent) < Math.abs((xPositions[nearest] ?? 0) - percent)) {
+      nearest = index
+    }
   })
 
   return nearest
@@ -233,7 +240,7 @@ export function RatingChart({ points, heightClass }: { points: ChartPoint[]; hei
 
   return (
     <div className="min-w-0">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer-only readout, the markers and axis carry the same numbers */}
+      {/* a pointer-only readout, the markers and axis carry the same numbers */}
       <div
         className={`relative ml-12 border-b border-line/70 ${heightClass}`}
         onMouseMove={hoverNearestPoint}

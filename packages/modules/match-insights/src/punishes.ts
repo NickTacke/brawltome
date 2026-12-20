@@ -3,7 +3,8 @@ import type { Blow } from './blows'
 import { kosOf } from './events'
 import type { KoEvent } from './line'
 import { openingCause, tradeSteps } from './punish-cause'
-import { type MatchRecord, stateOf, toMs } from './record'
+import type { MatchRecord } from './record'
+import { stateOf, toMs } from './record'
 import { lastBecameWithin, valueAt } from './series'
 
 // openings and the punishes that follow them. an opening is the first hit on a player who had not been hit by that
@@ -61,9 +62,13 @@ function reverseOpenPunishes(open: Map<string, Punish>, blow: Blow): boolean {
   let isReversal = false
 
   for (const [key, punish] of open) {
-    if (punish.attacker !== blow.target || blow.step - punish.endStep > resetSteps) continue
+    if (punish.attacker !== blow.target || blow.step - punish.endStep > resetSteps) {
+      continue
+    }
 
-    if (blow.step - punish.endStep > tradeSteps) punish.wasReversed = true
+    if (blow.step - punish.endStep > tradeSteps) {
+      punish.wasReversed = true
+    }
 
     open.delete(key)
     isReversal = true
@@ -89,14 +94,16 @@ function koPunishOf(event: KoEvent, punishes: Punish[], taken: Set<number>): num
 }
 
 // one entry per KO of the match, in order: the index of the punish that ended in it, or null
-function linkKos(record: MatchRecord, punishes: Punish[]): (number | null)[] {
+function linkKos(record: MatchRecord, punishes: Punish[]): Array<number | null> {
   const taken = new Set<number>()
 
   return kosOf(record).map((event) => {
     const index = event.killer === null ? null : koPunishOf(event, punishes, taken)
     const punish = index === null ? undefined : punishes[index]
 
-    if (index === null || !punish) return null
+    if (index === null || !punish) {
+      return null
+    }
 
     taken.add(index)
     punish.isKo = true
@@ -106,9 +113,8 @@ function linkKos(record: MatchRecord, punishes: Punish[]): (number | null)[] {
   })
 }
 
-export type PunishReading = { punishes: Punish[]; koPunishes: (number | null)[] }
+export type PunishReading = { punishes: Punish[]; koPunishes: Array<number | null> }
 
-/** Every punish in the match, in the order they began, and which one each KO ended. */
 export function readPunishes(record: MatchRecord, blows: Blow[]): PunishReading {
   const punishes: Punish[] = []
   const open = new Map<string, Punish>()
@@ -132,7 +138,6 @@ export function readPunishes(record: MatchRecord, blows: Blow[]): PunishReading 
   return { punishes, koPunishes: linkKos(record, punishes) }
 }
 
-/** The punish a blow belongs to, by its index in the match's punishes, or null. */
 export function punishIndexOfBlow(punishes: Punish[], blow: Blow): number | null {
   const index = punishes.findIndex(
     (punish) =>

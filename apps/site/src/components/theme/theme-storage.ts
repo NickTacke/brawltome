@@ -1,4 +1,5 @@
-import { type ThemeColours, themePresets, themeVariables } from './theme-palettes'
+import type { ThemeColours } from './theme-palettes'
+import { themePresets, themeVariables } from './theme-palettes'
 
 export type SavedTheme = { id: string; name: string; colours: ThemeColours }
 export type ActiveTheme = { id: string; variables: Record<string, string> }
@@ -11,7 +12,9 @@ export const maximumSavedThemes = 8
 export const themeBootScript = `try{var t=JSON.parse(localStorage.getItem('${activeThemeStorageKey}'));if(t&&t.variables)for(var k in t.variables)document.documentElement.style.setProperty(k,t.variables[k])}catch(e){}`
 
 function parse(stored: string | null): unknown {
-  if (!stored) return null
+  if (!stored) {
+    return null
+  }
 
   try {
     return JSON.parse(stored)
@@ -20,10 +23,26 @@ function parse(stored: string | null): unknown {
   }
 }
 
-function isSavedTheme(value: unknown): value is SavedTheme {
-  const theme = value as SavedTheme | null
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
 
-  return typeof theme?.id === 'string' && typeof theme.name === 'string' && typeof theme.colours?.page === 'string'
+function isSavedTheme(value: unknown): value is SavedTheme {
+  if (!isRecord(value) || !isRecord(value.colours)) {
+    return false
+  }
+
+  return typeof value.id === 'string' && typeof value.name === 'string' && typeof value.colours.page === 'string'
+}
+
+function isActiveTheme(value: unknown): value is ActiveTheme {
+  if (!isRecord(value) || !isRecord(value.variables)) {
+    return false
+  }
+
+  const hasTextValues = Object.values(value.variables).every((variable) => typeof variable === 'string')
+
+  return typeof value.id === 'string' && hasTextValues
 }
 
 export function readSavedThemes(stored: string | null): SavedTheme[] {
@@ -32,11 +51,13 @@ export function readSavedThemes(stored: string | null): SavedTheme[] {
   return Array.isArray(value) ? value.filter(isSavedTheme) : []
 }
 
-/** The stored active theme, or null when it no longer exists, so a deleted or renamed theme falls back to the default. */
+// null when the theme no longer exists, so a deleted or renamed theme falls back to the default
 export function readActiveTheme(stored: string | null, savedThemes: SavedTheme[]): ActiveTheme | null {
-  const active = parse(stored) as ActiveTheme | null
+  const active = parse(stored)
 
-  if (typeof active?.id !== 'string') return null
+  if (!isActiveTheme(active)) {
+    return null
+  }
 
   const isKnown = savedThemes.some(({ id }) => id === active.id) || themePresets.some(({ id }) => id === active.id)
 
@@ -55,7 +76,9 @@ function resolvedPageColour(): string {
 
   probe.remove()
 
-  if (!context) return colour
+  if (!context) {
+    return colour
+  }
 
   context.fillStyle = colour
   context.fillRect(0, 0, 1, 1)
@@ -73,9 +96,13 @@ export function syncBrowserColour() {
 export function applyVariables(variables: Record<string, string> | null) {
   const root = document.documentElement
 
-  for (const name of Object.keys(themeVariables(themePresets[0].tokens))) root.style.removeProperty(name)
+  for (const name of Object.keys(themeVariables(themePresets[0].tokens))) {
+    root.style.removeProperty(name)
+  }
 
-  for (const [name, value] of Object.entries(variables ?? {})) root.style.setProperty(name, value)
+  for (const [name, value] of Object.entries(variables ?? {})) {
+    root.style.setProperty(name, value)
+  }
 
   syncBrowserColour()
 }

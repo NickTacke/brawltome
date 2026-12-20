@@ -1,11 +1,10 @@
 type WonAndLostProps = {
   won: number
   lost: number
-  // the words in the bars' green and red, said once, for what those colours are
+  // colours the words green and red, once per page, as the key to the bars
   hasKey?: boolean
 }
 
-/** Openings won and lost in plain type, so the share above them leads. */
 export function WonAndLost({ won, lost, hasKey = false }: WonAndLostProps) {
   const wonWord = hasKey ? 'text-record-win' : ''
   const lostWord = hasKey ? 'text-record-loss' : ''

@@ -14,14 +14,14 @@ import { pinPlayer, unpinPlayer, usePinnedPlayers } from '@/lib/pinnedPlayers'
 import { getPlayerDataUpdatedAt } from '@/lib/player-refresh'
 import { getPlayerRefreshNotice } from '@/lib/player-refresh-status'
 import { timeAgo } from '@/lib/utils'
-import type { PlayerData } from '../shared'
+import type { PlayerProfileView } from '../player-view'
 import { LookupState } from './LookupState'
 import { PinnedPlayerButton } from './PinnedPlayerButton'
 import { PlayerProfileHierarchy } from './PlayerProfileHierarchy'
 import { hasPinnedPlayerLimitReached, shouldShowPinnedPlayerButton } from './player-profile-state'
 
 interface PlayerProfileProps {
-  initialData: PlayerData | null
+  initialData: PlayerProfileView | null
   id: string
 }
 
@@ -39,8 +39,16 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
 
   const [pinnedPlayerPending, setPinnedPlayerPending] = useState(false)
   const [optimisticPinned, setOptimisticPinned] = useState<boolean | null>(null)
+  const pinIdentity = `${account?.id ?? ''}:${id}`
+  const [optimisticPinIdentity, setOptimisticPinIdentity] = useState(pinIdentity)
   const [pinnedPlayerError, setPinnedPlayerError] = useState<string | null>(null)
   const [pinnedPlayerStatus, setPinnedPlayerStatus] = useState('')
+
+  // another account or profile starts without an optimistic pin
+  if (pinIdentity !== optimisticPinIdentity) {
+    setOptimisticPinIdentity(pinIdentity)
+    setOptimisticPinned(null)
+  }
 
   const {
     data: player,
@@ -94,15 +102,14 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
     primaryPlayerError,
   })
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: profile identity changes reset the local optimistic state.
-  useEffect(() => {
-    setOptimisticPinned(null)
-  }, [account?.id, brawlhallaId])
-
   async function togglePinnedPlayer() {
-    if (!account || !Number.isInteger(brawlhallaId) || brawlhallaId < 1) return
+    if (!account || !Number.isInteger(brawlhallaId) || brawlhallaId < 1) {
+      return
+    }
 
-    if (!primaryPlayerKnown || isPrimaryPlayer || pinnedPlayerLimitReached) return
+    if (!primaryPlayerKnown || isPrimaryPlayer || pinnedPlayerLimitReached) {
+      return
+    }
 
     const nextPinned = !isPinned
 
@@ -144,17 +151,15 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
   })
 
   function retryWithTracking() {
-    if (!displayPlayer || refreshStatus.kind === 'gaveUp') track({ name: 'deadend', kind: 'try_again_clicked' })
+    if (!displayPlayer || refreshStatus.kind === 'gaveUp') {
+      track({ name: 'deadend', kind: 'try_again_clicked' })
+    }
 
     retry()
   }
 
   if (!displayPlayer) {
-    return (
-      <>
-        <LookupState id={id} notice={refreshNotice} onAction={retryWithTracking} turnstile={turnstile} />
-      </>
-    )
+    return <LookupState id={id} notice={refreshNotice} onAction={retryWithTracking} turnstile={turnstile} />
   }
 
   return (

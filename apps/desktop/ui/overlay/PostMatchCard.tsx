@@ -2,12 +2,11 @@ import type { ReactNode } from 'react'
 import { BannerSlot, LegendPortrait, Spinner } from './CardHead'
 import { tierLabel } from './card-format'
 import type { PlayerHead } from './overlay-view'
-import { type MatchPageState, type PostMatchView, signedChange } from './post-match'
+import type { MatchPageState, PostMatchView } from './post-match'
+import { signedChange } from './post-match'
 
 type PostMatchCardProps = { match: PostMatchView; onOpenMatchPage: () => void }
 
-// the result first, then what it did to the elo; the banner is already the new tier. Once the match page is ready
-// the whole card opens it, and its last row says so
 export function PostMatchCard({ match, onOpenMatchPage }: PostMatchCardProps) {
   const content = (
     <>
@@ -37,7 +36,9 @@ export function PostMatchCard({ match, onOpenMatchPage }: PostMatchCardProps) {
     </>
   )
 
-  if (match.matchPage !== 'ready') return <div className="card post-match">{content}</div>
+  if (match.matchPage !== 'ready') {
+    return <div className="card post-match">{content}</div>
+  }
 
   return (
     <button type="button" className="card post-match" onClick={onOpenMatchPage}>
@@ -65,8 +66,7 @@ function Change({ change }: { change: number }) {
   return <span className={change < 0 ? 'change down' : 'change up'}>{signedChange(change)}</span>
 }
 
-// a new tier is the news when there is one; in a 2v2 the player's own elo comes next. It gets its own row, since
-// the elo above already takes the card's width
+// its own row, since the elo above already takes the card's width
 function SecondRow({ match }: { match: PostMatchView }) {
   if (match.tierChange !== null && match.tier !== null) {
     return (
@@ -77,7 +77,9 @@ function SecondRow({ match }: { match: PostMatchView }) {
     )
   }
 
-  if (match.personal2v2 === null) return null
+  if (match.personal2v2 === null) {
+    return null
+  }
 
   const { rating, change } = match.personal2v2
 
@@ -95,7 +97,9 @@ function SecondRow({ match }: { match: PostMatchView }) {
 function OpponentPortraits({ opponents }: { opponents: PlayerHead[] }) {
   const [first, second] = opponents
 
-  if (second === undefined) return <LegendPortrait legend={first?.legend ?? null} />
+  if (second === undefined) {
+    return <LegendPortrait legend={first?.legend ?? null} />
+  }
 
   return (
     <span className="portrait-pair">

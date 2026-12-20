@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   createPlayerRefreshReservations,
   createRankedCoverageRefreshes,
@@ -50,7 +51,7 @@ afterAll(async () => {
 })
 
 type VisitorOptions = {
-  staleSections?: ('ranked' | 'stats')[]
+  staleSections?: Array<'ranked' | 'stats'>
   resolveActor?: Parameters<typeof requestInteractivePlayerRefresh>[0]['resolveActor']
   admission?: ActorAdmissionResult
   // collects the reservation keys the actor was charged under
@@ -82,7 +83,7 @@ function visitorRefresh(brawlhallaId: number, options: VisitorOptions = {}) {
 }
 
 async function readOperation(operationId: string) {
-  const [row] = await database.sql<{ work_class: string; status: string; payload: unknown }[]>`
+  const [row] = await database.sql<Array<{ work_class: string; status: string; payload: unknown }>>`
     SELECT work_class, status, payload FROM queue.operations WHERE id = ${operationId}
   `
 
@@ -92,7 +93,7 @@ async function readOperation(operationId: string) {
 async function queueCoverage(brawlhallaId: number): Promise<string> {
   expect(await createRankedCoverageRefreshes(database).enqueueRankedCoverageRefresh(brawlhallaId)).toBe(true)
 
-  const [row] = await database.sql<{ id: string }[]>`
+  const [row] = await database.sql<Array<{ id: string }>>`
     SELECT id FROM queue.operations
     WHERE provenance->>'source' = 'ranked-coverage' AND payload->>'brawlhallaId' = ${String(brawlhallaId)}
   `
@@ -210,7 +211,9 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (held.outcome !== 'reserved') throw new Error('expected the other visitor reservation')
+    if (held.outcome !== 'reserved') {
+      throw new Error('expected the other visitor reservation')
+    }
 
     expect(await visitorRefresh(1009)).toEqual(askAgainShortly)
 
@@ -252,7 +255,9 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
   test('reserves the visitor their own refresh when nothing holds the player', async () => {
     const outcome = await visitorRefresh(1003)
 
-    if (outcome.outcome !== 'accepted') throw new Error(`expected an accepted refresh, got ${outcome.outcome}`)
+    if (outcome.outcome !== 'accepted') {
+      throw new Error(`expected an accepted refresh, got ${outcome.outcome}`)
+    }
 
     expect(await readOperation(outcome.operationId)).toMatchObject({
       work_class: 'interactive',

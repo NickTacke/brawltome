@@ -31,6 +31,7 @@ import { dropKindConstraints } from './migrations/0029-drop-kind-constraints'
 import { dropScheduleKindConstraints } from './migrations/0030-drop-schedule-kind-constraints'
 import { dropInteractiveSectionCheck } from './migrations/0031-drop-interactive-section-check'
 import { renameSchemaToQueue } from './migrations/0032-rename-schema-to-queue'
+import { indexAwaitingBinding } from './migrations/0033-index-awaiting-binding'
 
 export { type AcceptOperationInput, acceptOperation } from './db/accept-operation'
 export {
@@ -68,8 +69,7 @@ export {
   type FindActiveOperationInput,
   findActiveOperation,
   findActiveOperationDetails,
-  type ListAwaitingInput,
-  listAwaiting,
+  listAwaitingBinding,
 } from './db/find-operations'
 export type { AppliedLeaderboardEffects } from './db/materialize-due-schedules'
 export { createPostgresDeadLetterOperations } from './db/postgres-dead-letters'
@@ -204,6 +204,7 @@ const migrations = [
   dropScheduleKindConstraints,
   dropInteractiveSectionCheck,
   renameSchemaToQueue,
+  indexAwaitingBinding,
 ] as const
 
 export type { InvalidRow } from './db/claim-operation'

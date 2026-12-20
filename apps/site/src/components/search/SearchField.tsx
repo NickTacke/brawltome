@@ -29,7 +29,9 @@ function FieldHint({ isOpen, isSearching }: { isOpen: boolean; isSearching: bool
     )
   }
 
-  if (isOpen) return null
+  if (isOpen) {
+    return null
+  }
 
   return (
     <kbd className="pointer-events-none absolute top-3 right-3 hidden size-6 items-center justify-center rounded-md border border-line font-mono text-xs text-soft md:flex">

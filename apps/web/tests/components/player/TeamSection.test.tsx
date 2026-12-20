@@ -25,7 +25,7 @@ describe('TeamSection', () => {
       />,
     )
 
-    const visibleText = html.replace(/<[^>]+>/g, '')
+    const visibleText = html.replaceAll(/<[^>]+>/g, '')
 
     expect(html).toContain('<h3')
     expect(html).toContain('<h4')

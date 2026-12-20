@@ -1,11 +1,9 @@
-import {
-  type DesktopLobbyContract,
-  type DesktopLobbyInputContract,
-  type DesktopStandingContract,
-  parseDesktopLobbyOutput,
-} from '@brawltome/contracts'
-import { playersByTeam, type StoredLobby } from './read-lobby'
-import { desktopStanding, fixedTeamOf, type StoredPlayer } from './stored-player'
+import type { DesktopLobbyContract, DesktopLobbyInputContract, DesktopStandingContract } from '@brawltome/contracts'
+import { parseDesktopLobbyOutput } from '@brawltome/contracts'
+import type { StoredLobby } from './read-lobby'
+import { playersByTeam } from './read-lobby'
+import type { StoredPlayer } from './stored-player'
+import { desktopStanding, fixedTeamOf } from './stored-player'
 
 type LobbyCard = DesktopLobbyContract['cards'][number]
 type LobbyPlayer = LobbyCard['players'][number]
@@ -42,7 +40,9 @@ function teamStandingOf(
   members: StoredPlayer[],
   observedTeam: DesktopStandingContract | null,
 ): DesktopStandingContract | null {
-  if (members.length !== 2) return null
+  if (members.length !== 2) {
+    return null
+  }
 
   const [first, second] = members
   const isSecondNewer = lastSuccessMs(second) > lastSuccessMs(first)
@@ -50,7 +50,9 @@ function teamStandingOf(
   const teammate = isSecondNewer ? first : second
   const fixedTeam = fixedTeamOf(latest, teammate.brawlhallaId)
 
-  if (fixedTeam) return desktopStanding(fixedTeam)
+  if (fixedTeam) {
+    return desktopStanding(fixedTeam)
+  }
 
   return observedTeam
 }

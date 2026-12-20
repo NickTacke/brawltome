@@ -13,7 +13,7 @@ describe('replaceNul', () => {
 
 describe('replaceNulInJson', () => {
   test('replaces NUL in keys and values at every depth', () => {
-    const value: Record<string, unknown> = {
+    const value = {
       'code\u0000': 'player\u0000 failed',
       details: { 'guild\u0000name': ['a\u0000', { nested: 'b\u0000c' }] },
     }

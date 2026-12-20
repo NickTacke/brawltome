@@ -3,13 +3,8 @@ import { createPostgresCareerPlayers } from './career/postgres'
 import { decodeV0CareerNameCandidate } from './career/source'
 import { createPostgresLeaderboardPlayerNames } from './leaderboard-names'
 import { createPostgresRankedPlayers } from './ranked/postgres'
-import {
-  type CanonicalPlayerNameEvidence,
-  isUsablePlayerName,
-  type PlayerReference,
-  type PlayerReferenceQueries,
-  selectCanonicalPlayerName,
-} from './reference'
+import type { CanonicalPlayerNameEvidence, PlayerReference, PlayerReferenceQueries } from './reference'
+import { isUsablePlayerName, selectCanonicalPlayerName } from './reference'
 
 export function createPostgresPlayerReferences(database: Database): PlayerReferenceQueries {
   const ranked = createPostgresRankedPlayers(database)
@@ -32,7 +27,9 @@ export function createPostgresPlayerReferences(database: Database): PlayerRefere
         leaderboard: leaderboardReference,
       })
 
-      if (!nameEvidence) return null
+      if (!nameEvidence) {
+        return null
+      }
 
       const reference: PlayerReference = {
         brawlhallaId,
@@ -42,9 +39,13 @@ export function createPostgresPlayerReferences(database: Database): PlayerRefere
 
       const bestLegendNameKey = rankedReference?.bestLegendNameKey ?? careerReference?.bestLegendNameKey
 
-      if (bestLegendNameKey !== undefined) reference.bestLegendNameKey = bestLegendNameKey
+      if (bestLegendNameKey !== undefined) {
+        reference.bestLegendNameKey = bestLegendNameKey
+      }
 
-      if (rankedReference) reference.legacyRating = rankedReference.legacyRating
+      if (rankedReference) {
+        reference.legacyRating = rankedReference.legacyRating
+      }
 
       return reference
     },
@@ -53,7 +54,7 @@ export function createPostgresPlayerReferences(database: Database): PlayerRefere
 
 // one alias per normalized spelling, the current one before the legacy import's, newest first
 async function readAliases(database: Database, brawlhallaId: number): Promise<string[]> {
-  const rows = await database.sql<{ display_alias: string }[]>`
+  const rows = await database.sql<Array<{ display_alias: string }>>`
     SELECT display_alias
     FROM (
       SELECT DISTINCT ON (normalized_alias) normalized_alias, display_alias, observed_at, source_rank

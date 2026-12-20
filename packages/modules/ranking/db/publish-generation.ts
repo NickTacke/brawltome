@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto'
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import { lockActiveLeaderboardLease } from '@brawltome/queue'
-import {
-  type LeaderboardGenerationCandidate,
-  type LeaderboardScope,
-  leaderboardModeFromOperationKind,
-  type PublicationResult,
-  type PublishedLeaderboardIdentity,
-  type PublishedLeaderboardRow,
-  type RankingPublicationAuthorization,
-  regionPublicationKey,
+import type {
+  LeaderboardGenerationCandidate,
+  LeaderboardScope,
+  PublicationResult,
+  PublishedLeaderboardIdentity,
+  PublishedLeaderboardRow,
+  RankingPublicationAuthorization,
 } from '../leaderboard'
-import { type LeaderboardMode, regionalLeaderboardScopes } from '../v1-leaderboard-source'
+import { leaderboardModeFromOperationKind, regionPublicationKey } from '../leaderboard'
+import type { LeaderboardMode } from '../v1-leaderboard-source'
+import { regionalLeaderboardScopes } from '../v1-leaderboard-source'
 import { recordLeaderboardEffect } from './leaderboard-effects'
 
 const rowBatchSize = 500
@@ -47,7 +47,7 @@ function effectOperationIdOf(authorization: RankingPublicationAuthorization): st
 }
 
 async function insertSnapshot(
-  sql: Sql,
+  sql: Queryable,
   generationId: string,
   mode: LeaderboardMode,
   scope: LeaderboardScope,
@@ -102,7 +102,7 @@ async function insertSnapshot(
 
 // snapshots can only join an unfinalized generation, so readers never see one half written
 async function insertFinalizedGeneration(
-  sql: Sql,
+  sql: Queryable,
   operationId: string,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<void> {
@@ -135,17 +135,19 @@ async function insertFinalizedGeneration(
 
 // a publication is identified by its key; the same key under another operation or mode is someone else's effect
 async function existingPublication(
-  sql: Sql,
+  sql: Queryable,
   operationId: string,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult | null> {
-  const [existing] = await sql<{ operation_id: string; mode: LeaderboardMode }[]>`
+  const [existing] = await sql<Array<{ operation_id: string; mode: LeaderboardMode }>>`
     SELECT operation_id, mode
     FROM rankings.generations
     WHERE operation_key = ${candidate.operationKey}
   `
 
-  if (!existing) return null
+  if (!existing) {
+    return null
+  }
 
   const isSamePublication = existing.operation_id === operationId && existing.mode === candidate.mode
 
@@ -159,33 +161,41 @@ function validateWindowScopes(candidate: LeaderboardGenerationCandidate): void {
     }
   }
 
-  if (!candidate.snapshots.get('all')?.length) throw new Error('candidate scope all is empty')
+  if (!candidate.snapshots.get('all')?.length) {
+    throw new Error('candidate scope all is empty')
+  }
 }
 
-/**
- * Publishes the global board under the scan's own key and records the leaderboard effect, which closes the window: a
- * newer window no longer supersedes it. Regional boards usually publish on their own first, but may come along.
- */
+// records the leaderboard effect, which closes the window: a newer window no longer supersedes it. regional boards
+// usually publish on their own first, but may come along
 export async function publishWindowGeneration(
-  sql: Sql,
+  sql: Queryable,
   authorization: RankingPublicationAuthorization,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult> {
-  if (candidate.operationKey !== authorization.operationKey) throw new Error('candidate operation key mismatch')
+  if (candidate.operationKey !== authorization.operationKey) {
+    throw new Error('candidate operation key mismatch')
+  }
 
   validateCandidateMode(authorization, candidate.mode)
   validateWindowScopes(candidate)
 
   const effect = await recordLeaderboardEffect(sql, authorization)
 
-  if (effect === 'lease-lost' || effect === 'effect-conflict') return effect
+  if (effect === 'lease-lost' || effect === 'effect-conflict') {
+    return effect
+  }
 
   const operationId = effectOperationIdOf(authorization)
   const existing = await existingPublication(sql, operationId, candidate)
 
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
 
-  if (effect === 'already-applied') throw new Error('leaderboard effect exists without its Ranking generation')
+  if (effect === 'already-applied') {
+    throw new Error('leaderboard effect exists without its Ranking generation')
+  }
 
   await insertFinalizedGeneration(sql, operationId, candidate)
 
@@ -203,12 +213,10 @@ function regionOf(candidate: LeaderboardGenerationCandidate) {
   return scope
 }
 
-/**
- * Publishes one region's board while the scan holds its lease, without recording the window's effect. The board
- * stays published even when the scan later fails or a newer window supersedes it.
- */
+// leaves the window's effect unrecorded; the board stays published even when the scan later fails or a newer
+// window supersedes it
 export async function publishRegionGeneration(
-  sql: Sql,
+  sql: Queryable,
   authorization: RankingPublicationAuthorization,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult> {
@@ -220,12 +228,16 @@ export async function publishRegionGeneration(
 
   validateCandidateMode(authorization, candidate.mode)
 
-  if (!(await lockActiveLeaderboardLease(sql, authorization))) return 'lease-lost'
+  if (!(await lockActiveLeaderboardLease(sql, authorization))) {
+    return 'lease-lost'
+  }
 
   const operationId = effectOperationIdOf(authorization)
   const existing = await existingPublication(sql, operationId, candidate)
 
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
 
   await insertFinalizedGeneration(sql, operationId, candidate)
 

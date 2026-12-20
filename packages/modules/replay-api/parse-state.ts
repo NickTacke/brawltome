@@ -3,7 +3,6 @@ import type { ExtractState } from '@brawltome/replays'
 
 const notDone = { patch: null, build: null, isReliable: null, failure: null }
 
-/** A parse as its client sees it, from where replays says its file stands. */
 export function describeParse(id: string, state: ExtractState): ReplayParseContract {
   switch (state.status) {
     case 'queued':

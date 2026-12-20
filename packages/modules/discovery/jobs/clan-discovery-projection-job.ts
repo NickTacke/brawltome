@@ -1,6 +1,7 @@
 import type { JobDefinition } from '@brawltome/queue'
 import { clanDiscoveryProjectionContract } from './projection-contract'
-import { createProjectionJob, type ProjectionJobDependencies, type ProjectionPayload } from './projection-job'
+import type { ProjectionJobDependencies, ProjectionPayload } from './projection-job'
+import { createProjectionJob } from './projection-job'
 
 export type ClanDiscoveryProjectionJobDependencies = ProjectionJobDependencies
 

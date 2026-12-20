@@ -10,8 +10,6 @@ import { sideOf, toMs } from './record'
 import { readStage } from './stage/stage'
 import { readStocks } from './stocks'
 
-// everything the match page shows beyond the game's own counters
-
 function readActions(facts: MatchFacts): PlayerAction[] {
   return facts.record.events.flatMap((event): PlayerAction[] =>
     event.type === 'dodge' || event.type === 'throw'

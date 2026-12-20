@@ -1,7 +1,6 @@
-// Starts the Next.js standalone server with a drain phase for zero-downtime deploys (see infra/app/deploy.sh).
-// Next exits as soon as it receives SIGTERM. Instead, /api/health/serving reports draining while the server keeps
-// answering, so Traefik's health check moves traffic to the replacement; the process exits once in-flight requests
-// have had time to finish.
+// Next exits as soon as it gets SIGTERM, so for zero-downtime deploys (see infra/app/deploy.sh) /api/health/serving
+// reports draining while the server keeps answering; Traefik's health check moves traffic to the replacement, and the
+// process exits once in-flight requests have had time to finish
 'use strict'
 
 const path = require('node:path')
@@ -26,7 +25,9 @@ globalThis[drainingKey] = false
 let stopping = false
 
 function stop() {
-  if (stopping) return
+  if (stopping) {
+    return
+  }
 
   stopping = true
   globalThis[drainingKey] = true

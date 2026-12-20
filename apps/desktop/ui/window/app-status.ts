@@ -1,4 +1,4 @@
-// what the main window draws, as the app sends it; the rust side serializes the same shape
+// the rust side serializes the same shape
 
 import type { PlayerHead } from '../overlay/overlay-view'
 

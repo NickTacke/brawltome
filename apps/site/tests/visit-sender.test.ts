@@ -33,6 +33,6 @@ describe('visit sender', () => {
     expect(() => throws('/', true)).not.toThrow()
 
     // a rejection left unhandled would surface after the call returns
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await Bun.sleep(0)
   })
 })

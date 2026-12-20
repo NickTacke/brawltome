@@ -1,8 +1,9 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type { RecentActivityEntry } from '../leaderboard'
 import type { RegionalLeaderboardScope } from '../v1-leaderboard-source'
 import { rowsByRating } from './rows-by-rating'
-import { publishedIdentity, type StoredIdentityRow } from './stored-identity'
+import type { StoredIdentityRow } from './stored-identity'
+import { publishedIdentity } from './stored-identity'
 
 export type ActivityRow = StoredIdentityRow & {
   standing: number
@@ -14,15 +15,15 @@ export type ActivityRow = StoredIdentityRow & {
   games_delta: number
 }
 
-/** The two snapshots of one board an hour apart, and the regional boards either one carried from an earlier scan. */
+// the two snapshots of one board an hour apart, and the regional boards either one carried from an earlier scan
 export type ComparedSnapshots = {
   currentSnapshotId: string
   previousSnapshotId: string
   carriedSnapshotIds: readonly string[]
 }
 
-/** The columns of an ActivityRow, read from `current` and `previous` rows joined by playedRows. */
-export function activityColumns(sql: Sql) {
+// reads from the current and previous rows playedRows joins
+export function activityColumns(sql: Queryable) {
   return sql`
     current.rating_standing AS standing, current.identity_kind, current.player_one_id, current.player_one_name,
     current.player_two_id, current.player_two_name, current.region, current.rating,
@@ -36,7 +37,7 @@ export function activityColumns(sql: Sql) {
 
 // a row whose counters went down was reset, and one with only a rating change played no game we can count. a player
 // listed on a carried board is left out, whichever board their global row came from
-export function playedRows(sql: Sql, compared: ComparedSnapshots) {
+export function playedRows(sql: Queryable, compared: ComparedSnapshots) {
   const { currentSnapshotId, previousSnapshotId, carriedSnapshotIds } = compared
 
   return sql`

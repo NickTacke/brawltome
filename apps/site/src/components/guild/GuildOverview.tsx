@@ -6,7 +6,8 @@ import { legendAvatarUrl } from './legend-avatar-url'
 import { PlayerLink } from './PlayerLink'
 import { RankedStatistics } from './RankedStatistics'
 import type { RankedRecord } from './ranked-statistics'
-import { type RankedMember, topContributors } from './roster'
+import type { RankedMember } from './roster'
+import { topContributors } from './roster'
 
 const podiumRings: Record<number, string> = { 1: 'ring-gold/70', 2: 'ring-silver/50', 3: 'ring-bronze/60' }
 const lastLaurelRank = 10

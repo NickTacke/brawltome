@@ -3,7 +3,6 @@ import { formatShare } from '../match-format'
 import { cardCaption } from './habit-text'
 import type { HabitVersus } from './habit-versus'
 
-/** The hover card of a habit set against the other players: each one's pick, how often, and what it cost them. */
 export function HabitVersusCard({ versus }: { versus: HabitVersus }) {
   return (
     <>

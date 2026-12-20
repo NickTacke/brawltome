@@ -98,11 +98,15 @@ export async function readStoredPlayer(reads: StoredPlayerReads, brawlhallaId: n
 
   const base = emptyPlayer(brawlhallaId, reference?.name ?? null, profile)
 
-  if (profile?.snapshot) return fromSnapshot(base, profile.snapshot)
+  if (profile?.snapshot) {
+    return fromSnapshot(base, profile.snapshot)
+  }
 
   const standing = await reads.leaderboardStandings.standingById(brawlhallaId)
 
-  if (standing) return fromLeaderboard(base, standing)
+  if (standing) {
+    return fromLeaderboard(base, standing)
+  }
 
   return base
 }

@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { LegendMark } from '../LegendMark'
 import type { MatchPlayer } from '../match-players'
 import { MoveLine } from './MoveLine'
-import { type MoveSortKey, rankMoves } from './move-sorts'
+import type { MoveSortKey } from './move-sorts'
+import { rankMoves } from './move-sorts'
 import { WeaponFigure } from './WeaponFigure'
 
 const movesShown = 5
 
 type PlayerMovesProps = { matchPlayer: MatchPlayer; sort: MoveSortKey; isPicked: boolean; onPick: () => void }
 
-/** One player's weapons with what they did with each, and their best moves, the rest behind a button. */
 export function PlayerMoves({ matchPlayer, sort, isPicked, onPick }: PlayerMovesProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const { player, slot } = matchPlayer

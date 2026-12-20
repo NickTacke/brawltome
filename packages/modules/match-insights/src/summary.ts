@@ -3,10 +3,10 @@ import type { MatchFacts } from './facts'
 import { legendNamesOf } from './legend-names'
 import type { LinePlayer } from './line'
 import { readMoveRows, readWeaponRows } from './moves'
-import { type MatchRecord, sideOf, statsOf, toMs } from './record'
-import { isWinningSide, readSideResult, type SideResult } from './sides'
-
-// the game's own counters per player, with the few shares and rates the page shows beside them
+import type { MatchRecord } from './record'
+import { sideOf, statsOf, toMs } from './record'
+import type { SideResult } from './sides'
+import { isWinningSide, readSideResult } from './sides'
 
 function readKos(record: MatchRecord): SummaryKo[] {
   return record.events.flatMap((event): SummaryKo[] =>
@@ -20,7 +20,9 @@ function dodgeDirections(record: MatchRecord, slot: number): Record<string, numb
   const directions: Record<string, number> = {}
 
   for (const event of record.events) {
-    if (event.type !== 'dodge' || event.player !== slot) continue
+    if (event.type !== 'dodge' || event.player !== slot) {
+      continue
+    }
 
     const direction = event.direction || 'spot'
 

@@ -11,7 +11,6 @@ function counterRecording({ isReload = false } = {}) {
   return { views, counter }
 }
 
-// a router like the site's, with loaders, driven without a page
 function createTestRouter() {
   const rootRoute = createRootRoute()
   const home = createRoute({ getParentRoute: () => rootRoute, path: '/', loader: () => 'home' })

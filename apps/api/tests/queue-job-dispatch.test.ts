@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AdmissionConfig,
-  type OperationFailure,
-  type OperationLease,
-  retryDelayForAttempt,
-} from '@brawltome/queue'
+import type { AdmissionConfig, OperationFailure, OperationLease } from '@brawltome/queue'
+import { retryDelayForAttempt } from '@brawltome/queue'
 import { LeaderboardSourceError } from '@brawltome/ranking'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { createProofJob, runOneWithJobs } from './fixtures/queue'
@@ -316,14 +312,17 @@ describe('refresh operations worker source retry', () => {
     const policy = { baseDelayMs: 2_000, multiplier: 3, maxDelayMs: 15_000, jitterRatio: 0.2 }
 
     expect(retryDelayForAttempt(1, { ...policy, random: () => 0 })).toBe(1_600)
-    expect(retryDelayForAttempt(1, { ...policy, random: () => 0.999_999 })).toBe(2_399)
+    expect(retryDelayForAttempt(1, { ...policy, random: () => 0.999999 })).toBe(2_399)
     expect(retryDelayForAttempt(2, { ...policy, random: () => 0 })).toBe(4_800)
-    expect(retryDelayForAttempt(3, { ...policy, random: () => 0.999_999 })).toBe(15_000)
+    expect(retryDelayForAttempt(3, { ...policy, random: () => 0.999999 })).toBe(15_000)
     expect(retryDelayForAttempt(20, { ...policy, random: () => 0.5 })).toBe(15_000)
     expect(retryDelayForAttempt(2, { ...policy, multiplier: 1, jitterRatio: 0, random: Math.random })).toBe(2_000)
     let total = 0
 
-    for (let attempt = 1; attempt < 4; attempt++) total += retryDelayForAttempt(attempt, { ...policy, random: () => 1 })
+    for (let attempt = 1; attempt < 4; attempt++) {
+      total += retryDelayForAttempt(attempt, { ...policy, random: () => 1 })
+    }
+
     expect(total).toBeLessThan(30_000)
   })
 })

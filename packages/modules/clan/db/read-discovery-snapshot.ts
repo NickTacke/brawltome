@@ -5,7 +5,6 @@ import { readDiscoveryFacts, readDiscoverySourceVersion } from './read-discovery
 import { readOnlySnapshot } from './read-only-snapshot'
 import { discoveryOutbox } from './tables'
 
-/** Every clan's facts at one source version, with the backlog of events not yet delivered. */
 export async function readDiscoverySnapshot(database: Database): Promise<ClanDiscoverySnapshot> {
   return database.db.transaction(async (transaction) => {
     const [pending] = await transaction

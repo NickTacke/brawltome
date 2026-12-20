@@ -5,7 +5,8 @@ import { useRef, useState } from 'react'
 import { Button, Card } from '@/components/ui'
 import type { RichWeaponAgg } from '@/lib/weapon-aggregation'
 import { SortControls } from './SortControls'
-import { sortWeapons, type WeaponSortKey } from './utils'
+import type { WeaponSortKey } from './utils'
+import { sortWeapons } from './utils'
 import { WeaponCard } from './WeaponCard'
 
 interface WeaponSectionProps {
@@ -18,7 +19,9 @@ export function WeaponSection({ weaponStats }: WeaponSectionProps) {
   const [sortBy, setSortBy] = useState<WeaponSortKey>('timePlayed')
   const weaponsRef = useRef<HTMLDivElement>(null)
 
-  if (weaponStats.length === 0) return null
+  if (weaponStats.length === 0) {
+    return null
+  }
 
   const sortedWeapons = sortWeapons(weaponStats, sortBy)
   const displayedWeapons = showAllWeapons ? sortedWeapons : sortedWeapons.slice(0, 5)

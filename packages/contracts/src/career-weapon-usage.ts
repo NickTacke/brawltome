@@ -146,9 +146,13 @@ function exactRatioMatches(
   numerator: bigint,
   denominator: bigint,
 ): boolean {
-  if (denominator === 0n) return ratio === null
+  if (denominator === 0n) {
+    return ratio === null
+  }
 
-  if (!ratio) return false
+  if (!ratio) {
+    return false
+  }
 
   return BigInt(ratio.numerator) * denominator === numerator * BigInt(ratio.denominator)
 }
@@ -218,7 +222,10 @@ const signedExactRatioSchema = z
     let left = absoluteNumerator
     let right = denominator
 
-    while (right !== 0n) [left, right] = [right, left % right]
+    while (right !== 0n) {
+      ;[left, right] = [right, left % right]
+    }
+
     if ((numerator === 0n && denominator !== 1n) || (numerator !== 0n && left !== 1n)) {
       context.addIssue({ code: 'custom', message: 'signed exact ratio must use normalized terms' })
     }
@@ -292,12 +299,16 @@ function normalizedDifference(
 
   const denominator = BigInt(newer.denominator) * BigInt(older.denominator)
 
-  if (numerator === 0n) return { numerator: '0', denominator: '1' }
+  if (numerator === 0n) {
+    return { numerator: '0', denominator: '1' }
+  }
 
   let left = numerator < 0n ? -numerator : numerator
   let right = denominator
 
-  while (right !== 0n) [left, right] = [right, left % right]
+  while (right !== 0n) {
+    ;[left, right] = [right, left % right]
+  }
 
   return { numerator: String(numerator / left), denominator: String(denominator / left) }
 }
@@ -331,7 +342,9 @@ const careerWeaponHistoryAvailableSchema = z
     for (let index = 0; index < history.entries.length; index += 1) {
       const entry = history.entries[index]
 
-      if (!entry) continue
+      if (!entry) {
+        continue
+      }
 
       if (
         entry.snapshot.scope.region !== history.filters.region ||
@@ -346,7 +359,9 @@ const careerWeaponHistoryAvailableSchema = z
 
       const previous = history.entries[index + 1]
 
-      if (!previous || entry.comparisonToPrevious?.status !== 'available') continue
+      if (!previous || entry.comparisonToPrevious?.status !== 'available') {
+        continue
+      }
 
       const previousRows = new Map(previous.snapshot.rows.map((row) => [row.weapon, row]))
 
@@ -377,7 +392,9 @@ const careerWeaponHistoryAvailableSchema = z
       for (let deltaIndex = 0; deltaIndex < entry.comparisonToPrevious.deltas.length; deltaIndex += 1) {
         const delta = entry.comparisonToPrevious.deltas[deltaIndex]
 
-        if (!delta) continue
+        if (!delta) {
+          continue
+        }
 
         const currentRow = entry.snapshot.rows.find(({ weapon }) => weapon === delta.weapon)
         const previousRow = previousRows.get(delta.weapon)

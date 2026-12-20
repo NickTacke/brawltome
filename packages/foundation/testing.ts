@@ -1,13 +1,19 @@
 import { randomBytes } from 'node:crypto'
 import postgres from 'postgres'
-import { createDatabase, type Database } from './database'
+import type { Database } from './database'
+import { createDatabase } from './database'
+import { asError } from './errors'
 import type { Migration } from './migration'
 import { orderMigrations } from './migrations/order'
 import { migratePostgres } from './migrations/postgres'
-import { type BrawltomeModule, checkModuleList } from './module'
+import type { BrawltomeModule } from './module'
+import { checkModuleList } from './module'
+import type { ModuleLogger } from './module-runtime'
 import type { ObjectStore } from './object-store'
 
 export { expectTablesMatchDatabase } from './table-drift'
+
+export const silentLogger: ModuleLogger = { error: () => undefined }
 
 export type CreateTestDatabaseOptions = {
   // names the test in the database name and in errors, e.g. player_ranked
@@ -26,7 +32,6 @@ const clientConnections = 5
 // lets tests that count connections in pg_stat_activity leave out their own
 const testApplicationName = 'brawltome-test'
 
-/** Creates a fresh database on the DATABASE_URL server and migrates the given modules into it. */
 export async function createTestDatabase({ label, modules }: CreateTestDatabaseOptions): Promise<TestDatabase> {
   const databaseName = testDatabaseName(label)
 
@@ -139,13 +144,13 @@ async function closeAndDrop(
   }
 }
 
-async function failureOf(run: () => Promise<unknown>): Promise<unknown> {
+async function failureOf(run: () => Promise<unknown>): Promise<Error | undefined> {
   try {
     await run()
 
     return undefined
   } catch (error) {
-    return error
+    return asError(error, 'test database cleanup failed')
   }
 }
 
@@ -203,7 +208,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** An object store held in memory, for tests; keys() lists what it holds, sorted. */
+// keys() comes back sorted
 export function createMemoryObjectStore(): ObjectStore & { keys(): string[] } {
   const objects = new Map<string, Uint8Array>()
 

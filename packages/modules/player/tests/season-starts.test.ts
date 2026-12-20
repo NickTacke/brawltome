@@ -91,7 +91,9 @@ describe('createSeasonStartsCache', () => {
     let shouldFail = false
 
     const read = mock(async () => {
-      if (shouldFail) throw new Error('read failed')
+      if (shouldFail) {
+        throw new Error('read failed')
+      }
 
       return firstAnswer
     })

@@ -1,9 +1,8 @@
-import { type MouseEvent, useRef, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { useRef, useState } from 'react'
 
-// where the pointer is over a plot that spans the match from left to right: a share of the way along, and the pixels
 export type PlotHover = { share: number; leftPx: number }
 
-/** Follows the pointer over a plot of the match; nothing while it is off the plot. */
 export function usePlotHover() {
   const plotRef = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<PlotHover | null>(null)

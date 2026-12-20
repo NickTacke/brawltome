@@ -1,4 +1,4 @@
-// Validates the check discovery/0004 added NOT VALID, under SHARE UPDATE EXCLUSIVE in its own transaction.
+// validates the check discovery/0004 added NOT VALID, under SHARE UPDATE EXCLUSIVE in its own transaction
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE discovery.terms VALIDATE CONSTRAINT terms_term_kind_check;`

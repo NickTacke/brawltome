@@ -14,7 +14,7 @@ export type RankedMember = Member & {
   elo: number | null
 }
 
-export const roleGroups: { group: RoleGroup; label: string }[] = [
+export const roleGroups: Array<{ group: RoleGroup; label: string }> = [
   { group: 'leader', label: 'Leader' },
   { group: 'officer', label: 'Officers' },
   { group: 'member', label: 'Members' },
@@ -26,7 +26,9 @@ const roleOrder: Record<RoleGroup, number> = { leader: 4, officer: 3, member: 2,
 function toRoleGroup(role: string | null): RoleGroup {
   const normalizedRole = role?.toLowerCase()
 
-  if (normalizedRole === 'leader' || normalizedRole === 'officer' || normalizedRole === 'recruit') return normalizedRole
+  if (normalizedRole === 'leader' || normalizedRole === 'officer' || normalizedRole === 'recruit') {
+    return normalizedRole
+  }
 
   return 'member'
 }
@@ -36,7 +38,9 @@ function compareDecimal(left: string, right: string): number {
   const leftValue = BigInt(left)
   const rightValue = BigInt(right)
 
-  if (leftValue === rightValue) return 0
+  if (leftValue === rightValue) {
+    return 0
+  }
 
   return leftValue < rightValue ? -1 : 1
 }
@@ -45,7 +49,7 @@ function displayNameOf(member: Member): string {
   return fixEncoding(member.name).trim() || `Player ${member.brawlhallaId}`
 }
 
-/** Every member with their XP placement in the guild, highest first. */
+// by XP placement, highest first
 export function rankMembers(members: Member[], summaries: PlayerRankedSummaryContract[]): RankedMember[] {
   const summaryById = new Map(summaries.map((summary) => [summary.brawlhallaId, summary]))
   const byXp = [...members].sort((left, right) => compareDecimal(right.xp, left.xp))
@@ -67,12 +71,14 @@ export function rankMembers(members: Member[], summaries: PlayerRankedSummaryCon
 export function countByRole(members: RankedMember[]): Record<RoleGroup, number> {
   const counts: Record<RoleGroup, number> = { leader: 0, officer: 0, member: 0, recruit: 0 }
 
-  for (const member of members) counts[member.roleGroup] += 1
+  for (const member of members) {
+    counts[member.roleGroup] += 1
+  }
 
   return counts
 }
 
-/** At most three members by guild points, ties going to the higher XP placement. */
+// at most three by guild points, ties go to the higher XP placement
 export function topContributors(members: RankedMember[]): RankedMember[] {
   const sorted = [...members].sort((left, right) => {
     const byPoints = compareDecimal(right.guildPoints ?? '0', left.guildPoints ?? '0')
@@ -101,13 +107,21 @@ function joinedTime(member: RankedMember): number {
 }
 
 function compareMembers(left: RankedMember, right: RankedMember, key: SortKey): number {
-  if (key === 'name') return left.displayName.localeCompare(right.displayName)
+  if (key === 'name') {
+    return left.displayName.localeCompare(right.displayName)
+  }
 
-  if (key === 'joined') return joinedTime(left) - joinedTime(right)
+  if (key === 'joined') {
+    return joinedTime(left) - joinedTime(right)
+  }
 
-  if (key === 'elo') return (left.elo ?? -1) - (right.elo ?? -1)
+  if (key === 'elo') {
+    return (left.elo ?? -1) - (right.elo ?? -1)
+  }
 
-  if (key === 'role') return roleOrder[left.roleGroup] - roleOrder[right.roleGroup] || right.placement - left.placement
+  if (key === 'role') {
+    return roleOrder[left.roleGroup] - roleOrder[right.roleGroup] || right.placement - left.placement
+  }
 
   return right.placement - left.placement
 }

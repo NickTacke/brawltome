@@ -1,23 +1,13 @@
-import {
-  createPrimaryPlayerVerificationJob,
-  type PrimaryPlayerVerificationJobDependencies,
-  proofEffectState,
-} from '@brawltome/accounts'
+import type { PrimaryPlayerVerificationJobDependencies } from '@brawltome/accounts'
+import { createPrimaryPlayerVerificationJob, proofEffectState } from '@brawltome/accounts'
 import type { BhApiClient, BhApiClientOptions } from '@brawltome/bhapi'
+import type { ClanRefreshJobDependencies, ClanSource, ClanWeeklySnapshotJobDependencies } from '@brawltome/clan'
+import { createClanRefreshJob, createClanWeeklySnapshotJob } from '@brawltome/clan'
+import type { ClanProjectionSource, PlayerProjectionSource, PostgresDiscovery } from '@brawltome/discovery'
 import {
-  type ClanRefreshJobDependencies,
-  type ClanSource,
-  type ClanWeeklySnapshotJobDependencies,
-  createClanRefreshJob,
-  createClanWeeklySnapshotJob,
-} from '@brawltome/clan'
-import {
-  type ClanProjectionSource,
   createClanDiscoveryProjectionJob,
   createDiscoveryReconciliationJob,
   createPlayerDiscoveryProjectionJob,
-  type PlayerProjectionSource,
-  type PostgresDiscovery,
 } from '@brawltome/discovery'
 import {
   createBrawltoolsClient,
@@ -26,43 +16,43 @@ import {
   enqueueEsportsSetsBackfill,
 } from '@brawltome/esports'
 import type { Database } from '@brawltome/foundation'
+import type {
+  CareerLegendResolver,
+  PlayerNameVerificationJobDependencies,
+  PostgresCareerPlayers,
+  PostgresRankedPlayers,
+  PrimaryMonitoringSnapshot,
+} from '@brawltome/player'
 import {
-  type CareerLegendResolver,
   createInteractivePlayerRefreshJob,
   createPlayerNameVerificationJob,
   createRankedPlayerPulseJob,
-  type PlayerNameVerificationJobDependencies,
-  type PostgresCareerPlayers,
-  type PostgresRankedPlayers,
-  type PrimaryMonitoringSnapshot,
 } from '@brawltome/player'
-import {
-  completeWithProofEffect,
-  defineJob,
-  type JobDefinition,
-  type Lease,
-  leaderboardOperationKinds,
-  type ProofEffectPayload,
-  proofContract,
-} from '@brawltome/queue'
+import type { JobDefinition, Lease, ProofEffectPayload } from '@brawltome/queue'
+import { completeWithProofEffect, defineJob, leaderboardOperationKinds, proofContract } from '@brawltome/queue'
+import type {
+  LeaderboardCollectionJobDependencies,
+  LeaderboardDeepCrawlJobDependencies,
+  RankingRetentionStore,
+} from '@brawltome/ranking'
 import {
   createLeaderboardCollectionJob,
   createLeaderboardDeepCrawlJob,
   createRankingRetentionJob,
-  type LeaderboardCollectionJobDependencies,
-  type LeaderboardDeepCrawlJobDependencies,
-  type RankingRetentionStore,
 } from '@brawltome/ranking'
+import type {
+  StatisticsCollectionJobDependencies,
+  StatisticsLegendMetaPublicationJobDependencies,
+  StatisticsPublicationJobDependencies,
+} from '@brawltome/statistics'
 import {
   createStatisticsLegendMetaPublicationJob,
   createStatisticsLifetimeCollectionJob,
   createStatisticsPublicationJob,
   createStatisticsRankedCollectionJob,
-  type StatisticsCollectionJobDependencies,
-  type StatisticsLegendMetaPublicationJobDependencies,
-  type StatisticsPublicationJobDependencies,
 } from '@brawltome/statistics'
-import { type Telemetry, telemetryFetch } from '@brawltome/telemetry'
+import type { Telemetry } from '@brawltome/telemetry'
+import { telemetryFetch } from '@brawltome/telemetry'
 
 export type WorkerDiscoveryDependencies = {
   // projection and reconciliation work, on the discovery client
@@ -71,13 +61,13 @@ export type WorkerDiscoveryDependencies = {
   checks: Pick<PostgresDiscovery, 'projectionEffectState' | 'reconciliationEffectApplied'>
   playerSource: PlayerProjectionSource
   clanSource: ClanProjectionSource
-  leaseActive(lease: Lease<unknown>): Promise<boolean>
+  leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
 export type WorkerClanDependencies = {
   clans: ClanRefreshJobDependencies['clans']
   // the worker's Brawlhalla client, built around one section's source admission
-  createBrawlhallaClient(beforeRequest: BhApiClientOptions['beforeRequest']): ClanSource
+  createBrawlhallaClient: (beforeRequest: BhApiClientOptions['beforeRequest']) => ClanSource
   weeklySnapshot: Pick<
     ClanWeeklySnapshotJobDependencies,
     | 'snapshots'
@@ -104,7 +94,7 @@ export type WorkerPlayerDependencies = {
   rankedPlayers: PostgresRankedPlayers
   careerPlayers: PostgresCareerPlayers
   // the worker's Brawlhalla client, built around one section's source admission
-  createBrawlhallaClient(beforeRequest: BhApiClientOptions['beforeRequest']): PlayerBrawlhallaClient
+  createBrawlhallaClient: (beforeRequest: BhApiClientOptions['beforeRequest']) => PlayerBrawlhallaClient
   resolveLegendReference: CareerLegendResolver
   verifyName: PlayerNameVerificationJobDependencies['verifyName']
 }
@@ -134,7 +124,7 @@ export type WorkerJobDependencies = {
   esports: WorkerEsportsDependencies
 }
 
-function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): JobDefinition<unknown>[] {
+function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): Array<JobDefinition<unknown>> {
   const { work, checks, playerSource, clanSource, leaseActive } = discovery
 
   const playerProjection = createPlayerDiscoveryProjectionJob({
@@ -163,7 +153,7 @@ function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): JobDefinit
   return [playerProjection, clanProjection, reconciliation]
 }
 
-function createClanJobs(clan: WorkerClanDependencies): JobDefinition<unknown>[] {
+function createClanJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {
   const { clans, createBrawlhallaClient, weeklySnapshot } = clan
 
   const createAdmittedSource: ClanRefreshJobDependencies['createAdmittedSource'] = (admitSource) =>
@@ -178,7 +168,7 @@ function createClanJobs(clan: WorkerClanDependencies): JobDefinition<unknown>[] 
 function createPlayerJobs(
   player: WorkerPlayerDependencies,
   primaryMonitoring: WorkerAccountsDependencies['primaryMonitoring'],
-): JobDefinition<unknown>[] {
+): Array<JobDefinition<unknown>> {
   const { rankedPlayers, careerPlayers, createBrawlhallaClient, resolveLegendReference, verifyName } = player
 
   const interactiveRefresh = createInteractivePlayerRefreshJob({
@@ -219,13 +209,13 @@ function createPlayerJobs(
   return [interactiveRefresh, rankedPulse, nameVerification]
 }
 
-function createLeaderboardJobs(leaderboards: WorkerLeaderboardDependencies): JobDefinition<unknown>[] {
+function createLeaderboardJobs(leaderboards: WorkerLeaderboardDependencies): Array<JobDefinition<unknown>> {
   const collections = leaderboardOperationKinds.map((kind) => createLeaderboardCollectionJob(kind, leaderboards))
 
   return [...collections, createLeaderboardDeepCrawlJob(leaderboards)]
 }
 
-export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): JobDefinition<unknown>[] {
+export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): Array<JobDefinition<unknown>> {
   return [
     createStatisticsRankedCollectionJob(statistics),
     createStatisticsLifetimeCollectionJob(statistics),
@@ -234,7 +224,7 @@ export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): 
   ]
 }
 
-function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Telemetry): JobDefinition<unknown>[] {
+function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Telemetry): Array<JobDefinition<unknown>> {
   const { database } = esports
 
   // through telemetry, so source_calls_total counts every brawltools call
@@ -242,8 +232,9 @@ function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Teleme
   const createClient = (admit: () => Promise<void>) => createBrawltoolsClient({ admit, fetch: countedFetch })
 
   const enqueueBackfill = (brawlhallaId: number) => enqueueEsportsSetsBackfill(database, brawlhallaId)
-  const refresh = createEsportsRefreshJob({ database, createClient, enqueueBackfill })
-  const backfill = createEsportsSetsBackfillJob({ database, createClient })
+  const { logger } = telemetry
+  const refresh = createEsportsRefreshJob({ database, logger, createClient, enqueueBackfill })
+  const backfill = createEsportsSetsBackfillJob({ database, logger, createClient })
 
   return [refresh, backfill]
 }
@@ -257,14 +248,16 @@ function createProofJob(
     failureCode: 'proof_execution_failed',
     effectState: proofEffectState,
     run(lease, tools) {
-      if (lease.operationKey.startsWith('primary-player:')) return primaryPlayerVerification.run(lease, tools)
+      if (lease.operationKey.startsWith('primary-player:')) {
+        return primaryPlayerVerification.run(lease, tools)
+      }
 
       return completeWithProofEffect(lease, tools)
     },
   })
 }
 
-export function createWorkerJobs(dependencies: WorkerJobDependencies): JobDefinition<unknown>[] {
+export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<JobDefinition<unknown>> {
   const rankingRetention = createRankingRetentionJob({
     store: dependencies.ranking,
     isEnabled: dependencies.isRankingRetentionEnabled,

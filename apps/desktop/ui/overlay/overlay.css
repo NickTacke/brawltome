@@ -23,8 +23,6 @@ body {
   width: max-content;
 }
 
-/* ---------- cards ---------- */
-
 /* the panel and the banner share one grid cell row, so a long banner hangs below the panel and still counts
    towards the window size */
 .card {
@@ -45,7 +43,6 @@ button.card {
   cursor: pointer;
 }
 
-/* the card's panel, under the banner, with its content right of it */
 .main {
   position: relative;
   display: block;
@@ -60,7 +57,6 @@ button.card {
   background: hsl(var(--ink) / 0.9);
 }
 
-/* the banner hangs from the top edge of the card, like it does in game; higher tiers hang longer */
 .banner-slot {
   position: relative;
   z-index: 1;
@@ -77,7 +73,6 @@ button.card {
   animation: unroll 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* the banner unrolls from its rod, like it does on the game's ranked screen */
 @keyframes unroll {
   from {
     clip-path: inset(0 0 100% 0);
@@ -108,7 +103,6 @@ button.card {
   padding-left: 0;
 }
 
-/* the clickable head of a card that also holds a retry button */
 .card-link {
   display: block;
   width: 100%;
@@ -265,7 +259,7 @@ button.card {
   color: hsl(var(--soft));
 }
 
-/* where a figure goes once the answer comes in */
+/* the placeholder for a figure still on its way */
 .bar {
   display: block;
   width: 56px;
@@ -302,7 +296,6 @@ button.card {
   height: 8px;
 }
 
-/* the peak and the win rate while the lookup runs, beside figures memory already gave */
 .bar.peak-bar {
   display: inline-block;
   width: 48px;
@@ -365,7 +358,6 @@ button.card {
   font-size: 16px;
 }
 
-/* at the right end of the head, on its middle line, while the card waits for its data or refreshes it */
 .spinner {
   flex: none;
   align-self: center;
@@ -383,8 +375,6 @@ button.card {
     transform: rotate(360deg);
   }
 }
-
-/* ---------- 2v2 ---------- */
 
 .players {
   display: flex;
@@ -408,7 +398,6 @@ button.card {
   cursor: pointer;
 }
 
-/* the team's standing, with the spinner at the far end while it loads */
 .team-figures {
   grid-template-columns: auto auto 1fr;
 }
@@ -417,8 +406,6 @@ button.card {
   grid-column: 3;
   justify-self: end;
 }
-
-/* ---------- after the match ---------- */
 
 /* one line for who won, so the card stays short */
 .result-head {
@@ -472,7 +459,6 @@ button.card {
   text-overflow: ellipsis;
 }
 
-/* the hint that the card opens the match page, or how far the replay has got */
 .match-row {
   display: flex;
   align-items: center;
@@ -504,7 +490,6 @@ button.card:hover .arrow {
   transform: translateX(3px);
 }
 
-/* where the elo stood before the match, so the change reads from one number to the other */
 .elo-before {
   margin-right: 6px;
   font-size: 17px;
@@ -527,7 +512,6 @@ button.card:hover .arrow {
   color: hsl(var(--lost));
 }
 
-/* a tier change or the own 2v2 elo, one line under the elo */
 .second-row {
   display: flex;
   align-items: center;
@@ -560,7 +544,6 @@ button.card:hover .arrow {
   color: hsl(var(--soft));
 }
 
-/* two opponents share the portrait's square, one tucked behind the other */
 .portrait-pair {
   position: relative;
   flex: none;
@@ -584,8 +567,6 @@ button.card:hover .arrow {
   right: 0;
   bottom: 0;
 }
-
-/* ---------- status ---------- */
 
 /* no banner, so the card is only as wide as its text */
 .status-card {
@@ -626,7 +607,7 @@ button.card:hover .arrow {
   color: hsl(var(--warn));
 }
 
-/* ---------- states, last so they win over the parts above ---------- */
+/* states come last so they win over the parts above */
 
 .player:hover .name,
 .card-link:hover .name {

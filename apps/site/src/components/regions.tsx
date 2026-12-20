@@ -1,4 +1,8 @@
+import type { leaderboardPageInputSchema } from '@brawltome/contracts'
+import type { z } from 'zod'
 import type { FilterOption } from './FilterSelect'
+
+type LeaderboardRegion = z.infer<typeof leaderboardPageInputSchema>['region']
 
 function Flag({ code }: { code: string }) {
   return (
@@ -30,7 +34,7 @@ function GlobalGlobe() {
   )
 }
 
-export const regionOptions: FilterOption[] = [
+export const regionOptions: Array<FilterOption<LeaderboardRegion>> = [
   { value: 'all', label: 'Global', flag: <GlobalGlobe /> },
   { value: 'US-E', label: 'US East', flag: <UsFlag side="E" /> },
   { value: 'US-W', label: 'US West', flag: <UsFlag side="W" /> },

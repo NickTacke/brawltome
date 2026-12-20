@@ -1,13 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { PlayerRankedSummaryContract } from '@brawltome/contracts'
-import {
-  countByRole,
-  filterMembers,
-  type Member,
-  rankMembers,
-  sortMembers,
-  topContributors,
-} from '../src/components/guild/roster'
+import type { Member } from '../src/components/guild/roster'
+import { countByRole, filterMembers, rankMembers, sortMembers, topContributors } from '../src/components/guild/roster'
 
 function member(brawlhallaId: number, overrides: Partial<Member> = {}): Member {
   return {

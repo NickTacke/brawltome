@@ -2,9 +2,10 @@ import type { Database } from '@brawltome/foundation'
 import type { HeldLease } from '@brawltome/queue'
 import { eq, sql } from 'drizzle-orm'
 import { weeklySnapshotRuns } from './tables'
-import { type WeeklySnapshotWriteResult, writeUnderLease } from './weekly-snapshot-lease'
+import type { WeeklySnapshotWriteResult } from './weekly-snapshot-lease'
+import { writeUnderLease } from './weekly-snapshot-lease'
 
-/** Notes that guilds keep failing in a row, unless that's already noted, and says how long it has gone on. */
+// unless that's already noted; says how long the guilds have been failing in a row
 export async function markWeeklySnapshotSourceDown(
   database: Database,
   lease: HeldLease,
@@ -19,7 +20,9 @@ export async function markWeeklySnapshotSourceDown(
         downForMs: sql<number>`(extract(epoch FROM clock_timestamp() - ${weeklySnapshotRuns.sourceDownSince}) * 1000)::float8`,
       })
 
-    if (!run) throw new Error(`mark weekly snapshot source down for week ${weekStarting}: the run row is missing`)
+    if (!run) {
+      throw new Error(`mark weekly snapshot source down for week ${weekStarting}: the run row is missing`)
+    }
 
     return run.downForMs
   })

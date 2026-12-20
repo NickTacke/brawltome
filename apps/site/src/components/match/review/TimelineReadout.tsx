@@ -12,16 +12,14 @@ import { damageAt, damageText } from './timeline-readout'
 type TimelineReadoutProps = {
   timeMs: number
   lanes: LanePlayer[]
-  // where the players are at the time, for what they hold; none until the timeline loads
+  // empty until the timeline loads
   poses: Pose[]
-  // the exchange and the KO next to the pointer, when there is one
   moment: Moment | null
   knockout: Knockout | null
 }
 
 type PlayerNowProps = { lane: LanePlayer; pose: Pose | undefined; timeMs: number }
 
-// a player at the pointer's time: who, what they hold, and their damage in the game's colour for it
 function PlayerNow({ lane, pose, timeMs }: PlayerNowProps) {
   const damage = damageAt(lane.stocks, timeMs)
   const icon = pose && damage !== null ? weaponIconName(pose.weapon) : null
@@ -40,7 +38,6 @@ function PlayerNow({ lane, pose, timeMs }: PlayerNowProps) {
   )
 }
 
-// the exchange under the pointer, as its class and cost, and a KO as who went out at what, to which move and where
 function eventsAt(moment: Moment | null, knockout: Knockout | null, lanes: LanePlayer[]): string[] {
   const nameOf = (slot: number) => lanes.find((lane) => lane.player.slot === slot)?.player.name ?? `Player ${slot}`
 
@@ -56,10 +53,7 @@ function eventsAt(moment: Moment | null, knockout: Knockout | null, lanes: LaneP
   return [exchange, out].filter((line): line is string => line !== null)
 }
 
-/**
- * What the timeline says at the pointer, on one low line so it covers little of the stage: the clock, everyone's
- * weapon and damage, and under it the exchange or KO there.
- */
+// one low line, so it covers little of the stage
 export function TimelineReadout({ timeMs, lanes, poses, moment, knockout }: TimelineReadoutProps) {
   const events = eventsAt(moment, knockout, lanes)
 

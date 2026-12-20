@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { inspect } from 'node:util'
 import type { Database } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { analyticsModule, createPostgresDailySalts } from '../index'
 
 const today = '2026-11-10'
@@ -26,7 +27,7 @@ beforeEach(async () => {
 })
 
 async function storedDays(): Promise<string[]> {
-  const rows = await database.sql<{ day: string }[]>`
+  const rows = await database.sql<Array<{ day: string }>>`
     SELECT day::text AS day FROM analytics.daily_salts ORDER BY day
   `
 

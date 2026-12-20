@@ -1,19 +1,19 @@
-import { defineJob, type JobDefinition } from '@brawltome/queue'
+import type { ModuleLogger } from '@brawltome/foundation'
+import type { JobDefinition } from '@brawltome/queue'
+import { defineJob } from '@brawltome/queue'
 import { listEventsMissingSets } from '../db/list-events-missing-sets'
 import { saveEventSets } from '../db/save-event-sets'
-import { type RefreshInput, saveRefresh } from '../db/save-refresh'
-import {
-  buildLegendLookup,
-  highlightTournamentIds,
-  type LegendLookup,
-  type StoredPlacement,
-  shapeEsportsProfile,
-} from '../domain'
+import type { RefreshInput } from '../db/save-refresh'
+import { saveRefresh } from '../db/save-refresh'
+import type { LegendLookup, StoredPlacement } from '../domain'
+import { buildLegendLookup, highlightTournamentIds, shapeEsportsProfile } from '../domain'
 import type { BrawltoolsClient, GameMode } from '../source/brawltools-client'
 import type { RawMatch, RawPlacement, RawPlayer } from '../source/raw-types'
 import { decideBrawltoolsFailure, isBrawltoolsRejected } from './brawltools-failures'
-import { type EsportsRefreshPayload, esportsRefreshContract } from './esports-refresh-contract'
-import { type EsportsJobDependencies, isFailedRefresh, runEsportsJob } from './run-esports-job'
+import type { EsportsRefreshPayload } from './esports-refresh-contract'
+import { esportsRefreshContract } from './esports-refresh-contract'
+import type { EsportsJobDependencies } from './run-esports-job'
+import { isFailedRefresh, runEsportsJob } from './run-esports-job'
 
 export type EsportsRefreshJobDependencies = EsportsJobDependencies & {
   // asks for the sets of the player's other events, once the refresh has saved them
@@ -56,7 +56,9 @@ async function fetchRefresh(client: BrawltoolsClient, brawlhallaId: number): Pro
   const checkedAt = new Date()
   const player = await client.playerByBrawlhallaId(brawlhallaId)
 
-  if (!player) return notLinked(brawlhallaId, checkedAt)
+  if (!player) {
+    return notLinked(brawlhallaId, checkedAt)
+  }
 
   const pr1v1 = await client.powerRanking(player.playerId, 1)
   const pr2v2 = await client.powerRanking(player.playerId, 2)
@@ -84,7 +86,9 @@ async function fetchHighlightSets(
   const stored = { pr1v1, pr2v2, placements, setsByTournament: new Map<string, RawMatch[]>() }
   const profile = shapeEsportsProfile(stored, legendLookup)
 
-  if (!profile) return
+  if (!profile) {
+    return
+  }
 
   const missingEvents = await listEventsMissingSets(dependencies.database, brawlhallaId, new Date())
   const missing = new Set(missingEvents.map((event) => event.tournamentId))
@@ -92,15 +96,18 @@ async function fetchHighlightSets(
   const wanted = highlightIds.filter((tournamentId) => missing.has(tournamentId))
 
   for (const tournamentId of wanted) {
-    const sets = await fetchEventSets(client, refresh, tournamentId)
+    const sets = await fetchEventSets(dependencies.logger, client, refresh, tournamentId)
 
-    if (sets) await saveEventSets(dependencies.database, brawlhallaId, tournamentId, sets, new Date())
+    if (sets) {
+      await saveEventSets(dependencies.database, brawlhallaId, tournamentId, sets, new Date())
+    }
   }
 }
 
 // null when brawltools turns the event down: it would answer the same on every retry, so the event is logged and
 // left to the backfill, as the backfill does with an event that won't fetch, and the rest of the refresh goes on
 async function fetchEventSets(
+  logger: ModuleLogger,
   client: BrawltoolsClient,
   refresh: LinkedRefresh,
   tournamentId: string,
@@ -108,9 +115,11 @@ async function fetchEventSets(
   try {
     return await client.matches(refresh.player.playerId, tournamentId)
   } catch (error) {
-    if (!isBrawltoolsRejected(error)) throw error
+    if (!isBrawltoolsRejected(error)) {
+      throw error
+    }
 
-    console.error(`fetch the sets of event ${tournamentId} for player ${refresh.brawlhallaId}:`, error)
+    logger.error('esports.event_sets.rejected', error, { brawlhallaId: refresh.brawlhallaId, tournamentId })
 
     return null
   }
@@ -122,7 +131,7 @@ async function requestBackfill(dependencies: EsportsRefreshJobDependencies, braw
   try {
     await dependencies.enqueueBackfill(brawlhallaId)
   } catch (error) {
-    console.error(`queue an esports sets backfill for player ${brawlhallaId}:`, error)
+    dependencies.logger.error('esports.backfill.enqueue_failed', error, { brawlhallaId })
   }
 }
 
@@ -137,7 +146,9 @@ async function refreshPlayer(
 
   await saveRefresh(dependencies.database, refresh)
 
-  if (!isLinked(refresh)) return
+  if (!isLinked(refresh)) {
+    return
+  }
 
   // the backfill is asked for even when a highlight event failed, or one broken event would keep the player from
   // ever getting the sets of the rest; after a rate limit this refresh runs again, and after a lost lease another
@@ -145,18 +156,19 @@ async function refreshPlayer(
   try {
     await fetchHighlightSets(dependencies, client, refresh, legendLookup)
   } catch (error) {
-    if (isFailedRefresh(error, leaseLost)) await requestBackfill(dependencies, brawlhallaId)
+    if (isFailedRefresh(error, leaseLost)) {
+      await requestBackfill(dependencies, brawlhallaId)
+    }
 
     throw error
   }
 
-  if (!leaseLost.aborted) await requestBackfill(dependencies, brawlhallaId)
+  if (!leaseLost.aborted) {
+    await requestBackfill(dependencies, brawlhallaId)
+  }
 }
 
-/**
- * Refreshes one player's esports results from brawltools. A rerun is safe, since saveRefresh replaces what is
- * stored and saveEventSets upserts.
- */
+// a rerun is safe, since saveRefresh replaces what is stored and saveEventSets upserts
 export function createEsportsRefreshJob(
   dependencies: EsportsRefreshJobDependencies,
 ): JobDefinition<EsportsRefreshPayload> {

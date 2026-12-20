@@ -53,8 +53,8 @@ export type StoredData = {
 
 export type ReadCalls = {
   standingById: number[]
-  teamStandingByPair: [number, number][]
-  readBoardRanks: { brawlhallaId: number; region: RegionalLeaderboardScope }[]
+  teamStandingByPair: Array<[number, number]>
+  readBoardRanks: Array<{ brawlhallaId: number; region: RegionalLeaderboardScope }>
 }
 
 function teamOf(teams: LeaderboardTeamStanding[], brawlhallaIdOne: number, brawlhallaIdTwo: number) {

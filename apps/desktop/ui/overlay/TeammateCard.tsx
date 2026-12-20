@@ -8,7 +8,7 @@ type TeammateCardProps = {
   onOpenProfile: (brawlhallaId: number) => void
 }
 
-// a teammate the game matched at random, under the opponents' card, from the game's memory only
+// a random teammate gets no lookup, only what the game's memory holds
 export function TeammateCard({ player, known, onOpenProfile }: TeammateCardProps) {
   const tier = known === null ? null : knownTier(known)
 
@@ -26,8 +26,11 @@ export function TeammateCard({ player, known, onOpenProfile }: TeammateCardProps
 function subLine(known: Known | null, tier: string | null) {
   const parts = ['Your teammate']
 
-  if (known !== null && isInPlacement(known)) parts.push(`Placement ${known.games}/${PLACEMENT_GAMES}`)
-  else if (tier !== null) parts.push(tierLabel(tier))
+  if (known !== null && isInPlacement(known)) {
+    parts.push(`Placement ${known.games}/${PLACEMENT_GAMES}`)
+  } else if (tier !== null) {
+    parts.push(tierLabel(tier))
+  }
 
   return parts.map((part, index) => (
     <span key={part} className={index === 0 ? 'teammate-lead' : undefined}>

@@ -1,25 +1,20 @@
 import '@tanstack/react-start/server-only'
+import type { AccountPinnedPlayersContract, PrimaryPlayerVerificationStateContract } from '@brawltome/contracts'
 import {
-  type AccountPinnedPlayersContract,
   accountPinnedPlayersSchema,
   accountSessionSchema,
   nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
-  type PrimaryPlayerVerificationStateContract,
   primaryPlayerVerificationStateSchema,
 } from '@brawltome/contracts'
-import {
-  type AccountPage,
-  type PlayerFacts,
-  toPinnedPlayerRow,
-  toVerification,
-} from '../components/account/account-model'
+import type { AccountPage, PlayerFacts } from '../components/account/account-model'
+import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
-import { failureText, optionalRead, readOptional } from './optional-read'
+import { optionalRead, readOptional } from './optional-read'
 import type { VisitorSession } from './session-cookie'
+import { logFailure } from './telemetry'
 
-// as many player reads at once as the old account page made
 const playerReadsAtOnce = 5
 
 export type AccountSession = Pick<VisitorSession, 'token' | 'keepUntil'>
@@ -59,7 +54,9 @@ async function readFactsById(brawlhallaIds: number[]): Promise<Map<number, Playe
     const batch = brawlhallaIds.slice(start, start + playerReadsAtOnce)
     const batchFacts = await Promise.all(batch.map(readPlayerFacts))
 
-    for (const [index, brawlhallaId] of batch.entries()) factsById.set(brawlhallaId, batchFacts[index])
+    for (const [index, brawlhallaId] of batch.entries()) {
+      factsById.set(brawlhallaId, batchFacts[index])
+    }
   }
 
   return factsById
@@ -81,13 +78,17 @@ async function loadSignedInParts(sessionToken: string) {
 
 export type SignedInParts = Omit<Extract<AccountPage, { kind: 'signedIn' }>, 'kind' | 'verifySteamUrl'>
 
-/** The visitor's account with the verified account and pins, or null without a session the api accepts. */
+// null without a session the api accepts
 export async function readSignedInAccount(session: AccountSession): Promise<SignedInParts | null> {
-  if (!session.token) return null
+  if (!session.token) {
+    return null
+  }
 
   const current = await readApi('/account', accountSessionSchema, 'load account', sessionHeaders(session.token))
 
-  if (current.status === 'anonymous') return null
+  if (current.status === 'anonymous') {
+    return null
+  }
 
   session.keepUntil(new Date(current.sessionExpiresAt))
 
@@ -101,17 +102,18 @@ async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage>
   const links = accountLinks(process.env.PUBLIC_API_URL)
   const signedIn = await readSignedInAccount(session)
 
-  if (!signedIn) return { kind: 'signedOut', signInUrl: links.signIn }
+  if (!signedIn) {
+    return { kind: 'signedOut', signInUrl: links.signIn }
+  }
 
   return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam }
 }
 
-/** The account page for the visitor's session, which the api checks on every read. */
 export async function loadAccount(session: AccountSession): Promise<AccountPage> {
   try {
     return await loadAccountOrThrow(session)
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.account.load_failed', error)
 
     // thrown messages reach the page's html, so the detail only goes to the server log
     throw new Error('load account: the account could not be read')

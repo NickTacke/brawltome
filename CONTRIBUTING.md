@@ -29,7 +29,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 ## Commands
 
 ```bash
-bun run lint            # biome, plus eslint for blank lines between statements
+bun run lint            # oxlint, then biome for formatting and CSS
 bun run typecheck       # bun check, with TypeScript 7 rules; editors use the TypeScript 5.9 in node_modules
 bun test                # Postgres-backed tests need Docker
 bun run architecture:check
@@ -37,6 +37,11 @@ bun run infra:app:check
 bun run infra:observability:check   # slow; run when touching infra/observability or packages/telemetry
 bash infra/app/tests/pgbackrest-end-to-end.sh   # backup and restore test against a local S3; run when touching them
 ```
+
+Lint is oxlint with Cloudflare's rule set (`oxlint.config.mts`), including the type-aware rules and the blank-line rule
+from `@stylistic`. Biome formats everything and lints CSS. Fix the code rather than silencing a rule: there are no
+inline disables. When a rule doesn't fit, turn it off in `oxlint.config.mts` for the files it doesn't fit, with a
+one-line reason. `bun run lint:fix` applies the safe fixes.
 
 A Postgres test gets its own migrated database from `createTestDatabase` in `@brawltome/foundation/testing`, which only
 test files may import. Test files run in parallel, so a test never drops something the whole server shares, like a

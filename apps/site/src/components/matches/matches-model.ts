@@ -18,10 +18,11 @@ export type MatchesPage =
 // a failed upload stays in view for a day, long enough to be seen and not so long it clutters the page
 const failedUploadShownMs = 24 * 60 * 60 * 1000
 
-/** The uploads worth showing: those still being read, and those that failed in the last day. */
 export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayContract[] {
   return replays.filter((replay) => {
-    if (isUnfinished(replay)) return true
+    if (isUnfinished(replay)) {
+      return true
+    }
 
     const isRecent = now.getTime() - new Date(replay.createdAt).getTime() < failedUploadShownMs
 
@@ -40,18 +41,23 @@ const rejectionText: Partial<Record<NonNullable<MyReplayContract['rejection']>, 
   'never-ended': 'Not a full match',
 }
 
-/** What an upload's row says about it. */
 export function replayStatusText(replay: MyReplayContract): string {
-  if (replay.status === 'waiting') return 'Waiting'
+  if (replay.status === 'waiting') {
+    return 'Waiting'
+  }
 
-  if (replay.status === 'parsing') return 'Reading…'
+  if (replay.status === 'parsing') {
+    return 'Reading…'
+  }
 
-  if (replay.status === 'done') return 'Ready'
+  if (replay.status === 'done') {
+    return 'Ready'
+  }
 
   return (replay.rejection && rejectionText[replay.rejection]) ?? 'Couldn’t read it'
 }
 
-/** 187000 → "3:07" */
+// 187000 → "3:07"
 export function formatDuration(durationMs: number): string {
   const totalSeconds = Math.round(durationMs / 1000)
   const minutes = Math.floor(totalSeconds / 60)
@@ -60,7 +66,6 @@ export function formatDuration(durationMs: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
-/** Whether a row is still moving, so the page keeps checking on it. */
 export function isUnfinished(replay: MyReplayContract): boolean {
   return replay.status === 'waiting' || replay.status === 'parsing'
 }

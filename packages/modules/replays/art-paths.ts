@@ -7,7 +7,7 @@ import { MAX_ART_FILE_BYTES } from './limits'
 
 export type ArtFileKind = 'art' | 'sheet' | 'anim' | 'map' | 'set-index'
 
-const artPathRules: { pattern: RegExp; kind: ArtFileKind; contentType: string }[] = [
+const artPathRules: Array<{ pattern: RegExp; kind: ArtFileKind; contentType: string }> = [
   { pattern: /^art\/[0-9a-f]{32}\.json$/, kind: 'art', contentType: 'application/json' },
   { pattern: /^maps\/[0-9a-f]{32}\.json$/, kind: 'map', contentType: 'application/json' },
   { pattern: /^sheets\/[0-9a-f]{16}\.webp$/, kind: 'sheet', contentType: 'image/webp' },
@@ -22,28 +22,38 @@ const contentNames: Partial<Record<ArtFileKind, { algorithm: string; length: num
   'set-index': { algorithm: 'sha256', length: 32 },
 }
 
-/** The kind of art file a path names, or null for anything outside the art layout. */
 export function parseArtPath(path: string): { kind: ArtFileKind; contentType: string } | null {
   const rule = artPathRules.find(({ pattern }) => pattern.test(path))
 
-  if (!rule) return null
+  if (!rule) {
+    return null
+  }
 
   return { kind: rule.kind, contentType: rule.contentType }
 }
 
-/** Why a file may not be stored under its path, or null when it may. */
 export function verifyArtFile(path: string, bytes: Uint8Array): string | null {
   const parsed = parseArtPath(path)
 
-  if (!parsed) return `${path} is not an art file path`
+  if (!parsed) {
+    return `${path} is not an art file path`
+  }
 
-  if (bytes.byteLength > MAX_ART_FILE_BYTES) return `${path} is ${bytes.byteLength} bytes, over ${MAX_ART_FILE_BYTES}`
+  if (bytes.byteLength > MAX_ART_FILE_BYTES) {
+    return `${path} is ${bytes.byteLength} bytes, over ${MAX_ART_FILE_BYTES}`
+  }
 
-  if (parsed.kind === 'art' || parsed.kind === 'map') return jsonObjectProblem(path, bytes)
+  if (parsed.kind === 'art' || parsed.kind === 'map') {
+    return jsonObjectProblem(path, bytes)
+  }
 
-  if (parsed.kind === 'sheet' && !isWebp(bytes)) return `${path} is not a webp image`
+  if (parsed.kind === 'sheet' && !isWebp(bytes)) {
+    return `${path} is not a webp image`
+  }
 
-  if (parsed.kind === 'set-index') return jsonObjectProblem(path, bytes) ?? contentNameProblem(path, parsed.kind, bytes)
+  if (parsed.kind === 'set-index') {
+    return jsonObjectProblem(path, bytes) ?? contentNameProblem(path, parsed.kind, bytes)
+  }
 
   return contentNameProblem(path, parsed.kind, bytes)
 }
@@ -57,7 +67,9 @@ function jsonObjectProblem(path: string, bytes: Uint8Array): string | null {
     return `${path} is not valid json`
   }
 
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return `${path} is not a json object`
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return `${path} is not a json object`
+  }
 
   return null
 }
@@ -72,12 +84,16 @@ function isWebp(bytes: Uint8Array): boolean {
 function contentNameProblem(path: string, kind: ArtFileKind, bytes: Uint8Array): string | null {
   const naming = contentNames[kind]
 
-  if (!naming) return null
+  if (!naming) {
+    return null
+  }
 
   const name = path.slice(path.indexOf('/') + 1, path.lastIndexOf('.'))
   const hash = createHash(naming.algorithm).update(bytes).digest('hex').slice(0, naming.length)
 
-  if (hash !== name) return `${path} holds bytes whose ${naming.algorithm} starts ${hash}`
+  if (hash !== name) {
+    return `${path} holds bytes whose ${naming.algorithm} starts ${hash}`
+  }
 
   return null
 }

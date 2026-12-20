@@ -1,7 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, jest, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { ReactNode } from 'react'
+import { act } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { StageDeck } from '../src/components/match/stage/StageDeck'
 import { lanesFoldStorageKey, useLanesFold } from '../src/components/match/stage/use-lanes-fold'
 import { useStageControls } from '../src/components/match/stage/use-stage-controls'
@@ -39,7 +41,9 @@ async function mount(element: ReactNode): Promise<void> {
 function find(selector: string): HTMLElement {
   const element = container.querySelector(selector)
 
-  if (!(element instanceof HTMLElement)) throw new Error(`find ${selector}: not on the page`)
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`find ${selector}: not on the page`)
+  }
 
   return element
 }
@@ -63,7 +67,6 @@ const shownControls = {
   bar: { onPointerEnter: ignore, onPointerLeave: ignore },
 }
 
-// the deck with the fold the page keeps, and a timeline that says which one it is
 function FoldingDeck() {
   const fold = useLanesFold()
 
@@ -138,12 +141,13 @@ describe('folding the lanes', () => {
 
       expect(timelineText()).toBe('thin bar')
     } finally {
-      if (storage) Object.defineProperty(window, 'localStorage', storage)
+      if (storage) {
+        Object.defineProperty(window, 'localStorage', storage)
+      }
     }
   })
 })
 
-// a playing stage that fills the screen, with the deck on it and the controls deciding for themselves when they show
 function FoldingStage() {
   const fold = useLanesFold()
 

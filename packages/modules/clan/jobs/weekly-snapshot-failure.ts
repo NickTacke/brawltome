@@ -1,10 +1,5 @@
-import {
-  type FailureDecision,
-  failureDetails,
-  JobLeaseLostError,
-  type RetryTimings,
-  sourceWaitMs,
-} from '@brawltome/queue'
+import type { FailureDecision, RetryTimings } from '@brawltome/queue'
+import { failureDetails, JobLeaseLostError, sourceWaitMs } from '@brawltome/queue'
 import { classifySourceFailure } from '../domain/source-failure'
 
 // thrown after a slice so the job gives the maintenance slot back; deferring it spends no attempt
@@ -32,13 +27,13 @@ export class ClanWeeklySnapshotAdmissionFailed extends Error {
   }
 }
 
-/**
- * Defers a yield, an outage and a 429, so none of them spends an attempt. Unlike the dispatcher's own source rule,
- * an outage doesn't pause V1: the run only knows its own calls failed, and a pause would hold every other caller.
- * null leaves the error to the dispatcher's source and execution rules.
- */
+// defers a yield, an outage and a 429, so none of them spends an attempt. unlike the dispatcher's own source rule,
+// an outage doesn't pause V1: the run only knows its own calls failed, and a pause would hold every other caller.
+// null leaves the error to the dispatcher's source and execution rules
 export function decideSnapshotFailure(error: unknown, retry: RetryTimings): FailureDecision | null {
-  if (error instanceof JobLeaseLostError) return { action: 'lease-lost' }
+  if (error instanceof JobLeaseLostError) {
+    return { action: 'lease-lost' }
+  }
 
   if (error instanceof ClanWeeklySnapshotYield) {
     const failure = { code: 'clan_weekly_snapshot_yield', message: error.message, retryable: true }
@@ -52,7 +47,9 @@ export function decideSnapshotFailure(error: unknown, retry: RetryTimings): Fail
     return { action: 'defer', failure, delayMs: sourceWaitMs(retry), category: 'source_unavailable' }
   }
 
-  if (classifySourceFailure(error).outcome !== 'source-rate-limited') return null
+  if (classifySourceFailure(error).outcome !== 'source-rate-limited') {
+    return null
+  }
 
   const failure = failureDetails(error, 'source_rate_limited')
 

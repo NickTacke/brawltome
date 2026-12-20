@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { type ClanProjectionSource, createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { ClanProjectionSource } from '@brawltome/discovery'
+import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 
@@ -106,7 +108,7 @@ describe('Discovery cross-kind search', () => {
     const client = postgres(connectionString, { max: 1 })
 
     try {
-      const [generation] = await client<{ generation_id: string }[]>`
+      const [generation] = await client<Array<{ generation_id: string }>>`
         SELECT generation_id FROM discovery.generations WHERE entity_kind = 'clan' AND active
       `
 

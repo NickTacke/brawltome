@@ -3,7 +3,7 @@ import { queueQuery, validateQueueSearch } from '../src/components/queue/queue-s
 
 const getQueue = mock(async (_query: { data: unknown }) => ({ view: null, movers: null }))
 
-mock.module('../src/server/queue', () => ({ getQueue }))
+await mock.module('../src/server/queue', () => ({ getQueue }))
 
 type Search = ReturnType<typeof validateQueueSearch>
 

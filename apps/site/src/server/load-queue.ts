@@ -1,9 +1,5 @@
-import {
-  type LeaderboardRecentActivityOutput,
-  type LeaderboardRecentMoversOutput,
-  leaderboardRecentActivityOutputSchema,
-  leaderboardRecentMoversOutputSchema,
-} from '@brawltome/contracts'
+import type { LeaderboardRecentActivityOutput, LeaderboardRecentMoversOutput } from '@brawltome/contracts'
+import { leaderboardRecentActivityOutputSchema, leaderboardRecentMoversOutputSchema } from '@brawltome/contracts'
 import type { QueueQuery } from '../components/queue/queue-search'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
@@ -27,7 +23,7 @@ async function readMovers({ mode, region }: QueueQuery): Promise<QueueMovers | n
   return movers.status === 'available' ? movers : null
 }
 
-/** One page of the last hour and its movers. The movers only decorate the page, so a failed read leaves them out. */
+// the movers only decorate the page, so a failed read leaves them out
 export async function loadQueue(query: QueueQuery): Promise<QueuePage> {
   const [view, movers] = await Promise.all([readActivity(query), readOptional(() => readMovers(query), null)])
 

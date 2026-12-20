@@ -2,22 +2,18 @@ import type { LeadKind, Moment } from '@brawltome/contracts'
 import { useState } from 'react'
 import { sectionTitle } from '../../player/player-styles'
 import { OpeningDetail } from './OpeningDetail'
-import { OpeningKindList, type OpeningWay } from './OpeningKindList'
+import type { OpeningWay } from './OpeningKindList'
+import { OpeningKindList } from './OpeningKindList'
 import { readOpeningRecords } from './opening-records'
 
 type OpeningListsProps = { moments: Moment[]; slot: number }
 
-// the kind opened, and the list it was opened from
 type Opened = { kind: LeadKind; way: OpeningWay }
 
-// under both lists where they stand side by side; on a phone, where they stand one above the other, right under the
-// list it was opened from. inside the lists' grid, so mx-3 and -mt-1 undo its -mx-3 and the extra row gap
+// under both lists when side by side, right under its own list on a phone
+// mx-3 and -mt-1 undo the lists' grid -mx-3 and extra row gap
 const detailPlace = 'tile-detail-opening mx-3 -mt-1 grid sm:order-last sm:col-span-2'
 
-/**
- * The neutral game both ways round: how the picked player opened others up, and how they got opened up, each by how
- * the opening began. The names are the ones a review's stops carry.
- */
 export function OpeningLists({ moments, slot }: OpeningListsProps) {
   const [opened, setOpened] = useState<Opened | null>(null)
   const records = readOpeningRecords(moments, slot)

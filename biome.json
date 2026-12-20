@@ -8,6 +8,7 @@
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
     "enabled": true,
+    "includes": ["**/*.css"],
     "rules": {
       "preset": "recommended"
     }
@@ -29,22 +30,6 @@
       "tailwindDirectives": true
     }
   },
-  "overrides": [
-    {
-      "includes": ["apps/web/**", "apps/desktop/**"],
-      "linter": {
-        "rules": {
-          "a11y": {
-            "noStaticElementInteractions": "warn",
-            "useAriaPropsSupportedByRole": "warn",
-            "useSemanticElements": "warn"
-          },
-          "correctness": { "noComponentHookFactories": "warn" },
-          "suspicious": { "noArrayIndexKey": "warn" }
-        }
-      }
-    }
-  ],
   "files": {
     "includes": [
       "**",

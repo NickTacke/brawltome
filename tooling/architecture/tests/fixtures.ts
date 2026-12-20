@@ -36,6 +36,7 @@ export const policy: ArchitecturePolicy = {
     '@fixture/web': ['@/'],
   },
   workspaceRoleDependencies: {},
+  workspacePackageDependencies: {},
   deployedMigrations: [],
   exceptions: [],
 }
@@ -104,7 +105,9 @@ export function withImport(
   const fixture = structuredClone(base)
   const workspace = fixture.workspaces.find(({ name }) => name === importer)
 
-  if (!workspace) throw new Error(`Unknown fixture workspace: ${importer}`)
+  if (!workspace) {
+    throw new Error(`Unknown fixture workspace: ${importer}`)
+  }
 
   workspace.sourceFiles.push({
     path: options.file ?? `${workspace.path}/src/violation.ts`,
@@ -123,7 +126,9 @@ export function cycleFixture(): ArchitectureRepository {
   const fixture = structuredClone(base)
   const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
 
-  if (!players) throw new Error('Missing Players fixture')
+  if (!players) {
+    throw new Error('Missing Players fixture')
+  }
 
   players.dependencies.push('@fixture/rankings')
   players.sourceFiles.push({ path: 'packages/players/src/cycle.ts', imports: ['@fixture/rankings'], source: '' })

@@ -1,8 +1,10 @@
-import { type analyticsDevices, analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
+import type { analyticsDevices } from '@brawltome/telemetry/analytics-labels'
+import { analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
+import { isOneOf } from '../is-one-of'
 
 export { scrubError, scrubQuery } from '@brawltome/telemetry/analytics-labels'
 
-// Zod-free helpers shared by the browser bundle and the server.
+// zod-free, since the browser bundle imports it too
 export type AnalyticsRoute = (typeof analyticsRoutes)[number]
 export type AnalyticsDevice = (typeof analyticsDevices)[number]
 
@@ -14,7 +16,9 @@ const dynamicRoutes: ReadonlyArray<[RegExp, AnalyticsRoute]> = [
 export function routeTemplate(pathname: string): AnalyticsRoute {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 
-  if ((analyticsRoutes as readonly string[]).includes(path) && !path.includes('[')) return path as AnalyticsRoute
+  if (isOneOf(analyticsRoutes, path) && !path.includes('[')) {
+    return path
+  }
 
   return dynamicRoutes.find(([pattern]) => pattern.test(path))?.[1] ?? 'other'
 }
@@ -26,15 +30,23 @@ export const viewportBucket = (width: number): '<640' | '640-1024' | '1024-1440'
   width < 640 ? '<640' : width < 1024 ? '640-1024' : width <= 1440 ? '1024-1440' : '>1440'
 
 export function dataAgeBucket(updatedAt: Date | null, now: number): 'lt_1h' | '1h_12h' | '12h_7d' | 'gt_7d' | 'never' {
-  if (!updatedAt) return 'never'
+  if (!updatedAt) {
+    return 'never'
+  }
 
   const age = now - updatedAt.getTime()
 
-  if (age < 3_600_000) return 'lt_1h'
+  if (age < 3_600_000) {
+    return 'lt_1h'
+  }
 
-  if (age < 43_200_000) return '1h_12h'
+  if (age < 43_200_000) {
+    return '1h_12h'
+  }
 
-  if (age < 604_800_000) return '12h_7d'
+  if (age < 604_800_000) {
+    return '12h_7d'
+  }
 
   return 'gt_7d'
 }

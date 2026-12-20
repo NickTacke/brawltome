@@ -32,18 +32,22 @@ export const OFFICIAL_CROSSOVER_QUERY = `{
 const normalizedName = (value: string): string =>
   value
     .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/[^a-zA-Z0-9]/g, '')
+    .replaceAll(/\p{Diacritic}/gu, '')
+    .replaceAll(/[^a-zA-Z0-9]/g, '')
     .toLowerCase()
 
 const requiredText = (value: unknown, message: string): string => {
-  if (typeof value !== 'string' || value.trim() === '') throw new Error(message)
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(message)
+  }
 
   return value.trim()
 }
 
 export function parseOfficialCrossovers(value: unknown): OfficialCrossover[] {
-  if (!value || typeof value !== 'object') throw new Error('official crossover response must be an object')
+  if (!value || typeof value !== 'object') {
+    throw new Error('official crossover response must be an object')
+  }
 
   const payload = value as {
     errors?: unknown
@@ -56,13 +60,17 @@ export function parseOfficialCrossovers(value: unknown): OfficialCrossover[] {
 
   const nodes = payload.data?.crossovers?.nodes
 
-  if (!Array.isArray(nodes)) throw new Error('official crossover response is missing data.crossovers.nodes')
+  if (!Array.isArray(nodes)) {
+    throw new Error('official crossover response is missing data.crossovers.nodes')
+  }
 
   const slugs = new Set<string>()
   const names = new Set<string>()
 
-  return nodes.map((node, index) => {
-    if (!node || typeof node !== 'object') throw new Error(`official crossover row ${index} is incomplete`)
+  return nodes.map((node: unknown, index) => {
+    if (!node || typeof node !== 'object') {
+      throw new Error(`official crossover row ${index} is incomplete`)
+    }
 
     const row = node as {
       title?: unknown
@@ -95,12 +103,16 @@ export function parseOfficialCrossovers(value: unknown): OfficialCrossover[] {
       throw new Error(`official crossover row ${index} has invalid image URL`)
     }
 
-    if (slugs.has(slug)) throw new Error(`duplicate official crossover slug ${slug}`)
+    if (slugs.has(slug)) {
+      throw new Error(`duplicate official crossover slug ${slug}`)
+    }
 
     slugs.add(slug)
     const name = normalizedName(displayName)
 
-    if (names.has(name)) throw new Error(`duplicate normalized official crossover name ${name}`)
+    if (names.has(name)) {
+      throw new Error(`duplicate normalized official crossover name ${name}`)
+    }
 
     names.add(name)
 
@@ -115,7 +127,9 @@ export async function fetchOfficialCrossovers(fetcher: typeof fetch = fetch): Pr
     body: JSON.stringify({ query: OFFICIAL_CROSSOVER_QUERY }),
   })
 
-  if (!response.ok) throw new Error(`official crossover request failed with ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`official crossover request failed with ${response.status}`)
+  }
 
   return parseOfficialCrossovers(await response.json())
 }
@@ -129,7 +143,9 @@ export function parseCostumeSources(rows: readonly string[][]): CostumeSource[] 
   const column = (name: string): number => {
     const index = header.indexOf(name)
 
-    if (index === -1) throw new Error(`costumeTypes: column ${name} not found in header`)
+    if (index === -1) {
+      throw new Error(`costumeTypes: column ${name} not found in header`)
+    }
 
     return index
   }
@@ -142,11 +158,15 @@ export function parseCostumeSources(rows: readonly string[][]): CostumeSource[] 
   return rows.slice(1).flatMap((row) => {
     const costumeName = row[nameIndex] ?? ''
 
-    if (!costumeName || costumeName === 'Template') return []
+    if (!costumeName || costumeName === 'Template') {
+      return []
+    }
 
     const rawId = row[idIndex] ?? ''
 
-    if (rawId.trim() === '') throw new Error(`costumeTypes: ${costumeName} has invalid CostumeID`)
+    if (rawId.trim() === '') {
+      throw new Error(`costumeTypes: ${costumeName} has invalid CostumeID`)
+    }
 
     const skinId = Number(rawId)
 
@@ -184,13 +204,16 @@ export function buildSkinCatalog(
 
   return costumes
     .map((costume): Skin => {
-      if (seenIds.has(costume.skinId)) throw new Error(`duplicate skin id ${costume.skinId}`)
+      if (seenIds.has(costume.skinId)) {
+        throw new Error(`duplicate skin id ${costume.skinId}`)
+      }
 
       seenIds.add(costume.skinId)
       const legend = legendByHeroName.get(costume.ownerHero)
 
-      if (!legend)
+      if (!legend) {
         throw new Error(`skin ${costume.costumeName} (${costume.skinId}) has unknown owner ${costume.ownerHero}`)
+      }
 
       if (!costume.isCrossover) {
         return {

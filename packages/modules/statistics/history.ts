@@ -148,16 +148,18 @@ function chronologicalDescending<Snapshot extends HistorySnapshot>(snapshots: re
 function buildHistory<Snapshot extends HistorySnapshot, Delta>(
   snapshots: readonly Snapshot[],
   deltas: (newer: Snapshot, older: Snapshot) => Delta[],
-): StatisticsHistoryEntry<Snapshot, Delta>[] {
+): Array<StatisticsHistoryEntry<Snapshot, Delta>> {
   const entries = chronologicalDescending(snapshots)
     .slice(0, STATISTICS_HISTORY_LIMIT)
-    .map((snapshot) => ({ snapshot, comparisonToPrevious: null })) as StatisticsHistoryEntry<Snapshot, Delta>[]
+    .map((snapshot) => ({ snapshot, comparisonToPrevious: null })) as Array<StatisticsHistoryEntry<Snapshot, Delta>>
 
   for (let index = 0; index < entries.length - 1; index += 1) {
     const current = entries[index]
     const previous = entries[index + 1]
 
-    if (!current || !previous) break
+    if (!current || !previous) {
+      break
+    }
 
     const compatibility = classifyAdjacentSnapshots(current.snapshot.compatibility, previous.snapshot.compatibility)
 
@@ -181,9 +183,13 @@ function buildHistory<Snapshot extends HistorySnapshot, Delta>(
 }
 
 function direction(change: number | bigint): StatisticsHistoryDirection {
-  if (change > 0) return 'increase'
+  if (change > 0) {
+    return 'increase'
+  }
 
-  if (change < 0) return 'decrease'
+  if (change < 0) {
+    return 'decrease'
+  }
 
   return 'unchanged'
 }
@@ -254,7 +260,7 @@ function legendMetaDeltas(
 
 export function buildLegendMetaHistory<Snapshot extends LegendMetaHistorySnapshot>(
   snapshots: readonly Snapshot[],
-): StatisticsHistoryEntry<Snapshot, LegendMetaHistoryDelta>[] {
+): Array<StatisticsHistoryEntry<Snapshot, LegendMetaHistoryDelta>> {
   return buildHistory(snapshots, legendMetaDeltas)
 }
 
@@ -288,7 +294,9 @@ function greatestCommonDivisor(left: bigint, right: bigint): bigint {
   let a = left < 0n ? -left : left
   let b = right < 0n ? -right : right
 
-  while (b !== 0n) [a, b] = [b, a % b]
+  while (b !== 0n) {
+    ;[a, b] = [b, a % b]
+  }
 
   return a
 }
@@ -301,7 +309,9 @@ function exactDifference(newer: CareerWeaponHistoryRatio, older: CareerWeaponHis
   const numerator = newerNumerator * olderDenominator - olderNumerator * newerDenominator
   const denominator = newerDenominator * olderDenominator
 
-  if (numerator === 0n) return { numerator: '0', denominator: '1' }
+  if (numerator === 0n) {
+    return { numerator: '0', denominator: '1' }
+  }
 
   const divisor = greatestCommonDivisor(numerator, denominator)
 
@@ -362,6 +372,6 @@ function careerWeaponDeltas(
 
 export function buildCareerWeaponUsageHistory<Snapshot extends CareerWeaponHistorySnapshot>(
   snapshots: readonly Snapshot[],
-): StatisticsHistoryEntry<Snapshot, CareerWeaponHistoryDelta>[] {
+): Array<StatisticsHistoryEntry<Snapshot, CareerWeaponHistoryDelta>> {
   return buildHistory(snapshots, careerWeaponDeltas)
 }

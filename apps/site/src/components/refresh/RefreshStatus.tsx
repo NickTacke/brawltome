@@ -4,7 +4,6 @@ export type RefreshStatusProps = { status: Status; onRetry: () => void }
 
 type UpdatedTimeProps = RefreshStatusProps & { updatedText: string | null; hasTextBefore: boolean }
 
-/** "Updated … ago", replaced by "Updating…" while a refresh runs, so the line says one thing at a time. */
 export function UpdatedTime({ status, onRetry, updatedText, hasTextBefore }: UpdatedTimeProps) {
   const separator = hasTextBefore ? ' · ' : ''
   const failedSeparator = updatedText ? ' · ' : ''

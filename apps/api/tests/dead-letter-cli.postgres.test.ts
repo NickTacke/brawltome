@@ -4,15 +4,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { accountsModule, proofEffectStore } from '@brawltome/accounts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import {
-  type AdmissionConfig,
-  createPostgresRefreshOperations,
-  type OperationLease,
-  proofContract,
-  queueModule,
-} from '@brawltome/queue'
+import type { AdmissionConfig, OperationLease } from '@brawltome/queue'
+import { createPostgresRefreshOperations, proofContract, queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
 import { createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
@@ -44,7 +40,9 @@ const admission: AdmissionConfig = {
 }
 
 function requireLease(lease: OperationLease | null): OperationLease {
-  if (!lease) throw new Error('Expected an operation lease')
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
 
   return lease
 }
@@ -88,7 +86,9 @@ async function createDeadLetter(value = 'sensitive-payload') {
       break
     }
 
-    if (candidate.kind === 'proof') await operations.commitProofEffect(candidate)
+    if (candidate.kind === 'proof') {
+      await operations.commitProofEffect(candidate)
+    }
 
     await operations.complete(candidate)
   }
@@ -296,7 +296,9 @@ describe('dead-letter CLI', () => {
 
     const inspected = await runCli(['inspect', operationId], operatorEnv(rawToken))
 
-    if (inspected.exitCode !== 0) throw new Error(`CLI inspect failed: ${inspected.stderr}`)
+    if (inspected.exitCode !== 0) {
+      throw new Error(`CLI inspect failed: ${inspected.stderr}`)
+    }
 
     expect(inspected.exitCode).toBe(0)
 
@@ -358,7 +360,7 @@ describe('dead-letter CLI', () => {
 
     try {
       for (const secret of [rawToken, tokenHash]) {
-        const [stored] = await control<{ found: boolean }[]>`
+        const [stored] = await control<Array<{ found: boolean }>>`
           SELECT EXISTS (
             SELECT 1 FROM queue.operations
             WHERE payload::text LIKE ${`%${secret}%`} OR provenance::text LIKE ${`%${secret}%`}

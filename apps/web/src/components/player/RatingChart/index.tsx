@@ -14,14 +14,8 @@ import {
 } from 'recharts'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { ChartTooltip } from './ChartTooltip'
-import {
-  type ChartPoint,
-  prepareChartData,
-  type RatingHistoryEntry,
-  SEASONS,
-  type SeasonDef,
-  TIER_THRESHOLDS,
-} from './utils'
+import type { ChartPoint, RatingHistoryEntry, SeasonDef } from './utils'
+import { prepareChartData, SEASONS, TIER_THRESHOLDS } from './utils'
 
 interface RatingChartProps {
   data: RatingHistoryEntry[]
@@ -30,7 +24,9 @@ interface RatingChartProps {
 function seasonRange(seasons: SeasonDef[], name: string): { start: number; end: number } | null {
   const index = seasons.findIndex((season) => season.name === name)
 
-  if (index === -1) return null
+  if (index === -1) {
+    return null
+  }
 
   return {
     start: seasons[index].startsAt.getTime(),
@@ -56,15 +52,14 @@ export function RatingChart({ data }: RatingChartProps) {
     const result: ChartPoint[] = []
 
     for (let i = 0; i < allSorted.length; i++) {
-      const prev = result[result.length - 1]
+      const prev = result.at(-1)
       const curr = allSorted[i]
 
       if (prev) {
         const crossed = boundaries.filter((b) => prev.timestamp < b && curr.timestamp >= b).sort((a, b) => a - b)
 
         for (const boundary of crossed) {
-          result.push({ ...prev, timestamp: boundary - 1 })
-          result.push({ ...curr, timestamp: boundary })
+          result.push({ ...prev, timestamp: boundary - 1 }, { ...curr, timestamp: boundary })
         }
       }
 
@@ -75,11 +70,15 @@ export function RatingChart({ data }: RatingChartProps) {
   }, [allSorted, seasonsAsc])
 
   const sorted = useMemo(() => {
-    if (!selectedSeason) return withSeasonDrops
+    if (!selectedSeason) {
+      return withSeasonDrops
+    }
 
     const range = seasonRange(seasonsAsc, selectedSeason)
 
-    if (!range) return withSeasonDrops
+    if (!range) {
+      return withSeasonDrops
+    }
 
     return withSeasonDrops.filter((point) => point.timestamp >= range.start && point.timestamp < range.end)
   }, [selectedSeason, withSeasonDrops, seasonsAsc])
@@ -89,7 +88,9 @@ export function RatingChart({ data }: RatingChartProps) {
 
     return sorted
       .filter((d) => {
-        if (seen.has(d.date)) return false
+        if (seen.has(d.date)) {
+          return false
+        }
 
         seen.add(d.date)
 
@@ -98,7 +99,12 @@ export function RatingChart({ data }: RatingChartProps) {
       .map((d) => d.timestamp)
   }, [sorted])
 
-  if (sorted.length < 2) return null
+  const firstPoint = sorted.at(0)
+  const lastPoint = sorted.at(-1)
+
+  if (sorted.length < 2 || !firstPoint || !lastPoint) {
+    return null
+  }
 
   const allRatings = sorted.flatMap((d) => [d.rating, d.peakRating])
   const minRating = Math.floor((Math.min(...allRatings) - 50) / 50) * 50
@@ -106,8 +112,8 @@ export function RatingChart({ data }: RatingChartProps) {
 
   const visibleThresholds = TIER_THRESHOLDS.filter((t) => t.minRating >= minRating && t.minRating <= maxRating)
 
-  const firstTs = sorted[0].timestamp
-  const lastTs = sorted[sorted.length - 1].timestamp
+  const firstTs = firstPoint.timestamp
+  const lastTs = lastPoint.timestamp
 
   const visibleSeasonBoundaries = seasonsAsc.filter((s) => {
     const ts = s.startsAt.getTime()

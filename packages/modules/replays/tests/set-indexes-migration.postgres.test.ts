@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createReplays } from '../migrations/0001-create-replays'
 import { addWorkerReports } from '../migrations/0002-add-worker-reports'
 import { addArt } from '../migrations/0003-add-art'
@@ -33,7 +34,9 @@ describe.skipIf(!connectionString)('replays 0007 set indexes migration', () => {
   beforeAll(async () => {
     database = await createTestDatabase({ label: 'replays_set_indexes', modules: [...accountsTestModules] })
 
-    for (const migration of earlierMigrations) await database.sql.unsafe(migration.sql)
+    for (const migration of earlierMigrations) {
+      await database.sql.unsafe(migration.sql)
+    }
 
     for (const [position, status] of statuses.entries()) {
       const matchId = await insertMatch(String(position + 1))
@@ -56,7 +59,7 @@ describe.skipIf(!connectionString)('replays 0007 set indexes migration', () => {
 
     await database.sql`INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, 64)`
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       INSERT INTO replays.matches (digest, candidate_key, patch, format, build, map_id, map_name, mode_name,
         is_ranked, is_custom, has_teams, has_team_damage, duration_ms, is_reliable, failed_checks, unchecked,
         timeline_key, art_state)
@@ -65,7 +68,7 @@ describe.skipIf(!connectionString)('replays 0007 set indexes migration', () => {
       RETURNING id
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   // a job as the worker leaves it in each status: leased while processing, with a failure once failed

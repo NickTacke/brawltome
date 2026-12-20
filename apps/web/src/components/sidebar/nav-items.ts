@@ -1,23 +1,24 @@
+import type { IconWeight } from '@solar-icons/react'
 import { BookBookmark, Cup, Gamepad, PieChart, UsersGroupRounded } from '@solar-icons/react'
-import type { ComponentType, SVGProps } from 'react'
+import type { ComponentPropsWithoutRef, ComponentType } from 'react'
 
 import { HouseOutline } from './icons'
 
-type NavIcon = ComponentType<SVGProps<SVGSVGElement> & { weight?: string }>
+type NavIcon = ComponentType<ComponentPropsWithoutRef<'svg'> & { weight?: IconWeight }>
 
 export interface NavItem {
   icon: NavIcon
   label: string
   href: string
-  iconWeight?: string
+  iconWeight?: IconWeight
   wip?: boolean
 }
 
 export const navItems: NavItem[] = [
   { icon: HouseOutline, label: 'Home', href: '/' },
-  { icon: PieChart as NavIcon, label: 'Statistics', href: '/stats', wip: true },
-  { icon: Gamepad as NavIcon, label: 'Matches', href: '/matches', wip: true },
-  { icon: UsersGroupRounded as NavIcon, label: 'Queue', href: '/queue' },
-  { icon: BookBookmark as NavIcon, label: 'Learn', href: '/learn', wip: true },
-  { icon: Cup as NavIcon, label: 'Tournaments', href: '/tournaments', wip: true },
+  { icon: PieChart, label: 'Statistics', href: '/stats', wip: true },
+  { icon: Gamepad, label: 'Matches', href: '/matches', wip: true },
+  { icon: UsersGroupRounded, label: 'Queue', href: '/queue' },
+  { icon: BookBookmark, label: 'Learn', href: '/learn', wip: true },
+  { icon: Cup, label: 'Tournaments', href: '/tournaments', wip: true },
 ]

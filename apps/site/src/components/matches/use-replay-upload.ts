@@ -5,7 +5,7 @@ import { uploadReplays } from '../../server/replays'
 
 export type ReplayUpload = { isUploading: boolean; message: string | null; upload: (files: File[]) => Promise<void> }
 
-/** Sends dropped or picked .replay files in batches the api takes, then reloads the page to show them. */
+// sends in batches the api takes, then reloads the page to show them
 export function useReplayUpload(): ReplayUpload {
   const router = useRouter()
   const [isUploading, setIsUploading] = useState(false)
@@ -26,7 +26,9 @@ export function useReplayUpload(): ReplayUpload {
     for (let start = 0; start < replays.length; start += MAX_REPLAYS_PER_UPLOAD) {
       const form = new FormData()
 
-      for (const file of replays.slice(start, start + MAX_REPLAYS_PER_UPLOAD)) form.append('files', file, file.name)
+      for (const file of replays.slice(start, start + MAX_REPLAYS_PER_UPLOAD)) {
+        form.append('files', file, file.name)
+      }
 
       const answer = await uploadReplays({ data: form }).catch(() => ({ kind: 'failed' }) as const)
 

@@ -3,11 +3,11 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Avatar, AvatarFallback, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
+import type { PreviewMatch } from './matches-preview-fixtures'
 import {
   getPreviewAppearance,
   getPreviewMatch,
   getPreviewPlayer,
-  type PreviewMatch,
   previewMatches,
   previewMatchesForPlayer,
   replayReportFromPreview,
@@ -24,9 +24,13 @@ export function MatchesPreview({
   playerId?: string
   notice?: string
 }) {
-  if (matchId) return <PreviewMatchDetail matchId={matchId} />
+  if (matchId) {
+    return <PreviewMatchDetail matchId={matchId} />
+  }
 
-  if (playerId) return <PreviewPlayerHistory playerId={playerId} />
+  if (playerId) {
+    return <PreviewPlayerHistory playerId={playerId} />
+  }
 
   return <PreviewFeed notice={notice} />
 }
@@ -65,7 +69,7 @@ function winnerNames(match: PreviewMatch): string {
 }
 
 function matchTeams(match: PreviewMatch) {
-  const teams = new Map<string, PreviewMatch['participants'][number][]>()
+  const teams = new Map<string, Array<PreviewMatch['participants'][number]>>()
 
   for (const participant of match.participants) {
     teams.set(participant.teamId, [...(teams.get(participant.teamId) ?? []), participant])
@@ -159,7 +163,9 @@ function AppearanceImage({
 }) {
   const [imageUrl, setImageUrl] = useState(primaryImageUrl)
 
-  if (!imageUrl) return <AvatarFallback className="rounded-md">{initials}</AvatarFallback>
+  if (!imageUrl) {
+    return <AvatarFallback className="rounded-md">{initials}</AvatarFallback>
+  }
 
   return (
     <img
@@ -174,7 +180,9 @@ function AppearanceImage({
 function Appearance({ playerId }: { playerId: string }) {
   const player = getPreviewPlayer(playerId)
 
-  if (!player) return null
+  if (!player) {
+    return null
+  }
 
   const appearance = getPreviewAppearance(player)
   const primaryImageUrl = appearance.imageUrl ?? appearance.fallbackImageUrl ?? undefined
@@ -204,7 +212,9 @@ function Appearance({ playerId }: { playerId: string }) {
 function PreviewMatchDetail({ matchId }: { matchId: string }) {
   const match = getPreviewMatch(matchId)
 
-  if (!match) return <PreviewFeed notice="Preview match is unavailable." />
+  if (!match) {
+    return <PreviewFeed notice="Preview match is unavailable." />
+  }
 
   return (
     <PreviewShell title="Match report">
@@ -219,7 +229,9 @@ function PreviewMatchDetail({ matchId }: { matchId: string }) {
 function PreviewPlayerHistory({ playerId }: { playerId: string }) {
   const player = getPreviewPlayer(playerId)
 
-  if (!player) return <PreviewFeed notice="Preview player is unavailable." />
+  if (!player) {
+    return <PreviewFeed notice="Preview player is unavailable." />
+  }
 
   const matches = previewMatchesForPlayer(playerId)
 

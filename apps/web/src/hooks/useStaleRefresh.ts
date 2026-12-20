@@ -1,11 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  type PollDelay,
-  type RefreshPush,
-  resolvePollDelay,
-  type StaleRefreshSettlement,
-  startRefreshRun,
-} from '../lib/refresh-run'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { PollDelay, RefreshPush, StaleRefreshSettlement } from '../lib/refresh-run'
+import { resolvePollDelay, startRefreshRun } from '../lib/refresh-run'
 import { isStale } from '../lib/staleness'
 
 export interface RefreshStateInput {
@@ -46,13 +41,11 @@ interface UseStaleRefreshOptions<T> {
   shouldStart: (data: T) => boolean
   isDone: (prev: T, next: T) => boolean
   startSignal?: boolean
-  /** Changing this while `startSignal` is true starts a fresh polling run from the current data. */
+  // a change while `startSignal` is true starts a fresh run from the current data
   runKey?: number
-  /** Fixed delay, or a schedule computed from the elapsed time of the current run. */
   pollMs?: PollDelay
-  /** Push channel opened for each run: it wakes the run for an immediate refetch. */
   push?: RefreshPush
-  /** Polling schedule while the push channel is live; defaults to `pollMs`. */
+  // polling while the push channel is live; defaults to `pollMs`
   pushedPollMs?: PollDelay
   maxRefreshMs?: number
   onSettled?: (settlement: StaleRefreshSettlement) => void
@@ -69,30 +62,34 @@ export function useStaleRefresh<T>(opts: UseStaleRefreshOptions<T>): UseStaleRef
   const [error, setError] = useState<Error | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [now, setNow] = useState<number>(0)
-
-  const queryFnRef = useRef(opts.queryFn)
-  const shouldStartRef = useRef(opts.shouldStart)
-  const isDoneRef = useRef(opts.isDone)
-  const onSettledRef = useRef(opts.onSettled)
-  const pushRef = useRef(opts.push)
   const dataRef = useRef<T>(opts.initialData)
-  const pollMsRef = useRef<PollDelay>(opts.pollMs ?? 2_000)
-  const pushedPollMsRef = useRef<PollDelay | undefined>(opts.pushedPollMs)
-  const maxRefreshMsRef = useRef<number>(opts.maxRefreshMs ?? 30_000)
+  const pollMs = opts.pollMs ?? 2_000
+  const maxRefreshMs = opts.maxRefreshMs ?? 30_000
 
-  queryFnRef.current = opts.queryFn
-  shouldStartRef.current = opts.shouldStart
-  isDoneRef.current = opts.isDone
-  onSettledRef.current = opts.onSettled
-  pushRef.current = opts.push
-  pollMsRef.current = opts.pollMs ?? 2_000
-  pushedPollMsRef.current = opts.pushedPollMs
-  maxRefreshMsRef.current = opts.maxRefreshMs ?? 30_000
+  // effect events read the latest options without restarting a run when the caller re-renders
+  const shouldStart = useEffectEvent((current: T) => opts.shouldStart(current))
+  const queryFn = useEffectEvent(() => opts.queryFn())
+  const isDone = useEffectEvent((previous: T, next: T) => opts.isDone(previous, next))
+  const onSettled = useEffectEvent((settlement: StaleRefreshSettlement) => opts.onSettled?.(settlement))
+  const pollDelay = useEffectEvent((elapsedMs: number) => resolvePollDelay(pollMs, elapsedMs))
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runKey intentionally restarts polling.
+  const pushedPollDelay = useEffectEvent((elapsedMs: number) =>
+    resolvePollDelay(opts.pushedPollMs ?? pollMs, elapsedMs),
+  )
+
+  const runSettings = useEffectEvent(() => ({
+    hasPushedPoll: opts.pushedPollMs !== undefined,
+    maxRefreshMs,
+    push: opts.push,
+  }))
+
+  // runKey restarts polling on purpose
   useEffect(() => {
-    if (opts.startSignal === false || !shouldStartRef.current(dataRef.current)) return
+    if (opts.startSignal === false || !shouldStart(dataRef.current)) {
+      return
+    }
 
+    const settings = runSettings()
     const start = Date.now()
 
     setError(null)
@@ -101,36 +98,33 @@ export function useStaleRefresh<T>(opts: UseStaleRefreshOptions<T>): UseStaleRef
 
     return startRefreshRun<T>({
       initial: dataRef.current,
-      queryFn: () => queryFnRef.current(),
-      isDone: (previous, next) => isDoneRef.current(previous, next),
-      pollMs: (elapsedMs) => resolvePollDelay(pollMsRef.current, elapsedMs),
-      pushedPollMs:
-        pushedPollMsRef.current === undefined
-          ? undefined
-          : (elapsedMs) => resolvePollDelay(pushedPollMsRef.current ?? pollMsRef.current, elapsedMs),
-      maxRefreshMs: maxRefreshMsRef.current,
-      push: pushRef.current,
+      queryFn,
+      isDone,
+      pollMs: pollDelay,
+      pushedPollMs: settings.hasPushedPoll ? pushedPollDelay : undefined,
+      maxRefreshMs: settings.maxRefreshMs,
+      push: settings.push,
       onData: (next) => {
         dataRef.current = next
         setData(next)
         setNow(Date.now())
       },
       onSettled: (settlement: StaleRefreshSettlement, settledError?: Error) => {
-        if (settledError) setError(settledError)
+        if (settledError) {
+          setError(settledError)
+        }
 
         setNow(Date.now())
-        if (settlement !== 'timeout') setStartedAt(null)
+        if (settlement !== 'timeout') {
+          setStartedAt(null)
+        }
 
-        onSettledRef.current?.(settlement)
+        onSettled(settlement)
       },
     })
   }, [opts.startSignal, opts.runKey])
 
-  const { isRefreshing } = computeRefreshState({
-    startedAt,
-    now,
-    maxRefreshMs: maxRefreshMsRef.current,
-  })
+  const { isRefreshing } = computeRefreshState({ startedAt, now, maxRefreshMs })
 
   return {
     data,

@@ -1,6 +1,6 @@
 // format 4 files as the loader reads them: three real sets drawn by brawlhalla-anims `predraw draw --check` from
 // 11.01 (the PistolCowgirl and KatarDKSent weapon skins and the orb's FirstPickUp class set, its pickup flash), a
-// manifest naming them beside a format 3 group, and the ways a format 4 file can be wrong. A player's file that's
+// manifest naming them beside a format 3 group, and the ways a format 4 file can be wrong. a player's file that's
 // wrong marks that player missing; one the objects draw from fails the replay
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
@@ -66,11 +66,17 @@ const manifestUrl = 'https://brawltome.test/matches/abc/manifest.json'
 
 function fetchOf(manifest: unknown) {
   return async (url: string): Promise<Response> => {
-    if (url === manifestUrl) return Response.json(manifest)
+    if (url === manifestUrl) {
+      return Response.json(manifest)
+    }
 
-    if (url === `${artUrl}${packPath}`) return new Response(writePack([]))
+    if (url === `${artUrl}${packPath}`) {
+      return new Response(writePack([]))
+    }
 
-    if (url.startsWith(`${artUrl}sheets/`)) return new Response(new Blob(['sheet']))
+    if (url.startsWith(`${artUrl}sheets/`)) {
+      return new Response(new Blob(['sheet']))
+    }
 
     const file = files.get(url.slice(artUrl.length))
 
@@ -235,7 +241,9 @@ const wrongGroups: GroupChange[] = [
   [
     'nine weight sheets',
     (group) =>
-      Object.assign(group.sheets[0], { weights: Array(9).fill({ src: 'sheets/0000000000000000.webp', bytes: 1 }) }),
+      Object.assign(group.sheets[0], {
+        weights: Array.from({ length: 9 }, () => ({ src: 'sheets/0000000000000000.webp', bytes: 1 })),
+      }),
     'sheet 0 has 9 weight sheets, more than 8',
   ],
   [

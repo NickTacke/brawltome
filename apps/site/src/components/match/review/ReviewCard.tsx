@@ -5,7 +5,6 @@ import { MomentClassTag } from './MomentClassTag'
 import { momentBeginning } from './moment-text'
 import { HitString, MomentCost, WhoHitWhom } from './ReviewFacts'
 
-// which stop of how many the card explains
 function StopNumber({ count }: { count: StopCount }) {
   return (
     <span className="shrink-0 rounded-md bg-white/[0.07] px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-strong tabular-nums">
@@ -19,14 +18,9 @@ type ReviewCardProps = {
   moment: Moment
   lanes: LanePlayer[]
   count: StopCount
-  // two lines across instead of four down, for a stop whose players leave the upright card no place
   isWide: boolean
 }
 
-/**
- * What a stop says, like a line of a game review: which stop it is, its class and cost, who hit whom, the hits in
- * order, and how it began.
- */
 export function ReviewCard({ moment, lanes, count, isWide }: ReviewCardProps) {
   const heading = (
     <>

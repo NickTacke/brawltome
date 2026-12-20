@@ -53,10 +53,7 @@ const clientError = z
   })
   .strict()
 
-/**
- * One thing a visitor did, or that the site measured for them, counted beside page views. A new kind of event is one
- * more member here, the api adds who it was, as a daily key, from the request itself.
- */
+// counted beside page views; the api adds who it was, as a daily key, from the request itself
 export const siteEventInputSchema = z.discriminatedUnion('name', [
   searchPerformed,
   searchFailed,

@@ -1,7 +1,8 @@
 import type { Sql } from '@brawltome/foundation'
 import type { PublishedLeaderboardRow, PublishedRegionalBoard } from '../leaderboard'
 import type { LeaderboardMode, RegionalLeaderboardScope } from '../v1-leaderboard-source'
-import { publishedIdentity, type StoredIdentityRow } from './stored-identity'
+import type { StoredIdentityRow } from './stored-identity'
+import { publishedIdentity } from './stored-identity'
 
 type LatestBoard = { snapshot_id: string; scope: RegionalLeaderboardScope; operation_key: string }
 
@@ -56,10 +57,8 @@ function readBoardRows(sql: Sql, mode: LeaderboardMode, snapshotIds: string[]) {
   `
 }
 
-/**
- * The newest official board of every region of one mode, in its stored order. A scan reads them to skip the regions
- * its window already published, and to carry a region it cannot collect onto the global board.
- */
+// a scan reads these to skip the regions its window already published, and to carry a region it can't collect
+// onto the global board
 export async function readLatestRegionalBoards(
   sql: Sql,
   mode: LeaderboardMode,

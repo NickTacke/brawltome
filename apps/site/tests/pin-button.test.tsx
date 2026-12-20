@@ -84,7 +84,7 @@ describe('the row under the player name', () => {
 })
 
 describe('togglePin', () => {
-  // a fake api: the pins it holds, and the rail read built from them
+  // holds the pins and builds the rail read from them
   function fakeAccount(initialPins: number[]) {
     let pins = [...initialPins]
     const store = createRailAccountStore(async () => signedIn(pins))

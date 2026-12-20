@@ -1,6 +1,6 @@
 import type { AppRouter } from '@brawltome/contracts'
 import { telemetryFetch } from '@brawltome/telemetry'
-import { createTRPCClient, httpBatchLink } from '@trpc/client'
+import { createTRPCClient, httpBatchLink, TRPCClientError } from '@trpc/client'
 import superjson from 'superjson'
 import { discordTelemetry } from './telemetry'
 
@@ -21,3 +21,8 @@ export const api = createTRPCClient<AppRouter>({
     }),
   ],
 })
+
+// the tRPC docs' guard: instanceof alone types the error's data as any
+export function isApiClientError(error: unknown): error is TRPCClientError<AppRouter> {
+  return error instanceof TRPCClientError
+}

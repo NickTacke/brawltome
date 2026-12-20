@@ -5,7 +5,9 @@ describe('replay-api keys', () => {
   test('are bt_ and 32 base62 characters, different every time', () => {
     const keys = Array.from({ length: 100 }, generateApiKey)
 
-    for (const key of keys) expect(key).toMatch(/^bt_[0-9A-Za-z]{32}$/)
+    for (const key of keys) {
+      expect(key).toMatch(/^bt_[0-9A-Za-z]{32}$/)
+    }
 
     expect(new Set(keys).size).toBe(100)
   })

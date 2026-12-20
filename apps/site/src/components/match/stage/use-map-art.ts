@@ -1,31 +1,35 @@
 import type { StageArt } from '@brawltome/contracts'
-import type { MapFile, Replay } from '@brawltome/replay-player'
+import type { Replay } from '@brawltome/replay-player'
 import { useEffect, useMemo, useState } from 'react'
-import { fetchMapFile, type PlacedArt, placedArtFor } from './map-art'
+import type { MapArtAssets, PlacedArt } from './map-art'
+import { fetchMapFile, placedArtFor } from './map-art'
 
-// one list, so the still stage isn't handed a new one every frame
+// a stable empty list, so the memoized still stage isn't handed a new one every frame
 const noArt: PlacedArt[] = []
 
-/**
- * The stage's platform art, once the replay's art and its map file have loaded. Without them, or for a map file the
- * export wrote before it carried platform art, there is none and the stage keeps its collision lines alone.
- */
+// a map file written before exports carried platform art gives none, and the stage keeps its collision lines alone
 export function useMapArt(replay: Replay | null, art: StageArt[]): PlacedArt[] {
-  const [mapFile, setMapFile] = useState<MapFile | null>(null)
+  // tagged with its replay, so another replay has no map file until its own is in
+  const [loaded, setLoaded] = useState<{ replay: Replay; mapFile: MapArtAssets } | null>(null)
+  const mapFile = loaded?.replay === replay ? loaded.mapFile : null
 
   useEffect(() => {
-    setMapFile(null)
-
-    if (!replay) return
+    if (!replay) {
+      return
+    }
 
     const controller = new AbortController()
 
     fetchMapFile(replay, controller.signal)
-      .then((loaded) => {
-        if (!controller.signal.aborted) setMapFile(loaded)
+      .then((read) => {
+        if (!controller.signal.aborted) {
+          setLoaded({ replay, mapFile: read })
+        }
       })
-      .catch((error) => {
-        if (!controller.signal.aborted) console.error('load the map file for its platform art:', error)
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) {
+          console.error('load the map file for its platform art:', error)
+        }
       })
 
     return () => controller.abort()

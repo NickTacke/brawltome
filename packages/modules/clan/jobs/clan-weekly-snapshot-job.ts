@@ -1,29 +1,30 @@
-import {
-  type AttemptOutcome,
-  type ClanWeeklySnapshotPayload,
-  defineJob,
-  type JobDefinition,
-  JobLeaseLostError,
-  type JobTools,
-  type Lease,
-  type RetryTimings,
-  type SourceAdmitter,
+import type {
+  AttemptOutcome,
+  ClanWeeklySnapshotPayload,
+  JobDefinition,
+  JobTools,
+  Lease,
+  RetryTimings,
+  SourceAdmitter,
 } from '@brawltome/queue'
+import { defineJob, JobLeaseLostError } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { PostgresWeeklySnapshots } from '../db/postgres-weekly-snapshots'
 import type { WeeklySnapshotWriteResult } from '../db/weekly-snapshot-lease'
-import { type ClanProfileWrite, parseGuildRank, parseGuildStats } from '../domain/guild-stats'
+import type { ClanProfileWrite } from '../domain/guild-stats'
+import { parseGuildRank, parseGuildStats } from '../domain/guild-stats'
 import { failedCheckProvenance, successProvenance, weeklySnapshotProvenance } from '../domain/provenance'
 import { classifySourceFailure } from '../domain/source-failure'
 import { withoutNulCharacters } from '../domain/source-values'
 import { clanWeeklySnapshotContract } from './clan-weekly-snapshot-contract'
 import type { ClanSource } from './refresh-clan'
 import { ClanWeeklySnapshotSourceDown, ClanWeeklySnapshotYield, decideSnapshotFailure } from './weekly-snapshot-failure'
-import { fetchGuildStats, type GuildStatsFetcher, markAdmissionFailures } from './weekly-snapshot-fetch'
+import type { GuildStatsFetcher } from './weekly-snapshot-fetch'
+import { fetchGuildStats, markAdmissionFailures } from './weekly-snapshot-fetch'
 
 export const defaultClanWeeklySnapshotSliceGuilds = 100
 
-// guilds in a row that fail every retry before the run takes V1 to be down and waits. Each has failed three calls
+// guilds in a row that fail every retry before the run takes V1 to be down and waits. each has failed three calls
 // over about 2.5 s, so five in a row is 15 failed calls: a 1% error rate or a few broken guilds won't get there
 export const clanWeeklySnapshotOutageGuilds = 5
 
@@ -38,13 +39,13 @@ export const clanWeeklySnapshotIntervalMs = 7 * 24 * 60 * 60 * 1000
 export type ClanWeeklySnapshotJobDependencies = {
   snapshots: PostgresWeeklySnapshots
   // the Brawlhalla client, with every call going through this attempt's admission
-  createAdmittedSource(admitSource: SourceAdmitter): Pick<ClanSource, 'getGuildStatsV1'>
+  createAdmittedSource: (admitSource: SourceAdmitter) => Pick<ClanSource, 'getGuildStatsV1'>
   sliceGuilds: number
   guildDelayMs: number
-  waitBetweenGuilds(delayMs: number, signal: AbortSignal): Promise<void>
-  waitBeforeGuildRetry(delayMs: number, signal: AbortSignal): Promise<void>
+  waitBetweenGuilds: (delayMs: number, signal: AbortSignal) => Promise<void>
+  waitBeforeGuildRetry: (delayMs: number, signal: AbortSignal) => Promise<void>
   retryTimings: RetryTimings
-  now(): Date
+  now: () => Date
   telemetry: Telemetry
 }
 
@@ -83,7 +84,9 @@ function isNextWindowDue(windowAt: Date, now: Date): boolean {
 
 // every write checks the lease in its own transaction; a worker that lost it stops before writing anything more
 function requireLease<Result>(result: WeeklySnapshotWriteResult<Result>): Result {
-  if (result === 'lease-lost') throw new JobLeaseLostError()
+  if (result === 'lease-lost') {
+    throw new JobLeaseLostError()
+  }
 
   return result
 }
@@ -91,7 +94,9 @@ function requireLease<Result>(result: WeeklySnapshotWriteResult<Result>): Result
 // a 404 can't be told from a hiccup and a payload that doesn't parse won't parse on a retry, so such a guild
 // misses this week instead of holding up the others
 function readProfile(payload: unknown | null, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
-  if (payload === null) return { error: new Error('ambiguous guild stats 404') }
+  if (payload === null) {
+    return { error: new Error('ambiguous guild stats 404') }
+  }
 
   try {
     return { profile: parseGuildStats(withoutNulCharacters(payload), clanId) }
@@ -130,14 +135,16 @@ async function saveGuild(slice: SnapshotSlice, clanId: number, payload: unknown 
 
 // a failed guild is only skipped once a later one gets an answer, so the guilds an outage hit are fetched again
 async function skipFailedGuilds(slice: SnapshotSlice, progress: SliceProgress): Promise<void> {
-  for (const { clanId, error } of progress.failedGuilds) await skipGuild(slice, clanId, error)
+  for (const { clanId, error } of progress.failedGuilds) {
+    await skipGuild(slice, clanId, error)
+  }
 
   progress.skippedGuilds += progress.failedGuilds.length
   progress.failedGuilds = []
 }
 
 // failures at the end of a full slice wait for the next slice to confirm them, unless the slice moved past no guild:
-// a slice of nothing but failures would otherwise be fetched again forever. The last slice has no next one
+// a slice of nothing but failures would otherwise be fetched again forever. the last slice has no next one
 async function skipFailedGuildsAtSliceEnd(
   slice: SnapshotSlice,
   progress: SliceProgress,
@@ -146,7 +153,9 @@ async function skipFailedGuildsAtSliceEnd(
   const isLastSlice = clanIds.length < slice.dependencies.sliceGuilds
   const hasMovedOn = progress.storedGuilds + progress.skippedGuilds > 0
 
-  if (isLastSlice || !hasMovedOn) await skipFailedGuilds(slice, progress)
+  if (isLastSlice || !hasMovedOn) {
+    await skipFailedGuilds(slice, progress)
+  }
 }
 
 // past the limit only the first guild is skipped, and the run still waits: an outage that outlasts it loses one guild
@@ -154,7 +163,9 @@ async function skipFailedGuildsAtSliceEnd(
 async function skipFirstFailedGuild(slice: SnapshotSlice, progress: SliceProgress): Promise<void> {
   const [firstGuild] = progress.failedGuilds
 
-  if (!firstGuild) return
+  if (!firstGuild) {
+    return
+  }
 
   await skipGuild(slice, firstGuild.clanId, firstGuild.error)
   progress.skippedGuilds += 1
@@ -163,11 +174,15 @@ async function skipFirstFailedGuild(slice: SnapshotSlice, progress: SliceProgres
 async function deferIfSourceDown(slice: SnapshotSlice, progress: SliceProgress): Promise<void> {
   const { failedGuilds } = progress
 
-  if (failedGuilds.length < clanWeeklySnapshotOutageGuilds) return
+  if (failedGuilds.length < clanWeeklySnapshotOutageGuilds) {
+    return
+  }
 
   const downForMs = requireLease(await slice.dependencies.snapshots.markSourceDown(slice.lease, slice.weekStarting))
 
-  if (downForMs >= clanWeeklySnapshotOutageLimitMs) await skipFirstFailedGuild(slice, progress)
+  if (downForMs >= clanWeeklySnapshotOutageLimitMs) {
+    await skipFirstFailedGuild(slice, progress)
+  }
 
   const lastError = failedGuilds.at(-1)?.error
 
@@ -176,7 +191,9 @@ async function deferIfSourceDown(slice: SnapshotSlice, progress: SliceProgress):
 
 // a guild that answers shows V1 is up, so guilds failing in a row later start their own clock
 async function clearSourceDown(slice: SnapshotSlice, progress: SliceProgress): Promise<void> {
-  if (!progress.isSourceDown) return
+  if (!progress.isSourceDown) {
+    return
+  }
 
   requireLease(await slice.dependencies.snapshots.clearSourceDown(slice.lease, slice.weekStarting))
   progress.isSourceDown = false
@@ -195,8 +212,11 @@ async function snapshotGuild(slice: SnapshotSlice, progress: SliceProgress, clan
   await skipFailedGuilds(slice, progress)
   await clearSourceDown(slice, progress)
 
-  if (await saveGuild(slice, clanId, fetched.payload)) progress.storedGuilds += 1
-  else progress.skippedGuilds += 1
+  if (await saveGuild(slice, clanId, fetched.payload)) {
+    progress.storedGuilds += 1
+  } else {
+    progress.skippedGuilds += 1
+  }
 }
 
 async function snapshotGuilds(slice: SnapshotSlice, clanIds: number[], isSourceDown: boolean): Promise<SliceProgress> {
@@ -204,9 +224,13 @@ async function snapshotGuilds(slice: SnapshotSlice, clanIds: number[], isSourceD
   const progress: SliceProgress = { storedGuilds: 0, skippedGuilds: 0, failedGuilds: [], isSourceDown }
 
   for (const [index, clanId] of clanIds.entries()) {
-    if (index > 0) await dependencies.waitBetweenGuilds(dependencies.guildDelayMs, tools.signal)
+    if (index > 0) {
+      await dependencies.waitBetweenGuilds(dependencies.guildDelayMs, tools.signal)
+    }
 
-    if (tools.signal.aborted) throw new JobLeaseLostError()
+    if (tools.signal.aborted) {
+      throw new JobLeaseLostError()
+    }
 
     await snapshotGuild(slice, progress, clanId)
   }
@@ -235,7 +259,7 @@ async function completeOperation(lease: WeeklySnapshotLease, tools: JobTools): P
 }
 
 // the points fetched now belong to the next window, so filing them under this one would leave Last week near zero.
-// The week is left unfinished instead, which Last week reads as no figure, and the operation is done
+// the week is left unfinished instead, which Last week reads as no figure, and the operation is done
 async function abandonWeek(
   dependencies: ClanWeeklySnapshotJobDependencies,
   lease: WeeklySnapshotLease,
@@ -279,11 +303,15 @@ async function runWeeklySnapshot(
   const windowAt = windowOf(lease)
   const weekStarting = weekStartingOf(windowAt)
 
-  if (isNextWindowDue(windowAt, dependencies.now())) return abandonWeek(dependencies, lease, tools, weekStarting)
+  if (isNextWindowDue(windowAt, dependencies.now())) {
+    return abandonWeek(dependencies, lease, tools, weekStarting)
+  }
 
   const run = await dependencies.snapshots.begin(weekStarting)
 
-  if (run.isCompleted) return completeOperation(lease, tools)
+  if (run.isCompleted) {
+    return completeOperation(lease, tools)
+  }
 
   const clanIds = await dependencies.snapshots.listClansAfter(run.lastClanId, dependencies.sliceGuilds)
   const slice = createSlice(dependencies, lease, tools, weekStarting)
@@ -291,7 +319,9 @@ async function runWeeklySnapshot(
 
   logSlice(slice, progress)
 
-  if (clanIds.length === dependencies.sliceGuilds) throw new ClanWeeklySnapshotYield(weekStarting)
+  if (clanIds.length === dependencies.sliceGuilds) {
+    throw new ClanWeeklySnapshotYield(weekStarting)
+  }
 
   requireLease(await dependencies.snapshots.complete(lease, weekStarting))
 

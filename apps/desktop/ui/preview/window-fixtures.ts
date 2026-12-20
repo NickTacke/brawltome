@@ -20,7 +20,9 @@ export function appStatusFixture(name: string): AppStatus | null {
 function requireFixture(name: string): AppStatus {
   const status = appStatusFixture(name)
 
-  if (status === null) throw new Error(`load preview fixture ${name}: no app-status-${name}.json`)
+  if (status === null) {
+    throw new Error(`load preview fixture ${name}: no app-status-${name}.json`)
+  }
 
   return status
 }
@@ -31,7 +33,7 @@ export function fixtureNowMs(status: AppStatus): number {
   return newestMs + FIXTURE_CLOCK_AHEAD_MS
 }
 
-function recentMatch(minutesAgo: number, names: [string, string][], ratingChange: number): RecentMatch {
+function recentMatch(minutesAgo: number, names: Array<[string, string]>, ratingChange: number): RecentMatch {
   const opponents = names.map(([name, legend], index) => ({ brawlhallaId: 91913800 + index, name, legend }))
 
   return { startedAtMs: EVENING_MS - minutesAgo * MINUTE_MS, opponents, isWin: ratingChange > 0, ratingChange }
@@ -76,9 +78,12 @@ function ownResult(minutesAgo: number, ratingChange: number): OwnResult {
 
 export type WindowCell = { title: string; status: AppStatus; nowMs: number }
 
+function cell(title: string, status: AppStatus): WindowCell {
+  return { title, status, nowMs: EVENING_MS }
+}
+
 export function windowVariantCells(): WindowCell[] {
   const evening = busyEvening()
-  const cell = (title: string, status: AppStatus): WindowCell => ({ title, status, nowMs: EVENING_MS })
   const unsupported = requireFixture('unsupported')
 
   return [

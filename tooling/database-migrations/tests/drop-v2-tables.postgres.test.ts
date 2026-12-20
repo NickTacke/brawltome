@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { migratePostgres } from '@brawltome/foundation'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { orderedMigrations } from '../src/inventories'
 
@@ -38,7 +39,7 @@ async function withV2Database(): Promise<{ database: TestDatabase; sql: postgres
 }
 
 async function relationName(sql: postgres.Sql, name: string): Promise<string | null> {
-  const [row] = await sql<{ name: string | null }[]>`SELECT to_regclass(${name})::text AS name`
+  const [row] = await sql<Array<{ name: string | null }>>`SELECT to_regclass(${name})::text AS name`
 
   return row?.name ?? null
 }
@@ -56,7 +57,7 @@ describe('dropping the V2 tables', () => {
       await migratePostgres(database.connectionString, orderedMigrations)
 
       const publicTables = await sql`SELECT tablename FROM pg_tables WHERE schemaname = 'public'`
-      const [drizzle] = await sql<{ name: string | null }[]>`SELECT to_regnamespace('drizzle')::text AS name`
+      const [drizzle] = await sql<Array<{ name: string | null }>>`SELECT to_regnamespace('drizzle')::text AS name`
 
       const importedColumn = await sql`
         SELECT 1 FROM information_schema.columns
@@ -84,7 +85,7 @@ describe('dropping the V2 tables', () => {
         VALUES (42, 'After V2', now(), now(), 'EU', 2000, 2100, 'Diamond', 1, 2)
       `
 
-      const facts = await sql<{ brawlhalla_id: number }[]>`SELECT brawlhalla_id FROM players.discovery_outbox`
+      const facts = await sql<Array<{ brawlhalla_id: number }>>`SELECT brawlhalla_id FROM players.discovery_outbox`
 
       expect(facts.map(({ brawlhalla_id }) => brawlhalla_id)).toContain(42)
     } finally {

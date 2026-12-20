@@ -1,21 +1,18 @@
-import {
-  defineJob,
-  type EffectState,
-  type FailureDecision,
-  isSourceFailure,
-  type JobContract,
-  type JobDefinition,
-  type Lease,
-} from '@brawltome/queue'
+import type { EffectState, FailureDecision, JobContract, JobDefinition, Lease } from '@brawltome/queue'
+import { defineJob, isSourceFailure } from '@brawltome/queue'
 import { discoveryClaimLockKey } from './claim-lock-key'
 import type { ProjectionPayload } from './projection-contract'
 
 export type { ProjectionPayload }
 
 export type ProjectionJobDependencies = {
-  deliverPending(batchSize: number, effectOperationId: string, isLeaseActive: () => Promise<boolean>): Promise<unknown>
-  projectionEffectState(effectOperationId: string): Promise<EffectState>
-  leaseActive(lease: Lease<unknown>): Promise<boolean>
+  deliverPending: (
+    batchSize: number,
+    effectOperationId: string,
+    isLeaseActive: () => Promise<boolean>,
+  ) => Promise<unknown>
+  projectionEffectState: (effectOperationId: string) => Promise<EffectState>
+  leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
 async function decideAppliedEffectFailure(
@@ -30,15 +27,18 @@ async function decideAppliedEffectFailure(
     return { action: 'retry-applied-effect' }
   }
 
-  if (effectState === 'acknowledged') return { action: 'complete' }
+  if (effectState === 'acknowledged') {
+    return { action: 'complete' }
+  }
 
-  if (effectState === 'applied') return { action: 'retry-applied-effect' }
+  if (effectState === 'applied') {
+    return { action: 'retry-applied-effect' }
+  }
 
   return null
 }
 
-// delivers a bounded batch of pending events to the discovery projection; an effect that landed before a failure must
-// not be dead-lettered or retried from scratch
+// an effect that landed before a failure must not be dead-lettered or retried from scratch
 export function createProjectionJob(
   identity: { contract: JobContract<ProjectionPayload>; failureCode: string },
   dependencies: ProjectionJobDependencies,
@@ -59,7 +59,9 @@ export function createProjectionJob(
     },
     async decideFailure(error, lease) {
       // a source outage on a projection whose effect landed must still wait for the source
-      if (isSourceFailure(error)) return null
+      if (isSourceFailure(error)) {
+        return null
+      }
 
       return decideAppliedEffectFailure(lease, projectionEffectState)
     },

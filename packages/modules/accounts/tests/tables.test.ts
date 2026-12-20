@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, test } from 'bun:test'
-import { createTestDatabase, expectTablesMatchDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { proofEffects } from '../db/proof-effects'
 import { accountsModule } from '../index'

@@ -22,7 +22,7 @@ const getPlayer = mock(async (): Promise<PlayerPage | null> => page)
 const refreshPlayer = mock(async () => ({ kind: 'fresh' }))
 const recordPlayerView = mock(async () => undefined)
 
-mock.module('../src/server/players', () => ({
+await mock.module('../src/server/players', () => ({
   getPlayer,
   getIsUnarmedExcluded: async () => true,
   refreshPlayer,
@@ -43,7 +43,7 @@ type RouteOptions = {
 let options: RouteOptions
 
 function failureOf(id: string): Promise<unknown> {
-  return options.loader({ params: { id } }).catch((failure: unknown) => failure)
+  return options.loader({ params: { id } }).catch((error: unknown) => error)
 }
 
 function titleOf(context: Parameters<RouteOptions['head']>[0]): string {

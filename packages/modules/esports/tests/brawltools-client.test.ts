@@ -177,7 +177,7 @@ describe('brawltools client', () => {
     const { stub } = stubFetch(() => new Response('slow down', { status: 429, headers: { 'Retry-After': '30' } }))
     const client = createBrawltoolsClient({ fetch: stub, admit: admitNothing })
 
-    const error = await client.powerRanking(7, 1).catch((caught: unknown) => caught)
+    const error = await client.powerRanking(7, 1).catch((error: unknown) => error)
 
     expect(error).toBeInstanceOf(BrawltoolsRateLimitError)
     expect((error as BrawltoolsRateLimitError).retryAfterSeconds).toBe(30)
@@ -187,7 +187,7 @@ describe('brawltools client', () => {
     const { stub } = stubFetch(() => new Response('slow down', { status: 429, headers: { 'Retry-After': 'soon' } }))
     const client = createBrawltoolsClient({ fetch: stub, admit: admitNothing })
 
-    const error = await client.powerRanking(7, 1).catch((caught: unknown) => caught)
+    const error = await client.powerRanking(7, 1).catch((error: unknown) => error)
 
     expect((error as BrawltoolsRateLimitError).retryAfterSeconds).toBe(60)
   })
@@ -196,7 +196,7 @@ describe('brawltools client', () => {
     const { stub } = stubFetch(() => json({ error: 'boom' }, 503))
     const client = createBrawltoolsClient({ fetch: stub, admit: admitNothing })
 
-    const error = await client.playerByBrawlhallaId(95906862).catch((caught: unknown) => caught)
+    const error = await client.playerByBrawlhallaId(95906862).catch((error: unknown) => error)
 
     expect(error).toBeInstanceOf(BrawltoolsHttpError)
     expect((error as BrawltoolsHttpError).status).toBe(503)
@@ -212,7 +212,7 @@ describe('brawltools client', () => {
 
     const client = createBrawltoolsClient({ fetch: hangingFetch, admit: admitNothing, timeoutMs: 20 })
 
-    const error = await client.eventLegends(7).catch((caught: unknown) => caught)
+    const error = await client.eventLegends(7).catch((error: unknown) => error)
 
     expect(error).toBeInstanceOf(BrawltoolsNetworkError)
     expect((error as BrawltoolsNetworkError).message).toContain('timed out after 20 ms')
@@ -228,7 +228,7 @@ describe('brawltools client', () => {
 
     const client = createBrawltoolsClient({ fetch: failingFetch, admit: admitNothing })
 
-    const error = await client.playerByBrawlhallaId(95906862).catch((caught: unknown) => caught)
+    const error = await client.playerByBrawlhallaId(95906862).catch((error: unknown) => error)
 
     expect(error).toBeInstanceOf(BrawltoolsNetworkError)
     expect((error as BrawltoolsNetworkError).path).toBe('/player/bhId/:id')

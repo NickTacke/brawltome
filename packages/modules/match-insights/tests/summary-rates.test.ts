@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { eventsOf, msOf, sideOf, stateSeries, statsOf, sumDamage } from './derive'
 import { longestAirMs, pressesOf } from './derive-state'
-import { type Fixture, fixtures, insightOf } from './insights'
-
-// the rates, shares and odd counts beside the game's counters
+import type { Fixture } from './insights'
+import { fixtures, insightOf } from './insights'
 
 function playerOf(fixture: Fixture, slot: number) {
   const player = fixture.insights.summary.players.find((entry) => entry.slot === slot)
 
-  if (!player) throw new Error(`find summary player ${slot} in ${fixture.name}: missing`)
+  if (!player) {
+    throw new Error(`find summary player ${slot} in ${fixture.name}: missing`)
+  }
 
   return player
 }
@@ -16,7 +17,9 @@ function playerOf(fixture: Fixture, slot: number) {
 function extrasOf(fixture: Fixture, slot: number) {
   const extras = fixture.insights.extras.players.find((entry) => entry.slot === slot)
 
-  if (!extras) throw new Error(`find extras for ${slot} in ${fixture.name}: missing`)
+  if (!extras) {
+    throw new Error(`find extras for ${slot} in ${fixture.name}: missing`)
+  }
 
   return extras
 }
@@ -84,7 +87,9 @@ describe.each(cases)('rates and shares of $label', ({ fixture, slot }) => {
 
     expect(friendlyDamage).toBeCloseTo(sumDamage(friendly), 9)
 
-    if (!fixture.line.match.rules.hasTeams) return
+    if (!fixture.line.match.rules.hasTeams) {
+      return
+    }
 
     expect(Math.abs(friendlyDamage + selfDamage(slot) - stats.TeamDamageDealt)).toBeLessThanOrEqual(0.1)
   })

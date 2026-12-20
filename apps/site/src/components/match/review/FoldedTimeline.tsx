@@ -6,10 +6,7 @@ type FoldedTimelineProps = {
   onSeek: (timeMs: number) => void
 }
 
-/**
- * The lanes folded away: the whole match as one thin line, filled up to the clock, with the playhead's knob on it.
- * The scrubber over it is as high as the bar's row, so it is as easy to grab as the lanes were.
- */
+// the scrubber is as high as the bar's row, so it is as easy to grab as the lanes were
 export function FoldedTimeline({ timeMs, durationMs, onSeek }: FoldedTimelineProps) {
   const playedPercent = (Math.min(timeMs / durationMs, 1) * 100).toFixed(2)
 

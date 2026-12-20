@@ -6,10 +6,13 @@ import {
   discoveryModule,
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
-import { type BrawltomeModule, migratePostgres, orderMigrations } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { BrawltomeModule } from '@brawltome/foundation'
+import { migratePostgres, orderMigrations } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createPostgresPlayerDiscoverySource, playerModule } from '@brawltome/player'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
 
@@ -57,7 +60,7 @@ const playerResults = async (discovery: ReturnType<typeof createPostgresDiscover
   (await discovery.search(query)).players
 
 async function enqueueImportedPlayers(client: ReturnType<typeof postgres>, brawlhallaIds: number[]): Promise<void> {
-  const [state] = await client<{ source_version: string }[]>`
+  const [state] = await client<Array<{ source_version: string }>>`
     UPDATE players.discovery_state SET source_version = source_version + 1
     WHERE singleton RETURNING source_version
   `
@@ -153,13 +156,17 @@ describe('Players to Discovery projection delivery', () => {
       )
 
       expect(eager.facts).toContainEqual(expect.objectContaining({ brawlhallaId: 13, name: 'Müller', aliases: [] }))
-      if (!source.withSnapshot) throw new Error('Expected streaming Player snapshot')
+      if (!source.withSnapshot) {
+        throw new Error('Expected streaming Player snapshot')
+      }
 
       const streamed = await source.withSnapshot(async (snapshot) => {
         const read = async () => {
           const facts = []
 
-          for await (const fact of snapshot.facts()) facts.push(fact)
+          for await (const fact of snapshot.facts()) {
+            facts.push(fact)
+          }
 
           return facts
         }
@@ -216,7 +223,9 @@ describe('Players to Discovery projection delivery', () => {
         }),
       ).toBe(true)
 
-      if (!firstDelivery) throw new Error('Projection operation did not execute')
+      if (!firstDelivery) {
+        throw new Error('Projection operation did not execute')
+      }
 
       expect(firstDelivery.appliedEvents).toBeGreaterThan(0)
       expect((await operations.inspect(accepted[0].operationId)).operation.status).toBe('succeeded')
@@ -290,7 +299,9 @@ describe('Players to Discovery projection delivery', () => {
         'player-discovery-projection',
       )
 
-      if (lease?.kind !== 'player-discovery-projection') throw new Error('Expected a projection lease')
+      if (lease?.kind !== 'player-discovery-projection') {
+        throw new Error('Expected a projection lease')
+      }
 
       await discovery.deliverPendingPlayers(source, lease.payload.batchSize, lease.operationId)
 

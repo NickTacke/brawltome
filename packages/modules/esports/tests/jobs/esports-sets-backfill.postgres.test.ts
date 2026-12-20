@@ -1,25 +1,21 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import type { ModuleLogger } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { readStoredEsports } from '../../db/read-stored-esports'
 import { saveEventSets } from '../../db/save-event-sets'
-import { type RefreshInput, saveRefresh } from '../../db/save-refresh'
+import type { RefreshInput } from '../../db/save-refresh'
+import { saveRefresh } from '../../db/save-refresh'
 import { esportsModule } from '../../index'
 import { esportsSetsBackfillContract } from '../../jobs/esports-sets-backfill-contract'
 import { createEsportsSetsBackfillJob } from '../../jobs/esports-sets-backfill-job'
 import { BrawltoolsHttpError, BrawltoolsRateLimitError } from '../../source/brawltools-client'
 import { match, placement } from '../domain/builders'
-import {
-  answers,
-  type BrawltoolsAnswers,
-  createQueue,
-  createSourceAdmission,
-  enqueue,
-  readOperation,
-  stubClient,
-} from './job-harness'
+import type { BrawltoolsAnswers } from './job-harness'
+import { answers, createQueue, createSourceAdmission, enqueue, readOperation, stubClient } from './job-harness'
 
 const brawlhallaId = 4343
 const player = { playerId: 88, name: 'Ash', brawlhallaId }
@@ -62,10 +58,10 @@ function linkedRefresh(overrides: Partial<RefreshInput> = {}): RefreshInput {
   }
 }
 
-async function runBackfill(stub: BrawltoolsAnswers) {
+async function runBackfill(stub: BrawltoolsAnswers, logger: ModuleLogger = silentLogger) {
   const calls: string[] = []
   const { sourceAdmission, admitted, pauses } = createSourceAdmission()
-  const job = createEsportsSetsBackfillJob({ database, createClient: stubClient(stub, calls) })
+  const job = createEsportsSetsBackfillJob({ database, logger, createClient: stubClient(stub, calls) })
 
   await enqueue(database, esportsSetsBackfillContract, brawlhallaId)
 
@@ -207,17 +203,13 @@ describe('esports sets backfill job', () => {
     const malformed = new Error('brawltools sent invalid json: /player/match')
     const failures = new Map(broken.map((tournamentId) => [`matches ${tournamentId}`, malformed]))
     const stub = answers({ matches: new Map([['d', [match({ matchId: 'd' })]]]), failures })
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const logger = { error: mock(() => undefined) }
+    const { calls } = await runBackfill(stub, logger)
+    const { stored } = await readStoredEsports(database, brawlhallaId)
 
-    try {
-      const { calls } = await runBackfill(stub)
-      const { stored } = await readStoredEsports(database, brawlhallaId)
-
-      expect(calls).toEqual(['matches a', 'matches b', 'matches c', 'matches d'])
-      expect(stored.setsByTournament.get('d')?.map((set) => set.matchId)).toEqual(['d'])
-    } finally {
-      errors.mockRestore()
-    }
+    expect(calls).toEqual(['matches a', 'matches b', 'matches c', 'matches d'])
+    expect(stored.setsByTournament.get('d')?.map((set) => set.matchId)).toEqual(['d'])
+    expect(logger.error).toHaveBeenCalledTimes(3)
   })
 
   test('a broken event is logged and skipped, without a recorded failure or a dead letter', async () => {
@@ -238,21 +230,20 @@ describe('esports sets backfill job', () => {
       failures: new Map([['matches a-broken', malformed]]),
     })
 
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const logger = { error: mock(() => undefined) }
+    const { outcome } = await runBackfill(stub, logger)
+    const { row, stored } = await readStoredEsports(database, brawlhallaId)
 
-    try {
-      const { outcome } = await runBackfill(stub)
-      const { row, stored } = await readStoredEsports(database, brawlhallaId)
+    // the linked player keeps the 7 days, so one event that never fetches doesn't bring a refresh every day
+    expect(outcome).toBe('succeeded')
+    expect((await readOperation(database, 'esports-sets-backfill')).status).toBe('succeeded')
+    expect(row?.failureCount).toBe(0)
+    expect(stored.setsByTournament.get('b-after')?.map((set) => set.matchId)).toEqual(['b'])
 
-      // the linked player keeps the 7 days, so one event that never fetches doesn't bring a refresh every day
-      expect(outcome).toBe('succeeded')
-      expect((await readOperation(database, 'esports-sets-backfill')).status).toBe('succeeded')
-      expect(row?.failureCount).toBe(0)
-      expect(stored.setsByTournament.get('b-after')?.map((set) => set.matchId)).toEqual(['b'])
-      expect(String(errors.mock.calls[0]?.[0])).toContain(`event a-broken for player ${brawlhallaId}`)
-    } finally {
-      errors.mockRestore()
-    }
+    expect(logger.error).toHaveBeenCalledWith('esports.event_sets.failed', malformed, {
+      brawlhallaId,
+      tournamentId: 'a-broken',
+    })
   })
 
   test('backfill leaves side mode events out', async () => {
@@ -290,6 +281,7 @@ describe('esports sets backfill job', () => {
     // the lease is lost while the first event is being fetched
     const job = createEsportsSetsBackfillJob({
       database,
+      logger: silentLogger,
       createClient: (admit) =>
         createClient(async () => {
           await admit()

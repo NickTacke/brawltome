@@ -4,16 +4,18 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Button, Card } from '@/components/ui'
 import { FreshnessBadge } from '../FreshnessBadge'
-import { type PlayerData, parseNum } from '../shared'
+import type { CareerLegendView, RankedLegendStanding } from '../player-view'
+import { parseNum } from '../shared'
 import { LegendCard } from './LegendCard'
 import { SortControls } from './SortControls'
-import { type LegendSortKey, type RankedLegend, sortLegends } from './utils'
+import type { LegendSortKey, RankedLegend } from './utils'
+import { sortLegends } from './utils'
 
 interface LegendSectionProps {
-  allLegends: PlayerData[]
-  rankedLegends: PlayerData[]
+  allLegends: CareerLegendView[]
+  rankedLegends: RankedLegendStanding[]
   rankedAvailable: boolean
-  /** When the career snapshot the legend statistics come from was fetched. */
+  // when the career snapshot behind the legend statistics was fetched
   updatedAt?: string | null
 }
 
@@ -32,7 +34,9 @@ export function LegendSection({ allLegends, rankedLegends, rankedAvailable, upda
     }
 
     setOpenedLegendIds((prev) => {
-      if (prev.has(id)) return prev
+      if (prev.has(id)) {
+        return prev
+      }
 
       const next = new Set(prev)
 
@@ -45,10 +49,10 @@ export function LegendSection({ allLegends, rankedLegends, rankedAvailable, upda
   }
 
   const sortedLegends = useMemo(() => {
-    const legendByCanonicalId = new Map<number, PlayerData>()
+    const legendByCanonicalId = new Map<number, CareerLegendView>()
 
-    const canonicalLegends: RankedLegend[] = allLegends.map((legend: PlayerData) => {
-      const ranked = rankedLegends.find((r: PlayerData) => r.legendId === legend.legendId)
+    const canonicalLegends: RankedLegend[] = allLegends.map((legend) => {
+      const ranked = rankedLegends.find((r) => r.legendId === legend.legendId)
 
       legendByCanonicalId.set(legend.legendId, legend)
 
@@ -66,7 +70,7 @@ export function LegendSection({ allLegends, rankedLegends, rankedAvailable, upda
 
     return sortLegends(canonicalLegends, sortKey)
       .map((c) => legendByCanonicalId.get(c.legendId))
-      .filter((l): l is PlayerData => l !== undefined)
+      .filter((l): l is CareerLegendView => l !== undefined)
   }, [allLegends, rankedLegends, sortKey])
 
   const displayedLegends = showAllLegends ? sortedLegends : sortedLegends.slice(0, 5)
@@ -79,7 +83,9 @@ export function LegendSection({ allLegends, rankedLegends, rankedAvailable, upda
     setShowAllLegends(!showAllLegends)
   }
 
-  if (allLegends.length === 0) return null
+  if (allLegends.length === 0) {
+    return null
+  }
 
   return (
     <div id="legends-section" ref={legendsRef} className="space-y-4">
@@ -93,11 +99,11 @@ export function LegendSection({ allLegends, rankedLegends, rankedAvailable, upda
       </div>
 
       <Card className="overflow-hidden border-border">
-        {displayedLegends.map((legend: PlayerData) => (
+        {displayedLegends.map((legend) => (
           <LegendCard
             key={legend.legendId}
             legend={legend}
-            rankedLegend={rankedLegends.find((r: PlayerData) => r.legendId === legend.legendId)}
+            rankedLegend={rankedLegends.find((r) => r.legendId === legend.legendId)}
             rankedAvailable={rankedAvailable}
             isExpanded={expandedLegendId === legend.legendId}
             hasOpened={openedLegendIds.has(legend.legendId)}

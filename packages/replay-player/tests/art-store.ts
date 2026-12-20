@@ -1,6 +1,6 @@
-// A tiny synthetic art store for the loader's tests: one player whose body bone shows a piece on a start sheet in the
-// first seconds' animation (0) and a piece on a background sheet in an animation only the rest pack has (1). The
-// background sheet is held back until release() is called, so a test can look at the replay while it's pending. A
+// a tiny synthetic art store for the loader's tests: one player whose body bone shows a piece on a start sheet in the
+// first seconds' animation (0) and a piece on a background sheet in an animation only the rest pack has (1). the
+// background sheet is held back until release() is called, so a test can look at the replay while it's pending. a
 // third sheet, which nothing draws, is queued after it
 import type { Manifest } from '..'
 import { writePack } from './pack-writer.ts'

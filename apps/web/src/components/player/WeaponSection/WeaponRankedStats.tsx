@@ -24,7 +24,6 @@ export function WeaponRankedStats({ weapon: w, derived }: WeaponRankedStatsProps
 
       {w.ranked.games > 0 ? (
         <div className="space-y-3 mt-3">
-          {/* Games & Winrate */}
           <div className="space-y-1.5">
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-black text-foreground">{formatNum(w.ranked.games)}</span>
@@ -43,7 +42,6 @@ export function WeaponRankedStats({ weapon: w, derived }: WeaponRankedStatsProps
             </div>
           </div>
 
-          {/* Elo Stats */}
           <div className="grid grid-cols-2 gap-2">
             <div className="p-2.5 rounded-lg bg-background/40 border border-border/20 text-center hover:bg-background/50 transition-colors">
               <div className="text-lg font-black text-foreground">{Math.round(avgElo)}</div>
@@ -55,7 +53,6 @@ export function WeaponRankedStats({ weapon: w, derived }: WeaponRankedStatsProps
             </div>
           </div>
 
-          {/* Legend Stats */}
           <div className="space-y-1.5">
             {w.ranked.mostPlayed.key && (
               <div className="flex items-center gap-2 p-1.5 rounded bg-background/20 hover:bg-background/30 transition-colors">

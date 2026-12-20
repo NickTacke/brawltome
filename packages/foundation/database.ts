@@ -4,6 +4,8 @@ import postgres from 'postgres'
 
 export type Sql = postgres.Sql
 export type TransactionSql = postgres.TransactionSql
+// a client or a transaction
+export type Queryable = postgres.ISql
 export type JsonValue = postgres.JSONValue
 
 export type Database = {
@@ -20,7 +22,6 @@ export type CreateDatabaseOptions = {
 
 const closeTimeoutSeconds = 5
 
-/** One postgres.js client plus a drizzle instance over the same connections. */
 export function createDatabase(connectionString: string, options: CreateDatabaseOptions): Database {
   const sql = postgres(connectionString, {
     max: options.maxConnections,
@@ -36,10 +37,9 @@ export function createDatabase(connectionString: string, options: CreateDatabase
   }
 }
 
-// drizzle swaps its client's date and json parsers and serializers for pass-throughs; on the shared client that would
-// hand every module date strings instead of Date objects and reject Date parameters. drizzle gets a view of the client
-// with its own copy of the tables, so it runs on the same connections while sql keeps the postgres.js defaults.
-// drizzle therefore reads the values postgres.js parses (Date objects, parsed json).
+// drizzle swaps its client's date and json parsers and serializers for pass-throughs, which on the shared client
+// would hand every module date strings and reject Date parameters. drizzle gets a view of the client with its own
+// copy of the tables, so it runs on the same connections while sql keeps the postgres.js defaults
 function withOwnParsers(sql: Sql): Sql {
   const options = {
     ...sql.options,

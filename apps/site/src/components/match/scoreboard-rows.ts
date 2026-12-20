@@ -14,7 +14,6 @@ function neutralShare({ insight }: MatchPlayer): number | null {
   return openings > 0 ? insight.neutral.openingsWon / openings : null
 }
 
-/** The few numbers that sum a player's match up, under the players beside the replay. */
 export const scoreboardRows: NumberRow[] = [
   {
     label: 'KOs',

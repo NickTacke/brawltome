@@ -1,6 +1,6 @@
 export type LegendSortKey = 'xp' | 'winrate' | 'games' | 'playtime' | 'level' | 'elo' | 'peakElo'
 
-export const LEGEND_SORT_OPTIONS: { value: LegendSortKey; label: string }[] = [
+export const LEGEND_SORT_OPTIONS: Array<{ value: LegendSortKey; label: string }> = [
   { value: 'xp', label: 'XP' },
   { value: 'winrate', label: 'Win Rate' },
   { value: 'games', label: 'Games' },

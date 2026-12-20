@@ -1,18 +1,21 @@
 import type { Database } from '@brawltome/foundation'
+import type {
+  ActiveOperation,
+  OperationProvenance,
+  ReserveInteractiveRefreshResult,
+  TransitionResult,
+} from '@brawltome/queue'
 import {
-  type ActiveOperation,
   activateAdmitted,
   activateReserved,
   findActiveOperation,
   interactiveRefreshMaxAttempts,
-  type OperationProvenance,
-  type ReserveInteractiveRefreshResult,
   rejectExpired,
   rejectReserved,
   reserveForAdmission,
-  type TransitionResult,
 } from '@brawltome/queue'
-import { interactivePlayerRefreshContract, type PlayerRefreshSection } from './interactive-player-refresh-contract'
+import type { PlayerRefreshSection } from './interactive-player-refresh-contract'
+import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
 import { findActiveRefreshForVisitor, takeOverPlayerRefresh } from './visitor-refresh-takeover'
 
 const playerRefreshKinds = ['interactive-player-refresh'] as const
@@ -21,7 +24,7 @@ export type InteractivePlayerRefreshReservation = {
   dedupeKey: string
   operationKey: string
   brawlhallaId: number
-  staleSections: ('ranked' | 'stats')[]
+  staleSections: Array<'ranked' | 'stats'>
   provenance: OperationProvenance
   reservationTtlSeconds: number
 }
@@ -101,7 +104,6 @@ export function rejectExpiredInteractivePlayerRefresh(
   return rejectExpired(database, { operationId, kinds: playerRefreshKinds })
 }
 
-/** The reservation use cases bound to one database, for the API context. */
 export function createPlayerRefreshReservations(database: Database) {
   return {
     // with how a visitor needing these sections deals with it, so one read answers both

@@ -1,5 +1,7 @@
-import { isPositiveInteger, isSectionList, type JobContract, readPayloadObject } from '@brawltome/queue'
-import { type ClanRefreshSection, clanRefreshSections } from '../domain/refresh-section'
+import type { JobContract } from '@brawltome/queue'
+import { isPositiveInteger, isSectionList, readPayloadObject } from '@brawltome/queue'
+import type { ClanRefreshSection } from '../domain/refresh-section'
+import { clanRefreshSections } from '../domain/refresh-section'
 
 export type ClanRefreshPayload = {
   clanId: number
@@ -9,13 +11,15 @@ export type ClanRefreshPayload = {
 function parseClanRefreshPayload(value: unknown): ClanRefreshPayload {
   const payload = readPayloadObject(value, 'clan refresh')
 
-  if (!isPositiveInteger(payload.clanId)) throw new Error('clan refresh clanId must be a positive integer')
+  if (!isPositiveInteger(payload.clanId)) {
+    throw new Error('clan refresh clanId must be a positive integer')
+  }
 
   if (!isSectionList(payload.staleSections, clanRefreshSections)) {
     throw new Error('clan refresh staleSections must list profile or roster')
   }
 
-  return value as ClanRefreshPayload
+  return { clanId: payload.clanId, staleSections: payload.staleSections }
 }
 
 export const clanRefreshContract: JobContract<ClanRefreshPayload> = {

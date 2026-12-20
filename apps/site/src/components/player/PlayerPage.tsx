@@ -32,7 +32,6 @@ const sideSpacing =
 const stackedSections =
   'divide-y divide-line/50 [&>*]:py-6 max-xl:[&>*]:py-4 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0'
 
-/** A profile: the player's identity and rank stay on the left while the stats scroll. */
 export function PlayerPage({ player, seasonStarts, loadedAt, isUnarmedExcluded, refresh }: PlayerPageProps) {
   const standing = rankedStanding(player.currentSeason) ?? undefined
   const snapshot = player.currentSeason?.snapshot

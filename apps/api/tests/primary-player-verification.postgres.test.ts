@@ -1,22 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { accountsModule, primaryPlayerVerificationContract } from '@brawltome/accounts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import {
-  acceptOperation,
-  assertValidJobInput,
-  type JobDefinition,
-  proofContract,
-  queueModule,
-  type WorkClass,
-} from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { JobDefinition, WorkClass } from '@brawltome/queue'
+import { acceptOperation, assertValidJobInput, proofContract, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-import {
-  createWorkerJobs,
-  type WorkerAccountsDependencies,
-  type WorkerDiscoveryDependencies,
-} from '../src/worker/job-list'
+import type { WorkerAccountsDependencies, WorkerDiscoveryDependencies } from '../src/worker/job-list'
+import { createWorkerJobs } from '../src/worker/job-list'
 import {
   createTestDeadLetters,
   createTestQueue,
@@ -80,7 +72,9 @@ function createVerificationJobs(verify: Verify) {
   return (kind: string): JobDefinition<unknown> => {
     const job = jobs.find((candidate) => candidate.kind === kind)
 
-    if (!job) throw new Error(`job list has no job for ${kind}`)
+    if (!job) {
+      throw new Error(`job list has no job for ${kind}`)
+    }
 
     return job
   }
@@ -111,7 +105,9 @@ describe('primary player verification on the real queue', () => {
     const job = createVerificationJobs(async (attempt) => {
       verified.push(attempt)
 
-      if (shouldFail) throw new Error('steam lookup failed')
+      if (shouldFail) {
+        throw new Error('steam lookup failed')
+      }
     })('proof')
 
     const accepted = await acceptAttempt('proof', attemptId, 1)
@@ -126,11 +122,13 @@ describe('primary player verification on the real queue', () => {
       reason: 'steam is back',
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('expected a dead letter replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('expected a dead letter replay')
+    }
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
 
-    const replay = await queue.inspect(replayed.replayOperationId as string)
+    const replay = await queue.inspect(replayed.replayOperationId)
 
     expect(replay.operation).toMatchObject({ kind: 'proof', status: 'succeeded' })
     // a replay keeps the original's effect identity, so its effect is stored under the original operation
@@ -162,7 +160,9 @@ describe('primary player verification on the real queue', () => {
     let shouldFail = true
 
     const job = createVerificationJobs(async () => {
-      if (shouldFail) throw new Error('steam lookup failed')
+      if (shouldFail) {
+        throw new Error('steam lookup failed')
+      }
     })('primary-player-verification')
 
     const accepted = await acceptAttempt('primary-player-verification', attemptId, 1)
@@ -177,11 +177,13 @@ describe('primary player verification on the real queue', () => {
       reason: 'steam is back',
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('expected a dead letter replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('expected a dead letter replay')
+    }
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
 
-    expect((await queue.inspect(replayed.replayOperationId as string)).operation).toMatchObject({
+    expect((await queue.inspect(replayed.replayOperationId)).operation).toMatchObject({
       kind: 'primary-player-verification',
       status: 'succeeded',
     })
@@ -195,7 +197,9 @@ describe('primary player verification on the real queue', () => {
 
     // like the accounts module, which leaves an attempt that is no longer pending alone
     const jobFor = createVerificationJobs(async (attempt) => {
-      if (resolved.has(attempt)) return
+      if (resolved.has(attempt)) {
+        return
+      }
 
       resolved.add(attempt)
       accountWrites += 1

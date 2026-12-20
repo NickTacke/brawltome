@@ -22,7 +22,7 @@ const moveCodes: Record<string, string> = {
   'Down ender': 'dender',
 }
 
-/** A move's name as the community shortens it: `Neutral light` is `nlight`. A name without a short form stays. */
+// `Neutral light` is `nlight`; a name without a short form stays
 export function moveCode(name: string): string {
   return moveCodes[name] ?? name.toLowerCase()
 }

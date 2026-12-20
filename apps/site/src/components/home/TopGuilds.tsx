@@ -9,7 +9,9 @@ function TableBody({ guilds }: { guilds: TopGuild[] | null }) {
     return <TableMessage columnCount={guildColumnCount} text="The guild ranking couldn't be loaded" />
   }
 
-  if (guilds.length === 0) return <TableMessage columnCount={guildColumnCount} text="No ranked guilds yet" />
+  if (guilds.length === 0) {
+    return <TableMessage columnCount={guildColumnCount} text="No ranked guilds yet" />
+  }
 
   return guilds.map((guild, index) => <GuildRow key={guild.clanId} guild={guild} place={index + 1} />)
 }

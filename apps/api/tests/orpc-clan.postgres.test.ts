@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { clanModule } from '@brawltome/clan'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createORPCClient } from '@orpc/client'
@@ -8,12 +9,13 @@ import { RPCLink } from '@orpc/client/fetch'
 import type { RouterClient } from '@orpc/server'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
-import { createOrpcRouter, type OrpcRouter } from '../src/orpc/router'
+import type { OrpcRouter } from '../src/orpc/router'
+import { createOrpcRouter } from '../src/orpc/router'
 import { createClanRouter } from '../src/router/clan.router'
 import type { Context } from '../src/trpc/context'
 import { createDiscordBotProcedure, createInternalProcedure } from '../src/trpc/trpc'
+import type { ClanScenario } from './fixtures/clans'
 import {
-  type ClanScenario,
   completeClan,
   identityOnlyClan,
   legacyClan,
@@ -47,9 +49,11 @@ let app: Hono
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'orpc_clan', modules: [queueModule, clanModule] })
 
-  for (const scenario of scenarios) await seedClan(database, scenario.clan)
+  for (const scenario of scenarios) {
+    await seedClan(database, scenario.clan)
+  }
 
-  const router = createOrpcRouter([clanModule], { database })
+  const router = createOrpcRouter([clanModule], { database, logger: silentLogger }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

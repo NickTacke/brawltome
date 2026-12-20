@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { getMoreMatches } from '../../server/replays'
 import { sectionTitle } from '../player/player-styles'
 import { MatchRow } from './MatchRow'
@@ -15,7 +16,6 @@ type MatchListProps = {
   empty: ReactNode
 }
 
-/** A titled list of matches that fetches its next page in place. */
 export function MatchList({ title, list, page, yourId, now, empty }: MatchListProps) {
   // every match seen once Show more is used; a reload while an upload is read brings a new first page and keeps these
   const [kept, setKept] = useState<MatchListData | null>(null)
@@ -23,7 +23,9 @@ export function MatchList({ title, list, page, yourId, now, empty }: MatchListPr
   const shown = joinPages(page, kept)
 
   async function showMore() {
-    if (!shown.nextCursor) return
+    if (!shown.nextCursor) {
+      return
+    }
 
     setIsLoading(true)
 
@@ -31,7 +33,9 @@ export function MatchList({ title, list, page, yourId, now, empty }: MatchListPr
 
     setIsLoading(false)
 
-    if (next) setKept(withNextPage(shown, next))
+    if (next) {
+      setKept(withNextPage(shown, next))
+    }
   }
 
   return (

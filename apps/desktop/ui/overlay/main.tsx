@@ -3,13 +3,19 @@ import { createRoot } from 'react-dom/client'
 import { Overlay } from './Overlay'
 import { useOverlayView } from './useOverlayView'
 
-const root = document.getElementById('root') as HTMLElement
+const root = document.getElementById('root')
+
+if (!root) {
+  throw new Error('start the overlay page: its html has no #root element')
+}
 
 function OverlayPage() {
   const { envelope, openProfile, retry, reportSize } = useOverlayView()
 
   // nothing stays mounted between lobbies, so a lobby shown again starts with a full timer bar
-  if (envelope === null) return null
+  if (envelope === null) {
+    return null
+  }
 
   const { view, monitorHeightPx, bannerSide } = envelope
 

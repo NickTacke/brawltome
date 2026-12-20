@@ -1,5 +1,7 @@
-import { MATCH_SUMMARY_EXTENSION_URI, NATIVE_EXTENSION_URI, type ReplayJobDetailContract } from '@brawltome/contracts'
-import { getLevelById, type PlayerAppearance, resolvePlayerAppearance } from '@brawltome/game-data'
+import type { ReplayJobDetailContract } from '@brawltome/contracts'
+import { MATCH_SUMMARY_EXTENSION_URI, NATIVE_EXTENSION_URI } from '@brawltome/contracts'
+import type { PlayerAppearance } from '@brawltome/game-data'
+import { getLevelById, resolvePlayerAppearance } from '@brawltome/game-data'
 
 export type ReplayReportPower = {
   key: string
@@ -100,7 +102,7 @@ export type ReplayReport = {
     dodgeDirections: boolean
     engagements: boolean
   }
-  limitations: readonly { code: string; text: string }[]
+  limitations: ReadonlyArray<{ code: string; text: string }>
 }
 
 export function safeRatio(numerator: number, denominator: number): number | null {
@@ -108,7 +110,9 @@ export function safeRatio(numerator: number, denominator: number): number | null
 }
 
 export function replayReportFromJob(job: ReplayJobDetailContract): ReplayReport | null {
-  if (job.status !== 'completed' || !job.result) return null
+  if (job.status !== 'completed' || !job.result) {
+    return null
+  }
 
   const { core, extensions } = job.result
   const { replay } = core
@@ -216,8 +220,9 @@ export function replayReportFromJob(job: ReplayJobDetailContract): ReplayReport 
   for (const player of players) {
     const team = teams.get(player.teamId)
 
-    if (team) team.playerSlots.push(player.slot)
-    else {
+    if (team) {
+      team.playerSlots.push(player.slot)
+    } else {
       teams.set(player.teamId, {
         id: player.teamId,
         playerSlots: [player.slot],

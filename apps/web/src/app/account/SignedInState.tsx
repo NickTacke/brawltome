@@ -3,7 +3,8 @@
 import type { AccountContract } from '@brawltome/contracts'
 import { useQueryClient } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
-import { type ChangeEvent, useEffect, useRef, useState } from 'react'
+import type { ChangeEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { track } from '@/lib/analytics/browser'
 import { saveAccountPreferences, signOut, useAccountPreferences, usePrimaryPlayer } from '@/lib/auth'
 import { movePinnedPlayer, reorderPinnedPlayers, unpinPlayer, usePinnedPlayers } from '@/lib/pinnedPlayers'
@@ -44,12 +45,16 @@ export function SignedInState({ account }: SignedInStateProps) {
   })
 
   useEffect(() => {
-    if (!primaryPlayerKnown) return
+    if (!primaryPlayerKnown) {
+      return
+    }
 
     const previousPrimaryPlayerId = previousPrimaryPlayerIdRef.current
 
     previousPrimaryPlayerIdRef.current = primaryPlayerId
-    if (previousPrimaryPlayerId === undefined || previousPrimaryPlayerId === primaryPlayerId) return
+    if (previousPrimaryPlayerId === undefined || previousPrimaryPlayerId === primaryPlayerId) {
+      return
+    }
 
     void invalidatePlayerNavigation(queryClient, account.id)
   }, [account.id, primaryPlayerKnown, primaryPlayerId, queryClient])
@@ -57,7 +62,9 @@ export function SignedInState({ account }: SignedInStateProps) {
   async function handleThemeChange(event: ChangeEvent<HTMLSelectElement>) {
     const theme = ACCOUNT_THEME_OPTIONS.find(({ value }) => value === event.currentTarget.value)?.value
 
-    if (!preferences || !theme || theme === preferences.theme) return
+    if (!preferences || !theme || theme === preferences.theme) {
+      return
+    }
 
     setThemeSaving(true)
     setThemeError(null)
@@ -72,7 +79,9 @@ export function SignedInState({ account }: SignedInStateProps) {
   }
 
   async function handleUnpin(brawlhallaId: number) {
-    if (!primaryPlayerKnown || pendingPlayerId !== null || brawlhallaId === primaryPlayerId) return
+    if (!primaryPlayerKnown || pendingPlayerId !== null || brawlhallaId === primaryPlayerId) {
+      return
+    }
 
     const unpinned = pinnedPlayers.find((pinnedPlayer) => pinnedPlayer.brawlhallaId === brawlhallaId)
     const label = unpinned?.player?.name ?? `Player ID ${brawlhallaId}`
@@ -92,15 +101,21 @@ export function SignedInState({ account }: SignedInStateProps) {
   }
 
   async function handleMove(fromIndex: number, toIndex: number) {
-    if (!primaryPlayerKnown || pendingPlayerId !== null) return
+    if (!primaryPlayerKnown || pendingPlayerId !== null) {
+      return
+    }
 
     const moved = pinnedPlayers[fromIndex]
 
-    if (!moved || moved.brawlhallaId === primaryPlayerId) return
+    if (!moved || moved.brawlhallaId === primaryPlayerId) {
+      return
+    }
 
     const brawlhallaIds = movePinnedPlayer(pinnedPlayers, fromIndex, toIndex, primaryPlayerId)
 
-    if (brawlhallaIds.every((id, index) => id === pinnedPlayers[index]?.brawlhallaId)) return
+    if (brawlhallaIds.every((id, index) => id === pinnedPlayers[index]?.brawlhallaId)) {
+      return
+    }
 
     setPendingPlayerId(moved.brawlhallaId)
     setMutationError(null)

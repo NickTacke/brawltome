@@ -1,4 +1,4 @@
-/* the main window: the parts that look like the overlay cards take their sizes and colours from overlay.css */
+/* the parts that look like the overlay cards take their sizes and colours from overlay.css */
 
 :root {
   /* a step darker than the window, for the status lines */
@@ -42,8 +42,6 @@ body {
   text-align: left;
   cursor: pointer;
 }
-
-/* ---------- title bar ---------- */
 
 /* above the banner, which hangs from the window's top edge behind it */
 .window .title-bar {
@@ -102,8 +100,6 @@ body {
   color: white;
 }
 
-/* ---------- the player's standing ---------- */
-
 /* tall enough that the longest banner ends above the status lines */
 .window .standing {
   display: flex;
@@ -130,7 +126,6 @@ body {
   animation: unroll 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* the banner unrolls from its rod, like the overlay's */
 @keyframes unroll {
   from {
     clip-path: inset(0 0 100% 0);
@@ -142,7 +137,6 @@ body {
   }
 }
 
-/* without a tier the slot shows the diamond banner's outline, as the overlay does */
 .window .banner-empty {
   display: block;
   width: 100%;
@@ -227,8 +221,6 @@ body {
   color: hsl(var(--soft) / 0.35);
 }
 
-/* ---------- status ---------- */
-
 .window .status-lines {
   display: flex;
   flex: none;
@@ -288,8 +280,6 @@ body {
 .window .text-button:hover {
   border-color: hsl(var(--primary) / 0.8);
 }
-
-/* ---------- recent matches ---------- */
 
 .window .recent {
   display: flex;
@@ -393,7 +383,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* the first start: the list's rows as faint shapes, fading out, with the note over them */
 .window .matches.is-empty {
   position: relative;
   overflow: hidden;
@@ -447,8 +436,6 @@ body {
   text-align: center;
 }
 
-/* ---------- last match usage ---------- */
-
 /* clear of the list's fade, so a full list doesn't run into it */
 .window .usage {
   flex: none;
@@ -460,8 +447,6 @@ body {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-
-/* ---------- settings ---------- */
 
 .window .settings {
   display: flex;
@@ -575,7 +560,7 @@ body {
   border-top: 1px solid hsl(var(--line));
 }
 
-/* ---------- states, last so they win over the parts above ---------- */
+/* states come last so they win over the parts above */
 
 .window .match:hover {
   background: hsl(var(--raised) / 0.55);

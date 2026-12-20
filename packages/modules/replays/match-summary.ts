@@ -3,8 +3,6 @@ import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import { winningSlots } from './match-result'
 
-// a match as a row of a list: what was played, who played and who won
-
 export type SummaryRow = {
   id: string
   patch: string
@@ -34,9 +32,11 @@ export type SummaryPlayer = {
   score: number | null
 }
 
-/** The players of these matches in slot order, as a list row needs them. */
+// in slot order
 export async function summaryPlayersOf(sql: Sql, matchIds: string[]): Promise<SummaryPlayer[]> {
-  if (matchIds.length === 0) return []
+  if (matchIds.length === 0) {
+    return []
+  }
 
   const rows = await sql<SummaryPlayer[]>`
     SELECT match_id AS "matchId", slot, brawlhalla_id AS "brawlhallaId", name, team, legend_id AS "legendId",

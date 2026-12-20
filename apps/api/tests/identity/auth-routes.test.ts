@@ -1,13 +1,10 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test'
-import {
-  type Account,
-  type Accounts,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  type DiscordSignInProfile,
-} from '@brawltome/accounts'
+import type { Account, Accounts, DiscordSignInProfile } from '@brawltome/accounts'
+import { DEFAULT_ACCOUNT_PREFERENCES } from '@brawltome/accounts'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
-import { type CreateAuthRoutesDeps, createAuthRoutes } from '../../src/auth/routes'
+import type { CreateAuthRoutesDeps } from '../../src/auth/routes'
+import { createAuthRoutes } from '../../src/auth/routes'
 
 const originalFetch = globalThis.fetch
 
@@ -369,7 +366,9 @@ describe('GET /auth/steam/callback', () => {
     const stateCookie = start.headers.get('set-cookie') ?? ''
     const state = /brawltome_steam_state=([^;]+)/.exec(stateCookie)?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 
@@ -426,7 +425,9 @@ describe('GET /auth/steam/callback', () => {
 
     const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 
@@ -450,7 +451,9 @@ describe('GET /auth/steam/callback', () => {
 
     const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     const replay = steamCallbackUrl(state)
 
@@ -479,7 +482,9 @@ describe('GET /auth/steam/callback', () => {
 
     const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 

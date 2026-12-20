@@ -1,5 +1,6 @@
 import type { Telemetry } from '@brawltome/telemetry'
-import { type Caller, createBhApiRequestQueue, createBhApiV1RequestQueue, type RequestQueue } from './request-queue'
+import type { Caller, RequestQueue } from './request-queue'
+import { createBhApiRequestQueue, createBhApiV1RequestQueue } from './request-queue'
 
 export class RateLimitError extends Error {
   constructor(
@@ -26,7 +27,6 @@ export class BhApiHttpError extends Error {
   constructor(
     message: string,
     public readonly status: number,
-    // Which Brawlhalla source failed, so callers can pause that source while it is unavailable.
     public readonly domain?: BhApiSourceDomain,
   ) {
     super(message)
@@ -34,7 +34,7 @@ export class BhApiHttpError extends Error {
   }
 }
 
-// Log paths as bounded templates: no query string (api_key) and no player, clan or page identifiers.
+// the query string carries the api_key, and ids would make every path unique
 function logPath(path: string): string {
   return path
     .split('?')[0]
@@ -209,12 +209,12 @@ export class BhApiClient {
 
     try {
       res = await fetch(url, { signal: AbortSignal.timeout(this.fetchTimeoutMs) })
-    } catch (err) {
-      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: err })
+    } catch (error) {
+      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: error })
       }
 
-      throw err
+      throw error
     }
 
     const fetchMs = Date.now() - fetchStart
@@ -239,7 +239,7 @@ export class BhApiClient {
 
       const pauseMs = (retryAfter + 1) * 1000
 
-      // The queue should have prevented this; the pause protects the shared upstream quota.
+      // the queue should have prevented this, the pause protects the shared upstream quota
       logResponse('warn', 429, 'rate_limited', fetchMs, { retryAfterSeconds: retryAfter, queuePausedMs: pauseMs })
       this.queueFor(domain).pause(pauseMs)
 
@@ -263,14 +263,13 @@ export class BhApiClient {
 
     try {
       payload = await res.json()
-    } catch (err) {
-      // AbortSignal.timeout() also aborts the response body stream, so a body-read
-      // timeout surfaces here as AbortError/TimeoutError. Report it as a timeout.
-      if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
-        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: err })
+    } catch (error) {
+      // AbortSignal.timeout also aborts the body stream, so a stalled body surfaces here as AbortError or TimeoutError
+      if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+        throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: error })
       }
 
-      throw new Error(`Invalid JSON from Brawlhalla API for ${endpoint}`, { cause: err })
+      throw new Error(`Invalid JSON from Brawlhalla API for ${endpoint}`, { cause: error })
     }
 
     if (rejectNullPayload && payload === null) {

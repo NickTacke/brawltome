@@ -1,10 +1,7 @@
-import {
-  type LegendMetaInput,
-  type LegendMetaOutput,
-  legendMetaBrackets,
-  legendMetaRegions,
-} from '@brawltome/contracts'
+import type { LegendMetaInput, LegendMetaOutput } from '@brawltome/contracts'
+import { legendMetaBrackets, legendMetaRegions } from '@brawltome/contracts'
 import { legendAvatarUrl } from '@brawltome/game-data'
+import { isOneOf } from '@/lib/is-one-of'
 import { SliceCoverageLabel } from './SliceCoverageLabel'
 
 const regionLabels: Record<(typeof legendMetaRegions)[number], string> = {
@@ -35,7 +32,9 @@ function ratioTitle(ratio: { numerator: number; denominator: number }): string {
 }
 
 function uncertainty(interval: { lowerBasisPoints: number; upperBasisPoints: number } | null): string {
-  if (!interval) return 'Unavailable'
+  if (!interval) {
+    return 'Unavailable'
+  }
 
   return `${percentage(interval.lowerBasisPoints)}–${percentage(interval.upperBasisPoints)}`
 }
@@ -45,7 +44,9 @@ type LegendMetaCohortCells = Exclude<LegendMetaOutput, { status: 'unavailable' }
 function cohortCoverageNote(cells: LegendMetaCohortCells): string {
   const leftOut = cells.filter(({ status }) => status === 'left-out')
 
-  if (leftOut.length === 0) return `Covers all ${cells.length} region and bracket cells.`
+  if (leftOut.length === 0) {
+    return `Covers all ${cells.length} region and bracket cells.`
+  }
 
   const names = leftOut.map(({ region, bracket }) => `${region} ${bracket}`).join(', ')
 
@@ -57,7 +58,9 @@ function formattedRating(rating: number | null): string {
 }
 
 function MetricBar({ basisPoints }: { basisPoints: number | null }) {
-  if (basisPoints === null) return <span className="text-muted-foreground">Unavailable</span>
+  if (basisPoints === null) {
+    return <span className="text-muted-foreground">Unavailable</span>
+  }
 
   return (
     <div className="ml-auto w-24 space-y-1 text-right">
@@ -74,7 +77,7 @@ function FilterControls({
   bracket,
   onFilterChange,
 }: LegendMetaInput & {
-  onFilterChange(next: LegendMetaInput): void
+  onFilterChange: (next: LegendMetaInput) => void
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -88,9 +91,13 @@ function FilterControls({
         <select
           id="legend-meta-region"
           value={region}
-          onChange={(event) =>
-            onFilterChange({ region: event.currentTarget.value as LegendMetaInput['region'], bracket })
-          }
+          onChange={(event) => {
+            const nextRegion = event.currentTarget.value
+
+            if (isOneOf(legendMetaRegions, nextRegion)) {
+              onFilterChange({ region: nextRegion, bracket })
+            }
+          }}
           className="min-h-10 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {legendMetaRegions.map((value) => (
@@ -110,9 +117,13 @@ function FilterControls({
         <select
           id="legend-meta-bracket"
           value={bracket}
-          onChange={(event) =>
-            onFilterChange({ region, bracket: event.currentTarget.value as LegendMetaInput['bracket'] })
-          }
+          onChange={(event) => {
+            const nextBracket = event.currentTarget.value
+
+            if (isOneOf(legendMetaBrackets, nextBracket)) {
+              onFilterChange({ region, bracket: nextBracket })
+            }
+          }}
           className="min-h-10 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {legendMetaBrackets.map((value) => (
@@ -135,7 +146,7 @@ export function LegendMetaView({
   data: LegendMetaOutput
   region: LegendMetaInput['region']
   bracket: LegendMetaInput['bracket']
-  onFilterChange(next: LegendMetaInput): void
+  onFilterChange: (next: LegendMetaInput) => void
 }) {
   return (
     <section aria-labelledby="legend-meta-heading" className="mx-auto w-full max-w-7xl space-y-6">

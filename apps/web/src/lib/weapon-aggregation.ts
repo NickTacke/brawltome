@@ -1,5 +1,7 @@
 const parseNum = (v: unknown): number => {
-  if (typeof v === 'bigint') return Number(v)
+  if (typeof v === 'bigint') {
+    return Number(v)
+  }
 
   const n = typeof v === 'number' ? v : Number.parseInt(String(v ?? '0'), 10)
 
@@ -105,7 +107,9 @@ export function aggregateRichWeaponStats(legends: LegendInput[], rankedLegends: 
     ]
 
     for (const w of weapons) {
-      if (!w.name) continue
+      if (!w.name) {
+        continue
+      }
 
       const current = weaponStatsMap.get(w.name) || createEmptyRichWeaponAgg(w.name)
 

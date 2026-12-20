@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
-import { type AdmissionConfig, type OperationLease, queueModule } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import type { AdmissionConfig, OperationLease } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type { CohortCandidateSnapshot, CohortCollectionIntent } from '@brawltome/statistics'
 import {
-  type CohortCandidateSnapshot,
-  type CohortCollectionIntent,
   createPostgresStatistics,
   createStatisticsReservations,
   launchCohortRegions,
@@ -176,7 +177,9 @@ describe('Statistics EU Diamond+ production tracer', () => {
     expect(await reservations().activateStatisticsPublication(reserved.operationId)).toBe('transitioned')
     const publication = await operations.claim('insufficient-publication', 1_000, admission, 'statistics-publication')
 
-    if (publication?.kind !== 'statistics-publication') throw new Error('publication lease missing')
+    if (publication?.kind !== 'statistics-publication') {
+      throw new Error('publication lease missing')
+    }
 
     const rejected = await statistics.validateAndPublish({
       operationId: publication.operationId,
@@ -242,11 +245,15 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const audit = await statistics.getCohort()
     const member = audit?.members.find(({ brawlhallaId }) => brawlhallaId === firstIntent.brawlhallaId)
 
-    if (!member) throw new Error('reconciled member missing')
+    if (!member) {
+      throw new Error('reconciled member missing')
+    }
 
     const recordedOperationId = firstIntent.product === 'ranked' ? member.rankedOperationId : member.lifetimeOperationId
 
-    if (!recordedOperationId) throw new Error('reconciled operation reference missing')
+    if (!recordedOperationId) {
+      throw new Error('reconciled operation reference missing')
+    }
 
     expect(repeated.operationId).toBe(recordedOperationId)
 
@@ -293,7 +300,9 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const ranked = await operations.claim('ranked-worker', 1_000, admission, 'statistics-ranked-collection')
 
     expect(ranked?.kind).toBe('statistics-ranked-collection')
-    if (ranked?.kind !== 'statistics-ranked-collection') throw new Error('ranked lease missing')
+    if (ranked?.kind !== 'statistics-ranked-collection') {
+      throw new Error('ranked lease missing')
+    }
 
     await expect(
       statistics.commitObservation({
@@ -313,7 +322,9 @@ describe('Statistics EU Diamond+ production tracer', () => {
 
     const lifetime = await operations.claim('lifetime-worker', 1_000, admission, 'statistics-lifetime-collection')
 
-    if (lifetime?.kind !== 'statistics-lifetime-collection') throw new Error('lifetime lease missing')
+    if (lifetime?.kind !== 'statistics-lifetime-collection') {
+      throw new Error('lifetime lease missing')
+    }
 
     const retryControl = postgres(connectionString, { max: 1 })
 
@@ -325,7 +336,9 @@ describe('Statistics EU Diamond+ production tracer', () => {
     await operations.fail(lifetime, { code: 'source_failed', message: 'temporary', retryable: true }, 0)
     const retry = await operations.claim('lifetime-worker', 1_000, admission, 'statistics-lifetime-collection')
 
-    if (retry?.kind !== 'statistics-lifetime-collection') throw new Error('lifetime retry missing')
+    if (retry?.kind !== 'statistics-lifetime-collection') {
+      throw new Error('lifetime retry missing')
+    }
 
     expect(retry.operationId).toBe(lifetime.operationId)
     await operations.fail(retry, { code: 'source_failed', message: 'still broken', retryable: true }, 0)
@@ -346,7 +359,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [failed] = await sql<{ status: string; attempt_count: number }[]>`
+      const [failed] = await sql<Array<{ status: string; attempt_count: number }>>`
         SELECT status, attempt_count FROM queue.operations WHERE id = ${retry.operationId}
       `
 
@@ -363,13 +376,17 @@ describe('Statistics EU Diamond+ production tracer', () => {
     await statistics.reconcileCohort(snapshot(23, 1))
     const rankedIntent = (await statistics.collectionIntents()).find(({ product }) => product === 'ranked')
 
-    if (!rankedIntent) throw new Error('ranked intent missing')
+    if (!rankedIntent) {
+      throw new Error('ranked intent missing')
+    }
 
     const operationId = await enqueue(statistics, rankedIntent, 3)
 
     const denied = await operations.claim('admission-denied', 1_000, admission, 'statistics-ranked-collection')
 
-    if (denied?.kind !== 'statistics-ranked-collection') throw new Error('denied lease missing')
+    if (denied?.kind !== 'statistics-ranked-collection') {
+      throw new Error('denied lease missing')
+    }
 
     expect(denied.attemptNumber).toBe(1)
 
@@ -384,7 +401,9 @@ describe('Statistics EU Diamond+ production tracer', () => {
     for (let attemptNumber = 1; attemptNumber <= 3; attemptNumber++) {
       const lease = await operations.claim('source-worker', 1_000, admission, 'statistics-ranked-collection')
 
-      if (lease?.kind !== 'statistics-ranked-collection') throw new Error('source lease missing')
+      if (lease?.kind !== 'statistics-ranked-collection') {
+        throw new Error('source lease missing')
+      }
 
       expect(lease.attemptNumber).toBe(attemptNumber)
 
@@ -412,11 +431,15 @@ describe('Statistics EU Diamond+ production tracer', () => {
       reason: 'verify replay-inclusive source cap',
     })
 
-    if (replay.outcome !== 'replayed') throw new Error('Statistics replay missing')
+    if (replay.outcome !== 'replayed') {
+      throw new Error('Statistics replay missing')
+    }
 
     const replayLease = await operations.claim('replay-worker', 1_000, admission, 'statistics-ranked-collection')
 
-    if (replayLease?.kind !== 'statistics-ranked-collection') throw new Error('replay lease missing')
+    if (replayLease?.kind !== 'statistics-ranked-collection') {
+      throw new Error('replay lease missing')
+    }
 
     expect(
       await statistics.preflightCollectionAttempt({
@@ -428,7 +451,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [attempts] = await sql<{ count: string }[]>`
+      const [attempts] = await sql<Array<{ count: string }>>`
         SELECT count(*)::text AS count FROM statistics.collection_attempts
         WHERE cohort_id = ${replayLease.payload.cohortId}
           AND brawlhalla_id = ${replayLease.payload.brawlhallaId} AND product = 'ranked'
@@ -448,7 +471,9 @@ describe('Statistics EU Diamond+ production tracer', () => {
     await Promise.all((await statistics.collectionIntents()).map((intent) => enqueue(statistics, intent)))
     const lease = await operations.claim('replay-worker', 1_000, admission, 'statistics-ranked-collection')
 
-    if (lease?.kind !== 'statistics-ranked-collection') throw new Error('ranked lease missing')
+    if (lease?.kind !== 'statistics-ranked-collection') {
+      throw new Error('ranked lease missing')
+    }
 
     const durableAuthorization = { ...authorization(lease), kind: lease.kind }
 
@@ -476,7 +501,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [stored] = await sql<{ count: string; rating: number }[]>`
+      const [stored] = await sql<Array<{ count: string; rating: number }>>`
         SELECT count(*)::text AS count, max((evidence->>'rating')::integer) AS rating
         FROM statistics.observations
         WHERE effect_operation_id = ${lease.effectOperationId}
@@ -499,12 +524,16 @@ describe('Statistics EU Diamond+ production tracer', () => {
     await Promise.all((await statistics.collectionIntents()).map((intent) => enqueue(statistics, intent)))
     const expired = await first.claim('expired-worker', 20, admission, 'statistics-lifetime-collection')
 
-    if (expired?.kind !== 'statistics-lifetime-collection') throw new Error('expiring lease missing')
+    if (expired?.kind !== 'statistics-lifetime-collection') {
+      throw new Error('expiring lease missing')
+    }
 
     await Bun.sleep(35)
     const replacement = await second.claim('replacement-worker', 1_000, admission, 'statistics-lifetime-collection')
 
-    if (replacement?.kind !== 'statistics-lifetime-collection') throw new Error('replacement lease missing')
+    if (replacement?.kind !== 'statistics-lifetime-collection') {
+      throw new Error('replacement lease missing')
+    }
 
     expect(
       await statistics.commitObservation({
@@ -536,7 +565,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
 
     const setup = postgres(connectionString, { max: 1 })
 
-    const [finalAttempt] = await setup<{ id: string }[]>`
+    const [finalAttempt] = await setup<Array<{ id: string }>>`
       WITH selected AS (
         SELECT id FROM queue.operations
         WHERE kind = 'statistics-ranked-collection' AND status = 'pending'
@@ -557,7 +586,9 @@ describe('Statistics EU Diamond+ production tracer', () => {
     await setup.end()
     const lease = await operations.claim('crashing-worker', 5_000, admission, 'statistics-ranked-collection')
 
-    if (lease?.kind !== 'statistics-ranked-collection') throw new Error('crash lease missing')
+    if (lease?.kind !== 'statistics-ranked-collection') {
+      throw new Error('crash lease missing')
+    }
 
     expect(lease.operationId).toBe(finalAttempt.id)
 
@@ -582,11 +613,11 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [operation] = await sql<{ status: string; attempt_count: number }[]>`
+      const [operation] = await sql<Array<{ status: string; attempt_count: number }>>`
         SELECT status, attempt_count FROM queue.operations WHERE id = ${lease.operationId}
       `
 
-      const [count] = await sql<{ count: string }[]>`
+      const [count] = await sql<Array<{ count: string }>>`
         SELECT count(*)::text AS count FROM statistics.observations
         WHERE effect_operation_id = ${lease.effectOperationId}
       `

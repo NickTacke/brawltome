@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import { getLegendById } from '@brawltome/game-data/legends'
 import { legendSlug } from '@brawltome/game-data/reference-data'
 import { decodeV0CareerNameCandidate } from './career/source'
@@ -36,16 +36,18 @@ type LeaderboardRankedRow = { brawlhalla_id: number; region: string; rating: num
 
 const snapshotBatchSize = 1_000
 
-async function sourceVersion(sql: Sql): Promise<number> {
-  const [state] = await sql<{ source_version: string | number }[]>`
+async function sourceVersion(sql: Queryable): Promise<number> {
+  const [state] = await sql<Array<{ source_version: string | number }>>`
     SELECT source_version FROM players.discovery_state WHERE singleton
   `
 
   return Number(state.source_version)
 }
 
-async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDiscoveryFact[]> {
-  if (requestedIds && requestedIds.length === 0) return []
+async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<PlayerDiscoveryFact[]> {
+  if (requestedIds?.length === 0) {
+    return []
+  }
 
   const ranked = await sql<FactRow[]>`
     SELECT brawlhalla_id, player_name, last_success_at, region, rating, ranked_main_legend_name_key
@@ -124,7 +126,9 @@ async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDisco
   for (const alias of [...canonicalAliases, ...legacyAliases]) {
     const aliases = aliasesById.get(alias.brawlhalla_id) ?? []
 
-    if (!aliases.includes(alias.display_alias)) aliases.push(alias.display_alias)
+    if (!aliases.includes(alias.display_alias)) {
+      aliases.push(alias.display_alias)
+    }
 
     aliasesById.set(alias.brawlhalla_id, aliases)
   }
@@ -159,7 +163,9 @@ async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDisco
 
       const name = nameEvidence?.name ?? fallback?.player_name
 
-      if (!name || !isUsablePlayerName(name, brawlhallaId)) return []
+      if (!name || !isUsablePlayerName(name, brawlhallaId)) {
+        return []
+      }
 
       const canonicalAvailable = canonical?.last_success_at !== null && canonical?.last_success_at !== undefined
 
@@ -184,12 +190,14 @@ async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDisco
         }
       }
 
-      // A leaderboard observation newer than the last V0 refresh carries the current rating and region.
+      // a leaderboard observation newer than the last V0 refresh carries the current rating and region
       const observed = leaderboardRankedById.get(brawlhallaId)
+
+      const canonicalSuccessAt = canonical?.last_success_at ?? null
 
       const observedIsNewest =
         observed !== undefined &&
-        (!canonicalAvailable || observed.observed_at.getTime() > (canonical.last_success_at as Date).getTime())
+        (canonicalSuccessAt === null || observed.observed_at.getTime() > canonicalSuccessAt.getTime())
 
       const rawRating = observedIsNewest ? observed.rating : canonicalAvailable ? canonical.rating : fallback?.rating
 
@@ -233,10 +241,8 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
         throw new Error('Player discovery event limit must be between 1 and 1000')
       }
 
-      return client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        const events = await sql<{ event_id: string; brawlhalla_id: number }[]>`
+      return client.begin('isolation level repeatable read read only', async (sql) => {
+        const events = await sql<Array<{ event_id: string; brawlhalla_id: number }>>`
           SELECT event_id, brawlhalla_id
           FROM players.discovery_outbox
           WHERE delivered_at IS NULL
@@ -263,15 +269,17 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async acknowledgeEvents(eventIds) {
-      if (eventIds.length === 0) return
+      if (eventIds.length === 0) {
+        return
+      }
 
       await client`
         UPDATE players.discovery_outbox SET delivered_at = clock_timestamp()
         WHERE event_id IN ${client(eventIds)} AND delivered_at IS NULL
       `
 
-      // Delivered events are never read again. Each acknowledgement trims a bounded batch of day-old ones, so the
-      // outbox stays small without a separate maintenance job.
+      // delivered events are never read again. each acknowledgement trims a bounded batch of day-old ones, so the
+      // outbox stays small without a separate maintenance job
       await client`
         DELETE FROM players.discovery_outbox
         WHERE event_id IN (
@@ -283,7 +291,9 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async replayDeliveredEvents(eventIds) {
-      if (eventIds.length === 0) return
+      if (eventIds.length === 0) {
+        return
+      }
 
       await client`
         UPDATE players.discovery_outbox SET delivered_at = NULL
@@ -292,42 +302,49 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async withSnapshot<T>(consume: (snapshot: PlayerDiscoverySnapshotStream) => Promise<T>) {
-      return (await client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        const [pending] = await sql<{ pending_count: number; oldest_pending_at: Date | null }[]>`
+      // boxed, as postgres.js would resolve each element of an array result on its own
+      const consumed = await client.begin('isolation level repeatable read read only', async (sql) => {
+        const [pending] = await sql<Array<{ pending_count: number; oldest_pending_at: Date | null }>>`
           SELECT count(*)::integer AS pending_count, min(created_at) AS oldest_pending_at
           FROM players.discovery_outbox WHERE delivered_at IS NULL
         `
 
         const version = await sourceVersion(sql)
 
-        return consume({
+        const value = await consume({
           sourceVersion: version,
           pendingEventCount: pending.pending_count,
           oldestPendingAt: pending.oldest_pending_at,
-          facts: async function* () {
+          async *facts() {
             let afterId = 0
 
             while (true) {
-              const rows = await sql<{ brawlhalla_id: number }[]>`
+              // each table gives at most one page, so the union dedupes five pages instead of every id above the cursor
+              const rows = await sql<Array<{ brawlhalla_id: number }>>`
                 SELECT brawlhalla_id
                 FROM (
-                  SELECT brawlhalla_id FROM players.ranked_profiles WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.ranked_profiles
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.career_profiles WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.career_profiles
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.leaderboard_name_observations WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.leaderboard_name_observations
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.legacy_discovery_profiles WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.legacy_discovery_profiles
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.legacy_profile_discovery WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.legacy_profile_discovery
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                 ) candidate
                 ORDER BY brawlhalla_id
                 LIMIT ${snapshotBatchSize}
               `
 
-              if (rows.length === 0) return
+              if (rows.length === 0) {
+                return
+              }
 
               afterId = rows.at(-1)?.brawlhalla_id ?? afterId
               for (const fact of await readFacts(
@@ -339,14 +356,16 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
             }
           },
         })
-      })) as T
+
+        return { value }
+      })
+
+      return consumed.value
     },
 
     snapshot() {
-      return client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        const [pending] = await sql<{ pending_count: number; oldest_pending_at: Date | null }[]>`
+      return client.begin('isolation level repeatable read read only', async (sql) => {
+        const [pending] = await sql<Array<{ pending_count: number; oldest_pending_at: Date | null }>>`
           SELECT count(*)::integer AS pending_count, min(created_at) AS oldest_pending_at
           FROM players.discovery_outbox WHERE delivered_at IS NULL
         `
@@ -361,7 +380,7 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async lag() {
-      const [row] = await client<{ count: number }[]>`
+      const [row] = await client<Array<{ count: number }>>`
         SELECT count(*)::integer AS count FROM players.discovery_outbox WHERE delivered_at IS NULL
       `
 

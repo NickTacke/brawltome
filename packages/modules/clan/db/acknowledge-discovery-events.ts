@@ -14,9 +14,10 @@ async function trimDeliveredEvents(database: Database): Promise<void> {
   await database.db.delete(discoveryOutbox).where(inArray(discoveryOutbox.eventId, dayOldDeliveredEvents))
 }
 
-/** Marks events delivered once discovery has applied them. */
 export async function acknowledgeDiscoveryEvents(database: Database, eventIds: string[]): Promise<void> {
-  if (eventIds.length === 0) return
+  if (eventIds.length === 0) {
+    return
+  }
 
   await database.db
     .update(discoveryOutbox)

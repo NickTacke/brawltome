@@ -15,7 +15,9 @@ const statusCopy = {
 } as const
 
 export function BrawlhallaLinkRow({ state, loading = false }: BrawlhallaLinkRowProps) {
-  if (loading) return <StatusRow tone="neutral" message="Loading Primary Player..." pending />
+  if (loading) {
+    return <StatusRow tone="neutral" message="Loading Primary Player..." pending />
+  }
 
   const primary = state?.primaryPlayer
   const latestAttempt = state?.attempts[0]

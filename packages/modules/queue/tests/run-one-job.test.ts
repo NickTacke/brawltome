@@ -1,18 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import {
-  type AdmissionConfig,
-  createJobRegistry,
-  createPostgresRefreshOperations,
-  defineJob,
-  type FailureDecision,
-  type JobDefinition,
-  type Lease,
-  queueModule,
-  runOneJob,
-  type WorkClass,
-} from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { AdmissionConfig, FailureDecision, JobDefinition, Lease, WorkClass } from '@brawltome/queue'
+import { createJobRegistry, createPostgresRefreshOperations, defineJob, queueModule, runOneJob } from '@brawltome/queue'
 import { createPassthroughJobContract, runJobOnce, testJobContract } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 
@@ -54,17 +45,23 @@ function testJob(job: TestJob): JobDefinition<unknown> {
 }
 
 function waitForAbort(signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.resolve()
+  if (signal.aborted) {
+    return Promise.resolve()
+  }
 
-  return new Promise((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+  return new Promise((resolve) => {
+    signal.addEventListener('abort', () => resolve(), { once: true })
+  })
 }
 
 async function waitForRenewals(renewals: readonly string[], method: string): Promise<void> {
-  while (!renewals.includes(method)) await Bun.sleep(1)
+  while (!renewals.includes(method)) {
+    await Bun.sleep(1)
+  }
 }
 
 function createSourceAdmissionSpy() {
-  const paused: { domain: string; seconds: number }[] = []
+  const paused: Array<{ domain: string; seconds: number }> = []
 
   return {
     paused,
@@ -107,7 +104,7 @@ async function acceptProofOperation(): Promise<{
 }
 
 async function readOperation(operationId: string) {
-  const [row] = await database.sql<{ status: string; attempt_count: number }[]>`
+  const [row] = await database.sql<Array<{ status: string; attempt_count: number }>>`
     SELECT status, attempt_count FROM queue.operations WHERE id = ${operationId}
   `
 
@@ -180,7 +177,7 @@ describe('runOneJob', () => {
 
   test('runOneJob traces the attempt with its kind, class and provenance source', async () => {
     const { operations } = await acceptProofOperation()
-    const spans: { name: string; attributes: unknown }[] = []
+    const spans: Array<{ name: string; attributes: unknown }> = []
 
     const tracer = {
       startSpan(name: string, options: { attributes?: unknown }) {
@@ -348,7 +345,9 @@ describe('runOneJob', () => {
           lost: async () => undefined,
         })
 
-        while (expiries.length === 0) await Bun.sleep(1)
+        while (expiries.length === 0) {
+          await Bun.sleep(1)
+        }
 
         unwatch()
 

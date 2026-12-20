@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createDatabase, type Database } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { Database } from '@brawltome/foundation'
+import { createDatabase } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import {
   createPlayerRefreshReservations,
   createPostgresRankedPlayers,
@@ -11,7 +13,8 @@ import {
   refreshCanonicalRankedPlayer,
   refreshRankedPlayerPulse,
 } from '@brawltome/player'
-import { type OperationLease, type PostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import type { OperationLease, PostgresRefreshOperations } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
 
@@ -87,7 +90,9 @@ async function claimRankedOperation(operations: PostgresRefreshOperations, brawl
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('Expected a reserved operation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('Expected a reserved operation')
+  }
 
   await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
   const lease = await operations.claim('ranked-test-worker', 10_000, admission, 'interactive-player-refresh')
@@ -375,7 +380,9 @@ describe('Players-owned canonical ranked state', () => {
     await operations.complete(firstLease)
     const first = await players.byId(brawlhallaId)
 
-    if (!first?.lastSuccessAt) throw new Error('Expected an initial success')
+    if (!first?.lastSuccessAt) {
+      throw new Error('Expected an initial success')
+    }
 
     await Bun.sleep(5)
     const retryLease = await claimRankedOperation(operations, brawlhallaId)
@@ -565,7 +572,9 @@ describe('Players-owned canonical ranked state', () => {
     await operations.complete(canonicalLease)
     const canonical = await players.byId(brawlhallaId)
 
-    if (!canonical?.lastSuccessAt) throw new Error('Expected canonical ranked state')
+    if (!canonical?.lastSuccessAt) {
+      throw new Error('Expected canonical ranked state')
+    }
 
     const pulseLease = await claimPulseOperation(operations, brawlhallaId)
 
@@ -989,7 +998,9 @@ describe('Players-owned canonical ranked state', () => {
       },
     })
 
-    for (const lease of [older, newer]) await operations.complete(lease)
+    for (const lease of [older, newer]) {
+      await operations.complete(lease)
+    }
   })
 
   test('rejects stale pulse completion and preserves ordering across replay and repository restart', async () => {
@@ -1152,7 +1163,9 @@ describe('Players-owned canonical ranked state', () => {
       snapshot: { oneVsOne: { rating: 1700, games: 12 }, ratingHistory: [{ rating: 1700, games: 12 }] },
     })
 
-    for (const lease of [older, newer]) await operations.complete(lease)
+    for (const lease of [older, newer]) {
+      await operations.complete(lease)
+    }
   })
 
   test('rejects canonical writes from an expired ranked lease', async () => {
@@ -1169,12 +1182,16 @@ describe('Players-owned canonical ranked state', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected a reserved operation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected a reserved operation')
+    }
 
     await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
     const lease = await operations.claim('expired-ranked-worker', 10_000, admission)
 
-    if (lease?.kind !== 'interactive-player-refresh') throw new Error('Expected an interactive lease')
+    if (lease?.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected an interactive lease')
+    }
 
     await expireLease(lease.operationId)
 

@@ -11,7 +11,9 @@ interface PageProps {
 }
 
 const parseClanId = (value: string): number | null => {
-  if (!/^[1-9]\d*$/.test(value)) return null
+  if (!/^[1-9]\d*$/.test(value)) {
+    return null
+  }
 
   const id = Number(value)
 
@@ -33,7 +35,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const clanId = parseClanId(id)
   const clan = clanId === null ? null : await getClan(clanId)
 
-  if (!clan) return { title: 'Clan Not Found' }
+  if (!clan) {
+    return { title: 'Clan Not Found' }
+  }
 
   const memberCount = clan.members?.length || 0
   const description = `${memberCount} members`

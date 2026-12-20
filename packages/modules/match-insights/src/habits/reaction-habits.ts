@@ -1,6 +1,7 @@
 import type { Habit, HabitMoment, HabitOption } from '@brawltome/contracts'
 import { playerOf } from '../events'
-import { costWithin, type MatchFacts } from '../facts'
+import type { MatchFacts } from '../facts'
+import { costWithin } from '../facts'
 import { isLive, stateOf, toMs } from '../record'
 import { stepsWhereBecame, valueAt } from '../series'
 import { makeHabit, minimumSample } from './habit'
@@ -42,7 +43,6 @@ function isRepeatedAction(top: HabitOption, share: number, total: number): boole
   return top.key !== 'none' && share >= dominantShare && total >= minimumSample
 }
 
-/** The steps at which a player left hitstun and could act again. */
 export function stunExits(facts: MatchFacts, slot: number): number[] {
   const stun = stateOf(facts.record, slot).hitstun
 

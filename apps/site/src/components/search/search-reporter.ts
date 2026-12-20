@@ -25,7 +25,7 @@ function isAliasMatch(player: SearchResults['players'][number] | undefined): boo
   return player !== undefined && player.matchedAlias !== null
 }
 
-/** Reports searches and picked results for the tab, without ever failing or holding up the search that reports. */
+// never fails or holds up the search it reports
 export function createSearchReporter({ visitId, currentPath, countSiteEvent }: SearchReporterOptions) {
   // the site's only search is the bar on the home page
   const tab = () => ({ visitId, path: currentPath(), source: 'bar' as const })

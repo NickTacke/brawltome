@@ -1,5 +1,4 @@
 'use client'
-import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { legendAvatarUrl } from '@brawltome/game-data'
 import { Shield } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -7,32 +6,44 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 import { navItems } from '@/components/sidebar/nav-items'
 import { Avatar, AvatarFallback, AvatarImage, Card } from '@/components/ui'
+import { useLocalSearch } from '@/hooks/useLocalSearch'
 import { track } from '@/lib/analytics/browser'
-import { trpc } from '@/lib/trpc'
 import { CommandFooter } from './CommandFooter'
 import { CommandRow } from './CommandRow'
 import { SearchInput } from './SearchInput'
-import { buildCommands, type Command, isNumericPlayerId } from './utils'
+import type { Command } from './utils'
+import { buildCommands, isNumericPlayerId } from './utils'
 
 export function CommandPalette() {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 200)
-  const [playerResults, setPlayerResults] = useState<DiscoveryPlayerHitContract[]>([])
-  const [clanResults, setClanResults] = useState<DiscoveryClanHitContract[]>([])
-  const [isSearching, setIsSearching] = useState(false)
+
+  // the query is cleared after the palette closes, which ends the search without a flash during the fade
+  const { result, isSearching } = useLocalSearch(debouncedQuery, 'palette', {
+    isActive: debouncedQuery.trim().length >= 2,
+    isEnabled: open,
+  })
+
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const lastCommandsRef = useRef<Command[] | null>(null)
 
   const isSearchMode = query.trim().length >= 2
 
   const commands = useMemo<Command[]>(
-    () => buildCommands({ isSearchMode, navItems, playerResults, clanResults }),
-    [isSearchMode, playerResults, clanResults],
+    () =>
+      buildCommands({ isSearchMode, navItems, playerResults: result?.players ?? [], clanResults: result?.clans ?? [] }),
+    [isSearchMode, result],
   )
+
+  const [selectionCommands, setSelectionCommands] = useState(commands)
+
+  if (selectionCommands !== commands) {
+    setSelectionCommands(commands)
+    setSelectedIndex(0)
+  }
 
   const close = useCallback(() => {
     setOpen(false)
@@ -59,7 +70,9 @@ export function CommandPalette() {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (!open) track({ name: 'feature.used', feature: 'command_palette.open' })
+        if (!open) {
+          track({ name: 'feature.used', feature: 'command_palette.open' })
+        }
 
         setOpen((o) => !o)
       } else if (e.key === 'Escape' && open) {
@@ -82,84 +95,34 @@ export function CommandPalette() {
 
     const t = setTimeout(() => {
       setQuery('')
-      setPlayerResults([])
-      setClanResults([])
       setSelectedIndex(0)
     }, 200)
 
     return () => clearTimeout(t)
   }, [open])
 
-  if (lastCommandsRef.current !== commands) {
-    lastCommandsRef.current = commands
-    if (selectedIndex !== 0) setSelectedIndex(0)
-  }
-
   useEffect(() => {
-    if (!open) return
-
-    let cancelled = false
-
-    if (debouncedQuery.trim().length < 2) {
-      setPlayerResults([])
-      setClanResults([])
-      setIsSearching(false)
-
+    if (!open) {
       return
     }
 
-    setIsSearching(true)
-    const started = performance.now()
-
-    trpc.search.local
-      .query({ query: debouncedQuery })
-      .then((data) => {
-        if (cancelled) return
-
-        track({
-          name: 'search.performed',
-          source: 'palette',
-          query: debouncedQuery,
-          results: Math.min(data.players.length + data.clans.length, 100),
-          aliasResults: Math.min(data.players.filter((p) => p.matchedAlias).length, 100),
-          latencyMs: Math.min(Math.round(performance.now() - started), 600000),
-        })
-
-        setPlayerResults(data.players)
-        setClanResults(data.clans)
-        setIsSearching(false)
-      })
-      .catch(() => {
-        if (cancelled) return
-
-        track({
-          name: 'search.failed',
-          source: 'palette',
-          latencyMs: Math.min(Math.round(performance.now() - started), 600000),
-        })
-
-        setIsSearching(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [open, debouncedQuery])
-
-  useEffect(() => {
-    if (!open) return
-
     const list = listRef.current
 
-    if (!list) return
+    if (!list) {
+      return
+    }
 
     const el = list.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`)
 
-    if (el) el.scrollIntoView({ block: 'nearest' })
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' })
+    }
   }, [selectedIndex, open])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
 
     const prev = document.body.style.overflow
 
@@ -215,7 +178,7 @@ export function CommandPalette() {
         className={`relative w-full max-w-xl mx-4 bg-card border-border shadow-2xl overflow-hidden transition-[opacity,transform] duration-200 ease-out ${
           open ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-3 scale-[0.98] opacity-0'
         }`}
-        // biome-ignore lint/a11y/useSemanticElements: native <dialog> incompatible with the always-mounted opacity transition; migration needs @starting-style/allow-discrete CSS.
+        // a native <dialog> can't keep the always-mounted fade without @starting-style and allow-discrete
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
@@ -285,7 +248,7 @@ export function CommandPalette() {
                         />
                       )}
                       <AvatarFallback className="text-[10px] uppercase font-bold text-muted-foreground rounded-md">
-                        {cmd.label.substring(0, 2).toUpperCase()}
+                        {cmd.label.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">

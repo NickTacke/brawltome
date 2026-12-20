@@ -1,4 +1,5 @@
 import type { Subprocess } from 'bun'
+import { isRecord } from './json'
 
 // one `bhnative replay <game folder> --stdin` process: it starts the game once, then answers each replay path it
 // reads on stdin with one JSON line on stdout, in order
@@ -32,13 +33,15 @@ export class BhnativeProcess {
     this.exited = child.exited.then((code) => {
       this.isAlive = false
 
-      for (const waiter of this.waiters.splice(0)) waiter.reject(new Error(`bhnative exited with ${code}`))
+      for (const waiter of this.waiters.splice(0)) {
+        waiter.reject(new Error(`bhnative exited with ${code}`))
+      }
 
       return code
     })
   }
 
-  /** Starts the game and resolves once it says it's ready; rejects if it exits or takes longer than readyTimeoutMs. */
+  // resolves once the game says it's ready, rejects if it exits or takes longer than readyTimeoutMs
   static async start(command: string[], gameFolder: string, readyTimeoutMs = 300_000): Promise<BhnativeProcess> {
     const child = Bun.spawn([...command, 'replay', gameFolder, '--stdin'], {
       stdin: 'pipe',
@@ -65,15 +68,14 @@ export class BhnativeProcess {
       throw error
     }
 
-    started.readAnswers()
+    // never rejects: a failed read rejects the waiting replays itself, and an exit rejects them through exited
+    void started.readAnswers()
 
     return started
   }
 
-  /**
-   * Plays one replay; calls are answered one at a time, in the order they were made. The timeout starts when the
-   * replay reaches the game, not while it waits behind others; a replay that runs out of time kills the process.
-   */
+  // calls are answered one at a time, in order. the timeout starts when the replay reaches the game, not while it waits
+  // behind others; a replay that runs out of time kills the process
   play(replayPath: string, timeoutMs: number): Promise<ReplayAnswer | 'timed-out'> {
     const answer = this.queue.then(() => this.send(replayPath, timeoutMs))
 
@@ -87,16 +89,22 @@ export class BhnativeProcess {
   }
 
   private async send(replayPath: string, timeoutMs: number): Promise<ReplayAnswer | 'timed-out'> {
-    if (!this.isAlive) throw new Error('bhnative is no longer running')
+    if (!this.isAlive) {
+      throw new Error('bhnative is no longer running')
+    }
 
-    const line = new Promise<string>((resolve, reject) => this.waiters.push({ resolve, reject }))
+    const line = new Promise<string>((resolve, reject) => {
+      this.waiters.push({ resolve, reject })
+    })
 
-    this.child.stdin.write(`${replayPath}\n`)
+    await this.child.stdin.write(`${replayPath}\n`)
     await this.child.stdin.flush()
 
     const answer = await withTimeout(line, timeoutMs)
 
-    if (answer !== 'timed-out') return this.learnFrom(answer)
+    if (answer !== 'timed-out') {
+      return this.learnFrom(answer)
+    }
 
     // a game stuck in a loop never answers; killed at once, so the replays queued behind it fail fast instead of
     // waiting on it, and a late line can't be taken for theirs
@@ -107,33 +115,47 @@ export class BhnativeProcess {
   }
 
   private learnFrom(raw: string): ReplayAnswer {
-    const parsed = JSON.parse(raw) as {
-      exit: number
-      patch?: string
-      replayVersion?: string
-      gameVersion?: string
-      stats?: { ReplayVersion?: number }
+    const parsed: unknown = JSON.parse(raw)
+
+    if (!isRecord(parsed) || typeof parsed.exit !== 'number') {
+      throw new Error(`bhnative for ${this.gameFolder} answered without an exit code: ${raw.slice(0, 200)}`)
     }
 
-    if (parsed.exit === 0 && parsed.patch) {
-      this.patch = parsed.patch
-      if (parsed.stats?.ReplayVersion !== undefined) this.gameVersion = String(parsed.stats.ReplayVersion)
+    const patch = typeof parsed.patch === 'string' ? parsed.patch : undefined
+    const replayVersion = versionText(parsed.replayVersion)
+    const gameVersion = versionText(parsed.gameVersion)
+    const statsReplayVersion = isRecord(parsed.stats) ? versionText(parsed.stats.ReplayVersion) : undefined
+
+    if (parsed.exit === 0 && patch) {
+      this.patch = patch
+      if (statsReplayVersion !== undefined) {
+        this.gameVersion = statsReplayVersion
+      }
     }
 
-    if (parsed.exit === 3 && parsed.gameVersion) this.gameVersion = String(parsed.gameVersion)
-
-    return {
-      exit: parsed.exit,
-      patch: parsed.patch,
-      replayVersion: parsed.replayVersion === undefined ? undefined : String(parsed.replayVersion),
-      gameVersion: parsed.gameVersion === undefined ? undefined : String(parsed.gameVersion),
-      raw,
+    if (parsed.exit === 3 && gameVersion) {
+      this.gameVersion = gameVersion
     }
+
+    return { exit: parsed.exit, patch, replayVersion, gameVersion, raw }
   }
 
   private async readAnswers(): Promise<void> {
-    for await (const line of lines(this.child.stdout)) this.waiters.shift()?.resolve(line)
+    try {
+      for await (const line of lines(this.child.stdout)) {
+        this.waiters.shift()?.resolve(line)
+      }
+    } catch (error) {
+      for (const waiter of this.waiters.splice(0)) {
+        waiter.reject(new Error(`read bhnative answers for ${this.gameFolder}`, { cause: error }))
+      }
+    }
   }
+}
+
+// the versions come as numbers or text; either reads as text
+function versionText(value: unknown): string | undefined {
+  return typeof value === 'number' || typeof value === 'string' ? String(value) : undefined
 }
 
 async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: string): Promise<void> {
@@ -144,18 +166,24 @@ async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: stri
   for (;;) {
     const { value, done } = await reader.next()
 
-    if (done) throw new Error(`bhnative for ${gameFolder} closed its log before it was ready`)
+    if (done) {
+      throw new Error(`bhnative for ${gameFolder} closed its log before it was ready`)
+    }
 
-    if (value.includes(READY_TEXT)) break
+    if (value.includes(READY_TEXT)) {
+      break
+    }
   }
 
   // keep reading, so a full stderr pipe never blocks the game; its notes go to the worker's log
   void (async () => {
-    for await (const line of reader) console.error(`bhnative ${gameFolder}: ${line}`)
+    for await (const line of reader) {
+      console.error(`bhnative ${gameFolder}: ${line}`)
+    }
   })()
 }
 
-async function* lines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+async function* lines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string, void> {
   const decoder = new TextDecoder()
   let buffered = ''
 
@@ -168,7 +196,9 @@ async function* lines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string
       const line = buffered.slice(0, newline).trim()
 
       buffered = buffered.slice(newline + 1)
-      if (line) yield line
+      if (line) {
+        yield line
+      }
 
       newline = buffered.indexOf('\n')
     }

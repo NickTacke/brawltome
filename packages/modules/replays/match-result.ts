@@ -3,12 +3,12 @@
 
 export type ResultLine = { slot: number; team: number; deaths: number; score: number | null }
 
-/** The team in a team match, the player's own slot otherwise. */
+// the team in a team match, the player's own slot otherwise
 export function sideOf(line: ResultLine, hasTeams: boolean): number {
   return hasTeams ? line.team : line.slot
 }
 
-/** The slots on the winning side; a tie leaves more than one side winning. */
+// a tie leaves more than one side winning
 export function winningSlots(lines: ResultLine[], hasTeams: boolean): Set<number> {
   const isTimed = lines.length > 0 && lines.every((line) => line.score !== null)
   const totals = new Map<number, number>()

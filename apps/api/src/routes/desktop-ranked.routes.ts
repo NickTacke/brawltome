@@ -1,14 +1,7 @@
-import {
-  type DesktopRankedLookupContract,
-  desktopRankedLookupInputSchema,
-  parseDesktopRankedLookupOutput,
-} from '@brawltome/contracts'
-import {
-  mapPlayerRankedProfile,
-  type PlayerReferenceQueries,
-  type PlayerRefreshReservations,
-  type RankedPlayerQueries,
-} from '@brawltome/player'
+import type { DesktopRankedLookupContract } from '@brawltome/contracts'
+import { desktopRankedLookupInputSchema, parseDesktopRankedLookupOutput } from '@brawltome/contracts'
+import type { PlayerReferenceQueries, PlayerRefreshReservations, RankedPlayerQueries } from '@brawltome/player'
+import { mapPlayerRankedProfile } from '@brawltome/player'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import { Hono } from 'hono'
 import { requestInteractivePlayerRefresh } from '../interactive-player-refresh'
@@ -57,7 +50,9 @@ export function createDesktopRankedRoutes(dependencies: DesktopRankedRouteDepend
       brawlhallaId: Number(context.req.param('brawlhallaId')),
     })
 
-    if (!input.success) return context.json({ error: 'invalid_brawlhalla_id' }, 400)
+    if (!input.success) {
+      return context.json({ error: 'invalid_brawlhalla_id' }, 400)
+    }
 
     const [playerResult, rankedResult] = await Promise.allSettled([
       dependencies.playerReferences.byId(input.data.brawlhallaId),

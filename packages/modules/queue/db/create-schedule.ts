@@ -3,13 +3,13 @@ import type { Database } from '@brawltome/foundation'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { validateSchedule } from '../domain/schedule-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type { CreateSchedule, CreateScheduleResult, OperationLease } from '../model'
-import { type ScheduleDefinition, scheduleDefinitionMatches } from './schedule-definition-matches'
+import type { CreateSchedule, CreateScheduleResult } from '../model'
+import type { ScheduleDefinition } from './schedule-definition-matches'
+import { scheduleDefinitionMatches } from './schedule-definition-matches'
 import { schedules } from './tables'
 
 const defaultMaxAttempts = 3
 
-/** Adds a schedule, or reports the existing one when the same key already holds the same definition. */
 export async function createSchedule(database: Database, input: CreateSchedule): Promise<CreateScheduleResult> {
   assertValidJobInput(input.job, input.workClass, input.payload)
 
@@ -21,7 +21,7 @@ export async function createSchedule(database: Database, input: CreateSchedule):
     intervalMs: input.intervalMs,
     firstDueAt,
     operationKeyPrefix: input.operationKeyPrefix,
-    payload: input.payload as OperationLease['payload'],
+    payload: input.payload,
     provenance: input.provenance,
     maxAttempts: input.maxAttempts ?? defaultMaxAttempts,
   }
@@ -32,7 +32,9 @@ export async function createSchedule(database: Database, input: CreateSchedule):
     .onConflictDoNothing({ target: schedules.scheduleKey })
     .returning({ id: schedules.id })
 
-  if (created) return { outcome: 'created', scheduleId: created.id }
+  if (created) {
+    return { outcome: 'created', scheduleId: created.id }
+  }
 
   const [existing] = await database.db
     .select({
@@ -42,7 +44,9 @@ export async function createSchedule(database: Database, input: CreateSchedule):
     .from(schedules)
     .where(eq(schedules.scheduleKey, input.scheduleKey))
 
-  if (!existing?.matches) throw new Error(`scheduleKey ${input.scheduleKey} already has a different definition`)
+  if (!existing?.matches) {
+    throw new Error(`scheduleKey ${input.scheduleKey} already has a different definition`)
+  }
 
   return { outcome: 'already-exists', scheduleId: existing.id }
 }

@@ -9,7 +9,7 @@ type PinsFromPage = { pins: PinnedPlayerRow[]; pinOrder: number[] }
 
 const failed: PinWriteAnswer = { kind: 'failed' }
 
-/** The pins on screen, changed one write at a time and only once the api has taken the change. */
+// changes one write at a time, and only once the api has taken it
 export function usePins(page: PinsFromPage, verifiedId: number | null) {
   const router = useRouter()
   const [pins, setPins] = useState(page.pins)
@@ -25,7 +25,9 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
 
     savedOrder.current = null
 
-    if (isStale) return
+    if (isStale) {
+      return
+    }
 
     setPins(page.pins)
     setPinOrder(page.pinOrder)
@@ -61,7 +63,9 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
   function move(brawlhallaId: number, step: -1 | 1) {
     const newOrder = movePin(pinOrder, verifiedId, brawlhallaId, step)
 
-    if (newOrder) void write(brawlhallaId, () => reorderAccountPins({ data: newOrder }))
+    if (newOrder) {
+      void write(brawlhallaId, () => reorderAccountPins({ data: newOrder }))
+    }
   }
 
   function unpin(brawlhallaId: number) {

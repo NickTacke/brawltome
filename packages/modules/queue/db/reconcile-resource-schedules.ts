@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable, TransactionSql } from '@brawltome/foundation'
 import { validateScheduleIdentity } from '../domain/schedule-definition'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
@@ -11,8 +11,8 @@ const scheduleSetLockId = 208_192
 // the owner of the schedule set keeps when it was last reconciled; both run inside the reconcile transaction
 export type ReconcileObservationWatermark = {
   // locks the stored time, so two reconciles of the same snapshot can't both apply
-  isSuperseded(sql: Sql, observedAt: Date): Promise<boolean>
-  record(sql: Sql, observedAt: Date): Promise<void>
+  isSuperseded(sql: TransactionSql, observedAt: Date): Promise<boolean>
+  record(sql: TransactionSql, observedAt: Date): Promise<void>
 }
 
 export type ResourceSchedule = {
@@ -52,7 +52,7 @@ type ExistingSchedule = {
   payload: Record<string, unknown>
 }
 
-function readExistingSchedules(sql: Sql, provenanceSource: string): Promise<ExistingSchedule[]> {
+function readExistingSchedules(sql: Queryable, provenanceSource: string): Promise<ExistingSchedule[]> {
   return sql<ExistingSchedule[]>`
     SELECT id, schedule_key, resource_key, first_due_at, payload
     FROM queue.schedules
@@ -66,14 +66,18 @@ function matchesDesired(
   desired: ResourceSchedule,
   identityPayloadFields: readonly string[],
 ): boolean {
-  if (existing.schedule_key !== desired.scheduleKey) return false
+  if (existing.schedule_key !== desired.scheduleKey) {
+    return false
+  }
 
-  if (existing.first_due_at.getTime() !== new Date(desired.firstDueAt).getTime()) return false
+  if (existing.first_due_at.getTime() !== new Date(desired.firstDueAt).getTime()) {
+    return false
+  }
 
   return identityPayloadFields.every((field) => existing.payload[field] === desired.payload[field])
 }
 
-async function retireSchedule(sql: Sql, scheduleId: string): Promise<void> {
+async function retireSchedule(sql: Queryable, scheduleId: string): Promise<void> {
   await sql`
     UPDATE queue.schedules
     SET enabled = false,
@@ -83,7 +87,8 @@ async function retireSchedule(sql: Sql, scheduleId: string): Promise<void> {
   `
 }
 
-async function insertSchedule(sql: Sql, schedule: ResourceSchedule): Promise<void> {
+async function insertSchedule(sql: Queryable, schedule: ResourceSchedule): Promise<void> {
+  // the payload goes as json text cast in sql, since postgres.js would store a bare string as a json string
   await sql`
     INSERT INTO queue.schedules
       (id, schedule_key, kind, resource_key, work_class, interval_ms, first_due_at, next_due_at,
@@ -91,13 +96,13 @@ async function insertSchedule(sql: Sql, schedule: ResourceSchedule): Promise<voi
     VALUES
       (${randomUUID()}, ${schedule.scheduleKey}, ${schedule.job.kind}, ${schedule.resourceKey},
        ${schedule.workClass}, ${schedule.intervalMs}, ${schedule.firstDueAt}, ${schedule.firstDueAt},
-       ${schedule.operationKeyPrefix}, ${sql.json(schedule.payload as never)},
+       ${schedule.operationKeyPrefix}, ${JSON.stringify(schedule.payload)}::text::jsonb,
        ${sql.json(schedule.provenance)}, ${schedule.maxAttempts})
   `
 }
 
 async function applyDesiredSchedules(
-  sql: Sql,
+  sql: Queryable,
   input: ReconcileResourceSchedulesInput,
 ): Promise<ReconcileResourceSchedulesResult> {
   const existingSchedules = await readExistingSchedules(sql, input.provenanceSource)
@@ -116,15 +121,14 @@ async function applyDesiredSchedules(
     retired++
   }
 
-  for (const schedule of desiredByResource.values()) await insertSchedule(sql, schedule)
+  for (const schedule of desiredByResource.values()) {
+    await insertSchedule(sql, schedule)
+  }
 
   return { created: desiredByResource.size, retired }
 }
 
-/**
- * Makes the enabled schedules of one provenance source match a desired set, keyed by resource: anything that changed
- * is retired and started again, rather than rewritten.
- */
+// anything that changed is retired and started again, rather than rewritten
 export async function reconcileResourceSchedules(
   database: Database,
   input: ReconcileResourceSchedulesInput,
@@ -134,12 +138,12 @@ export async function reconcileResourceSchedules(
     validateScheduleIdentity(schedule)
   }
 
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
+  return database.sql.begin(async (sql) => {
     await sql`SELECT pg_advisory_xact_lock(${scheduleSetLockId})`
 
-    if (await input.watermark.isSuperseded(sql, input.observedAt)) return { created: 0, retired: 0 }
+    if (await input.watermark.isSuperseded(sql, input.observedAt)) {
+      return { created: 0, retired: 0 }
+    }
 
     const result = await applyDesiredSchedules(sql, input)
 

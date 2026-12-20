@@ -12,7 +12,7 @@ const leaseToken = '9d3c1f0e-0a51-4f6c-9a43-5d1e2f3a4b5c'
 
 type Received = {
   results: string[]
-  failures: { code: string; message: string }[]
+  failures: Array<{ code: string; message: string }>
   renewals: number
   authorizations: string[]
   claims: unknown[]
@@ -51,7 +51,9 @@ describe('the replay worker', () => {
         if (path.endsWith('/claim')) {
           received.claims.push(await request.json())
 
-          if (nextReplay === null) return new Response(null, { status: 204 })
+          if (nextReplay === null) {
+            return new Response(null, { status: 204 })
+          }
 
           const body = new TextEncoder().encode(nextReplay)
 
@@ -71,9 +73,13 @@ describe('the replay worker', () => {
           received.results.push(new TextDecoder().decode(Bun.gunzipSync(new Uint8Array(await request.arrayBuffer()))))
         }
 
-        if (path.endsWith('/failure')) received.failures.push((await request.json()) as Received['failures'][number])
+        if (path.endsWith('/failure')) {
+          received.failures.push((await request.json()) as Received['failures'][number])
+        }
 
-        if (path.endsWith('/renew')) received.renewals += 1
+        if (path.endsWith('/renew')) {
+          received.renewals += 1
+        }
 
         return new Response(null, { status: 204 })
       },
@@ -81,7 +87,7 @@ describe('the replay worker', () => {
   })
 
   afterAll(async () => {
-    server?.stop(true)
+    await server?.stop(true)
     pool?.close()
     rmSync(root, { recursive: true, force: true })
   })
@@ -106,7 +112,7 @@ describe('the replay worker', () => {
 
     expect(await runOnce(deps())).toBe('done')
     expect(received.results).toHaveLength(1)
-    expect(JSON.parse(received.results[0] as string)).toMatchObject({ replay: `${jobId}.replay`, exit: 0 })
+    expect(JSON.parse(received.results[0])).toMatchObject({ replay: `${jobId}.replay`, exit: 0 })
     expect(received.authorizations.every((value) => value === `Bearer ${token}`)).toBe(true)
   })
 

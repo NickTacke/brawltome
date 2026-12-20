@@ -27,7 +27,7 @@ function boardPage(page: number, entryCount: number, totalRows: number): RankedP
   return { entries: body.entries as LeaderboardEntry[], totalRows, pageSize: 30 }
 }
 
-// the opening tag of the tab link with this text
+// the link's opening tag only
 function tabLink(html: string, label: string): string {
   return html.match(new RegExp(`<a[^>]*>${label}</a>`))?.[0] ?? ''
 }
@@ -64,7 +64,9 @@ describe('leaderboard page', () => {
     const page = boardPage(1, 2, 2)
     const [withLegend] = page.entries
 
-    if (withLegend.identity.type !== 'one-vs-one-player') throw new Error('expected a 1v1 entry')
+    if (withLegend.identity.type !== 'one-vs-one-player') {
+      throw new Error('expected a 1v1 entry')
+    }
 
     withLegend.identity.player.bestLegendNameKey = 'lin fei'
 

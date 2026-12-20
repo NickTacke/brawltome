@@ -1,15 +1,17 @@
-// the compose arithmetic against brawlhalla-anims' own. Each fixture is a piece of a set `predraw draw --check` drew
+// the compose arithmetic against brawlhalla-anims' own. each fixture is a piece of a set `predraw draw --check` drew
 // from 11.01: skin 517 (FerrymanMoth, whose busiest piece keeps 22 colours on 8 weight sheets), katar weapon skin 2031
 // (its hands coloured by the skin holding it) and the orb's FirstPickUp class set (its pickup flash in a map's crate
-// colours). Each has the look --check composes it in, the colours anims resolves that look to, and in a .bin.gz the
+// colours). each has the look --check composes it in, the colours anims resolves that look to, and in a .bin.gz the
 // piece's decoded base (RGBA), its weight sheets (RGB) and the piece anims' composePiece made of them (RGBA)
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { composePiece, resolvedColors, type SheetPixels, type Swap } from '../src/compose.ts'
+import type { SheetPixels, Swap } from '../src/compose.ts'
+import { composePiece, resolvedColors } from '../src/compose.ts'
 import { composeSheet, decodeImages } from '../src/compose-sheet.ts'
-import { type FakeBitmap, imageBlob, installFakeCanvas, readSheets, removeFakeCanvas } from './fake-canvas.ts'
+import type { FakeBitmap } from './fake-canvas.ts'
+import { imageBlob, installFakeCanvas, readSheets, removeFakeCanvas } from './fake-canvas.ts'
 
 const folder = join(import.meta.dir, 'fixtures', 'compose')
 
@@ -49,11 +51,14 @@ function pixelsOf(name: string, fixture: Fixture): FixturePixels {
   return { base, weights, expected: bytes.subarray(expectedFrom, expectedFrom + area * 4) }
 }
 
-// differingBytes counts the bytes where two pieces differ
 function differingBytes(composed: Uint8ClampedArray, expected: Uint8Array): number {
   let count = 0
 
-  for (let at = 0; at < expected.length; at++) if (composed[at] !== expected[at]) count++
+  for (let at = 0; at < expected.length; at++) {
+    if (composed[at] !== expected[at]) {
+      count++
+    }
+  }
 
   return count
 }
@@ -166,7 +171,9 @@ describe('composing a sheet on a 2D canvas', () => {
 
     Object.assign(globalThis, {
       createImageBitmap: async (blob: Blob) => {
-        if (blob.size === 0) throw new Error('not an image')
+        if (blob.size === 0) {
+          throw new Error('not an image')
+        }
 
         const bitmap = (await decode(blob)) as unknown as FakeBitmap
 

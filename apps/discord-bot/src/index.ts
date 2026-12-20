@@ -1,12 +1,5 @@
-import {
-  ActivityType,
-  type ChatInputCommandInteraction,
-  Client,
-  Events,
-  GatewayIntentBits,
-  type Interaction,
-  REST,
-} from 'discord.js'
+import type { Interaction } from 'discord.js'
+import { ActivityType, Client, Events, GatewayIntentBits, REST } from 'discord.js'
 import { createApiReadinessMonitor } from './api-readiness'
 import { handleClanPage, handleClanSelect } from './commands/clan'
 import { commands } from './commands/index'
@@ -24,9 +17,13 @@ const discordClientId = process.env.DISCORD_CLIENT_ID
 const internalSecret = process.env.INTERNAL_API_SECRET
 const discordInternalSecret = process.env.DISCORD_INTERNAL_API_SECRET
 
-if (!discordToken) throw new Error('DISCORD_TOKEN is required')
+if (!discordToken) {
+  throw new Error('DISCORD_TOKEN is required')
+}
 
-if (!internalSecret || internalSecret.length < 32) throw new Error('INTERNAL_API_SECRET must be at least 32 characters')
+if (!internalSecret || internalSecret.length < 32) {
+  throw new Error('INTERNAL_API_SECRET must be at least 32 characters')
+}
 
 if (!discordInternalSecret || discordInternalSecret.length < 32) {
   throw new Error('DISCORD_INTERNAL_API_SECRET must be at least 32 characters')
@@ -71,7 +68,8 @@ client.on(Events.ShardReady, () => {
   void apiReadiness.check()
 })
 
-client.once(Events.ClientReady, async (readyClient) => {
+// it catches its own failures, so the ready event can leave it running
+const onClientReady = async (readyClient: Client<true>): Promise<void> => {
   gatewayReady = true
   await apiReadiness.check()
   discordTelemetry.logger.info('discord.ready', { guildCount: readyClient.guilds.cache.size })
@@ -81,7 +79,9 @@ client.once(Events.ClientReady, async (readyClient) => {
     status: 'online',
   })
 
-  if (!discordClientId) return
+  if (!discordClientId) {
+    return
+  }
 
   try {
     const rest = new REST().setToken(discordToken)
@@ -89,13 +89,17 @@ client.once(Events.ClientReady, async (readyClient) => {
     await initEmojis(rest, discordClientId)
     const cache = getEmojiCache()
 
-    if (cache) setEmojiCache(cache)
+    if (cache) {
+      setEmojiCache(cache)
+    }
 
     discordTelemetry.logger.info('discord.emojis.loaded', { emojiCount: getEmojiCount() })
   } catch (error) {
     discordTelemetry.logger.error('discord.emojis.failed', error)
   }
-})
+}
+
+client.once(Events.ClientReady, (readyClient) => void onClientReady(readyClient))
 
 function commandLabel(value: string): 'player' | 'clan' | 'status' | 'unknown' {
   return value === 'player' || value === 'clan' || value === 'status' ? value : 'unknown'
@@ -112,7 +116,7 @@ async function dispatchInteraction(interaction: Interaction): Promise<void> {
     }
 
     try {
-      await command.execute(interaction as ChatInputCommandInteraction)
+      await command.execute(interaction)
     } catch (error) {
       const errorMessage = { content: 'There was an error executing this command.', ephemeral: true }
 
@@ -137,9 +141,13 @@ async function dispatchInteraction(interaction: Interaction): Promise<void> {
   if (interaction.isStringSelectMenu()) {
     const [customId] = interaction.customId.split(':')
 
-    if (customId === 'player_select') await handlePlayerSelect(interaction)
-    else if (customId === 'clan_select') await handleClanSelect(interaction)
-    else discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'select' })
+    if (customId === 'player_select') {
+      await handlePlayerSelect(interaction)
+    } else if (customId === 'clan_select') {
+      await handleClanSelect(interaction)
+    } else {
+      discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'select' })
+    }
 
     return
   }
@@ -147,8 +155,11 @@ async function dispatchInteraction(interaction: Interaction): Promise<void> {
   if (interaction.isButton()) {
     const [customId] = interaction.customId.split(':')
 
-    if (customId === 'clan_page') await handleClanPage(interaction)
-    else discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'button' })
+    if (customId === 'clan_page') {
+      await handleClanPage(interaction)
+    } else {
+      discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'button' })
+    }
   }
 }
 
@@ -177,7 +188,7 @@ client.on(Events.InteractionCreate, (interaction: Interaction) => {
       () =>
         rejectedInteraction.reply({ content: 'BrawlTome is restarting. Please try again shortly.', ephemeral: true }),
       'discord.rejected_response.expired',
-    ).catch((error) => discordTelemetry.logger.error('discord.rejected_response.failed', error))
+    ).catch((error: unknown) => discordTelemetry.logger.error('discord.rejected_response.failed', error))
   }
 })
 
@@ -195,9 +206,22 @@ async function bounded(work: Promise<unknown>, timeoutMs: number): Promise<boole
 
   const result = await Promise.race([completed, timedOut])
 
-  if (timer) clearTimeout(timer)
+  if (timer) {
+    clearTimeout(timer)
+  }
 
   return result
+}
+
+// a hung gateway teardown gets this long, so the drain and the telemetry flush keep their time
+const clientDestroyTimeoutMs = 5_000
+
+async function destroyClient(): Promise<void> {
+  try {
+    await client.destroy()
+  } catch (error) {
+    discordTelemetry.logger.error('discord.client.destroy_failed', error)
+  }
 }
 
 let shutdownPromise: Promise<void> | undefined
@@ -212,10 +236,11 @@ function shutdown(): Promise<void> {
     interactions.stopAccepting()
     gatewayReady = false
     apiReadiness.stop()
-    try {
-      client.destroy()
-    } catch (error) {
-      discordTelemetry.logger.error('discord.client.destroy_failed', error)
+
+    const clientDestroyed = await bounded(destroyClient(), Math.min(clientDestroyTimeoutMs, deadline - Date.now()))
+
+    if (!clientDestroyed) {
+      discordTelemetry.logger.warn('discord.client.destroy_timed_out')
     }
 
     const drained = await interactions.drain(Math.max(0, deadline - Date.now() - 1_000))
@@ -229,15 +254,19 @@ function shutdown(): Promise<void> {
       Math.max(1, deadline - Date.now()),
     )
 
-    if (!drained || !serverStopped || !telemetryStopped) process.exitCode = 1
+    if (!drained || !serverStopped || !telemetryStopped) {
+      process.exitCode = 1
+    }
   })()
 
   return shutdownPromise
 }
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void shutdown())
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => void shutdown())
+}
 
-void client.login(discordToken).catch(async (error) => {
+void client.login(discordToken).catch(async (error: unknown) => {
   discordTelemetry.logger.error('discord.login.failed', error)
   process.exitCode = 1
   await shutdown()

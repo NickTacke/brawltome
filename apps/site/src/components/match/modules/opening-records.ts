@@ -1,19 +1,19 @@
 import type { LeadKind, Moment } from '@brawltome/contracts'
+import { keysOf } from '../../record-keys'
 import { classLabels } from '../review/moment-class'
 
-// a player's openings by how they began, in the same words a review's stops are named with
+// named in the same words as a review's stops
 export type OpeningRecord = {
   kind: LeadKind
   label: string
-  // the exchanges that began this way: the ones the player landed, and the ones landed on them
+  // won: exchanges the player landed; lost: exchanges landed on them
   won: Moment[]
   lost: Moment[]
   damageWon: number
   damageLost: number
 }
 
-// every way an opening can begin, in the order the lists show a tie; a record, so a kind the insights add and this
-// leaves out fails to compile
+// in the order the lists break a tie; a record, so a kind the insights add and this leaves out fails to compile
 const everyKind = {
   free: true,
   swing: true,
@@ -24,13 +24,12 @@ const everyKind = {
   throw: true,
 } satisfies Record<LeadKind, true>
 
-const kinds = Object.keys(everyKind) as LeadKind[]
+const kinds = keysOf(everyKind)
 
 function damageOf(moments: Moment[]): number {
   return moments.reduce((total, moment) => total + moment.damage, 0)
 }
 
-/** Every way an opening began, with the player's exchanges of that kind both ways round. */
 export function readOpeningRecords(moments: Moment[], slot: number): OpeningRecord[] {
   return kinds.map((kind) => {
     const ofKind = moments.filter((moment) => moment.lead?.kind === kind)

@@ -1,15 +1,9 @@
 import '@tanstack/react-start/server-only'
-import {
-  type MatchDetailContract,
-  type MyReplayContract,
-  matchDetailSchema,
-  myReplaysSchema,
-  type ReplayUploadResultContract,
-  replayUploadResultSchema,
-} from '@brawltome/contracts'
+import type { MatchDetailContract, MyReplayContract, ReplayUploadResultContract } from '@brawltome/contracts'
+import { matchDetailSchema, myReplaysSchema, replayUploadResultSchema } from '@brawltome/contracts'
 import type { AccountWriteRequest } from './account-writes'
 import { ApiAnswerError, postApiForm, readApi, readApiFile } from './api'
-import { failureText } from './optional-read'
+import { logFailure, siteTelemetry } from './telemetry'
 
 export type UploadAnswer =
   | { kind: 'uploaded'; outcomes: ReplayUploadResultContract['outcomes'] }
@@ -20,20 +14,23 @@ export type UploadAnswer =
 // files are about 25 KB; a whole batch still goes in one request well within this
 const uploadTimeoutMs = 30_000
 
-/** Sends the visitor's replay files to the api; refuses a request another site made with the visitor's cookie. */
 export async function uploadForVisitor(files: File[], request: AccountWriteRequest): Promise<UploadAnswer> {
   if (!request.isSameOrigin) {
-    console.error('upload replays: refused a request from another site')
+    siteTelemetry.logger.error('site.replays.upload_refused')
 
     return { kind: 'failed' }
   }
 
-  if (!request.session.token) return { kind: 'signedOut' }
+  if (!request.session.token) {
+    return { kind: 'signedOut' }
+  }
 
   const form = new FormData()
 
   // the api reads the files as an array; oRPC spells array entries in form data with brackets
-  for (const [index, file] of files.entries()) form.append(`files[${index}]`, file, file.name)
+  for (const [index, file] of files.entries()) {
+    form.append(`files[${index}]`, file, file.name)
+  }
 
   try {
     const result = await postApiForm('/replays', form, replayUploadResultSchema, 'upload replays', {
@@ -43,17 +40,20 @@ export async function uploadForVisitor(files: File[], request: AccountWriteReque
 
     return { kind: 'uploaded', outcomes: result.outcomes }
   } catch (error) {
-    if (error instanceof ApiAnswerError && error.status === 403) return { kind: 'notVerified' }
+    if (error instanceof ApiAnswerError && error.status === 403) {
+      return { kind: 'notVerified' }
+    }
 
-    if (error instanceof ApiAnswerError && error.status === 401) return { kind: 'signedOut' }
+    if (error instanceof ApiAnswerError && error.status === 401) {
+      return { kind: 'signedOut' }
+    }
 
-    console.error(failureText(error))
+    logFailure('site.replays.upload_failed', error)
 
     return { kind: 'failed' }
   }
 }
 
-/** The visitor's own uploads, newest first. */
 export async function loadMyReplays(sessionToken: string): Promise<MyReplayContract[]> {
   const answer = await readApi('/me/replays', myReplaysSchema, 'load your replays', {
     headers: { 'x-visitor-session': sessionToken },
@@ -66,20 +66,22 @@ function visitorHeaders(sessionToken: string | undefined) {
   return sessionToken ? { headers: { 'x-visitor-session': sessionToken } } : {}
 }
 
-/** A match, or null when there is none with that id (or the visitor may not see replays yet). */
+// null also while the visitor may not see replays yet
 export async function loadMatch(matchId: string, sessionToken?: string): Promise<MatchDetailContract | null> {
   try {
     const path = `/matches/${encodeURIComponent(matchId)}`
 
     return await readApi(path, matchDetailSchema, `load match ${matchId}`, visitorHeaders(sessionToken))
   } catch (error) {
-    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) return null
+    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) {
+      return null
+    }
 
     throw error
   }
 }
 
-/** The replay file as a download; 410 once its patch is no longer kept, 404 for no such match. */
+// 410 once its patch is no longer kept, 404 for no such match
 export async function serveReplayFile(matchId: string, sessionToken?: string): Promise<Response> {
   try {
     const path = `/matches/${encodeURIComponent(matchId)}/replay`
@@ -93,13 +95,15 @@ export async function serveReplayFile(matchId: string, sessionToken?: string): P
       },
     })
   } catch (error) {
-    if (error instanceof ApiAnswerError && error.status === 410)
+    if (error instanceof ApiAnswerError && error.status === 410) {
       return new Response('This replay is no longer kept.', { status: 410 })
+    }
 
-    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400))
+    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) {
       return new Response('No such match.', { status: 404 })
+    }
 
-    console.error(failureText(error))
+    logFailure('site.replays.replay_file_failed', error)
 
     return new Response('The replay could not be loaded.', { status: 502 })
   }
@@ -112,10 +116,8 @@ function playbackCacheControl(answer: Response): string {
   return isOpen ? 'public, max-age=31536000, immutable' : 'private, no-store'
 }
 
-/**
- * A match's playback timeline for the browser: the api's gzip bytes go through untouched, so the browser unpacks them.
- * The version is part of the address, so a cached answer never goes stale.
- */
+// the api's gzip bytes pass through for the browser to unpack; the version is in the address, so a cached answer
+// never goes stale
 export async function servePlaybackTimeline(
   matchId: string,
   build: string,
@@ -135,10 +137,11 @@ export async function servePlaybackTimeline(
       },
     })
   } catch (error) {
-    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400))
+    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) {
       return new Response('No such timeline.', { status: 404 })
+    }
 
-    console.error(failureText(error))
+    logFailure('site.replays.playback_timeline_failed', error)
 
     return new Response('The timeline could not be loaded.', { status: 502 })
   }

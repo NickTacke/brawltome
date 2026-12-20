@@ -290,7 +290,7 @@ describe('desktop ranked lookup route', () => {
         activateAdmittedInteractivePlayerRefresh: async () => 'transitioned' as const,
         rejectInteractivePlayerRefresh: async () => 'transitioned' as const,
         rejectExpiredInteractivePlayerRefresh: async () => 'transitioned' as const,
-      } as never,
+      },
       requestAdmission: {
         admitActor: async (actor: unknown, reservationKey?: string) => {
           calls.actor = actor

@@ -76,6 +76,6 @@ describe('search reporter', () => {
     }
 
     // a rejection left unhandled would surface after the calls return
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await Bun.sleep(0)
   })
 })

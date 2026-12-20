@@ -105,7 +105,7 @@ describe('Pinned Players PostgreSQL', () => {
           reorderedLegacyIds,
         )
 
-        const [tables] = await inspect<{ pinned: string | null; saved: string | null; pins: string | null }[]>`
+        const [tables] = await inspect<Array<{ pinned: string | null; saved: string | null; pins: string | null }>>`
           SELECT
             to_regclass('accounts.pinned_players')::text AS pinned,
             to_regclass('accounts.saved_players')::text AS saved,
@@ -159,7 +159,9 @@ describe('Pinned Players PostgreSQL', () => {
           brawlhallaId: primaryBrawlhallaId,
         })
 
-        for (let id = 1; id < MAX_PINNED_PLAYERS; id += 1) await runtime.accounts.pinPlayer(account.id, id)
+        for (let id = 1; id < MAX_PINNED_PLAYERS; id += 1) {
+          await runtime.accounts.pinPlayer(account.id, id)
+        }
 
         expect(await runtime.accounts.pinPlayer(account.id, MAX_PINNED_PLAYERS)).toMatchObject({
           brawlhallaId: MAX_PINNED_PLAYERS,
@@ -202,7 +204,9 @@ describe('Pinned Players PostgreSQL', () => {
       try {
         const { account } = await signIn(runtime, 'pinned-player-cap-without-primary')
 
-        for (let id = 1; id <= MAX_PINNED_PLAYERS; id += 1) await runtime.accounts.pinPlayer(account.id, id)
+        for (let id = 1; id <= MAX_PINNED_PLAYERS; id += 1) {
+          await runtime.accounts.pinPlayer(account.id, id)
+        }
 
         expect(MAX_PINNED_PLAYERS).toBe(20)
         expect(await runtime.accounts.pinPlayer(account.id, 1)).toMatchObject({ brawlhallaId: 1 })

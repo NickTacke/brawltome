@@ -3,10 +3,8 @@ import type { Migration } from './migration'
 import type { ModuleRuntime } from './module-runtime'
 import type { RequestContext } from './procedures'
 
-/** Any oRPC router whose procedures run on the request context the API builds for modules. */
 export type ModuleRouter = Router<ContractRouter<Meta>, RequestContext>
 
-/** What a process needs to know about a domain module to load it, migrate its schema and serve its procedures. */
 export type BrawltomeModule = {
   name: string
   dependsOn: readonly string[]
@@ -45,7 +43,9 @@ function checkMigrationOwners(modules: readonly BrawltomeModule[]): void {
   for (const module of modules) {
     const owner = singleMigrationOwner(module)
 
-    if (owner === undefined) continue
+    if (owner === undefined) {
+      continue
+    }
 
     const otherModuleName = moduleNameByOwner.get(owner)
 
@@ -81,7 +81,6 @@ function checkNoCycle(modules: readonly BrawltomeModule[]): void {
   }
 }
 
-// depth-first walk along dependsOn; reaching a name that is already on the path closes a cycle
 function findCycle(
   name: string,
   path: readonly string[],

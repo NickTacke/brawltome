@@ -2,6 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import type { ChatInputCommandInteraction, InteractionEditReplyOptions, StringSelectMenuInteraction } from 'discord.js'
 import { createPlayerCommand, createPlayerSelectHandler } from '../../src/commands/player'
 
+function untilAborted(signal?: AbortSignal): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true })
+  })
+}
+
 const observedAt = '2026-08-10T12:00:00.000Z'
 
 function rankedProfile(freshness: 'fresh' | 'stale' = 'fresh', lastSuccessAt = observedAt) {
@@ -121,7 +127,9 @@ function commandClient(options: {
         },
         refreshDiscord: {
           mutate: async () => {
-            if (options.throwRefresh) throw new Error('temporary transport failure')
+            if (options.throwRefresh) {
+              throw new Error('temporary transport failure')
+            }
 
             return { player: reference, refresh: options.refresh }
           },
@@ -210,7 +218,7 @@ describe('/player canonical command', () => {
 
     await createPlayerCommand({ client: client.value as never }).execute(fake.value)
 
-    expect(embedJson(fake)?.title).toContain('\\[verify]')
+    expect(embedJson(fake)?.title).toContain(String.raw`\[verify]`)
     expect(embedJson(fake)?.title).toContain('@\u200beveryone')
   })
 
@@ -223,7 +231,7 @@ describe('/player canonical command', () => {
 
     await createPlayerCommand({ client: client as never }).execute(fake.value)
 
-    expect(embedJson(fake)?.description).toContain('\\[verify]')
+    expect(embedJson(fake)?.description).toContain(String.raw`\[verify]`)
     expect(embedJson(fake)?.description).toContain('@\u200beveryone')
   })
 
@@ -307,12 +315,7 @@ describe('/player canonical command', () => {
       search: { local: { query: async () => ({ players: [], clans: [] }) } },
       player: {
         referenceById: {
-          query: async (_input: unknown, options?: { signal?: AbortSignal }) =>
-            new Promise((_resolve, reject) =>
-              options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
-                once: true,
-              }),
-            ),
+          query: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
         },
         rankedById: { query: async () => rankedProfile() },
         careerById: { query: async () => careerProfile() },
@@ -345,12 +348,7 @@ describe('/player canonical command', () => {
         rankedById: { query: async () => rankedProfile('stale') },
         careerById: { query: async () => careerProfile() },
         refreshDiscord: {
-          mutate: async (_input: unknown, options?: { signal?: AbortSignal }) =>
-            new Promise((_resolve, reject) =>
-              options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
-                once: true,
-              }),
-            ),
+          mutate: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
         },
       },
     }
@@ -372,13 +370,11 @@ describe('/player canonical command', () => {
         rankedById: {
           query: async (_input: unknown, options?: { signal?: AbortSignal }) => {
             rankedQueries++
-            if (rankedQueries === 1) return rankedProfile('stale')
+            if (rankedQueries === 1) {
+              return rankedProfile('stale')
+            }
 
-            return new Promise((_resolve, reject) =>
-              options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
-                once: true,
-              }),
-            )
+            return untilAborted(options?.signal)
           },
         },
         careerById: { query: async () => careerProfile() },
@@ -411,7 +407,9 @@ describe('/player canonical command', () => {
       id: 'expired-interaction',
       user: { id: 'discord-user-42' },
       options: { getString: () => '42' },
-      deferReply: async () => Promise.reject(expired),
+      deferReply: async () => {
+        throw expired
+      },
       editReply: async () => {
         throw new Error('must not edit')
       },

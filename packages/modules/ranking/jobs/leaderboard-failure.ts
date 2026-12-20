@@ -1,4 +1,5 @@
-import { type FailureDecision, failureDetails, type RetryTimings, sourceWaitMs } from '@brawltome/queue'
+import type { FailureDecision, RetryTimings } from '@brawltome/queue'
+import { failureDetails, sourceWaitMs } from '@brawltome/queue'
 import { LeaderboardLeaseLostError } from '../leaderboard'
 import { LeaderboardSourceError } from '../v1-leaderboard-source'
 
@@ -12,7 +13,9 @@ export class LeaderboardDeepCrawlYield extends Error {
 
 // null leaves the error to the dispatcher's source and execution rules
 export function decideLeaderboardFailure(error: unknown, retry: RetryTimings): FailureDecision | null {
-  if (error instanceof LeaderboardLeaseLostError) return { action: 'lease-lost' }
+  if (error instanceof LeaderboardLeaseLostError) {
+    return { action: 'lease-lost' }
+  }
 
   if (error instanceof LeaderboardDeepCrawlYield) {
     return {

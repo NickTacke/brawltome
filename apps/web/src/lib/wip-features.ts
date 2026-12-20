@@ -1,4 +1,5 @@
-import { BookBookmark, Cup, Gamepad, type IconProps, PieChart } from '@solar-icons/react'
+import type { IconProps } from '@solar-icons/react'
+import { BookBookmark, Cup, Gamepad, PieChart } from '@solar-icons/react'
 import type { ComponentType } from 'react'
 
 export interface WipFeature {
@@ -8,12 +9,8 @@ export interface WipFeature {
   icon: ComponentType<IconProps>
 }
 
-/**
- * Metadata for every unreleased feature that currently renders a Work-in-Progress
- * placeholder page. Keyed by URL slug. Adding a new WIP feature is three steps:
- * add an entry here, add a `navItems` entry in `sidebar/nav-items.ts`, and
- * create a page stub at `apps/web/src/app/<slug>/page.tsx`.
- */
+// keyed by URL slug; a new entry also needs a `navItems` entry in `sidebar/nav-items.ts` and a page stub at
+// `app/<slug>/page.tsx`
 export const wipFeatures = {
   stats: {
     title: 'Statistics',

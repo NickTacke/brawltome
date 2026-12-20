@@ -2,7 +2,6 @@ import type { Database } from '@brawltome/foundation'
 import type { RawMatch } from '../source/raw-types'
 import { eventSets } from './tables'
 
-/** Stores the raw sets of one event the player was in, replacing what an earlier fetch stored. */
 export async function saveEventSets(
   database: Database,
   brawlhallaId: number,

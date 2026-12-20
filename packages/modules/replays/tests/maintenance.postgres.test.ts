@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { claimJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
@@ -34,7 +35,14 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
     `
 
     await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch'`
-    deps = { database, objectStore: createMemoryObjectStore(), artStore: null, accounts: {} as Accounts }
+
+    deps = {
+      database,
+      objectStore: createMemoryObjectStore(),
+      artStore: null,
+      accounts: {} as Accounts,
+      logger: silentLogger,
+    }
   })
 
   // a stored file and, when parsed, its match built by `build`
@@ -70,7 +78,7 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
 
   async function reparseJobs(): Promise<number> {
     const [row] = await database.sql<
-      { count: number }[]
+      Array<{ count: number }>
     >`SELECT count(*)::int AS count FROM replays.jobs WHERE kind = 'reparse'`
 
     return row?.count ?? 0
@@ -111,7 +119,7 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
     expect(await cleanupReplayFiles(deps, new Date())).toBe(1)
     expect(deps.objectStore.keys()).toEqual([`replays/${current.hex}.replay`])
 
-    const [row] = await database.sql<{ deleted: boolean }[]>`
+    const [row] = await database.sql<Array<{ deleted: boolean }>>`
       SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${old.digest}
     `
 
@@ -152,7 +160,7 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
 
     await cleanupReplayFiles(deps, new Date())
 
-    const [match] = await database.sql<{ timelineKey: string | null }[]>`
+    const [match] = await database.sql<Array<{ timelineKey: string | null }>>`
       SELECT timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${old.digest}
     `
 
@@ -184,7 +192,7 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
 
     expect(deps.objectStore.keys()).toHaveLength(1)
 
-    const [patch] = await database.sql<{ seen: boolean }[]>`
+    const [patch] = await database.sql<Array<{ seen: boolean }>>`
       SELECT last_reported_at > clock_timestamp() - interval '1 minute' AS seen FROM replays.worker_reports WHERE patch = '11.01'
     `
 

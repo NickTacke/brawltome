@@ -2,8 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DiscordClient, type MessageBody, pageMentions, SUPPRESS_NOTIFICATIONS } from '../alert-relay/discord'
-import { AlertRelay, type ApiAlert, FileStateStore, type RelayState, type WebhookAlert } from '../alert-relay/relay'
+import type { MessageBody } from '../alert-relay/discord'
+import { DiscordClient, pageMentions, SUPPRESS_NOTIFICATIONS } from '../alert-relay/discord'
+import { readApiAlerts, readWebhookPayload } from '../alert-relay/parse'
+import type { ApiAlert, RelayState, WebhookAlert } from '../alert-relay/relay'
+import { AlertRelay, FileStateStore } from '../alert-relay/relay'
 import { formatDuration, grafanaLink, pageMessage, renderBoard } from '../alert-relay/render'
 
 const grafana = 'https://observability.brawltome.app'
@@ -57,7 +60,9 @@ class FakeDiscord {
 
   async edit(id: string, body: MessageBody): Promise<boolean> {
     this.calls.push({ op: 'edit', id, body })
-    if (!this.messages.has(id)) return false
+    if (!this.messages.has(id)) {
+      return false
+    }
 
     this.messages.set(id, body)
 
@@ -310,7 +315,10 @@ describe('edit versus post', () => {
 
     const second = setup({ initial: persisted, alerts: [watchdog, apiAlert(alert())] })
 
-    for (const [id, body] of first.discord.messages) second.discord.messages.set(id, body)
+    for (const [id, body] of first.discord.messages) {
+      second.discord.messages.set(id, body)
+    }
+
     await second.relay.handleWebhook({ alerts: [alert()] })
     second.clock.now += 400_000
     await second.relay.sync()
@@ -345,7 +353,7 @@ describe('edit versus post', () => {
 
     expect(secondPage?.alert.startsAt).toBe(second.startsAt)
 
-    // The first episode's resolution or a retried firing webhook arriving late must not touch the second page.
+    // the first episode's resolution or a retried firing webhook arriving late must not touch the second page
     const before = discord.calls.length
 
     await relay.handleWebhook({ alerts: [alert({ status: 'resolved' })] })
@@ -542,7 +550,7 @@ describe('Discord client', () => {
 
     const failure = client(503)
       .post({ allowed_mentions: { parse: [] } })
-      .catch((error: Error) => error)
+      .catch((error: unknown) => error)
 
     const error = await failure
 
@@ -562,8 +570,48 @@ describe('state file', () => {
     expect(store.load()).toEqual({ pages: {} })
     store.save({ pages: {}, boardMessageId: '9' })
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ pages: {}, boardMessageId: '9' })
+    expect(store.load()).toEqual({ pages: {}, boardMessageId: '9' })
     writeFileSync(path, '{not json')
     expect(store.load()).toEqual({ pages: {} })
     expect(logs).toEqual(['error:state file unreadable, starting empty'])
+  })
+
+  test('starts empty from a file that is json but not a state', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'alert-relay-'))
+    const path = join(directory, 'state.json')
+    const logs: string[] = []
+    const store = new FileStateStore(path, (level, msg) => logs.push(`${level}:${msg}`))
+
+    writeFileSync(path, JSON.stringify({ pages: { abc: { messageId: 7 } } }))
+
+    expect(store.load()).toEqual({ pages: {} })
+    expect(logs).toEqual(['error:state file malformed, starting empty'])
+  })
+})
+
+describe('alertmanager payloads', () => {
+  const alert = {
+    fingerprint: 'abc',
+    labels: { alertname: 'ApiDown', severity: 'critical' },
+    annotations: { summary: 'api down' },
+    startsAt: '2026-12-20T10:00:00Z',
+    endsAt: '0001-01-01T00:00:00Z',
+    generatorURL: 'http://prometheus:9090/graph?g0.expr=up',
+  }
+
+  test('reads a webhook payload and refuses one with a malformed alert', () => {
+    expect(readWebhookPayload({ alerts: [{ ...alert, status: 'firing' }] })).toEqual({
+      alerts: [{ ...alert, status: 'firing' }],
+    })
+
+    expect(readWebhookPayload({})).toEqual({})
+    expect(readWebhookPayload({ alerts: [{ ...alert, status: 'firing', labels: { alertname: 1 } }] })).toBeNull()
+    expect(readWebhookPayload({ alerts: [{ ...alert, status: 'pending' }] })).toBeNull()
+  })
+
+  test('reads api alerts by their state', () => {
+    expect(readApiAlerts([{ ...alert, status: { state: 'active', silencedBy: [] } }])).toHaveLength(1)
+    expect(readApiAlerts([{ ...alert, status: 'active' }])).toBeNull()
+    expect(readApiAlerts({ alerts: [] })).toBeNull()
   })
 })

@@ -76,7 +76,9 @@ function validTopology(): TopologyFixture {
   const service = (name: string, serviceNetworks: string[], secrets?: FixtureService['secrets']): FixtureService => {
     const identity = identities[name]
 
-    if (!identity) throw new Error(`unknown fixture service: ${name}`)
+    if (!identity) {
+      throw new Error(`unknown fixture service: ${name}`)
+    }
 
     return {
       ...identity,
@@ -251,7 +253,9 @@ describe('rendered Dokploy observability topology', () => {
     const topology = validTopology()
     const grafana = topology.services.grafana
 
-    if (!grafana.labels || !grafana.environment) throw new Error('invalid test fixture')
+    if (!grafana.labels || !grafana.environment) {
+      throw new Error('invalid test fixture')
+    }
 
     grafana.labels['traefik.docker.network'] = 'default'
     grafana.labels['traefik.http.routers.observability-web.rule'] = 'Host(`wrong.example`)'
@@ -273,8 +277,8 @@ describe('rendered Dokploy observability topology', () => {
 
   test('rejects malformed services, labels, ports, and extra networks', () => {
     const topology = validTopology() as unknown as Record<string, Record<string, unknown>>
-    const services = topology.services as Record<string, unknown>
-    const networks = topology.networks as Record<string, unknown>
+    const services = topology.services
+    const networks = topology.networks
 
     services.alertmanager = null
     const prometheus = services.prometheus as Record<string, unknown>
@@ -298,7 +302,9 @@ describe('rendered Dokploy observability topology', () => {
     const topology = validTopology()
     const grafana = topology.services.grafana
 
-    if (!grafana.environment) throw new Error('invalid test fixture')
+    if (!grafana.environment) {
+      throw new Error('invalid test fixture')
+    }
 
     Reflect.deleteProperty(grafana.environment, 'GF_AUTH_ANONYMOUS_ENABLED')
     Reflect.deleteProperty(grafana.environment, 'GF_USERS_ALLOW_SIGN_UP')
@@ -349,7 +355,9 @@ describe('rendered Dokploy observability topology', () => {
     const writableCode = validTopology()
     const code = writableCode.services['alert-relay'].volumes?.[0]
 
-    if (code) code.read_only = false
+    if (code) {
+      code.read_only = false
+    }
 
     expect(verifyRenderedTopology(writableCode)).toContain(
       'alert-relay volumes must be exactly its read-only code and the state directory',
@@ -374,7 +382,9 @@ describe('rendered Dokploy observability topology', () => {
     const topology = validTopology()
     const labels = topology.services.grafana.labels
 
-    if (!labels) throw new Error('invalid test fixture')
+    if (!labels) {
+      throw new Error('invalid test fixture')
+    }
 
     labels['traefik.http.routers.observability-web.rule'] =
       'Host(`observability.brawltome.app`) || Host(`evil.example`)'

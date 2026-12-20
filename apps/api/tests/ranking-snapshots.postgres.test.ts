@@ -1,19 +1,23 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import { type LeaderboardOperationKind, type OperationLease, queueModule } from '@brawltome/queue'
+import type { LeaderboardOperationKind, OperationLease } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type {
+  LeaderboardGenerationCandidate,
+  LeaderboardMode,
+  LeaderboardScope,
+  PublishedLeaderboardRow,
+  RankingPublicationAuthorization,
+  RegionalLeaderboardScope,
+} from '@brawltome/ranking'
 import {
   collectAndPublishLeaderboardGeneration,
   createPostgresRanking,
-  type LeaderboardGenerationCandidate,
-  type LeaderboardMode,
-  type LeaderboardScope,
   leaderboardCollectionContract,
   leaderboardModes,
-  type PublishedLeaderboardRow,
-  type RankingPublicationAuthorization,
-  type RegionalLeaderboardScope,
   rankingModule,
   reconcileLeaderboardSchedule,
   regionalLeaderboardScopes,
@@ -76,7 +80,9 @@ function authorization(
   lease: Extract<OperationLease, { workClass: 'leaderboard' }>,
   scheduleWindowAt = lease.scheduleWindowAt,
 ): RankingPublicationAuthorization {
-  if (lease.kind === 'leaderboard-deep-crawl') throw new Error('a deep crawl lease publishes no ranking')
+  if (lease.kind === 'leaderboard-deep-crawl') {
+    throw new Error('a deep crawl lease publishes no ranking')
+  }
 
   return {
     operationId: lease.operationId,
@@ -92,11 +98,17 @@ function authorization(
 function sourceIdentity(mode: LeaderboardMode, id: number, variant = 0) {
   const player = { id, username: `${mode} Player ${variant}-${id}` }
 
-  if (mode === '1v1') return { type: 'one-vs-one-player' as const, player }
+  if (mode === '1v1') {
+    return { type: 'one-vs-one-player' as const, player }
+  }
 
-  if (mode === 'solo2v2') return { type: 'solo-two-vs-two-player' as const, player }
+  if (mode === 'solo2v2') {
+    return { type: 'solo-two-vs-two-player' as const, player }
+  }
 
-  if (mode === '3v3') return { type: 'three-vs-three-player' as const, player }
+  if (mode === '3v3') {
+    return { type: 'three-vs-three-player' as const, player }
+  }
 
   return {
     type: 'fixed-two-vs-two-team' as const,
@@ -270,7 +282,9 @@ async function leaseOperation(
 function validSource(mode: LeaderboardMode, variant = 0, rows = 1) {
   return {
     async fetchPage(input: { mode: LeaderboardMode; region: RegionalLeaderboardScope; page: number }) {
-      if (input.mode !== mode) throw new Error('source mode mismatch')
+      if (input.mode !== mode) {
+        throw new Error('source mode mismatch')
+      }
 
       return {
         rankings: Array.from({ length: rows }, (_, index) => sourceRow(mode, input.region, index, variant)),
@@ -302,7 +316,10 @@ describe('Ranking mode migrations', () => {
     const client = postgres(database.url, { max: 1 })
 
     try {
-      for (const migration of queueModule.migrations.slice(0, 8)) await client.unsafe(migration.sql)
+      for (const migration of queueModule.migrations.slice(0, 8)) {
+        await client.unsafe(migration.sql)
+      }
+
       await client.unsafe(rankingModule.migrations[0].sql)
       const operationId = randomUUID()
       const generationId = randomUUID()
@@ -346,20 +363,20 @@ describe('Ranking mode migrations', () => {
       await client.unsafe(rankingModule.migrations[1].sql)
 
       const [row] = await client<
-        { mode: string; identity_kind: string; player_one_id: number; player_two_id: number | null }[]
+        Array<{ mode: string; identity_kind: string; player_one_id: number; player_two_id: number | null }>
       >`
         SELECT mode, identity_kind, player_one_id, player_two_id FROM rankings.snapshot_rows
       `
 
-      const [effect] = await client<{ operation_kind: string }[]>`
+      const [effect] = await client<Array<{ operation_kind: string }>>`
         SELECT operation_kind FROM refresh_operations.leaderboard_effects
       `
 
-      const [failure] = await client<{ mode: string; scope: string }[]>`
+      const [failure] = await client<Array<{ mode: string; scope: string }>>`
         SELECT mode, scope FROM rankings.collection_failures
       `
 
-      const [generation] = await client<{ finalized: boolean }[]>`
+      const [generation] = await client<Array<{ finalized: boolean }>>`
         SELECT finalized FROM rankings.generations WHERE id = ${generationId}
       `
 
@@ -368,13 +385,13 @@ describe('Ranking mode migrations', () => {
       expect(failure).toEqual({ mode: '1v1', scope: 'all' })
       expect(generation.finalized).toBe(true)
 
-      const [scopeColumn] = await client<{ is_nullable: string; column_default: string | null }[]>`
+      const [scopeColumn] = await client<Array<{ is_nullable: string; column_default: string | null }>>`
         SELECT is_nullable, column_default
         FROM information_schema.columns
         WHERE table_schema = 'rankings' AND table_name = 'collection_failures' AND column_name = 'scope'
       `
 
-      const [scopeConstraint] = await client<{ definition: string }[]>`
+      const [scopeConstraint] = await client<Array<{ definition: string }>>`
         SELECT pg_get_constraintdef(oid) AS definition
         FROM pg_constraint
         WHERE conrelid = 'rankings.collection_failures'::regclass
@@ -426,7 +443,9 @@ describe('recent ranked activity', () => {
     const current = await ranking.queries.getLeaderboard({ mode: '1v1', region: 'EU', page: 1, now: historyWindow })
     const otherScope = await ranking.queries.getLeaderboard({ mode: '1v1', region: 'all', page: 1, now: historyWindow })
 
-    if (current.status === 'unavailable' || otherScope.status === 'unavailable') throw new Error('Expected snapshots')
+    if (current.status === 'unavailable' || otherScope.status === 'unavailable') {
+      throw new Error('Expected snapshots')
+    }
 
     await expect(
       ranking.queries.getRecentActivity({
@@ -518,7 +537,9 @@ describe('recent ranked activity', () => {
           NULL, NULL, 'EU', 2000, 2100, 20, 10, 'Diamond')
       `
 
-      if (finalized) await control`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
+      if (finalized) {
+        await control`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
+      }
 
       return snapshotId
     }
@@ -664,7 +685,9 @@ describe('recent ranked activity', () => {
       for (const region of ['all', 'EU'] as const) {
         const view = await ranking.queries.getRecentActivity({ mode, region, page: 1, now: currentWindow })
 
-        if (view.status === 'unavailable') throw new Error(`Expected ${mode} ${region} activity`)
+        if (view.status === 'unavailable') {
+          throw new Error(`Expected ${mode} ${region} activity`)
+        }
 
         expect(view.status).toBe('fresh')
         expect(view.totalRows).toBe(region === 'all' ? 9 : 1)
@@ -715,7 +738,9 @@ describe('recent ranked activity', () => {
 
     const view = await ranking.queries.getRecentActivity({ mode: '3v3', region: 'all', page: 1, now: currentWindow })
 
-    if (view.status === 'unavailable') throw new Error('Expected rolling activity')
+    if (view.status === 'unavailable') {
+      throw new Error('Expected rolling activity')
+    }
 
     expect(view.previousObservedAt).toBe('2001-06-01T00:00:01.000Z')
     expect(view.totalRows).toBe(9)
@@ -813,7 +838,9 @@ describe('recent ranked activity', () => {
 
     const current = await ranking.queries.getLeaderboard({ mode: '1v1', region: 'EU', page: 1, now: currentWindow })
 
-    if (current.status === 'unavailable') throw new Error('Expected current snapshot')
+    if (current.status === 'unavailable') {
+      throw new Error('Expected current snapshot')
+    }
 
     await publishActivityGeneration(operations, ranking, {
       mode: '1v1',
@@ -842,7 +869,9 @@ describe('recent ranked activity', () => {
       now: currentWindow,
     })
 
-    if (pageOne.status === 'unavailable' || pageTwo.status === 'unavailable') throw new Error('Expected pinned pages')
+    if (pageOne.status === 'unavailable' || pageTwo.status === 'unavailable') {
+      throw new Error('Expected pinned pages')
+    }
 
     expect(pageOne.currentSnapshotId).toBe(current.snapshotId)
     expect(pageTwo.currentSnapshotId).toBe(current.snapshotId)
@@ -893,15 +922,25 @@ describe('recent ranked activity', () => {
       rows: 6,
       variant: 730,
       transform: (row, scope, index) => {
-        if (scope === 'EU' && index === 4) return null
+        if (scope === 'EU' && index === 4) {
+          return null
+        }
 
-        if (index === 0) return { ...row, wins: 21, losses: 10 }
+        if (index === 0) {
+          return { ...row, wins: 21, losses: 10 }
+        }
 
-        if (index === 1) return { ...row, rating: row.rating + 100, peakRating: 3000, wins: 20, losses: 10 }
+        if (index === 1) {
+          return { ...row, rating: row.rating + 100, peakRating: 3000, wins: 20, losses: 10 }
+        }
 
-        if (index === 2) return { ...row, wins: 19, losses: 12 }
+        if (index === 2) {
+          return { ...row, wins: 19, losses: 12 }
+        }
 
-        if (index === 3) return { ...row, wins: 5, losses: 3 }
+        if (index === 3) {
+          return { ...row, wins: 5, losses: 3 }
+        }
 
         return { ...row, wins: 21, losses: 10 }
       },
@@ -909,7 +948,9 @@ describe('recent ranked activity', () => {
 
     const view = await ranking.queries.getRecentActivity({ mode: '1v1', region: 'EU', page: 1, now: currentWindow })
 
-    if (view.status === 'unavailable') throw new Error('Expected exclusion view')
+    if (view.status === 'unavailable') {
+      throw new Error('Expected exclusion view')
+    }
 
     expect(view.entries).toHaveLength(1)
     expect(view.entries[0]).toMatchObject({ winsDelta: 1, lossesDelta: 0, gamesDelta: 1 })
@@ -1056,7 +1097,9 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const fixedEu = await ranking.queries.getLeaderboard({ mode: '2v2', region: 'EU', page: 1 })
 
-    if (fixedEu.status === 'unavailable') throw new Error('Expected fixed standings')
+    if (fixedEu.status === 'unavailable') {
+      throw new Error('Expected fixed standings')
+    }
 
     expect(fixedEu.entries).toHaveLength(2)
 
@@ -1089,10 +1132,14 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const fixed = await ranking.queries.getLeaderboard({ mode: '2v2', region: 'all', page: 1 })
 
-    if (fixed.status === 'unavailable') throw new Error('Expected fixed standings')
+    if (fixed.status === 'unavailable') {
+      throw new Error('Expected fixed standings')
+    }
 
     expect(fixed.entries[0].identity.type).toBe('fixed-two-vs-two-team')
-    if (fixed.entries[0].identity.type !== 'fixed-two-vs-two-team') throw new Error('Expected team')
+    if (fixed.entries[0].identity.type !== 'fixed-two-vs-two-team') {
+      throw new Error('Expected team')
+    }
 
     expect(fixed.entries[0].identity.players[0].brawlhallaId).toBeGreaterThan(0)
 
@@ -1126,11 +1173,15 @@ describe('immutable Ranking snapshots for every mode', () => {
       reason: 'mode source repaired',
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('Expected mode-specific replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('Expected mode-specific replay')
+    }
 
     const successor = await operations.claim('mode-replay-worker', 10_000, admission, 'leaderboard-solo-2v2')
 
-    if (successor?.kind !== 'leaderboard-solo-2v2') throw new Error('Expected Solo 2v2 replay lease')
+    if (successor?.kind !== 'leaderboard-solo-2v2') {
+      throw new Error('Expected Solo 2v2 replay lease')
+    }
 
     expect(successor.effectOperationId).toBe(original.effectOperationId)
 
@@ -1161,7 +1212,7 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const control = postgres(connectionString, { max: 1 })
 
-    const [published] = await control<{ operation_id: string; mode: string }[]>`
+    const [published] = await control<Array<{ operation_id: string; mode: string }>>`
       SELECT operation_id, mode FROM rankings.generations WHERE operation_key = ${original.operationKey}
     `
 
@@ -1187,7 +1238,7 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const failed = await leaseOperation(operations, '3v3', 'isolation-failure')
     // published_at comes from the database clock, which may run ahead of this process when Postgres is in a VM
-    const [{ checkedAt }] = await admin<{ checkedAt: Date }[]>`SELECT clock_timestamp() AS "checkedAt"`
+    const [{ checkedAt }] = await admin<Array<{ checkedAt: Date }>>`SELECT clock_timestamp() AS "checkedAt"`
 
     expect(
       await ranking.recordCollectionFailure(
@@ -1229,15 +1280,20 @@ describe('immutable Ranking snapshots for every mode', () => {
       [first, results[0]],
       [second, results[1]],
     ] as const) {
-      if (result === 'published') await operations.complete(lease)
-      else await operations.fail(lease, { code: 'effect-conflict', message: 'conflict', retryable: false }, 0)
+      if (result === 'published') {
+        await operations.complete(lease)
+      } else {
+        await operations.fail(lease, { code: 'effect-conflict', message: 'conflict', retryable: false }, 0)
+      }
     }
 
     const rollback = await leaseOperation(operations, '2v2', 'rollback')
     const malformed = candidate('2v2', rollback.operationKey, undefined, 1, 32)
     const eu = malformed.snapshots.get('EU')
 
-    if (eu?.[0].identity.type !== 'fixed-two-vs-two-team') throw new Error('Expected fixed candidate')
+    if (eu?.[0].identity.type !== 'fixed-two-vs-two-team') {
+      throw new Error('Expected fixed candidate')
+    }
 
     const players = eu[0].identity.players
 
@@ -1248,7 +1304,7 @@ describe('immutable Ranking snapshots for every mode', () => {
     await expect(ranking.publishGeneration(authorization(rollback), malformed)).rejects.toThrow()
     const control = postgres(connectionString, { max: 1 })
 
-    const [counts] = await control<{ generations: number; effects: number }[]>`
+    const [counts] = await control<Array<{ generations: number; effects: number }>>`
       SELECT
         (SELECT count(*)::int FROM rankings.generations WHERE operation_id = ${rollback.operationId}) AS generations,
         (SELECT count(*)::int FROM rankings.leaderboard_effects WHERE operation_id = ${rollback.operationId}) AS effects
@@ -1259,7 +1315,9 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const latest = await ranking.queries.getLeaderboard({ mode: '2v2', region: 'all', page: 1 })
 
-    if (latest.status === 'unavailable') throw new Error('Expected snapshot')
+    if (latest.status === 'unavailable') {
+      throw new Error('Expected snapshot')
+    }
 
     let immutableError: unknown
 
@@ -1343,7 +1401,7 @@ describe('immutable Ranking snapshots for every mode', () => {
       pageSize: 20,
     })
 
-    const [stored] = await control<{ finalized: boolean; row_count: number }[]>`
+    const [stored] = await control<Array<{ finalized: boolean; row_count: number }>>`
       SELECT generation.finalized, snapshot.row_count
       FROM rankings.generations generation
       JOIN rankings.snapshots snapshot ON snapshot.generation_id = generation.id
@@ -1377,7 +1435,9 @@ describe('immutable Ranking snapshots for every mode', () => {
         now: baseWindow,
       })
 
-      if (pageOne.status === 'unavailable') throw new Error('Expected page one')
+      if (pageOne.status === 'unavailable') {
+        throw new Error('Expected page one')
+      }
 
       const older = await leaseOperation(operations, mode, `window-old-${mode}`)
       const olderWindow = new Date(baseWindow.getTime() - intervalMs)
@@ -1397,7 +1457,9 @@ describe('immutable Ranking snapshots for every mode', () => {
         now: baseWindow,
       })
 
-      if (stillLatest.status === 'unavailable') throw new Error('Expected latest')
+      if (stillLatest.status === 'unavailable') {
+        throw new Error('Expected latest')
+      }
 
       expect(identityName(stillLatest.entries[0])).toContain(`${40 + modeIndex}-`)
 
@@ -1428,7 +1490,9 @@ describe('immutable Ranking snapshots for every mode', () => {
         now: nextWindow,
       })
 
-      if (pinned.status === 'unavailable' || advanced.status === 'unavailable') throw new Error('Expected pages')
+      if (pinned.status === 'unavailable' || advanced.status === 'unavailable') {
+        throw new Error('Expected pages')
+      }
 
       expect(pinned.generationId).toBe(pageOne.generationId)
       expect(identityName(pinned.entries[0])).toContain(`${40 + modeIndex}-`)
@@ -1579,7 +1643,7 @@ describe('durable multi-mode collection operations', () => {
 
     const control = postgres(connectionString, { max: 1 })
 
-    const rows = await control<{ kind: string; work_class: string; first_due_at: Date }[]>`
+    const rows = await control<Array<{ kind: string; work_class: string; first_due_at: Date }>>`
       SELECT kind, work_class, first_due_at FROM queue.schedules
       WHERE schedule_key LIKE 'test-schedule:%'
     `
@@ -1680,7 +1744,7 @@ describe('durable multi-mode collection operations', () => {
     expect(sourceCalls).toEqual(regionalLeaderboardScopes.map((region) => `solo2v2:${region}:1`))
     const control = postgres(connectionString, { max: 1 })
 
-    const reservations = await control<{ domain: string; reservation_key: string }[]>`
+    const reservations = await control<Array<{ domain: string; reservation_key: string }>>`
       SELECT domain, reservation_key FROM request_admission.source_reservations
       WHERE reservation_key LIKE ${`${accepted.operationId}:%`}
       ORDER BY reservation_key
@@ -1772,7 +1836,7 @@ describe('durable multi-mode collection operations', () => {
     expect(admissionCalls).toBe(2)
     expect(sourceCalls).toEqual(['1v1:US-E:1'])
 
-    const [counts] = await control<{ generations: number; effects: number }[]>`
+    const [counts] = await control<Array<{ generations: number; effects: number }>>`
       SELECT
         (SELECT count(*)::int FROM rankings.generations WHERE operation_id = ${accepted.operationId}) AS generations,
         (SELECT count(*)::int FROM rankings.leaderboard_effects
@@ -1781,7 +1845,9 @@ describe('durable multi-mode collection operations', () => {
 
     // US-E published under the first lease before it was replaced; the window itself never closed
     expect(counts).toEqual({ generations: 1, effects: 0 })
-    if (!replacementLease) throw new Error('Expected replacement lease')
+    if (!replacementLease) {
+      throw new Error('Expected replacement lease')
+    }
 
     await replacementOperations.fail(
       replacementLease,

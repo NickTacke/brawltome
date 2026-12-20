@@ -34,7 +34,7 @@ describe('selectCanonicalPlayerName', () => {
   })
 
   test('never lets a cached leaderboard name override a live v0 name', () => {
-    // V1 leaderboard names are heavily cached upstream; a newer scan can still carry a name the player dropped.
+    // V1 leaderboard names are heavily cached upstream; a newer scan can still carry a name the player dropped
     expect(
       selectCanonicalPlayerName({
         brawlhallaId: 42,

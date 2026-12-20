@@ -1,5 +1,6 @@
 import { createEdgeRequestContext, formatTraceparent } from '@brawltome/telemetry/propagation'
-import { type NextRequest, NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
 import { parseQueueSearchParams, QUEUE_PREFERENCE_COOKIE, queuePreferenceValue } from '@/components/Queue/utils'
 
 export function proxy(request: NextRequest) {

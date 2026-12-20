@@ -13,7 +13,7 @@ const appServices = ['api', 'site', 'web', 'operations-worker']
 const releaseSha = 'a'.repeat(40)
 const temporaryDirectories: string[] = []
 
-// Failing runs spend the smoke budget (2 s here) once per smoke pass, and every docker call starts a bun process.
+// failing runs spend the smoke budget (2 s here) once per smoke pass, and every docker call starts a bun process
 setDefaultTimeout(30_000)
 
 type Container = { id: string; service: string; image: string }
@@ -22,7 +22,7 @@ function releaseImage(service: string, sha = releaseSha) {
   return `ghcr.io/nicktacke/brawltome-${service}:${sha}`
 }
 
-// Dokploy's checkout, as the deploy container sees it: HEAD names a branch whose commit only packed-refs holds.
+// Dokploy's checkout, as the deploy container sees it: HEAD names a branch whose commit only packed-refs holds
 function writeCheckout(directory: string, sha: string) {
   mkdirSync(join(directory, '.git'), { recursive: true })
   writeFileSync(join(directory, '.git', 'HEAD'), 'ref: refs/heads/master\n')
@@ -31,7 +31,7 @@ function writeCheckout(directory: string, sha: string) {
 
 type DeployOptions = {
   firstDeploy?: boolean
-  /** App services this release adds, so nothing runs them before the deploy. */
+  // app services this release adds, so nothing runs them before the deploy
   newServices?: string[]
   env?: Record<string, string>
 }
@@ -60,8 +60,10 @@ function deploy({ firstDeploy = false, newServices = [], env = {} }: DeployOptio
 
   const tags = Object.fromEntries(running.map((service) => [`${project}-${service}:latest`, `sha256:old-${service}`]))
 
-  // A tag left by some earlier deploy; it must never be restored when nothing runs that image.
-  if (firstDeploy) tags[`${project}-api:previous`] = 'sha256:stale-api'
+  // a tag left by some earlier deploy; it must never be restored when nothing runs that image
+  if (firstDeploy) {
+    tags[`${project}-api:previous`] = 'sha256:stale-api'
+  }
 
   writeFileSync(
     join(directory, 'state.json'),
@@ -90,7 +92,7 @@ function deploy({ firstDeploy = false, newServices = [], env = {} }: DeployOptio
     outages?: string[]
   }
 
-  // Whatever fails, api, web and site must keep a healthy container serving from the moment they first have one.
+  // whatever fails, api, web and site must keep a healthy container serving from the moment they first have one
   expect(state.outages ?? []).toEqual([])
 
   // a run rejected before any docker call leaves no logs
@@ -105,7 +107,9 @@ function deploy({ firstDeploy = false, newServices = [], env = {} }: DeployOptio
 }
 
 afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { force: true, recursive: true })
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { force: true, recursive: true })
+  }
 })
 
 describe('deploy smoke checks and rollback', () => {
@@ -120,8 +124,10 @@ describe('deploy smoke checks and rollback', () => {
       'web renders /',
       'site renders /privacy',
       'api leaderboard read',
-    ])
+    ]) {
       expect(result.stdout).toContain(`smoke: ${check} ok`)
+    }
+
     expect(result.stdout).not.toContain('rolling back')
     for (const service of appServices) {
       expect(imageOf(service)).toEqual([`sha256:new-${service}`])
@@ -130,12 +136,12 @@ describe('deploy smoke checks and rollback', () => {
 
     expect(calls.some((call) => call.startsWith('tag ') && !call.endsWith(':previous'))).toBe(false)
 
-    // The previous images are recorded before the release images are pulled.
+    // the previous images are recorded before the release images are pulled
     expect(calls.findIndex((call) => call.startsWith(`tag sha256:old-api ${project}-api:previous`))).toBeLessThan(
       calls.findIndex((call) => call.includes(' pull ')),
     )
 
-    // Probes run inside the containers with the runtime each image ships.
+    // probes run inside the containers with the runtime each image ships
     expect(calls).toContainEqual(
       expect.stringMatching(/^exec api-\d+ bun -e .*http:\/\/127\.0\.0\.1:3000\/health\/ready/),
     )
@@ -165,7 +171,9 @@ describe('deploy smoke checks and rollback', () => {
     const afterPull = calls.slice(calls.findIndex((call) => call.includes(' pull ')) + 1)
 
     expect(afterPull.filter((call) => /^(stop|rm|up) /.test(call) || call.includes(' up '))).toEqual([])
-    for (const service of appServices) expect(imageOf(service)).toEqual([`sha256:old-${service}`])
+    for (const service of appServices) {
+      expect(imageOf(service)).toEqual([`sha256:old-${service}`])
+    }
   })
 
   test('the release tag comes from the checked-out commit', () => {
@@ -212,7 +220,7 @@ describe('deploy smoke checks and rollback', () => {
       expect(imageOf(service)).toEqual([`sha256:old-${service}`])
     }
 
-    // The public services roll back beside the failed release, never by stopping it first.
+    // the public services roll back beside the failed release, never by stopping it first
     const rollbackStart = calls.indexOf(`tag ${project}-api:previous ${releaseImage('api')}`)
     const rollbackCalls = calls.slice(rollbackStart)
 
@@ -228,7 +236,9 @@ describe('deploy smoke checks and rollback', () => {
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('smoke: site renders /privacy FAILED: HTTP 500')
     expect(result.stdout).toContain('ROLLED BACK: the previous release is serving again')
-    for (const service of appServices) expect(imageOf(service)).toEqual([`sha256:old-${service}`])
+    for (const service of appServices) {
+      expect(imageOf(service)).toEqual([`sha256:old-${service}`])
+    }
   })
 
   test('a failing release that adds a rolled service is left in place, as nothing can serve its routes before it', () => {
@@ -237,7 +247,9 @@ describe('deploy smoke checks and rollback', () => {
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('rollback: no previous site image (first deploy?); leaving this release in place')
     expect(result.stdout).toContain('ROLLBACK INCOMPLETE')
-    for (const service of appServices) expect(imageOf(service)).toEqual([`sha256:new-${service}`])
+    for (const service of appServices) {
+      expect(imageOf(service)).toEqual([`sha256:new-${service}`])
+    }
   })
 
   test('a rollback points the configured release image back at the previous image', () => {
@@ -277,9 +289,9 @@ describe('deploy smoke checks and rollback', () => {
     expect(imageOf('api')).toEqual(['sha256:new-api'])
     expect(imageOf('web')).toEqual(['sha256:old-web'])
     expect(imageOf('operations-worker')).toEqual(['sha256:old-operations-worker'])
-    // The tag follows what api runs, so a later `compose up` does not swap in the image that just failed.
+    // the tag follows what api runs, so a later compose up doesn't swap in the image that just failed
     expect(state.tags[releaseImage('api')]).toBe('sha256:new-api')
-    // Rollback convergence never names a public service, which compose would recreate in place.
+    // rollback convergence never names a public service, which compose would recreate in place
     const rollbackCalls = calls.slice(calls.indexOf(`tag ${project}-api:previous ${releaseImage('api')}`))
     const converges = rollbackCalls.filter((call) => call.includes(' up -d --remove-orphans '))
 
@@ -298,7 +310,7 @@ describe('deploy smoke checks and rollback', () => {
     expect(imageOf('api')).toEqual(['sha256:new-api'])
     expect(imageOf('web')).toEqual(['sha256:new-web'])
     expect(state.tags[releaseImage('web')]).toBe('sha256:new-web')
-    // The worker is not public: it is recreated on its previous image, which here fails its health check too.
+    // the worker isn't public: it is recreated on its previous image, which here fails its health check too
     expect(imageOf('operations-worker')).toEqual(['sha256:old-operations-worker'])
   })
 
@@ -311,13 +323,12 @@ describe('deploy smoke checks and rollback', () => {
     expect(result.stdout).toContain(`rollback: could not point ${releaseImage('api')} at the previous image`)
     expect(result.stdout).toContain('ROLLBACK INCOMPLETE')
     expect(result.stdout).not.toContain('ROLLED BACK:')
-    // api keeps its one serving container; the rollback never started a second api on the rejected image.
+    // api keeps its one serving container; the rollback never started a second api on the rejected image
     expect(imageOf('api')).toEqual(['sha256:new-api'])
     expect(state.tags[releaseImage('api')]).toBe('sha256:new-api')
     const rollbackCalls = calls.slice(calls.indexOf(`tag ${project}-api:previous ${releaseImage('api')}`))
 
     expect(rollbackCalls.some((call) => call.includes('--scale api='))).toBe(false)
-    // The rest still roll back.
     expect(imageOf('web')).toEqual(['sha256:old-web'])
     expect(imageOf('operations-worker')).toEqual(['sha256:old-operations-worker'])
   })

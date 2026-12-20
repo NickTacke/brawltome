@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 const root = resolve(import.meta.dir, '../../..')
 const releaseCommit = '0000000000000000000000000000000000000000'
 
-// The first `docker compose config` on a cold CI runner has taken over 8 s, past bun's 5 s default.
+// the first docker compose config on a cold CI runner has taken over 8 s, past bun's 5 s default
 setDefaultTimeout(30_000)
 
 function renderCompose(profile: 'discord' | 'operator') {

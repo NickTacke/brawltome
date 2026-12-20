@@ -15,12 +15,11 @@ export function readInsights(name: InsightsFixture): MatchInsights {
   return JSON.parse(readFileSync(resolve(fixtureFolder, `${name}.insights.json`), 'utf8')) as MatchInsights
 }
 
-/** The timeline as the site serves it, before the page reads it. */
+// the timeline as the site serves it, unparsed
 export function readPlayback(name: PlaybackFixture): unknown {
   return JSON.parse(gunzipSync(readFileSync(resolve(fixtureFolder, `${name}.playback.json.gz`))).toString('utf8'))
 }
 
-/** A match detail around a fixture's insights, as the api would send it. */
 export function matchDetailOf(name: InsightsFixture, art: MatchDetailContract['art']): MatchDetailContract {
   const insights = readInsights(name)
   const { summary } = insights

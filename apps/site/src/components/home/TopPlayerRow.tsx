@@ -11,7 +11,9 @@ import { nameLinkStyle, Place, statCellStyle } from './RankedTable'
 function WinRate({ entry }: { entry: LeaderboardEntry }) {
   const cellStyle = 'hidden w-20 px-2 text-right font-mono font-bold sm:table-cell'
 
-  if (entry.games === 0) return <td className={`${cellStyle} text-soft`}>—</td>
+  if (entry.games === 0) {
+    return <td className={`${cellStyle} text-soft`}>—</td>
+  }
 
   const percent = winPercent(entry.wins, entry.games)
 
@@ -20,7 +22,9 @@ function WinRate({ entry }: { entry: LeaderboardEntry }) {
 
 // the placeholder stands in for a legend the site doesn't know yet, so it isn't named as one
 function avatarAlt(legendKey: string | null): string {
-  if (legendKey === null || !knownLegendKeys.has(legendKey)) return ''
+  if (legendKey === null || !knownLegendKeys.has(legendKey)) {
+    return ''
+  }
 
   return legendDisplayName(legendKey)
 }

@@ -1,4 +1,5 @@
-import { type ComingSoonSlug, comingSoonFeatures } from './features'
+import type { ComingSoonSlug } from './features'
+import { comingSoonFeatures } from './features'
 
 export function ComingSoonPage({ slug }: { slug: ComingSoonSlug }) {
   const { title, tagline, description, icon: Icon } = comingSoonFeatures[slug]

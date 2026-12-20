@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { createReplayJobs, replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -33,8 +34,8 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     sessionToken = signIn.sessionToken
 
     // the operator may upload any replay, so the test needs no Steam check
-    const runtime = { database, objectStore, replayOperatorAccountIds: [signIn.account.id] }
-    const router = createOrpcRouter([...accountsTestModules, replaysModule], runtime)
+    const runtime = { database, logger: silentLogger, objectStore, replayOperatorAccountIds: [signIn.account.id] }
+    const router = createOrpcRouter([...accountsTestModules, replaysModule], runtime, {})
 
     app = new Hono()
 
@@ -86,7 +87,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
-    const body = (await response.json()) as { outcomes: { status: string; fileName: string }[] }
+    const body = (await response.json()) as { outcomes: Array<{ status: string; fileName: string }> }
 
     expect(response.status).toBe(200)
 
@@ -107,6 +108,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       objectStore,
       artStore: null,
       accounts: createPostgresAccounts(database).accounts,
+      logger: silentLogger,
     })
 
     // finish every queued job with a made-up line, so a match exists
@@ -119,7 +121,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     }
 
     const [match] = await database.sql<
-      { id: string }[]
+      Array<{ id: string }>
     >`SELECT id FROM replays.matches ORDER BY created_at DESC LIMIT 1`
 
     const response = await app.fetch(
@@ -142,6 +144,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       objectStore,
       artStore: null,
       accounts: createPostgresAccounts(database).accounts,
+      logger: silentLogger,
     })
 
     const claimed = await jobs.claim({ build: 'dev-1', patches: ['11.00'], artFormat: null })
@@ -152,7 +155,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       line: realLine(),
     })
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT id FROM replays.matches ORDER BY created_at DESC LIMIT 1
     `
 

@@ -19,16 +19,13 @@ function jsonb(value: unknown) {
   return sql`${JSON.stringify(value)}::text::jsonb`
 }
 
-/**
- * Gives a pending operation a new work class and payload, for a request that needs more of it, sooner. Only pending:
- * a worker reads the payload when it claims, and a reservation awaiting admission belongs to whoever is admitting it.
- * False when it was claimed, settled or rewritten after the caller read it, so the caller can read it again.
- */
+// only pending: a worker reads the payload when it claims, and a reservation awaiting admission belongs to whoever
+// is admitting it. false when it was claimed, settled or rewritten after the caller read it
 export async function rewritePendingOperation<Payload>(
   database: Database,
   input: RewritePendingOperationInput<Payload>,
 ): Promise<boolean> {
-  assertValidJobInput(input.job as JobContract<unknown>, input.workClass, input.payload)
+  assertValidJobInput(input.job, input.workClass, input.payload)
 
   const rewritten = await database.db
     .update(operations)
