@@ -2,9 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import type { ArtAdapter, ObjectDrawing, PlayerDrawing } from '../src/art-adapter'
 import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
-import { prepareMatch } from '../src/match'
+import { prepareMatch, stockPaths } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
-import { fakeContext, saveDepthOf } from './fake-canvas'
+import { fakeContext, movesOf, saveDepthOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
@@ -153,5 +153,22 @@ describe('drawFrame', () => {
     expect(calls[2]?.drawing).toMatchObject({ slot: 2 })
     expect(errors.map((error) => error.message)).toEqual(['no sprite for Run'])
     expect(saveDepthOf(frame.ctx)).toBe(0)
+  })
+
+  test("the path overlay draws each player's current stock only", () => {
+    const match = prepareMatch(viewerTimeline(), undefined)
+    const overlays = { ...DEFAULT_OVERLAYS, path: true }
+
+    const pathStarts = (step: number) => {
+      const frame = { ...frameAt(step, recordingArt([])), overlays, paths: stockPaths(match) }
+
+      drawFrame(frame)
+
+      return movesOf(frame.ctx).map(([x]) => x)
+    }
+
+    // player 1 runs right 20 units every 25 steps; KO'd at 400, respawned at 450, first sampled in play at 475
+    expect(pathStarts(300)).toEqual([0, 800])
+    expect(pathStarts(500)).toEqual([380, 800])
   })
 })

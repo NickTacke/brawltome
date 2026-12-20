@@ -1,6 +1,6 @@
 // one frame of the match on a canvas: the stage, objects, players and overlays through the art adapter, in the game's
 // order. it holds no state, so the same step always draws the same picture
-import type { Bubble, Matrix, ObjectPose, PathPoint, PlayerPose, Rect, ReplayLook } from '@brawltome/replay-core'
+import type { Bubble, Matrix, ObjectPose, PlayerPose, Rect, ReplayLook } from '@brawltome/replay-core'
 import {
   bubblesBySlot,
   hitboxesAt,
@@ -11,11 +11,12 @@ import {
   pathBetween,
   playerStateAt,
   poseAt,
+  stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
 import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
 import { toError } from '../errors'
-import type { Match } from '../match'
+import type { Match, StockPath } from '../match'
 import type { Overlays } from '../overlays'
 import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
 
@@ -33,7 +34,7 @@ export type FrameInput = {
   height: number
   overlays: Overlays
   trailSteps: number
-  paths: Map<number, PathPoint[][]> | undefined
+  paths: Map<number, StockPath[]> | undefined
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
   // a draw call that threw; the rest of the frame is still drawn
   onError: (error: Error) => void
@@ -165,7 +166,7 @@ function drawPaths(frame: Frame): void {
 
   for (const slot of match.slots) {
     const color = match.colors.get(slot) ?? '#888888'
-    const path = overlays.path ? paths?.get(slot) : undefined
+    const path = overlays.path ? stockAt(paths?.get(slot) ?? [], step)?.runs : undefined
     const trail = overlays.trail ? pathBetween(match.timeline, slot, step - trailSteps, step) : undefined
 
     if (path) {

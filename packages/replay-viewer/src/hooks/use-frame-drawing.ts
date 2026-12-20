@@ -1,11 +1,10 @@
-import type { PathPoint } from '@brawltome/replay-core'
 import type { RefObject } from 'react'
 import { useRef, useState } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import { drawFrame } from '../draw/draw-frame'
 import { reportError, toError } from '../errors'
-import type { Match } from '../match'
+import type { Match, StockPath } from '../match'
 import type { Overlays } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import type { CanvasSize } from './use-canvas-size'
@@ -20,7 +19,7 @@ export type FrameDrawingOptions = {
   step: number
   camera: CameraMode
   overlays: Overlays
-  paths: Map<number, PathPoint[][]> | undefined
+  paths: Map<number, StockPath[]> | undefined
   trailSteps: number
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
   isReady: boolean

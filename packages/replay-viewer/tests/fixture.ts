@@ -37,7 +37,13 @@ export function viewerTimeline(): ReplayTimeline {
       {
         slot: 1,
         ...noSeries,
-        status: [[0, 'live']],
+        // knocked out at 400, back at 450
+        status: [
+          [0, 'live'],
+          [400, 'ko'],
+          [450, 'respawning'],
+          [460, 'live'],
+        ],
         damage: [
           [0, 0],
           [300, 37.5],

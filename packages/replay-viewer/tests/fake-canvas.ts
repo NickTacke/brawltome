@@ -1,8 +1,10 @@
-const saveDepths = new WeakMap<CanvasRenderingContext2D, { depth: number }>()
+type Counter = { depth: number; moves: Array<[number, number]> }
 
-// a 2d context that draws nothing and counts save() against restore(), for code that only needs the calls to succeed
+const counters = new WeakMap<CanvasRenderingContext2D, Counter>()
+
+// a 2d context that draws nothing, counts save() against restore() and keeps where each line started
 export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  const counter = { depth: 0 }
+  const counter: Counter = { depth: 0, moves: [] }
 
   const state: Record<string | symbol, unknown> = {
     canvas,
@@ -11,6 +13,9 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     restore: () => {
       counter.depth--
+    },
+    moveTo: (x: number, y: number) => {
+      counter.moves.push([x, y])
     },
   }
 
@@ -25,12 +30,17 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
   }) as unknown as CanvasRenderingContext2D
 
-  saveDepths.set(ctx, counter)
+  counters.set(ctx, counter)
 
   return ctx
 }
 
 // how many save() calls are still waiting for their restore()
 export function saveDepthOf(ctx: CanvasRenderingContext2D): number {
-  return saveDepths.get(ctx)?.depth ?? 0
+  return counters.get(ctx)?.depth ?? 0
+}
+
+// the points moveTo() was called with, in order
+export function movesOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
+  return counters.get(ctx)?.moves ?? []
 }

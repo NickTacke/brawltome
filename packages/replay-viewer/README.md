@@ -210,7 +210,7 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `hud` | each player's name, damage and stocks |
 | `inputs` | the buttons each player holds and their move |
 | `trail` | the last `trailSteps` of each player's path |
-| `path` | each player's whole path through the match |
+| `path` | each player's path through their current stock, from their latest spawn to their next |
 | `stun` | a ring on players in hitstun |
 | `hitboxes`, `hurtboxes` | attack and body shapes |
 | `launches` | the launch angle, the angle after DI, and the stun left |

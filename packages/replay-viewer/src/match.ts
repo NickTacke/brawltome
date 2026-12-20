@@ -1,5 +1,13 @@
-import type { CameraTrack, PathPoint, Rect, ReplayTimelineInput, StageGeometry, Timeline } from '@brawltome/replay-core'
-import { cameraBoundsOf, cameraTrack, pathBetween, slotsOf, timelineFromReplay } from '@brawltome/replay-core'
+import type {
+  CameraTrack,
+  PathPoint,
+  Rect,
+  ReplayTimelineInput,
+  StageGeometry,
+  Stock,
+  Timeline,
+} from '@brawltome/replay-core'
+import { cameraBoundsOf, cameraTrack, pathBetween, slotsOf, stocksOf, timelineFromReplay } from '@brawltome/replay-core'
 import { slotColor } from './slot-colors'
 
 export type PlayerInfo = { slot: number; name?: string; color?: string }
@@ -60,9 +68,19 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   return { ...match, colors, names }
 }
 
-// every player's path over the whole match, for the full path overlay
-export function fullPaths(match: Match): Map<number, PathPoint[][]> {
+// one life's path, for the path overlay
+export type StockPath = Stock & { runs: PathPoint[][] }
+
+// every player's path, stock by stock: the path overlay shows the stock the shown step is in, since the whole match
+// draws over itself until nothing reads
+export function stockPaths(match: Match): Map<number, StockPath[]> {
   const { timeline } = match
 
-  return new Map(match.slots.map((slot) => [slot, pathBetween(timeline, slot, timeline.startStep, timeline.endStep)]))
+  const pathsOf = (slot: number) =>
+    stocksOf(timeline, slot).map((stock) => ({
+      ...stock,
+      runs: pathBetween(timeline, slot, stock.fromStep, stock.toStep),
+    }))
+
+  return new Map(match.slots.map((slot) => [slot, pathsOf(slot)]))
 }

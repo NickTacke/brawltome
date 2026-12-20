@@ -13,7 +13,7 @@ import { SPEEDS, usePlayback } from './hooks/use-playback'
 import { usePreload } from './hooks/use-preload'
 import { useViewerKeys } from './hooks/use-viewer-keys'
 import type { PlayerInfo } from './match'
-import { fullPaths, prepareMatch, withPlayers } from './match'
+import { prepareMatch, stockPaths, withPlayers } from './match'
 import type { Overlays } from './overlays'
 import { overlaysWith } from './overlays'
 import { plainArt } from './plain-art/plain-art'
@@ -184,7 +184,7 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
   })
 
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
-  const paths = useMemo(() => (overlays.path ? fullPaths(match) : undefined), [match, overlays.path])
+  const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
 
   useFrameDrawing({
     canvasRef,
