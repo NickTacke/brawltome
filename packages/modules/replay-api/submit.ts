@@ -3,8 +3,10 @@ import {
   type FileRejection,
   listPendingExtracts,
   queueExtract,
+  readExtract,
   readReplayFile,
   storeReplayFile,
+  trackReplayFile,
   type UploadFile,
 } from '@brawltome/replays'
 import type { ApiClient } from './clients'
@@ -41,7 +43,12 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
 
     const refusal = await checkLimits(transaction, client, file.digest)
 
-    if (refusal) return { refusal }
+    if (refusal) {
+      // the file is in the bucket already; its row lets the cleanup delete it
+      await trackReplayFile(transaction, file)
+
+      return { refusal }
+    }
 
     const parseId = await recordParse(transaction, client.id, file.digest)
 
@@ -62,7 +69,12 @@ async function checkLimits(
 
   const pending = await listPendingExtracts(sql, counts.recentDigests)
 
-  if (pending.length >= MAX_PENDING_PARSES) return 'too-many-pending'
+  if (pending.length < MAX_PENDING_PARSES) return null
 
-  return null
+  // a file parsed already adds no work, so it is taken even at the cap
+  const state = await readExtract(sql, digest)
+
+  if (state.status === 'done') return null
+
+  return 'too-many-pending'
 }

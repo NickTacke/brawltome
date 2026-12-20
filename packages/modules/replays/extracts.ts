@@ -1,7 +1,7 @@
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { JobFailureCode } from './jobs'
 import type { PlayedLine } from './line'
-import type { ReplayFile } from './replay-files'
+import { type ReplayFile, trackReplayFile } from './replay-files'
 
 // a replay-api client's parse. the file is stored like an upload and played by the same worker, but it only becomes
 // a match when a BrawlTome player uploads it too. until then its line is kept as an extract, which nobody but a
@@ -20,10 +20,7 @@ export type ExtractState =
  */
 export async function queueExtract(transaction: TransactionSql, file: ReplayFile): Promise<void> {
   // the row a completing job locks, so a job finishing now either sees this request or is seen by it
-  await transaction`
-    INSERT INTO replays.replay_files (digest, byte_size) VALUES (${file.digest}, ${file.bytes.byteLength})
-    ON CONFLICT (digest) DO UPDATE SET deleted_at = NULL
-  `
+  await trackReplayFile(transaction, file)
 
   if (await hasMatchLine(transaction, file.digest)) return
 
@@ -65,7 +62,7 @@ async function hasMatchLine(sql: Sql | TransactionSql, digest: string): Promise<
 export type StoredLine = { lineKey: string; build: string; patch: string; isReliable: boolean }
 
 /** The line a requested file's data comes from: its match's when it is one, else its extract's; null when none. */
-export async function findStoredLine(sql: Sql, digest: string): Promise<StoredLine | null> {
+export async function findStoredLine(sql: Sql | TransactionSql, digest: string): Promise<StoredLine | null> {
   const [stored] = await sql<StoredLine[]>`
     SELECT timeline_key AS "lineKey", build, patch, is_reliable AS "isReliable" FROM replays.matches
     WHERE digest = ${digest} AND timeline_key IS NOT NULL
@@ -78,7 +75,7 @@ export async function findStoredLine(sql: Sql, digest: string): Promise<StoredLi
 }
 
 /** Where a requested file's parse stands. A file that is a match is done, read from the match's line. */
-export async function readExtract(sql: Sql, digest: string): Promise<ExtractState> {
+export async function readExtract(sql: Sql | TransactionSql, digest: string): Promise<ExtractState> {
   const stored = await findStoredLine(sql, digest)
 
   if (stored) return { status: 'done', build: stored.build, patch: stored.patch, isReliable: stored.isReliable }

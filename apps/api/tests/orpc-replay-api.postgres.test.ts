@@ -212,6 +212,17 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const responses = await Promise.all([send(key), send(key)])
 
     expect(responses.map((response) => response.status).sort()).toEqual([200, 429])
+
+    // a file refused after it reached the bucket still has the row the cleanup finds it by
+    const digests = objectStore
+      .keys()
+      .filter((objectKey) => /^replays\/[0-9a-f]{64}\.replay$/.test(objectKey))
+      .map((objectKey) => `sha256:${objectKey.slice('replays/'.length, -'.replay'.length)}`)
+    const [tracked] = await database.sql<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM replays.replay_files WHERE digest = ANY(${digests}::text[])
+    `
+
+    expect(tracked?.count).toBe(digests.length)
   })
 
   test('a client with 50 files waiting is told to wait', async () => {
@@ -227,6 +238,19 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     await finishNext({ failure: 'game-error' })
 
     expect((await send(key)).status).toBe(200)
+  })
+
+  test('a file parsed already is taken again with 50 files waiting', async () => {
+    const key = await clientWithKey()
+    const parsed = replayBytes()
+    const first = await sent(key, parsed)
+
+    await finishNext({ line: realLine() })
+
+    for (let index = 0; index < 50; index += 1) await sent(key)
+
+    expect(((await (await send(key)).json()) as ErrorBody).code).toBe('TOO_MANY_PENDING')
+    expect(await sent(key, parsed)).toMatchObject({ id: first.id, status: 'done' })
   })
 
   test('a failed parse names an unsupported patch, and any other failure as a failed parse', async () => {

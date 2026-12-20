@@ -36,6 +36,7 @@ export {
   type ReplayFile,
   readReplayFile,
   storeReplayFile,
+  trackReplayFile,
 } from './replay-files'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
