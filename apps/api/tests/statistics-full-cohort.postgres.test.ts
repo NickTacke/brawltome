@@ -221,9 +221,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
 
   try {
     await sql.begin(async (transaction) => {
-      const tx = transaction as unknown as typeof sql
-
-      await tx`
+      await transaction`
         INSERT INTO statistics.career_weapon_usage_snapshots
           (id, generation_id, cohort_methodology_version, methodology_version,
            publication_decision_id, published_at)
@@ -237,7 +235,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
           AND decision.product = 'lifetime' AND decision.decision = 'accepted'
       `
 
-      await tx`
+      await transaction`
         INSERT INTO statistics.career_weapon_usage_scopes
           (snapshot_id, region, bracket, selected_players, successful_observations, total_held_seconds)
         SELECT ${snapshotId}, region, bracket, selected_players, successful_observations, total_held_seconds
@@ -248,7 +246,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
         )
       `
 
-      await tx`
+      await transaction`
         INSERT INTO statistics.career_weapon_usage_rows
           (snapshot_id, region, bracket, weapon, observed_players, held_time_seconds,
            contributor_count, qualifying_held_seconds, median_damage_numerator,
@@ -265,7 +263,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
         )
       `
 
-      await tx`
+      await transaction`
         UPDATE statistics.career_weapon_usage_snapshots
         SET sealed_at = clock_timestamp()
         WHERE id = ${snapshotId}

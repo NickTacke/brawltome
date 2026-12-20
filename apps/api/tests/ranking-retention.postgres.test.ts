@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
+import type { Queryable } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, ensureServerRoles } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
@@ -104,7 +105,7 @@ async function databaseNow(sql: Sql): Promise<Date> {
 type GenerationFixture = { generationId: string; snapshots: Record<LeaderboardScope, string> }
 
 async function insertGeneration(
-  sql: Sql,
+  sql: Queryable,
   input: {
     mode: LeaderboardMode
     windowAt: Date
@@ -541,7 +542,7 @@ describe('Ranking snapshot retention', () => {
 
       // An unfinalized generation (even an old window) is mid-publication in another open transaction.
       const publication = sql.begin(async (transaction) => {
-        const fixture = await insertGeneration(transaction as unknown as Sql, {
+        const fixture = await insertGeneration(transaction, {
           mode: '1v1',
           windowAt: new Date(now.getTime() - 50 * hour),
           finalized: false,
