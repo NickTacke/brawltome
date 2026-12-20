@@ -24,7 +24,7 @@ feedUrl.search = new URLSearchParams({
 const feedTimeoutMs = 5_000
 
 // the cards are at most about 450px wide, so anything past 768px is wasted bytes
-const imageWidths = [300, 768]
+const imageWidths = new Set([300, 768])
 
 // links and images end up in href and src, so only https on brawlhalla.com gets through
 const brawlhallaUrl = z.url({ protocol: /^https$/, hostname: /(^|\.)brawlhalla\.com$/ })
@@ -79,7 +79,7 @@ function pickImages(embedded: unknown[] | undefined): PatchImageSize[] {
   const sizes = Object.values(media.data.media_details.sizes).flatMap((size) => {
     const parsedSize = imageSizeSchema.safeParse(size)
 
-    if (!parsedSize.success || !imageWidths.includes(parsedSize.data.width)) {
+    if (!parsedSize.success || !imageWidths.has(parsedSize.data.width)) {
       return []
     }
 
