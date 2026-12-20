@@ -1,5 +1,5 @@
-// the overlays drawn on the canvas, in level units. line widths are divided by the scale so they keep their size on
-// screen
+// the overlays drawn on the canvas, in level units. line widths are screen pixels divided by the scale, so they keep
+// their size on screen
 import type { BoxFrame, BoxShape, Launch, PathPoint } from '@brawltome/replay-core'
 
 // a player's body middle stands this far above their feet

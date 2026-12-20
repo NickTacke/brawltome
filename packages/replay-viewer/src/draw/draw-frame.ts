@@ -21,6 +21,7 @@ import type { Overlays } from '../overlays'
 import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
+// scale is screen (CSS) pixels per level unit; levelToCanvas maps level units to the canvas's device pixels
 export type OverlayFrame = { step: number; view: Rect; scale: number; levelToCanvas: Matrix; match: Match }
 
 export type FrameInput = {
@@ -29,9 +30,10 @@ export type FrameInput = {
   art: ArtAdapter
   step: number
   view: Rect
-  // the canvas in pixels
+  // the canvas in device pixels, and device pixels per CSS pixel
   width: number
   height: number
+  pixelRatio: number
   overlays: Overlays
   trailSteps: number
   paths: Map<number, StockPath[]> | undefined
@@ -89,8 +91,9 @@ function frameCounter(frame: Frame, kind: 'player' | 'object') {
 }
 
 function drawStage(frame: Frame): void {
-  const { art, match, view, width, height, levelToCanvas, scale } = frame
-  const stage = { view, bounds: match.bounds, stage: match.timeline.stage, scale, width, height, levelToCanvas }
+  const { art, match, view, width, height, levelToCanvas, scale, pixelRatio } = frame
+  const level = match.timeline.stage
+  const stage = { view, bounds: match.bounds, stage: level, scale, width, height, levelToCanvas, pixelRatio }
 
   inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
 }
@@ -297,7 +300,8 @@ function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void
 // false while its art is still loading)
 export function drawFrame(input: FrameInput): boolean {
   const levelToCanvas = viewToCanvas(input.view, input.width, input.height)
-  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] }
+  // line widths are set in screen pixels, so they keep their size on a 2x screen
+  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] / input.pixelRatio }
   const objects = objectsAt(frame.match.timeline, frame.step, frameCounter(frame, 'object'))
   const poses = posesOf(frame)
   const bubbles = bubblesBySlot(frame.match.timeline, frame.view, frame.step)

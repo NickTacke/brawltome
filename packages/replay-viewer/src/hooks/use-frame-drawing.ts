@@ -82,7 +82,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     try {
       const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay, onError }
 
-      isWhole = drawFrame({ ...frame, width: canvas.width, height: canvas.height })
+      isWhole = drawFrame({ ...frame, width: canvas.width, height: canvas.height, pixelRatio: size.pixelRatio })
     } catch (error) {
       onError(toError(error, `draw step ${step}`))
     }

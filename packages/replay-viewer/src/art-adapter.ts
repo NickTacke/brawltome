@@ -31,7 +31,7 @@ export type PlayerDrawing = {
   // the player's feet, in level units (y down)
   x: number
   y: number
-  // canvas pixels per level unit, for line widths and text that should keep their size on screen
+  // screen (CSS) pixels per level unit, on any pixel ratio: `ctx.lineWidth = 2 / scale` is a 2 px line
   scale: number
   // the colour the game draws over the player's art: each channel times `multiply` (0 to 1) plus `add` (0 to 255)
   tint: Tint | undefined
@@ -68,10 +68,12 @@ export type StageDrawing = {
   // the level's platforms and blast zones, once the timeline or the viewer's `stage` prop has them
   stage: StageGeometry | undefined
   scale: number
-  // the canvas in pixels and the matrix from level units to it, to draw in screen space
+  // the canvas in device pixels, the matrix from level units to them and device pixels per CSS pixel, to draw in
+  // screen space
   width: number
   height: number
   levelToCanvas: Matrix
+  pixelRatio: number
 }
 
 export type BubbleDrawing = {

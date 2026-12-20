@@ -39,6 +39,7 @@ function frameAt(step: number, art: ArtAdapter, view = { x: -1000, y: -700, widt
     view,
     width: 1280,
     height: 720,
+    pixelRatio: 1,
     overlays: DEFAULT_OVERLAYS,
     trailSteps: 60,
     paths: undefined,
@@ -186,5 +187,13 @@ describe('drawFrame', () => {
     drawFrame({ ...frameAt(10, art), match: prepareMatch(broken, undefined) })
 
     expect(calls.find((call) => call.kind === 'player')?.drawing?.animation).toMatchObject({ index: 99, name: '' })
+  })
+
+  test('scale is in screen pixels, so lines keep their size on a 2x screen', () => {
+    const calls: Call[] = []
+
+    drawFrame({ ...frameAt(10, recordingArt(calls)), width: 2560, height: 1440, pixelRatio: 2 })
+
+    expect(calls.find((call) => call.kind === 'player')?.drawing?.scale).toBe(1280 / 2400)
   })
 })

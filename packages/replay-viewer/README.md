@@ -103,7 +103,7 @@ What a player call gets:
 | `look` | `{ index, look }` with the skin, colour scheme and weapon skin ids, when the timeline records them |
 | `facingRight`, `weapon` | facing, and the held weapon by game name (`Sword`, `Hammer`, … or `Unarmed`) |
 | `x`, `y` | the feet, in level units |
-| `scale` | canvas pixels per level unit, to keep line widths and text a fixed size on screen |
+| `scale` | screen pixels per level unit on any pixel ratio: `ctx.lineWidth = 2 / scale` is a 2 px line |
 | `tint` | the colour the game draws over the art (hit flashes, respawn): each channel times `multiply` plus `add` |
 | `state` | damage, stocks, status, move, held buttons, hitstun and the rest, as far as the timeline has them |
 | `inBubble`, `step` | drawn in an off-screen bubble; the step shown |
