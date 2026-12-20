@@ -193,7 +193,6 @@ type UnpublishedGenerationRow = {
   is_missing_collection: boolean
 }
 
-// an insufficient generation has nothing more to wait for; otherwise every member's collection must have finished
 const collectionLineagePageSize = 500
 
 function isCollectionFinished(effect: EffectLineage | undefined): boolean {
