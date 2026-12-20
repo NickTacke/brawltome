@@ -9,7 +9,7 @@
     "./reference-data": "./src/reference-data.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "bun test",
     "generate": "bun run scripts/ingest.ts"
   },

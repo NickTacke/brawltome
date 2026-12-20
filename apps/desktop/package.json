@@ -7,7 +7,7 @@
     "build": "tauri build",
     "build:ci": "tauri build --debug --no-bundle",
     "test": "bun test tests",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "updater:verify": "cargo run --locked --manifest-path Cargo.toml -p brawltome-desktop --bin verify_updater_artifact --"
   },
   "dependencies": {

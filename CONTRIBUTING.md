@@ -30,7 +30,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 
 ```bash
 bun run lint            # biome, plus eslint for blank lines between statements
-bun run typecheck
+bun run typecheck       # bun check, with TypeScript 7 rules; editors use the TypeScript 5.9 in node_modules
 bun test                # Postgres-backed tests need Docker
 bun run architecture:check
 bun run infra:app:check

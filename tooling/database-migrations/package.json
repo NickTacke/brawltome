@@ -5,7 +5,7 @@
   "scripts": {
     "migrate": "bun run src/cli.ts",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@brawltome/accounts": "workspace:*",

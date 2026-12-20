@@ -6,7 +6,7 @@ const brawlhallaIdPattern = /^[1-9][0-9]{0,15}$/
 export function createRefreshEventRoutes(streams: Pick<RefreshEventStreams, 'open'>): Hono {
   const routes = new Hono()
 
-  routes.get('/player/:brawlhallaId/refresh', (context) => {
+  routes.get('/player/:brawlhallaId/refresh', async (context) => {
     const raw = context.req.param('brawlhallaId')
     const brawlhallaId = Number(raw)
 

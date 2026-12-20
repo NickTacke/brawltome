@@ -10,7 +10,7 @@
   "scripts": {
     "generate": "bun run scripts/generate-openapi.ts && cargo run --quiet --locked --manifest-path generator/Cargo.toml",
     "test": "bun test",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "9.1.0",
