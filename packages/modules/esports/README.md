@@ -35,17 +35,21 @@ The `esports` schema, described in `db/tables.ts`:
   the player's other events, skipping side modes and going on past an event that fails. A 429 pauses the
   `brawltools` source and defers the job. Every other error counts a failed refresh, so the read backs off for a
   day. A 5xx or a request that never got an answer then completes the job; anything else still fails it, so it
-  shows up in the dead letters
+  shows up in the dead letters. An answer in the wrong shape goes there on the first attempt, with the code
+  `source_contract_invalid`; when it is one event's sets, that event is logged and skipped instead
 - `migrations/`: creates the schema and the tables
-- `source/`: the Brawltools client and the raw response types
+- `source/`: the Brawltools client and `response-schemas.ts`, the Zod schemas it checks every answer against. They
+  cover the fields the jobs read and let every other field through. An answer that doesn't fit throws
+  `BrawltoolsResponseError`, which names the endpoint and the field
 - `tests/`: the table check, the client, the domain code, the jobs and the read, with a few saved public Brawltools
-  responses
+  responses. `fixtures/responses/` holds one answer per endpoint as Brawltools sent it
 
 ## Public surface
 
 - `esportsModule`: the module object (name, migrations and routes). Its one procedure, `esports.byPlayerId`, serves
   `GET /v1/players/{id}/esports` to internal callers
 - `esportsRefreshContract`, `createEsportsRefreshJob`, `esportsSetsBackfillContract` and
-  `createEsportsSetsBackfillJob`: the jobs, for the worker's job list. Nothing enqueues them yet
+  `createEsportsSetsBackfillJob`: the jobs, for the worker's job list. The player page read enqueues a refresh when
+  the stored data is due one, and a refresh enqueues the backfill
 - `createBrawltoolsClient`: the client the worker builds the jobs around
 - `linkedTtlMs`, `noneTtlMs` and `failureBackoffMs`: how long stored data stays fresh, for whoever enqueues a refresh

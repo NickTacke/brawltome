@@ -1,4 +1,4 @@
-import type { RawMatch, RawPr } from '../source/raw-types'
+import type { RawMatch, RawPr } from '../source/response-schemas'
 
 // one row of esports.placements; mode is 1 for 1v1 and 2 for 2v2
 export type StoredPlacement = {

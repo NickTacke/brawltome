@@ -2,7 +2,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import type { JobContract, JobDefinition, SourceAdmissionPort, SourceDomain } from '@brawltome/queue'
 import { acceptOperation, createPostgresRefreshOperations } from '@brawltome/queue'
 import type { BrawltoolsClient, GameMode } from '../../source/brawltools-client'
-import type { RawLegendCount, RawMatch, RawPlacement, RawPlayer, RawPr } from '../../source/raw-types'
+import type { RawLegendCount, RawMatch, RawPlacement, RawPlayer, RawPr } from '../../source/response-schemas'
 
 // what the stubbed Brawltools answers; a call named in failures throws its error instead
 export type BrawltoolsAnswers = {

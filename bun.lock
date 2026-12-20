@@ -266,6 +266,7 @@
         "@brawltome/player": "workspace:*",
         "@brawltome/queue": "workspace:*",
         "drizzle-orm": "0.45.4",
+        "zod": "4.6.7",
       },
       "devDependencies": {
         "@orpc/server": "1.16.2",

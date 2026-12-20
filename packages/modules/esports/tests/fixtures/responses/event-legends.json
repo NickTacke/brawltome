@@ -1,0 +1,45 @@
+{
+  "legends": [
+    {
+      "name": "TEROS",
+      "count": 212
+    },
+    {
+      "name": "TEZCA",
+      "count": 121
+    },
+    {
+      "name": "PETRA",
+      "count": 84
+    },
+    {
+      "name": "RAYMAN",
+      "count": 33
+    },
+    {
+      "name": "VAL",
+      "count": 33
+    },
+    {
+      "name": "DUSK",
+      "count": 30
+    },
+    {
+      "name": "THOR",
+      "count": 29
+    },
+    {
+      "name": "JAEYUN",
+      "count": 26
+    },
+    {
+      "name": "VIVI",
+      "count": 25
+    },
+    {
+      "name": "WU_SHANG",
+      "count": 22
+    }
+  ],
+  "nextToken": "22-V1VfU0hBTkc="
+}

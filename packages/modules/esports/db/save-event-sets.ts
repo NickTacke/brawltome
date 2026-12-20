@@ -1,5 +1,5 @@
 import type { Database } from '@brawltome/foundation'
-import type { RawMatch } from '../source/raw-types'
+import type { RawMatch } from '../source/response-schemas'
 import { eventSets } from './tables'
 
 export async function saveEventSets(

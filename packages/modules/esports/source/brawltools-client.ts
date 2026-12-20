@@ -1,10 +1,19 @@
-import type { RawLegendCount, RawMatch, RawPlacement, RawPlayer, RawPr } from './raw-types'
+import type { z } from 'zod'
+import type { RawLegendCount, RawMatch, RawPlacement, RawPlayer, RawPr } from './response-schemas'
+import {
+  eventLegendsResponseSchema,
+  matchesResponseSchema,
+  placementsResponseSchema,
+  playerResponseSchema,
+  powerRankingResponseSchema,
+} from './response-schemas'
 
 const defaultBaseUrl = 'https://api.brawltools.com/v2'
 const defaultTimeoutMs = 10_000
 const defaultRetryAfterSeconds = 60
 const placementPageSize = 50
 const legendPageSize = 10
+const maxIssuesInMessage = 3
 
 export type GameMode = 1 | 2
 
@@ -41,6 +50,49 @@ export class BrawltoolsNetworkError extends Error {
     super(message, options)
     this.name = 'BrawltoolsNetworkError'
   }
+}
+
+// brawltools answered 200 with a body that isn't the shape the jobs read. asking again would get the same body, so
+// retryable tells the queue not to
+export class BrawltoolsResponseError extends Error {
+  readonly code = 'source_contract_invalid'
+  readonly retryable = false
+
+  constructor(
+    // a template such as /player/match, never with ids
+    public readonly path: string,
+    // each names a field and what is wrong with it, never a value from the body
+    public readonly issues: string[],
+  ) {
+    super(`brawltools answered ${path} with an unexpected shape: ${summarizeIssues(issues)}`)
+    this.name = 'BrawltoolsResponseError'
+  }
+}
+
+function summarizeIssues(issues: string[]): string {
+  const shown = issues.slice(0, maxIssuesInMessage).join('; ')
+  const hiddenCount = issues.length - maxIssuesInMessage
+
+  return hiddenCount > 0 ? `${shown}; and ${hiddenCount} more` : shown
+}
+
+// playerMatches[3].scores[1]
+function fieldPath(path: PropertyKey[]): string {
+  const segments = path.map((key) => (typeof key === 'number' ? `[${key}]` : `.${String(key)}`))
+
+  return segments.join('').replace(/^\./, '') || 'body'
+}
+
+function parseBody<Schema extends z.ZodType>(schema: Schema, body: unknown, template: string): z.output<Schema> {
+  const parsed = schema.safeParse(body)
+
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((issue) => `${fieldPath(issue.path)}: ${issue.message}`)
+
+    throw new BrawltoolsResponseError(template, issues)
+  }
+
+  return parsed.data
 }
 
 export type BrawltoolsClientOptions = {
@@ -104,9 +156,9 @@ export function createBrawltoolsClient(options: BrawltoolsClientOptions): Brawlt
     }
   }
 
-  async function readBody<T>(response: Response, template: string): Promise<T> {
+  async function readBody(response: Response, template: string): Promise<unknown> {
     try {
-      return (await response.json()) as T
+      return await response.json()
     } catch (error) {
       // the timeout signal also aborts the body stream, so a slow body ends up here
       if (isTimeout(error)) {
@@ -118,7 +170,11 @@ export function createBrawltoolsClient(options: BrawltoolsClientOptions): Brawlt
   }
 
   // null means the resource does not exist
-  async function request<T>(template: string, pathAndQuery: string): Promise<T | null> {
+  async function request<Schema extends z.ZodType>(
+    schema: Schema,
+    template: string,
+    pathAndQuery: string,
+  ): Promise<z.output<Schema> | null> {
     await options.admit()
 
     const response = await sendRequest(template, pathAndQuery)
@@ -135,41 +191,42 @@ export function createBrawltoolsClient(options: BrawltoolsClientOptions): Brawlt
       throw new BrawltoolsHttpError(`brawltools answered ${response.status} for ${template}`, response.status, template)
     }
 
-    return readBody<T>(response, template)
+    const body = await readBody(response, template)
+
+    return parseBody(schema, body, template)
   }
 
   return {
     async playerByBrawlhallaId(id) {
-      const body = await request<{ player: RawPlayer }>('/player/bhId/:id', `/player/bhId/${id}`)
+      const body = await request(playerResponseSchema, '/player/bhId/:id', `/player/bhId/${id}`)
 
       return body?.player ?? null
     },
 
     powerRanking(playerId, mode) {
-      return request<RawPr>('/player/pr', `/player/pr?playerIds=${playerId}&gameMode=${mode}`)
+      const query = `playerIds=${playerId}&gameMode=${mode}`
+
+      return request(powerRankingResponseSchema, '/player/pr', `/player/pr?${query}`)
     },
 
     async placements(playerId, mode) {
       const query = `playerIds=${playerId}&gameMode=${mode}&maxResults=${placementPageSize}`
 
-      const body = await request<{ playerPlacements: RawPlacement[] }>(
-        '/player/placement',
-        `/player/placement?${query}`,
-      )
+      const body = await request(placementsResponseSchema, '/player/placement', `/player/placement?${query}`)
 
       return body?.playerPlacements ?? []
     },
 
     async matches(playerId, tournamentId) {
       const query = `playerIds=${playerId}&tournamentId=${encodeURIComponent(tournamentId)}`
-      const body = await request<{ playerMatches: RawMatch[] }>('/player/match', `/player/match?${query}`)
+      const body = await request(matchesResponseSchema, '/player/match', `/player/match?${query}`)
 
       return body?.playerMatches ?? []
     },
 
     async eventLegends(playerId) {
       const query = `playerIds=${playerId}&maxResults=${legendPageSize}`
-      const body = await request<{ legends: RawLegendCount[] }>('/player/legend', `/player/legend?${query}`)
+      const body = await request(eventLegendsResponseSchema, '/player/legend', `/player/legend?${query}`)
 
       return body?.legends ?? []
     },
