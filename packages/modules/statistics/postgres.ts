@@ -14,12 +14,8 @@ import {
   selectFullLaunchCohort,
   selectLaunchCohort,
 } from './cohort'
-import type { CareerWeaponHistorySnapshot, LegendMetaHistorySnapshot } from './history'
-import { buildCareerWeaponUsageHistory, buildLegendMetaHistory } from './history'
 import type {
   CareerWeaponUsageFilters,
-  CareerWeaponUsageHistoryView,
-  CareerWeaponUsageView,
   CohortAudit,
   CohortCollectionIntent,
   CohortMemberAudit,
@@ -32,14 +28,11 @@ import type {
   CollectionProduct,
   LaunchCellAudit,
   LaunchCohortAudit,
-  LegendMetaAvailable,
-  LegendMetaHistoryView,
   LegendMetaPublicationAuthorization,
   LegendMetaPublicationCommitResult,
   LegendMetaPublicationDecisionAudit,
   LegendMetaPublicationIntent,
   LegendMetaPublicationReason,
-  LegendMetaQueryResult,
   ProductCollectionProgressAudit,
   PublicationCommitResult,
   PublicationDecisionAudit,
@@ -47,7 +40,7 @@ import type {
   PublicationStatus,
   StatisticsTracer,
 } from './index'
-import type { LegendMetaArtifact, LegendMetaCell, LegendMetaCohortCell } from './legend-meta'
+import type { LegendMetaArtifact, LegendMetaCell } from './legend-meta'
 import { buildLegendMetaArtifact, LegendMetaBuildError } from './legend-meta'
 import type { CellCollectionProgress, PublicationDecisionEvidence } from './publication'
 import { validatePublicationDecision } from './publication'
@@ -58,7 +51,6 @@ import {
   aggregateCareerWeaponUsage,
   CAREER_WEAPON_USAGE_METHODOLOGY_VERSION,
   CareerWeaponUsageValidationError,
-  exactRatio,
 } from './weapon-usage'
 
 type CohortRow = {
@@ -116,35 +108,6 @@ type CareerObservationRow = {
 
 type CareerScopeAggregate = CareerWeaponUsageAggregate & CareerWeaponUsageFilters
 
-type CareerSnapshotRow = {
-  snapshot_id: string
-  generation_id: string
-  cohort_methodology_version: string
-  methodology_version: string
-  observation_window_starts_at: Date
-  observation_window_ends_at: Date
-  published_at: Date
-  selected_players: number
-  successful_observations: number
-  total_held_seconds: string
-}
-
-type CareerWeaponRow = {
-  weapon: string
-  observed_players: number
-  held_time_seconds: string
-  contributor_count: number
-  qualifying_held_seconds: string
-  median_damage_numerator: string | null
-  median_damage_denominator: string | null
-  median_kos_numerator: string | null
-  median_kos_denominator: string | null
-  comparison_eligible: boolean
-  comparison_reasons: CareerWeaponUsageAggregate['rows'][number]['comparison']['reasons']
-}
-
-type CareerWeaponHistoryRow = CareerWeaponRow & { snapshot_id: string }
-
 type DecisionRow = {
   id: string
   generation_id: string
@@ -168,13 +131,6 @@ type LegendMetaDecisionRow = {
   reasons: LegendMetaPublicationReason[]
   artifact: LegendMetaArtifact | null
   decided_at: Date
-}
-
-type LegendMetaSelectionRow = {
-  latest_id: string | null
-  latest_decision: 'accepted' | 'rejected' | null
-  active_id: string | null
-  active_artifact: LegendMetaArtifact | null
 }
 
 type LaunchGenerationPaceRow = {
@@ -392,16 +348,6 @@ const legendMetaReferences = referenceLegends
     name: displayName,
     slug: legendSlug(heroId, displayName),
   }))
-
-// only the cells this view is built from, so a cell changing elsewhere cannot break this view's history
-function coveredCellKeys(cells: readonly LegendMetaCohortCell[], scope: { region: string; bracket: string }): string[] {
-  const inScope = cells.filter(
-    ({ region, bracket }) =>
-      (scope.region === 'all' || region === scope.region) && (scope.bracket === 'all' || bracket === scope.bracket),
-  )
-
-  return inScope.filter(({ status }) => status === 'covered').map(({ region, bracket }) => `${region}/${bracket}`)
-}
 
 function legendMetaBuildFailure(error: unknown): LegendMetaPublicationReason {
   if (error instanceof LegendMetaBuildError) {
@@ -1875,346 +1821,8 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       })
     },
 
-    async getLegendMetaHistory(input): Promise<LegendMetaHistoryView> {
-      const publications = await client<
-        Array<{ artifact: LegendMetaArtifact; sequence_at: Date; sequence_id: string }>
-      >`
-        SELECT decision.artifact, generation.created_at AS sequence_at, generation.id AS sequence_id
-        FROM statistics.legend_meta_publication_decisions decision
-        JOIN statistics.cohort_generations generation ON generation.id = decision.generation_id
-        WHERE decision.decision = 'accepted'
-        ORDER BY generation.created_at DESC, generation.id DESC
-        LIMIT 8
-      `
-
-      if (publications.length === 0) {
-        return { status: 'unavailable', reason: 'not-yet-published', ...input }
-      }
-
-      const snapshots = publications.map(({ artifact, sequence_at, sequence_id }) => {
-        const slice = artifact.slices.find(
-          ({ region, bracket }) => region === input.region && bracket === input.bracket,
-        )
-
-        if (!slice) {
-          throw new Error(`Legend Meta artifact is missing ${input.region}/${input.bracket}`)
-        }
-
-        return {
-          snapshotId: artifact.snapshotId,
-          generationId: artifact.generationId,
-          cohortCells: artifact.cohortCells,
-          publishedAt: artifact.publishedAt,
-          observationWindow: artifact.observationWindow,
-          sequence: { at: sequence_at.toISOString(), id: sequence_id },
-          compatibility: {
-            season: { applicability: 'required' as const, identity: artifact.season.identity },
-            cohortMethodologyVersion: artifact.cohortMethodologyVersion,
-            metricMethodologyVersion: artifact.methodologyVersion,
-            scope: input,
-            coveredCells: coveredCellKeys(artifact.cohortCells, input),
-          },
-          rows: slice.rows.map((row) => ({
-            legend: row.legend,
-            eligible: row.eligible,
-            rank: row.rank,
-            medianRating: row.medianRating,
-            pickShareBasisPoints: row.pickShare.basisPoints,
-            adoptionBasisPoints: row.adoption.basisPoints,
-            winRateBasisPoints: row.winRate.basisPoints,
-          })),
-          data: slice,
-        } satisfies LegendMetaHistorySnapshot & {
-          generationId: string
-          cohortCells: LegendMetaCohortCell[]
-          data: typeof slice
-        }
-      })
-
-      return { status: 'available', ...input, entries: buildLegendMetaHistory(snapshots) }
-    },
-
-    async getLegendMeta(input): Promise<LegendMetaQueryResult> {
-      const [selection] = await client<LegendMetaSelectionRow[]>`
-        WITH latest AS (
-          SELECT decision.id, decision.decision
-          FROM statistics.legend_meta_publication_decisions decision
-          JOIN statistics.cohort_generations generation ON generation.id = decision.generation_id
-          ORDER BY generation.created_at DESC, generation.id DESC
-          LIMIT 1
-        ), active AS (
-          SELECT decision.id, decision.artifact
-          FROM statistics.legend_meta_publication_decisions decision
-          JOIN statistics.cohort_generations generation ON generation.id = decision.generation_id
-          WHERE decision.decision = 'accepted'
-          ORDER BY generation.created_at DESC, generation.id DESC
-          LIMIT 1
-        )
-        SELECT latest.id AS latest_id, latest.decision AS latest_decision,
-               active.id AS active_id, active.artifact AS active_artifact
-        FROM latest FULL OUTER JOIN active ON true
-      `
-
-      if (!selection?.active_id) {
-        return { status: 'unavailable', reason: 'not-yet-published', ...input }
-      }
-
-      if (!selection.active_artifact) {
-        throw new Error('accepted Legend Meta publication is missing its artifact')
-      }
-
-      const slice = selection.active_artifact.slices.find(
-        ({ region, bracket }) => region === input.region && bracket === input.bracket,
-      )
-
-      if (!slice) {
-        throw new Error(`Legend Meta artifact is missing ${input.region}/${input.bracket}`)
-      }
-
-      const latestBuildFailed = selection.latest_decision === 'rejected' && selection.latest_id !== selection.active_id
-      const publicationOverdue = now().getTime() > Date.parse(selection.active_artifact.expectedNextPublicationAt)
-
-      const staleReason = latestBuildFailed
-        ? ('latest-build-failed' as const)
-        : publicationOverdue
-          ? ('publication-overdue' as const)
-          : null
-
-      const { slices: _slices, ...artifact } = selection.active_artifact
-
-      const result: LegendMetaAvailable = {
-        ...artifact,
-        status: staleReason ? 'stale' : 'fresh',
-        staleReason,
-        region: input.region,
-        bracket: input.bracket,
-        slice,
-      }
-
-      return result
-    },
-
     getCohort: () => auditLegacy(client),
     getLaunchCohort: (generationId) => auditLaunch(client, generationId),
-
-    async getCareerWeaponUsageHistory(filters): Promise<CareerWeaponUsageHistoryView> {
-      const snapshots = await client<Array<CareerSnapshotRow & { cohort_cells: LegendMetaCohortCell[] }>>`
-        SELECT snapshot.id AS snapshot_id, snapshot.generation_id,
-               snapshot.cohort_methodology_version, snapshot.methodology_version,
-               generation.observation_window_starts_at, generation.observation_window_ends_at,
-               snapshot.published_at, scope.selected_players, scope.successful_observations,
-               scope.total_held_seconds,
-               (SELECT jsonb_agg(jsonb_build_object(
-                         'region', cohort.region, 'bracket', cohort.bracket,
-                         'status', CASE WHEN cohort.selected_players > 0 THEN 'covered' ELSE 'left-out' END,
-                         'eligiblePlayers', cohort.eligible_players,
-                         'selectedPlayers', cohort.selected_players
-                       ) ORDER BY array_position(${launchCohortRegions}::text[], cohort.region),
-                                  array_position(${launchCohortBrackets}::text[], cohort.bracket))
-                FROM statistics.cohorts cohort WHERE cohort.generation_id = snapshot.generation_id) AS cohort_cells
-        FROM statistics.career_weapon_usage_snapshots snapshot
-        JOIN statistics.cohort_generations generation ON generation.id = snapshot.generation_id
-        JOIN statistics.career_weapon_usage_scopes scope ON scope.snapshot_id = snapshot.id
-        WHERE snapshot.sealed_at IS NOT NULL
-          AND scope.region = ${filters.region} AND scope.bracket = ${filters.bracket}
-        ORDER BY snapshot.published_at DESC, snapshot.id DESC
-        LIMIT 8
-      `
-
-      if (snapshots.length === 0) {
-        return { status: 'unavailable', reason: 'not-yet-published', filters }
-      }
-
-      const rows = await client<CareerWeaponHistoryRow[]>`
-        SELECT snapshot_id, weapon, observed_players, held_time_seconds, contributor_count,
-               qualifying_held_seconds, median_damage_numerator, median_damage_denominator,
-               median_kos_numerator, median_kos_denominator, comparison_eligible, comparison_reasons
-        FROM statistics.career_weapon_usage_rows
-        WHERE snapshot_id = ANY(${snapshots.map(({ snapshot_id }) => snapshot_id)}::uuid[])
-          AND region = ${filters.region} AND bracket = ${filters.bracket}
-        ORDER BY snapshot_id, weapon
-      `
-
-      const historySnapshots = snapshots.map((snapshot) => {
-        const snapshotRows = rows.filter(({ snapshot_id }) => snapshot_id === snapshot.snapshot_id)
-        const totalHeldSeconds = BigInt(snapshot.total_held_seconds)
-
-        const aggregate: CareerWeaponUsageAggregate = {
-          selectedPlayers: snapshot.selected_players,
-          successfulObservations: snapshot.successful_observations,
-          coverage:
-            snapshot.selected_players > 0
-              ? exactRatio(BigInt(snapshot.successful_observations), BigInt(snapshot.selected_players))
-              : null,
-          totalHeldSeconds: snapshot.total_held_seconds,
-          rows: snapshotRows.map((row) => ({
-            weapon: row.weapon,
-            observedPlayers: row.observed_players,
-            prevalence:
-              snapshot.successful_observations > 0
-                ? exactRatio(BigInt(row.observed_players), BigInt(snapshot.successful_observations))
-                : null,
-            heldTimeSeconds: row.held_time_seconds,
-            heldTimeShare: totalHeldSeconds > 0n ? exactRatio(BigInt(row.held_time_seconds), totalHeldSeconds) : null,
-            contributorCount: row.contributor_count,
-            qualifyingHeldSeconds: row.qualifying_held_seconds,
-            medianDamagePerMinute:
-              row.median_damage_numerator !== null && row.median_damage_denominator !== null
-                ? exactRatio(BigInt(row.median_damage_numerator), BigInt(row.median_damage_denominator))
-                : null,
-            medianKosPerHour:
-              row.median_kos_numerator !== null && row.median_kos_denominator !== null
-                ? exactRatio(BigInt(row.median_kos_numerator), BigInt(row.median_kos_denominator))
-                : null,
-            comparison: { eligible: row.comparison_eligible, reasons: row.comparison_reasons },
-          })),
-        }
-
-        return {
-          snapshotId: snapshot.snapshot_id,
-          generationId: snapshot.generation_id,
-          cohortCells: snapshot.cohort_cells,
-          publishedAt: snapshot.published_at.toISOString(),
-          observationWindow: {
-            startsAt: snapshot.observation_window_starts_at.toISOString(),
-            endsAt: snapshot.observation_window_ends_at.toISOString(),
-          },
-          compatibility: {
-            season: { applicability: 'not-applicable' as const },
-            cohortMethodologyVersion: snapshot.cohort_methodology_version,
-            metricMethodologyVersion: snapshot.methodology_version,
-            scope: filters,
-            coveredCells: coveredCellKeys(snapshot.cohort_cells, filters),
-          },
-          rows: aggregate.rows.map((row) => ({
-            weapon: row.weapon,
-            eligible: row.comparison.eligible,
-            prevalence: row.prevalence,
-            heldTimeShare: row.heldTimeShare,
-            medianDamagePerMinute: row.medianDamagePerMinute,
-            medianKosPerHour: row.medianKosPerHour,
-          })),
-          data: aggregate,
-        } satisfies CareerWeaponHistorySnapshot & {
-          generationId: string
-          cohortCells: LegendMetaCohortCell[]
-          data: CareerWeaponUsageAggregate
-        }
-      })
-
-      return { status: 'available', filters, entries: buildCareerWeaponUsageHistory(historySnapshots) }
-    },
-
-    async getCareerWeaponUsage(filters): Promise<CareerWeaponUsageView> {
-      const [snapshot] = await client<CareerSnapshotRow[]>`
-        SELECT snapshot.id AS snapshot_id, snapshot.generation_id,
-               snapshot.cohort_methodology_version, snapshot.methodology_version,
-               generation.observation_window_starts_at, generation.observation_window_ends_at,
-               snapshot.published_at, scope.selected_players, scope.successful_observations,
-               scope.total_held_seconds
-        FROM statistics.career_weapon_usage_snapshots snapshot
-        JOIN statistics.cohort_generations generation ON generation.id = snapshot.generation_id
-        JOIN statistics.career_weapon_usage_scopes scope ON scope.snapshot_id = snapshot.id
-        WHERE snapshot.sealed_at IS NOT NULL
-          AND scope.region = ${filters.region} AND scope.bracket = ${filters.bracket}
-        ORDER BY snapshot.published_at DESC, snapshot.id DESC
-        LIMIT 1
-      `
-
-      if (!snapshot) {
-        return { status: 'unavailable', reason: 'not-yet-published', filters }
-      }
-
-      if (snapshot.methodology_version !== CAREER_WEAPON_USAGE_METHODOLOGY_VERSION) {
-        throw new Error('Career Weapon Usage snapshot has an unsupported methodology version')
-      }
-
-      const [latestDecision, rows] = await Promise.all([
-        client<DecisionRow[]>`
-          SELECT id, generation_id, product, effect_operation_id, operation_key, decision,
-                 reasons, progress, observation_window, capacity_envelope, decided_at
-          FROM statistics.publication_decisions
-          WHERE product = 'lifetime'
-          ORDER BY decided_at DESC, id DESC LIMIT 1
-        `,
-        client<CareerWeaponRow[]>`
-          SELECT weapon, observed_players, held_time_seconds, contributor_count,
-                 qualifying_held_seconds, median_damage_numerator, median_damage_denominator,
-                 median_kos_numerator, median_kos_denominator, comparison_eligible, comparison_reasons
-          FROM statistics.career_weapon_usage_rows
-          WHERE snapshot_id = ${snapshot.snapshot_id}
-            AND region = ${filters.region} AND bracket = ${filters.bracket}
-          ORDER BY weapon
-        `,
-      ])
-
-      const latest = latestDecision[0]
-
-      if (!latest) {
-        throw new Error('Career Weapon Usage snapshot has no lifetime publication decision')
-      }
-
-      const expectedNextPublicationAt = new Date(
-        snapshot.observation_window_ends_at.getTime() + 7 * 24 * 60 * 60 * 1_000,
-      )
-
-      const staleReasons: Array<'newer-publication-rejected' | 'weekly-publication-overdue'> = []
-
-      if (latest.decision === 'rejected' && latest.generation_id !== snapshot.generation_id) {
-        staleReasons.push('newer-publication-rejected')
-      }
-
-      if (now().getTime() >= expectedNextPublicationAt.getTime()) {
-        staleReasons.push('weekly-publication-overdue')
-      }
-
-      const totalHeldSeconds = BigInt(snapshot.total_held_seconds)
-
-      return {
-        status: staleReasons.length > 0 ? 'stale' : 'fresh',
-        snapshotId: snapshot.snapshot_id,
-        generationId: snapshot.generation_id,
-        cohortMethodologyVersion: snapshot.cohort_methodology_version,
-        methodologyVersion: snapshot.methodology_version,
-        observationWindow: {
-          startsAt: snapshot.observation_window_starts_at.toISOString(),
-          endsAt: snapshot.observation_window_ends_at.toISOString(),
-        },
-        publishedAt: snapshot.published_at.toISOString(),
-        expectedNextPublicationAt: expectedNextPublicationAt.toISOString(),
-        filters,
-        staleReasons,
-        selectedPlayers: snapshot.selected_players,
-        successfulObservations: snapshot.successful_observations,
-        coverage:
-          snapshot.selected_players > 0
-            ? exactRatio(BigInt(snapshot.successful_observations), BigInt(snapshot.selected_players))
-            : null,
-        totalHeldSeconds: snapshot.total_held_seconds,
-        rows: rows.map((row) => ({
-          weapon: row.weapon,
-          observedPlayers: row.observed_players,
-          prevalence:
-            snapshot.successful_observations > 0
-              ? exactRatio(BigInt(row.observed_players), BigInt(snapshot.successful_observations))
-              : null,
-          heldTimeSeconds: row.held_time_seconds,
-          heldTimeShare: totalHeldSeconds > 0n ? exactRatio(BigInt(row.held_time_seconds), totalHeldSeconds) : null,
-          contributorCount: row.contributor_count,
-          qualifyingHeldSeconds: row.qualifying_held_seconds,
-          medianDamagePerMinute:
-            row.median_damage_numerator !== null && row.median_damage_denominator !== null
-              ? exactRatio(BigInt(row.median_damage_numerator), BigInt(row.median_damage_denominator))
-              : null,
-          medianKosPerHour:
-            row.median_kos_numerator !== null && row.median_kos_denominator !== null
-              ? exactRatio(BigInt(row.median_kos_numerator), BigInt(row.median_kos_denominator))
-              : null,
-          comparison: { eligible: row.comparison_eligible, reasons: row.comparison_reasons },
-        })),
-        latestDecision: decisionAudit(latest),
-      }
-    },
 
     async getPublication(product): Promise<PublicationStatus | null> {
       const [latest] = await client<DecisionRow[]>`

@@ -13,7 +13,12 @@ import {
 } from '@brawltome/statistics'
 import postgres from 'postgres'
 import { createStatisticsTestJobs, createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
-import { seedTerminalProduct } from './fixtures/statistics-cohort'
+import {
+  legendMetaSlice,
+  readPublishedCareerWeaponUsage,
+  readPublishedLegendMeta,
+  seedTerminalProduct,
+} from './fixtures/statistics-cohort'
 
 let database: TestDatabase
 const reservations = () => createStatisticsReservations(database)
@@ -213,67 +218,6 @@ async function insertAcceptedPublicationFixture(input: {
   } finally {
     await sql.end()
   }
-}
-
-async function cloneCareerSnapshotFixture(input: { generationId: string; templateGenerationId: string }) {
-  const sql = postgres(connectionString, { max: 1 })
-  const snapshotId = randomUUID()
-
-  try {
-    await sql.begin(async (transaction) => {
-      await transaction`
-        INSERT INTO statistics.career_weapon_usage_snapshots
-          (id, generation_id, cohort_methodology_version, methodology_version,
-           publication_decision_id, published_at)
-        SELECT ${snapshotId}, ${input.generationId}, generation.methodology_version,
-               template.methodology_version, decision.id, decision.decided_at
-        FROM statistics.publication_decisions decision
-        JOIN statistics.cohort_generations generation ON generation.id = decision.generation_id
-        JOIN statistics.career_weapon_usage_snapshots template
-          ON template.generation_id = ${input.templateGenerationId}
-        WHERE decision.generation_id = ${input.generationId}
-          AND decision.product = 'lifetime' AND decision.decision = 'accepted'
-      `
-
-      await transaction`
-        INSERT INTO statistics.career_weapon_usage_scopes
-          (snapshot_id, region, bracket, selected_players, successful_observations, total_held_seconds)
-        SELECT ${snapshotId}, region, bracket, selected_players, successful_observations, total_held_seconds
-        FROM statistics.career_weapon_usage_scopes
-        WHERE snapshot_id = (
-          SELECT id FROM statistics.career_weapon_usage_snapshots
-          WHERE generation_id = ${input.templateGenerationId}
-        )
-      `
-
-      await transaction`
-        INSERT INTO statistics.career_weapon_usage_rows
-          (snapshot_id, region, bracket, weapon, observed_players, held_time_seconds,
-           contributor_count, qualifying_held_seconds, median_damage_numerator,
-           median_damage_denominator, median_kos_numerator, median_kos_denominator,
-           comparison_eligible, comparison_reasons)
-        SELECT ${snapshotId}, region, bracket, weapon, observed_players, held_time_seconds,
-               contributor_count, qualifying_held_seconds, median_damage_numerator,
-               median_damage_denominator, median_kos_numerator, median_kos_denominator,
-               comparison_eligible, comparison_reasons
-        FROM statistics.career_weapon_usage_rows
-        WHERE snapshot_id = (
-          SELECT id FROM statistics.career_weapon_usage_snapshots
-          WHERE generation_id = ${input.templateGenerationId}
-        )
-      `
-
-      await transaction`
-        UPDATE statistics.career_weapon_usage_snapshots
-        SET sealed_at = clock_timestamp()
-        WHERE id = ${snapshotId}
-      `
-    })
-  } finally {
-    await sql.end()
-  }
-
-  return snapshotId
 }
 
 function legendMetaAuthorization(
@@ -651,43 +595,27 @@ describe('Statistics full launch cohort publication', () => {
       attempt_count: 2,
     })
 
-    const initialLegendHistory = await statistics.getLegendMetaHistory({ region: 'all', bracket: 'all' })
+    const legendMeta = await readPublishedLegendMeta(connectionString, first.generationId)
 
-    expect(initialLegendHistory).toMatchObject({
-      status: 'available',
-      region: 'all',
-      bracket: 'all',
-      entries: [
-        {
-          snapshot: { generationId: first.generationId },
-          comparisonToPrevious: null,
-        },
-      ],
-    })
-
-    const allLegendMeta = await statistics.getLegendMeta({ region: 'all', bracket: 'all' })
-
-    expect(allLegendMeta).toMatchObject({
-      status: 'fresh',
+    expect(legendMeta).toMatchObject({
       generationId: first.generationId,
       methodologyVersion: 'current-season-legend-meta-v2',
       season: { scope: 'current-season', identity: null, source: 'brawlhalla-v1-ranked-1v1' },
-      slice: {
-        selectedPlayers: 2_250,
-        observedPlayers: 2_142,
-        observedLegendGames: 21_420,
-        coverage: { numerator: 2_142, denominator: 2_250, basisPoints: 9_520 },
-      },
     })
 
-    if (allLegendMeta.status === 'unavailable') {
-      throw new Error('Legend Meta publication missing')
-    }
+    const allLegendMeta = legendMetaSlice(legendMeta, 'all', 'all')
 
-    expect(allLegendMeta.cohortCells).toHaveLength(18)
-    expect(allLegendMeta.cohortCells.every(({ status }) => status === 'covered')).toBe(true)
+    expect(allLegendMeta).toMatchObject({
+      selectedPlayers: 2_250,
+      observedPlayers: 2_142,
+      observedLegendGames: 21_420,
+      coverage: { numerator: 2_142, denominator: 2_250, basisPoints: 9_520 },
+    })
 
-    expect(allLegendMeta.slice.rows.find(({ legend }) => legend.legendId === 3)).toMatchObject({
+    expect(legendMeta.cohortCells).toHaveLength(18)
+    expect(legendMeta.cohortCells.every(({ status }) => status === 'covered')).toBe(true)
+
+    expect(allLegendMeta.rows.find(({ legend }) => legend.legendId === 3)).toMatchObject({
       rank: 1,
       eligible: true,
       playerCount: 2_142,
@@ -701,106 +629,61 @@ describe('Statistics full launch cohort publication', () => {
     })
 
     // every seeded player reports legend 4 at the default 750 with no games
-    expect(allLegendMeta.slice.rows.find(({ legend }) => legend.legendId === 4)).toMatchObject({
+    expect(allLegendMeta.rows.find(({ legend }) => legend.legendId === 4)).toMatchObject({
       playerCount: 0,
       averageLegendRating: null,
       eligible: false,
     })
 
-    const euPlatinum = await statistics.getLegendMeta({ region: 'EU', bracket: 'Platinum' })
-
-    expect(euPlatinum).toMatchObject({
-      status: 'fresh',
-      slice: {
-        selectedPlayers: 125,
-        observedPlayers: 119,
-        observedLegendGames: 1_190,
-        coverage: { numerator: 119, denominator: 125, basisPoints: 9_520 },
-      },
-    })
-
-    const overdueStatistics = createPostgresStatistics(database, {
-      now: () => new Date('2100-01-01T00:00:00.000Z'),
-    })
-
-    await expect(overdueStatistics.getLegendMeta({ region: 'all', bracket: 'all' })).resolves.toMatchObject({
-      status: 'stale',
-      staleReason: 'publication-overdue',
-      generationId: first.generationId,
-    })
-
-    const initialCareerHistory = await statistics.getCareerWeaponUsageHistory({ region: 'all', bracket: 'all' })
-
-    expect(initialCareerHistory).toMatchObject({
-      status: 'available',
-      filters: { region: 'all', bracket: 'all' },
-      entries: [
-        {
-          snapshot: { generationId: first.generationId },
-          comparisonToPrevious: null,
-        },
-      ],
-    })
-
-    const freshCareer = await statistics.getCareerWeaponUsage({ region: 'all', bracket: 'all' })
-
-    expect(freshCareer).toMatchObject({
-      status: 'fresh',
-      generationId: first.generationId,
-      cohortMethodologyVersion: first.methodologyVersion,
-      methodologyVersion: 'career-weapon-usage-v1',
-      observationWindow: first.observationWindow,
-      expectedNextPublicationAt: new Date(
-        new Date(first.observationWindow.endsAt).getTime() + 7 * 24 * 60 * 60 * 1_000,
-      ).toISOString(),
-      selectedPlayers: 2_250,
-      successfulObservations: 2_142,
-      coverage: { numerator: '119', denominator: '125' },
-      totalHeldSeconds: '11566800',
-      filters: { region: 'all', bracket: 'all' },
-    })
-
-    if (!freshCareer || freshCareer.status === 'unavailable') {
-      throw new Error('Career publication missing')
-    }
-
-    expect(freshCareer.rows.find(({ weapon }) => weapon === 'Hammer')).toEqual({
-      weapon: 'Hammer',
-      observedPlayers: 2_142,
-      prevalence: { numerator: '1', denominator: '1' },
-      heldTimeSeconds: '7711200',
-      heldTimeShare: { numerator: '2', denominator: '3' },
-      contributorCount: 2_142,
-      qualifyingHeldSeconds: '7711200',
-      medianDamagePerMinute: { numerator: '10', denominator: '1' },
-      medianKosPerHour: { numerator: '1', denominator: '1' },
-      comparison: { eligible: true, reasons: [] },
-    })
-
-    expect(freshCareer.rows.find(({ weapon }) => weapon === 'Sword')).toMatchObject({
-      observedPlayers: 2_142,
-      heldTimeShare: { numerator: '1', denominator: '3' },
-      medianDamagePerMinute: { numerator: '0', denominator: '1' },
-      medianKosPerHour: { numerator: '0', denominator: '1' },
-    })
-
-    expect(await statistics.getCareerWeaponUsage({ region: 'EU', bracket: 'Diamond+' })).toMatchObject({
-      status: 'fresh',
+    expect(legendMetaSlice(legendMeta, 'EU', 'Platinum')).toMatchObject({
       selectedPlayers: 125,
-      successfulObservations: 119,
-      coverage: { numerator: '119', denominator: '125' },
-      filters: { region: 'EU', bracket: 'Diamond+' },
+      observedPlayers: 119,
+      observedLegendGames: 1_190,
+      coverage: { numerator: 119, denominator: 125, basisPoints: 9_520 },
     })
 
-    const overdueCareer = createPostgresStatistics(database, {
-      now: () => new Date(new Date(freshCareer.expectedNextPublicationAt).getTime() + 1),
+    const career = await readPublishedCareerWeaponUsage(connectionString, first.generationId, {
+      region: 'all',
+      bracket: 'all',
     })
 
-    expect(await overdueCareer.getCareerWeaponUsage({ region: 'all', bracket: 'all' })).toMatchObject({
-      status: 'stale',
-      generationId: first.generationId,
-      latestDecision: { generationId: first.generationId, outcome: 'accepted' },
+    expect(career).toMatchObject({
+      cohort_methodology_version: first.methodologyVersion,
+      methodology_version: 'career-weapon-usage-v1',
+      selected_players: 2_250,
+      successful_observations: 2_142,
+      total_held_seconds: '11566800',
     })
+
+    expect(career?.rows.find(({ weapon }) => weapon === 'Hammer')).toEqual({
+      weapon: 'Hammer',
+      observed_players: 2_142,
+      held_time_seconds: '7711200',
+      contributor_count: 2_142,
+      qualifying_held_seconds: '7711200',
+      median_damage_numerator: '10',
+      median_damage_denominator: '1',
+      median_kos_numerator: '1',
+      median_kos_denominator: '1',
+      comparison_eligible: true,
+      comparison_reasons: [],
+    })
+
+    expect(career?.rows.find(({ weapon }) => weapon === 'Sword')).toMatchObject({
+      observed_players: 2_142,
+      held_time_seconds: '3855600',
+      median_damage_numerator: '0',
+      median_damage_denominator: '1',
+      median_kos_numerator: '0',
+      median_kos_denominator: '1',
+    })
+
+    expect(
+      await readPublishedCareerWeaponUsage(connectionString, first.generationId, {
+        region: 'EU',
+        bracket: 'Diamond+',
+      }),
+    ).toMatchObject({ selected_players: 125, successful_observations: 119 })
 
     for (const statement of [
       "UPDATE statistics.publication_decisions SET decision = 'rejected'",
@@ -890,15 +773,15 @@ describe('Statistics full launch cohort publication', () => {
 
     expect(publication?.latestDecision.reasons).toContainEqual({ code: 'overall-coverage-below-95-percent' })
 
-    expect(await statistics.getCareerWeaponUsage({ region: 'all', bracket: 'all' })).toMatchObject({
-      status: 'stale',
-      generationId: first.generationId,
-      latestDecision: {
-        generationId: second.generationId,
-        outcome: 'rejected',
-        reasons: [{ code: 'career-weapon-duplicate-player', brawlhallaId: duplicatedPlayerId }],
-      },
+    expect((await statistics.getPublication('lifetime'))?.latestDecision).toMatchObject({
+      generationId: second.generationId,
+      outcome: 'rejected',
+      reasons: [{ code: 'career-weapon-duplicate-player', brawlhallaId: duplicatedPlayerId }],
     })
+
+    expect(
+      await readPublishedCareerWeaponUsage(connectionString, second.generationId, { region: 'all', bracket: 'all' }),
+    ).toBeNull()
 
     const third = await createPostgresStatistics(database, {
       now: () => new Date(Date.now() + 14 * dayMs),
@@ -910,20 +793,6 @@ describe('Statistics full launch cohort publication', () => {
       generationId: third.generationId,
       operationId: thirdRankedOperationId,
       product: 'ranked',
-      templateGenerationId: first.generationId,
-    })
-
-    const thirdLifetimeOperationId = await bindPublicationFixture(third.generationId, 'lifetime')
-
-    await insertAcceptedPublicationFixture({
-      generationId: third.generationId,
-      operationId: thirdLifetimeOperationId,
-      product: 'lifetime',
-      templateGenerationId: first.generationId,
-    })
-
-    const thirdCareerSnapshotId = await cloneCareerSnapshotFixture({
-      generationId: third.generationId,
       templateGenerationId: first.generationId,
     })
 
@@ -972,67 +841,6 @@ describe('Statistics full launch cohort publication', () => {
 
     await operations.complete(rejectedLegendMeta)
 
-    await expect(statistics.getLegendMeta({ region: 'all', bracket: 'all' })).resolves.toMatchObject({
-      status: 'fresh',
-      staleReason: null,
-      generationId: third.generationId,
-    })
-
-    await expect(statistics.getLegendMetaHistory({ region: 'all', bracket: 'all' })).resolves.toMatchObject({
-      status: 'available',
-      entries: [
-        {
-          snapshot: { generationId: third.generationId },
-          comparisonToPrevious: {
-            status: 'incompatible',
-            previousSnapshotId: allLegendMeta.snapshotId,
-            reasons: [{ code: 'season_identity_unavailable' }],
-          },
-        },
-        {
-          snapshot: { generationId: first.generationId },
-          comparisonToPrevious: null,
-        },
-      ],
-    })
-
-    const compatibleCareerHistory = await statistics.getCareerWeaponUsageHistory({ region: 'all', bracket: 'all' })
-
-    if (compatibleCareerHistory.status === 'unavailable') {
-      throw new Error('Career history missing')
-    }
-
-    expect(compatibleCareerHistory.entries).toHaveLength(2)
-
-    expect(compatibleCareerHistory.entries[0]?.snapshot).toMatchObject({
-      snapshotId: thirdCareerSnapshotId,
-      generationId: third.generationId,
-    })
-
-    const careerComparison = compatibleCareerHistory.entries[0]?.comparisonToPrevious
-
-    expect(careerComparison).toMatchObject({
-      status: 'available',
-      previousSnapshotId: freshCareer.snapshotId,
-    })
-
-    if (careerComparison?.status !== 'available') {
-      throw new Error('compatible Career delta missing')
-    }
-
-    expect(careerComparison.deltas.find(({ weapon }) => weapon === 'Hammer')).toMatchObject({
-      prevalence: { changeBasisPoints: 0, direction: 'unchanged' },
-      medianDamagePerMinute: {
-        change: { numerator: '0', denominator: '1' },
-        direction: 'unchanged',
-      },
-    })
-
-    expect(compatibleCareerHistory.entries[1]).toMatchObject({
-      snapshot: { snapshotId: freshCareer.snapshotId, generationId: first.generationId },
-      comparisonToPrevious: null,
-    })
-
     const control = postgres(connectionString, { max: 1 })
 
     await control`
@@ -1068,13 +876,6 @@ describe('Statistics full launch cohort publication', () => {
     statisticsClient = openTestClient(database.connectionString)
     statistics = createPostgresStatistics(statisticsClient)
     expect((await statistics.getPublication('ranked'))?.active?.generationId).toBe(third.generationId)
-
-    expect(await statistics.getCareerWeaponUsage({ region: 'all', bracket: 'all' })).toMatchObject({
-      status: 'fresh',
-      snapshotId: thirdCareerSnapshotId,
-      generationId: third.generationId,
-      latestDecision: { generationId: third.generationId, outcome: 'accepted' },
-    })
 
     await statisticsClient.close()
   }, 120_000)

@@ -5,20 +5,6 @@ import type {
   LaunchCohortCapacityEnvelope,
   LaunchCohortRegion,
 } from './cohort'
-import type {
-  CareerWeaponHistoryDelta,
-  CareerWeaponHistorySnapshot,
-  LegendMetaHistoryDelta,
-  LegendMetaHistorySnapshot,
-  StatisticsHistoryEntry,
-} from './history'
-import type {
-  LegendMetaArtifact,
-  LegendMetaArtifactSlice,
-  LegendMetaCohortCell,
-  LegendMetaFilterBracket,
-  LegendMetaFilterRegion,
-} from './legend-meta'
 import { initializeStatisticsCohortTracer } from './migrations/0001-initialize-cohort-tracer'
 import { addFullLaunchCohort } from './migrations/0002-full-launch-cohort'
 import { addLegendMetaPublications } from './migrations/0003-add-legend-meta-publications'
@@ -29,30 +15,6 @@ import { dropInsufficientCohortMembers } from './migrations/0007-drop-insufficie
 import { indexOperationKeys } from './migrations/0008-index-operation-keys'
 import type { CellCollectionProgress, PublicationDecisionEvidence, PublicationProduct } from './publication'
 import type { LifetimeEvidence, RankedEvidence } from './source'
-
-export {
-  createStatisticsLifetimeCollectionJob,
-  createStatisticsRankedCollectionJob,
-  type StatisticsCollectionJobDependencies,
-  type StatisticsCollectionLease,
-  StatisticsSourceOutageError,
-} from './jobs/statistics-collection-job'
-export {
-  statisticsCollectionContract,
-  statisticsLegendMetaPublicationContract,
-  statisticsPublicationContract,
-} from './jobs/statistics-job-contracts'
-export {
-  createStatisticsLegendMetaPublicationJob,
-  type StatisticsLegendMetaPublicationJobDependencies,
-} from './jobs/statistics-legend-meta-publication-job'
-export {
-  createStatisticsPublicationJob,
-  type StatisticsPublicationJobDependencies,
-} from './jobs/statistics-publication-job'
-export { createStatisticsReservations, type StatisticsReservations } from './jobs/statistics-reservations'
-
-import type { CAREER_WEAPON_USAGE_METHODOLOGY_VERSION, CareerWeaponUsageAggregate } from './weapon-usage'
 
 export {
   type CohortCandidateSnapshot,
@@ -85,19 +47,26 @@ export {
   selectLaunchCohortCell,
 } from './cohort'
 export {
-  buildCareerWeaponUsageHistory,
-  buildLegendMetaHistory,
-  type CareerWeaponHistoryDelta,
-  type CareerWeaponHistorySnapshot,
-  classifyAdjacentSnapshots,
-  type LegendMetaHistoryDelta,
-  type LegendMetaHistorySnapshot,
-  STATISTICS_HISTORY_LIMIT,
-  type StatisticsHistoryCompatibilityReason,
-  type StatisticsHistoryDirection,
-  type StatisticsHistoryEntry,
-  type StatisticsSnapshotCompatibility,
-} from './history'
+  createStatisticsLifetimeCollectionJob,
+  createStatisticsRankedCollectionJob,
+  type StatisticsCollectionJobDependencies,
+  type StatisticsCollectionLease,
+  StatisticsSourceOutageError,
+} from './jobs/statistics-collection-job'
+export {
+  statisticsCollectionContract,
+  statisticsLegendMetaPublicationContract,
+  statisticsPublicationContract,
+} from './jobs/statistics-job-contracts'
+export {
+  createStatisticsLegendMetaPublicationJob,
+  type StatisticsLegendMetaPublicationJobDependencies,
+} from './jobs/statistics-legend-meta-publication-job'
+export {
+  createStatisticsPublicationJob,
+  type StatisticsPublicationJobDependencies,
+} from './jobs/statistics-publication-job'
+export { createStatisticsReservations, type StatisticsReservations } from './jobs/statistics-reservations'
 export {
   buildLegendMetaArtifact,
   type ExactRatio,
@@ -304,99 +273,9 @@ export type LegendMetaPublicationDecisionAudit = {
   snapshotId: string | null
 }
 
-export type LegendMetaUnavailable = {
-  status: 'unavailable'
-  reason: 'not-yet-published'
-  region: LegendMetaFilterRegion
-  bracket: LegendMetaFilterBracket
-}
-
-export type LegendMetaAvailable = Omit<LegendMetaArtifact, 'slices'> & {
-  status: 'fresh' | 'stale'
-  staleReason: 'latest-build-failed' | 'publication-overdue' | null
-  region: LegendMetaFilterRegion
-  bracket: LegendMetaFilterBracket
-  slice: LegendMetaArtifactSlice
-}
-
-export type LegendMetaQueryResult = LegendMetaUnavailable | LegendMetaAvailable
-
-export interface StatisticsQueries {
-  getLegendMeta(input: {
-    region: LegendMetaFilterRegion
-    bracket: LegendMetaFilterBracket
-  }): Promise<LegendMetaQueryResult>
-}
-
 export type CareerWeaponUsageFilters = {
   region: 'all' | LaunchCohortRegion
   bracket: 'all' | LaunchCohortBracket
-}
-
-export type CareerWeaponUsageView =
-  | {
-      status: 'unavailable'
-      reason: 'not-yet-published'
-      filters: CareerWeaponUsageFilters
-    }
-  | (CareerWeaponUsageAggregate & {
-      status: 'fresh' | 'stale'
-      snapshotId: string
-      generationId: string
-      cohortMethodologyVersion: string
-      methodologyVersion: typeof CAREER_WEAPON_USAGE_METHODOLOGY_VERSION
-      observationWindow: { startsAt: string; endsAt: string }
-      publishedAt: string
-      expectedNextPublicationAt: string
-      filters: CareerWeaponUsageFilters
-      staleReasons: Array<'newer-publication-rejected' | 'weekly-publication-overdue'>
-      latestDecision: PublicationDecisionAudit
-    })
-
-export type LegendMetaHistoryViewSnapshot = LegendMetaHistorySnapshot & {
-  generationId: string
-  cohortCells: LegendMetaCohortCell[]
-  data: LegendMetaArtifactSlice
-}
-
-export type LegendMetaHistoryView =
-  | {
-      status: 'unavailable'
-      reason: 'not-yet-published'
-      region: LegendMetaFilterRegion
-      bracket: LegendMetaFilterBracket
-    }
-  | {
-      status: 'available'
-      region: LegendMetaFilterRegion
-      bracket: LegendMetaFilterBracket
-      entries: Array<StatisticsHistoryEntry<LegendMetaHistoryViewSnapshot, LegendMetaHistoryDelta>>
-    }
-
-export type CareerWeaponHistoryViewSnapshot = CareerWeaponHistorySnapshot & {
-  cohortCells: LegendMetaCohortCell[]
-  generationId: string
-  data: CareerWeaponUsageAggregate
-}
-
-export type CareerWeaponUsageHistoryView =
-  | {
-      status: 'unavailable'
-      reason: 'not-yet-published'
-      filters: CareerWeaponUsageFilters
-    }
-  | {
-      status: 'available'
-      filters: CareerWeaponUsageFilters
-      entries: Array<StatisticsHistoryEntry<CareerWeaponHistoryViewSnapshot, CareerWeaponHistoryDelta>>
-    }
-
-export interface StatisticsHistoryQueries {
-  getLegendMetaHistory(input: {
-    region: LegendMetaFilterRegion
-    bracket: LegendMetaFilterBracket
-  }): Promise<LegendMetaHistoryView>
-  getCareerWeaponUsageHistory(filters: CareerWeaponUsageFilters): Promise<CareerWeaponUsageHistoryView>
 }
 
 export type StatisticsReconciliationState = {
@@ -466,18 +345,11 @@ export interface StatisticsLegendMetaPublicationStore {
   }>
 }
 
-export interface CareerWeaponUsageQueries {
-  getCareerWeaponUsage(filters: CareerWeaponUsageFilters): Promise<CareerWeaponUsageView>
-}
-
 export type StatisticsTracer = LegacyCohortReconciliation &
   LaunchCohortReconciliation &
   StatisticsCollectionStore &
   StatisticsPublicationStore &
-  StatisticsLegendMetaPublicationStore &
-  StatisticsQueries &
-  CareerWeaponUsageQueries &
-  StatisticsHistoryQueries
+  StatisticsLegendMetaPublicationStore
 
 export { createPostgresStatistics } from './postgres'
 export {
