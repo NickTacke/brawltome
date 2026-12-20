@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto'
 import type { Database, Queryable } from '@brawltome/foundation'
 import type {
   ClanDiscoveryFact,
@@ -14,11 +13,14 @@ import type {
   PlayerSearchHit,
   PlayerSearchTerm,
   ProjectionOwner,
+  ProjectionSnapshot,
   ProjectionSnapshotStream,
   ReconciliationDifference,
   ReconciliationResult,
 } from './model'
 import { normalizeDiscoveryTerm, playerSearchTerms } from './model'
+import type { ReconciliationSnapshot } from './reconciliation-terms'
+import { compareProjection, maxPersistedReconciliationDifferences } from './reconciliation-terms'
 
 type TermRow = {
   entity_kind: ProjectionOwner
@@ -37,8 +39,6 @@ type TermRow = {
 }
 
 const termInsertBatchSize = 4_000
-
-type ReconciliationSnapshot = ProjectionSnapshotStream<PlayerDiscoveryFact | ClanDiscoveryFact>
 
 class StaleProjectionSnapshotError extends Error {}
 
@@ -82,8 +82,6 @@ async function replacePlayer(
   }
 }
 
-const maxPersistedReconciliationDifferences = 1_000
-
 async function replaceClan(sql: Queryable, generationId: string, fact: ClanDiscoveryFact | null, clanId: number) {
   await sql`
     DELETE FROM discovery.terms
@@ -110,38 +108,50 @@ async function replaceClan(sql: Queryable, generationId: string, fact: ClanDisco
   `
 }
 
-async function replaceGenerationFromStream(
+async function insertPlayerTerms(
   sql: Queryable,
-  owner: ProjectionOwner,
-  snapshot: ReconciliationSnapshot,
+  generationId: string,
+  stream: ProjectionSnapshotStream<PlayerDiscoveryFact>,
 ): Promise<void> {
-  const [generation] = await sql<Array<{ generation_id: string }>>`
-    INSERT INTO discovery.generations (entity_kind, source_version)
-    VALUES (${owner}, ${snapshot.sourceVersion}) RETURNING generation_id
-  `
+  const rows: TermRow[] = []
 
-  if (owner === 'player') {
-    const rows: TermRow[] = []
-
-    for await (const fact of snapshot.facts()) {
-      for (const row of playerTermRows(generation.generation_id, fact as PlayerDiscoveryFact)) {
-        rows.push(row)
-        if (rows.length === termInsertBatchSize) {
-          await sql`INSERT INTO discovery.terms ${sql(rows)}`
-          rows.length = 0
-        }
+  for await (const fact of stream.facts()) {
+    for (const row of playerTermRows(generationId, fact)) {
+      rows.push(row)
+      if (rows.length === termInsertBatchSize) {
+        await sql`INSERT INTO discovery.terms ${sql(rows)}`
+        rows.length = 0
       }
     }
+  }
 
-    if (rows.length > 0) {
-      await sql`INSERT INTO discovery.terms ${sql(rows)}`
-    }
+  if (rows.length > 0) {
+    await sql`INSERT INTO discovery.terms ${sql(rows)}`
+  }
+}
+
+async function insertClanTerms(
+  sql: Queryable,
+  generationId: string,
+  stream: ProjectionSnapshotStream<ClanDiscoveryFact>,
+): Promise<void> {
+  for await (const clan of stream.facts()) {
+    await replaceClan(sql, generationId, clan, clan.clanId)
+  }
+}
+
+async function replaceGenerationFromStream(sql: Queryable, snapshot: ReconciliationSnapshot): Promise<void> {
+  const { owner } = snapshot
+
+  const [generation] = await sql<Array<{ generation_id: string }>>`
+    INSERT INTO discovery.generations (entity_kind, source_version)
+    VALUES (${owner}, ${snapshot.stream.sourceVersion}) RETURNING generation_id
+  `
+
+  if (snapshot.owner === 'player') {
+    await insertPlayerTerms(sql, generation.generation_id, snapshot.stream)
   } else {
-    for await (const fact of snapshot.facts()) {
-      const clan = fact as ClanDiscoveryFact
-
-      await replaceClan(sql, generation.generation_id, clan, clan.clanId)
-    }
+    await insertClanTerms(sql, generation.generation_id, snapshot.stream)
   }
 
   await sql`UPDATE discovery.generations SET active = false WHERE entity_kind = ${owner} AND active`
@@ -154,14 +164,11 @@ async function replaceGenerationFromStream(
   await sql`DELETE FROM discovery.generations WHERE entity_kind = ${owner} AND NOT active`
 }
 
-function eagerSnapshot(
-  owner: ProjectionOwner,
-  snapshot: PlayerProjectionSnapshot | ClanProjectionSnapshot,
-): ReconciliationSnapshot {
-  const facts =
-    owner === 'player'
-      ? [...(snapshot as PlayerProjectionSnapshot).facts].sort((left, right) => left.brawlhallaId - right.brawlhallaId)
-      : [...(snapshot as ClanProjectionSnapshot).facts].sort((left, right) => left.clanId - right.clanId)
+function eagerStream<Fact>(
+  snapshot: ProjectionSnapshot<Fact>,
+  compare: (left: Fact, right: Fact) => number,
+): ProjectionSnapshotStream<Fact> {
+  const facts = [...snapshot.facts].sort(compare)
 
   return {
     sourceVersion: snapshot.sourceVersion,
@@ -175,12 +182,107 @@ function eagerSnapshot(
   }
 }
 
-async function replaceGeneration(
-  sql: Queryable,
-  owner: ProjectionOwner,
-  snapshot: PlayerProjectionSnapshot | ClanProjectionSnapshot,
-): Promise<void> {
-  await replaceGenerationFromStream(sql, owner, eagerSnapshot(owner, snapshot))
+function eagerPlayerSnapshot(snapshot: PlayerProjectionSnapshot): ReconciliationSnapshot {
+  return { owner: 'player', stream: eagerStream(snapshot, (left, right) => left.brawlhallaId - right.brawlhallaId) }
+}
+
+function eagerClanSnapshot(snapshot: ClanProjectionSnapshot): ReconciliationSnapshot {
+  return { owner: 'clan', stream: eagerStream(snapshot, (left, right) => left.clanId - right.clanId) }
+}
+
+type OwnedSource = { owner: 'player'; source: PlayerProjectionSource } | { owner: 'clan'; source: ClanProjectionSource }
+
+async function readEagerSnapshot(owned: OwnedSource): Promise<ReconciliationSnapshot> {
+  if (owned.owner === 'player') {
+    return eagerPlayerSnapshot(await owned.source.snapshot())
+  }
+
+  return eagerClanSnapshot(await owned.source.snapshot())
+}
+
+// one event, ready to apply to the active generation whichever owner it belongs to
+type ProjectionChange = {
+  eventId: string
+  sourceVersion: number
+  replace: (sql: Queryable, generationId: string) => Promise<void>
+}
+
+function playerChanges(events: PlayerProjectionEvent[]): ProjectionChange[] {
+  return events.map((event) => ({
+    eventId: event.eventId,
+    sourceVersion: event.sourceVersion,
+    replace: (sql, generationId) => replacePlayer(sql, generationId, event.fact, event.brawlhallaId),
+  }))
+}
+
+function clanChanges(events: ClanProjectionEvent[]): ProjectionChange[] {
+  return events.map((event) => ({
+    eventId: event.eventId,
+    sourceVersion: event.sourceVersion,
+    replace: (sql, generationId) => replaceClan(sql, generationId, event.fact, event.clanId),
+  }))
+}
+
+async function readPendingChanges(owned: OwnedSource, limit: number): Promise<ProjectionChange[]> {
+  if (owned.owner === 'player') {
+    return playerChanges(await owned.source.pendingEvents(limit))
+  }
+
+  return clanChanges(await owned.source.pendingEvents(limit))
+}
+
+async function existingReconciliation(sql: Queryable, operationId: string): Promise<ReconciliationResult | null> {
+  const [run] = await sql<
+    Array<{
+      run_id: string
+      entity_kind: ProjectionOwner
+      observed_source_version: string | number
+      pending_event_count: number
+      oldest_pending_at: Date | null
+      expected_hash: string
+      projected_hash_before: string
+      projected_hash_after: string
+      exact_before: boolean
+      exact_after: boolean
+      repaired: boolean
+      difference_count: number
+      difference_details_truncated: boolean
+    }>
+  >`
+    SELECT run_id, entity_kind, observed_source_version, pending_event_count, oldest_pending_at,
+           expected_hash, projected_hash_before, projected_hash_after,
+           exact_before, exact_after, repaired, difference_count, difference_details_truncated
+    FROM discovery.reconciliation_runs WHERE operation_id = ${operationId}::uuid
+  `
+
+  if (!run) {
+    return null
+  }
+
+  const differences = await sql<Array<{ entity_id: number; difference_kind: ReconciliationDifference['kind'] }>>`
+    SELECT entity_id, difference_kind FROM discovery.reconciliation_differences
+    WHERE run_id = ${run.run_id} ORDER BY entity_id
+  `
+
+  return {
+    runId: run.run_id,
+    owner: run.entity_kind,
+    observedSourceVersion: Number(run.observed_source_version),
+    pendingEventCount: run.pending_event_count,
+    oldestPendingAt: run.oldest_pending_at,
+    expectedHash: run.expected_hash,
+    projectedHashBefore: run.projected_hash_before,
+    projectedHashAfter: run.projected_hash_after,
+    exactBefore: run.exact_before,
+    exactAfter: run.exact_after,
+    repaired: run.repaired,
+    differenceCount: run.difference_count,
+    differenceDetailsTruncated: run.difference_details_truncated,
+    differences: differences.map((difference) => ({
+      entityId: difference.entity_id,
+      kind: difference.difference_kind,
+    })),
+  }
 }
 
 export function createPostgresDiscovery(database: Database): DiscoveryQueries & {
@@ -324,13 +426,13 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     }))
   }
 
-  async function applyEvents<T extends PlayerProjectionEvent | ClanProjectionEvent>(
+  async function applyEvents(
     owner: ProjectionOwner,
-    events: T[],
+    changes: ProjectionChange[],
     operationId?: string,
     authorizeEffect?: () => Promise<boolean>,
   ): Promise<{ appliedEvents: number }> {
-    if (events.length === 0 && !operationId) {
+    if (changes.length === 0 && !operationId) {
       return { appliedEvents: 0 }
     }
 
@@ -352,7 +454,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       const insertedReceipts = await sql<Array<{ event_id: string }>>`
         INSERT INTO discovery.event_receipts (entity_kind, event_id)
         SELECT ${owner}, event_id
-        FROM unnest(${events.map(({ eventId }) => eventId)}::uuid[]) AS receipt(event_id)
+        FROM unnest(${changes.map(({ eventId }) => eventId)}::uuid[]) AS receipt(event_id)
         ON CONFLICT DO NOTHING
         RETURNING event_id
       `
@@ -362,27 +464,19 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       const processedEventIds = new Set<string>()
       let projectedVersion = snapshotVersion
 
-      for (const event of events) {
-        if (!insertedEventIds.has(event.eventId) || processedEventIds.has(event.eventId)) {
+      for (const change of changes) {
+        if (!insertedEventIds.has(change.eventId) || processedEventIds.has(change.eventId)) {
           continue
         }
 
-        processedEventIds.add(event.eventId)
+        processedEventIds.add(change.eventId)
         // Events carry the source version their fact was read at. A bulk write enqueues many events under one version
         // and delivery splits them into batches, so an event at the version the generation already reached still holds
         // a current fact; only strictly older facts are stale.
-        if (event.sourceVersion >= snapshotVersion && event.sourceVersion >= projectedVersion) {
-          if (owner === 'player') {
-            const playerEvent = event as PlayerProjectionEvent
+        if (change.sourceVersion >= snapshotVersion && change.sourceVersion >= projectedVersion) {
+          await change.replace(sql, generation.generation_id)
 
-            await replacePlayer(sql, generation.generation_id, playerEvent.fact, playerEvent.brawlhallaId)
-          } else {
-            const clanEvent = event as ClanProjectionEvent
-
-            await replaceClan(sql, generation.generation_id, clanEvent.fact, clanEvent.clanId)
-          }
-
-          projectedVersion = event.sourceVersion
+          projectedVersion = change.sourceVersion
         }
       }
 
@@ -406,18 +500,18 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     })
   }
 
-  async function deliver<T extends PlayerProjectionEvent | ClanProjectionEvent>(
-    owner: ProjectionOwner,
-    source: PlayerProjectionSource | ClanProjectionSource,
+  async function deliver(
+    owned: OwnedSource,
     limit: number,
     operationId?: string,
     authorizeEffect?: () => Promise<boolean>,
   ) {
-    const events = (await source.pendingEvents(limit)) as T[]
-    const result = await applyEvents(owner, events, operationId, authorizeEffect)
-    const eventIds = events.map(({ eventId }) => eventId)
+    const { owner } = owned
+    const changes = await readPendingChanges(owned, limit)
+    const result = await applyEvents(owner, changes, operationId, authorizeEffect)
+    const eventIds = changes.map(({ eventId }) => eventId)
 
-    await source.acknowledgeEvents(eventIds)
+    await owned.source.acknowledgeEvents(eventIds)
     if (operationId) {
       await client`
         UPDATE discovery.projection_effects
@@ -429,10 +523,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     return { ...result, eventIds }
   }
 
-  async function rebuild(
-    owner: ProjectionOwner,
-    snapshot: PlayerProjectionSnapshot | ClanProjectionSnapshot,
-  ): Promise<void> {
+  async function rebuild(snapshot: ReconciliationSnapshot): Promise<void> {
+    const { owner } = snapshot
+
     await client.begin(async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`discovery:${owner}`}, 200))`
 
@@ -441,18 +534,18 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
         FROM discovery.generations WHERE entity_kind = ${owner} AND active FOR UPDATE
       `
 
-      if (Number(active.source_version) > snapshot.sourceVersion) {
+      if (Number(active.source_version) > snapshot.stream.sourceVersion) {
         throw new StaleProjectionSnapshotError()
       }
 
-      await replaceGeneration(sql, owner, snapshot)
+      await replaceGenerationFromStream(sql, snapshot)
     })
   }
 
-  async function rebuildFrom(owner: ProjectionOwner, source: PlayerProjectionSource | ClanProjectionSource) {
+  async function rebuildFrom(owned: OwnedSource) {
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        await rebuild(owner, await source.snapshot())
+        await rebuild(await readEagerSnapshot(owned))
 
         return
       } catch (error) {
@@ -463,321 +556,13 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     }
   }
 
-  type ComparableTerm = {
-    entityId: number
-    termKind: string
-    displayTerm: string
-    normalizedTerm: string
-    canonicalName: string
-    region: string | null
-    rating: number | null
-    viewCount: number | null
-    bestLegendNameKey: string | null
-    clanXp: string | null
-    memberCount: number | null
-  }
-
-  const compareText = (left: string, right: string) => Buffer.compare(Buffer.from(left), Buffer.from(right))
-
-  const compareTerms = (left: ComparableTerm, right: ComparableTerm) =>
-    left.entityId - right.entityId ||
-    compareText(left.termKind, right.termKind) ||
-    compareText(left.normalizedTerm, right.normalizedTerm) ||
-    compareText(left.displayTerm, right.displayTerm)
-
-  type TermGroup = { entityId: number; terms: ComparableTerm[] }
-  type ProjectedTermRow = {
-    entity_id: number
-    term_kind: string
-    display_term: string
-    normalized_term: string
-    canonical_name: string
-    region: string | null
-    rating: number | null
-    view_count: number | null
-    best_legend_name_key: string | null
-    clan_xp: string | null
-    member_count: number | null
-  }
-
-  async function* expectedTermGroups(
-    owner: ProjectionOwner,
-    snapshot: ReconciliationSnapshot,
-    onFact: () => void,
-  ): AsyncGenerator<TermGroup> {
-    let priorEntityId = 0
-
-    if (owner === 'player') {
-      for await (const value of snapshot.facts()) {
-        onFact()
-        const fact = value as PlayerDiscoveryFact
-
-        if (fact.brawlhallaId <= priorEntityId) {
-          throw new Error('Player reconciliation stream must be strictly ordered')
-        }
-
-        priorEntityId = fact.brawlhallaId
-
-        const terms = playerSearchTerms(fact)
-          .map((term) => ({
-            entityId: fact.brawlhallaId,
-            termKind: term.kind,
-            displayTerm: term.display,
-            normalizedTerm: term.normalized,
-            canonicalName: fact.name,
-            region: fact.region,
-            rating: fact.rating,
-            viewCount: fact.viewCount,
-            bestLegendNameKey: fact.bestLegendNameKey,
-            clanXp: null,
-            memberCount: null,
-          }))
-          .sort(compareTerms)
-
-        if (terms.length > 0) {
-          yield { entityId: fact.brawlhallaId, terms }
-        }
-      }
-
-      return
-    }
-
-    for await (const value of snapshot.facts()) {
-      onFact()
-      const fact = value as ClanDiscoveryFact
-
-      if (fact.clanId <= priorEntityId) {
-        throw new Error('Clan reconciliation stream must be strictly ordered')
-      }
-
-      priorEntityId = fact.clanId
-      const normalizedTerm = normalizeDiscoveryTerm(fact.clanName)
-
-      if (!normalizedTerm) {
-        continue
-      }
-
-      yield {
-        entityId: fact.clanId,
-        terms: [
-          {
-            entityId: fact.clanId,
-            termKind: 'canonical',
-            displayTerm: fact.clanName,
-            normalizedTerm,
-            canonicalName: fact.clanName,
-            region: null,
-            rating: null,
-            viewCount: null,
-            bestLegendNameKey: null,
-            clanXp: fact.clanXp,
-            memberCount: fact.memberCount,
-          },
-        ],
-      }
-    }
-  }
-
-  const comparableTerm = (row: ProjectedTermRow): ComparableTerm => ({
-    entityId: row.entity_id,
-    termKind: row.term_kind,
-    displayTerm: row.display_term,
-    normalizedTerm: row.normalized_term,
-    canonicalName: row.canonical_name,
-    region: row.region,
-    rating: row.rating,
-    viewCount: row.view_count,
-    bestLegendNameKey: row.best_legend_name_key,
-    clanXp: row.clan_xp,
-    memberCount: row.member_count,
-  })
-
-  async function* projectedTermGroups(sql: Queryable, owner: ProjectionOwner): AsyncGenerator<TermGroup> {
-    let entityId: number | null = null
-    let terms: ComparableTerm[] = []
-
-    const query = sql<ProjectedTermRow[]>`
-      SELECT term.entity_id, term.term_kind, term.display_term, term.normalized_term,
-             term.canonical_name, term.region, term.rating, term.view_count,
-             term.best_legend_name_key, term.clan_xp::text, term.member_count
-      FROM discovery.terms term
-      JOIN discovery.generations generation
-        ON generation.entity_kind = term.entity_kind
-       AND generation.generation_id = term.generation_id AND generation.active
-      WHERE term.entity_kind = ${owner}
-      ORDER BY term.entity_id, term.term_kind COLLATE "C", term.normalized_term COLLATE "C",
-               term.display_term COLLATE "C"
-    `
-
-    for await (const rows of query.cursor(1_000)) {
-      for (const row of rows) {
-        if (entityId !== null && row.entity_id !== entityId) {
-          yield { entityId, terms }
-          terms = []
-        }
-
-        entityId = row.entity_id
-        terms.push(comparableTerm(row))
-      }
-    }
-
-    if (entityId !== null) {
-      yield { entityId, terms }
-    }
-  }
-
-  function termHasher() {
-    const hash = createHash('sha256')
-    let first = true
-
-    hash.update('[')
-
-    return {
-      update(terms: ComparableTerm[]) {
-        for (const term of terms) {
-          if (!first) {
-            hash.update(',')
-          }
-
-          hash.update(JSON.stringify(term))
-          first = false
-        }
-      },
-      digest: () => hash.update(']').digest('hex'),
-    }
-  }
-
-  const sameTerms = (left: ComparableTerm[], right: ComparableTerm[]) =>
-    left.length === right.length && left.every((term, index) => JSON.stringify(term) === JSON.stringify(right[index]))
-
-  async function compareProjection(sql: Queryable, owner: ProjectionOwner, snapshot: ReconciliationSnapshot) {
-    let sourceFactCount = 0
-    const expected = expectedTermGroups(owner, snapshot, () => sourceFactCount++)[Symbol.asyncIterator]()
-    const projected = projectedTermGroups(sql, owner)[Symbol.asyncIterator]()
-    const expectedHash = termHasher()
-    const projectedHash = termHasher()
-
-    const details: Array<
-      ReconciliationDifference & { expected: ComparableTerm[] | null; projected: ComparableTerm[] | null }
-    > = []
-
-    let differenceCount = 0
-    let projectedCount = 0
-    let expectedGroup = await expected.next()
-    let projectedGroup = await projected.next()
-
-    while (!expectedGroup.done || !projectedGroup.done) {
-      const expectedId = expectedGroup.done ? null : expectedGroup.value.entityId
-      const projectedId = projectedGroup.done ? null : projectedGroup.value.entityId
-
-      const entityId =
-        expectedId === null
-          ? (projectedId as number)
-          : projectedId === null
-            ? expectedId
-            : Math.min(expectedId, projectedId)
-
-      const expectedTerms = expectedId === entityId ? expectedGroup.value.terms : null
-      const projectedTerms = projectedId === entityId ? projectedGroup.value.terms : null
-
-      if (expectedTerms) {
-        expectedHash.update(expectedTerms)
-        expectedGroup = await expected.next()
-      }
-
-      if (projectedTerms) {
-        projectedHash.update(projectedTerms)
-        projectedCount++
-        projectedGroup = await projected.next()
-      }
-
-      if (expectedTerms && projectedTerms && sameTerms(expectedTerms, projectedTerms)) {
-        continue
-      }
-
-      differenceCount++
-      if (details.length === maxPersistedReconciliationDifferences) {
-        continue
-      }
-
-      details.push({
-        entityId,
-        kind: expectedTerms ? (projectedTerms ? 'mismatched' : 'missing') : 'unexpected',
-        expected: expectedTerms,
-        projected: projectedTerms,
-      })
-    }
-
-    return {
-      expectedHash: expectedHash.digest(),
-      projectedHash: projectedHash.digest(),
-      sourceFactCount,
-      projectedCount,
-      differenceCount,
-      details,
-    }
-  }
-
-  async function existingReconciliation(sql: Queryable, operationId: string): Promise<ReconciliationResult | null> {
-    const [run] = await sql<
-      Array<{
-        run_id: string
-        entity_kind: ProjectionOwner
-        observed_source_version: string | number
-        pending_event_count: number
-        oldest_pending_at: Date | null
-        expected_hash: string
-        projected_hash_before: string
-        projected_hash_after: string
-        exact_before: boolean
-        exact_after: boolean
-        repaired: boolean
-        difference_count: number
-        difference_details_truncated: boolean
-      }>
-    >`
-      SELECT run_id, entity_kind, observed_source_version, pending_event_count, oldest_pending_at,
-             expected_hash, projected_hash_before, projected_hash_after,
-             exact_before, exact_after, repaired, difference_count, difference_details_truncated
-      FROM discovery.reconciliation_runs WHERE operation_id = ${operationId}::uuid
-    `
-
-    if (!run) {
-      return null
-    }
-
-    const differences = await sql<Array<{ entity_id: number; difference_kind: ReconciliationDifference['kind'] }>>`
-      SELECT entity_id, difference_kind FROM discovery.reconciliation_differences
-      WHERE run_id = ${run.run_id} ORDER BY entity_id
-    `
-
-    return {
-      runId: run.run_id,
-      owner: run.entity_kind,
-      observedSourceVersion: Number(run.observed_source_version),
-      pendingEventCount: run.pending_event_count,
-      oldestPendingAt: run.oldest_pending_at,
-      expectedHash: run.expected_hash,
-      projectedHashBefore: run.projected_hash_before,
-      projectedHashAfter: run.projected_hash_after,
-      exactBefore: run.exact_before,
-      exactAfter: run.exact_after,
-      repaired: run.repaired,
-      differenceCount: run.difference_count,
-      differenceDetailsTruncated: run.difference_details_truncated,
-      differences: differences.map((difference) => ({
-        entityId: difference.entity_id,
-        kind: difference.difference_kind,
-      })),
-    }
-  }
-
   async function reconcile(
-    owner: ProjectionOwner,
-    source: PlayerProjectionSource | ClanProjectionSource,
+    owned: OwnedSource,
     operationId?: string,
     authorizeEffect?: () => Promise<boolean>,
   ): Promise<ReconciliationResult> {
+    const { owner } = owned
+
     if (operationId) {
       const existing = await existingReconciliation(client, operationId)
 
@@ -789,9 +574,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const reconcileSnapshot = async (snapshot: ReconciliationSnapshot, streamed: boolean) => {
-          const observedSourceVersion = snapshot.sourceVersion
-          const pendingEventCount = snapshot.pendingEventCount
-          const oldestPendingAt = snapshot.oldestPendingAt
+          const observedSourceVersion = snapshot.stream.sourceVersion
+          const pendingEventCount = snapshot.stream.pendingEventCount
+          const oldestPendingAt = snapshot.stream.oldestPendingAt
 
           return client.begin(async (sql) => {
             if (operationId) {
@@ -819,7 +604,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
               throw new StaleProjectionSnapshotError()
             }
 
-            const differences = await compareProjection(sql, owner, snapshot)
+            const differences = await compareProjection(sql, snapshot)
             const sourceFactCount = differences.sourceFactCount
             const exactBefore = differences.differenceCount === 0
             const expectedHash = differences.expectedHash
@@ -829,14 +614,14 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
             let projectedAfterCount = projectedBeforeCount
 
             if (!exactBefore) {
-              const repairSnapshot = streamed ? snapshot : eagerSnapshot(owner, await source.snapshot())
+              const repairSnapshot = streamed ? snapshot : await readEagerSnapshot(owned)
 
-              if (repairSnapshot.sourceVersion !== observedSourceVersion) {
+              if (repairSnapshot.stream.sourceVersion !== observedSourceVersion) {
                 throw new StaleProjectionSnapshotError()
               }
 
-              await replaceGenerationFromStream(sql, owner, repairSnapshot)
-              const repaired = await compareProjection(sql, owner, repairSnapshot)
+              await replaceGenerationFromStream(sql, repairSnapshot)
+              const repaired = await compareProjection(sql, repairSnapshot)
 
               if (repaired.differenceCount > 0) {
                 throw new Error('Discovery reconciliation repair did not converge exactly')
@@ -895,13 +680,11 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
           })
         }
 
-        const playerSource = owner === 'player' ? (source as PlayerProjectionSource) : null
-
-        if (playerSource?.withSnapshot) {
-          return await playerSource.withSnapshot((snapshot) => reconcileSnapshot(snapshot, true))
+        if (owned.owner === 'player' && owned.source.withSnapshot) {
+          return await owned.source.withSnapshot((stream) => reconcileSnapshot({ owner: 'player', stream }, true))
         }
 
-        return await reconcileSnapshot(eagerSnapshot(owner, await source.snapshot()), false)
+        return await reconcileSnapshot(await readEagerSnapshot(owned), false)
       } catch (error) {
         if (!(error instanceof StaleProjectionSnapshotError) || attempt === 2) {
           throw error
@@ -965,20 +748,21 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       return { players, clans }
     },
     applyPlayerEvents: (events, operationId, authorizeEffect) =>
-      applyEvents('player', events, operationId, authorizeEffect),
+      applyEvents('player', playerChanges(events), operationId, authorizeEffect),
     applyClanEvents: (events, operationId, authorizeEffect) =>
-      applyEvents('clan', events, operationId, authorizeEffect),
+      applyEvents('clan', clanChanges(events), operationId, authorizeEffect),
     deliverPendingPlayers: (source, limit, operationId, authorizeEffect) =>
-      deliver<PlayerProjectionEvent>('player', source, limit, operationId, authorizeEffect),
+      deliver({ owner: 'player', source }, limit, operationId, authorizeEffect),
     deliverPendingClans: (source, limit, operationId, authorizeEffect) =>
-      deliver<ClanProjectionEvent>('clan', source, limit, operationId, authorizeEffect),
-    rebuildPlayers: (snapshot) => rebuild('player', snapshot),
-    rebuildClans: (snapshot) => rebuild('clan', snapshot),
-    rebuildPlayersFrom: (source) => rebuildFrom('player', source),
-    rebuildClansFrom: (source) => rebuildFrom('clan', source),
+      deliver({ owner: 'clan', source }, limit, operationId, authorizeEffect),
+    rebuildPlayers: (snapshot) => rebuild(eagerPlayerSnapshot(snapshot)),
+    rebuildClans: (snapshot) => rebuild(eagerClanSnapshot(snapshot)),
+    rebuildPlayersFrom: (source) => rebuildFrom({ owner: 'player', source }),
+    rebuildClansFrom: (source) => rebuildFrom({ owner: 'clan', source }),
     reconcilePlayers: (source, operationId, authorizeEffect) =>
-      reconcile('player', source, operationId, authorizeEffect),
-    reconcileClans: (source, operationId, authorizeEffect) => reconcile('clan', source, operationId, authorizeEffect),
+      reconcile({ owner: 'player', source }, operationId, authorizeEffect),
+    reconcileClans: (source, operationId, authorizeEffect) =>
+      reconcile({ owner: 'clan', source }, operationId, authorizeEffect),
     reconciliationDue,
     reconciliationEffectApplied,
     projectionEffectState,
