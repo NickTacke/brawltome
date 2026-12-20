@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import postgres from 'postgres'
-import type { Database } from './database'
-import { createDatabase } from './database'
+import type { Database, Sql } from './database'
+import { createDatabase, databaseOn } from './database'
 import { asError } from './errors'
 import type { Migration } from './migration'
 import { orderMigrations } from './migrations/order'
@@ -117,6 +117,47 @@ async function ensureServerRole(serverUrl: string, role: string): Promise<void> 
 // another client on a test database, like the one a separate or restarted process opens; the caller closes it
 export function openTestClient(connectionString: string): Database {
   return createDatabase(connectionString, { maxConnections: clientConnections, applicationName: testApplicationName })
+}
+
+export type PlanNode = {
+  'Node Type': string
+  'Relation Name'?: string
+  'Index Name'?: string
+  Plans?: PlanNode[]
+}
+
+// the statements a call sends, as postgres.js prepares them; without fetch_types the client's own pg_type lookup
+// is not among them
+export async function captureStatements(
+  connectionString: string,
+  run: (database: Database) => Promise<unknown>,
+): Promise<string[]> {
+  const statements: string[] = []
+
+  const capturing = databaseOn(
+    postgres(connectionString, { max: 1, fetch_types: false, debug: (_, query) => statements.push(query) }),
+  )
+
+  try {
+    await run(capturing)
+  } finally {
+    await capturing.close()
+  }
+
+  return statements
+}
+
+function collectPlanNodes(node: PlanNode): PlanNode[] {
+  return [node, ...(node.Plans ?? []).flatMap(collectPlanNodes)]
+}
+
+// postgres.js prepares every statement, and Postgres may run a prepared statement on a generic plan after five runs
+export async function genericPlanNodes(sql: Sql, statement: string): Promise<PlanNode[]> {
+  const [{ 'QUERY PLAN': plan }] = await sql.unsafe<Array<{ 'QUERY PLAN': Array<{ Plan: PlanNode }> }>>(
+    `EXPLAIN (GENERIC_PLAN, FORMAT JSON) ${statement}`,
+  )
+
+  return collectPlanNodes(plan[0].Plan)
 }
 
 // the database goes even when closing the client fails, and neither failure is lost

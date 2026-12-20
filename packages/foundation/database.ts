@@ -28,6 +28,11 @@ export function createDatabase(connectionString: string, options: CreateDatabase
     connection: sessionSettings(options),
   })
 
+  return databaseOn(sql)
+}
+
+// a Database on a client opened elsewhere; close() ends that client
+export function databaseOn(sql: Sql): Database {
   const db = drizzle(withOwnParsers(sql))
 
   return {
