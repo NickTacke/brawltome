@@ -86,21 +86,31 @@ function reportUnlessAborted(what: string, error: unknown): void {
   }
 }
 
+// a load's answer with the address it was for, so a new address reads as loading until its own answer is in
+type Answer<Value> = { source: string; load: Load<Value> }
+
+const idleLoad: Load<never> = { status: 'idle' }
+const loadingLoad: Load<never> = { status: 'loading' }
+const failedLoad: Load<never> = { status: 'failed' }
+
+function loadFor<Value>(answer: Answer<Value> | null, source: string): Load<Value> {
+  return answer?.source === source ? answer.load : loadingLoad
+}
+
 function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
   const manifest = manifestOf(art, playbackPath)
   const manifestUrl = manifest?.manifestUrl ?? null
   const baseUrl = manifest?.baseUrl ?? null
   const { loadReplay } = useStageTools()
-  const [load, setLoad] = useState<Load<Replay>>(manifest ? { status: 'loading' } : { status: 'idle' })
+  const [answer, setAnswer] = useState<Answer<Replay> | null>(null)
 
   useEffect(() => {
     if (!manifestUrl || !baseUrl) {
-      return setLoad({ status: 'idle' })
+      return
     }
 
     const controller = new AbortController()
-
-    setLoad({ status: 'loading' })
+    const answerWith = (load: Load<Replay>) => setAnswer({ source: manifestUrl, load })
 
     // a player whose art can't load draws as nothing while the others play on, so it's only reported
     const onMissing = (slot: string, error: Error) =>
@@ -113,43 +123,45 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
         }
 
         // art that fails after the first seconds could never be drawn, so the portraits play instead of waiting on it
-        replay.loaded.catch((error) => {
+        replay.loaded.catch((error: unknown) => {
           if (controller.signal.aborted) {
             return
           }
 
           reportUnlessAborted(`load the rest of the art at ${manifestUrl}`, error)
-          setLoad({ status: 'failed' })
+          answerWith(failedLoad)
         })
 
-        setLoad({ status: 'loaded', value: replay })
+        answerWith({ status: 'loaded', value: replay })
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         if (controller.signal.aborted) {
           return
         }
 
         reportUnlessAborted(`load the art at ${manifestUrl}`, error)
-        setLoad({ status: 'failed' })
+        answerWith(failedLoad)
       })
 
     return () => controller.abort()
   }, [manifestUrl, baseUrl, loadReplay])
 
-  return load
+  if (!manifestUrl || !baseUrl) {
+    return idleLoad
+  }
+
+  return loadFor(answer, manifestUrl)
 }
 
 function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
-  const [load, setLoad] = useState<Load<Timeline>>(playbackPath ? { status: 'loading' } : { status: 'failed' })
+  const [answer, setAnswer] = useState<Answer<Timeline> | null>(null)
 
   useEffect(() => {
     if (!playbackPath) {
-      return setLoad({ status: 'failed' })
+      return
     }
 
     const controller = new AbortController()
-
-    setLoad({ status: 'loading' })
 
     fetchPlaybackTimeline(playbackPath, controller.signal)
       .then((timeline) => {
@@ -157,21 +169,25 @@ function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
           return
         }
 
-        setLoad({ status: 'loaded', value: timeline })
+        setAnswer({ source: playbackPath, load: { status: 'loaded', value: timeline } })
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         if (controller.signal.aborted) {
           return
         }
 
         reportUnlessAborted(`load the playback timeline at ${playbackPath}`, error)
-        setLoad({ status: 'failed' })
+        setAnswer({ source: playbackPath, load: failedLoad })
       })
 
     return () => controller.abort()
   }, [playbackPath])
 
-  return load
+  if (!playbackPath) {
+    return failedLoad
+  }
+
+  return loadFor(answer, playbackPath)
 }
 
 // the game's camera over the whole match, played once per match; an export without the level's bounds has none
