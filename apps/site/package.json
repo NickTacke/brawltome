@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "bun --bun vite dev --port 3200 --host 127.0.0.1",
     "build": "bun --bun vite build",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "typecheck": "bun check --no-script && bun check --no-script -p tests",
     "test": "bun test"
   },
   "dependencies": {

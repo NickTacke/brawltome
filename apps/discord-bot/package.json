@@ -8,7 +8,7 @@
     "deploy-commands": "bun run src/deploy-commands.ts",
     "smoke:staging-guild": "bun run src/smoke.ts staging-guild",
     "smoke:production": "bun run src/smoke.ts production",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@brawltome/contracts": "workspace:*",

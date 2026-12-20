@@ -7,7 +7,7 @@
     "./dead-letter-hooks": "./jobs/dead-letter-hooks.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@brawltome/foundation": "workspace:*",

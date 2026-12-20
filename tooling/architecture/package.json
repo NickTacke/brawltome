@@ -5,7 +5,7 @@
   "scripts": {
     "check": "bun test tests && bun run src/cli.ts",
     "test": "bun test tests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@brawltome/foundation": "workspace:*",
