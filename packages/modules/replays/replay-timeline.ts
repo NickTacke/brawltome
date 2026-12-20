@@ -1,0 +1,267 @@
+import type { ReplayTimelineContract } from '@brawltome/contracts'
+import { REPLAY_TIMELINE_VERSION, replayTimelineEventSchema, replayTimelineSchema } from '@brawltome/contracts'
+import { z } from 'zod'
+import { findStoredLine } from './extracts'
+import { replayTimelineKey } from './keys'
+import { readReplayLine } from './line'
+import type { ReplaysDeps } from './model'
+import { gzipJson, readStoredLine } from './stored-json'
+
+// the replay api's full timeline for one replay: everything the line's timeline says about the match, the animations,
+// looks and game objects included, so a site can play a match back without a parser. the schemas below read the line
+// as bh-native writes it; the contract says what leaves BrawlTome
+
+const step = z.number().int()
+const index = z.number().int().nonnegative()
+
+// a series or list a line from an older bh-native doesn't record comes out empty
+function seriesOf<Value extends z.ZodType>(value: Value) {
+  return z.array(z.tuple([step, value])).default([])
+}
+
+const animationRunsSchema = z.array(z.tuple([step, index.nullable(), z.number(), z.number()])).default([])
+
+// the game's input is a set of 32 bits, so a sample with the top bit set may come as a negative number
+const inputSchema = z
+  .number()
+  .int()
+  .min(-(2 ** 31))
+  .max(2 ** 32 - 1)
+
+const stateSchema = z.object({
+  status: seriesOf(z.string()),
+  damage: seriesOf(z.number()),
+  stocks: seriesOf(z.number().int()),
+  weapon: seriesOf(z.string()),
+  move: seriesOf(z.string()),
+  facingRight: seriesOf(z.boolean()),
+  inAir: seriesOf(z.boolean()),
+  onWall: seriesOf(z.boolean()),
+  hitstun: seriesOf(z.boolean()),
+  dodging: seriesOf(z.boolean()),
+  gravityCancel: seriesOf(z.boolean()),
+  airJumpsUsed: seriesOf(z.number().int()),
+  invulnerable: seriesOf(z.boolean()),
+  afterRespawn: seriesOf(z.boolean()),
+  lastHit: seriesOf(step),
+  input: seriesOf(inputSchema),
+  animation: animationRunsSchema,
+  look: seriesOf(index),
+})
+
+const animationNamesSchema = z.array(z.tuple([z.string(), z.string()])).default([])
+
+// custom art is [file, name, art type], with true after it for a right-side art
+const lookSchema = z.object({
+  customArt: z.array(z.tuple([z.string(), z.string(), z.number().int()], z.boolean())).default([]),
+  colorSwaps: z.array(z.tuple([z.number().int(), z.number().int(), z.number().int()])).default([]),
+})
+
+const objectSchema = z.object({
+  from: step,
+  to: step,
+  owner: z.number().int().nullable(),
+  follows: z.number().int().optional(),
+  file: z.string(),
+  class: z.string(),
+  look: index.optional(),
+  behind: z.boolean().optional(),
+  animation: animationRunsSchema,
+  transform: z.array(z.tuple([step, z.number(), z.number(), z.number(), z.number(), z.number(), z.number()])),
+  alpha: seriesOf(z.number()),
+})
+
+// the line names a hit on a teammate only when it is one. an event the contract can't read is left out, whether its
+// type is one a newer bh-native added or a field is missing, so one odd event never costs the replay its timeline
+const eventsSchema = z.preprocess(
+  (events) => (Array.isArray(events) ? events.map(withTeamDamage).filter(isReadableEvent) : events),
+  z.array(replayTimelineEventSchema),
+)
+
+function withTeamDamage(event: unknown): unknown {
+  if (typeof event !== 'object' || event === null || !('type' in event) || event.type !== 'hit') {
+    return event
+  }
+
+  return { teamDamage: false, ...event }
+}
+
+function isReadableEvent(event: unknown): boolean {
+  return replayTimelineEventSchema.safeParse(event).success
+}
+
+const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
+
+const timelineSchema = z.object({
+  stepMs: z.number().int().positive(),
+  startStep: step,
+  endStep: step,
+  stepZeroTime: z.number().optional(),
+  inputBits: z.record(z.string(), z.number().int()).optional(),
+  events: eventsSchema,
+  state: z.record(z.string(), stateSchema),
+  positions: z.object({ every: z.number().int().positive() }).catchall(trackSchema),
+  animations: animationNamesSchema,
+  playerLooks: z.array(lookSchema).default([]),
+  objects: z.array(objectSchema).default([]),
+  objectAnimations: animationNamesSchema,
+  objectLooks: z.array(lookSchema).default([]),
+})
+
+type Timeline = z.infer<typeof timelineSchema>
+type Look = z.infer<typeof lookSchema>
+type LineObject = z.infer<typeof objectSchema>
+
+export type ReadReplayTimeline =
+  | { status: 'done'; gzipped: Uint8Array }
+  | { status: 'not-done' }
+  // a custom room, which bh-native records no timeline for
+  | { status: 'no-timeline' }
+
+// null for a custom room; throws for a line of a replay that didn't play
+export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineContract | null {
+  const line = readReplayLine(raw)
+
+  if (!line.played) {
+    throw new Error(`trim replay timeline: the replay didn't play (bh-native exit ${line.exit})`)
+  }
+
+  const { timeline } = z.object({ timeline: timelineSchema.optional() }).parse(raw)
+
+  if (!timeline) {
+    return null
+  }
+
+  const trimmed = {
+    version: REPLAY_TIMELINE_VERSION,
+    build,
+    patch: line.patch,
+    stepMs: timeline.stepMs,
+    startStep: timeline.startStep,
+    endStep: timeline.endStep,
+    stepZeroTime: timeline.stepZeroTime ?? null,
+    events: timeline.events,
+    positions: positionsOf(timeline.positions),
+    state: stateOf(timeline),
+    animations: timeline.animations.map(animationNameOf),
+    playerLooks: timeline.playerLooks.map(lookOf),
+    objects: timeline.objects.map(objectOf),
+    objectAnimations: timeline.objectAnimations.map(animationNameOf),
+    objectLooks: timeline.objectLooks.map(lookOf),
+  }
+
+  // the contract is what leaves BrawlTome, so it says what the timeline is, not the shapes above
+  return replayTimelineSchema.parse(trimmed)
+}
+
+function positionsOf(positions: Timeline['positions']): ReplayTimelineContract['positions'] {
+  const { every, ...tracks } = positions
+
+  const slots = Object.entries(tracks)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, track]) => ({ slot: Number(slot), ...track }))
+
+  return { every, slots }
+}
+
+function stateOf(timeline: Timeline): ReplayTimelineContract['state'] {
+  const buttons = buttonNamesOf(timeline.inputBits)
+
+  return Object.entries(timeline.state)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, series]) => {
+      const input = series.input.map(([at, bits]): [number, string[]] => [at, buttons(bits)])
+
+      return { slot: Number(slot), ...series, input }
+    })
+}
+
+// the line keys state and positions by player slot; a key that is no slot names something else and is left out
+function isPlayerSlot(key: string): boolean {
+  const slot = Number(key)
+
+  return Number.isInteger(slot) && slot >= 1
+}
+
+// the buttons a sample holds, by the names the line's inputBits gives each bit, in the order of their bits. a set bit
+// the map doesn't name, or every bit of a line without one, is named by its value
+function buttonNamesOf(inputBits: Record<string, number> | undefined): (bits: number) => string[] {
+  const names = new Map(Object.entries(inputBits ?? {}).map(([name, bit]) => [bit >>> 0, name]))
+
+  return (bits) => {
+    const held: string[] = []
+
+    for (let bit = 1, rest = bits >>> 0; rest !== 0; bit *= 2, rest = Math.floor(rest / 2)) {
+      if (rest % 2 === 1) {
+        held.push(names.get(bit) ?? `bit${bit}`)
+      }
+    }
+
+    return held
+  }
+}
+
+function animationNameOf([animationClass, name]: [string, string]) {
+  return { class: animationClass, name }
+}
+
+function lookOf(look: Look): ReplayTimelineContract['playerLooks'][number] {
+  const customArt = look.customArt.map(([file, name, artType, right]) => ({
+    file,
+    name,
+    artType,
+    right: right === true,
+  }))
+
+  const colorSwaps = look.colorSwaps.map(([from, to, artType]) => ({ from, to, artType }))
+
+  return { customArt, colorSwaps }
+}
+
+function objectOf(object: LineObject): ReplayTimelineContract['objects'][number] {
+  return {
+    from: object.from,
+    to: object.to,
+    owner: object.owner,
+    follows: object.follows ?? null,
+    file: object.file,
+    class: object.class,
+    look: object.look ?? null,
+    behind: object.behind ?? false,
+    animation: object.animation,
+    transform: object.transform,
+    alpha: object.alpha,
+  }
+}
+
+// gzipped JSON, trimmed from the stored line on the first read and kept per build
+export async function readReplayTimeline(
+  deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
+  digest: string,
+): Promise<ReadReplayTimeline> {
+  const stored = await findStoredLine(deps.database.sql, digest)
+
+  if (!stored) {
+    return { status: 'not-done' }
+  }
+
+  const key = replayTimelineKey(digest, stored.build, REPLAY_TIMELINE_VERSION)
+  const kept = await deps.objectStore.get(key)
+
+  if (kept) {
+    return { status: 'done', gzipped: kept }
+  }
+
+  // a custom room's line is small, so reading it again on each request costs little
+  const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, stored.lineKey), stored.build)
+
+  if (!timeline) {
+    return { status: 'no-timeline' }
+  }
+
+  const gzipped = gzipJson(timeline)
+
+  await deps.objectStore.put(key, gzipped, 'application/gzip')
+
+  return { status: 'done', gzipped }
+}

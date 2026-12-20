@@ -29,7 +29,9 @@ first visitor who opens it, so a partner's files don't fill the worker's queue w
 - Site uploads and the match pages' procedures (`api/procedures.ts`), and the worker's claim and complete through
   `createReplayJobs`.
 - For the replay API: `readReplayFile`, `storeReplayFile`, `queueExtract` and `trackReplayFile` to take a file,
-  `listPendingExtracts` and `readExtract` to say where files stand, and `readReplayData` for the trimmed result.
+  `listPendingExtracts` and `readExtract` to say where files stand, `readReplayData` for the trimmed result and
+  `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. Both
+  are trimmed once per build and version, kept in the object store, and deleted with their extract.
 
 ## What it needs
 

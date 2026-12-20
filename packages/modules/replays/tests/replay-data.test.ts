@@ -15,7 +15,7 @@ type RawLine = {
   }
 }
 
-// what the match page draws with, and the players' inputs; none of it goes to another site
+// what the match page draws with, and the players' inputs, which only the full timeline carries
 const leftOutKeys = [
   'animation',
   'animations',

@@ -1,0 +1,226 @@
+import { describe, expect, test } from 'bun:test'
+import { gzipSync } from 'node:zlib'
+import { replayTimelineSchema } from '@brawltome/contracts'
+import { trimReplayTimeline } from '../replay-timeline'
+import type { InsightFixtureName } from './fixtures/insight-lines'
+import { insightFixtureNames, insightLine } from './fixtures/insight-lines'
+import { makeLine } from './fixtures/lines'
+
+type RawLine = {
+  timeline: {
+    inputBits?: Record<string, number>
+    events: Array<Record<string, unknown>>
+    state: Record<string, Record<string, unknown>>
+    positions: Record<string, unknown>
+    objects: Array<Record<string, unknown>>
+    playerLooks?: unknown
+  }
+}
+
+// the whole line's timeline goes out, so the bounds sit just above the largest fixture of each kind
+const maxBytes: Record<'duel' | 'doubles', { raw: number; gzipped: number }> = {
+  duel: { raw: 1024 * 1024, gzipped: 200 * 1024 },
+  doubles: { raw: 1.6 * 1024 * 1024, gzipped: 350 * 1024 },
+}
+
+function readFixtureLine(name: InsightFixtureName = 'duel-a'): RawLine {
+  return JSON.parse(insightLine(name)) as RawLine
+}
+
+function trimmed(line: unknown) {
+  const timeline = trimReplayTimeline(line, 'dev-1')
+
+  if (!timeline) {
+    throw new Error('the fixture line has a timeline')
+  }
+
+  return timeline
+}
+
+describe('replay timeline', () => {
+  test.each([...insightFixtureNames])('%s matches the version 1 schema exactly', (name: InsightFixtureName) => {
+    const timeline = trimmed(readFixtureLine(name))
+
+    // the schema strips any key it doesn't name, so equality means the timeline has none
+    expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
+    expect(timeline).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00', stepMs: 16 })
+  })
+
+  test.each([...insightFixtureNames])('%s stays within its size', (name: InsightFixtureName) => {
+    const json = JSON.stringify(trimmed(readFixtureLine(name)))
+    const bounds = maxBytes[name.startsWith('duel') ? 'duel' : 'doubles']
+
+    expect(json.length).toBeLessThan(bounds.raw)
+    expect(gzipSync(json).length).toBeLessThan(bounds.gzipped)
+  })
+
+  test("keeps every event, object, animation and look of the line, and each player's series", () => {
+    const line = readFixtureLine('doubles-a')
+    const timeline = trimmed(line)
+
+    expect(timeline.events.length).toBe(line.timeline.events.length)
+    expect(timeline.objects.length).toBe(line.timeline.objects.length)
+    expect(timeline.state.map((state) => state.slot)).toEqual([1, 2, 3, 4])
+    expect(timeline.positions.slots.map((track) => track.slot)).toEqual([1, 2, 3, 4])
+    expect(timeline.state[0]?.animation).toEqual(line.timeline.state['1']?.animation as never)
+    expect(timeline.state[0]?.gravityCancel).toEqual(line.timeline.state['1']?.gravityCancel as never)
+    expect(timeline.animations[0]).toEqual({ class: expect.any(String), name: expect.any(String) })
+  })
+
+  test('names the buttons held by the bits the line names, and a bit it does not name by its value', () => {
+    const line = readFixtureLine()
+
+    line.timeline.inputBits = { up: 1, jump: 16, heavyAttack: 64 }
+
+    line.timeline.state['1'] = {
+      ...line.timeline.state['1'],
+      input: [
+        [400, 0],
+        [401, 17],
+        [402, 64 + 4096],
+        [403, -2147483648],
+      ],
+    }
+
+    expect(trimmed(line).state[0]?.input).toEqual([
+      [400, []],
+      [401, ['up', 'jump']],
+      [402, ['heavyAttack', 'bit4096']],
+      [403, ['bit2147483648']],
+    ])
+  })
+
+  test('gives an object the fields a line leaves out when they are empty', () => {
+    const line = readFixtureLine()
+
+    line.timeline.objects = [
+      {
+        from: 380,
+        to: 398,
+        owner: 1,
+        file: 'SFX_1.swf',
+        class: 'a_DashForward',
+        animation: [[380, 3, 0.384, 0.384]],
+        transform: [[380, 0.8, 0, 0, 0.8, -375, 369]],
+      },
+      { ...line.timeline.objects[0], follows: 2, look: 1, behind: true, alpha: [[390, 0.5]] },
+    ]
+
+    const [plain, full] = trimmed(line).objects
+
+    expect(plain).toMatchObject({ owner: 1, follows: null, look: null, behind: false, alpha: [] })
+    expect(full).toMatchObject({ follows: 2, look: 1, behind: true, alpha: [[390, 0.5]] })
+  })
+
+  test('reads custom art and colour swaps into named fields', () => {
+    const line = readFixtureLine()
+
+    line.timeline.playerLooks = [
+      {
+        customArt: [
+          ['Gfx_Player.swf', 'NoCape', 2],
+          ['Gfx_Luchador.swf', 'LuchadorRight', 2, true],
+        ],
+        colorSwaps: [[5147786, 2442343, 2]],
+      },
+    ]
+
+    expect(trimmed(line).playerLooks).toEqual([
+      {
+        customArt: [
+          { file: 'Gfx_Player.swf', name: 'NoCape', artType: 2, right: false },
+          { file: 'Gfx_Luchador.swf', name: 'LuchadorRight', artType: 2, right: true },
+        ],
+        colorSwaps: [{ from: 5147786, to: 2442343, artType: 2 }],
+      },
+    ])
+  })
+
+  test('keeps the fields an event has beyond the data, and leaves out one it cannot read', () => {
+    const line = readFixtureLine()
+
+    line.timeline.events = [
+      { step: 400, type: 'taunt', player: 1 },
+      { step: 401, type: 'jump', player: 1, air: true },
+      { step: 402, type: 'pickup', player: 1, weapon: 'Cannon' },
+      { step: 403, type: 'pickup', player: 1 },
+      { step: 404, type: 'hit', attacker: 2, target: 1, move: 'BaseDown', weapon: 'Unarmed', damage: 8, x: 1, y: 2 },
+      {
+        step: 405,
+        type: 'hit',
+        attacker: 3,
+        target: 1,
+        move: 'BaseDown',
+        weapon: 'Unarmed',
+        damage: 8,
+        x: 1,
+        y: 2,
+        teamDamage: true,
+      },
+    ]
+
+    expect(trimmed(line).events).toEqual([
+      { step: 401, type: 'jump', player: 1, air: true },
+      { step: 402, type: 'pickup', player: 1, weapon: 'Cannon' },
+      {
+        step: 404,
+        type: 'hit',
+        attacker: 2,
+        target: 1,
+        move: 'BaseDown',
+        weapon: 'Unarmed',
+        damage: 8,
+        x: 1,
+        y: 2,
+        teamDamage: false,
+      },
+      {
+        step: 405,
+        type: 'hit',
+        attacker: 3,
+        target: 1,
+        move: 'BaseDown',
+        weapon: 'Unarmed',
+        damage: 8,
+        x: 1,
+        y: 2,
+        teamDamage: true,
+      },
+    ])
+  })
+
+  test('leaves out a key of state or positions that is no player slot', () => {
+    const line = readFixtureLine()
+
+    line.timeline.state.total = { ...line.timeline.state['1'] }
+    line.timeline.positions.camera = { from: 0, x: [1], y: [2] }
+
+    const timeline = trimmed(line)
+
+    expect(timeline.state.map((state) => state.slot)).toEqual([1, 2])
+    expect(timeline.positions.slots.map((track) => track.slot)).toEqual([1, 2])
+  })
+
+  test('what an older line does not record comes out empty', () => {
+    const timeline = trimmed(JSON.parse(makeLine()))
+
+    expect(timeline).toMatchObject({
+      stepZeroTime: null,
+      animations: [],
+      playerLooks: [],
+      objects: [],
+      objectLooks: [],
+    })
+
+    expect(timeline.state[0]?.look).toEqual([])
+    expect(timeline.state[0]?.animation).toEqual([])
+  })
+
+  test('a custom room has no timeline', () => {
+    expect(trimReplayTimeline(JSON.parse(makeLine({ queue: 'custom' })), 'dev-1')).toBeNull()
+  })
+
+  test('a line of a replay that did not play is refused', () => {
+    expect(() => trimReplayTimeline(JSON.parse(makeLine({ exit: 2 })), 'dev-1')).toThrow()
+  })
+})
