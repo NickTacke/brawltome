@@ -3,8 +3,13 @@ import { defineConfig } from 'oxlint'
 
 const testFiles = ['**/tests/**', '**/*.test.{ts,tsx}']
 
+const declarations = ['const', 'let', 'var']
+const singleLineDeclarations = ['singleline-const', 'singleline-let', 'singleline-var']
+const multiLineStatements = ['multiline-const', 'multiline-let', 'multiline-var', 'multiline-expression']
+
 export default defineConfig({
   extends: [cloudflare],
+  jsPlugins: [{ name: '@stylistic', specifier: '@stylistic/eslint-plugin' }],
   env: cloudflare.env,
   ignorePatterns: [
     ...cloudflare.ignorePatterns,
@@ -25,6 +30,17 @@ export default defineConfig({
     typeCheck: false,
   },
   rules: {
+    // functions read in paragraphs: a blank line after guard clauses and blocks, around multi-line
+    // steps, after declarations and before return
+    '@stylistic/padding-line-between-statements': [
+      'error',
+      { blankLine: 'always', prev: '*', next: 'return' },
+      { blankLine: 'always', prev: ['if', 'block-like'], next: '*' },
+      { blankLine: 'always', prev: declarations, next: '*' },
+      { blankLine: 'any', prev: singleLineDeclarations, next: singleLineDeclarations },
+      { blankLine: 'always', prev: '*', next: multiLineStatements },
+      { blankLine: 'always', prev: multiLineStatements, next: '*' },
+    ],
     // T[] for simple types, Array<...> for unions and object types, as the repo already writes
     'typescript/array-type': ['error', { default: 'array-simple' }],
     // checks grouping only where a number has separators: 1_000 stays, ids, years, ports and codes stay bare
