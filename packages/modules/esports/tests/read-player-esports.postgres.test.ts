@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { playerEsportsSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -154,6 +154,7 @@ async function readQueued(kind: string, brawlhallaId: number): Promise<QueuedOpe
 async function runNoneRefresh() {
   const job = createEsportsRefreshJob({
     database,
+    logger: silentLogger,
     createClient: stubClient(answers({ player: null }), []),
     enqueueBackfill: async () => {},
   })
@@ -190,7 +191,7 @@ describe('readPlayerEsports', () => {
     await storeLinked(brawlhallaId)
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
-    const { profile, freshness } = await readPlayerEsports(database, brawlhallaId, now)
+    const { profile, freshness } = await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)
 
     expect(freshness).toBe('fresh')
 
@@ -207,7 +208,10 @@ describe('readPlayerEsports', () => {
     await storeLinked(brawlhallaId)
     await storeRankedAccount(brawlhallaId, 'Quartz', 'US-E')
 
-    expect(await readPlayerEsports(database, brawlhallaId, now)).toEqual({ profile: null, freshness: 'fresh' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).toEqual({
+      profile: null,
+      freshness: 'fresh',
+    })
   })
 
   test('a link to an account the player module does not know → profile null', async () => {
@@ -215,7 +219,10 @@ describe('readPlayerEsports', () => {
 
     await storeLinked(brawlhallaId)
 
-    expect(await readPlayerEsports(database, brawlhallaId, now)).toEqual({ profile: null, freshness: 'fresh' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).toEqual({
+      profile: null,
+      freshness: 'fresh',
+    })
   })
 
   test('a new alias that matches makes the profile appear', async () => {
@@ -224,11 +231,11 @@ describe('readPlayerEsports', () => {
     await storeLinked(brawlhallaId)
     await storeRankedAccount(brawlhallaId, 'Quartz', 'US-E')
 
-    expect((await readPlayerEsports(database, brawlhallaId, now)).profile).toBeNull()
+    expect((await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).profile).toBeNull()
 
     await storeAlias(brawlhallaId, 'LGN | Ember')
 
-    expect((await readPlayerEsports(database, brawlhallaId, now)).profile).not.toBeNull()
+    expect((await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).profile).not.toBeNull()
   })
 
   test('trusts a link by region and two of the top three event legends among the top 8 by games', async () => {
@@ -244,7 +251,7 @@ describe('readPlayerEsports', () => {
     await storeRankedAccount(brawlhallaId, 'Quartz', 'EU')
     await storeCareerLegends(brawlhallaId, 'Quartz', [...fillerLegends, ...mostPlayed])
 
-    expect((await readPlayerEsports(database, brawlhallaId, now)).profile).not.toBeNull()
+    expect((await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).profile).not.toBeNull()
   })
 
   test('leaves out the legends below the top 8 by games', async () => {
@@ -260,7 +267,7 @@ describe('readPlayerEsports', () => {
     await storeRankedAccount(brawlhallaId, 'Quartz', 'EU')
     await storeCareerLegends(brawlhallaId, 'Quartz', [...rarelyPlayed, ...fillerLegends])
 
-    expect((await readPlayerEsports(database, brawlhallaId, now)).profile).toBeNull()
+    expect((await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).profile).toBeNull()
   })
 
   test('does not trust play from another region', async () => {
@@ -274,7 +281,7 @@ describe('readPlayerEsports', () => {
       { key: 'hattori', games: 800 },
     ])
 
-    expect((await readPlayerEsports(database, brawlhallaId, now)).profile).toBeNull()
+    expect((await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).profile).toBeNull()
   })
 
   test('trusts a Lin Fei main by region and legends, though brawltools writes the names with an underscore', async () => {
@@ -296,7 +303,7 @@ describe('readPlayerEsports', () => {
       { key: 'queen nai', games: 800 },
     ])
 
-    expect((await readPlayerEsports(database, brawlhallaId, now)).profile).not.toBeNull()
+    expect((await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).profile).not.toBeNull()
   })
 
   test('answers within the contract when stored sets hold the whole opponent brawltools sends', async () => {
@@ -308,7 +315,7 @@ describe('readPlayerEsports', () => {
     await saveEventSets(database, brawlhallaId, frostbyte.tournamentId, [set], ago(dayMs))
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
-    const esports = await readPlayerEsports(database, brawlhallaId, now)
+    const esports = await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)
 
     expect(playerEsportsSchema.parse(esports)).toEqual(esports)
     expect(esports.profile?.results[0]?.sets[0]?.opponents).toEqual([{ brawlhallaId: 7_788, name: 'Sandstorm' }])
@@ -320,7 +327,10 @@ describe('readPlayerEsports', () => {
     await storeLinked(brawlhallaId, { placements: [] })
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
-    expect(await readPlayerEsports(database, brawlhallaId, now)).toEqual({ profile: null, freshness: 'fresh' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).toEqual({
+      profile: null,
+      freshness: 'fresh',
+    })
   })
 
   test('none checked 10 days ago is fresh; linked checked 8 days ago is stale; never checked is missing', async () => {
@@ -332,10 +342,21 @@ describe('readPlayerEsports', () => {
     await storeLinked(linked, { checkedAt: ago(8 * dayMs) })
     await storeRankedAccount(linked, 'Ember', 'EU')
 
-    expect(await readPlayerEsports(database, none, now)).toEqual({ profile: null, freshness: 'fresh' })
-    expect(await readPlayerEsports(database, linked, now)).toMatchObject({ freshness: 'stale' })
-    expect((await readPlayerEsports(database, linked, now)).profile).not.toBeNull()
-    expect(await readPlayerEsports(database, neverChecked, now)).toEqual({ profile: null, freshness: 'missing' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, none, now)).toEqual({
+      profile: null,
+      freshness: 'fresh',
+    })
+
+    expect(await readPlayerEsports({ database, logger: silentLogger }, linked, now)).toMatchObject({
+      freshness: 'stale',
+    })
+
+    expect((await readPlayerEsports({ database, logger: silentLogger }, linked, now)).profile).not.toBeNull()
+
+    expect(await readPlayerEsports({ database, logger: silentLogger }, neverChecked, now)).toEqual({
+      profile: null,
+      freshness: 'missing',
+    })
   })
 
   test('none checked 31 days ago is stale; linked checked 6 days ago is fresh', async () => {
@@ -345,8 +366,11 @@ describe('readPlayerEsports', () => {
     await storeNone(none, ago(31 * dayMs))
     await storeLinked(linked, { checkedAt: ago(6 * dayMs) })
 
-    expect(await readPlayerEsports(database, none, now)).toMatchObject({ freshness: 'stale' })
-    expect(await readPlayerEsports(database, linked, now)).toMatchObject({ freshness: 'fresh' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, none, now)).toMatchObject({ freshness: 'stale' })
+
+    expect(await readPlayerEsports({ database, logger: silentLogger }, linked, now)).toMatchObject({
+      freshness: 'fresh',
+    })
   })
 
   test('a failure inside the back-off is fresh, and the stored profile still shows', async () => {
@@ -358,11 +382,15 @@ describe('readPlayerEsports', () => {
     await recordFailure(database, linked, ago(12 * hourMs))
     await recordFailure(database, firstTry, ago(12 * hourMs))
 
-    const { profile, freshness } = await readPlayerEsports(database, linked, now)
+    const { profile, freshness } = await readPlayerEsports({ database, logger: silentLogger }, linked, now)
 
     expect(freshness).toBe('fresh')
     expect(profile).not.toBeNull()
-    expect(await readPlayerEsports(database, firstTry, now)).toEqual({ profile: null, freshness: 'fresh' })
+
+    expect(await readPlayerEsports({ database, logger: silentLogger }, firstTry, now)).toEqual({
+      profile: null,
+      freshness: 'fresh',
+    })
   })
 
   test('a failure past the back-off is stale, though the link would still be fresh', async () => {
@@ -374,8 +402,13 @@ describe('readPlayerEsports', () => {
     // a first fetch that failed stores a 'none' row, which must not wait 30 days for the next try
     await recordFailure(database, firstTry, ago(2 * dayMs))
 
-    expect(await readPlayerEsports(database, linked, now)).toMatchObject({ freshness: 'stale' })
-    expect(await readPlayerEsports(database, firstTry, now)).toMatchObject({ freshness: 'stale' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, linked, now)).toMatchObject({
+      freshness: 'stale',
+    })
+
+    expect(await readPlayerEsports({ database, logger: silentLogger }, firstTry, now)).toMatchObject({
+      freshness: 'stale',
+    })
   })
 })
 
@@ -386,8 +419,8 @@ describe('readPlayerEsports queueing', () => {
     await storeLinked(brawlhallaId, { checkedAt: ago(8 * dayMs) })
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
-    const first = await readPlayerEsports(database, brawlhallaId, now)
-    const second = await readPlayerEsports(database, brawlhallaId, now)
+    const first = await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)
+    const second = await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)
 
     expect(first.freshness).toBe('stale')
     expect(second.profile).not.toBeNull()
@@ -407,14 +440,22 @@ describe('readPlayerEsports queueing', () => {
 
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
-    expect(await readPlayerEsports(database, brawlhallaId, now)).toEqual({ profile: null, freshness: 'missing' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).toEqual({
+      profile: null,
+      freshness: 'missing',
+    })
+
     expect(await readQueued('esports-refresh', brawlhallaId)).toHaveLength(1)
   })
 
   test('a read of an id the player module does not know queues nothing', async () => {
     const brawlhallaId = newPlayerId()
 
-    expect(await readPlayerEsports(database, brawlhallaId, now)).toEqual({ profile: null, freshness: 'missing' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).toEqual({
+      profile: null,
+      freshness: 'missing',
+    })
+
     expect(await readQueued('esports-refresh', brawlhallaId)).toEqual([])
   })
 
@@ -424,7 +465,11 @@ describe('readPlayerEsports queueing', () => {
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
     await fillRefreshBacklog(500)
 
-    expect(await readPlayerEsports(database, brawlhallaId, now)).toEqual({ profile: null, freshness: 'missing' })
+    expect(await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).toEqual({
+      profile: null,
+      freshness: 'missing',
+    })
+
     expect(await readQueued('esports-refresh', brawlhallaId)).toEqual([])
   }, 30_000)
 
@@ -434,7 +479,7 @@ describe('readPlayerEsports queueing', () => {
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
     await fillRefreshBacklog(499)
 
-    await readPlayerEsports(database, brawlhallaId, now)
+    await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)
 
     expect(await readQueued('esports-refresh', brawlhallaId)).toHaveLength(1)
   }, 30_000)
@@ -449,7 +494,7 @@ describe('readPlayerEsports queueing', () => {
     await recordFailure(database, backingOff, ago(12 * hourMs))
 
     for (const brawlhallaId of [linked, none, backingOff]) {
-      expect((await readPlayerEsports(database, brawlhallaId, now)).freshness).toBe('fresh')
+      expect((await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, now)).freshness).toBe('fresh')
       expect(await readQueued('esports-refresh', brawlhallaId)).toEqual([])
     }
   })
@@ -458,7 +503,7 @@ describe('readPlayerEsports queueing', () => {
     const brawlhallaId = newPlayerId()
 
     await storeRankedAccount(brawlhallaId, 'Quartz', 'EU')
-    await readPlayerEsports(database, brawlhallaId, new Date())
+    await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, new Date())
 
     expect(await runNoneRefresh()).toBe('succeeded')
 
@@ -467,7 +512,7 @@ describe('readPlayerEsports queueing', () => {
     for (let view = 0; view < 100; view += 1) {
       const viewedAt = new Date(refreshedAt + (view * 30 * dayMs) / 100)
 
-      await readPlayerEsports(database, brawlhallaId, viewedAt)
+      await readPlayerEsports({ database, logger: silentLogger }, brawlhallaId, viewedAt)
     }
 
     expect((await readQueued('esports-refresh', brawlhallaId)).map(({ status }) => status)).toEqual(['succeeded'])
@@ -475,7 +520,7 @@ describe('readPlayerEsports queueing', () => {
 
   test('a refresh that cannot be queued is logged, and the read still answers', async () => {
     const brawlhallaId = newPlayerId()
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const logger = { error: mock(() => undefined) }
 
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
@@ -484,11 +529,14 @@ describe('readPlayerEsports queueing', () => {
     `
 
     try {
-      expect(await readPlayerEsports(database, brawlhallaId, now)).toEqual({ profile: null, freshness: 'missing' })
-      expect(errors).toHaveBeenCalledTimes(1)
-      expect(String(errors.mock.calls[0]?.[0])).toContain(`esports refresh for player ${brawlhallaId}`)
+      expect(await readPlayerEsports({ database, logger }, brawlhallaId, now)).toEqual({
+        profile: null,
+        freshness: 'missing',
+      })
+
+      expect(logger.error).toHaveBeenCalledTimes(1)
+      expect(logger.error).toHaveBeenCalledWith('esports.refresh.enqueue_failed', expect.any(Error), { brawlhallaId })
     } finally {
-      errors.mockRestore()
       await database.sql`ALTER TABLE queue.operations DROP CONSTRAINT test_no_esports_refresh`
     }
   })

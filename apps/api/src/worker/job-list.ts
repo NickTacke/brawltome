@@ -232,8 +232,9 @@ function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Teleme
   const createClient = (admit: () => Promise<void>) => createBrawltoolsClient({ admit, fetch: countedFetch })
 
   const enqueueBackfill = (brawlhallaId: number) => enqueueEsportsSetsBackfill(database, brawlhallaId)
-  const refresh = createEsportsRefreshJob({ database, createClient, enqueueBackfill })
-  const backfill = createEsportsSetsBackfillJob({ database, createClient })
+  const { logger } = telemetry
+  const refresh = createEsportsRefreshJob({ database, logger, createClient, enqueueBackfill })
+  const backfill = createEsportsSetsBackfillJob({ database, logger, createClient })
 
   return [refresh, backfill]
 }

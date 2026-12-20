@@ -15,7 +15,7 @@ export function createEsportsProcedures(runtime: ModuleRuntime) {
     })
     .input(playerReferenceByIdInputSchema)
     .output(playerEsportsSchema)
-    .handler(({ input }) => readPlayerEsports(runtime.database, input.id, new Date()))
+    .handler(({ input }) => readPlayerEsports(runtime, input.id, new Date()))
 
   return { byPlayerId }
 }

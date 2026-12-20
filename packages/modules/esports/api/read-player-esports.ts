@@ -1,5 +1,5 @@
 import type { PlayerEsportsContract } from '@brawltome/contracts'
-import type { Database } from '@brawltome/foundation'
+import type { Database, ModuleLogger } from '@brawltome/foundation'
 import type { PlayerRow } from '../db/read-stored-esports'
 import { readStoredEsports } from '../db/read-stored-esports'
 import type { EsportsProfile, LinkEvidence, StoredEsports } from '../domain'
@@ -9,6 +9,8 @@ import type { AccountSignals } from './account-signals'
 import { isKnownAccount, readAccountSignals } from './account-signals'
 
 const legendLookup = buildLegendLookup()
+
+export type EsportsReadDependencies = { database: Database; logger: ModuleLogger }
 
 // a mode without a power ranking comes back with an empty region
 function rankingRegion(region: string | undefined): string | null {
@@ -52,7 +54,7 @@ async function readTrustedProfile(
 // the trust rule checks a record against the account's names, region and legends, so for an id the player module
 // doesn't know a refresh could never show anything; asking anyway would let a crawler walking ids fill the queue.
 // a refresh that can't be queued must not cost the visitor the page; the next view asks again
-async function requestRefresh(database: Database, brawlhallaId: number): Promise<void> {
+async function requestRefresh({ database, logger }: EsportsReadDependencies, brawlhallaId: number): Promise<void> {
   try {
     if (!(await isKnownAccount(database, brawlhallaId))) {
       return
@@ -60,7 +62,7 @@ async function requestRefresh(database: Database, brawlhallaId: number): Promise
 
     await enqueueEsportsRefresh(database, brawlhallaId)
   } catch (error) {
-    console.error(`queue an esports refresh for player ${brawlhallaId}:`, error)
+    logger.error('esports.refresh.enqueue_failed', error, { brawlhallaId })
   }
 }
 
@@ -69,15 +71,16 @@ async function requestRefresh(database: Database, brawlhallaId: number): Promise
  * shows only when Brawltools links the account and the record can be trusted to be theirs.
  */
 export async function readPlayerEsports(
-  database: Database,
+  dependencies: EsportsReadDependencies,
   brawlhallaId: number,
   now: Date,
 ): Promise<PlayerEsportsContract> {
+  const { database } = dependencies
   const { row, stored } = await readStoredEsports(database, brawlhallaId)
   const freshness = esportsFreshness(row, now)
 
   if (freshness !== 'fresh') {
-    await requestRefresh(database, brawlhallaId)
+    await requestRefresh(dependencies, brawlhallaId)
   }
 
   if (row?.link !== 'linked') {

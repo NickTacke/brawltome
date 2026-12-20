@@ -1,4 +1,4 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, ModuleLogger } from '@brawltome/foundation'
 import type { JobDefinition } from '@brawltome/queue'
 import { defineJob } from '@brawltome/queue'
 import { listEventsMissingSets } from '../db/list-events-missing-sets'
@@ -25,7 +25,7 @@ type EventFetch = { sets: RawMatch[]; outage: null } | { sets: null; outage: Err
 // an outage is returned, not thrown, so the events after it are still tried; a rate limit still stops the run. an
 // event brawltools answers for but that won't fetch is logged and skipped: it is no outage, and counting it as a
 // failed refresh would refresh a linked player every day for an event that never fetches
-async function fetchEvent(client: BrawltoolsClient, event: EventToFetch): Promise<EventFetch> {
+async function fetchEvent(logger: ModuleLogger, client: BrawltoolsClient, event: EventToFetch): Promise<EventFetch> {
   try {
     const sets = await client.matches(event.brawltoolsPlayerId, event.tournamentId)
 
@@ -42,7 +42,10 @@ async function fetchEvent(client: BrawltoolsClient, event: EventToFetch): Promis
       return { sets: null, outage }
     }
 
-    console.error(`fetch the sets of event ${event.tournamentId} for player ${event.brawlhallaId}:`, error)
+    logger.error('esports.event_sets.failed', error, {
+      brawlhallaId: event.brawlhallaId,
+      tournamentId: event.tournamentId,
+    })
 
     return { sets: null, outage: null }
   }
@@ -54,7 +57,7 @@ async function backfillEvent(
   client: BrawltoolsClient,
   event: EventToFetch,
 ): Promise<Error | null> {
-  const { sets, outage } = await fetchEvent(client, event)
+  const { sets, outage } = await fetchEvent(dependencies.logger, client, event)
 
   if (sets) {
     await saveEventSets(dependencies.database, event.brawlhallaId, event.tournamentId, sets, new Date())

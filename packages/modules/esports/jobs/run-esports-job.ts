@@ -1,4 +1,4 @@
-import type { Database } from '@brawltome/foundation'
+import type { Database, ModuleLogger } from '@brawltome/foundation'
 import type { AttemptOutcome, JobTools, Lease } from '@brawltome/queue'
 import { JobLeaseLostError } from '@brawltome/queue'
 import { recordFailure } from '../db/record-failure'
@@ -8,6 +8,7 @@ import type { EsportsPlayerPayload } from './player-payload'
 
 export type EsportsJobDependencies = {
   database: Database
+  logger: ModuleLogger
   // the brawltools client, with every call spending one call of the source budget first
   createClient(admit: () => Promise<void>): BrawltoolsClient
 }

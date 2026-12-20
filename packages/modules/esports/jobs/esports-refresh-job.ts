@@ -1,3 +1,4 @@
+import type { ModuleLogger } from '@brawltome/foundation'
 import type { JobDefinition } from '@brawltome/queue'
 import { defineJob } from '@brawltome/queue'
 import { listEventsMissingSets } from '../db/list-events-missing-sets'
@@ -95,7 +96,7 @@ async function fetchHighlightSets(
   const wanted = highlightIds.filter((tournamentId) => missing.has(tournamentId))
 
   for (const tournamentId of wanted) {
-    const sets = await fetchEventSets(client, refresh, tournamentId)
+    const sets = await fetchEventSets(dependencies.logger, client, refresh, tournamentId)
 
     if (sets) {
       await saveEventSets(dependencies.database, brawlhallaId, tournamentId, sets, new Date())
@@ -106,6 +107,7 @@ async function fetchHighlightSets(
 // null when brawltools turns the event down: it would answer the same on every retry, so the event is logged and
 // left to the backfill, as the backfill does with an event that won't fetch, and the rest of the refresh goes on
 async function fetchEventSets(
+  logger: ModuleLogger,
   client: BrawltoolsClient,
   refresh: LinkedRefresh,
   tournamentId: string,
@@ -117,7 +119,7 @@ async function fetchEventSets(
       throw error
     }
 
-    console.error(`fetch the sets of event ${tournamentId} for player ${refresh.brawlhallaId}:`, error)
+    logger.error('esports.event_sets.rejected', error, { brawlhallaId: refresh.brawlhallaId, tournamentId })
 
     return null
   }
@@ -129,7 +131,7 @@ async function requestBackfill(dependencies: EsportsRefreshJobDependencies, braw
   try {
     await dependencies.enqueueBackfill(brawlhallaId)
   } catch (error) {
-    console.error(`queue an esports sets backfill for player ${brawlhallaId}:`, error)
+    dependencies.logger.error('esports.backfill.enqueue_failed', error, { brawlhallaId })
   }
 }
 
