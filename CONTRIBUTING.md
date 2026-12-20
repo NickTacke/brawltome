@@ -38,13 +38,16 @@ bun run infra:observability:check   # slow; run when touching infra/observabilit
 ```
 
 A Postgres test gets its own migrated database from `createTestDatabase` in `@brawltome/foundation/testing`, which only
-test files may import.
+test files may import. Test files run in parallel, so a test never drops something the whole server shares, like a
+role. The preload in `bunfig.toml` creates the production roles once.
 
 Dead-lettered work is inspected and replayed with `bun run operations:dead-letters <list|inspect|replay|discard>`. It
 needs `DEAD_LETTER_DATABASE_URL` plus `DEAD_LETTER_OPERATOR_TOKEN` and `DEAD_LETTER_OPERATOR_TOKENS` (see
 `packages/modules/queue/operator-auth.ts`), e.g. `bun run operations:dead-letters list`.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, migrations, tests, contracts, architecture and infra checks.
+The tests run in three shards, split by the per-file times in `.github/test-timings.json`. When the shards drift
+apart, refresh it with `bun test --timings=.github/test-timings.json --update-timings`.
 `observability-ci.yml` runs when `infra/observability/**`, `packages/telemetry/**` or root dependency/TS config change;
 `desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/**`, `.gitmodules` or root dependency/TS config
 change. Check each workflow's `paths` before assuming a change is covered. The observability job starts a real

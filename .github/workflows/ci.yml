@@ -102,7 +102,7 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
       - run: bun run db:migrate
-      - run: bun test --parallel --shard=${{ matrix.shard }}/3
+      - run: bun test --parallel --shard=${{ matrix.shard }}/3 --timings=.github/test-timings.json
 
   images:
     if: github.event_name == 'push'
