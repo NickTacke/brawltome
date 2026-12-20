@@ -43,7 +43,10 @@ describe('legal pages', () => {
 
   // themes never leave the browser, so the terms have no say over their names
   test('the terms set no rules for themes', () => {
-    const text = termsSections.map(({ body }) => renderToStaticMarkup(body)).join(' ')
+    const text = termsSections
+      .map(({ body }) => renderToStaticMarkup(body))
+      .join(' ')
+      .toLowerCase()
 
     expect(text).not.toContain('theme')
   })
