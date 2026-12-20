@@ -41,5 +41,5 @@ export function useFoldFocus(
 
     lastFocused.current = null
     foldButtonRef.current?.focus()
-  }, [isFolded])
+  }, [isFolded, foldButtonRef])
 }
