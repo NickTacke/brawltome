@@ -611,6 +611,24 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readReplayTimeline(deps, replay.digest)).toEqual({ status: 'not-done' })
   })
 
+  test('an expired extract also takes the data and timeline kept by an older trim', async () => {
+    const replay = await requested()
+
+    await completeNext(makeLine({ queue: 'unranked' }))
+    await readReplayData(deps, replay.digest)
+
+    const [stored] = await database.sql<Array<{ build: string }>>`SELECT build FROM replays.extracts`
+    const hex = replay.digest.replace(/^sha256:/, '')
+
+    await deps.objectStore.put(`replay-data/${hex}/${stored?.build}/1.json.gz`, new Uint8Array([1]), 'application/gzip')
+    await deps.objectStore.put(`replay-timeline/${hex}/${stored?.build}/1.json.gz`, new Uint8Array([1]), 'x')
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
+    await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
+    await cleanupReplayFiles(deps, new Date())
+
+    expect(deps.objectStore.keys()).toEqual([])
+  })
+
   test('the queue inspection ages waiting extracts like uploads', async () => {
     await requested()
     await database.sql`UPDATE replays.jobs SET created_at = clock_timestamp() - interval '10 minutes'`
