@@ -26,4 +26,5 @@ export const clanRefreshContract: JobContract<ClanRefreshPayload> = {
   kind: 'clan-refresh',
   workClasses: ['interactive'],
   parsePayload: parseClanRefreshPayload,
+  keepSucceededDays: 7,
 }

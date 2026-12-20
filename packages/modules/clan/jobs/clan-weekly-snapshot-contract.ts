@@ -15,4 +15,5 @@ export const clanWeeklySnapshotContract: JobContract<ClanWeeklySnapshotPayload> 
   kind: 'clan-weekly-snapshot',
   workClasses: ['maintenance'],
   parsePayload: parseClanWeeklySnapshotPayload,
+  keepSucceededDays: 7,
 }
