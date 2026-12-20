@@ -14,11 +14,15 @@ afterAll(async () => {
   await database?.drop()
 })
 
-// dead letter actions can't be deleted, so the replays they record stay too
+// the plan test's rows stay, since deleting 10,000 of them outlasts a test's timeout on CI. dead letter actions can't
+// be deleted, so the replays they record stay too
+const planFixtureKind = 'leaderboard-deep-crawl'
+
 beforeEach(async () => {
   await database.sql`
     DELETE FROM queue.operations operation
     WHERE operation.status = 'succeeded'
+      AND operation.kind <> ${planFixtureKind}
       AND NOT EXISTS (SELECT 1 FROM queue.dead_letter_actions action WHERE action.replay_operation_id = operation.id)
   `
 })
@@ -143,7 +147,7 @@ describe('pruneSucceededOperations', () => {
       INSERT INTO queue.operations
         (id, effect_operation_id, kind, dedupe_key, operation_key, payload, provenance, status, max_attempts,
          completed_at)
-      SELECT id, id, 'player-discovery-projection', id::text, id::text, '{}', '{}', 'succeeded', 1, now()
+      SELECT id, id, ${planFixtureKind}, id::text, id::text, '{}', '{}', 'succeeded', 1, now()
       FROM (SELECT gen_random_uuid() AS id FROM generate_series(1, 10000)) AS finished
     `
 
@@ -151,7 +155,7 @@ describe('pruneSucceededOperations', () => {
 
     const [statement] = await captureStatements(database.connectionString, (capturing) =>
       createPostgresRefreshOperations({ database: capturing }).pruneSucceededOperations(
-        [{ kind: 'player-discovery-projection', keepDays: 7 }],
+        [{ kind: planFixtureKind, keepDays: 7 }],
         2_000,
       ),
     )
