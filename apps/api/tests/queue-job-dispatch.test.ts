@@ -312,9 +312,9 @@ describe('refresh operations worker source retry', () => {
     const policy = { baseDelayMs: 2_000, multiplier: 3, maxDelayMs: 15_000, jitterRatio: 0.2 }
 
     expect(retryDelayForAttempt(1, { ...policy, random: () => 0 })).toBe(1_600)
-    expect(retryDelayForAttempt(1, { ...policy, random: () => 0.999_999 })).toBe(2_399)
+    expect(retryDelayForAttempt(1, { ...policy, random: () => 0.999999 })).toBe(2_399)
     expect(retryDelayForAttempt(2, { ...policy, random: () => 0 })).toBe(4_800)
-    expect(retryDelayForAttempt(3, { ...policy, random: () => 0.999_999 })).toBe(15_000)
+    expect(retryDelayForAttempt(3, { ...policy, random: () => 0.999999 })).toBe(15_000)
     expect(retryDelayForAttempt(20, { ...policy, random: () => 0.5 })).toBe(15_000)
     expect(retryDelayForAttempt(2, { ...policy, multiplier: 1, jitterRatio: 0, random: Math.random })).toBe(2_000)
     let total = 0
