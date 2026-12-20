@@ -68,7 +68,8 @@ client.on(Events.ShardReady, () => {
   void apiReadiness.check()
 })
 
-client.once(Events.ClientReady, async (readyClient) => {
+// it catches its own failures, so the ready event can leave it running
+const onClientReady = async (readyClient: Client<true>): Promise<void> => {
   gatewayReady = true
   await apiReadiness.check()
   discordTelemetry.logger.info('discord.ready', { guildCount: readyClient.guilds.cache.size })
@@ -96,7 +97,9 @@ client.once(Events.ClientReady, async (readyClient) => {
   } catch (error) {
     discordTelemetry.logger.error('discord.emojis.failed', error)
   }
-})
+}
+
+client.once(Events.ClientReady, (readyClient) => void onClientReady(readyClient))
 
 function commandLabel(value: string): 'player' | 'clan' | 'status' | 'unknown' {
   return value === 'player' || value === 'clan' || value === 'status' ? value : 'unknown'
