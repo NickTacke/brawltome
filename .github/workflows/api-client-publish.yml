@@ -23,7 +23,7 @@ jobs:
           bun-version: 1.4.4
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # ships npm 11.21.3; trusted publishing needs 11.5.1 or later
+          # ships npm 11.21.3; staged publishing needs 11.15.0 or later
           node-version: 24.24.0
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
@@ -40,6 +40,7 @@ jobs:
       - run: bun run --filter @brawltome/api-client generate:check
       - run: bun test packages/api-client
       - run: bun run --filter @brawltome/api-client build
-      # provenance is added on its own when publishing through trusted publishing
-      - run: npm publish --access public
+      # staged: the version stays hidden until a maintainer approves it with 2FA on npmjs.com; the trusted publisher
+      # allows only this, so a workflow run can never publish on its own. provenance is added through trusted publishing
+      - run: npm stage publish --access public
         working-directory: packages/api-client
