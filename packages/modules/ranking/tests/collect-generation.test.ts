@@ -442,11 +442,13 @@ describe('collectAndPublishLeaderboardGeneration', () => {
 
             result.tier = page === 1 ? 'Valhallan' : page === 2 && index === 0 ? null : 'Diamond'
             if (page === 2 && index === 0) {
-              result.rating = result.best_rating = 2_100
+              result.rating = 2_100
+              result.best_rating = 2_100
             }
 
             if (page === 3 && index < 3) {
-              result.rating = result.best_rating = 2_400
+              result.rating = 2_400
+              result.best_rating = 2_400
               result.wins = index === 0 ? 30 : 20
             }
 
