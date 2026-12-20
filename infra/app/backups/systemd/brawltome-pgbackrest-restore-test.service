@@ -1,0 +1,26 @@
+[Unit]
+Description=Restore the latest BrawlTome backup into a throwaway container and check it
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/brawltome/pgbackrest.env
+ExecStart=/usr/local/libexec/brawltome-pgbackrest-restore-test
+TimeoutStartSec=8h
+RuntimeDirectory=brawltome-pgbackrest-restore-test
+RuntimeDirectoryMode=0750
+LockPersonality=true
+MemoryDenyWriteExecute=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectHome=read-only
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ReadWritePaths=/srv/brawltome-observability/backup-integrity /var/lib/brawltome-restore-test
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=true
+SystemCallArchitectures=native

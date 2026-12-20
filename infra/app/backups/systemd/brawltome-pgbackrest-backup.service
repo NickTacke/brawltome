@@ -1,0 +1,25 @@
+[Unit]
+Description=Take the nightly full pgBackRest backup of the BrawlTome database to R2
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/brawltome/pgbackrest.env
+# runs inside the PostgreSQL container, where the R2 secrets are
+ExecStart=/usr/local/bin/brawltome-pgbackrest --type=full backup
+TimeoutStartSec=6h
+LockPersonality=true
+MemoryDenyWriteExecute=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectHome=read-only
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=true
+SystemCallArchitectures=native

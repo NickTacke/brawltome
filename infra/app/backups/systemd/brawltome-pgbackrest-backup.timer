@@ -1,0 +1,10 @@
+[Unit]
+Description=Take a full pgBackRest backup of the BrawlTome database every night
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 UTC
+Persistent=true
+Unit=brawltome-pgbackrest-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Test a restore of the BrawlTome database every week, before the nightly backup
+
+[Timer]
+OnCalendar=Sun *-*-* 02:00:00 UTC
+Persistent=true
+Unit=brawltome-pgbackrest-restore-test.service
+
+[Install]
+WantedBy=timers.target
