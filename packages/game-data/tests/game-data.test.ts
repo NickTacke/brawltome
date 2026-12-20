@@ -1,14 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  getHurtboxByName,
-  getLegendById,
-  getLevelById,
-  getPowerById,
-  hurtboxes,
-  legends,
-  powers,
-  resolvePlayerAppearance,
-} from '../index'
+import { getLegendById, getLevelById, legends, resolvePlayerAppearance } from '../index'
 import { levels } from '../src/generated/levels'
 import { skins } from '../src/generated/skins'
 
@@ -56,44 +47,6 @@ describe('levels', () => {
     expect(getLevelById(223)?.levelName).toBeTruthy()
     expect(getLevelById(185)?.levelName).toBeTruthy()
     expect(levels.length).toBeGreaterThanOrEqual(50)
-  })
-})
-
-describe('powers', () => {
-  test('has 3000+ moves', () => {
-    expect(powers.length).toBeGreaterThan(3000)
-  })
-
-  test('samples have plausible damage + impulse', () => {
-    const withDamage = powers.filter((p) => p.baseDamage > 0)
-
-    expect(withDamage.length).toBeGreaterThan(500)
-    const withImpulse = powers.filter((p) => p.variableImpulse > 0 || p.fixedImpulse > 0)
-
-    expect(withImpulse.length).toBeGreaterThan(500)
-  })
-
-  test('lookup by id', () => {
-    const sample = powers.find((p) => p.baseDamage > 0)
-
-    if (!sample) {
-      throw new Error('no damaging power in fixture')
-    }
-
-    expect(getPowerById(sample.powerId)).toEqual(sample)
-  })
-})
-
-describe('hurtboxes', () => {
-  test('non-empty, lookup by name', () => {
-    expect(hurtboxes.length).toBeGreaterThan(100)
-    const sample = hurtboxes.find((h) => h.width > 0 && h.height > 0)
-
-    if (!sample) {
-      throw new Error('no hurtbox with dimensions in fixture')
-    }
-
-    expect(getHurtboxByName(sample.hurtboxName)).toEqual(sample)
   })
 })
 

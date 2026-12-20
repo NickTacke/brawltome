@@ -93,42 +93,6 @@ test('validates skins against legends before generated files are emitted', () =>
           fileName: null,
         },
       ],
-      powers: [
-        {
-          powerId: 1,
-          powerName: 'TestPower',
-          baseDamage: 1,
-          fixedImpulse: 0,
-          variableImpulse: 0,
-          minimumImpulse: 0,
-          castTime: '1',
-          recoverTime: '1',
-          fixedRecoverTime: '1',
-          fixedStunTime: 0,
-          cooldownTime: 0,
-          onHitCooldownTime: 0,
-          aoeRadiusX: 0,
-          aoeRadiusY: 0,
-          isAirPower: false,
-          isSignature: false,
-          isMultihit: false,
-          isAntiair: false,
-          endOnHit: false,
-          cancelGravity: false,
-          wallCancel: false,
-          hurtboxName: null,
-        },
-      ],
-      hurtboxes: [
-        {
-          hurtboxName: 'TestBox',
-          hurtboxId: 1,
-          animClass: 'Test',
-          animName: 'Idle',
-          width: 1,
-          height: 1,
-        },
-      ],
       skins: [
         {
           skinId: 408,
@@ -147,9 +111,7 @@ test('leaves disposable generated outputs untouched when late refresh validation
   const root = mkdtempSync(join(tmpdir(), 'brawltome-refresh-'))
   const outputDir = join(root, 'generated')
 
-  const generatedPaths = ['legends.ts', 'levels.ts', 'powers.ts', 'hurtboxes.ts', 'skins.ts'].map((name) =>
-    join(outputDir, name),
-  )
+  const generatedPaths = ['legends.ts', 'levels.ts', 'skins.ts'].map((name) => join(outputDir, name))
 
   try {
     mkdirSync(join(root, 'Game'))
@@ -164,8 +126,6 @@ test('leaves disposable generated outputs untouched when late refresh validation
       JSON.stringify([
         { i: 0, sniff: 'HeroTypes' },
         { i: 1, sniff: 'binary' },
-        { i: 2, sniff: 'binary' },
-        { i: 3, sniff: 'binary' },
       ]),
     )
 
@@ -183,16 +143,6 @@ test('leaves disposable generated outputs untouched when late refresh validation
 
     writeFileSync(
       join(root, 'Game', 'entry-001.bin'),
-      'powerTypes\nPowerName,PowerID,BaseDamage,VariableImpulse,FixedImpulse,MinimumImpulse,CastTime,FixedRecoverTime,RecoverTime,FixedStunTime,CooldownTime,OnHitCooldownTime,AoERadiusX,AoERadiusY,IsAirPower,IsSignature,IsAntiair,IsMultihit,EndOnHit,CancelGravity,WallCancel,Hurtbox\nTestPower,1,1,0,0,0,1,1,1,0,0,0,0,0,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,FALSE,TestBox\n',
-    )
-
-    writeFileSync(
-      join(root, 'Game', 'entry-002.bin'),
-      'hurtboxTypes\nHurtboxName,HurtboxID,AnimClass,AnimName,Width,Height\nTestBox,1,Test,Idle,1,1\n',
-    )
-
-    writeFileSync(
-      join(root, 'Game', 'entry-003.bin'),
       'costumeTypes\nCostumeName,CostumeID,OwnerHero,IsCrossover\nViking,3,Viking,FALSE\n',
     )
 

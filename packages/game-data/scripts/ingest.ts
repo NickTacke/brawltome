@@ -5,7 +5,7 @@
 import { accessSync, constants, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join } from 'node:path'
 import { crossoverAliases } from '../src/crossover-aliases'
-import type { Hurtbox, Legend, LevelMeta, Power, Skin } from '../src/types'
+import type { Legend, LevelMeta, Skin } from '../src/types'
 import { buildSkinCatalog, fetchOfficialCrossovers, parseCostumeSources } from './skin-catalog'
 
 const OUT_DIR = join(import.meta.dir, '..', 'src', 'generated')
@@ -250,26 +250,6 @@ function parseBmgCsv(path: string): { header: string[]; rows: string[][] } {
   return { header: rows[1] ?? [], rows: rows.slice(2).filter((r) => r.some((c) => c !== '')) }
 }
 
-const col = (r: string[], i: number): string => r[i] ?? ''
-
-const colNum = (r: string[], i: number, f = 0): number => {
-  const v = r[i]
-
-  if (!v) {
-    return f
-  }
-
-  const n = Number(v)
-
-  return Number.isFinite(n) ? n : f
-}
-
-const colBool = (r: string[], i: number): boolean => {
-  const v = r[i]
-
-  return v === 'TRUE' || v === 'True' || v === 'true' || v === '1'
-}
-
 function loadLegends(extractRoot: string): Legend[] {
   const xml = readFileSync(findXmlEntry(extractRoot, 'Game', 'HeroTypes'), 'utf8')
 
@@ -307,111 +287,9 @@ function loadLevels(extractRoot: string): LevelMeta[] {
     }))
 }
 
-function loadPowers(extractRoot: string): Power[] {
-  const { header, rows } = parseBmgCsv(findCsvByLabel(extractRoot, 'Game', 'powerTypes'))
-
-  const idx = (n: string) => {
-    const i = header.indexOf(n)
-
-    if (i === -1) {
-      throw new Error(`powerTypes: column ${n} not found in header`)
-    }
-
-    return i
-  }
-
-  const c = {
-    powerName: idx('PowerName'),
-    powerId: idx('PowerID'),
-    baseDamage: idx('BaseDamage'),
-    variableImpulse: idx('VariableImpulse'),
-    fixedImpulse: idx('FixedImpulse'),
-    minimumImpulse: idx('MinimumImpulse'),
-    castTime: idx('CastTime'),
-    fixedRecoverTime: idx('FixedRecoverTime'),
-    recoverTime: idx('RecoverTime'),
-    fixedStunTime: idx('FixedStunTime'),
-    cooldownTime: idx('CooldownTime'),
-    onHitCooldownTime: idx('OnHitCooldownTime'),
-    aoeRadiusX: idx('AoERadiusX'),
-    aoeRadiusY: idx('AoERadiusY'),
-    isAirPower: idx('IsAirPower'),
-    isSignature: idx('IsSignature'),
-    isAntiair: idx('IsAntiair'),
-    isMultihit: idx('IsMultihit'),
-    endOnHit: idx('EndOnHit'),
-    cancelGravity: idx('CancelGravity'),
-    wallCancel: idx('WallCancel'),
-    hurtbox: idx('Hurtbox'),
-  }
-
-  return rows
-    .filter((r) => r[c.powerName] && r[c.powerName] !== 'Template')
-    .map((r) => ({
-      powerId: colNum(r, c.powerId),
-      powerName: col(r, c.powerName),
-      baseDamage: colNum(r, c.baseDamage),
-      variableImpulse: colNum(r, c.variableImpulse),
-      fixedImpulse: colNum(r, c.fixedImpulse),
-      minimumImpulse: colNum(r, c.minimumImpulse),
-      castTime: col(r, c.castTime),
-      fixedRecoverTime: col(r, c.fixedRecoverTime),
-      recoverTime: col(r, c.recoverTime),
-      fixedStunTime: colNum(r, c.fixedStunTime),
-      cooldownTime: colNum(r, c.cooldownTime),
-      onHitCooldownTime: colNum(r, c.onHitCooldownTime),
-      aoeRadiusX: colNum(r, c.aoeRadiusX),
-      aoeRadiusY: colNum(r, c.aoeRadiusY),
-      isAirPower: colBool(r, c.isAirPower),
-      isSignature: colBool(r, c.isSignature),
-      isAntiair: colBool(r, c.isAntiair),
-      isMultihit: colBool(r, c.isMultihit),
-      endOnHit: colBool(r, c.endOnHit),
-      cancelGravity: colBool(r, c.cancelGravity),
-      wallCancel: colBool(r, c.wallCancel),
-      hurtboxName: col(r, c.hurtbox) || null,
-    }))
-}
-
-function loadHurtboxes(extractRoot: string): Hurtbox[] {
-  const { header, rows } = parseBmgCsv(findCsvByLabel(extractRoot, 'Game', 'hurtboxTypes'))
-
-  const idx = (n: string) => {
-    const i = header.indexOf(n)
-
-    if (i === -1) {
-      throw new Error(`hurtboxTypes: column ${n} not found in header`)
-    }
-
-    return i
-  }
-
-  const c = {
-    name: idx('HurtboxName'),
-    id: idx('HurtboxID'),
-    animClass: idx('AnimClass'),
-    animName: idx('AnimName'),
-    width: idx('Width'),
-    height: idx('Height'),
-  }
-
-  return rows
-    .filter((r) => r[c.name] && r[c.name] !== 'Template')
-    .map((r) => ({
-      hurtboxName: col(r, c.name),
-      hurtboxId: colNum(r, c.id),
-      animClass: col(r, c.animClass),
-      animName: col(r, c.animName),
-      width: colNum(r, c.width),
-      height: colNum(r, c.height),
-    }))
-}
-
 export type GeneratedData = {
   legends: Legend[]
   levels: LevelMeta[]
-  powers: Power[]
-  hurtboxes: Hurtbox[]
   skins: Skin[]
 }
 
@@ -442,8 +320,6 @@ const requiredRow = (dataset: string, id: number, name: string): void => {
 export function validateGeneratedData(data: GeneratedData): void {
   assertRows('legends', data.legends)
   assertRows('levels', data.levels)
-  assertRows('powers', data.powers)
-  assertRows('hurtboxes', data.hurtboxes)
   assertRows('skins', data.skins)
 
   assertUnique(
@@ -462,21 +338,6 @@ export function validateGeneratedData(data: GeneratedData): void {
   )
 
   assertUnique(
-    'power powerId',
-    data.powers.map(({ powerId }) => powerId),
-  )
-
-  assertUnique(
-    'hurtbox hurtboxId',
-    data.hurtboxes.map(({ hurtboxId }) => hurtboxId),
-  )
-
-  assertUnique(
-    'hurtbox hurtboxName',
-    data.hurtboxes.map(({ hurtboxName }) => hurtboxName),
-  )
-
-  assertUnique(
     'skin skinId',
     data.skins.map(({ skinId }) => skinId),
   )
@@ -487,14 +348,6 @@ export function validateGeneratedData(data: GeneratedData): void {
 
   for (const row of data.levels) {
     requiredRow('levels', row.levelId, row.levelName)
-  }
-
-  for (const row of data.powers) {
-    requiredRow('powers', row.powerId, row.powerName)
-  }
-
-  for (const row of data.hurtboxes) {
-    requiredRow('hurtboxes', row.hurtboxId, row.hurtboxName)
   }
 
   for (const row of data.skins) {
@@ -523,7 +376,7 @@ async function loadSkins(extractRoot: string, legends: readonly Legend[], fetche
 
 function emit<T>(outputDir: string, name: string, values: readonly T[], typeName: string) {
   // cast through a second constant so TS doesn't infer a huge tuple type
-  // and fail with "union too complex" on 3000+ rows
+  // and fail with "union too complex" on large tables
   const body = `// @generated by packages/game-data/scripts/ingest.ts - do not edit.\nimport type { ${typeName} } from '../types'\n\nconst data = ${JSON.stringify(values, null, 2)} as const\n\nexport const ${name}: readonly ${typeName}[] = data as unknown as readonly ${typeName}[]\n`
 
   writeFileSync(join(outputDir, `${name}.ts`), body)
@@ -540,16 +393,12 @@ export async function refreshGeneratedData(
   const generated: GeneratedData = {
     legends,
     levels: loadLevels(extractRoot),
-    powers: loadPowers(extractRoot),
-    hurtboxes: loadHurtboxes(extractRoot),
     skins: await loadSkins(extractRoot, legends, fetcher),
   }
 
   validateGeneratedData(generated)
   emit(outputDir, 'legends', generated.legends, 'Legend')
   emit(outputDir, 'levels', generated.levels, 'LevelMeta')
-  emit(outputDir, 'powers', generated.powers, 'Power')
-  emit(outputDir, 'hurtboxes', generated.hurtboxes, 'Hurtbox')
   emit(outputDir, 'skins', generated.skins, 'Skin')
   console.log('done.')
 }

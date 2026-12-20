@@ -25,40 +25,6 @@ export type LevelMeta = {
   fileName: string | null
 }
 
-export type Power = {
-  powerId: number
-  powerName: string
-  baseDamage: number
-  fixedImpulse: number
-  variableImpulse: number
-  minimumImpulse: number
-  castTime: string
-  recoverTime: string
-  fixedRecoverTime: string
-  fixedStunTime: number
-  cooldownTime: number
-  onHitCooldownTime: number
-  aoeRadiusX: number
-  aoeRadiusY: number
-  isAirPower: boolean
-  isSignature: boolean
-  isMultihit: boolean
-  isAntiair: boolean
-  endOnHit: boolean
-  cancelGravity: boolean
-  wallCancel: boolean
-  hurtboxName: string | null
-}
-
-export type Hurtbox = {
-  hurtboxName: string
-  hurtboxId: number
-  animClass: string
-  animName: string
-  width: number
-  height: number
-}
-
 export type Skin = {
   readonly skinId: number
   readonly skinName: string
