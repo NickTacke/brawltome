@@ -630,9 +630,11 @@ const safeErrorNames = new Set([
 
 const safeErrorCode = /^[a-z0-9_.-]{1,64}$/i
 
-function readProperty(value: object, key: string): unknown {
+type DiagnosticFields = { cause?: unknown; code?: unknown; status?: unknown; statusCode?: unknown }
+
+function readProperty(value: DiagnosticFields, key: keyof DiagnosticFields): unknown {
   try {
-    return (value as Record<string, unknown>)[key]
+    return value[key]
   } catch {
     return undefined
   }
@@ -654,11 +656,11 @@ function errorDiagnostics(error: Error): { code?: string; status?: number } {
     }
 
     if (status === undefined) {
-      for (const key of ['status', 'statusCode']) {
+      for (const key of ['status', 'statusCode'] as const) {
         const candidate = readProperty(current, key)
 
-        if (Number.isInteger(candidate) && (candidate as number) >= 100 && (candidate as number) <= 599) {
-          status = candidate as number
+        if (typeof candidate === 'number' && Number.isInteger(candidate) && candidate >= 100 && candidate <= 599) {
+          status = candidate
           break
         }
       }
@@ -977,7 +979,19 @@ export function createTelemetry(options: {
     event: string,
     error?: unknown,
     attributes?: TelemetryAttributes,
-    attributesNormalized = false,
+  ): void {
+    try {
+      enqueueNormalized(level, event, error, normalizeAttributes(attributes))
+    } catch {
+      dropped++
+    }
+  }
+
+  function enqueueNormalized(
+    level: TelemetryRecord['level'],
+    event: string,
+    error: unknown,
+    normalizedAttributes: Readonly<Record<string, TelemetryScalar>> | undefined,
   ): void {
     try {
       if (closed || queue.length >= capacity) {
@@ -987,10 +1001,6 @@ export function createTelemetry(options: {
       }
 
       const context = storage.getStore()
-
-      const normalizedAttributes = attributesNormalized
-        ? (attributes as Readonly<Record<string, TelemetryScalar>> | undefined)
-        : normalizeAttributes(attributes)
 
       queue.push({
         schema: 1,
@@ -1238,7 +1248,7 @@ export function createTelemetry(options: {
 
       const execute = async (): Promise<T> => {
         if (localContext.sampled) {
-          enqueue('debug', 'trace.started', undefined, normalized, true)
+          enqueueNormalized('debug', 'trace.started', undefined, normalized)
         }
 
         try {
@@ -1251,12 +1261,11 @@ export function createTelemetry(options: {
           }
 
           if (localContext.sampled) {
-            enqueue(
+            enqueueNormalized(
               'debug',
               'trace.completed',
               undefined,
               normalizeAttributes({ durationMs: now() - started, ...normalized }),
-              true,
             )
           }
 
@@ -1274,12 +1283,11 @@ export function createTelemetry(options: {
             // Telemetry must preserve the original product error.
           }
 
-          enqueue(
+          enqueueNormalized(
             'error',
             'trace.failed',
             error,
             normalizeAttributes({ durationMs: now() - started, ...normalized }),
-            true,
           )
 
           throw error
@@ -1431,7 +1439,7 @@ export function normalizeHttpRoute(pathname: string): (typeof route)[number] {
 export function statusClassOf(status: number): (typeof statusClass)[number] {
   const value = `${Math.max(1, Math.min(5, Math.floor(status / 100)))}xx`
 
-  return statusClass.includes(value as never) ? (value as (typeof statusClass)[number]) : '5xx'
+  return statusClass.find((candidate) => candidate === value) ?? '5xx'
 }
 
 export function instrumentHttpHandler(

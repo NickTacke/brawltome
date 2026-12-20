@@ -41,12 +41,11 @@ export function requestContextFromHeaders(
   options: { acceptIncoming?: boolean } = {},
 ): TelemetryContext {
   const incoming = options.acceptIncoming ? parseTraceparent(headers.traceparent) : null
+  const incomingRequestId = options.acceptIncoming ? headers['x-request-id'] : undefined
+  const isSafeRequestId = typeof incomingRequestId === 'string' && safeRequestId.test(incomingRequestId)
 
   return {
-    requestId:
-      options.acceptIncoming && safeRequestId.test(headers['x-request-id'] ?? '')
-        ? (headers['x-request-id'] as string)
-        : ids.requestId(),
+    requestId: isSafeRequestId ? incomingRequestId : ids.requestId(),
     traceId: incoming?.traceId ?? ids.traceId(),
     spanId: incoming?.spanId ?? ids.spanId(),
     sampled: incoming?.sampled ?? true,
