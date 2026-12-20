@@ -33,7 +33,7 @@ function createWakeupWaiter(intervalMs: number, signal: AbortSignal) {
   const waiters = new Set<() => void>()
 
   function wakeAll(): void {
-    for (const wake of [...waiters]) {
+    for (const wake of waiters) {
       wake()
     }
   }

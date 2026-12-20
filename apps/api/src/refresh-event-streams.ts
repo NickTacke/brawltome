@@ -92,7 +92,7 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
       return
     }
 
-    for (const stream of [...streams]) {
+    for (const stream of streams) {
       deliver(stream, 'settled', { status: event.status, operationId: event.operationId })
       metrics.add('refresh_events_delivered_total', 1, { event: event.status })
       stream.close('settled')
@@ -319,8 +319,8 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
   /** Ends every open stream and answers new ones with a reconnect hint; called when shutdown is announced. */
   function drain() {
     draining = true
-    for (const streams of [...streamsByPlayer.values()]) {
-      for (const stream of [...streams]) {
+    for (const streams of streamsByPlayer.values()) {
+      for (const stream of streams) {
         stream.close('draining')
       }
     }
