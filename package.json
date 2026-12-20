@@ -14,6 +14,7 @@
     "dev:site": "bun run --filter @brawltome/site dev",
     "dev:operations-worker": "bun run --filter @brawltome/api dev:operations-worker",
     "operations:dead-letters": "bun run --filter @brawltome/api dead-letters --",
+    "replay-api-client": "bun run --filter @brawltome/replay-api client --",
     "dev:desktop": "bun run --filter @brawltome/desktop dev",
     "dev:discord-bot": "bun run --filter @brawltome/discord-bot dev",
     "build": "bun run --filter '*' build",

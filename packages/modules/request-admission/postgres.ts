@@ -50,6 +50,10 @@ function actorDimensions(actor: AdmissionActor, authenticatedIpLimit: number) {
     // counted; the visitor never sees a difference.
     case 'profile-view':
       return [{ domain: 'profile-view', key: hash(actor.ip), limit: 20 }]
+    // replays a replay-api client sends to be parsed. its daily limit and pending cap bound the work; this bounds a
+    // burst, at 400 an hour
+    case 'api-client':
+      return [{ domain: 'api-client-parse', key: hash(actor.clientId), limit: 100 }]
   }
 }
 
