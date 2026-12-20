@@ -396,7 +396,6 @@
     "packages/modules/ranking/tests/sweep-helpers.test.ts": 0,
     "packages/modules/ranking/tests/tables.test.ts": 400,
     "packages/modules/ranking/tests/v1-leaderboard-source.test.ts": 0,
-    "packages/modules/ranking/tests/valhallan-evidence-procedure.postgres.test.ts": 400,
     "packages/modules/replay-analysis/tests/migrations.postgres.test.ts": 300,
     "packages/modules/replays/tests/art-group-sheets.test.ts": 0,
     "packages/modules/replays/tests/art-manifest.test.ts": 0,

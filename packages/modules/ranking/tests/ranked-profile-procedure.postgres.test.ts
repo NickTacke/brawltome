@@ -91,6 +91,26 @@ describe('rankedById', () => {
     expect(profile?.snapshot?.oneVsOne).toMatchObject({ rating: 2800, tier: 'Diamond' })
   })
 
+  test('keeps the stored tier and reports it when the boards cannot be read', async () => {
+    const failures: string[] = []
+    const logger = { error: (event: string) => failures.push(event) }
+
+    await database.sql`ALTER TABLE rankings.snapshot_rows RENAME TO snapshot_rows_unreadable`
+
+    try {
+      const profile = await call(
+        createRankingProcedures({ database, logger }).rankedById,
+        { id: valhallanPlayerId },
+        internalCaller,
+      )
+
+      expect(profile?.snapshot?.oneVsOne).toMatchObject({ rating: 2800, tier: 'Diamond' })
+      expect(failures).toEqual(['ranking.valhallan_evidence.read_failed'])
+    } finally {
+      await database.sql`ALTER TABLE rankings.snapshot_rows_unreadable RENAME TO snapshot_rows`
+    }
+  })
+
   test('returns null for a player nothing ranked is stored about', async () => {
     expect(await call(procedures().rankedById, { id: unknownPlayerId }, internalCaller)).toBeNull()
   })

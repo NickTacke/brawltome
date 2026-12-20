@@ -34,12 +34,19 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     .input(playerReferenceByIdInputSchema)
     .output(nullablePlayerRankedProfileSchema)
     .handler(async ({ input }) => {
-      const [profile, evidence] = await Promise.all([
+      // the stored tier is still a correct answer, so a failed board read must not fail the profile
+      const evidence = queries.playerValhallanEvidenceById(input.id).catch((error: unknown) => {
+        runtime.logger.error('ranking.valhallan_evidence.read_failed', error, { brawlhallaId: input.id })
+
+        return null
+      })
+
+      const [profile, officialEvidence] = await Promise.all([
         readPlayerRankedProfile(runtime.database, input.id),
-        queries.playerValhallanEvidenceById(input.id),
+        evidence,
       ])
 
-      return withOfficialValhallanTier(profile, evidence)
+      return withOfficialValhallanTier(profile, officialEvidence)
     })
 
   const boardRanksById = internalProcedure
