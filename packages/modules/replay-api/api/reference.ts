@@ -14,7 +14,7 @@ export const replayApiSection: PublicApiSection = {
     "point at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).",
     '',
     'There is no stage in the timeline yet: no platforms, walls or blast zones. It will come as a new field, and the',
-    'replay viewer draws it once it does. Until then the viewer shows the players on a grid.',
+    "replay viewer draws it once it does. Until then the viewer's default art draws the players on a grid.",
     '',
     '### Publication and retention',
     '',
