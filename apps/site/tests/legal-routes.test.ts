@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { privacySections } from '../src/components/legal/privacy-sections'
+import { termsSections } from '../src/components/legal/terms-sections'
 import { discordInviteUrl } from '../src/components/social-links'
 import { Route as PrivacyRoute } from '../src/routes/privacy'
 import { Route as TermsRoute } from '../src/routes/terms'
@@ -37,6 +38,13 @@ describe('legal pages', () => {
     const text = renderToStaticMarkup(signingIn?.body)
 
     expect(text).toContain('the players you pin')
+    expect(text).not.toContain('theme')
+  })
+
+  // themes never leave the browser, so the terms have no say over their names
+  test('the terms set no rules for themes', () => {
+    const text = termsSections.map(({ body }) => renderToStaticMarkup(body)).join(' ')
+
     expect(text).not.toContain('theme')
   })
 

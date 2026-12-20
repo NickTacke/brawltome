@@ -41,7 +41,7 @@ export const termsSections: LegalSection[] = [
     body: (
       <p>
         You sign in with Discord, so keeping that account safe is up to you. You can stop using BrawlTome at any time
-        and ask us to delete your account on {discordLink}. Names you give your themes must not be offensive.
+        and ask us to delete your account on {discordLink}.
       </p>
     ),
   },
