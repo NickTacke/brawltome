@@ -394,6 +394,387 @@ function legendMetaBuildFailure(error: unknown): LegendMetaPublicationReason {
   return { code: 'invalid-ranked-observation' }
 }
 
+async function members(sql: Queryable, cohortIds: readonly string[]): Promise<MemberRow[]> {
+  if (cohortIds.length === 0) {
+    return []
+  }
+
+  return sql<MemberRow[]>`
+    SELECT member.cohort_id, member.brawlhalla_id, member.source_rating, member.ordinal,
+           member.selection_hash, ranked.operation_id AS ranked_operation_id,
+           lifetime.operation_id AS lifetime_operation_id,
+           ranked_observed.observed_at AS ranked_succeeded_at,
+           lifetime_observed.observed_at AS lifetime_succeeded_at
+    FROM statistics.cohort_members member
+    LEFT JOIN statistics.collection_operations ranked
+      ON ranked.cohort_id = member.cohort_id
+     AND ranked.brawlhalla_id = member.brawlhalla_id AND ranked.product = 'ranked'
+    LEFT JOIN statistics.collection_operations lifetime
+      ON lifetime.cohort_id = member.cohort_id
+     AND lifetime.brawlhalla_id = member.brawlhalla_id AND lifetime.product = 'lifetime'
+    LEFT JOIN statistics.observations ranked_observed
+      ON ranked_observed.cohort_id = member.cohort_id
+     AND ranked_observed.brawlhalla_id = member.brawlhalla_id AND ranked_observed.product = 'ranked'
+    LEFT JOIN statistics.observations lifetime_observed
+      ON lifetime_observed.cohort_id = member.cohort_id
+     AND lifetime_observed.brawlhalla_id = member.brawlhalla_id AND lifetime_observed.product = 'lifetime'
+    WHERE member.cohort_id IN ${sql(cohortIds)}
+    ORDER BY member.cohort_id, member.ordinal
+  `
+}
+
+// a replay shares its effect with the original, so the last completion is taken across every operation of that effect
+async function lastCompletedByCohort(
+  sql: Queryable,
+  generationId: string,
+  product: CollectionProduct,
+): Promise<Map<string, Date>> {
+  const bindings = await sql<Array<{ cohort_id: string; operation_id: string }>>`
+    SELECT collection.cohort_id, collection.operation_id
+    FROM statistics.collection_operations collection
+    JOIN statistics.cohorts cohort ON cohort.id = collection.cohort_id
+    WHERE cohort.generation_id = ${generationId} AND collection.product = ${product}
+  `
+
+  const lineage = await readEffectLineage(
+    sql,
+    bindings.map(({ operation_id }) => operation_id),
+  )
+
+  const lastCompleted = new Map<string, Date>()
+
+  for (const { cohort_id, operation_id } of bindings) {
+    const completedAt = lineage.get(operation_id)?.lastFinishedAt
+    const known = lastCompleted.get(cohort_id)
+
+    if (completedAt && (!known || completedAt > known)) {
+      lastCompleted.set(cohort_id, completedAt)
+    }
+  }
+
+  return lastCompleted
+}
+
+async function materializeCareerWeaponUsage(
+  sql: Queryable,
+  generationId: string,
+  decision: DecisionRow,
+  scopes: readonly CareerScopeAggregate[],
+): Promise<void> {
+  const snapshotId = randomUUID()
+
+  const inserted = await sql<Array<{ id: string }>>`
+    INSERT INTO statistics.career_weapon_usage_snapshots
+      (id, generation_id, cohort_methodology_version, methodology_version,
+       publication_decision_id, published_at)
+    SELECT ${snapshotId}, ${generationId}, generation.methodology_version,
+           ${CAREER_WEAPON_USAGE_METHODOLOGY_VERSION}, decision.id, decision.decided_at
+    FROM statistics.publication_decisions decision
+    JOIN statistics.cohort_generations generation ON generation.id = decision.generation_id
+    WHERE decision.id = ${decision.id} AND generation.id = ${generationId}
+    RETURNING id
+  `
+
+  if (!inserted[0]) {
+    throw new Error('Career Weapon Usage publication decision disappeared')
+  }
+
+  await sql`
+    INSERT INTO statistics.career_weapon_usage_scopes
+      (snapshot_id, region, bracket, selected_players, successful_observations, total_held_seconds)
+    SELECT ${snapshotId}, scope.*
+    FROM jsonb_to_recordset(${sql.json(
+      jsonValue(
+        scopes.map((scope) => ({
+          region: scope.region,
+          bracket: scope.bracket,
+          selected_players: scope.selectedPlayers,
+          successful_observations: scope.successfulObservations,
+          total_held_seconds: scope.totalHeldSeconds,
+        })),
+      ),
+    )}) AS scope(
+      region text,
+      bracket text,
+      selected_players integer,
+      successful_observations integer,
+      total_held_seconds numeric
+    )
+  `
+
+  await sql`
+    INSERT INTO statistics.career_weapon_usage_rows
+      (snapshot_id, region, bracket, weapon, observed_players, held_time_seconds,
+       contributor_count, qualifying_held_seconds, median_damage_numerator,
+       median_damage_denominator, median_kos_numerator, median_kos_denominator,
+       comparison_eligible, comparison_reasons)
+    SELECT ${snapshotId}, row.*
+    FROM jsonb_to_recordset(${sql.json(
+      jsonValue(
+        scopes.flatMap((scope) =>
+          scope.rows.map((row) => ({
+            region: scope.region,
+            bracket: scope.bracket,
+            weapon: row.weapon,
+            observed_players: row.observedPlayers,
+            held_time_seconds: row.heldTimeSeconds,
+            contributor_count: row.contributorCount,
+            qualifying_held_seconds: row.qualifyingHeldSeconds,
+            median_damage_numerator: row.medianDamagePerMinute?.numerator ?? null,
+            median_damage_denominator: row.medianDamagePerMinute?.denominator ?? null,
+            median_kos_numerator: row.medianKosPerHour?.numerator ?? null,
+            median_kos_denominator: row.medianKosPerHour?.denominator ?? null,
+            comparison_eligible: row.comparison.eligible,
+            comparison_reasons: row.comparison.reasons,
+          })),
+        ),
+      ),
+    )}) AS row(
+      region text,
+      bracket text,
+      weapon text,
+      observed_players integer,
+      held_time_seconds numeric,
+      contributor_count integer,
+      qualifying_held_seconds numeric,
+      median_damage_numerator numeric,
+      median_damage_denominator numeric,
+      median_kos_numerator numeric,
+      median_kos_denominator numeric,
+      comparison_eligible boolean,
+      comparison_reasons jsonb
+    )
+  `
+
+  await sql`
+    UPDATE statistics.career_weapon_usage_snapshots
+    SET sealed_at = clock_timestamp()
+    WHERE id = ${snapshotId} AND sealed_at IS NULL
+  `
+}
+
+async function inspectCollectionAttempt(
+  sql: Queryable,
+  authorization: CollectionAttemptAuthorization,
+): Promise<CollectionAttemptPreflightResult | 'already-recorded'> {
+  if (!Number.isSafeInteger(authorization.attemptNumber) || authorization.attemptNumber < 1) {
+    throw new Error('Statistics source attempt requires a positive attempt number')
+  }
+
+  const product = productFromKind(authorization.kind)
+
+  const [bound] = await sql<Array<{ operation_id: string }>>`
+    SELECT operation_id FROM statistics.collection_operations
+    WHERE cohort_id = ${authorization.cohortId} AND brawlhalla_id = ${authorization.brawlhallaId}
+      AND product = ${product}
+  `
+
+  if (bound?.operation_id !== authorization.effectOperationId) {
+    return 'effect-conflict'
+  }
+
+  if (!(await operationMatches(sql, authorization))) {
+    return 'effect-conflict'
+  }
+
+  const [existing] = await sql<Array<{ matches: boolean }>>`
+    SELECT effect_operation_id = ${authorization.effectOperationId}
+       AND lease_token = ${authorization.leaseToken} AS matches
+    FROM statistics.collection_attempts
+    WHERE operation_id = ${authorization.operationId} AND attempt_number = ${authorization.attemptNumber}
+  `
+
+  if (existing) {
+    return existing.matches ? 'already-recorded' : 'effect-conflict'
+  }
+
+  const [capacity] = await sql<Array<{ attempts: number }>>`
+    SELECT count(*)::integer AS attempts
+    FROM statistics.collection_attempts
+    WHERE cohort_id = ${authorization.cohortId}
+      AND brawlhalla_id = ${authorization.brawlhallaId}
+      AND product = ${product}
+  `
+
+  if ((capacity?.attempts ?? 0) >= LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST) {
+    return 'capacity-exceeded'
+  }
+
+  const isActive = await acquireActiveLease(sql, authorization)
+
+  return isActive ? 'allowed' : 'lease-lost'
+}
+
+async function auditLegacy(sql: Queryable): Promise<CohortAudit | null> {
+  const [cohort] = await sql<CohortRow[]>`
+    SELECT id, methodology_version, source_snapshot_id, source_generation_id, source_observed_at,
+           region, bracket, sample_cap, minimum_evidence_players, eligible_players,
+           selected_players, evidence_state
+    FROM statistics.cohorts WHERE tracer_key = 'eu-diamond-plus'
+  `
+
+  if (!cohort) {
+    return null
+  }
+
+  const rows = await members(sql, [cohort.id])
+
+  return {
+    cohortId: cohort.id,
+    methodologyVersion: cohort.methodology_version,
+    sourceSnapshotId: cohort.source_snapshot_id,
+    sourceGenerationId: cohort.source_generation_id,
+    sourceObservedAt: cohort.source_observed_at.toISOString(),
+    region: 'EU',
+    bracket: 'Diamond+',
+    cap: cohort.sample_cap,
+    minimumEvidencePlayers: cohort.minimum_evidence_players,
+    eligiblePlayers: cohort.eligible_players,
+    selectedPlayers: cohort.selected_players,
+    state: cohort.evidence_state,
+    members: rows.map(memberAudit),
+  }
+}
+
+async function collectionProgress(
+  sql: Queryable,
+  generationId: string,
+  product: CollectionProduct,
+): Promise<CellCollectionProgress[]> {
+  const rows = await sql<
+    Array<{
+      cohort_id: string
+      region: LaunchCohortRegion
+      bracket: 'Platinum' | 'Diamond+'
+      selected_players: number
+      operations: string | number
+      source_attempts: string | number
+      maximum_player_attempts: string | number
+      successes: string | number
+      first_attempt_at: Date | null
+    }>
+  >`
+    SELECT cohort.id AS cohort_id, cohort.region, cohort.bracket, cohort.selected_players,
+           count(DISTINCT collection.operation_id)::bigint AS operations,
+           coalesce(sum(attempt.attempt_count), 0)::bigint AS source_attempts,
+           coalesce(max(attempt.attempt_count), 0)::bigint AS maximum_player_attempts,
+           count(DISTINCT observation.effect_operation_id)::bigint AS successes,
+           min(attempt.first_attempt_at) AS first_attempt_at
+    FROM statistics.cohorts cohort
+    LEFT JOIN statistics.cohort_members member ON member.cohort_id = cohort.id
+    LEFT JOIN statistics.collection_operations collection
+      ON collection.cohort_id = member.cohort_id
+     AND collection.brawlhalla_id = member.brawlhalla_id AND collection.product = ${product}
+    LEFT JOIN LATERAL (
+      SELECT count(*)::integer AS attempt_count, min(source_attempt.attempted_at) AS first_attempt_at
+      FROM statistics.collection_attempts source_attempt
+      WHERE source_attempt.cohort_id = member.cohort_id
+        AND source_attempt.brawlhalla_id = member.brawlhalla_id
+        AND source_attempt.product = ${product}
+    ) attempt ON true
+    LEFT JOIN statistics.observations observation
+      ON observation.cohort_id = member.cohort_id
+     AND observation.brawlhalla_id = member.brawlhalla_id AND observation.product = ${product}
+    WHERE cohort.generation_id = ${generationId}
+    GROUP BY cohort.id, cohort.region, cohort.bracket, cohort.selected_players
+    ORDER BY array_position(${launchCohortRegions}::text[], cohort.region),
+             array_position(${launchCohortBrackets}::text[], cohort.bracket)
+  `
+
+  const lastCompleted = await lastCompletedByCohort(sql, generationId, product)
+
+  return rows.map((row) => ({
+    region: row.region,
+    bracket: row.bracket,
+    selectedPlayers: row.selected_players,
+    operations: Number(row.operations),
+    sourceAttempts: Number(row.source_attempts),
+    maximumPlayerAttempts: Number(row.maximum_player_attempts),
+    successes: Number(row.successes),
+    firstAttemptAt: row.first_attempt_at?.toISOString() ?? null,
+    lastCompletedAt: lastCompleted.get(row.cohort_id)?.toISOString() ?? null,
+  }))
+}
+
+async function auditLaunch(sql: Queryable, generationId?: string): Promise<LaunchCohortAudit | null> {
+  const [generation] = await sql<GenerationRow[]>`
+    SELECT * FROM statistics.cohort_generations
+    WHERE (${generationId ?? null}::uuid IS NULL OR id = ${generationId ?? null})
+    ORDER BY created_at DESC, id DESC LIMIT 1
+  `
+
+  if (!generation) {
+    return null
+  }
+
+  const cells = await sql<CohortRow[]>`
+    SELECT id, methodology_version, source_snapshot_id, source_generation_id, source_observed_at,
+           region, bracket, sample_cap, minimum_evidence_players, eligible_players,
+           selected_players, evidence_state
+    FROM statistics.cohorts WHERE generation_id = ${generation.id}
+    ORDER BY array_position(${launchCohortRegions}::text[], region),
+             array_position(${launchCohortBrackets}::text[], bracket)
+  `
+
+  const allMembers = await members(
+    sql,
+    cells.map(({ id }) => id),
+  )
+
+  const byCohort = new Map<string, CohortMemberAudit[]>()
+
+  for (const row of allMembers) {
+    const current = byCohort.get(row.cohort_id) ?? []
+
+    current.push(memberAudit(row))
+    byCohort.set(row.cohort_id, current)
+  }
+
+  const decisions = await sql<DecisionRow[]>`
+    SELECT id, generation_id, product, effect_operation_id, operation_key, decision,
+           reasons, progress, observation_window, capacity_envelope, decided_at
+    FROM statistics.publication_decisions
+    WHERE generation_id = ${generation.id}
+    ORDER BY product
+  `
+
+  const rankedProgress = await collectionProgress(sql, generation.id, 'ranked')
+  const lifetimeProgress = await collectionProgress(sql, generation.id, 'lifetime')
+
+  return {
+    generationId: generation.id,
+    methodologyVersion: generation.methodology_version,
+    sourceGenerationId: generation.source_generation_id,
+    sourceObservedAt: generation.source_observed_at.toISOString(),
+    observationWindow: {
+      startsAt: generation.observation_window_starts_at.toISOString(),
+      endsAt: generation.observation_window_ends_at.toISOString(),
+    },
+    capacityEnvelope: capacityEnvelope(generation),
+    selectedPlayers: generation.selected_players,
+    state: generation.evidence_state,
+    cells: cells.map(
+      (cell): LaunchCellAudit => ({
+        cohortId: cell.id,
+        sourceSnapshotId: cell.source_snapshot_id,
+        region: cell.region,
+        bracket: cell.bracket,
+        cap: cell.sample_cap,
+        minimumEvidencePlayers: cell.minimum_evidence_players,
+        eligiblePlayers: cell.eligible_players,
+        selectedPlayers: cell.selected_players,
+        state: cell.evidence_state,
+        members: byCohort.get(cell.id) ?? [],
+      }),
+    ),
+    progress: {
+      ranked: summarizeProgress('ranked', rankedProgress),
+      lifetime: summarizeProgress('lifetime', lifetimeProgress),
+    },
+    decisions: decisions.map(decisionAudit),
+  }
+}
+
 export function createPostgresStatistics(database: Database, options: { now?: () => Date } = {}) {
   const client = database.sql
   const now = options.now ?? (() => new Date())
@@ -405,237 +786,6 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     weaponOne: legend.weaponOne,
     weaponTwo: legend.weaponTwo,
   }))
-
-  async function members(sql: Queryable, cohortIds: readonly string[]): Promise<MemberRow[]> {
-    if (cohortIds.length === 0) {
-      return []
-    }
-
-    return sql<MemberRow[]>`
-      SELECT member.cohort_id, member.brawlhalla_id, member.source_rating, member.ordinal,
-             member.selection_hash, ranked.operation_id AS ranked_operation_id,
-             lifetime.operation_id AS lifetime_operation_id,
-             ranked_observed.observed_at AS ranked_succeeded_at,
-             lifetime_observed.observed_at AS lifetime_succeeded_at
-      FROM statistics.cohort_members member
-      LEFT JOIN statistics.collection_operations ranked
-        ON ranked.cohort_id = member.cohort_id
-       AND ranked.brawlhalla_id = member.brawlhalla_id AND ranked.product = 'ranked'
-      LEFT JOIN statistics.collection_operations lifetime
-        ON lifetime.cohort_id = member.cohort_id
-       AND lifetime.brawlhalla_id = member.brawlhalla_id AND lifetime.product = 'lifetime'
-      LEFT JOIN statistics.observations ranked_observed
-        ON ranked_observed.cohort_id = member.cohort_id
-       AND ranked_observed.brawlhalla_id = member.brawlhalla_id AND ranked_observed.product = 'ranked'
-      LEFT JOIN statistics.observations lifetime_observed
-        ON lifetime_observed.cohort_id = member.cohort_id
-       AND lifetime_observed.brawlhalla_id = member.brawlhalla_id AND lifetime_observed.product = 'lifetime'
-      WHERE member.cohort_id IN ${sql(cohortIds)}
-      ORDER BY member.cohort_id, member.ordinal
-    `
-  }
-
-  async function auditLegacy(sql: Queryable): Promise<CohortAudit | null> {
-    const [cohort] = await sql<CohortRow[]>`
-      SELECT id, methodology_version, source_snapshot_id, source_generation_id, source_observed_at,
-             region, bracket, sample_cap, minimum_evidence_players, eligible_players,
-             selected_players, evidence_state
-      FROM statistics.cohorts WHERE tracer_key = 'eu-diamond-plus'
-    `
-
-    if (!cohort) {
-      return null
-    }
-
-    const rows = await members(sql, [cohort.id])
-
-    return {
-      cohortId: cohort.id,
-      methodologyVersion: cohort.methodology_version,
-      sourceSnapshotId: cohort.source_snapshot_id,
-      sourceGenerationId: cohort.source_generation_id,
-      sourceObservedAt: cohort.source_observed_at.toISOString(),
-      region: 'EU',
-      bracket: 'Diamond+',
-      cap: cohort.sample_cap,
-      minimumEvidencePlayers: cohort.minimum_evidence_players,
-      eligiblePlayers: cohort.eligible_players,
-      selectedPlayers: cohort.selected_players,
-      state: cohort.evidence_state,
-      members: rows.map(memberAudit),
-    }
-  }
-
-  async function auditLaunch(sql: Queryable, generationId?: string): Promise<LaunchCohortAudit | null> {
-    const [generation] = await sql<GenerationRow[]>`
-      SELECT * FROM statistics.cohort_generations
-      WHERE (${generationId ?? null}::uuid IS NULL OR id = ${generationId ?? null})
-      ORDER BY created_at DESC, id DESC LIMIT 1
-    `
-
-    if (!generation) {
-      return null
-    }
-
-    const cells = await sql<CohortRow[]>`
-      SELECT id, methodology_version, source_snapshot_id, source_generation_id, source_observed_at,
-             region, bracket, sample_cap, minimum_evidence_players, eligible_players,
-             selected_players, evidence_state
-      FROM statistics.cohorts WHERE generation_id = ${generation.id}
-      ORDER BY array_position(${launchCohortRegions}::text[], region),
-               array_position(${launchCohortBrackets}::text[], bracket)
-    `
-
-    const allMembers = await members(
-      sql,
-      cells.map(({ id }) => id),
-    )
-
-    const byCohort = new Map<string, CohortMemberAudit[]>()
-
-    for (const row of allMembers) {
-      const current = byCohort.get(row.cohort_id) ?? []
-
-      current.push(memberAudit(row))
-      byCohort.set(row.cohort_id, current)
-    }
-
-    const decisions = await sql<DecisionRow[]>`
-      SELECT id, generation_id, product, effect_operation_id, operation_key, decision,
-             reasons, progress, observation_window, capacity_envelope, decided_at
-      FROM statistics.publication_decisions
-      WHERE generation_id = ${generation.id}
-      ORDER BY product
-    `
-
-    const rankedProgress = await collectionProgress(sql, generation.id, 'ranked')
-    const lifetimeProgress = await collectionProgress(sql, generation.id, 'lifetime')
-
-    return {
-      generationId: generation.id,
-      methodologyVersion: generation.methodology_version,
-      sourceGenerationId: generation.source_generation_id,
-      sourceObservedAt: generation.source_observed_at.toISOString(),
-      observationWindow: {
-        startsAt: generation.observation_window_starts_at.toISOString(),
-        endsAt: generation.observation_window_ends_at.toISOString(),
-      },
-      capacityEnvelope: capacityEnvelope(generation),
-      selectedPlayers: generation.selected_players,
-      state: generation.evidence_state,
-      cells: cells.map(
-        (cell): LaunchCellAudit => ({
-          cohortId: cell.id,
-          sourceSnapshotId: cell.source_snapshot_id,
-          region: cell.region,
-          bracket: cell.bracket,
-          cap: cell.sample_cap,
-          minimumEvidencePlayers: cell.minimum_evidence_players,
-          eligiblePlayers: cell.eligible_players,
-          selectedPlayers: cell.selected_players,
-          state: cell.evidence_state,
-          members: byCohort.get(cell.id) ?? [],
-        }),
-      ),
-      progress: {
-        ranked: summarizeProgress('ranked', rankedProgress),
-        lifetime: summarizeProgress('lifetime', lifetimeProgress),
-      },
-      decisions: decisions.map(decisionAudit),
-    }
-  }
-
-  // a replay shares its effect with the original, so the last completion is taken across every operation of that effect
-  async function lastCompletedByCohort(
-    sql: Queryable,
-    generationId: string,
-    product: CollectionProduct,
-  ): Promise<Map<string, Date>> {
-    const bindings = await sql<Array<{ cohort_id: string; operation_id: string }>>`
-      SELECT collection.cohort_id, collection.operation_id
-      FROM statistics.collection_operations collection
-      JOIN statistics.cohorts cohort ON cohort.id = collection.cohort_id
-      WHERE cohort.generation_id = ${generationId} AND collection.product = ${product}
-    `
-
-    const lineage = await readEffectLineage(
-      sql,
-      bindings.map(({ operation_id }) => operation_id),
-    )
-
-    const lastCompleted = new Map<string, Date>()
-
-    for (const { cohort_id, operation_id } of bindings) {
-      const completedAt = lineage.get(operation_id)?.lastFinishedAt
-      const known = lastCompleted.get(cohort_id)
-
-      if (completedAt && (!known || completedAt > known)) {
-        lastCompleted.set(cohort_id, completedAt)
-      }
-    }
-
-    return lastCompleted
-  }
-
-  async function collectionProgress(
-    sql: Queryable,
-    generationId: string,
-    product: CollectionProduct,
-  ): Promise<CellCollectionProgress[]> {
-    const rows = await sql<
-      Array<{
-        cohort_id: string
-        region: LaunchCohortRegion
-        bracket: 'Platinum' | 'Diamond+'
-        selected_players: number
-        operations: string | number
-        source_attempts: string | number
-        maximum_player_attempts: string | number
-        successes: string | number
-        first_attempt_at: Date | null
-      }>
-    >`
-      SELECT cohort.id AS cohort_id, cohort.region, cohort.bracket, cohort.selected_players,
-             count(DISTINCT collection.operation_id)::bigint AS operations,
-             coalesce(sum(attempt.attempt_count), 0)::bigint AS source_attempts,
-             coalesce(max(attempt.attempt_count), 0)::bigint AS maximum_player_attempts,
-             count(DISTINCT observation.effect_operation_id)::bigint AS successes,
-             min(attempt.first_attempt_at) AS first_attempt_at
-      FROM statistics.cohorts cohort
-      LEFT JOIN statistics.cohort_members member ON member.cohort_id = cohort.id
-      LEFT JOIN statistics.collection_operations collection
-        ON collection.cohort_id = member.cohort_id
-       AND collection.brawlhalla_id = member.brawlhalla_id AND collection.product = ${product}
-      LEFT JOIN LATERAL (
-        SELECT count(*)::integer AS attempt_count, min(source_attempt.attempted_at) AS first_attempt_at
-        FROM statistics.collection_attempts source_attempt
-        WHERE source_attempt.cohort_id = member.cohort_id
-          AND source_attempt.brawlhalla_id = member.brawlhalla_id
-          AND source_attempt.product = ${product}
-      ) attempt ON true
-      LEFT JOIN statistics.observations observation
-        ON observation.cohort_id = member.cohort_id
-       AND observation.brawlhalla_id = member.brawlhalla_id AND observation.product = ${product}
-      WHERE cohort.generation_id = ${generationId}
-      GROUP BY cohort.id, cohort.region, cohort.bracket, cohort.selected_players
-      ORDER BY array_position(${launchCohortRegions}::text[], cohort.region),
-               array_position(${launchCohortBrackets}::text[], cohort.bracket)
-    `
-
-    const lastCompleted = await lastCompletedByCohort(sql, generationId, product)
-
-    return rows.map((row) => ({
-      region: row.region,
-      bracket: row.bracket,
-      selectedPlayers: row.selected_players,
-      operations: Number(row.operations),
-      sourceAttempts: Number(row.source_attempts),
-      maximumPlayerAttempts: Number(row.maximum_player_attempts),
-      successes: Number(row.successes),
-      firstAttemptAt: row.first_attempt_at?.toISOString() ?? null,
-      lastCompletedAt: lastCompleted.get(row.cohort_id)?.toISOString() ?? null,
-    }))
-  }
 
   async function careerScopeAggregates(sql: Queryable, generationId: string): Promise<CareerScopeAggregate[]> {
     const [duplicatePlayer] = await sql<Array<{ brawlhalla_id: string }>>`
@@ -694,156 +844,6 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         }
       }),
     )
-  }
-
-  async function materializeCareerWeaponUsage(
-    sql: Queryable,
-    generationId: string,
-    decision: DecisionRow,
-    scopes: readonly CareerScopeAggregate[],
-  ): Promise<void> {
-    const snapshotId = randomUUID()
-
-    const inserted = await sql<Array<{ id: string }>>`
-      INSERT INTO statistics.career_weapon_usage_snapshots
-        (id, generation_id, cohort_methodology_version, methodology_version,
-         publication_decision_id, published_at)
-      SELECT ${snapshotId}, ${generationId}, generation.methodology_version,
-             ${CAREER_WEAPON_USAGE_METHODOLOGY_VERSION}, decision.id, decision.decided_at
-      FROM statistics.publication_decisions decision
-      JOIN statistics.cohort_generations generation ON generation.id = decision.generation_id
-      WHERE decision.id = ${decision.id} AND generation.id = ${generationId}
-      RETURNING id
-    `
-
-    if (!inserted[0]) {
-      throw new Error('Career Weapon Usage publication decision disappeared')
-    }
-
-    await sql`
-      INSERT INTO statistics.career_weapon_usage_scopes
-        (snapshot_id, region, bracket, selected_players, successful_observations, total_held_seconds)
-      SELECT ${snapshotId}, scope.*
-      FROM jsonb_to_recordset(${sql.json(
-        jsonValue(
-          scopes.map((scope) => ({
-            region: scope.region,
-            bracket: scope.bracket,
-            selected_players: scope.selectedPlayers,
-            successful_observations: scope.successfulObservations,
-            total_held_seconds: scope.totalHeldSeconds,
-          })),
-        ),
-      )}) AS scope(
-        region text,
-        bracket text,
-        selected_players integer,
-        successful_observations integer,
-        total_held_seconds numeric
-      )
-    `
-
-    await sql`
-      INSERT INTO statistics.career_weapon_usage_rows
-        (snapshot_id, region, bracket, weapon, observed_players, held_time_seconds,
-         contributor_count, qualifying_held_seconds, median_damage_numerator,
-         median_damage_denominator, median_kos_numerator, median_kos_denominator,
-         comparison_eligible, comparison_reasons)
-      SELECT ${snapshotId}, row.*
-      FROM jsonb_to_recordset(${sql.json(
-        jsonValue(
-          scopes.flatMap((scope) =>
-            scope.rows.map((row) => ({
-              region: scope.region,
-              bracket: scope.bracket,
-              weapon: row.weapon,
-              observed_players: row.observedPlayers,
-              held_time_seconds: row.heldTimeSeconds,
-              contributor_count: row.contributorCount,
-              qualifying_held_seconds: row.qualifyingHeldSeconds,
-              median_damage_numerator: row.medianDamagePerMinute?.numerator ?? null,
-              median_damage_denominator: row.medianDamagePerMinute?.denominator ?? null,
-              median_kos_numerator: row.medianKosPerHour?.numerator ?? null,
-              median_kos_denominator: row.medianKosPerHour?.denominator ?? null,
-              comparison_eligible: row.comparison.eligible,
-              comparison_reasons: row.comparison.reasons,
-            })),
-          ),
-        ),
-      )}) AS row(
-        region text,
-        bracket text,
-        weapon text,
-        observed_players integer,
-        held_time_seconds numeric,
-        contributor_count integer,
-        qualifying_held_seconds numeric,
-        median_damage_numerator numeric,
-        median_damage_denominator numeric,
-        median_kos_numerator numeric,
-        median_kos_denominator numeric,
-        comparison_eligible boolean,
-        comparison_reasons jsonb
-      )
-    `
-
-    await sql`
-      UPDATE statistics.career_weapon_usage_snapshots
-      SET sealed_at = clock_timestamp()
-      WHERE id = ${snapshotId} AND sealed_at IS NULL
-    `
-  }
-
-  async function inspectCollectionAttempt(
-    sql: Queryable,
-    authorization: CollectionAttemptAuthorization,
-  ): Promise<CollectionAttemptPreflightResult | 'already-recorded'> {
-    if (!Number.isSafeInteger(authorization.attemptNumber) || authorization.attemptNumber < 1) {
-      throw new Error('Statistics source attempt requires a positive attempt number')
-    }
-
-    const product = productFromKind(authorization.kind)
-
-    const [bound] = await sql<Array<{ operation_id: string }>>`
-      SELECT operation_id FROM statistics.collection_operations
-      WHERE cohort_id = ${authorization.cohortId} AND brawlhalla_id = ${authorization.brawlhallaId}
-        AND product = ${product}
-    `
-
-    if (bound?.operation_id !== authorization.effectOperationId) {
-      return 'effect-conflict'
-    }
-
-    if (!(await operationMatches(sql, authorization))) {
-      return 'effect-conflict'
-    }
-
-    const [existing] = await sql<Array<{ matches: boolean }>>`
-      SELECT effect_operation_id = ${authorization.effectOperationId}
-         AND lease_token = ${authorization.leaseToken} AS matches
-      FROM statistics.collection_attempts
-      WHERE operation_id = ${authorization.operationId} AND attempt_number = ${authorization.attemptNumber}
-    `
-
-    if (existing) {
-      return existing.matches ? 'already-recorded' : 'effect-conflict'
-    }
-
-    const [capacity] = await sql<Array<{ attempts: number }>>`
-      SELECT count(*)::integer AS attempts
-      FROM statistics.collection_attempts
-      WHERE cohort_id = ${authorization.cohortId}
-        AND brawlhalla_id = ${authorization.brawlhallaId}
-        AND product = ${product}
-    `
-
-    if ((capacity?.attempts ?? 0) >= LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST) {
-      return 'capacity-exceeded'
-    }
-
-    const isActive = await acquireActiveLease(sql, authorization)
-
-    return isActive ? 'allowed' : 'lease-lost'
   }
 
   // the newest generation keeps its place until it is due, or until a stalled one runs out of observation window
