@@ -6,7 +6,8 @@ import type { Camera } from './play-camera'
 
 const blendMs = 450
 
-type Blend = { from: Camera; startMs: number }
+// nowMs is the time of the last frame the glide drew, on the clock of performance.now()
+type Blend = { from: Camera; startMs: number; nowMs: number }
 
 // slow at both ends, so the glide neither starts nor stops with a jolt
 function easeInOut(progress: number): number {
@@ -31,26 +32,40 @@ export function mixCameras(from: Camera, to: Camera, progress: number): Camera {
   return { x: middleX - width / 2, y: middleY - height / 2, width, height }
 }
 
+// the glide a frame later, or none once it has reached the new path
+function advanceBlend(blend: Blend | null, frameMs: number): Blend | null {
+  if (!blend || frameMs - blend.startMs >= blendMs) {
+    return null
+  }
+
+  return { ...blend, nowMs: frameMs }
+}
+
 /** The camera to show: the one given, except for a short glide onto it whenever `source` changes. */
 export function useCameraBlend(camera: Camera, source: string): Camera {
   const shown = useRef(camera)
-  const [blendSource, setBlendSource] = useState(source)
+  const blendSource = useRef(source)
   const [blend, setBlend] = useState<Blend | null>(null)
-  const [, setFrame] = useState(0)
 
-  // a new source starts a glide from the camera last on screen
-  if (source !== blendSource) {
-    setBlendSource(source)
-    setBlend({ from: shown.current, startMs: performance.now() })
-  }
+  const progress = blend ? (blend.nowMs - blend.startMs) / blendMs : 1
+  const result = blend ? mixCameras(blend.from, camera, easeInOut(clamp(progress, 0, 1))) : camera
 
-  const progress = blend ? (performance.now() - blend.startMs) / blendMs : 1
-  const isBlending = blend !== null && progress < 1
-  const result = blend && isBlending ? mixCameras(blend.from, camera, easeInOut(clamp(progress, 0, 1))) : camera
+  // a new source starts a glide from the camera last on screen, before the new path is painted; it runs before the
+  // shown camera is kept below, so it still reads the one on screen
+  useLayoutEffect(() => {
+    if (source === blendSource.current) {
+      return
+    }
+
+    const startMs = performance.now()
+
+    blendSource.current = source
+    setBlend({ from: shown.current, startMs, nowMs: startMs })
+  }, [source])
 
   useLayoutEffect(() => {
     shown.current = result
-  })
+  }, [result])
 
   // a paused clock draws no new frames, so the glide asks for its own until it is done
   useEffect(() => {
@@ -58,14 +73,10 @@ export function useCameraBlend(camera: Camera, source: string): Camera {
       return
     }
 
-    if (!isBlending) {
-      return setBlend(null)
-    }
-
-    const frame = requestAnimationFrame(() => setFrame((count) => count + 1))
+    const frame = requestAnimationFrame((frameMs) => setBlend((current) => advanceBlend(current, frameMs)))
 
     return () => cancelAnimationFrame(frame)
-  })
+  }, [blend])
 
   return result
 }
