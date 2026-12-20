@@ -6,8 +6,8 @@ import { commands } from './commands/index'
 import { handlePlayerSelect } from './commands/player'
 import { runInteractionResponse } from './interaction-response'
 import { createInteractionRuntime } from './interaction-runtime'
+import { api } from './lib/api'
 import { discordTelemetry } from './lib/telemetry'
-import { api } from './lib/trpc'
 import { startDiscordMetricsServer } from './metrics-server'
 import { setEmojiCache } from './utils/components'
 import { getEmojiCache, getEmojiCount, initEmojis } from './utils/emojis'
@@ -46,7 +46,7 @@ async function verifyApiAccess(): Promise<boolean> {
   const timeout = setTimeout(() => controller.abort(), 2_000)
 
   try {
-    await api.status.discordReady.query(undefined, { signal: controller.signal })
+    await api.discord.ready({ signal: controller.signal })
 
     return true
   } catch (error) {

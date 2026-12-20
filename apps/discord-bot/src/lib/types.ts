@@ -1,14 +1,16 @@
-import type { api } from './trpc'
+import type { ApiClient } from './api'
 
-export type PlayerReferenceResponse = NonNullable<Awaited<ReturnType<typeof api.player.referenceById.query>>>
-export type PlayerRankedResponse = Awaited<ReturnType<typeof api.player.rankedById.query>>
-export type PlayerCareerResponse = Awaited<ReturnType<typeof api.player.careerById.query>>
-export type PlayerRefreshResponse = Awaited<ReturnType<typeof api.player.refreshDiscord.mutate>>
+type Answer<Call extends (...args: never[]) => Promise<unknown>> = Awaited<ReturnType<Call>>
+
+export type PlayerReferenceResponse = NonNullable<Answer<ApiClient['player']['referenceById']>>
+export type PlayerRankedResponse = Answer<ApiClient['player']['rankedById']>
+export type PlayerCareerResponse = Answer<ApiClient['player']['careerById']>
+export type PlayerRefreshResponse = Answer<ApiClient['discord']['refreshPlayer']>
 export type CanonicalPlayerResponse = {
   reference: PlayerReferenceResponse
   currentSeason: PlayerRankedResponse
   career: PlayerCareerResponse
 }
-export type ClanResponse = NonNullable<Awaited<ReturnType<typeof api.clan.byId.query>>>
-export type ClanRefreshResponse = Awaited<ReturnType<typeof api.clan.refreshDiscord.mutate>>
-export type SearchResponse = Awaited<ReturnType<typeof api.search.local.query>>
+export type ClanResponse = NonNullable<Answer<ApiClient['clan']['byId']>>
+export type ClanRefreshResponse = Answer<ApiClient['discord']['refreshClan']>
+export type SearchResponse = Answer<ApiClient['discovery']['search']>
