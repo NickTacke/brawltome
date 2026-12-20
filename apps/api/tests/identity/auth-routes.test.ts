@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test'
 import type { Account, Accounts, DiscordSignInProfile } from '@brawltome/accounts'
-import { DEFAULT_ACCOUNT_PREFERENCES } from '@brawltome/accounts'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import type { CreateAuthRoutesDeps } from '../../src/auth/routes'
@@ -55,12 +54,6 @@ function makeFakes() {
     async signOut(sessionToken) {
       sessions.delete(sessionToken)
     },
-    async getPreferences() {
-      return { version: 2, leaderboardBracket: '1v1', leaderboardRegion: 'all', theme: 'neutral' }
-    },
-    async updatePreferences(_accountId, preferences) {
-      return { ...DEFAULT_ACCOUNT_PREFERENCES, ...preferences }
-    },
     async beginPrimaryPlayerVerification(input) {
       verificationAttempts.push(input)
 
@@ -87,9 +80,6 @@ function makeFakes() {
     async unpinPlayer() {},
     async reorderPinnedPlayers() {
       return []
-    },
-    async getPlayerShortcuts() {
-      return { primaryPlayer: null, pinnedPlayers: [] }
     },
   }
 

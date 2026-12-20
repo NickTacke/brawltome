@@ -168,7 +168,6 @@
       "dependencies": {
         "@brawltome/contracts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
-        "@brawltome/game-data": "workspace:*",
         "@brawltome/queue": "workspace:*",
         "@orpc/server": "1.16.2",
         "drizzle-orm": "0.45.4",
