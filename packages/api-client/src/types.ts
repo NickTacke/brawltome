@@ -10,5 +10,12 @@ export type ParseStatus = ReplayParse['status']
 export type ReplayData = JsonContent<Responses<'replayApi.data'>[200]>
 export type ReplayTimeline = JsonContent<Responses<'replayApi.timeline'>[200]>
 
+export type ReplayMatch = ReplayData['match']
+export type ReplayPlayer = ReplayMatch['players'][number]
+export type ReplayPlayerStats = ReplayData['stats'][number]
+export type ReplayEvent = ReplayTimeline['events'][number]
+export type ReplayEventType = ReplayEvent['type']
+export type ReplayPlayerState = ReplayTimeline['state'][number]
+
 // every error code an endpoint documents, read from the public document so a new one shows up here
 export type ApiErrorCode = (typeof apiErrorCodes)[number]
