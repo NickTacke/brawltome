@@ -29,6 +29,7 @@ export * from './limits'
 export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export type { ReplaysDeps, WorkerReport } from './model'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
+export { readReplayData, trimReplayData } from './replay-data'
 export type { FileRejection } from './replay-files'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
