@@ -12,7 +12,6 @@ export type RequestContext = {
 
 export const internalSecuritySchemeName = 'internalSecret'
 
-/** The name the API's OpenAPI document gives the bearer key of replay-api clients. */
 export const apiKeySecuritySchemeName = 'apiKey'
 
 const baseProcedure = os.$context<RequestContext>()
