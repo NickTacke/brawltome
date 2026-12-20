@@ -1,4 +1,4 @@
-import { REPLAY_DATA_VERSION, type ReplayDataContract, replayEventSchema, replayEventTypes } from '@brawltome/contracts'
+import { REPLAY_DATA_VERSION, type ReplayDataContract, replayDataSchema, replayEventSchema } from '@brawltome/contracts'
 import { isRealWeapon } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { findStoredLine } from './extracts'
@@ -33,16 +33,15 @@ const stateSchema = z.object({
   lastHit: seriesOf(step),
 })
 
-const knownEventTypes = new Set<string>(replayEventTypes)
-
-// events of a type the schema doesn't know are left out, so a newer bh-native adding one changes nothing
+// an event the schema can't read is left out, whether its type is one a newer bh-native added or a field is
+// missing, so one odd event never costs the whole replay its data
 const eventsSchema = z.preprocess(
-  (events) => (Array.isArray(events) ? events.filter(isKnownEvent) : events),
+  (events) => (Array.isArray(events) ? events.filter(isReadableEvent) : events),
   z.array(replayEventSchema),
 )
 
-function isKnownEvent(event: unknown): boolean {
-  return typeof event === 'object' && event !== null && knownEventTypes.has(String((event as { type?: unknown }).type))
+function isReadableEvent(event: unknown): boolean {
+  return replayEventSchema.safeParse(event).success
 }
 
 const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
@@ -66,7 +65,7 @@ export function trimReplayData(raw: unknown, build: string): ReplayDataContract 
 
   const { timeline } = z.object({ timeline: timelineSchema.optional() }).parse(raw)
 
-  return {
+  const data = {
     version: REPLAY_DATA_VERSION,
     build,
     patch: line.patch,
@@ -75,6 +74,9 @@ export function trimReplayData(raw: unknown, build: string): ReplayDataContract 
     stats: line.players.map(statsOf),
     timeline: timeline ? timelineOf(timeline) : null,
   }
+
+  // the contract is what leaves BrawlTome, so it says what the data is, not the shapes above
+  return replayDataSchema.parse(data)
 }
 
 function matchOf(line: PlayedLine): ReplayDataContract['match'] {

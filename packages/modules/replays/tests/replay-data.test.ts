@@ -122,6 +122,19 @@ describe('replay data', () => {
     expect(data.timeline?.positions.slots.map((track) => track.slot)).toEqual([1, 2])
   })
 
+  test('leaves out an event of a known type that is missing a field, and keeps the rest', () => {
+    const line = readFixtureLine('duel-a') as RawLine
+
+    line.timeline.events = [
+      { step: 400, type: 'dodge', player: 1, kind: 'Dodge' },
+      { step: 401, type: 'dodge', player: 1, kind: 'Dodge', direction: 'Left' },
+    ]
+
+    expect(trimReplayData(line, 'dev-1').timeline?.events).toEqual([
+      { step: 401, type: 'dodge', player: 1, kind: 'Dodge', direction: 'Left' },
+    ])
+  })
+
   test('a series an older line does not record comes out empty', () => {
     const line = readFixtureLine('duel-a') as RawLine
 

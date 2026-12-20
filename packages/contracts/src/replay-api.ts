@@ -117,19 +117,6 @@ export const replayEventSchema = z.union([
   movementEventSchema,
 ])
 
-export const replayEventTypes = [
-  'attack',
-  'hit',
-  'ko',
-  'dodge',
-  'jump',
-  'dash',
-  'pickup',
-  'throw',
-  'drop',
-  'respawn',
-] as const satisfies readonly ReplayEventContract['type'][]
-
 // one position sample every `every` steps, from step `from`
 const replayTrackSchema = z.object({ slot, from: step, x: z.array(z.number()), y: z.array(z.number()) })
 

@@ -225,7 +225,6 @@ export {
   type ReplayStateContract,
   replayDataSchema,
   replayEventSchema,
-  replayEventTypes,
 } from './replay-api'
 export {
   MAX_REPLAYS_PER_UPLOAD,
