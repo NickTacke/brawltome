@@ -47,7 +47,10 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
       return await fetchFromNetwork(url, { ...init, headers, signal: AbortSignal.timeout(requestTimeoutMs) })
     } catch (error) {
       if (error instanceof Error && error.name === 'TimeoutError') {
-        throw new Error(`dokploy request for compose ${options.composeId} timed out after ${requestTimeoutMs / 1000} s`)
+        throw new Error(
+          `dokploy request for compose ${options.composeId} timed out after ${requestTimeoutMs / 1000} s`,
+          { cause: error },
+        )
       }
 
       throw error
