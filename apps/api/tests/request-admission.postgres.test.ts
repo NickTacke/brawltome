@@ -191,6 +191,28 @@ describe('PostgreSQL interactive refresh admission', () => {
     })
   })
 
+  test('a replay-api client has 100 parse requests a window, apart from every other client', async () => {
+    const admission = createPostgresRequestAdmission(database, {
+      authenticatedIpLimit: 120,
+      sourceLimits: { 'brawlhalla-v0': 180 },
+    })
+
+    const client = { kind: 'api-client', clientId: randomUUID() } as const
+
+    for (let parse = 0; parse < 100; parse++) {
+      expect(await admission.admitActorOnce(client)).toEqual({ outcome: 'admitted' })
+    }
+
+    expect(await admission.admitActorOnce(client)).toMatchObject({
+      outcome: 'rate-limited',
+      retryAfterSeconds: expect.any(Number),
+    })
+
+    expect(await admission.admitActorOnce({ kind: 'api-client', clientId: randomUUID() })).toEqual({
+      outcome: 'admitted',
+    })
+  })
+
   test('removes actor reservations after their reconciliation retention period', async () => {
     const admission = createPostgresRequestAdmission(database, {
       authenticatedIpLimit: 120,
