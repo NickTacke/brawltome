@@ -233,7 +233,7 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [startCycle])
 
-  const submitToken = useCallback(
+  const sendToken = useCallback(
     async (token: string) => {
       if (tokenInFlightRef.current || stateRef.current.status.kind !== 'verifying') {
         return
@@ -248,6 +248,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     },
     [request],
   )
+
+  // request turns its own failures into state, so the send never rejects
+  const submitToken = useCallback((token: string) => void sendToken(token), [sendToken])
 
   const failVerification = useCallback(() => dispatch({ type: 'verificationFailed' }), [])
 
