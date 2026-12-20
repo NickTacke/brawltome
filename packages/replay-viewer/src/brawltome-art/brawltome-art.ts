@@ -5,7 +5,7 @@
 // declarations: the types below name it only where they are not exported
 
 import type { Replay } from '@brawltome/replay-art'
-import { drawObject, drawPlayer, loadReplay } from '@brawltome/replay-art'
+import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
 import { plainArt } from '../plain-art/plain-art'
@@ -201,25 +201,35 @@ function drawGameObject(
 }
 
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble and draws the
-// bubble's art there. an export made before that art existed has none, and the plain ring stands in
-function drawBubbleArt(
+// bubble's art over it. bubbleArtOf is that art's animation while it can be drawn whole; an export made before the
+// art existed has none, and until its sheet arrives the plain ring is drawn under the player instead
+function bubbleArtOf(art: LoadedArt | undefined): number | undefined {
+  const animationIndex = art?.replay.manifest.offscreenBubble
+  const objects = art?.replay.objects
+
+  if (!art || !objects || animationIndex === undefined) {
+    return undefined
+  }
+
+  return isReady(art.replay, objects, animationIndex, '-') ? animationIndex : undefined
+}
+
+function drawBubbleUnder(
   ctx: CanvasRenderingContext2D,
   art: LoadedArt | undefined,
   drawing: BubbleDrawing,
   fallback: ArtAdapter,
 ): void {
-  const animationIndex = art?.replay.manifest.offscreenBubble
-
-  if (!art || animationIndex === undefined) {
+  if (bubbleArtOf(art) === undefined) {
     fallback.drawBubble?.(ctx, drawing)
-
-    return
   }
+}
 
-  const isDrawn = drawObject(ctx, art.replay, bubblePoseOf(drawing, animationIndex), levelToCanvas(ctx))
+function drawBubbleOver(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: BubbleDrawing): void {
+  const animationIndex = bubbleArtOf(art)
 
-  if (!isDrawn) {
-    fallback.drawBubble?.(ctx, drawing)
+  if (art && animationIndex !== undefined) {
+    drawObject(ctx, art.replay, bubblePoseOf(drawing, animationIndex), levelToCanvas(ctx))
   }
 }
 
@@ -256,7 +266,8 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
       isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : fallback.drawStage?.(ctx, drawing),
     drawPlayer: (ctx, drawing) => (art ? drawLegend(ctx, art, drawing, fallback) : fallback.drawPlayer(ctx, drawing)),
     drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing, fallback),
-    drawBubble: (ctx, drawing) => drawBubbleArt(ctx, art, drawing, fallback),
+    drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing, fallback),
+    drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),
     subscribe: changes.listen,
   }
 }
