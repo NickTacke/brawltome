@@ -11,6 +11,8 @@ out/
 
 # Build artifacts
 *.tsbuildinfo
+# npm pack output from the published packages
+*.tgz
 
 # System
 .DS_Store
