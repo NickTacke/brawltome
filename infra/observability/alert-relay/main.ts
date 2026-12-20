@@ -112,8 +112,8 @@ Bun.serve({
 // The next poll is scheduled only after the current one finishes, so a slow Discord never stacks polls in the queue
 // ahead of incoming webhooks.
 const poll = async () => {
-  await relay.sync().catch((error) => log('error', 'alertmanager sync failed', { error: String(error) }))
-  setTimeout(poll, pollIntervalMs)
+  await relay.sync().catch((error: unknown) => log('error', 'alertmanager sync failed', { error: String(error) }))
+  setTimeout(() => void poll(), pollIntervalMs)
 }
 
 void poll()
