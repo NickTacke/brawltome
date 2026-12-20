@@ -19,7 +19,7 @@ export type AdmissionActor =
   | { kind: 'discord'; discordUserId: string }
   | { kind: 'desktop'; ip: string }
   | { kind: 'profile-view'; ip: string }
-  | { kind: 'api-client'; clientId: string }
+  | { kind: 'api-client'; clientId: string; requestLimitPerWindow: number }
 
 export type ActorAdmissionResult = { outcome: 'admitted' } | { outcome: 'rate-limited'; retryAfterSeconds: number }
 

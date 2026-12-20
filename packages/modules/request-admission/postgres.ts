@@ -51,9 +51,15 @@ function actorDimensions(actor: AdmissionActor, authenticatedIpLimit: number) {
     case 'profile-view':
       return [{ domain: 'profile-view', key: hash(actor.ip), limit: 20 }]
     // every request a replay-api client makes, sends and reads alike. its daily limit and pending cap bound the
-    // work; this bounds a burst, at 400 an hour
+    // work; this bounds a burst, at the budget its key carries
     case 'api-client':
-      return [{ domain: 'api-client-parse', key: hash(actor.clientId), limit: 100 }]
+      return [
+        {
+          domain: 'api-client-parse',
+          key: hash(actor.clientId),
+          limit: requirePositiveInteger(actor.requestLimitPerWindow, 'api-client requestLimitPerWindow'),
+        },
+      ]
   }
 }
 

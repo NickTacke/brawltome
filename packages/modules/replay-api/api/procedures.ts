@@ -67,7 +67,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     return runtime.objectStore
   }
 
-  // every request of a client counts against the same burst budget, reads included
+  // every request of a client counts against the burst budget its key carries, reads included
   const keyedProcedure = publicProcedure
     .$route({ spec: (operation) => ({ ...operation, security: keySecurity }) })
     .errors(keyErrors)
@@ -78,7 +78,8 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
 
       if (authentication.status === 'unknown') throw errors.UNAUTHORIZED()
 
-      const admission = await admitApiClient(authentication.client.id)
+      const { id, requestLimitPerWindow } = authentication.client
+      const admission = await admitApiClient({ clientId: id, requestLimitPerWindow })
 
       if (admission.outcome === 'rate-limited') {
         throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })

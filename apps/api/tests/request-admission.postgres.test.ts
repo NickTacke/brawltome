@@ -191,15 +191,16 @@ describe('PostgreSQL interactive refresh admission', () => {
     })
   })
 
-  test('a replay-api client has 100 parse requests a window, apart from every other client', async () => {
+  test('a replay-api client spends the budget its key carries, apart from every other client', async () => {
     const admission = createPostgresRequestAdmission(database, {
       authenticatedIpLimit: 120,
       sourceLimits: { 'brawlhalla-v0': 180 },
     })
 
-    const client = { kind: 'api-client', clientId: randomUUID() } as const
+    const client = { kind: 'api-client', clientId: randomUUID(), requestLimitPerWindow: 3 } as const
+    const busier = { kind: 'api-client', clientId: randomUUID(), requestLimitPerWindow: 5 } as const
 
-    for (let parse = 0; parse < 100; parse++) {
+    for (let request = 0; request < 3; request++) {
       expect(await admission.admitActorOnce(client)).toEqual({ outcome: 'admitted' })
     }
 
@@ -208,9 +209,22 @@ describe('PostgreSQL interactive refresh admission', () => {
       retryAfterSeconds: expect.any(Number),
     })
 
-    expect(await admission.admitActorOnce({ kind: 'api-client', clientId: randomUUID() })).toEqual({
-      outcome: 'admitted',
+    for (let request = 0; request < 5; request++) {
+      expect(await admission.admitActorOnce(busier)).toEqual({ outcome: 'admitted' })
+    }
+
+    expect(await admission.admitActorOnce(busier)).toMatchObject({ outcome: 'rate-limited' })
+  })
+
+  test('a replay-api client with a budget that is not a whole number above zero is refused outright', async () => {
+    const admission = createPostgresRequestAdmission(database, {
+      authenticatedIpLimit: 120,
+      sourceLimits: { 'brawlhalla-v0': 180 },
     })
+
+    const client = { kind: 'api-client', clientId: randomUUID(), requestLimitPerWindow: 0 } as const
+
+    await expect(admission.admitActorOnce(client)).rejects.toThrow('api-client requestLimitPerWindow')
   })
 
   test('removes actor reservations after their reconciliation retention period', async () => {
