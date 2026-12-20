@@ -4,7 +4,7 @@ import { lastLeaderboardPage } from '../src/components/leaderboard/leaderboard-s
 
 const getLeaderboardPage = mock(async (_query: { data: unknown }) => ({ region: 'EU', board: null }))
 
-mock.module('../src/server/leaderboard', () => ({ getLeaderboardPage }))
+await mock.module('../src/server/leaderboard', () => ({ getLeaderboardPage }))
 
 type Search = { mode?: string; region?: string; page?: number }
 

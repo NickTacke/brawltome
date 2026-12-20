@@ -6,7 +6,7 @@ const getPatches = mock(async (): Promise<unknown[] | null> => null)
 const getMostPlayedLegends = mock(async () => [])
 const getMetaLegends = mock(async () => [])
 
-mock.module('../src/server/home', () => ({
+await mock.module('../src/server/home', () => ({
   getTopPlayers,
   getTopGuilds,
   getPatches,

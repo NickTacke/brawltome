@@ -22,7 +22,7 @@ const getPlayer = mock(async (): Promise<PlayerPage | null> => page)
 const refreshPlayer = mock(async () => ({ kind: 'fresh' }))
 const recordPlayerView = mock(async () => undefined)
 
-mock.module('../src/server/players', () => ({
+await mock.module('../src/server/players', () => ({
   getPlayer,
   getIsUnarmedExcluded: async () => true,
   refreshPlayer,

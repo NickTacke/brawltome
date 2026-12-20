@@ -4,7 +4,7 @@ import { lastGuildRankingPage } from '../src/components/guilds/guild-ranking-sea
 
 const getGuildRanking = mock(async (_query: { data: unknown }) => null)
 
-mock.module('../src/server/guild-ranking', () => ({ getGuildRanking }))
+await mock.module('../src/server/guild-ranking', () => ({ getGuildRanking }))
 
 type Search = { page?: number }
 
