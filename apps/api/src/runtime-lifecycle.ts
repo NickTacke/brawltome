@@ -153,32 +153,6 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
     })
   }
 
-  function waitForSettled<T>(promise: Promise<T>, timeoutMs: number): Promise<T | undefined> {
-    if (timeoutMs <= 0) {
-      void promise.catch(() => undefined)
-
-      return Promise.resolve(undefined)
-    }
-
-    return new Promise((resolve) => {
-      let settled = false
-
-      const finish = (value: T | undefined) => {
-        if (settled) {
-          return
-        }
-
-        settled = true
-        clearTimeout(timer)
-        resolve(value)
-      }
-
-      const timer = setTimeout(() => finish(undefined), timeoutMs)
-
-      promise.then(finish, () => finish(undefined))
-    })
-  }
-
   function shutdown(): Promise<ShutdownResult> {
     if (shutdownPromise) {
       return shutdownPromise
@@ -239,3 +213,29 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
 }
 
 export type RuntimeLifecycle = ReturnType<typeof createRuntimeLifecycle>
+
+function waitForSettled<T>(promise: Promise<T>, timeoutMs: number): Promise<T | undefined> {
+  if (timeoutMs <= 0) {
+    void promise.catch(() => undefined)
+
+    return Promise.resolve(undefined)
+  }
+
+  return new Promise((resolve) => {
+    let settled = false
+
+    const finish = (value: T | undefined) => {
+      if (settled) {
+        return
+      }
+
+      settled = true
+      clearTimeout(timer)
+      resolve(value)
+    }
+
+    const timer = setTimeout(() => finish(undefined), timeoutMs)
+
+    promise.then(finish, () => finish(undefined))
+  })
+}
