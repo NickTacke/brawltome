@@ -37,7 +37,6 @@ async function asBadRequest<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** The account reads and writes the site makes for its visitor, at /rpc/accounts/* and /v1. Internal callers only. */
 export function createAccountProcedures(runtime: ModuleRuntime) {
   const { store } = createPostgresAccountsStore(runtime.database)
   const accounts = createAccounts({ store })
@@ -131,7 +130,7 @@ export function createAccountProcedures(runtime: ModuleRuntime) {
       return toAccountPinnedPlayers(await asBadRequest(reorder))
     })
 
-  // like the old /auth/signout: the session ends even if it already expired, and no session is nothing to end
+  // the session ends even if it already expired; without a session there is nothing to end
   const signOut = internalProcedure
     .route({
       method: 'POST',

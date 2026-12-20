@@ -101,7 +101,7 @@ export function createPostgresAccountsStore(database: Database): {
 
   return {
     store: postgresAccountsStore(client),
-    // Players someone pinned or linked as their Primary Player.
+    // players someone pinned or linked as their primary player
     readDemandedPlayerIds: async () => {
       const rows = await client.unsafe<Array<{ brawlhalla_id: number }>>(
         `SELECT brawlhalla_id::int FROM accounts.pinned_players
