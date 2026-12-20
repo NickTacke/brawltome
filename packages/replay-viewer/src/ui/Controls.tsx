@@ -1,6 +1,6 @@
 import { timeAt } from '@brawltome/replay-core'
 import type { Playback } from '../hooks/use-playback'
-import { SPEEDS } from '../hooks/use-playback'
+import { speedOptions } from '../hooks/use-playback'
 import type { Match } from '../match'
 import type { OverlayName, Overlays } from '../overlays'
 import { OVERLAY_LABELS, OVERLAY_NAMES } from '../overlays'
@@ -84,7 +84,7 @@ function SpeedSelect({ playback }: Pick<ControlsProps, 'playback'>) {
       aria-label="Speed"
       onChange={(event) => playback.setSpeed(Number(event.currentTarget.value))}
     >
-      {SPEEDS.map((speed) => (
+      {speedOptions(playback.speed).map((speed) => (
         <option key={speed} value={speed}>
           {speed}x
         </option>

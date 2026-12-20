@@ -9,7 +9,7 @@ import { useCanvasSize } from './hooks/use-canvas-size'
 import { useControllable } from './hooks/use-controllable'
 import { useFrameDrawing } from './hooks/use-frame-drawing'
 import type { Playback } from './hooks/use-playback'
-import { SPEEDS, usePlayback } from './hooks/use-playback'
+import { nextSpeed, usePlayback } from './hooks/use-playback'
 import { usePreload } from './hooks/use-preload'
 import { useViewerKeys } from './hooks/use-viewer-keys'
 import type { PlayerInfo } from './match'
@@ -86,13 +86,6 @@ const defaultTrailSteps = 60
 const gameAspectRatio = 16 / 9
 const defaultArt = plainArt()
 
-function changeSpeed(playback: Playback, direction: -1 | 1): void {
-  const index = SPEEDS.findIndex((speed) => speed >= playback.speed)
-  const next = SPEEDS[Math.min(Math.max(index + direction, 0), SPEEDS.length - 1)]
-
-  playback.setSpeed(next)
-}
-
 function runKeyAction(action: KeyAction, playback: Playback, stepsPerSecond: number, toggleCamera: () => void): void {
   switch (action.type) {
     case 'toggle': {
@@ -126,7 +119,7 @@ function runKeyAction(action: KeyAction, playback: Playback, stepsPerSecond: num
     }
 
     case 'speed': {
-      changeSpeed(playback, action.direction)
+      playback.setSpeed(nextSpeed(playback.speed, action.direction))
 
       return
     }

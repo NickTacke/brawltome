@@ -6,6 +6,34 @@ import { useIsomorphicLayoutEffect, useLatest } from './use-latest'
 
 export const SPEEDS = [0.25, 0.5, 1, 1.5, 2] as const
 
+const slowest = Math.min(...SPEEDS)
+const fastest = Math.max(...SPEEDS)
+
+// clampSpeed keeps a speed between 0.25x and 2x
+export function clampSpeed(speed: number): number {
+  if (Number.isNaN(speed)) {
+    return 1
+  }
+
+  return Math.min(Math.max(speed, slowest), fastest)
+}
+
+// nextSpeed is the next listed speed up or down from any speed, listed or not
+export function nextSpeed(speed: number, direction: -1 | 1): number {
+  if (direction === 1) {
+    return SPEEDS.find((listed) => listed > speed) ?? fastest
+  }
+
+  return [...SPEEDS].reverse().find((listed) => listed < speed) ?? slowest
+}
+
+// speedOptions lists the speeds to choose from, with a speed the page set that isn't one of them
+export function speedOptions(speed: number): number[] {
+  const listed: number[] = [...SPEEDS]
+
+  return listed.includes(speed) ? listed : [...listed, speed].sort((left, right) => left - right)
+}
+
 // a hidden tab gets no animation frames, so the first one back can come minutes later
 const longestFrameMs = 100
 
@@ -101,7 +129,9 @@ export function usePlayback(options: PlaybackOptions): Playback {
     resetKey,
   )
 
-  const [speed, setSpeed] = useControllable(options.speed, options.defaultSpeed ?? 1, options.onSpeedChange)
+  const [anySpeed, setAnySpeed] = useControllable(options.speed, options.defaultSpeed ?? 1, options.onSpeedChange)
+  const speed = clampSpeed(anySpeed)
+  const setSpeed = useCallback((next: number) => setAnySpeed(clampSpeed(next)), [setAnySpeed])
   const stepRef = useRef(step)
   const heldMsRef = useRef(0)
   const isWaitingRef = useRef(false)

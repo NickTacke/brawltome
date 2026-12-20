@@ -414,3 +414,17 @@ test('a new timeline starts from its first step, paused', () => {
   expect(stepOf(handle)).toBe(0)
   expect(button('Play')).toBeDefined()
 })
+
+test('a speed the page sets off the list shows in the select, and one past 2x plays at 2x', () => {
+  const { handle, rerender } = render({ speed: 0.75 })
+  const select = container.querySelector<HTMLSelectElement>('select[aria-label="Speed"]')
+
+  expect(select?.value).toBe('0.75')
+
+  rerender({ speed: 8 })
+  act(() => handle.current?.play())
+  runFrames(3)
+
+  expect(select?.value).toBe('2')
+  expect(stepOf(handle)).toBe(4)
+})
