@@ -16,9 +16,13 @@ export type CameraSource = { mode: CameraMode; legends: Legends; stage: Stage }
 export function cameraNow({ mode, legends, stage }: CameraSource, timeMs: number): Camera {
   const wholeStage = fixedCamera(stage.box)
 
-  if (!stage.hasAnimations || mode === 'stage') return wholeStage
+  if (!stage.hasAnimations || mode === 'stage') {
+    return wholeStage
+  }
 
-  if (legends.state !== 'ready' || !legends.track || !legends.timeline) return wholeStage
+  if (legends.state !== 'ready' || !legends.track || !legends.timeline) {
+    return wholeStage
+  }
 
   const view = cameraAt(legends.track, stepAt(legends.timeline, timeMs))
 
@@ -27,7 +31,9 @@ export function cameraNow({ mode, legends, stage }: CameraSource, timeMs: number
 
 /** What the camera's path depends on besides the clock; when it changes, the view glides onto the new path. */
 export function cameraPathKey({ mode, legends }: CameraSource): string {
-  if (mode === 'game') return `game ${legends.state}`
+  if (mode === 'game') {
+    return `game ${legends.state}`
+  }
 
   return mode
 }

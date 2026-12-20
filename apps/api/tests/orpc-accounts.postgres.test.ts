@@ -34,9 +34,13 @@ type SiteCall = { method?: string; sessionToken?: string; body?: unknown; header
 async function callAsSite(path: string, { method = 'GET', sessionToken, body, headers = {} }: SiteCall = {}) {
   const siteHeaders: Record<string, string> = { 'x-internal-secret': secret, ...headers }
 
-  if (sessionToken) siteHeaders['x-visitor-session'] = sessionToken
+  if (sessionToken) {
+    siteHeaders['x-visitor-session'] = sessionToken
+  }
 
-  if (body !== undefined) siteHeaders['content-type'] = 'application/json'
+  if (body !== undefined) {
+    siteHeaders['content-type'] = 'application/json'
+  }
 
   const init = { method, headers: siteHeaders, body: body === undefined ? undefined : JSON.stringify(body) }
   const response = await app.fetch(new Request(`http://api.test/v1${path}`, init))
@@ -96,7 +100,9 @@ describe('the account procedures over http', () => {
   test('unpin by path and reorder by body', async () => {
     const { account, sessionToken } = await signIn('http-4')
 
-    for (const brawlhallaId of [7, 8, 9]) await accounts.pinPlayer(account.id, brawlhallaId)
+    for (const brawlhallaId of [7, 8, 9]) {
+      await accounts.pinPlayer(account.id, brawlhallaId)
+    }
 
     const unpinned = await callAsSite('/account/pinned-players/8', { method: 'DELETE', sessionToken })
     const body = { brawlhallaIds: [9, 7] }

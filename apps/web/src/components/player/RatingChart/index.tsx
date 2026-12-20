@@ -30,7 +30,9 @@ interface RatingChartProps {
 function seasonRange(seasons: SeasonDef[], name: string): { start: number; end: number } | null {
   const index = seasons.findIndex((season) => season.name === name)
 
-  if (index === -1) return null
+  if (index === -1) {
+    return null
+  }
 
   return {
     start: seasons[index].startsAt.getTime(),
@@ -75,11 +77,15 @@ export function RatingChart({ data }: RatingChartProps) {
   }, [allSorted, seasonsAsc])
 
   const sorted = useMemo(() => {
-    if (!selectedSeason) return withSeasonDrops
+    if (!selectedSeason) {
+      return withSeasonDrops
+    }
 
     const range = seasonRange(seasonsAsc, selectedSeason)
 
-    if (!range) return withSeasonDrops
+    if (!range) {
+      return withSeasonDrops
+    }
 
     return withSeasonDrops.filter((point) => point.timestamp >= range.start && point.timestamp < range.end)
   }, [selectedSeason, withSeasonDrops, seasonsAsc])
@@ -89,7 +95,9 @@ export function RatingChart({ data }: RatingChartProps) {
 
     return sorted
       .filter((d) => {
-        if (seen.has(d.date)) return false
+        if (seen.has(d.date)) {
+          return false
+        }
 
         seen.add(d.date)
 
@@ -98,7 +106,9 @@ export function RatingChart({ data }: RatingChartProps) {
       .map((d) => d.timestamp)
   }, [sorted])
 
-  if (sorted.length < 2) return null
+  if (sorted.length < 2) {
+    return null
+  }
 
   const allRatings = sorted.flatMap((d) => [d.rating, d.peakRating])
   const minRating = Math.floor((Math.min(...allRatings) - 50) / 50) * 50

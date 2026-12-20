@@ -12,7 +12,9 @@ export function lastAt(list: readonly (readonly [number, ...unknown[]])[], step:
     if (list[middle][0] <= step) {
       found = middle
       low = middle + 1
-    } else high = middle - 1
+    } else {
+      high = middle - 1
+    }
   }
 
   return found
@@ -20,7 +22,9 @@ export function lastAt(list: readonly (readonly [number, ...unknown[]])[], step:
 
 // valueAt is the value of the last [step, value] entry at or before step
 export function valueAt<T>(list: [number, T][] | undefined, step: number): T | undefined {
-  if (!list) return undefined
+  if (!list) {
+    return undefined
+  }
 
   const index = lastAt(list, step)
 

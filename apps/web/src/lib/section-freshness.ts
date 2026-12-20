@@ -20,7 +20,9 @@ interface LeaderboardObservation extends OneVsOneValues {
 }
 
 function validTime(value: string | Date | null | undefined): number | null {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
 
   const time = new Date(value).getTime()
 
@@ -44,13 +46,17 @@ export function oneVsOneFreshness(
 ): SectionFreshness | null {
   const snapshot = currentSeason?.snapshot
 
-  if (!snapshot) return standing && validTime(standing.observedAt) !== null ? leaderboard(standing) : null
+  if (!snapshot) {
+    return standing && validTime(standing.observedAt) !== null ? leaderboard(standing) : null
+  }
 
   const refreshed = refreshFreshness(currentSeason.lastSuccessAt)
   const observedAt = validTime(standing?.observedAt)
   const refreshedAt = validTime(currentSeason.lastSuccessAt)
 
-  if (!standing || observedAt === null || (refreshedAt !== null && observedAt <= refreshedAt)) return refreshed
+  if (!standing || observedAt === null || (refreshedAt !== null && observedAt <= refreshedAt)) {
+    return refreshed
+  }
 
   const shown = snapshot.oneVsOne
 

@@ -10,7 +10,9 @@ function parseReconciliationPayload(value: unknown): ReconciliationPayload {
     throw new Error('discovery reconciliation owner is invalid')
   }
 
-  if (!hasOnlyFields(payload, ['owner'])) throw new Error('discovery reconciliation payload has unexpected fields')
+  if (!hasOnlyFields(payload, ['owner'])) {
+    throw new Error('discovery reconciliation payload has unexpected fields')
+  }
 
   return value as ReconciliationPayload
 }

@@ -29,31 +29,43 @@ export async function storeArtFile(
   path: string,
   bytes: Uint8Array,
 ): Promise<StoreArtOutcome> {
-  if (!deps.artStore) throw new Error(`store art file ${path} for job ${jobId}: this process has no art bucket`)
+  if (!deps.artStore) {
+    throw new Error(`store art file ${path} for job ${jobId}: this process has no art bucket`)
+  }
 
   const problem = verifyArtFile(path, bytes)
 
-  if (problem) return { status: 'rejected', reason: problem }
+  if (problem) {
+    return { status: 'rejected', reason: problem }
+  }
 
   const sql = deps.database.sql
   const job = await findLiveArtJob(sql, jobId, leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return { status: 'lease-lost' }
+  if (job === 'not-found' || job === 'lease-lost') {
+    return { status: 'lease-lost' }
+  }
 
   const unstored = await unstoredSheetsProblem(sql, path, bytes)
 
-  if (unstored) return { status: 'rejected', reason: unstored }
+  if (unstored) {
+    return { status: 'rejected', reason: unstored }
+  }
 
   const uploader = { jobId, leaseToken }
   const isClaimed = await claimPath(sql, path, bytes.byteLength, uploader)
 
-  if (!isClaimed) return heldOutcome(sql, path)
+  if (!isClaimed) {
+    return heldOutcome(sql, path)
+  }
 
   await deps.artStore.put(path, bytes, parseArtPath(path)?.contentType as string)
 
   const isMarked = await markStored(sql, path, uploader)
 
-  if (isMarked) return { status: 'stored' }
+  if (isMarked) {
+    return { status: 'stored' }
+  }
 
   // a duplicate upload stored the path first, or this attempt's lease ran out and another attempt took it over
   const held = await heldOutcome(sql, path)
@@ -66,20 +78,28 @@ export async function storeArtFile(
 async function unstoredSheetsProblem(sql: Sql, path: string, bytes: Uint8Array): Promise<string | null> {
   const kind = parseArtPath(path)?.kind
 
-  if (kind !== 'map' && kind !== 'art') return null
+  if (kind !== 'map' && kind !== 'art') {
+    return null
+  }
 
   // verifyArtFile already found it a json object
   const file = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>
   const sheets = kind === 'map' ? readMapFileSheets(file) : readArtGroupSheets(file)
 
-  if ('reason' in sheets) return `${path}: ${sheets.reason}`
+  if ('reason' in sheets) {
+    return `${path}: ${sheets.reason}`
+  }
 
   // a format 3 group names none, and is stored as before
-  if (sheets.paths.length === 0) return null
+  if (sheets.paths.length === 0) {
+    return null
+  }
 
   const unstored = await unstoredArtPaths(sql, sheets.paths)
 
-  if (unstored.length === 0) return null
+  if (unstored.length === 0) {
+    return null
+  }
 
   return `${path} names sheets the art bucket lacks (${unstored.length}), such as ${unstored[0]}`
 }
@@ -108,7 +128,9 @@ async function claimPath(sql: Sql, path: string, byteSize: number, uploader: Upl
 async function heldOutcome(sql: Sql, path: string): Promise<StoreArtOutcome> {
   const [file] = await sql<{ state: string }[]>`SELECT state FROM replays.art_files WHERE path = ${path}`
 
-  if (file?.state === 'stored') return { status: 'exists' }
+  if (file?.state === 'stored') {
+    return { status: 'exists' }
+  }
 
   return { status: 'in-progress' }
 }

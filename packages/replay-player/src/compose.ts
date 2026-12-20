@@ -24,7 +24,9 @@ function firstSwaps(artType: number, swaps: Swap[]): Map<number, number> {
   const first = new Map<number, number>()
 
   for (const [from, to, type] of swaps) {
-    if (type === artType && !first.has(from)) first.set(from, to)
+    if (type === artType && !first.has(from)) {
+      first.set(from, to)
+    }
   }
 
   return first
@@ -37,7 +39,9 @@ function swapsFor(artType: number, swaps: Swap[]): Map<number, number> {
 
   for (const type of [ANY_ART, artType]) {
     for (const [from, to] of firstSwaps(type, swaps)) {
-      if (to !== 0) swapped.set(from, to)
+      if (to !== 0) {
+        swapped.set(from, to)
+      }
     }
   }
 
@@ -49,7 +53,9 @@ function swapsFor(artType: number, swaps: Swap[]): Map<number, number> {
 export function resolvedColors(entry: number[], swaps: Swap[]): number[] {
   const [artType, ...colors] = entry
 
-  if (artType === undefined) return []
+  if (artType === undefined) {
+    return []
+  }
 
   const swapped = swapsFor(artType, swaps)
 
@@ -112,7 +118,9 @@ function composePixel(
     const sheet = weights[Math.floor(k / WEIGHTS_PER_SHEET)]
     const weight = sheet.pixels[pixel * sheet.channels + (k % WEIGHTS_PER_SHEET)] / 255
 
-    if (weight === 0) continue
+    if (weight === 0) {
+      continue
+    }
 
     red += weight * channelOf(colors[k], 0)
     green += weight * channelOf(colors[k], 1)

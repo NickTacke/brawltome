@@ -69,7 +69,9 @@ type UnlabelledResult = Omit<EsportsResult, 'title' | 'meta'>
 const dayMs = 86_400_000
 
 function toRanking(mode: EsportsMode, raw: RawPr | null): PowerRanking | null {
-  if (!raw || raw.pr.powerRanking <= 0) return null
+  if (!raw || raw.pr.powerRanking <= 0) {
+    return null
+  }
 
   const { powerRanking, region, gold, silver, bronze, top8 } = raw.pr
 
@@ -81,7 +83,9 @@ function mostCommon(legendKeys: (string | null)[]): string | null {
   const counts = new Map<string, number>()
 
   for (const key of legendKeys) {
-    if (key) counts.set(key, (counts.get(key) ?? 0) + 1)
+    if (key) {
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
   }
 
   const [top] = [...counts].sort((left, right) => right[1] - left[1])
@@ -134,7 +138,9 @@ function isPlayedOrForfeited(match: RawMatch): boolean {
 function inRunOrder(matches: RawMatch[]): RawMatch[] {
   const isTimed = matches.every((match) => typeof match.startTime === 'number')
 
-  if (!isTimed) return [...matches].reverse()
+  if (!isTimed) {
+    return [...matches].reverse()
+  }
 
   return [...matches].sort((left, right) => (left.startTime ?? 0) - (right.startTime ?? 0))
 }
@@ -143,7 +149,9 @@ function inRunOrder(matches: RawMatch[]): RawMatch[] {
 function toSetRecord(sets: EsportsSet[]): SetRecord | null {
   const played = sets.filter((set) => !set.isForfeit)
 
-  if (played.length === 0) return null
+  if (played.length === 0) {
+    return null
+  }
 
   const wins = played.filter((set) => set.isWin).length
 
@@ -187,7 +195,9 @@ function withoutPoolRepeats(results: UnlabelledResult[]): UnlabelledResult[] {
     const key = `${result.mode}|${result.fullName}|${Math.floor((result.startTime * 1000) / dayMs)}`
     const kept = best.get(key)
 
-    if (!kept || result.placement < kept.placement) best.set(key, result)
+    if (!kept || result.placement < kept.placement) {
+      best.set(key, result)
+    }
   }
 
   return [...best.values()]
@@ -199,7 +209,9 @@ function withLabels(results: UnlabelledResult[]): EsportsResult[] {
   return results.map((result) => {
     const label = labels.get(result.id)
 
-    if (!label) throw new Error(`label esports result ${result.id}: no label was made for it`)
+    if (!label) {
+      throw new Error(`label esports result ${result.id}: no label was made for it`)
+    }
 
     return { ...result, ...label }
   })
@@ -213,7 +225,9 @@ export function shapeEsportsProfile(stored: StoredEsports, legendLookup: LegendL
 
   const newestFirst = withoutPoolRepeats(results).sort((left, right) => right.startTime - left.startTime)
 
-  if (newestFirst.length === 0) return null
+  if (newestFirst.length === 0) {
+    return null
+  }
 
   const rankings = [toRanking('1v1', stored.pr1v1), toRanking('2v2', stored.pr2v2)].filter(
     (ranking): ranking is PowerRanking => ranking !== null,

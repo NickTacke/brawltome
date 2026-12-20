@@ -16,7 +16,9 @@ export function createHealthRoutes(lifecycle: RuntimeLifecycle) {
   health.get('/ready', async (context) => {
     const result = await lifecycle.readiness()
 
-    if (result.ready) return context.json({ status: 'ready' as const })
+    if (result.ready) {
+      return context.json({ status: 'ready' as const })
+    }
 
     return context.json(
       {

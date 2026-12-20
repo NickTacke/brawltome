@@ -15,7 +15,9 @@ const placeLabels: Record<Place, string> = { air: 'In the air', ground: 'On the 
 function placeAt(facts: MatchFacts, slot: number, step: number): Place {
   const state = stateOf(facts.record, slot)
 
-  if (valueAt(state.onWall, step, false)) return 'wall'
+  if (valueAt(state.onWall, step, false)) {
+    return 'wall'
+  }
 
   return valueAt(state.inAir, step, false) ? 'air' : 'ground'
 }
@@ -28,7 +30,9 @@ function secondsByPlace(facts: MatchFacts, slot: number): Record<Place, number> 
   const samples: Record<Place, number> = { air: 0, ground: 0, wall: 0 }
 
   for (let step = facts.record.startStep; step < facts.record.endStep; step += sampleEverySteps) {
-    if (canAct(facts, slot, step)) samples[placeAt(facts, slot, step)] += 1
+    if (canAct(facts, slot, step)) {
+      samples[placeAt(facts, slot, step)] += 1
+    }
   }
 
   const secondsPerSample = (sampleEverySteps * facts.record.stepMs) / 1000

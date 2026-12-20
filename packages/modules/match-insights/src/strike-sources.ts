@@ -29,7 +29,9 @@ export function isClash(hit: HitEvent): boolean {
 const thrownWeapons: Record<string, string> = { Lance: 'RocketLance' }
 
 export function thrownName(hit: HitEvent): { weapon: string; move: string } {
-  if (!hit.weapon.startsWith('Throw')) return { weapon: hit.weapon, move: moveLabel(hit.move) }
+  if (!hit.weapon.startsWith('Throw')) {
+    return { weapon: hit.weapon, move: moveLabel(hit.move) }
+  }
 
   const name = hit.weapon.slice('Throw'.length)
 

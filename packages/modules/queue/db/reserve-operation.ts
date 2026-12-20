@@ -45,7 +45,9 @@ export async function reserveForAdmission<Payload>(
     })
 
     // the holder finished between the failed insert and the lookup, so try the insert again
-    if (result) return result
+    if (result) {
+      return result
+    }
   }
 }
 
@@ -69,7 +71,9 @@ async function expireOverdueReservations<Payload>(
 // an operation with a resource conflicts with any unique index, including the one allowing one active operation per
 // resource; one without conflicts only on its dedupe key
 function conflictTarget<Payload>(input: ReserveForAdmissionInput<Payload>) {
-  if (input.resourceKey !== undefined) return undefined
+  if (input.resourceKey !== undefined) {
+    return undefined
+  }
 
   return {
     target: [operations.kind, operations.dedupeKey],
@@ -104,7 +108,9 @@ async function insertReservation<Payload>(
     .onConflictDoNothing(conflictTarget(input))
     .returning({ id: operations.id })
 
-  if (inserted) return { outcome: 'reserved', operationId, reservationToken }
+  if (inserted) {
+    return { outcome: 'reserved', operationId, reservationToken }
+  }
 
   const active = await readActiveOperation(transaction, {
     kind: input.job.kind,
@@ -146,7 +152,9 @@ export async function reserveForBinding<Payload>(
     const existing = await readBoundDefinition(transaction, input)
 
     if (existing) {
-      if (!existing.matches) throw new Error(input.mismatchMessage)
+      if (!existing.matches) {
+        throw new Error(input.mismatchMessage)
+      }
 
       return { outcome: 'already-active' as const, operationId: existing.id }
     }

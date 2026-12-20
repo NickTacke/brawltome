@@ -162,7 +162,9 @@ export function createPostgresCareerPlayers(
           WHERE brawlhalla_id = ${brawlhallaId}
         `
 
-        if (!profile) return null
+        if (!profile) {
+          return null
+        }
 
         const freshness = careerFreshness(profile.last_success_at, profile.snapshot_source, now())
 
@@ -273,7 +275,9 @@ export function createPostgresCareerPlayers(
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as Sql
 
-        if (!(await acquireActiveLease(sql, effect))) return 'lease-lost' as const
+        if (!(await acquireActiveLease(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
         await sql`
           INSERT INTO players.career_profiles (brawlhalla_id, checked_at)
@@ -289,7 +293,9 @@ export function createPostgresCareerPlayers(
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as Sql
 
-        if (!(await commitInteractiveSection(sql, effect))) return 'lease-lost' as const
+        if (!(await commitInteractiveSection(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
         const inserted = await sql<{ operation_id: string }[]>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token, effect_version)
@@ -301,7 +307,9 @@ export function createPostgresCareerPlayers(
           RETURNING operation_id
         `
 
-        if (!inserted[0]) return 'already-applied' as const
+        if (!inserted[0]) {
+          return 'already-applied' as const
+        }
 
         const [clock] = await sql<{ observed_at: Date }[]>`SELECT clock_timestamp() AS observed_at`
         const observedAt = clock.observed_at
@@ -326,7 +334,9 @@ export function createPostgresCareerPlayers(
 
         const nameEvidence = new Set(evidenceRows.map((row) => row.player_name))
 
-        if (previous?.player_name) nameEvidence.add(previous.player_name)
+        if (previous?.player_name) {
+          nameEvidence.add(previous.player_name)
+        }
 
         const candidate = decodeV0CareerNameCandidate(snapshot.name)
         const playerName = candidate && nameEvidence.has(candidate) ? candidate : snapshot.name

@@ -26,7 +26,9 @@ export function useReplayUpload(): ReplayUpload {
     for (let start = 0; start < replays.length; start += MAX_REPLAYS_PER_UPLOAD) {
       const form = new FormData()
 
-      for (const file of replays.slice(start, start + MAX_REPLAYS_PER_UPLOAD)) form.append('files', file, file.name)
+      for (const file of replays.slice(start, start + MAX_REPLAYS_PER_UPLOAD)) {
+        form.append('files', file, file.name)
+      }
 
       const answer = await uploadReplays({ data: form }).catch(() => ({ kind: 'failed' }) as const)
 

@@ -26,12 +26,15 @@ function createFakeDokploy(options: { deployStatus?: number; hang?: boolean; com
     const url = String(input)
 
     calls.push({ url, init })
-    if (options.hang)
+    if (options.hang) {
       return new Promise<Response>((_resolve, reject) =>
         init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
       )
+    }
 
-    if (url.includes('compose.deploy')) return new Response('{}', { status: options.deployStatus ?? 200 })
+    if (url.includes('compose.deploy')) {
+      return new Response('{}', { status: options.deployStatus ?? 200 })
+    }
 
     const index = Math.min(composeReadCount, options.composeResults.length - 1)
 

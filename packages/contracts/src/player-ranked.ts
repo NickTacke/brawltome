@@ -122,7 +122,9 @@ const playerRankedSnapshotSchema = z
   .superRefine((snapshot, context) => {
     const direction = snapshot.observedRatingDirection
 
-    if (!direction) return
+    if (!direction) {
+      return
+    }
 
     const observationTimes = new Set(snapshot.ratingHistory.map((point) => point.recordedAt))
 

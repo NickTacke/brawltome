@@ -47,7 +47,9 @@ export async function refreshRankedPlayerPulse(
 
     oneVsOne = payload === null ? null : decodeV1OneVsOnePulse(payload, brawlhallaId)
   } catch (error) {
-    if (!oneVsOneAttempted) throw error
+    if (!oneVsOneAttempted) {
+      throw error
+    }
 
     oneVsOne = null
   }
@@ -66,7 +68,9 @@ export async function refreshRankedPlayerPulse(
 
     fixedTeams = decodeV1FixedTeamPulses(payload, brawlhallaId)
   } catch (error) {
-    if (!fixedTeamsAttempted) throw error
+    if (!fixedTeamsAttempted) {
+      throw error
+    }
 
     fixedTeams = []
   }
@@ -74,14 +78,18 @@ export async function refreshRankedPlayerPulse(
   if (!oneVsOne && fixedTeams.length === 0) {
     const checked = attempted ? await players.recordPulseChecked(brawlhallaId, effect) : 'no-op'
 
-    if (checked === 'lease-lost') throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+    if (checked === 'lease-lost') {
+      throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+    }
 
     return 'no-op'
   }
 
   const result = await players.applyPulse({ brawlhallaId, oneVsOne, fixedTeams }, effect)
 
-  if (result === 'lease-lost') throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+  if (result === 'lease-lost') {
+    throw new Error(`Ranked pulse lease lost for player ${brawlhallaId}`)
+  }
 
   return result
 }
@@ -104,7 +112,9 @@ export async function refreshCanonicalRankedPlayer(
       },
     })
 
-    if (payload === null) throw new Error(`V0 ranked snapshot unavailable for player ${brawlhallaId}`)
+    if (payload === null) {
+      throw new Error(`V0 ranked snapshot unavailable for player ${brawlhallaId}`)
+    }
 
     snapshot = decodeV0RankedSnapshot(payload, brawlhallaId)
   } catch (error) {
@@ -118,7 +128,9 @@ export async function refreshCanonicalRankedPlayer(
   try {
     const result = await players.applySnapshot(snapshot, effect)
 
-    if (result === 'lease-lost') throw new Error(`Ranked refresh lease lost for player ${brawlhallaId}`)
+    if (result === 'lease-lost') {
+      throw new Error(`Ranked refresh lease lost for player ${brawlhallaId}`)
+    }
 
     return result
   } catch (error) {

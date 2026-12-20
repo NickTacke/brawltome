@@ -13,7 +13,9 @@ export function pointerTimeMs(share: number, durationMs: number, stepMs: number)
 
 // a life ends on the step the player goes out, which is no longer part of it; the last life lasts to the match's end
 function isInLife(stock: Stock, timeMs: number): boolean {
-  if (timeMs < stock.startMs) return false
+  if (timeMs < stock.startMs) {
+    return false
+  }
 
   return stock.isKo ? timeMs < stock.endMs : timeMs <= stock.endMs
 }
@@ -22,7 +24,9 @@ function isInLife(stock: Stock, timeMs: number): boolean {
 export function damageAt(stocks: Stock[], timeMs: number): number | null {
   const stock = stocks.find((entry) => isInLife(entry, timeMs))
 
-  if (!stock) return null
+  if (!stock) {
+    return null
+  }
 
   return stock.tape.findLast(([atMs]) => atMs <= timeMs)?.[1] ?? 0
 }

@@ -12,7 +12,9 @@ const notation = /^[a-z]+( [a-z]+)? ([nsd](light|air|sig|bridge|ender)|rec|gp)$/
 function habitOf(habits: Habit[], key: string): Habit {
   const habit = habits.find((entry) => entry.key === key)
 
-  if (!habit) throw new Error(`find habit ${key}: missing`)
+  if (!habit) {
+    throw new Error(`find habit ${key}: missing`)
+  }
 
   return habit
 }
@@ -52,12 +54,16 @@ describe.each(habitCases)('habit $label', ({ habit }) => {
 
     expect(sum((option) => option.count)).toBe(habit.total)
 
-    if (habit.unit === 'seconds') return
+    if (habit.unit === 'seconds') {
+      return
+    }
 
     expect(sum((option) => option.punished)).toBe(habit.punished)
     expect(sum((option) => option.costDamage)).toBeCloseTo(habit.costDamage, 6)
 
-    for (const option of habit.options) expect(option.punished).toBeLessThanOrEqual(option.count)
+    for (const option of habit.options) {
+      expect(option.punished).toBeLessThanOrEqual(option.count)
+    }
   })
 
   // a habit counted in seconds is about its first option, so its hits taken are that option's
@@ -77,7 +83,9 @@ describe.each(habitCases)('habit $label', ({ habit }) => {
   })
 
   test('every moment names one of its options', () => {
-    if (habit.unit === 'seconds') return
+    if (habit.unit === 'seconds') {
+      return
+    }
 
     const keys = new Set(habit.options.map((option) => option.key))
 
@@ -158,7 +166,9 @@ describe.each(cases)('habits of $label counted again from the events', ({ fixtur
         counts.set(reaction?.type ?? 'none', (counts.get(reaction?.type ?? 'none') ?? 0) + 1)
       }
 
-      for (const option of habitOf(habits, key).options) expect(option.count).toBe(counts.get(option.key) ?? 0)
+      for (const option of habitOf(habits, key).options) {
+        expect(option.count).toBe(counts.get(option.key) ?? 0)
+      }
     }
   })
 
@@ -184,6 +194,8 @@ describe.each(cases)('habits of $label counted again from the events', ({ fixtur
   test('first swings are written in community notation', () => {
     const opener = habitOf(habits, 'opener')
 
-    for (const option of opener.options) expect(option.label).toMatch(notation)
+    for (const option of opener.options) {
+      expect(option.label).toMatch(notation)
+    }
   })
 })

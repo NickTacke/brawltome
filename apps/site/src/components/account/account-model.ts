@@ -97,7 +97,9 @@ export function toVerification(
     return { status: pendingMs > stalledAfterMs ? 'stalled' : 'pending' }
   }
 
-  if (latest?.status === 'failed' || latest?.status === 'conflict') return { status: latest.status }
+  if (latest?.status === 'failed' || latest?.status === 'conflict') {
+    return { status: latest.status }
+  }
 
   return { status: 'unverified' }
 }

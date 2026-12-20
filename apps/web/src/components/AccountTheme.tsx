@@ -21,7 +21,9 @@ export function resolveAccountTheme({
   preferencesLoading,
   preferencesError,
 }: AccountThemeState): AccountThemeValue | null {
-  if (accountLoading || accountError || preferencesLoading || preferencesError) return null
+  if (accountLoading || accountError || preferencesLoading || preferencesError) {
+    return null
+  }
 
   return account ? (preferences?.theme ?? 'neutral') : 'neutral'
 }
@@ -45,7 +47,9 @@ export function AccountTheme() {
   })
 
   useEffect(() => {
-    if (theme !== null) applyAccountTheme(theme)
+    if (theme !== null) {
+      applyAccountTheme(theme)
+    }
   }, [theme])
 
   return null

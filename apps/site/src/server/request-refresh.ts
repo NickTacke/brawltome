@@ -43,7 +43,9 @@ export async function requestRefresh(
       headers: visitor.headers,
     })
 
-    if (answer.refreshTrust) visitor.keepRefreshTrust(answer.refreshTrust)
+    if (answer.refreshTrust) {
+      visitor.keepRefreshTrust(answer.refreshTrust)
+    }
 
     return toAnswer(answer.refresh)
   } catch (error) {

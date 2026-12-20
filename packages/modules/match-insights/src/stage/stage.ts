@@ -18,7 +18,9 @@ function liveSamples(record: MatchRecord, slot: number): Position[] {
   for (let step = record.startStep; step < record.endStep; step += sampleEverySteps) {
     const position = isLive(record, slot, step) ? positionAt(record, slot, step) : null
 
-    if (position) samples.push(position)
+    if (position) {
+      samples.push(position)
+    }
   }
 
   return samples

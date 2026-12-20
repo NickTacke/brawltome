@@ -24,7 +24,9 @@ function swingsOf(facts: MatchFacts, slot: number): Strike[] {
 }
 
 function whiffCost(facts: MatchFacts, strike: Strike): Cost {
-  if (strike.hits.length > 0) return { costDamage: 0, costStep: null }
+  if (strike.hits.length > 0) {
+    return { costDamage: 0, costStep: null }
+  }
 
   return costWithin(facts, strike.attacker, strike.step, strike.endStep + whiffPunishedSteps)
 }
@@ -63,7 +65,9 @@ export function openerHabit(facts: MatchFacts, slot: number): Habit {
   const openers = swings.filter((strike, index) => isNeutralOpener(facts, strike, swings[index - 1]))
   const counts = new Map<string, number>()
 
-  for (const strike of openers) counts.set(moveName(strike), (counts.get(moveName(strike)) ?? 0) + 1)
+  for (const strike of openers) {
+    counts.set(moveName(strike), (counts.get(moveName(strike)) ?? 0) + 1)
+  }
 
   const ranked = [...counts.entries()].sort((left, right) => right[1] - left[1])
   const labels = Object.fromEntries(ranked.map(([name]) => [name, name]))

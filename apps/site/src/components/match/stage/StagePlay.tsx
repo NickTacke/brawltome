@@ -80,7 +80,9 @@ function pictureClass(isPlaying: boolean): string {
 
 // why the legends aren't drawn: they are still being drawn, or they aren't coming
 function LegendsNote({ state }: { state: Legends['state'] }) {
-  if (state !== 'drawing' && state !== 'unavailable') return null
+  if (state !== 'drawing' && state !== 'unavailable') {
+    return null
+  }
 
   const text = state === 'drawing' ? 'Drawing legends…' : 'Legends unavailable for this match'
 

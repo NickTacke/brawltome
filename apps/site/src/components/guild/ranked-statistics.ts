@@ -18,7 +18,9 @@ const maximumPlausibleRating = 4000
 
 export function ratedMembers(members: RankedMember[]): RatedMember[] {
   return members.flatMap((member) => {
-    if (member.elo === null || member.elo > maximumPlausibleRating) return []
+    if (member.elo === null || member.elo > maximumPlausibleRating) {
+      return []
+    }
 
     return [{ ...member, elo: member.elo }]
   })
@@ -39,7 +41,9 @@ function bandStart(rating: number): number {
 }
 
 export function ratingBands(ratings: number[]): Band[] {
-  if (ratings.length === 0) return []
+  if (ratings.length === 0) {
+    return []
+  }
 
   const countByStart = new Map<number, number>()
 
@@ -54,7 +58,9 @@ export function ratingBands(ratings: number[]): Band[] {
   const last = starts.at(-1) ?? 0
   const bands: Band[] = []
 
-  for (let from = first; from <= last; from += bandSize) bands.push({ from, count: countByStart.get(from) ?? 0 })
+  for (let from = first; from <= last; from += bandSize) {
+    bands.push({ from, count: countByStart.get(from) ?? 0 })
+  }
 
   return bands
 }
@@ -66,7 +72,9 @@ export function tallestBandCount(bands: Band[]): number {
 export function axisTicks(start: number, end: number): number[] {
   const ticks: number[] = []
 
-  for (let tick = Math.ceil(start / axisStep) * axisStep; tick < end; tick += axisStep) ticks.push(tick)
+  for (let tick = Math.ceil(start / axisStep) * axisStep; tick < end; tick += axisStep) {
+    ticks.push(tick)
+  }
 
   return ticks
 }
@@ -80,7 +88,9 @@ export function bandSummary({ from, count }: Band): string {
 export function nextReadout(readout: Readout, band: Band): Readout {
   const { slots, activeSlot } = readout
 
-  if (activeSlot !== null && slots[activeSlot]?.from === band.from) return readout
+  if (activeSlot !== null && slots[activeSlot]?.from === band.from) {
+    return readout
+  }
 
   // the new text goes in the hidden slot, so the old one can fade out while it fades in
   const hiddenSlot = activeSlot === 0 ? 1 : 0
@@ -92,7 +102,9 @@ export function nextReadout(readout: Readout, band: Band): Readout {
 }
 
 function isWithinRecordWindow(updatedAt: string | null, now: Date): boolean {
-  if (updatedAt === null) return false
+  if (updatedAt === null) {
+    return false
+  }
 
   return now.getTime() - new Date(updatedAt).getTime() <= recordWindowMs
 }
@@ -110,13 +122,17 @@ export function rankedRecord(summaries: PlayerRankedSummaryContract[], now: Date
 
 // rounded here so the colour agrees with the number on the page
 export function winRatePercent({ wins, games, players }: RankedRecord): number | null {
-  if (players < minimumRecordPlayers || games === 0) return null
+  if (players < minimumRecordPlayers || games === 0) {
+    return null
+  }
 
   return Math.round((wins / games) * 1000) / 10
 }
 
 export function winRateColour(percent: number): string {
-  if (percent >= 60) return 'text-emerald-400'
+  if (percent >= 60) {
+    return 'text-emerald-400'
+  }
 
   return percent >= 50 ? 'text-win' : 'text-soft'
 }

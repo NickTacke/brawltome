@@ -35,7 +35,9 @@ function createHarness({ admission, isStoreDown }: HarnessOptions = {}) {
 
   const profileViews = {
     recordView: async (brawlhallaId: number) => {
-      if (isStoreDown) throw new Error('database unavailable')
+      if (isStoreDown) {
+        throw new Error('database unavailable')
+      }
 
       recorded.push(brawlhallaId)
     },

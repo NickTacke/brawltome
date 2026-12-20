@@ -6,7 +6,9 @@ import { createSearchReporter, type SearchReporter } from './search-reporter'
 export function tabSearchReporter(): SearchReporter | null {
   const visitId = tabVisitIdOrNull()
 
-  if (visitId === null) return null
+  if (visitId === null) {
+    return null
+  }
 
   return createSearchReporter({
     visitId,

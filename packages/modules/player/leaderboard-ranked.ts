@@ -33,7 +33,9 @@ function observationsById(players: readonly LeaderboardRankedObservation[]): Lea
       continue
     }
 
-    if (!observations.has(player.brawlhallaId)) observations.set(player.brawlhallaId, player)
+    if (!observations.has(player.brawlhallaId)) {
+      observations.set(player.brawlhallaId, player)
+    }
   }
 
   return [...observations.values()].sort((left, right) => left.brawlhallaId - right.brawlhallaId)
@@ -113,7 +115,9 @@ function teamObservations(teams: readonly LeaderboardTeamObservation[]): Leaderb
 
     const key = `${one}:${two}`
 
-    if (!byPair.has(key)) byPair.set(key, { ...team, brawlhallaIdOne: one, brawlhallaIdTwo: two })
+    if (!byPair.has(key)) {
+      byPair.set(key, { ...team, brawlhallaIdOne: one, brawlhallaIdTwo: two })
+    }
   }
 
   return [...byPair.values()].sort(
@@ -134,7 +138,9 @@ export function createPostgresLeaderboardRanked(database: Database) {
     }): Promise<{ changed: number }> {
       const observations = observationsById(input.players)
 
-      if (observations.length === 0) return { changed: 0 }
+      if (observations.length === 0) {
+        return { changed: 0 }
+      }
 
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as Sql
@@ -146,7 +152,9 @@ export function createPostgresLeaderboardRanked(database: Database) {
           input.observedAt,
         )
 
-        if (changed.length === 0) return { changed: 0 }
+        if (changed.length === 0) {
+          return { changed: 0 }
+        }
 
         // Search shows rating and region, so republish these identities to discovery.
         await sql`
@@ -204,7 +212,9 @@ export function createPostgresLeaderboardRanked(database: Database) {
       brawlhallaIdOne: number,
       brawlhallaIdTwo: number,
     ): Promise<LeaderboardTeamStanding | null> {
-      if (brawlhallaIdOne === brawlhallaIdTwo) return null
+      if (brawlhallaIdOne === brawlhallaIdTwo) {
+        return null
+      }
 
       const lowerId = Math.min(brawlhallaIdOne, brawlhallaIdTwo)
       const higherId = Math.max(brawlhallaIdOne, brawlhallaIdTwo)
@@ -247,7 +257,9 @@ export function createPostgresLeaderboardRanked(database: Database) {
     }): Promise<{ changed: number }> {
       const observations = observationsById(input.players)
 
-      if (observations.length === 0) return { changed: 0 }
+      if (observations.length === 0) {
+        return { changed: 0 }
+      }
 
       const changed = await upsertStandings(
         client,
@@ -266,7 +278,9 @@ export function createPostgresLeaderboardRanked(database: Database) {
     }): Promise<{ changed: number }> {
       const teams = teamObservations(input.teams)
 
-      if (teams.length === 0) return { changed: 0 }
+      if (teams.length === 0) {
+        return { changed: 0 }
+      }
 
       const changed = await client<{ brawlhalla_id_one: number }[]>`
         INSERT INTO players.leaderboard_team_observations AS current

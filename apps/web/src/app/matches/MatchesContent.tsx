@@ -18,12 +18,16 @@ export function MatchesContent({
   previewCookie: string | undefined
   query?: MatchesPreviewQuery
 }) {
-  if (!matchesPreviewCookieAuthorized(previewCookie)) return <WorkInProgress slug="matches" />
+  if (!matchesPreviewCookieAuthorized(previewCookie)) {
+    return <WorkInProgress slug="matches" />
+  }
 
   const matchId = one(query.match)
   const playerId = one(query.player)
 
-  if (matchId && playerId) return <MatchesPreview notice="Choose one preview view at a time." />
+  if (matchId && playerId) {
+    return <MatchesPreview notice="Choose one preview view at a time." />
+  }
 
   return <MatchesPreview matchId={matchId} playerId={playerId} />
 }

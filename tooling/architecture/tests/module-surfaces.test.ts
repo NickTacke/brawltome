@@ -42,9 +42,13 @@ function isQueryableDrizzleObject(value: unknown): boolean {
 }
 
 function isPlainContainer(value: unknown): value is Record<string, unknown> | unknown[] {
-  if (Array.isArray(value)) return true
+  if (Array.isArray(value)) {
+    return true
+  }
 
-  if (typeof value !== 'object' || value === null) return false
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
 
   const prototype = Object.getPrototypeOf(value)
 
@@ -59,9 +63,13 @@ function isModuleNamespace(value: unknown): value is Record<string, unknown> {
 // export paths of drizzle objects, looking inside plain objects, arrays and namespaces too (e.g. `schema.profiles`);
 // seen stops the walk at a namespace or object it has already visited, so import cycles end
 function findDrizzleExports(value: unknown, path: string, seen = new Set<unknown>()): string[] {
-  if (isQueryableDrizzleObject(value)) return [path]
+  if (isQueryableDrizzleObject(value)) {
+    return [path]
+  }
 
-  if (!(isPlainContainer(value) || isModuleNamespace(value)) || seen.has(value)) return []
+  if (!(isPlainContainer(value) || isModuleNamespace(value)) || seen.has(value)) {
+    return []
+  }
 
   seen.add(value)
 

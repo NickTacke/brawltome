@@ -12,7 +12,9 @@ export type VisitRequest = { signals: VisitSignals; visitor: Visitor }
 async function passToApi(path: string, counted: unknown, action: string, request: VisitRequest): Promise<void> {
   const { signals, visitor } = request
 
-  if (!isCountableVisit(signals)) return
+  if (!isCountableVisit(signals)) {
+    return
+  }
 
   try {
     await postApi(path, counted, siteVisitResponseSchema, action, { ...optionalRead, headers: visitor.headers })

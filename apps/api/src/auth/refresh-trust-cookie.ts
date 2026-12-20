@@ -4,7 +4,9 @@ export const REFRESH_TRUST_COOKIE = 'brawltome_refresh_trust'
 export const REFRESH_TRUST_TTL_SECONDS = 24 * 60 * 60
 
 function validateSecret(secret: string): void {
-  if (Buffer.byteLength(secret) < 32) throw new Error('REFRESH_TRUST_COOKIE_SECRET must be at least 32 bytes')
+  if (Buffer.byteLength(secret) < 32) {
+    throw new Error('REFRESH_TRUST_COOKIE_SECRET must be at least 32 bytes')
+  }
 }
 
 function signature(payload: string, secret: string): string {
@@ -25,11 +27,15 @@ export function issueRefreshTrust(
 
 export function verifyRefreshTrust(token: string | null | undefined, secret: string, now = new Date()): boolean {
   validateSecret(secret)
-  if (!token) return false
+  if (!token) {
+    return false
+  }
 
   const parts = token.split('.')
 
-  if (parts.length !== 5 || parts[0] !== 'v1' || !parts[3]) return false
+  if (parts.length !== 5 || parts[0] !== 'v1' || !parts[3]) {
+    return false
+  }
 
   const issuedAt = Number(parts[1])
   const expiresAt = Number(parts[2])
@@ -44,7 +50,9 @@ export function verifyRefreshTrust(token: string | null | undefined, secret: str
 
   const nowSeconds = Math.floor(now.getTime() / 1000)
 
-  if (issuedAt > nowSeconds || nowSeconds >= expiresAt) return false
+  if (issuedAt > nowSeconds || nowSeconds >= expiresAt) {
+    return false
+  }
 
   const payload = parts.slice(0, 4).join('.')
   const expected = Buffer.from(signature(payload, secret))

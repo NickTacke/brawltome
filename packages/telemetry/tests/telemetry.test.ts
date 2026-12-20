@@ -150,7 +150,10 @@ describe('telemetry foundation', () => {
       bool: true,
     }
 
-    for (let index = 0; index < 10_000; index++) attributes[`extra${index}`] = `value${index}`
+    for (let index = 0; index < 10_000; index++) {
+      attributes[`extra${index}`] = `value${index}`
+    }
+
     const error = new Error('private')
 
     error.name = 'Bearer malicious-secret'
@@ -295,20 +298,28 @@ describe('telemetry foundation', () => {
     function throwingSpan(method?: 'spanContext' | 'setStatus' | 'recordException' | 'end') {
       return {
         spanContext() {
-          if (method === 'spanContext') throw new Error('span context failed')
+          if (method === 'spanContext') {
+            throw new Error('span context failed')
+          }
 
           return { traceId: 'a'.repeat(32), spanId: 'b'.repeat(16), traceFlags: 1 }
         },
         setStatus() {
-          if (method === 'setStatus') throw new Error('status failed')
+          if (method === 'setStatus') {
+            throw new Error('status failed')
+          }
 
           return this
         },
         recordException() {
-          if (method === 'recordException') throw new Error('exception recording failed')
+          if (method === 'recordException') {
+            throw new Error('exception recording failed')
+          }
         },
         end() {
-          if (method === 'end') throw new Error('end failed')
+          if (method === 'end') {
+            throw new Error('end failed')
+          }
         },
       }
     }
@@ -775,6 +786,8 @@ describe('telemetry foundation', () => {
     telemetry.metrics.observe('analytics_web_vitals', 0.8, { name: 'CLS', route: '/', device: 'desktop' })
     const output = renderPrometheus(telemetry.metrics.snapshot())
 
-    for (const le of ['0.5', '1', '2.5', '0.25', '100', '8000']) expect(output).toContain(`le="${le}"`)
+    for (const le of ['0.5', '1', '2.5', '0.25', '100', '8000']) {
+      expect(output).toContain(`le="${le}"`)
+    }
   })
 })

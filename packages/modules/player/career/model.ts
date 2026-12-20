@@ -25,9 +25,13 @@ export function careerFreshness(
   snapshotSource: CareerSnapshotSource | null,
   now = new Date(),
 ): CareerFreshness {
-  if (!lastSuccessAt) return 'unavailable'
+  if (!lastSuccessAt) {
+    return 'unavailable'
+  }
 
-  if (snapshotSource === 'legacy-v2') return 'stale'
+  if (snapshotSource === 'legacy-v2') {
+    return 'stale'
+  }
 
   return now.getTime() - lastSuccessAt.getTime() <= CAREER_FRESHNESS_MS ? 'fresh' : 'stale'
 }

@@ -11,7 +11,9 @@ export async function readNamedLeaderboard(
 ): Promise<LeaderboardOutput> {
   const output = parseLeaderboardOutput(await rankingQueries.getLeaderboard(input))
 
-  if (output.status === 'unavailable') return output
+  if (output.status === 'unavailable') {
+    return output
+  }
 
   const entries = await enrichLeaderboardEntries(output.entries, references)
 

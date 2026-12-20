@@ -153,13 +153,17 @@ describe('Players to Discovery projection delivery', () => {
       )
 
       expect(eager.facts).toContainEqual(expect.objectContaining({ brawlhallaId: 13, name: 'Müller', aliases: [] }))
-      if (!source.withSnapshot) throw new Error('Expected streaming Player snapshot')
+      if (!source.withSnapshot) {
+        throw new Error('Expected streaming Player snapshot')
+      }
 
       const streamed = await source.withSnapshot(async (snapshot) => {
         const read = async () => {
           const facts = []
 
-          for await (const fact of snapshot.facts()) facts.push(fact)
+          for await (const fact of snapshot.facts()) {
+            facts.push(fact)
+          }
 
           return facts
         }
@@ -216,7 +220,9 @@ describe('Players to Discovery projection delivery', () => {
         }),
       ).toBe(true)
 
-      if (!firstDelivery) throw new Error('Projection operation did not execute')
+      if (!firstDelivery) {
+        throw new Error('Projection operation did not execute')
+      }
 
       expect(firstDelivery.appliedEvents).toBeGreaterThan(0)
       expect((await operations.inspect(accepted[0].operationId)).operation.status).toBe('succeeded')
@@ -290,7 +296,9 @@ describe('Players to Discovery projection delivery', () => {
         'player-discovery-projection',
       )
 
-      if (lease?.kind !== 'player-discovery-projection') throw new Error('Expected a projection lease')
+      if (lease?.kind !== 'player-discovery-projection') {
+        throw new Error('Expected a projection lease')
+      }
 
       await discovery.deliverPendingPlayers(source, lease.payload.batchSize, lease.operationId)
 

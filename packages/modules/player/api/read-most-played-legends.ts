@@ -19,7 +19,9 @@ export async function readMostPlayedLegends(
 ): Promise<MostPlayedLegendsContract> {
   const current = seasons.at(-1)
 
-  if (!current || current.season < firstDetectedSeason) return null
+  if (!current || current.season < firstDetectedSeason) {
+    return null
+  }
 
   const { playerCount, legends } = await readLegendGames(database, current.startsAt)
 

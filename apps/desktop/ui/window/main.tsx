@@ -9,7 +9,9 @@ function MainWindowPage() {
   const app = useAppStatus()
 
   // both come in within a moment of the page loading; the window stays blank until then
-  if (app.status === null || app.settings === null) return null
+  if (app.status === null || app.settings === null) {
+    return null
+  }
 
   return (
     <MainWindow

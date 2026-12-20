@@ -65,7 +65,9 @@ export async function pollClanUntilSectionsComplete(
   for (let attempt = 0; attempt < limit; attempt += 1) {
     const delayMs = afterSeconds * 1_000
 
-    if (!Number.isFinite(delayMs) || delayMs < 0 || now() + delayMs >= deadline) break
+    if (!Number.isFinite(delayMs) || delayMs < 0 || now() + delayMs >= deadline) {
+      break
+    }
 
     await wait(delayMs)
     try {
@@ -255,7 +257,9 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
           components,
         })
       } catch (error) {
-        if (handleExpiredInteractionError(error, 'discord.clan_response.expired')) return
+        if (handleExpiredInteractionError(error, 'discord.clan_response.expired')) {
+          return
+        }
 
         discordTelemetry.logger.error('discord.clan_command.failed', error)
 
@@ -356,12 +360,16 @@ export function createClanSelectHandler(dependencies: ClanCommandDependencies = 
       if (interaction.message.components.length > 0) {
         const clans = getClansFromMessage(interaction.message)
 
-        if (clans.length > 0) responseComponents.push(buildClanSelectMenu(clans, clanId, interactionId))
+        if (clans.length > 0) {
+          responseComponents.push(buildClanSelectMenu(clans, clanId, interactionId))
+        }
       }
 
       await interaction.editReply({ embeds: [embed], components: responseComponents })
     } catch (error) {
-      if (handleExpiredInteractionError(error, 'discord.clan_select_response.expired')) return
+      if (handleExpiredInteractionError(error, 'discord.clan_select_response.expired')) {
+        return
+      }
 
       discordTelemetry.logger.error('discord.clan_select.failed', error)
 
@@ -438,7 +446,9 @@ function getClansFromMessage(
   message: Message<boolean> | InteractionResponse<boolean>,
 ): Array<{ clanId: number; clanName: string; memberCount: number | null }> {
   try {
-    if (!('components' in message)) return []
+    if (!('components' in message)) {
+      return []
+    }
 
     type SelectOption = { label: string; value: string; description?: string }
     type OptionLike = SelectOption | { data: SelectOption }
@@ -454,7 +464,9 @@ function getClansFromMessage(
       .flatMap((row) => row.components ?? [])
       .find((component) => component.type === 3 || component.data?.type === 3)
 
-    if (!select) return []
+    if (!select) {
+      return []
+    }
 
     const options = select.options ?? select.data?.options ?? []
 

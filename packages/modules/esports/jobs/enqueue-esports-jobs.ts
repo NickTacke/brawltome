@@ -38,7 +38,9 @@ export async function enqueueEsportsRefresh(database: Database, brawlhallaId: nu
     payloadEquals: {},
   })
 
-  if (activeRefreshes >= maxActiveRefreshes) return
+  if (activeRefreshes >= maxActiveRefreshes) {
+    return
+  }
 
   await enqueuePlayerJob(database, esportsRefreshContract, brawlhallaId, 'esports-read')
 }

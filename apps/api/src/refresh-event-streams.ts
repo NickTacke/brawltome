@@ -88,7 +88,9 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
   function onSettled(event: PlayerRefreshSettled) {
     const streams = streamsByPlayer.get(event.brawlhallaId)
 
-    if (!streams) return
+    if (!streams) {
+      return
+    }
 
     for (const stream of [...streams]) {
       deliver(stream, 'settled', { status: event.status, operationId: event.operationId })
@@ -115,7 +117,9 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
       let established = false
 
       const current = options.source.listenPlayerRefreshSettled(onSettled, () => {
-        if (established) onReconnected()
+        if (established) {
+          onReconnected()
+        }
 
         established = true
       })
@@ -123,7 +127,9 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
       listening = current
 
       current.catch((error) => {
-        if (listening === current) listening = undefined
+        if (listening === current) {
+          listening = undefined
+        }
 
         logger.error('refresh_events.listen.failed', error)
       })
@@ -138,7 +144,9 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
     const current = listening
 
     listening = undefined
-    if (!current) return
+    if (!current) {
+      return
+    }
 
     try {
       await (await current).unlisten()
@@ -148,11 +156,15 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
   }
 
   function releaseWhenIdle() {
-    if (openStreams > 0 || !listening || idleRelease) return
+    if (openStreams > 0 || !listening || idleRelease) {
+      return
+    }
 
     idleRelease = setTimeout(() => {
       idleRelease = undefined
-      if (openStreams === 0) void releaseListener()
+      if (openStreams === 0) {
+        void releaseListener()
+      }
     }, idleReleaseMs)
 
     idleRelease.unref?.()
@@ -167,10 +179,15 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
   function rejectOverLimit(clientIp: string): Response | undefined {
     let outcome: 'rejected_capacity' | 'rejected_client' | undefined
 
-    if (openStreams >= maxStreams) outcome = 'rejected_capacity'
-    else if ((streamsByClient.get(clientIp) ?? 0) >= maxStreamsPerClient) outcome = 'rejected_client'
+    if (openStreams >= maxStreams) {
+      outcome = 'rejected_capacity'
+    } else if ((streamsByClient.get(clientIp) ?? 0) >= maxStreamsPerClient) {
+      outcome = 'rejected_client'
+    }
 
-    if (!outcome) return undefined
+    if (!outcome) {
+      return undefined
+    }
 
     metrics.add('refresh_event_streams_total', 1, { outcome })
 
@@ -178,11 +195,15 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
   }
 
   async function open(input: OpenRefreshEventStream): Promise<Response> {
-    if (draining) return reconnectLater()
+    if (draining) {
+      return reconnectLater()
+    }
 
     const overLimit = rejectOverLimit(input.clientIp)
 
-    if (overLimit) return overLimit
+    if (overLimit) {
+      return overLimit
+    }
 
     try {
       await ensureListening()
@@ -193,11 +214,15 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
     }
 
     // Shutdown may have been announced or capacity taken while LISTEN was being established.
-    if (draining) return reconnectLater()
+    if (draining) {
+      return reconnectLater()
+    }
 
     const overLimitAfterListen = rejectOverLimit(input.clientIp)
 
-    if (overLimitAfterListen) return overLimitAfterListen
+    if (overLimitAfterListen) {
+      return overLimitAfterListen
+    }
 
     if (input.signal?.aborted) {
       // The request that opened the LISTEN may have gone away; let the idle release reclaim it.
@@ -214,7 +239,9 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
       brawlhallaId: input.brawlhallaId,
       clientIp: input.clientIp,
       write(chunk) {
-        if (closed) return
+        if (closed) {
+          return
+        }
 
         try {
           controller.enqueue(encoder.encode(chunk))
@@ -223,7 +250,9 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
         }
       },
       close(reason) {
-        if (closed) return
+        if (closed) {
+          return
+        }
 
         closed = true
         clearInterval(timers.keepAlive)
@@ -232,12 +261,17 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
         const players = streamsByPlayer.get(stream.brawlhallaId)
 
         players?.delete(stream)
-        if (players?.size === 0) streamsByPlayer.delete(stream.brawlhallaId)
+        if (players?.size === 0) {
+          streamsByPlayer.delete(stream.brawlhallaId)
+        }
 
         const remaining = (streamsByClient.get(stream.clientIp) ?? 1) - 1
 
-        if (remaining > 0) streamsByClient.set(stream.clientIp, remaining)
-        else streamsByClient.delete(stream.clientIp)
+        if (remaining > 0) {
+          streamsByClient.set(stream.clientIp, remaining)
+        } else {
+          streamsByClient.delete(stream.clientIp)
+        }
 
         openStreams--
         metrics.add('refresh_event_streams_closed_total', 1, { reason })
@@ -286,7 +320,9 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
   function drain() {
     draining = true
     for (const streams of [...streamsByPlayer.values()]) {
-      for (const stream of [...streams]) stream.close('draining')
+      for (const stream of [...streams]) {
+        stream.close('draining')
+      }
     }
   }
 

@@ -25,7 +25,9 @@ export async function fetchMapFile(replay: Replay, signal: AbortSignal): Promise
   const url = replay.assetUrl(replay.manifest.map.layout)
   const response = await fetch(url, { signal })
 
-  if (!response.ok) throw new Error(`load map file ${url}: HTTP ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`load map file ${url}: HTTP ${response.status}`)
+  }
 
   return (await response.json()) as MapFile
 }

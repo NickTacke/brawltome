@@ -81,7 +81,9 @@ function weaponOf(weapon: string, counters: Record<string, unknown>): WeaponCoun
 export function readPlayerStats(line: Line, slot: number): PlayerStats {
   const dump = line.stats[`Player${slot}`]
 
-  if (!isObject(dump)) throw new Error(`read stats for slot ${slot}: the line has no Player${slot}`)
+  if (!isObject(dump)) {
+    throw new Error(`read stats for slot ${slot}: the line has no Player${slot}`)
+  }
 
   const weapons = Object.entries(dump)
     .filter((entry): entry is [string, Record<string, unknown>] => !notWeapons.has(entry[0]) && isObject(entry[1]))

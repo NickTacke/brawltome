@@ -33,7 +33,9 @@ function hasRoutes(module: BrawltomeModule): module is ModuleWithRoutes {
 function checkNoNameClash(modules: readonly BrawltomeModule[], apiProcedures: ApiProcedures): void {
   const clash = modules.find((module) => module.name === 'status' || module.name in apiProcedures)
 
-  if (clash) throw new Error(`module ${clash.name} has the name of one of the api's own procedure groups`)
+  if (clash) {
+    throw new Error(`module ${clash.name} has the name of one of the api's own procedure groups`)
+  }
 }
 
 /** The API's own procedures, plus the procedures of every listed module under that module's name. */

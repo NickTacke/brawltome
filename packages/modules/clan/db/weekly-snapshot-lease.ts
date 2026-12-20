@@ -17,7 +17,9 @@ export async function writeUnderLease<Result>(
   return database.db.transaction(async (transaction) => {
     const isLeaseHeld = await acquireActiveLeaseInTransaction(transaction, lease)
 
-    if (!isLeaseHeld) return 'lease-lost'
+    if (!isLeaseHeld) {
+      return 'lease-lost'
+    }
 
     return write(transaction)
   })

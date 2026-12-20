@@ -20,7 +20,9 @@ export function appStatusFixture(name: string): AppStatus | null {
 function requireFixture(name: string): AppStatus {
   const status = appStatusFixture(name)
 
-  if (status === null) throw new Error(`load preview fixture ${name}: no app-status-${name}.json`)
+  if (status === null) {
+    throw new Error(`load preview fixture ${name}: no app-status-${name}.json`)
+  }
 
   return status
 }

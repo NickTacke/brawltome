@@ -323,7 +323,10 @@ describe('refresh operations worker source retry', () => {
     expect(retryDelayForAttempt(2, { ...policy, multiplier: 1, jitterRatio: 0, random: Math.random })).toBe(2_000)
     let total = 0
 
-    for (let attempt = 1; attempt < 4; attempt++) total += retryDelayForAttempt(attempt, { ...policy, random: () => 1 })
+    for (let attempt = 1; attempt < 4; attempt++) {
+      total += retryDelayForAttempt(attempt, { ...policy, random: () => 1 })
+    }
+
     expect(total).toBeLessThan(30_000)
   })
 })

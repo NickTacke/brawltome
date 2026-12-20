@@ -33,7 +33,9 @@ describe.skipIf(!connectionString)('replays 0007 set indexes migration', () => {
   beforeAll(async () => {
     database = await createTestDatabase({ label: 'replays_set_indexes', modules: [...accountsTestModules] })
 
-    for (const migration of earlierMigrations) await database.sql.unsafe(migration.sql)
+    for (const migration of earlierMigrations) {
+      await database.sql.unsafe(migration.sql)
+    }
 
     for (const [position, status] of statuses.entries()) {
       const matchId = await insertMatch(String(position + 1))

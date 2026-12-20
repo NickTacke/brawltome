@@ -22,7 +22,9 @@ interface TeamSectionProps {
 }
 
 export function TeamSection({ player, rankedTeams, brawlhallaId }: TeamSectionProps) {
-  if (!rankedTeams || rankedTeams.length === 0) return null
+  if (!rankedTeams || rankedTeams.length === 0) {
+    return null
+  }
 
   const soloQueueRows = rankedTeams.filter((team) => {
     const teammateId = team.brawlhallaIdOne === brawlhallaId ? team.brawlhallaIdTwo : team.brawlhallaIdOne
@@ -170,7 +172,9 @@ export function TeamSection({ player, rankedTeams, brawlhallaId }: TeamSectionPr
               ''
           }
 
-          if (!teammateName) teammateName = `Player ${teammateId}`
+          if (!teammateName) {
+            teammateName = `Player ${teammateId}`
+          }
 
           return (
             <Link

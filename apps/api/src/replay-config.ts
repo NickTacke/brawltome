@@ -43,9 +43,13 @@ export function readReplayConfig(env: Env): ReplayConfig {
 function readStorage(env: Env): S3ObjectStoreOptions | null {
   const missing = storageNames.filter((name) => !env[name])
 
-  if (missing.length === storageNames.length) return null
+  if (missing.length === storageNames.length) {
+    return null
+  }
 
-  if (missing.length > 0) throw new Error(`replay storage needs ${missing.join(', ')} as well`)
+  if (missing.length > 0) {
+    throw new Error(`replay storage needs ${missing.join(', ')} as well`)
+  }
 
   return {
     endpoint: env.R2_ENDPOINT as string,
@@ -58,12 +62,18 @@ function readStorage(env: Env): S3ObjectStoreOptions | null {
 function readArt(env: Env, storage: S3ObjectStoreOptions | null): ReplayConfig['art'] {
   const missing = artNames.filter((name) => !env[name])
 
-  if (missing.length === artNames.length) return null
+  if (missing.length === artNames.length) {
+    return null
+  }
 
-  if (missing.length > 0) throw new Error(`the art bucket needs ${missing.join(', ')} as well`)
+  if (missing.length > 0) {
+    throw new Error(`the art bucket needs ${missing.join(', ')} as well`)
+  }
 
   // the art bucket lives on the same R2 account, so it takes the replays bucket's endpoint
-  if (!storage) throw new Error('the art bucket needs the replays bucket too, R2_ENDPOINT and the rest')
+  if (!storage) {
+    throw new Error('the art bucket needs the replays bucket too, R2_ENDPOINT and the rest')
+  }
 
   return {
     storage: {
@@ -92,8 +102,9 @@ function readOperators(value: string | undefined): string[] {
     .filter((id) => id.length > 0)
 
   for (const id of ids) {
-    if (!accountIdPattern.test(id))
+    if (!accountIdPattern.test(id)) {
       throw new Error(`REPLAY_OPERATOR_ACCOUNTS holds something that isn't an account id: ${id}`)
+    }
   }
 
   return ids

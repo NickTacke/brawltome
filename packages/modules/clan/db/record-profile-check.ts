@@ -19,7 +19,9 @@ export type ProfileCheck = {
 export async function writeProfileCheck(transaction: Transaction, check: ProfileCheck): Promise<boolean> {
   const { clanId, checkedAt, provenance, effect } = check
 
-  if ((await checkRefreshEffect(transaction, effect)) !== 'execute') return false
+  if ((await checkRefreshEffect(transaction, effect)) !== 'execute') {
+    return false
+  }
 
   await ensureClanIdentity(transaction, clanId)
 

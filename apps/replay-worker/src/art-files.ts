@@ -38,10 +38,14 @@ export function jobFiles(artDir: string, jobId: string): JobFiles {
 
 /** Deletes everything named after the job. */
 export function removeJobFiles(artDir: string, jobId: string): void {
-  if (!existsSync(artDir)) return
+  if (!existsSync(artDir)) {
+    return
+  }
 
   for (const name of readdirSync(artDir)) {
-    if (name.startsWith(jobId)) rmSync(join(artDir, name), { recursive: true, force: true })
+    if (name.startsWith(jobId)) {
+      rmSync(join(artDir, name), { recursive: true, force: true })
+    }
   }
 }
 
@@ -60,7 +64,9 @@ export function listStore(store: string): string[] {
   return STORE_FOLDERS.flatMap((folder) => {
     const folderPath = join(store, folder)
 
-    if (!existsSync(folderPath)) return []
+    if (!existsSync(folderPath)) {
+      return []
+    }
 
     return readdirSync(folderPath)
       .map((name) => `${folder}/${name}`)
@@ -102,7 +108,9 @@ export function readIndexSets(indexFile: string): string[] | null {
   const names = [...Object.values(index.skins), ...Object.values(index.weaponSkins), ...classSetNames(index.classes)]
   const sets = names.filter((name) => !NOT_A_SET.includes(name as string))
 
-  if (!sets.every(isSetPath)) return null
+  if (!sets.every(isSetPath)) {
+    return null
+  }
 
   return [...new Set(sets)]
 }
@@ -120,7 +128,9 @@ export function readIndexOrigin(indexFile: string): { format: unknown; game: unk
     return null
   }
 
-  if (!isRecord(index)) return null
+  if (!isRecord(index)) {
+    return null
+  }
 
   return { format: index.format, game: index.game }
 }
@@ -135,7 +145,9 @@ function classSetNames(classes: Record<string, unknown>): unknown[] {
       continue
     }
 
-    for (const classSet of Object.values(animations)) names.push(isRecord(classSet) ? classSet.set : null)
+    for (const classSet of Object.values(animations)) {
+      names.push(isRecord(classSet) ? classSet.set : null)
+    }
   }
 
   return names

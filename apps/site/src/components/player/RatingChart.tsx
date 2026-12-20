@@ -40,7 +40,9 @@ function TierGradient({ id, yPercent, high }: { id: string; yPercent: Scale['yPe
 type MarkerProps = { x: number; y: number; colour: string; label: string; isBelow?: boolean }
 
 function markerAlignment(x: number): string {
-  if (x > 82) return 'right-0'
+  if (x > 82) {
+    return 'right-0'
+  }
 
   return x < 18 ? 'left-0' : '-translate-x-1/2'
 }
@@ -156,7 +158,9 @@ function ChartLine({ line, yPercent, high }: { line: string; yPercent: Scale['yP
 }
 
 function ChangeSincePrevious({ hovered, previous }: { hovered: ChartPoint; previous: ChartPoint | undefined }) {
-  if (!previous || hovered.rating === previous.rating) return null
+  if (!previous || hovered.rating === previous.rating) {
+    return null
+  }
 
   const change = hovered.rating - previous.rating
 
@@ -201,7 +205,9 @@ function nearestIndex(xPositions: number[], percent: number): number {
   let nearest = 0
 
   xPositions.forEach((x, index) => {
-    if (Math.abs(x - percent) < Math.abs((xPositions[nearest] ?? 0) - percent)) nearest = index
+    if (Math.abs(x - percent) < Math.abs((xPositions[nearest] ?? 0) - percent)) {
+      nearest = index
+    }
   })
 
   return nearest

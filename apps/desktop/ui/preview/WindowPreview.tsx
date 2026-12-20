@@ -6,11 +6,15 @@ import { appStatusFixture, fixtureNowMs, windowVariantCells } from './window-fix
 // ?page=window&status=<fixture> draws one fixture where the app opens the window, bottom right of a 1080p desktop;
 // &status=variants draws the states side by side
 export function WindowPreview({ status }: { status: string }) {
-  if (status === 'variants') return <VariantsSheet />
+  if (status === 'variants') {
+    return <VariantsSheet />
+  }
 
   const fixture = appStatusFixture(status)
 
-  if (fixture === null) return <p className="preview-missing">No fixture named app-status-{status}.json</p>
+  if (fixture === null) {
+    return <p className="preview-missing">No fixture named app-status-{status}.json</p>
+  }
 
   return (
     <div className="preview-desktop">

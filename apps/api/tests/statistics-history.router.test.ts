@@ -214,7 +214,9 @@ describe('statistics history routes', () => {
       filters: { region: 'all', bracket: 'all' },
     })
 
-    if (output.status === 'unavailable') throw new Error('expected Career history')
+    if (output.status === 'unavailable') {
+      throw new Error('expected Career history')
+    }
 
     expect(output.entries[0]?.comparisonToPrevious).toMatchObject({
       status: 'available',

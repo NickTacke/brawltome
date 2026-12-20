@@ -257,7 +257,9 @@ function createProofJob(
     failureCode: 'proof_execution_failed',
     effectState: proofEffectState,
     run(lease, tools) {
-      if (lease.operationKey.startsWith('primary-player:')) return primaryPlayerVerification.run(lease, tools)
+      if (lease.operationKey.startsWith('primary-player:')) {
+        return primaryPlayerVerification.run(lease, tools)
+      }
 
       return completeWithProofEffect(lease, tools)
     },

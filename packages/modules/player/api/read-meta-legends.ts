@@ -24,7 +24,9 @@ export async function readMetaLegends(
 ): Promise<MetaLegendsContract> {
   const current = seasons.at(-1)
 
-  if (!current || current.season < firstDetectedSeason) return null
+  if (!current || current.season < firstDetectedSeason) {
+    return null
+  }
 
   const legends = await readMetaLegendGames(database, current.startsAt)
 

@@ -51,7 +51,9 @@ function reservationInput(key: string = randomUUID(), brawlhallaId = nextBrawlha
 async function reservePlayer(key?: string, brawlhallaId?: number) {
   const reserved = await reserveInteractivePlayerRefresh(database, reservationInput(key, brawlhallaId))
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a player reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a player reservation')
+  }
 
   return reserved
 }
@@ -70,7 +72,9 @@ async function reserveOtherKind() {
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a proof reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a proof reservation')
+  }
 
   return reserved
 }

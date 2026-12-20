@@ -18,7 +18,9 @@ function lifeSpans(record: MatchRecord, slot: number): Span[] {
   let fromStep: number | null = null
 
   for (const [step, status] of stateOf(record, slot).status) {
-    if (status === 'live' && fromStep === null) fromStep = step
+    if (status === 'live' && fromStep === null) {
+      fromStep = step
+    }
 
     if ((status === 'ko' || status === 'eliminated') && fromStep !== null) {
       spans.push({ fromStep, toStep: step, isKo: true })
@@ -26,7 +28,9 @@ function lifeSpans(record: MatchRecord, slot: number): Span[] {
     }
   }
 
-  if (fromStep !== null) spans.push({ fromStep, toStep: record.endStep, isKo: false })
+  if (fromStep !== null) {
+    spans.push({ fromStep, toStep: record.endStep, isKo: false })
+  }
 
   return spans
 }

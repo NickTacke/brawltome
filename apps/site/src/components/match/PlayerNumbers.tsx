@@ -22,7 +22,9 @@ function columnsOf(players: MatchPlayer[]): string {
 
 // the picked player's column is lit from its head to its last number
 function columnLook(isPicked: boolean, isFirst: boolean, isLast: boolean): string {
-  if (!isPicked) return ''
+  if (!isPicked) {
+    return ''
+  }
 
   return `bg-white/[0.06] ${isFirst ? 'rounded-t-md' : ''} ${isLast ? 'rounded-b-md' : ''}`
 }

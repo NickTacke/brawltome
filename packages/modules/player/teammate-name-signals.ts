@@ -21,18 +21,24 @@ function teammateNameIn(team: NamedTeam, ownerId: number, ownerName: string): Te
   const halves = team.teamName.split('+').map(trimSpaces)
 
   // a name can contain "+", and then nothing says where one name ends
-  if (halves.length !== 2) return null
+  if (halves.length !== 2) {
+    return null
+  }
 
   const isOwnerFirst = team.brawlhallaIdOne === ownerId
   const ownerHalf = halves[isOwnerFirst ? 0 : 1]
   const teammateHalf = halves[isOwnerFirst ? 1 : 0]
 
   // the same response names the owner: a team name that disagrees about them is not trusted about the teammate
-  if (ownerHalf !== ownerName) return null
+  if (ownerHalf !== ownerName) {
+    return null
+  }
 
   const brawlhallaId = isOwnerFirst ? team.brawlhallaIdTwo : team.brawlhallaIdOne
 
-  if (!isUsablePlayerName(teammateHalf, brawlhallaId)) return null
+  if (!isUsablePlayerName(teammateHalf, brawlhallaId)) {
+    return null
+  }
 
   return { brawlhallaId, playerName: teammateHalf }
 }
@@ -40,16 +46,22 @@ function teammateNameIn(team: NamedTeam, ownerId: number, ownerName: string): Te
 export function readTeammateNames(snapshot: TeamNameSource): TeammateName[] {
   const ownerName = trimSpaces(snapshot.name ?? '')
 
-  if (!ownerName) return []
+  if (!ownerName) {
+    return []
+  }
 
   const names: TeammateName[] = []
 
   for (const team of snapshot.fixedTeams) {
     const name = teammateNameIn(team, snapshot.brawlhallaId, ownerName)
 
-    if (name) names.push(name)
+    if (name) {
+      names.push(name)
+    }
 
-    if (names.length === maxTeammateNamesPerRefresh) break
+    if (names.length === maxTeammateNamesPerRefresh) {
+      break
+    }
   }
 
   return names
@@ -61,7 +73,9 @@ export async function recordTeammateNameSignals(
   sql: Sql,
   input: { profileBrawlhallaId: number; observedAt: Date; names: readonly TeammateName[] },
 ): Promise<{ recorded: number }> {
-  if (input.names.length === 0) return { recorded: 0 }
+  if (input.names.length === 0) {
+    return { recorded: 0 }
+  }
 
   const brawlhallaIds = input.names.map(({ brawlhallaId }) => brawlhallaId)
   const playerNames = input.names.map(({ playerName }) => playerName)

@@ -16,7 +16,9 @@ export function createVisitLimiter(visitsPerMinute: number, now: () => number) {
       return window.count <= visitsPerMinute
     }
 
-    if (windows.size >= maxTrackedVisitors) windows.clear()
+    if (windows.size >= maxTrackedVisitors) {
+      windows.clear()
+    }
 
     windows.set(visitorKey, { startMs: timeMs, count: 1 })
 

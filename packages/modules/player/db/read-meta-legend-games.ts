@@ -30,7 +30,9 @@ async function countHighRatedPlayers(database: Database, startsAt: string): Prom
 export async function readMetaLegendGames(database: Database, startsAt: string): Promise<MetaLegendGames[]> {
   const highRatedPlayerCount = await countHighRatedPlayers(database, startsAt)
 
-  if (highRatedPlayerCount < metaPlayersFloor) return []
+  if (highRatedPlayerCount < metaPlayersFloor) {
+    return []
+  }
 
   const rows = await database.sql<MetaLegendGamesRow[]>`
     SELECT

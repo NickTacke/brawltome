@@ -41,7 +41,9 @@ export function valueAt<Value>(series: Series, step: number, fallback: Value): V
   let value = fallback
 
   for (const [at, current] of series) {
-    if (at > step) break
+    if (at > step) {
+      break
+    }
 
     value = current as Value
   }

@@ -40,7 +40,9 @@ export function readRankedCoveragePlannerConfig(env: NodeJS.ProcessEnv): RankedC
   // off unless set: the release that teaches the worker this refresh has to ship before anything requests one
   const enabled = env.RANKED_COVERAGE_ENABLED ?? 'false'
 
-  if (enabled !== 'true' && enabled !== 'false') throw new Error('RANKED_COVERAGE_ENABLED must be true or false')
+  if (enabled !== 'true' && enabled !== 'false') {
+    throw new Error('RANKED_COVERAGE_ENABLED must be true or false')
+  }
 
   const maxUsageRatio =
     env.RANKED_COVERAGE_V0_MAX_USAGE_RATIO === undefined ? 0.5 : Number(env.RANKED_COVERAGE_V0_MAX_USAGE_RATIO)
@@ -91,7 +93,9 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
   let nextRunAt = 0
 
   const record = (write: (active: Telemetry) => void) => {
-    if (!deps.telemetry) return
+    if (!deps.telemetry) {
+      return
+    }
 
     try {
       write(deps.telemetry)
@@ -132,7 +136,9 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
 
   // a failed read leaves the reload due, so the next pass tries again
   async function reloadWhenDue(): Promise<void> {
-    if (now() < nextReloadAt) return
+    if (now() < nextReloadAt) {
+      return
+    }
 
     if (deps.telemetry) {
       await deps.telemetry.trace('ranked_coverage.read', { minimumRating: rankedCoverageMinimumRating }, readCoverage)
@@ -147,21 +153,29 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
   async function findWait(): Promise<Wait | null> {
     const pausedUntil = await deps.readSourcePausedUntil()
 
-    if (pausedUntil) return { reason: 'source_paused', untilMs: pausedUntil.getTime() }
+    if (pausedUntil) {
+      return { reason: 'source_paused', untilMs: pausedUntil.getTime() }
+    }
 
     const busyUntilMs = now() + busyRecheckMs
     const interactiveRefreshes = await deps.operations.activeInteractivePlayerRefreshes()
 
-    if (interactiveRefreshes > 0) return { reason: 'interactive', untilMs: busyUntilMs }
+    if (interactiveRefreshes > 0) {
+      return { reason: 'interactive', untilMs: busyUntilMs }
+    }
 
     const backgroundRefreshes = await deps.operations.activeBackgroundPlayerRefreshes()
 
-    if (backgroundRefreshes > 0) return { reason: 'slot_busy', untilMs: busyUntilMs }
+    if (backgroundRefreshes > 0) {
+      return { reason: 'slot_busy', untilMs: busyUntilMs }
+    }
 
     // last: it reads every reservation in the 15-minute window, where the counts above use indexes
     const usage = await deps.readSourceUsage()
 
-    if (!sourceBudgetOpen(usage, deps.config.maxUsageRatio)) return { reason: 'budget', untilMs: busyUntilMs }
+    if (!sourceBudgetOpen(usage, deps.config.maxUsageRatio)) {
+      return { reason: 'budget', untilMs: busyUntilMs }
+    }
 
     return null
   }
@@ -172,7 +186,9 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
       const lastSuccess = await deps.coverage.lastRankedSuccess(next.brawlhallaId)
       const isRefreshedSinceRead = lastSuccess !== null && lastSuccess.getTime() !== next.lastSuccessAt?.getTime()
 
-      if (!isRefreshedSinceRead) return next
+      if (!isRefreshedSinceRead) {
+        return next
+      }
     }
 
     return null
@@ -208,11 +224,15 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
 
     const wait = await findWait()
 
-    if (wait) return skip(wait)
+    if (wait) {
+      return skip(wait)
+    }
 
     const next = await takeNextDue()
 
-    if (!next) return skip({ reason: 'nothing_due', untilMs: nextReloadAt })
+    if (!next) {
+      return skip({ reason: 'nothing_due', untilMs: nextReloadAt })
+    }
 
     return enqueue(next)
   }
@@ -220,7 +240,9 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
   return {
     // Never throws: a failed pass only delays coverage to the next look.
     async tick(): Promise<number> {
-      if (now() < nextRunAt) return 0
+      if (now() < nextRunAt) {
+        return 0
+      }
 
       try {
         return await plan()

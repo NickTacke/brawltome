@@ -109,7 +109,9 @@ export async function publishRoster(
   return database.db.transaction(async (transaction) => {
     const preparation = await checkRefreshEffect(transaction, effect)
 
-    if (preparation !== 'execute') return preparation
+    if (preparation !== 'execute') {
+      return preparation
+    }
 
     await ensureClanIdentity(transaction, clanId)
     const lastSuccessAt = await lockLastSuccessAt(transaction, clanId)

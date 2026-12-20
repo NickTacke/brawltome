@@ -40,7 +40,9 @@ function resolveOptionalRequirements(migrations: readonly Migration[]): Migratio
   const identities = new Set(migrations.map(({ identity }) => identity))
 
   return migrations.map((migration) => {
-    if (!migration.requiresIfPresent) return migration
+    if (!migration.requiresIfPresent) {
+      return migration
+    }
 
     const present = migration.requiresIfPresent.filter((identity) => identities.has(identity))
 

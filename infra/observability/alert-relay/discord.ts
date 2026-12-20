@@ -64,7 +64,9 @@ export class DiscordClient {
     const response = await this.send('POST', url, body)
     const message = (await response.json()) as { id?: unknown }
 
-    if (typeof message.id !== 'string') throw new DiscordError(response.status, 'Discord response had no message id')
+    if (typeof message.id !== 'string') {
+      throw new DiscordError(response.status, 'Discord response had no message id')
+    }
 
     return message.id
   }
@@ -82,7 +84,9 @@ export class DiscordClient {
 
       return true
     } catch (error) {
-      if (error instanceof DiscordError && error.status === 404) return false
+      if (error instanceof DiscordError && error.status === 404) {
+        return false
+      }
 
       throw error
     }
@@ -108,7 +112,9 @@ export class DiscordClient {
         })
       } catch {
         failed++
-        if (failed > this.maxFailureRetries) throw new DiscordError(0, `Discord ${method} failed: network error`)
+        if (failed > this.maxFailureRetries) {
+          throw new DiscordError(0, `Discord ${method} failed: network error`)
+        }
 
         const delay = backoff(failed)
 
@@ -117,13 +123,17 @@ export class DiscordClient {
         continue
       }
 
-      if (response.ok) return response
+      if (response.ok) {
+        return response
+      }
 
       if (response.status === 429) {
         rateLimited++
         const delay = await retryAfterMs(response)
 
-        if (rateLimited > this.maxRateLimitRetries) throw new DiscordError(429, `Discord ${method} stayed rate limited`)
+        if (rateLimited > this.maxRateLimitRetries) {
+          throw new DiscordError(429, `Discord ${method} stayed rate limited`)
+        }
 
         this.log('warn', 'discord rate limited, retrying', { method, delayMs: delay })
         await this.sleep(delay)
@@ -161,13 +171,17 @@ async function retryAfterMs(response: Response): Promise<number> {
   try {
     const body = (await response.json()) as { retry_after?: unknown }
 
-    if (typeof body.retry_after === 'number') seconds = body.retry_after
+    if (typeof body.retry_after === 'number') {
+      seconds = body.retry_after
+    }
   } catch {}
 
   if (seconds === undefined) {
     const header = Number(response.headers.get('retry-after'))
 
-    if (Number.isFinite(header)) seconds = header
+    if (Number.isFinite(header)) {
+      seconds = header
+    }
   }
 
   // A small margin past the advertised reset avoids hitting the same bucket again.

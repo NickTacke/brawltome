@@ -19,7 +19,9 @@ type PinWrite = (sessionHeaders: { headers: Record<string, string> }) => Promise
 
 // with the session cookie a write from another site would act as the visitor, so it never reaches the api
 function refusesRequest(request: AccountWriteRequest, description: string): boolean {
-  if (request.isSameOrigin) return false
+  if (request.isSameOrigin) {
+    return false
+  }
 
   console.error(`${description}: refused a request from another site`)
 
@@ -27,9 +29,13 @@ function refusesRequest(request: AccountWriteRequest, description: string): bool
 }
 
 async function writePins(request: AccountWriteRequest, description: string, write: PinWrite): Promise<PinWriteAnswer> {
-  if (refusesRequest(request, description)) return { kind: 'failed' }
+  if (refusesRequest(request, description)) {
+    return { kind: 'failed' }
+  }
 
-  if (!request.session.token) return { kind: 'signedOut' }
+  if (!request.session.token) {
+    return { kind: 'signedOut' }
+  }
 
   try {
     const pins = await write({ headers: { 'x-visitor-session': request.session.token } })
@@ -74,9 +80,13 @@ export function reorderPinsForVisitor(brawlhallaIds: number[], request: AccountW
 export async function signOutVisitor(request: AccountWriteRequest): Promise<SignOutAnswer> {
   const description = 'sign out'
 
-  if (refusesRequest(request, description)) return { kind: 'failed' }
+  if (refusesRequest(request, description)) {
+    return { kind: 'failed' }
+  }
 
-  if (!request.session.token) return { kind: 'signedOut' }
+  if (!request.session.token) {
+    return { kind: 'signedOut' }
+  }
 
   try {
     const options = { headers: { 'x-visitor-session': request.session.token } }

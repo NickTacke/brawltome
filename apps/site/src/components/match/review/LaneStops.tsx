@@ -18,7 +18,9 @@ function tickWidth(stop: Moment): string {
 }
 
 function tickLook(position: number, index: number): string {
-  if (position === index) return 'z-20 scale-x-150 ring-2 ring-strong'
+  if (position === index) {
+    return 'z-20 scale-x-150 ring-2 ring-strong'
+  }
 
   return position < index ? 'opacity-40 ring-1 ring-ink' : 'ring-1 ring-ink'
 }

@@ -46,9 +46,13 @@ function OverlayCard({ card, onOpenProfile, onRetry }: OverlayCardProps) {
   }
 
   // the card opens nothing until the app uploads replays and a match page exists
-  if (card.kind === 'postMatch') return <PostMatchCard match={card} onOpenMatchPage={() => {}} />
+  if (card.kind === 'postMatch') {
+    return <PostMatchCard match={card} onOpenMatchPage={() => {}} />
+  }
 
-  if (card.kind === 'status') return <StatusCard status={card.status} />
+  if (card.kind === 'status') {
+    return <StatusCard status={card.status} />
+  }
 
   if (card.kind === 'teammate') {
     return <TeammateCard player={card.player} known={card.known} onOpenProfile={onOpenProfile} />
@@ -66,13 +70,21 @@ function OverlayCard({ card, onOpenProfile, onRetry }: OverlayCardProps) {
 }
 
 function cardKey(card: Card): string {
-  if (card.kind === 'team') return `team-${card.team}`
+  if (card.kind === 'team') {
+    return `team-${card.team}`
+  }
 
-  if (card.kind === 'postMatch') return 'post-match'
+  if (card.kind === 'postMatch') {
+    return 'post-match'
+  }
 
-  if (card.kind === 'status') return 'status'
+  if (card.kind === 'status') {
+    return 'status'
+  }
 
-  if (card.kind === 'teammate') return `teammate-${card.player.brawlhallaId}`
+  if (card.kind === 'teammate') {
+    return `teammate-${card.player.brawlhallaId}`
+  }
 
   return `solo-${card.player.brawlhallaId}`
 }
@@ -88,7 +100,9 @@ function useCardsSize(scale: number, onResize: OverlayProps['onResize']) {
   useEffect(() => {
     const cards = cardsRef.current
 
-    if (cards === null) return
+    if (cards === null) {
+      return
+    }
 
     // the bounding box includes the zoom, the observer's own sizes don't
     const observer = new ResizeObserver(() => {

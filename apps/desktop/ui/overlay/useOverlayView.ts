@@ -58,7 +58,9 @@ export function followTheApp(setEnvelope: (envelope: OverlayEnvelope | null) => 
 
     const current = await invoke<OverlayEnvelope | null>('get_overlay_view')
 
-    if (isDisposed || hasLiveEvent) return
+    if (isDisposed || hasLiveEvent) {
+      return
+    }
 
     setEnvelope(current)
   }
@@ -72,7 +74,9 @@ export function followTheApp(setEnvelope: (envelope: OverlayEnvelope | null) => 
 }
 
 function stopListening(unlisteners: UnlistenFn[]) {
-  for (const unlisten of unlisteners.splice(0)) unlisten()
+  for (const unlisten of unlisteners.splice(0)) {
+    unlisten()
+  }
 }
 
 function send(command: string, args?: Record<string, unknown>) {

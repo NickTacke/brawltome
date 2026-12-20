@@ -37,7 +37,9 @@ export function usePlayerLookup(options: PlayerLookupOptions) {
       wait: waitFor,
       isCancelled: () => isCancelled,
       setStatus: (next) => {
-        if (!isCancelled) setStatus(next)
+        if (!isCancelled) {
+          setStatus(next)
+        }
       },
     }
 
@@ -49,7 +51,9 @@ export function usePlayerLookup(options: PlayerLookupOptions) {
   }, [attempt])
 
   useEffect(() => {
-    if (status === 'found') optionsRef.current.onFound()
+    if (status === 'found') {
+      optionsRef.current.onFound()
+    }
   }, [status])
 
   return { status, challenge, retry: () => setAttempt((count) => count + 1) }

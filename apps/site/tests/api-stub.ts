@@ -10,8 +10,11 @@ const originalSecret = process.env.INTERNAL_API_SECRET
 
 // assigning undefined would store the text "undefined"
 function restoreSetting(name: string, value: string | undefined) {
-  if (value === undefined) delete process.env[name]
-  else process.env[name] = value
+  if (value === undefined) {
+    delete process.env[name]
+  } else {
+    process.env[name] = value
+  }
 }
 
 /** Points the api client at a fake api for each test in the file, and puts everything back afterwards. */

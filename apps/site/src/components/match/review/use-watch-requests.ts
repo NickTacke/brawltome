@@ -17,7 +17,9 @@ export function useWatchRequests(
   // only when a new request arrives; seeking and playing don't change what was asked for
   // biome-ignore lint/correctness/useExhaustiveDependencies: see above
   useEffect(() => {
-    if (!request) return
+    if (!request) {
+      return
+    }
 
     seekByHand(Math.max(request.timeMs - leadInMs, 0))
     playback.play()

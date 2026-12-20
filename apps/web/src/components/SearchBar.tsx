@@ -31,7 +31,9 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
   const handleResultNavigate = useCallback(
     (position: number, viaAlias: boolean) => {
       track({ name: 'search.selected', source: 'bar', position: Math.min(position, 100), viaAlias })
-      if (onBlur) onBlur()
+      if (onBlur) {
+        onBlur()
+      }
 
       setQuery('')
       setError(null)
@@ -44,7 +46,9 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setQuery('')
         setError(null)
-        if (onBlur) onBlur()
+        if (onBlur) {
+          onBlur()
+        }
       }
     }
 
@@ -73,7 +77,9 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
     trpc.search.local
       .query({ query: debouncedQuery })
       .then((data) => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         track({
           name: 'search.performed',
@@ -93,7 +99,9 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
         }
       })
       .catch(() => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         track({
           name: 'search.failed',
@@ -116,7 +124,9 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
 
       if (isIdLike) {
         router.push(`/player/${query}`)
-        if (onBlur) onBlur()
+        if (onBlur) {
+          onBlur()
+        }
 
         setQuery('')
       }

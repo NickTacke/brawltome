@@ -31,9 +31,13 @@ export async function findLiveArtJob(
     FROM replays.art_jobs WHERE id = ${jobId}
   `
 
-  if (!job) return 'not-found'
+  if (!job) {
+    return 'not-found'
+  }
 
-  if (!job.live) return 'lease-lost'
+  if (!job.live) {
+    return 'lease-lost'
+  }
 
   return job
 }
@@ -56,7 +60,9 @@ export async function finishArtWithFailure(
   failure: ArtFailure,
   isFinal: boolean,
 ): Promise<FailureOutcome> {
-  if (!isFinal) return (await giveBack(sql, job, { isAttempt: true })) ? 'given-back' : 'lease-lost'
+  if (!isFinal) {
+    return (await giveBack(sql, job, { isAttempt: true })) ? 'given-back' : 'lease-lost'
+  }
 
   return failUnlessLineReplaced(sql, job, failure, { isLeaseLive: true })
 }
@@ -70,7 +76,9 @@ export async function failExhaustedArtJobs(sql: Sql): Promise<void> {
     WHERE status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts >= ${MAX_ATTEMPTS}
   `
 
-  for (const job of exhausted) await failUnlessLineReplaced(sql, job, failure, { isLeaseLive: false })
+  for (const job of exhausted) {
+    await failUnlessLineReplaced(sql, job, failure, { isLeaseLive: false })
+  }
 }
 
 async function failUnlessLineReplaced(
@@ -82,7 +90,9 @@ async function failUnlessLineReplaced(
   return sql.begin(async (transaction) => {
     const isReplaced = await lockIsLineReplaced(transaction, job.id)
 
-    if (isReplaced) return (await restartArtJob(transaction, job, fence)) ? 'given-back' : 'lease-lost'
+    if (isReplaced) {
+      return (await restartArtJob(transaction, job, fence)) ? 'given-back' : 'lease-lost'
+    }
 
     return (await failJobAndArt(transaction, job, failure, fence)) ? 'failed' : 'lease-lost'
   })

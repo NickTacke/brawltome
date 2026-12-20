@@ -14,10 +14,14 @@ const EXTRACT_ERROR =
   'BRAWLTOME_SWZ_EXTRACT_ROOT must be an absolute directory containing Game/_manifest.json and Init/_manifest.json'
 
 export function resolveExtractRoot(input: string | undefined): string {
-  if (!input || input.trim() === '' || !isAbsolute(input)) throw new Error(EXTRACT_ERROR)
+  if (!input || input.trim() === '' || !isAbsolute(input)) {
+    throw new Error(EXTRACT_ERROR)
+  }
 
   try {
-    if (!statSync(input).isDirectory()) throw new Error(EXTRACT_ERROR)
+    if (!statSync(input).isDirectory()) {
+      throw new Error(EXTRACT_ERROR)
+    }
 
     accessSync(join(input, 'Game', '_manifest.json'), constants.R_OK)
     accessSync(join(input, 'Init', '_manifest.json'), constants.R_OK)
@@ -40,7 +44,9 @@ function findXmlEntry(extractRoot: string, dir: string, sniff: string): string {
   const manifest = readManifest(extractRoot, dir)
   const row = manifest.find((m) => m.sniff === sniff)
 
-  if (!row) throw new Error(`no entry with sniff=${sniff} in ${dir}`)
+  if (!row) {
+    throw new Error(`no entry with sniff=${sniff} in ${dir}`)
+  }
 
   const pad = String(row.i).padStart(3, '0')
 
@@ -51,13 +57,17 @@ function findCsvByLabel(extractRoot: string, dir: string, label: string): string
   const manifest = readManifest(extractRoot, dir)
 
   for (const m of manifest) {
-    if (m.sniff !== 'binary') continue
+    if (m.sniff !== 'binary') {
+      continue
+    }
 
     const pad = String(m.i).padStart(3, '0')
     const path = join(extractRoot, dir, `entry-${pad}.bin`)
     const first = readFileSync(path, 'utf8').split('\n', 1)[0].trim()
 
-    if (first === label) return path
+    if (first === label) {
+      return path
+    }
   }
 
   throw new Error(`no CSV with label=${label} in ${dir}`)
@@ -85,14 +95,18 @@ function extractRecords(xml: string, tag: string): Map<string, string>[] {
     const start = match.index + match[0].length
     const closeIdx = xml.indexOf(`</${tag}>`, start)
 
-    if (closeIdx === -1) break
+    if (closeIdx === -1) {
+      break
+    }
 
     const body = xml.slice(start, closeIdx)
 
     const attrsOpen = match[0].slice(tag.length + 1, -1)
     const record = new Map<string, string>()
 
-    for (const a of attrsOpen.matchAll(/(\w+)="([^"]*)"/g)) record.set(a[1], decodeEntities(a[2]))
+    for (const a of attrsOpen.matchAll(/(\w+)="([^"]*)"/g)) {
+      record.set(a[1], decodeEntities(a[2]))
+    }
 
     let depth = 0
     let tagName = ''
@@ -101,14 +115,18 @@ function extractRecords(xml: string, tag: string): Map<string, string>[] {
     for (let i = 0; i < body.length; i++) {
       const ch = body[i]
 
-      if (ch !== '<') continue
+      if (ch !== '<') {
+        continue
+      }
 
       if (body[i + 1] === '/') {
         if (depth === 1 && tagName) {
           const valEnd = body.indexOf('<', tagStart)
           const value = decodeEntities(body.slice(tagStart, valEnd).trim())
 
-          if (!record.has(tagName)) record.set(tagName, value)
+          if (!record.has(tagName)) {
+            record.set(tagName, value)
+          }
         }
 
         depth--
@@ -153,7 +171,9 @@ const str = (r: Map<string, string>, k: string): string | null => {
 const numv = (r: Map<string, string>, k: string, fallback = 0): number => {
   const v = str(r, k)
 
-  if (v === null) return fallback
+  if (v === null) {
+    return fallback
+  }
 
   const n = Number(v)
 
@@ -180,10 +200,15 @@ function parseCsv(raw: string): string[][] {
         if (raw[i + 1] === '"') {
           cell += '"'
           i++
-        } else inQuote = false
-      } else cell += c
-    } else if (c === '"') inQuote = true
-    else if (c === ',') {
+        } else {
+          inQuote = false
+        }
+      } else {
+        cell += c
+      }
+    } else if (c === '"') {
+      inQuote = true
+    } else if (c === ',') {
       row.push(cell)
       cell = ''
     } else if (c === '\n') {
@@ -191,7 +216,9 @@ function parseCsv(raw: string): string[][] {
       rows.push(row)
       row = []
       cell = ''
-    } else if (c !== '\r') cell += c
+    } else if (c !== '\r') {
+      cell += c
+    }
   }
 
   if (cell.length || row.length) {
@@ -213,7 +240,9 @@ const col = (r: string[], i: number): string => r[i] ?? ''
 const colNum = (r: string[], i: number, f = 0): number => {
   const v = r[i]
 
-  if (!v) return f
+  if (!v) {
+    return f
+  }
 
   const n = Number(v)
 
@@ -269,7 +298,9 @@ function loadPowers(extractRoot: string): Power[] {
   const idx = (n: string) => {
     const i = header.indexOf(n)
 
-    if (i === -1) throw new Error(`powerTypes: column ${n} not found in header`)
+    if (i === -1) {
+      throw new Error(`powerTypes: column ${n} not found in header`)
+    }
 
     return i
   }
@@ -333,7 +364,9 @@ function loadHurtboxes(extractRoot: string): Hurtbox[] {
   const idx = (n: string) => {
     const i = header.indexOf(n)
 
-    if (i === -1) throw new Error(`hurtboxTypes: column ${n} not found in header`)
+    if (i === -1) {
+      throw new Error(`hurtboxTypes: column ${n} not found in header`)
+    }
 
     return i
   }
@@ -368,14 +401,18 @@ export type GeneratedData = {
 }
 
 const assertRows = (name: string, rows: readonly unknown[]): void => {
-  if (rows.length === 0) throw new Error(`${name} generated no rows`)
+  if (rows.length === 0) {
+    throw new Error(`${name} generated no rows`)
+  }
 }
 
 const assertUnique = (name: string, values: readonly (string | number)[]): void => {
   const seen = new Set<string | number>()
 
   for (const value of values) {
-    if (seen.has(value)) throw new Error(`${name} contains duplicate ${value}`)
+    if (seen.has(value)) {
+      throw new Error(`${name} contains duplicate ${value}`)
+    }
 
     seen.add(value)
   }
@@ -429,16 +466,32 @@ export function validateGeneratedData(data: GeneratedData): void {
     }
   }
 
-  for (const row of data.legends) requiredRow('legends', row.heroId, row.heroName)
-  for (const row of data.levels) requiredRow('levels', row.levelId, row.levelName)
-  for (const row of data.powers) requiredRow('powers', row.powerId, row.powerName)
-  for (const row of data.hurtboxes) requiredRow('hurtboxes', row.hurtboxId, row.hurtboxName)
-  for (const row of data.skins) requiredRow('skins', row.skinId, row.skinName)
+  for (const row of data.legends) {
+    requiredRow('legends', row.heroId, row.heroName)
+  }
+
+  for (const row of data.levels) {
+    requiredRow('levels', row.levelId, row.levelName)
+  }
+
+  for (const row of data.powers) {
+    requiredRow('powers', row.powerId, row.powerName)
+  }
+
+  for (const row of data.hurtboxes) {
+    requiredRow('hurtboxes', row.hurtboxId, row.hurtboxName)
+  }
+
+  for (const row of data.skins) {
+    requiredRow('skins', row.skinId, row.skinName)
+  }
 
   const legendIds = new Set(data.legends.map(({ heroId }) => heroId))
 
   for (const skin of data.skins) {
-    if (!legendIds.has(skin.legendId)) throw new Error(`skin ${skin.skinId} references unknown legend ${skin.legendId}`)
+    if (!legendIds.has(skin.legendId)) {
+      throw new Error(`skin ${skin.skinId} references unknown legend ${skin.legendId}`)
+    }
 
     if (skin.isCrossover !== Boolean(skin.displayName && skin.imageUrl)) {
       throw new Error(`skin ${skin.skinId} has inconsistent crossover metadata`)

@@ -24,7 +24,9 @@ function messageOf(thrown: unknown): string {
 function send(options: ClientErrorReporterOptions, kind: ClientErrorKind, message: string): void {
   const visitId = options.tabVisitId()
 
-  if (visitId === null) return
+  if (visitId === null) {
+    return
+  }
 
   const event: SiteEventInputContract = {
     visitId,
@@ -46,7 +48,9 @@ export function createClientErrorReporter(options: ClientErrorReporterOptions) {
 
   // counted before it is sent, so a report that keeps failing runs out as well
   function report(kind: ClientErrorKind, readMessage: () => string): void {
-    if (reportCount >= mostReportsPerTab) return
+    if (reportCount >= mostReportsPerTab) {
+      return
+    }
 
     reportCount += 1
 
@@ -59,7 +63,9 @@ export function createClientErrorReporter(options: ClientErrorReporterOptions) {
 
   // an error boundary caught it and shows its own message. a page that isn't there is an answer, not an error
   function render(thrown: unknown): void {
-    if (isNotFound(thrown)) return
+    if (isNotFound(thrown)) {
+      return
+    }
 
     report('render', () => messageOf(thrown))
   }

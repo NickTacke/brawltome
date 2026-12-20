@@ -14,7 +14,9 @@ export async function loadMatchesPage(sessionToken: string | undefined): Promise
   const access = await readApi('/replays/access', replayAccessSchema, 'load matches page', headers)
   const loadedAt = new Date().toISOString()
 
-  if (!access.canSee) return { kind: 'comingSoon' }
+  if (!access.canSee) {
+    return { kind: 'comingSoon' }
+  }
 
   const current = sessionToken ? await readApi('/account', accountSessionSchema, 'load matches page', headers) : null
 

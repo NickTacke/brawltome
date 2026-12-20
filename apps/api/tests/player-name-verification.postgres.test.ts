@@ -163,7 +163,9 @@ describe('Player name verification through durable operations', () => {
     const first = await operations.claim('probe', 10_000, admission)
 
     expect(first?.workClass).toBe('interactive')
-    if (first) await operations.complete(first)
+    if (first) {
+      await operations.complete(first)
+    }
 
     const execute = createPlayerNameVerificationExecutor({
       config,

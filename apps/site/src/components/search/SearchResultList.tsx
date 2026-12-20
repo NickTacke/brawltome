@@ -10,7 +10,9 @@ function MoreButtons({ view }: { view: ResultView }) {
   const { hiddenPlayerCount, guildCount, isGuildListOpen } = view
   const guildLabel = guildCount === 1 ? 'Guild' : 'Guilds'
 
-  if (hiddenPlayerCount === 0 && guildCount === 0) return null
+  if (hiddenPlayerCount === 0 && guildCount === 0) {
+    return null
+  }
 
   return (
     <div className="divide-y divide-line/40 border-t border-line/40">

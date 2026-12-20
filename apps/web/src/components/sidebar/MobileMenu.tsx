@@ -31,7 +31,9 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
   // Body scroll lock while open. iOS Safari still scrolls the document behind
   // an inert <dialog>, so we keep the explicit lock as a belt.
   useEffect(() => {
-    if (!isMobileOpen) return
+    if (!isMobileOpen) {
+      return
+    }
 
     const previous = document.body.style.overflow
 
@@ -46,7 +48,9 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
   useLayoutEffect(() => {
     const dialog = dialogRef.current
 
-    if (!dialog || dialog.open) return
+    if (!dialog || dialog.open) {
+      return
+    }
 
     dialog.showModal()
   }, [isMobileOpen])
@@ -55,7 +59,9 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
   useEffect(() => {
     const dialog = dialogRef.current
 
-    if (!dialog) return
+    if (!dialog) {
+      return
+    }
 
     const handler = () => close()
 
@@ -64,7 +70,9 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
     return () => dialog.removeEventListener('close', handler)
   }, [isMobileOpen, close])
 
-  if (!isMobileOpen) return null
+  if (!isMobileOpen) {
+    return null
+  }
 
   return (
     <dialog

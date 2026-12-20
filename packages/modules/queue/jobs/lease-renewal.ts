@@ -14,7 +14,9 @@ type RenewalTarget = {
 }
 
 export function waitForRenewal(intervalMs: number, signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.resolve()
+  if (signal.aborted) {
+    return Promise.resolve()
+  }
 
   return new Promise((resolve) => {
     const done = () => {
@@ -31,11 +33,15 @@ export function waitForRenewal(intervalMs: number, signal: AbortSignal): Promise
 
 // only a watcher needs the new expiry, so everything else keeps the plain renew statement
 async function renewOnce({ queue, lease, leaseMs, watchers }: RenewalTarget): Promise<boolean> {
-  if (watchers.size === 0) return (await queue.renew(lease, leaseMs)) !== 'lease-lost'
+  if (watchers.size === 0) {
+    return (await queue.renew(lease, leaseMs)) !== 'lease-lost'
+  }
 
   const authority = await queue.renewWithAuthority(lease, leaseMs)
 
-  if (authority.outcome === 'lease-lost') return false
+  if (authority.outcome === 'lease-lost') {
+    return false
+  }
 
   for (const watcher of [...watchers]) {
     await watcher.renewed(authority.leaseExpiresAt)
@@ -61,7 +67,9 @@ async function renewUntilStopped(
   while (!stopped.aborted) {
     await waitForRenewal(intervalMs, stopped)
 
-    if (stopped.aborted) return
+    if (stopped.aborted) {
+      return
+    }
 
     const isRenewed = await renewOnce(target).catch(() => false)
 

@@ -133,14 +133,18 @@ class Box {
 // growX sets a box's width about its middle, kept inside the window (`_-a1z`); growY its height (`_-R2P`)
 function growX(box: Box, width: number, window: Box) {
   box.left = Math.max(window.left, box.left - (width - box.width) / 2)
-  if (box.left + width > window.right) box.left = window.right - width
+  if (box.left + width > window.right) {
+    box.left = window.right - width
+  }
 
   box.right = box.left + width
 }
 
 function growY(box: Box, height: number, window: Box) {
   box.top = Math.max(window.top, box.top - (height - box.height) / 2)
-  if (box.top + height > window.bottom) box.top = window.bottom - height
+  if (box.top + height > window.bottom) {
+    box.top = window.bottom - height
+  }
 
   box.bottom = box.top + height
 }
@@ -150,8 +154,9 @@ function fit(box: Box, aspect: number, window: Box) {
   if (box.width / box.height > aspect) {
     const height = box.width / aspect
 
-    if (height <= window.height) growY(box, height, window)
-    else {
+    if (height <= window.height) {
+      growY(box, height, window)
+    } else {
       box.top = window.top
       box.bottom = window.bottom
       growX(box, box.height * aspect, window)
@@ -159,8 +164,9 @@ function fit(box: Box, aspect: number, window: Box) {
   } else if (box.width / box.height < aspect) {
     const width = box.height * aspect
 
-    if (width < window.width) growX(box, width, window)
-    else {
+    if (width < window.width) {
+      growX(box, width, window)
+    } else {
       box.left = window.left
       box.right = window.right
       growY(box, box.width / aspect, window)
@@ -179,7 +185,9 @@ const fastestOut = (way: number, lastWay: number, speedUp: number) =>
 // easeIn is how far a side moving in goes this update: it keeps `keep` of its way to go, moves at least the dead zone,
 // and stops within it
 function easeIn(way: number, deadZone: number): number {
-  if (way <= deadZone) return 0
+  if (way <= deadZone) {
+    return 0
+  }
 
   const move = way * CAMERA.keep
 
@@ -228,23 +236,33 @@ export class GameCamera {
     this.panWindow()
     this.keepTargetInWindow()
 
-    for (const item of input.items) this.frameItem(item)
+    for (const item of input.items) {
+      this.frameItem(item)
+    }
 
-    if (input.items.length > 0) this.keepTargetInWindow()
+    if (input.items.length > 0) {
+      this.keepTargetInWindow()
+    }
 
     const isGrowing = this.easeSides(ms, now)
 
     // at least the least size, grown about its middle, then the screen's shape (0x241c)
-    if (this.target.width < this.minWidth) growX(this.target, this.minWidth, this.window)
+    if (this.target.width < this.minWidth) {
+      growX(this.target, this.minWidth, this.window)
+    }
 
-    if (this.target.height < this.minHeight) growY(this.target, this.minHeight, this.window)
+    if (this.target.height < this.minHeight) {
+      growY(this.target, this.minHeight, this.window)
+    }
 
     fit(this.target, this.aspect, this.window)
 
     // the view takes the target, unless it's holding (0x250f)
     const isHeld = !isGrowing && ms > CAMERA.settleMs && this.grewAt + CAMERA.holdMs > now
 
-    if (ms >= CAMERA.stillMs && !isHeld) this.view.copy(this.target)
+    if (ms >= CAMERA.stillMs && !isHeld) {
+      this.view.copy(this.target)
+    }
   }
 
   // framePlayers sets the target to the players, each with their room (0x065c-0x0999), or to the view with none
@@ -265,19 +283,27 @@ export class GameCamera {
       target.bottom = Math.max(target.bottom, y + CAMERA.roomY + this.roomBelow(player))
     }
 
-    if (players.length === 0) target.copy(this.view)
+    if (players.length === 0) {
+      target.copy(this.view)
+    }
   }
 
   // roomBelow is the room a player riding the spawn bot gets below them, which stops at the bottom of the level's
   // collision (0x06b3-0x0757)
   private roomBelow(player: CameraInput['players'][number]): number {
-    if (!player.onSpawnBot || !this.floor) return 0
+    if (!player.onSpawnBot || !this.floor) {
+      return 0
+    }
 
     const floor = this.floor.bottom
 
-    if (player.y > floor) return -CAMERA.roomY
+    if (player.y > floor) {
+      return -CAMERA.roomY
+    }
 
-    if (player.y < floor - CAMERA.spawnBotRoom - CAMERA.roomY) return CAMERA.spawnBotRoom
+    if (player.y < floor - CAMERA.spawnBotRoom - CAMERA.roomY) {
+      return CAMERA.spawnBotRoom
+    }
 
     return floor - player.y - CAMERA.roomY
   }
@@ -351,7 +377,9 @@ export class GameCamera {
 
     const isGrowing = Object.values(ways).some((way) => way < CAMERA.growing)
 
-    if (isGrowing || ms <= CAMERA.settleMs) this.grewAt = now
+    if (isGrowing || ms <= CAMERA.settleMs) {
+      this.grewAt = now
+    }
 
     this.limitSpeedUp(ways)
 
@@ -442,12 +470,16 @@ type Item = { from: number; to: number; hard: boolean; keys: Key[]; drop: number
 function keyAt(keys: Key[], step: number): { x: number; y: number } {
   let i = 0
 
-  while (i + 1 < keys.length && keys[i + 1][0] <= step) i++
+  while (i + 1 < keys.length && keys[i + 1][0] <= step) {
+    i++
+  }
 
   const a = keys[i]
   const b = keys[i + 1]
 
-  if (!b || step <= a[0]) return { x: a[5], y: a[6] }
+  if (!b || step <= a[0]) {
+    return { x: a[5], y: a[6] }
+  }
 
   const t = (step - a[0]) / (b[0] - a[0])
 
@@ -475,7 +507,9 @@ function samplesOf(timeline: CameraTimeline, slot: string): Samples | undefined 
 function feetAt(samples: Samples, every: number, step: number): { x: number; y: number } | undefined {
   const at = (step - samples.from) / every
 
-  if (at < 0) return undefined
+  if (at < 0) {
+    return undefined
+  }
 
   const i = Math.min(samples.x.length - 1, Math.floor(at))
   const j = Math.min(samples.x.length - 1, i + 1)
@@ -491,7 +525,9 @@ function hiddenFromOf(timeline: CameraTimeline): Map<string, number> {
   for (const [slot, state] of Object.entries(timeline.state)) {
     const eliminated = (state.status ?? []).find(([, name]) => name === 'eliminated')
 
-    if (eliminated) hiddenFrom.set(slot, eliminated[0] + CAMERA.eliminatedSteps)
+    if (eliminated) {
+      hiddenFrom.set(slot, eliminated[0] + CAMERA.eliminatedSteps)
+    }
   }
 
   return hiddenFrom
@@ -505,7 +541,9 @@ function botStartAfterKo(samples: Samples, every: number, koStep: number, until:
   for (let k = first + 1; k < samples.x.length && samples.from + k * every < until; k++) {
     const hasMoved = Math.abs(samples.x[k] - samples.x[first]) > 0.5 || Math.abs(samples.y[k] - samples.y[first]) > 0.5
 
-    if (hasMoved) return samples.from + (k - 1) * every + 1
+    if (hasMoved) {
+      return samples.from + (k - 1) * every + 1
+    }
   }
 
   return until
@@ -523,9 +561,13 @@ function spawnBotSpansOf(timeline: CameraTimeline, slot: string): [number, numbe
     const [from, name] = status[i]
     const to = status[i + 1]?.[0] ?? timeline.endStep + 1
 
-    if (name === 'respawning') spans.push([from, to])
+    if (name === 'respawning') {
+      spans.push([from, to])
+    }
 
-    if (name === 'ko' && samples) spans.push([botStartAfterKo(samples, every, from, to), to])
+    if (name === 'ko' && samples) {
+      spans.push([botStartAfterKo(samples, every, from, to), to])
+    }
   }
 
   return spans
@@ -539,7 +581,9 @@ function flightEndOf(object: CameraObject): number {
     const [a, b, c] = [at(step - 2), at(step - 1), at(step)]
     const turn = Math.hypot(c.x - 2 * b.x + a.x, c.y - 2 * b.y + a.y)
 
-    if (turn > flightTurn) return Math.hypot(c.x - b.x, c.y - b.y) < 0.5 ? step - 1 : step
+    if (turn > flightTurn) {
+      return Math.hypot(c.x - b.x, c.y - b.y) < 0.5 ? step - 1 : step
+    }
   }
 
   return object.to
@@ -549,13 +593,17 @@ function flightEndOf(object: CameraObject): number {
 // a crate from when it falls until 5 seconds after it was made; in any match, a thrown weapon in its last steps as it
 // fades
 function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: CameraOptions): Item[] {
-  if (!object.class.startsWith('a__AnimationWeapon') || object.transform.length === 0) return []
+  if (!object.class.startsWith('a__AnimationWeapon') || object.transform.length === 0) {
+    return []
+  }
 
   const drop = (options.itemHeights?.[object.class] ?? defaultItemHeight) / 2
   const keys = object.transform
 
   if (object.class === 'a__AnimationWeaponCrate') {
-    if (!isTwoPlayers) return []
+    if (!isTwoPlayers) {
+      return []
+    }
 
     const made = object.from - crateLead
     const to = Math.min(object.to, made + Math.ceil(CAMERA.itemMs / CAMERA.stepMs))
@@ -563,13 +611,19 @@ function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: Cam
     return [{ from: made + crateWait, to, hard: false, keys, drop }]
   }
 
-  if (object.owner === null) return []
+  if (object.owner === null) {
+    return []
+  }
 
   const items: Item[] = []
 
-  if (isTwoPlayers) items.push({ from: object.from, to: flightEndOf(object), hard: true, keys, drop })
+  if (isTwoPlayers) {
+    items.push({ from: object.from, to: flightEndOf(object), hard: true, keys, drop })
+  }
 
-  if (object.alpha?.length) items.push({ from: object.to - fadeSteps, to: object.to, hard: false, keys, drop })
+  if (object.alpha?.length) {
+    items.push({ from: object.to - fadeSteps, to: object.to, hard: false, keys, drop })
+  }
 
   return items
 }
@@ -588,7 +642,9 @@ export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = 
     const samples = samplesOf(timeline, slot)
     const feet = samples && feetAt(samples, every, step)
 
-    if (!feet || step >= (hiddenFrom.get(slot) ?? Infinity)) return []
+    if (!feet || step >= (hiddenFrom.get(slot) ?? Infinity)) {
+      return []
+    }
 
     const onSpawnBot = (spawnBotSpans.get(slot) ?? []).some(([from, to]) => step >= from && step < to)
 
@@ -596,7 +652,9 @@ export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = 
   }
 
   const itemAt = (item: Item, step: number) => {
-    if (step < item.from || step >= item.to) return []
+    if (step < item.from || step >= item.to) {
+      return []
+    }
 
     const at = keyAt(item.keys, step)
 
@@ -627,7 +685,9 @@ type Pace = { frameMs: number; speed: number }
 function paceOf(options: CameraOptions): Pace {
   const speed = options.speed ?? 1
 
-  if (!Number.isFinite(speed) || speed <= 0) throw new RangeError(`camera track: speed must be above 0, got ${speed}`)
+  if (!Number.isFinite(speed) || speed <= 0) {
+    throw new RangeError(`camera track: speed must be above 0, got ${speed}`)
+  }
 
   return { frameMs: options.fps ? 1000 / options.fps : CAMERA.stepMs, speed }
 }
@@ -644,9 +704,13 @@ function clockWhenRun(step: number, pace: Pace): number {
   const now = Math.ceil(((step + 1) * CAMERA.stepMs) / pace.speed)
 
   // a speed like 0.7 doesn't divide evenly, and the division can land a millisecond to either side
-  if (stepsRunBy(now - 1, pace) > step) return now - 1
+  if (stepsRunBy(now - 1, pace) > step) {
+    return now - 1
+  }
 
-  if (stepsRunBy(now, pace) <= step) return now + 1
+  if (stepsRunBy(now, pace) <= step) {
+    return now + 1
+  }
 
   return now
 }
@@ -669,7 +733,9 @@ const frameTimeOf = (now: number, pace: Pace) => (now * pace.speed) / CAMERA.ste
 // so left at their drawing times the views would trail the players by about half a step at 60 fps. Moved back by the
 // same amount each, the frames keep their even spacing
 function centredOnLastSteps(frameTimes: number[]): Float64Array {
-  if (frameTimes.length === 0) return new Float64Array()
+  if (frameTimes.length === 0) {
+    return new Float64Array()
+  }
 
   const pastLastStep = frameTimes.reduce((sum, time) => sum + (time - Math.floor(time)), 0) / frameTimes.length
 
@@ -685,8 +751,11 @@ function lastFrameAtOrBefore(frameTimes: Float64Array, time: number): number {
   while (low < high) {
     const middle = Math.ceil((low + high) / 2)
 
-    if (frameTimes[middle] <= time) low = middle
-    else high = middle - 1
+    if (frameTimes[middle] <= time) {
+      low = middle
+    } else {
+      high = middle - 1
+    }
   }
 
   return low
@@ -696,7 +765,9 @@ function lastFrameAtOrBefore(frameTimes: Float64Array, time: number): number {
 // game draws a frame about every 1.07 steps at 60 Hz, so a view kept per step stands still for a step about every 25
 // steps and then jumps two steps' worth; kept at its frame's time, the camera moves as evenly as the game drew it
 function viewBetweenFrames(frameTimes: Float64Array, frameViews: Float64Array, time: number): Rect | undefined {
-  if (frameTimes.length === 0) return undefined
+  if (frameTimes.length === 0) {
+    return undefined
+  }
 
   const before = lastFrameAtOrBefore(frameTimes, time)
   const after = Math.min(frameTimes.length - 1, before + 1)
@@ -723,13 +794,17 @@ export function cameraTrack(timeline: CameraTimeline, bounds: Rect, options: Cam
     const { now, isLast } = frameOf(step, pace)
 
     // the steps before a frame's last were never drawn at this pace: they keep the view of the frame before
-    if (isLast) camera.update(step * CAMERA.stepMs, framedItems(inputAt(step), bounds), now)
+    if (isLast) {
+      camera.update(step * CAMERA.stepMs, framedItems(inputAt(step), bounds), now)
+    }
 
     const view = [camera.view.left, camera.view.top, camera.view.width, camera.view.height]
 
     steps.set(view, step * 4)
 
-    if (!isLast) continue
+    if (!isLast) {
+      continue
+    }
 
     frameTimes.push(frameTimeOf(now, pace))
     frameViews.push(...view)

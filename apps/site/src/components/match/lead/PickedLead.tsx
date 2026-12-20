@@ -23,7 +23,9 @@ export function PickedLead({ insights, selectedSlot, timeMs, onSeek, isUpright }
     [knockouts],
   )
 
-  if (samples.length === 0) return null
+  if (samples.length === 0) {
+    return null
+  }
 
   return (
     <LeadPanel

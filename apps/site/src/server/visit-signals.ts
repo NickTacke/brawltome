@@ -16,11 +16,17 @@ const browserUserAgentPrefix = 'Mozilla/5.0 '
  * that pass this are left out by the api, by their user agent.
  */
 export function isCountableVisit(signals: VisitSignals): boolean {
-  if (signals.doNotTrack === '1' || signals.globalPrivacyControl === '1') return false
+  if (signals.doNotTrack === '1' || signals.globalPrivacyControl === '1') {
+    return false
+  }
 
-  if (!signals.isSameOrigin) return false
+  if (!signals.isSameOrigin) {
+    return false
+  }
 
-  if (!signals.userAgent?.startsWith(browserUserAgentPrefix)) return false
+  if (!signals.userAgent?.startsWith(browserUserAgentPrefix)) {
+    return false
+  }
 
   return Boolean(signals.acceptLanguage?.trim())
 }

@@ -16,7 +16,9 @@ export async function readPlayerClanMembership(
 ): Promise<PublicClanMembership | null> {
   const membership = await getPlayerMembership(database, brawlhallaId)
 
-  if (!membership) return null
+  if (!membership) {
+    return null
+  }
 
   return toPublicClanMembership(membership)
 }

@@ -36,18 +36,26 @@ const framesPerSecond = 60
 // match whose art is queued is still waiting for its legends. without a timeline nothing could play the art, so none
 // is downloaded
 function manifestOf(art: Art, playbackPath: string | null): { manifestUrl: string; baseUrl: string } | null {
-  if (!playbackPath || !art.manifestUrl || !art.baseUrl) return null
+  if (!playbackPath || !art.manifestUrl || !art.baseUrl) {
+    return null
+  }
 
   return { manifestUrl: art.manifestUrl, baseUrl: art.baseUrl }
 }
 
 /** Whether the legends are on the way, drawn, or not coming, from how far the art and the timeline have loaded. */
 export function legendsStateOf(art: Art, replay: Load<Replay>, timeline: Load<Timeline>): LegendsState {
-  if (replay.status === 'failed' || timeline.status === 'failed') return 'unavailable'
+  if (replay.status === 'failed' || timeline.status === 'failed') {
+    return 'unavailable'
+  }
 
-  if (replay.status === 'idle') return art.state === 'queued' ? 'drawing' : 'unavailable'
+  if (replay.status === 'idle') {
+    return art.state === 'queued' ? 'drawing' : 'unavailable'
+  }
 
-  if (replay.status === 'loaded' && timeline.status === 'loaded') return 'ready'
+  if (replay.status === 'loaded' && timeline.status === 'loaded') {
+    return 'ready'
+  }
 
   return 'loading'
 }
@@ -72,7 +80,9 @@ function isAbort(error: unknown): boolean {
 
 // leaving the match aborts what it still loads, which isn't a failure
 function reportUnlessAborted(what: string, error: unknown): void {
-  if (!isAbort(error)) console.error(`${what}:`, error)
+  if (!isAbort(error)) {
+    console.error(`${what}:`, error)
+  }
 }
 
 function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
@@ -83,7 +93,9 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
   const [load, setLoad] = useState<Load<Replay>>(manifest ? { status: 'loading' } : { status: 'idle' })
 
   useEffect(() => {
-    if (!manifestUrl || !baseUrl) return setLoad({ status: 'idle' })
+    if (!manifestUrl || !baseUrl) {
+      return setLoad({ status: 'idle' })
+    }
 
     const controller = new AbortController()
 
@@ -95,11 +107,15 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
 
     loadReplay(manifestUrl, { baseUrl, signal: controller.signal, onMissing })
       .then((replay) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
 
         // art that fails after the first seconds could never be drawn, so the portraits play instead of waiting on it
         replay.loaded.catch((error) => {
-          if (controller.signal.aborted) return
+          if (controller.signal.aborted) {
+            return
+          }
 
           reportUnlessAborted(`load the rest of the art at ${manifestUrl}`, error)
           setLoad({ status: 'failed' })
@@ -108,7 +124,9 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
         setLoad({ status: 'loaded', value: replay })
       })
       .catch((error) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
 
         reportUnlessAborted(`load the art at ${manifestUrl}`, error)
         setLoad({ status: 'failed' })
@@ -124,7 +142,9 @@ function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
   const [load, setLoad] = useState<Load<Timeline>>(playbackPath ? { status: 'loading' } : { status: 'failed' })
 
   useEffect(() => {
-    if (!playbackPath) return setLoad({ status: 'failed' })
+    if (!playbackPath) {
+      return setLoad({ status: 'failed' })
+    }
 
     const controller = new AbortController()
 
@@ -132,12 +152,16 @@ function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
 
     fetchPlaybackTimeline(playbackPath, controller.signal)
       .then((timeline) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
 
         setLoad({ status: 'loaded', value: timeline })
       })
       .catch((error) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
 
         reportUnlessAborted(`load the playback timeline at ${playbackPath}`, error)
         setLoad({ status: 'failed' })
@@ -153,7 +177,9 @@ function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
 function trackOf(replay: Replay | null, timeline: Timeline | null): CameraTrack | null {
   const bounds = replay?.manifest.cameraBounds
 
-  if (!replay || !timeline || !bounds) return null
+  if (!replay || !timeline || !bounds) {
+    return null
+  }
 
   return cameraTrack(timeline, bounds, { ...cameraOptions(replay.manifest), fps: framesPerSecond })
 }

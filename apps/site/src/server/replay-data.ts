@@ -28,12 +28,16 @@ export async function uploadForVisitor(files: File[], request: AccountWriteReque
     return { kind: 'failed' }
   }
 
-  if (!request.session.token) return { kind: 'signedOut' }
+  if (!request.session.token) {
+    return { kind: 'signedOut' }
+  }
 
   const form = new FormData()
 
   // the api reads the files as an array; oRPC spells array entries in form data with brackets
-  for (const [index, file] of files.entries()) form.append(`files[${index}]`, file, file.name)
+  for (const [index, file] of files.entries()) {
+    form.append(`files[${index}]`, file, file.name)
+  }
 
   try {
     const result = await postApiForm('/replays', form, replayUploadResultSchema, 'upload replays', {
@@ -43,9 +47,13 @@ export async function uploadForVisitor(files: File[], request: AccountWriteReque
 
     return { kind: 'uploaded', outcomes: result.outcomes }
   } catch (error) {
-    if (error instanceof ApiAnswerError && error.status === 403) return { kind: 'notVerified' }
+    if (error instanceof ApiAnswerError && error.status === 403) {
+      return { kind: 'notVerified' }
+    }
 
-    if (error instanceof ApiAnswerError && error.status === 401) return { kind: 'signedOut' }
+    if (error instanceof ApiAnswerError && error.status === 401) {
+      return { kind: 'signedOut' }
+    }
 
     console.error(failureText(error))
 
@@ -73,7 +81,9 @@ export async function loadMatch(matchId: string, sessionToken?: string): Promise
 
     return await readApi(path, matchDetailSchema, `load match ${matchId}`, visitorHeaders(sessionToken))
   } catch (error) {
-    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) return null
+    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) {
+      return null
+    }
 
     throw error
   }
@@ -93,11 +103,13 @@ export async function serveReplayFile(matchId: string, sessionToken?: string): P
       },
     })
   } catch (error) {
-    if (error instanceof ApiAnswerError && error.status === 410)
+    if (error instanceof ApiAnswerError && error.status === 410) {
       return new Response('This replay is no longer kept.', { status: 410 })
+    }
 
-    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400))
+    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) {
       return new Response('No such match.', { status: 404 })
+    }
 
     console.error(failureText(error))
 
@@ -135,8 +147,9 @@ export async function servePlaybackTimeline(
       },
     })
   } catch (error) {
-    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400))
+    if (error instanceof ApiAnswerError && (error.status === 404 || error.status === 400)) {
       return new Response('No such timeline.', { status: 404 })
+    }
 
     console.error(failureText(error))
 

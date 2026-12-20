@@ -159,7 +159,9 @@ describe('Pinned Players PostgreSQL', () => {
           brawlhallaId: primaryBrawlhallaId,
         })
 
-        for (let id = 1; id < MAX_PINNED_PLAYERS; id += 1) await runtime.accounts.pinPlayer(account.id, id)
+        for (let id = 1; id < MAX_PINNED_PLAYERS; id += 1) {
+          await runtime.accounts.pinPlayer(account.id, id)
+        }
 
         expect(await runtime.accounts.pinPlayer(account.id, MAX_PINNED_PLAYERS)).toMatchObject({
           brawlhallaId: MAX_PINNED_PLAYERS,
@@ -202,7 +204,9 @@ describe('Pinned Players PostgreSQL', () => {
       try {
         const { account } = await signIn(runtime, 'pinned-player-cap-without-primary')
 
-        for (let id = 1; id <= MAX_PINNED_PLAYERS; id += 1) await runtime.accounts.pinPlayer(account.id, id)
+        for (let id = 1; id <= MAX_PINNED_PLAYERS; id += 1) {
+          await runtime.accounts.pinPlayer(account.id, id)
+        }
 
         expect(MAX_PINNED_PLAYERS).toBe(20)
         expect(await runtime.accounts.pinPlayer(account.id, 1)).toMatchObject({ brawlhallaId: 1 })

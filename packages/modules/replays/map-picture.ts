@@ -36,14 +36,18 @@ export function createMapPictures({ sql, artStore, artBaseUrl }: MapPictureDeps)
     const distinct = new Map(maps.map((map) => [mapKey(map), map]))
     const missing = [...distinct.values()].filter((map) => !found.has(mapKey(map)))
 
-    if (artStore && artBaseUrl && missing.length > 0) await findPictures(missing)
+    if (artStore && artBaseUrl && missing.length > 0) {
+      await findPictures(missing)
+    }
 
     const pictures = new Map<string, string>()
 
     for (const map of maps) {
       const picture = found.get(mapKey(map))
 
-      if (picture) pictures.set(mapKey(map), picture)
+      if (picture) {
+        pictures.set(mapKey(map), picture)
+      }
     }
 
     return pictures
@@ -64,7 +68,9 @@ export function createMapPictures({ sql, artStore, artBaseUrl }: MapPictureDeps)
       files.map(async (file) => {
         const picture = await pictureIn(file.path)
 
-        if (picture) found.set(mapKey(file), picture)
+        if (picture) {
+          found.set(mapKey(file), picture)
+        }
       }),
     )
   }
@@ -72,12 +78,16 @@ export function createMapPictures({ sql, artStore, artBaseUrl }: MapPictureDeps)
 
 // the background is a sheets/<hash>.webp the bucket holds; anything else in the file is ignored, not trusted
 export function backgroundIn(bytes: Uint8Array | null | undefined): string | null {
-  if (!bytes) return null
+  if (!bytes) {
+    return null
+  }
 
   const mapFile = parseJson(bytes)
   const asset = isRecord(mapFile) && isRecord(mapFile.background) ? mapFile.background.asset : null
 
-  if (typeof asset !== 'string' || parseArtPath(asset)?.kind !== 'sheet') return null
+  if (typeof asset !== 'string' || parseArtPath(asset)?.kind !== 'sheet') {
+    return null
+  }
 
   return asset
 }

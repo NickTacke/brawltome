@@ -64,7 +64,9 @@ class PackReader {
   draws(count: number): Float32Array {
     const draws = new Float32Array(count * DRAW_FIELDS)
 
-    for (let draw = 0; draw < count; draw++, this.at += this.format.drawBytes) this.drawInto(draws, draw * DRAW_FIELDS)
+    for (let draw = 0; draw < count; draw++, this.at += this.format.drawBytes) {
+      this.drawInto(draws, draw * DRAW_FIELDS)
+    }
 
     return draws
   }
@@ -77,7 +79,9 @@ class PackReader {
     draws[offset + 1] = view.getUint16(at + 2, true)
     draws[offset + 2] = view.getUint8(at + 4) / 255
 
-    for (let m = 0; m < 4; m++) draws[offset + 3 + m] = view.getInt16(at + 6 + m * 2, true) / MATRIX_UNITS
+    for (let m = 0; m < 4; m++) {
+      draws[offset + 3 + m] = view.getInt16(at + 6 + m * 2, true) / MATRIX_UNITS
+    }
 
     draws[offset + 7] = this.translate(at + 14) / TRANSLATE_UNITS
     draws[offset + 8] = this.translate(at + 14 + this.format.translateBytes) / TRANSLATE_UNITS
@@ -105,13 +109,17 @@ export function readPack(buffer: ArrayBuffer): Pack {
   const magic = buffer.byteLength >= 4 ? new DataView(buffer).getUint32(0, true) : null
   const format = magic === null ? undefined : formats.get(magic)
 
-  if (!format) throw new Error('read pack: not an animation pack')
+  if (!format) {
+    throw new Error('read pack: not an animation pack')
+  }
 
   const reader = new PackReader(buffer, format)
 
   const names: string[] = []
 
-  for (let count = reader.u16(); count > 0; count--) names.push(reader.text())
+  for (let count = reader.u16(); count > 0; count--) {
+    names.push(reader.text())
+  }
 
   const animations = new Map<number, PackedAnimation>()
 

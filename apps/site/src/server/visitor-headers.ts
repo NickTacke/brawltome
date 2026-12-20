@@ -21,12 +21,18 @@ export function visitorHeaders({ realIp, cloudflareIp, peerIp, userAgent }: Ingr
   // traefik replaces x-real-ip with the address that connected to it; without traefik, that address is the peer
   const ingressPeer = realIp ?? peerIp
 
-  if (ingressPeer) headers['x-visitor-real-ip'] = ingressPeer
+  if (ingressPeer) {
+    headers['x-visitor-real-ip'] = ingressPeer
+  }
 
-  if (cloudflareIp) headers['x-visitor-cf-connecting-ip'] = cloudflareIp
+  if (cloudflareIp) {
+    headers['x-visitor-cf-connecting-ip'] = cloudflareIp
+  }
 
   // lets the api leave crawlers out of the view counts
-  if (userAgent) headers['x-visitor-user-agent'] = userAgent
+  if (userAgent) {
+    headers['x-visitor-user-agent'] = userAgent
+  }
 
   return headers
 }

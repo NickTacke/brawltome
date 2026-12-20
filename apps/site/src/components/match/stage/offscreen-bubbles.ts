@@ -25,7 +25,9 @@ export function bubblesBySlot(timeline: Timeline, view: Rect, step: number): Map
 
 /** A player's pose where the game draws it: in their bubble when they have one. */
 export function intoBubble(pose: PlayerPose, bubble: Bubble | undefined): PlayerPose {
-  if (!bubble) return pose
+  if (!bubble) {
+    return pose
+  }
 
   return { ...pose, x: bubble.player.x, y: bubble.player.y }
 }
@@ -56,7 +58,9 @@ export function drawBubbles(
 ): boolean {
   const animationIndex = replay.manifest.offscreenBubble
 
-  if (animationIndex === undefined) return true
+  if (animationIndex === undefined) {
+    return true
+  }
 
   let isWhole = true
 

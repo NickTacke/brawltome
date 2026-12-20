@@ -21,9 +21,13 @@ export async function disableFixedSchedule(
       .where(and(eq(schedules.scheduleKey, input.scheduleKey), eq(schedules.kind, input.kind)))
       .for('update')
 
-    if (!existing) return { outcome: 'absent' as const }
+    if (!existing) {
+      return { outcome: 'absent' as const }
+    }
 
-    if (!existing.enabled) return { outcome: 'already-disabled' as const }
+    if (!existing.enabled) {
+      return { outcome: 'already-disabled' as const }
+    }
 
     await transaction
       .update(schedules)

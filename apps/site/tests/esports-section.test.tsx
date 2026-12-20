@@ -195,7 +195,9 @@ describe('esports tiles', () => {
   }
 
   async function click(element: Element | null | undefined, description: string) {
-    if (!(element instanceof HTMLElement)) throw new Error(`click ${description}: it is not on the page`)
+    if (!(element instanceof HTMLElement)) {
+      throw new Error(`click ${description}: it is not on the page`)
+    }
 
     await act(async () => element.click())
   }
@@ -207,7 +209,9 @@ describe('esports tiles', () => {
 
     const tile = container.querySelector('[aria-label="1st at BCX 2026"]')
 
-    if (!(tile instanceof HTMLElement)) throw new Error('no tile for the result')
+    if (!(tile instanceof HTMLElement)) {
+      throw new Error('no tile for the result')
+    }
 
     await act(async () => tile.click())
 

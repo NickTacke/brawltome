@@ -19,9 +19,13 @@ const damageStops: [number, [number, number, number]][] = [
 export function damageColour(damage: number): string {
   const upperIndex = damageStops.findIndex(([at]) => at >= damage)
 
-  if (upperIndex === 0) return `rgb(${damageStops[0]?.[1].join(' ')})`
+  if (upperIndex === 0) {
+    return `rgb(${damageStops[0]?.[1].join(' ')})`
+  }
 
-  if (upperIndex < 0) return `rgb(${damageStops.at(-1)?.[1].join(' ')})`
+  if (upperIndex < 0) {
+    return `rgb(${damageStops.at(-1)?.[1].join(' ')})`
+  }
 
   const [fromAt, from] = damageStops[upperIndex - 1] as (typeof damageStops)[number]
   const [toAt, to] = damageStops[upperIndex] as (typeof damageStops)[number]

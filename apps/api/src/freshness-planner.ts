@@ -24,7 +24,9 @@ export type FreshnessPlannerConfig = {
 export function readFreshnessPlannerConfig(env: NodeJS.ProcessEnv): FreshnessPlannerConfig {
   const enabled = env.FRESHNESS_PLANNER_ENABLED ?? 'true'
 
-  if (enabled !== 'true' && enabled !== 'false') throw new Error('FRESHNESS_PLANNER_ENABLED must be true or false')
+  if (enabled !== 'true' && enabled !== 'false') {
+    throw new Error('FRESHNESS_PLANNER_ENABLED must be true or false')
+  }
 
   const maxUsageRatio = env.FRESHNESS_V0_MAX_USAGE_RATIO === undefined ? 0.5 : Number(env.FRESHNESS_V0_MAX_USAGE_RATIO)
 
@@ -94,13 +96,19 @@ export function dueRefreshes(input: {
   for (const { brawlhallaId, viewDays } of input.demand) {
     const refreshedAt = input.lastRefreshed.get(brawlhallaId) ?? null
 
-    if (refreshedAt && input.now - refreshedAt.getTime() <= input.refreshIntervalMs) continue
+    if (refreshedAt && input.now - refreshedAt.getTime() <= input.refreshIntervalMs) {
+      continue
+    }
 
     const attempt = input.attempts.get(brawlhallaId)
 
-    if (attempt?.lastPlannedAt && input.now - attempt.lastPlannedAt.getTime() <= input.refreshIntervalMs) continue
+    if (attempt?.lastPlannedAt && input.now - attempt.lastPlannedAt.getTime() <= input.refreshIntervalMs) {
+      continue
+    }
 
-    if (attempt?.lastFailedAt && input.now - attempt.lastFailedAt.getTime() <= failedBackoffMs) continue
+    if (attempt?.lastFailedAt && input.now - attempt.lastFailedAt.getTime() <= failedBackoffMs) {
+      continue
+    }
 
     const lastPlayed = input.lastPlayed?.get(brawlhallaId)
     const active = lastPlayed !== undefined && (!refreshedAt || lastPlayed.getTime() > refreshedAt.getTime())
@@ -151,7 +159,9 @@ export function createFreshnessPlanner(deps: {
   let nextTrimAt = 0
 
   const record = (write: (active: Telemetry) => void) => {
-    if (!deps.telemetry) return
+    if (!deps.telemetry) {
+      return
+    }
 
     try {
       write(deps.telemetry)
@@ -218,7 +228,9 @@ export function createFreshnessPlanner(deps: {
 
     const selected = due.slice(0, slots)
 
-    if (selected.length === 0) return 0
+    if (selected.length === 0) {
+      return 0
+    }
 
     const enqueued = new Set(
       await deps.operations.enqueueRecentlyViewedRefreshes(selected.map(({ brawlhallaId }) => brawlhallaId)),
@@ -247,7 +259,9 @@ export function createFreshnessPlanner(deps: {
   return {
     // Never throws: a failed plan only delays background refreshes to the next interval.
     async tick(): Promise<number> {
-      if (!deps.config.enabled || now() < nextRunAt) return 0
+      if (!deps.config.enabled || now() < nextRunAt) {
+        return 0
+      }
 
       nextRunAt = now() + deps.config.intervalMs
       try {

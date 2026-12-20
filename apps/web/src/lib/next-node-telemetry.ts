@@ -22,11 +22,17 @@ const healthRoutes: Record<string, WebRoute> = {
 }
 
 function normalizeNextRoute(value: unknown): WebRoute {
-  if (value === '/api/metrics') return 'metrics'
+  if (value === '/api/metrics') {
+    return 'metrics'
+  }
 
-  if (typeof value === 'string' && healthRoutes[value]) return healthRoutes[value]
+  if (typeof value === 'string' && healthRoutes[value]) {
+    return healthRoutes[value]
+  }
 
-  if (typeof value === 'string' && value.startsWith('/api/')) return 'api'
+  if (typeof value === 'string' && value.startsWith('/api/')) {
+    return 'api'
+  }
 
   return 'web'
 }
@@ -40,11 +46,15 @@ export function createNextRequestSpanProcessor(): SpanProcessor {
     onStart: () => undefined,
     onEnd: (span) => {
       try {
-        if (span.attributes['next.span_type'] !== NEXT_REQUEST_SPAN) return
+        if (span.attributes['next.span_type'] !== NEXT_REQUEST_SPAN) {
+          return
+        }
 
         const method = span.attributes['http.method']
 
-        if (typeof method !== 'string' || !methods.has(method)) return
+        if (typeof method !== 'string' || !methods.has(method)) {
+          return
+        }
 
         const route = normalizeNextRoute(span.attributes['next.route'] ?? span.attributes['http.route'])
         const status = span.attributes['http.status_code']
@@ -84,7 +94,9 @@ const globalProvider = globalThis as typeof globalThis & {
 }
 
 export function registerNextNodeTelemetry(): void {
-  if (globalProvider.__brawltomeWebTracerProvider) return
+  if (globalProvider.__brawltomeWebTracerProvider) {
+    return
+  }
 
   const requestProcessor = createNextRequestSpanProcessor()
 

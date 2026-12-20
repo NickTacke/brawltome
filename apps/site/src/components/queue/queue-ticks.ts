@@ -6,7 +6,9 @@ export type TickCounts = { winTicks: number; lossTicks: number }
 export function tickCounts(wins: number, losses: number): TickCounts {
   const games = wins + losses
 
-  if (games <= maxTicks) return { winTicks: wins, lossTicks: losses }
+  if (games <= maxTicks) {
+    return { winTicks: wins, lossTicks: losses }
+  }
 
   const scaledWins = Math.round((wins / games) * maxTicks)
 

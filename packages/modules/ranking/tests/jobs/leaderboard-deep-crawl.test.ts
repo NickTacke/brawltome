@@ -124,9 +124,13 @@ describe('leaderboard deep crawl job', () => {
               expect(mode).toBe('1v1')
               expect(region).toBe('AUS')
               fetched.push(page)
-              if (page === input.failOnPage) throw input.failure
+              if (page === input.failOnPage) {
+                throw input.failure
+              }
 
-              if (totalPages === 0) return { rankings: [], totalPages: 0 }
+              if (totalPages === 0) {
+                return { rankings: [], totalPages: 0 }
+              }
 
               return {
                 totalPages,

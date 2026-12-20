@@ -115,7 +115,9 @@ const expectedSiteLabels: Record<string, string> = {
 }
 
 export function verifyAppRenderedTopology(document: unknown): string[] {
-  if (!isRecord(document)) return ['rendered Compose must be an object']
+  if (!isRecord(document)) {
+    return ['rendered Compose must be an object']
+  }
 
   const services = isRecord(document.services) ? document.services : {}
   const networks = isRecord(document.networks) ? document.networks : {}
@@ -306,19 +308,24 @@ function checkExactKeys(
   value: Record<string, unknown>,
   expected: string[],
 ): void {
-  if (!sameValues(Object.keys(value), expected))
+  if (!sameValues(Object.keys(value), expected)) {
     violations.push(`${subject} must be exactly: ${[...expected].sort().join(', ')}`)
+  }
 }
 
 // Postgres is built from the repository; every other service runs the image CI pushed for the release commit.
 function checkImageSource(violations: string[], name: string, service: Record<string, unknown>): void {
   if (name === 'postgres') {
-    if (readPath(service, 'build', 'target') !== 'postgres') violations.push('postgres must use build target postgres')
+    if (readPath(service, 'build', 'target') !== 'postgres') {
+      violations.push('postgres must use build target postgres')
+    }
 
     return
   }
 
-  if (service.build !== undefined) violations.push(`${name} must not be built on the server`)
+  if (service.build !== undefined) {
+    violations.push(`${name} must not be built on the server`)
+  }
 
   const imagePrefix = `ghcr.io/nicktacke/brawltome-${name}:`
   const image = typeof service.image === 'string' ? service.image : ''
@@ -383,25 +390,39 @@ function checkRuntimeContract(violations: string[], name: string, service: Recor
 }
 
 function checkRuntimeHardening(violations: string[], name: string, service: Record<string, unknown>): void {
-  if (service.read_only !== true) violations.push(`${name} root filesystem must remain read-only`)
+  if (service.read_only !== true) {
+    violations.push(`${name} root filesystem must remain read-only`)
+  }
 
-  if (service.privileged !== undefined) violations.push(`${name} must not set privileged mode`)
+  if (service.privileged !== undefined) {
+    violations.push(`${name} must not set privileged mode`)
+  }
 
-  if (service.cap_add !== undefined) violations.push(`${name} must not add capabilities`)
+  if (service.cap_add !== undefined) {
+    violations.push(`${name} must not add capabilities`)
+  }
 
   for (const field of ['cgroup', 'devices', 'ipc', 'network_mode', 'pid', 'uts', 'volumes_from']) {
-    if (service[field] !== undefined) violations.push(`${name} must not set ${field}`)
+    if (service[field] !== undefined) {
+      violations.push(`${name} must not set ${field}`)
+    }
   }
 
   if (name === 'postgres') {
-    if (service.user !== '70:70') violations.push('postgres must run as 70:70')
+    if (service.user !== '70:70') {
+      violations.push('postgres must run as 70:70')
+    }
   } else if (service.user !== undefined) {
     violations.push(`${name} must not override the image user`)
   }
 
-  if (service.init !== true) violations.push(`${name} must retain an init process`)
+  if (service.init !== true) {
+    violations.push(`${name} must retain an init process`)
+  }
 
-  if (!sameValues(asStringArray(service.cap_drop), ['ALL'])) violations.push(`${name} must drop all capabilities`)
+  if (!sameValues(asStringArray(service.cap_drop), ['ALL'])) {
+    violations.push(`${name} must drop all capabilities`)
+  }
 
   if (!sameValues(asStringArray(service.security_opt), ['no-new-privileges:true'])) {
     violations.push(`${name} must retain no-new-privileges`)
@@ -425,7 +446,9 @@ function checkRuntimeHardening(violations: string[], name: string, service: Reco
 }
 
 function checkSecretEnvironment(violations: string[], name: string, value: unknown): void {
-  if (!isRecord(value)) return
+  if (!isRecord(value)) {
+    return
+  }
 
   const secretNames = new Set([
     'BRAWLHALLA_API_KEY',
@@ -460,7 +483,9 @@ function checkSecretMountShadowing(
   service: Record<string, unknown>,
   secretTargets: string[],
 ): void {
-  if (service.tmpfs === undefined) return
+  if (service.tmpfs === undefined) {
+    return
+  }
 
   if (!Array.isArray(service.tmpfs) || service.tmpfs.some((mount) => typeof mount !== 'string')) {
     violations.push(`${name} tmpfs must be rendered strings`)
@@ -474,7 +499,9 @@ function checkSecretMountShadowing(
     return secretTargets.some((secret) => secret === target || secret.startsWith(`${target}/`))
   })
 
-  if (shadows) violations.push(`${name} tmpfs must not shadow secret targets`)
+  if (shadows) {
+    violations.push(`${name} tmpfs must not shadow secret targets`)
+  }
 }
 
 function asStringArray(value: unknown): string[] {
@@ -512,7 +539,9 @@ function readPath(value: Record<string, unknown>, ...path: string[]): unknown {
   let current: unknown = value
 
   for (const key of path) {
-    if (!isRecord(current)) return undefined
+    if (!isRecord(current)) {
+      return undefined
+    }
 
     current = current[key]
   }
@@ -521,7 +550,9 @@ function readPath(value: Record<string, unknown>, ...path: string[]): unknown {
 }
 
 function sameSecretAttachments(value: unknown, expected: string[]): boolean {
-  if (!Array.isArray(value) || value.some((item) => !isRecord(item))) return false
+  if (!Array.isArray(value) || value.some((item) => !isRecord(item))) {
+    return false
+  }
 
   const actual = value.map((item) => String(item.source))
 
@@ -546,8 +577,13 @@ if (import.meta.main) {
   try {
     const violations = verifyAppRenderedTopology(JSON.parse(await Bun.stdin.text()))
 
-    for (const violation of violations) console.error(`app-rendered-topology: ${violation}`)
-    if (violations.length > 0) process.exit(1)
+    for (const violation of violations) {
+      console.error(`app-rendered-topology: ${violation}`)
+    }
+
+    if (violations.length > 0) {
+      process.exit(1)
+    }
 
     console.log('Rendered application topology verified.')
   } catch {

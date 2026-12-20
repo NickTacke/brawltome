@@ -150,11 +150,17 @@ async function writeTeamChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCra
 }
 
 async function writeChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJobDependencies): Promise<void> {
-  if (crawl.chunk.length > 0 && crawl.mode === '1v1') return writeOneVsOneChunk(crawl, dependencies)
+  if (crawl.chunk.length > 0 && crawl.mode === '1v1') {
+    return writeOneVsOneChunk(crawl, dependencies)
+  }
 
-  if (crawl.chunk.length > 0 && crawl.mode === 'solo2v2') return writeSoloChunk(crawl, dependencies)
+  if (crawl.chunk.length > 0 && crawl.mode === 'solo2v2') {
+    return writeSoloChunk(crawl, dependencies)
+  }
 
-  if (crawl.teamChunk.length > 0) return writeTeamChunk(crawl, dependencies)
+  if (crawl.teamChunk.length > 0) {
+    return writeTeamChunk(crawl, dependencies)
+  }
 }
 
 async function flushChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJobDependencies): Promise<void> {
@@ -201,11 +207,15 @@ function addPageToChunk(crawl: DeepCrawl, page: DeepCrawlPage): void {
 
 // flushes a finished chunk and gives the slot back once the slice is used up, the next attempt resumes from the save
 async function settleChunk(crawl: DeepCrawl, dependencies: LeaderboardDeepCrawlJobDependencies): Promise<void> {
-  if (crawl.pagesRead % deepCrawlChunkPages !== 0) return
+  if (crawl.pagesRead % deepCrawlChunkPages !== 0) {
+    return
+  }
 
   await flushChunk(crawl, dependencies)
 
-  if (crawl.pagesRead < dependencies.slicePages || crawl.page > crawl.totalPages) return
+  if (crawl.pagesRead < dependencies.slicePages || crawl.page > crawl.totalPages) {
+    return
+  }
 
   logOutcome(crawl, dependencies.telemetry, 'yielded')
 
@@ -218,13 +228,19 @@ async function readCrawlPages(
   tools: JobTools,
 ): Promise<void> {
   while (crawl.page <= crawl.totalPages) {
-    if (tools.signal.aborted) throw new LeaderboardLeaseLostError()
+    if (tools.signal.aborted) {
+      throw new LeaderboardLeaseLostError()
+    }
 
-    if (crawl.chunk.length === 0 && crawl.teamChunk.length === 0) crawl.chunkObservedAt = new Date()
+    if (crawl.chunk.length === 0 && crawl.teamChunk.length === 0) {
+      crawl.chunkObservedAt = new Date()
+    }
 
     const fetched = await fetchCrawlPage(crawl)
 
-    if (fetched === 'ended') return
+    if (fetched === 'ended') {
+      return
+    }
 
     if (fetched === 'skipped') {
       crawl.pagesSkipped += 1
@@ -233,9 +249,13 @@ async function readCrawlPages(
       continue
     }
 
-    if (crawl.page === 1) crawl.totalPages = fetched.totalPages
+    if (crawl.page === 1) {
+      crawl.totalPages = fetched.totalPages
+    }
 
-    if (fetched.rankings.length === 0) return
+    if (fetched.rankings.length === 0) {
+      return
+    }
 
     crawl.pagesRead += 1
     recordPage(crawl, dependencies.telemetry, 'read')

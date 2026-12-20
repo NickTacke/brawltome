@@ -13,7 +13,9 @@ type NamedPath = { where: string; value: unknown; kind: ArtFileKind | 'any' }
 
 /** Every art file a manifest names, or why it isn't a manifest this API stores. */
 export function readManifestPaths(manifest: unknown): { paths: string[] } | { reason: string } {
-  if (!isRecord(manifest)) return { reason: 'the manifest is not a json object' }
+  if (!isRecord(manifest)) {
+    return { reason: 'the manifest is not a json object' }
+  }
 
   if (!MANIFEST_FORMATS.includes(manifest.format as number)) {
     return { reason: `the manifest has format ${String(manifest.format)}, not ${MANIFEST_FORMATS.join(' or ')}` }
@@ -21,15 +23,21 @@ export function readManifestPaths(manifest: unknown): { paths: string[] } | { re
 
   const named = namedPaths(manifest)
 
-  if (!named) return { reason: 'the manifest lacks its map, players, sheet order or sizes' }
+  if (!named) {
+    return { reason: 'the manifest lacks its map, players, sheet order or sizes' }
+  }
 
   const wrongLooks = manifest.format === LOOKS_FORMAT ? playerWithoutLooks(manifest.players) : null
 
-  if (wrongLooks) return { reason: `the manifest's players.${wrongLooks}.looks are not looks at its art` }
+  if (wrongLooks) {
+    return { reason: `the manifest's players.${wrongLooks}.looks are not looks at its art` }
+  }
 
   const wrong = named.find(({ value, kind }) => !isArtPath(value, kind))
 
-  if (wrong) return { reason: `the manifest's ${wrong.where} is not a ${wrong.kind} file path` }
+  if (wrong) {
+    return { reason: `the manifest's ${wrong.where} is not a ${wrong.kind} file path` }
+  }
 
   return { paths: [...new Set(named.map(({ value }) => value as string))] }
 }
@@ -37,13 +45,19 @@ export function readManifestPaths(manifest: unknown): { paths: string[] } | { re
 function namedPaths(manifest: Record<string, unknown>): NamedPath[] | null {
   const { map, players, sheetOrder, bytes, background, objects } = manifest
 
-  if (!isRecord(map) || !isRecord(players) || !Array.isArray(sheetOrder) || !isRecord(bytes)) return null
+  if (!isRecord(map) || !isRecord(players) || !Array.isArray(sheetOrder) || !isRecord(bytes)) {
+    return null
+  }
 
   const artSections = Object.entries(players).map(([slot, player]) => artPaths(`players.${slot}`, player))
 
-  if (objects !== undefined) artSections.push(artPaths('objects', objects))
+  if (objects !== undefined) {
+    artSections.push(artPaths('objects', objects))
+  }
 
-  if (artSections.includes(null)) return null
+  if (artSections.includes(null)) {
+    return null
+  }
 
   return [
     { where: 'map.layout', value: map.layout, kind: 'map' },
@@ -61,12 +75,16 @@ function backgroundPath(background: unknown): NamedPath {
 
 // a player's or the objects' art groups and their two animation packs; artByLook only holds indexes into art
 function artPaths(where: string, art: unknown): NamedPath[] | null {
-  if (!isRecord(art) || !Array.isArray(art.art)) return null
+  if (!isRecord(art) || !Array.isArray(art.art)) {
+    return null
+  }
 
   const groups = art.art.map((value, index): NamedPath => ({ where: `${where}.art.${index}`, value, kind: 'art' }))
   const start: NamedPath = { where: `${where}.start`, value: art.start, kind: 'anim' }
 
-  if (art.rest === undefined) return [...groups, start]
+  if (art.rest === undefined) {
+    return [...groups, start]
+  }
 
   return [...groups, start, { where: `${where}.rest`, value: art.rest, kind: 'anim' }]
 }
@@ -83,34 +101,46 @@ function playerWithoutLooks(players: unknown): string | null {
 // a look as the page reads it (lookProblem in packages/replay-player/src/read.ts), so a manifest the page would refuse
 // fails the art job instead of being stored
 function areLooksAt(looks: unknown, groupCount: number): boolean {
-  if (!Array.isArray(looks)) return false
+  if (!Array.isArray(looks)) {
+    return false
+  }
 
   return looks.every((look) => isLookAt(look, groupCount))
 }
 
 function isLookAt(look: unknown, groupCount: number): boolean {
-  if (!isRecord(look) || typeof look.weapon !== 'string') return false
+  if (!isRecord(look) || typeof look.weapon !== 'string') {
+    return false
+  }
 
-  if (look.look !== undefined && !isIndex(look.look)) return false
+  if (look.look !== undefined && !isIndex(look.look)) {
+    return false
+  }
 
   return areGroupsAt(look.art, groupCount) && areSwaps(look.swaps)
 }
 
 function areGroupsAt(art: unknown, groupCount: number): boolean {
-  if (!Array.isArray(art)) return false
+  if (!Array.isArray(art)) {
+    return false
+  }
 
   return art.every((group) => isIndex(group) && group < groupCount)
 }
 
 function areSwaps(swaps: unknown): boolean {
-  if (!Array.isArray(swaps)) return false
+  if (!Array.isArray(swaps)) {
+    return false
+  }
 
   return swaps.every(isSwap)
 }
 
 // a swap is [from, to, art type]
 function isSwap(swap: unknown): boolean {
-  if (!Array.isArray(swap) || swap.length !== 3) return false
+  if (!Array.isArray(swap) || swap.length !== 3) {
+    return false
+  }
 
   return swap.every((value) => Number.isInteger(value))
 }
@@ -120,11 +150,15 @@ function isIndex(value: unknown): value is number {
 }
 
 function isArtPath(value: unknown, kind: NamedPath['kind']): boolean {
-  if (typeof value !== 'string') return false
+  if (typeof value !== 'string') {
+    return false
+  }
 
   const parsed = parseArtPath(value)
 
-  if (!parsed) return false
+  if (!parsed) {
+    return false
+  }
 
   return kind === 'any' || parsed.kind === kind
 }

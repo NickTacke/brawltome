@@ -7,7 +7,9 @@ const verifier = resolve(import.meta.dir, '../backups/verify-dokploy-backup-inte
 const temporaryDirectories: string[] = []
 
 afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { force: true, recursive: true })
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { force: true, recursive: true })
+  }
 })
 
 function backupName(hoursAgo: number): string {
@@ -115,7 +117,9 @@ function failureReason(metrics: string): string[] {
     )
 
     expect(match, `missing ${reason} series`).not.toBeNull()
-    if (match?.[1] === '1') active.push(reason)
+    if (match?.[1] === '1') {
+      active.push(reason)
+    }
   }
 
   return active

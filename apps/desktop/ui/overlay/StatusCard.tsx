@@ -20,7 +20,9 @@ export function StatusCard({ status }: { status: StatusView }) {
 }
 
 function StatusLine({ status }: { status: StatusView }) {
-  if (status.state === 'connecting') return <span className="sub">Connecting to Brawlhalla</span>
+  if (status.state === 'connecting') {
+    return <span className="sub">Connecting to Brawlhalla</span>
+  }
 
   if (status.state === 'unsupported') {
     const version = status.patch === null ? 'This game version' : `Patch ${status.patch}`

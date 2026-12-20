@@ -18,7 +18,9 @@ const legendLookup = buildLegendLookup()
 
 // a mode without a power ranking comes back with an empty region
 function rankingRegion(region: string | undefined): string | null {
-  if (region === undefined || region === '') return null
+  if (region === undefined || region === '') {
+    return null
+  }
 
   return region
 }
@@ -46,7 +48,9 @@ async function readTrustedProfile(
 ): Promise<EsportsProfile | null> {
   const account = await readAccountSignals(database, row.brawlhallaId)
 
-  if (!isTrustedLink(linkEvidence(row, account))) return null
+  if (!isTrustedLink(linkEvidence(row, account))) {
+    return null
+  }
 
   return shapeEsportsProfile(stored, legendLookup)
 }
@@ -56,7 +60,9 @@ async function readTrustedProfile(
 // a refresh that can't be queued must not cost the visitor the page; the next view asks again
 async function requestRefresh(database: Database, brawlhallaId: number): Promise<void> {
   try {
-    if (!(await isKnownAccount(database, brawlhallaId))) return
+    if (!(await isKnownAccount(database, brawlhallaId))) {
+      return
+    }
 
     await enqueueEsportsRefresh(database, brawlhallaId)
   } catch (error) {
@@ -76,9 +82,13 @@ export async function readPlayerEsports(
   const { row, stored } = await readStoredEsports(database, brawlhallaId)
   const freshness = esportsFreshness(row, now)
 
-  if (freshness !== 'fresh') await requestRefresh(database, brawlhallaId)
+  if (freshness !== 'fresh') {
+    await requestRefresh(database, brawlhallaId)
+  }
 
-  if (row?.link !== 'linked') return { profile: null, freshness }
+  if (row?.link !== 'linked') {
+    return { profile: null, freshness }
+  }
 
   const profile = await readTrustedProfile(database, row, stored)
 

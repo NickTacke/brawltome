@@ -9,7 +9,9 @@ function OverlayPage() {
   const { envelope, openProfile, retry, reportSize } = useOverlayView()
 
   // nothing stays mounted between lobbies, so a lobby shown again starts with a full timer bar
-  if (envelope === null) return null
+  if (envelope === null) {
+    return null
+  }
 
   const { view, monitorHeightPx, bannerSide } = envelope
 

@@ -69,7 +69,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
   const queryFn = useCallback(async () => {
     const next = keepLastStanding(lastStandingRef.current, await getPlayerAction(Number(id)))
 
-    if (next && next.leaderboardStanding !== undefined) lastStandingRef.current = next.leaderboardStanding
+    if (next && next.leaderboardStanding !== undefined) {
+      lastStandingRef.current = next.leaderboardStanding
+    }
 
     return next
   }, [id])
@@ -123,9 +125,13 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       try {
         const result = await refreshPlayerAction(Number(id), token)
 
-        if (isCurrent()) dispatch({ type: 'outcome', refresh: result.refresh, now: Date.now() })
+        if (isCurrent()) {
+          dispatch({ type: 'outcome', refresh: result.refresh, now: Date.now() })
+        }
       } catch {
-        if (isCurrent()) dispatch({ type: 'requestFailed', now: Date.now() })
+        if (isCurrent()) {
+          dispatch({ type: 'requestFailed', now: Date.now() })
+        }
       }
     },
     [id],
@@ -147,7 +153,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       })
 
     const onPageHide = (event: PageTransitionEvent) => {
-      if (isPageExit(event)) abandon()
+      if (isPageExit(event)) {
+        abandon()
+      }
     }
 
     window.addEventListener('pagehide', onPageHide)
@@ -160,11 +168,15 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
   }, [])
 
   useEffect(() => {
-    if (initialRequestedRef.current) return
+    if (initialRequestedRef.current) {
+      return
+    }
 
     const { pending } = baselineRef.current
 
-    if (!pending.ranked && !pending.stats) return
+    if (!pending.ranked && !pending.stats) {
+      return
+    }
 
     initialRequestedRef.current = true
     void request(true)
@@ -176,11 +188,15 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     const event = refreshStateEvent(previousStatusRef.current, status, Boolean(dataRef.current))
 
     previousStatusRef.current = status
-    if (event && stateDeduperRef.current.allow(event)) track(event)
+    if (event && stateDeduperRef.current.allow(event)) {
+      track(event)
+    }
   }, [status])
 
   useEffect(() => {
-    if (status.kind !== 'waiting') return
+    if (status.kind !== 'waiting') {
+      return
+    }
 
     setNow(Date.now())
     const intervalId = setInterval(() => setNow(Date.now()), 1_000)
@@ -201,9 +217,13 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible') {
+        return
+      }
 
-      if (!shouldRecheckOnVisible(stateRef.current, getPendingPlayerSections(dataRef.current), Date.now())) return
+      if (!shouldRecheckOnVisible(stateRef.current, getPendingPlayerSections(dataRef.current), Date.now())) {
+        return
+      }
 
       startCycle()
     }
@@ -215,7 +235,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
 
   const submitToken = useCallback(
     async (token: string) => {
-      if (tokenInFlightRef.current || stateRef.current.status.kind !== 'verifying') return
+      if (tokenInFlightRef.current || stateRef.current.status.kind !== 'verifying') {
+        return
+      }
 
       tokenInFlightRef.current = true
       try {

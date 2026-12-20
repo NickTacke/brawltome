@@ -169,7 +169,9 @@ export const testJob = defineJob({
 export function createProofJob(commitEffect?: QueueWorker['commitProofEffect']): JobDefinition<unknown> {
   const proof = createIdleWorkerJobs(noDiscoveryEffects).find((job) => job.kind === 'proof') as JobDefinition<unknown>
 
-  if (!commitEffect) return proof
+  if (!commitEffect) {
+    return proof
+  }
 
   return { ...proof, run: (lease, tools) => proof.run(lease, withEffect(tools, commitEffect)) }
 }

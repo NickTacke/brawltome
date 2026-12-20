@@ -83,12 +83,16 @@ async function claimCareerOperation(
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('Expected a reserved operation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('Expected a reserved operation')
+  }
 
   await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
   const lease = await operations.claim('career-test-worker', 10_000, admission)
 
-  if (lease?.kind !== 'interactive-player-refresh') throw new Error('Expected an interactive lease')
+  if (lease?.kind !== 'interactive-player-refresh') {
+    throw new Error('Expected an interactive lease')
+  }
 
   return lease
 }
@@ -396,7 +400,9 @@ describe('Players-owned canonical career state', () => {
     await operations.complete(firstLease)
     const first = await players.byId(brawlhallaId)
 
-    if (!first?.lastSuccessAt) throw new Error('Expected an initial career success')
+    if (!first?.lastSuccessAt) {
+      throw new Error('Expected an initial career success')
+    }
 
     expect(first.snapshot?.guild).toEqual({ guildId: 2_616_365, guildName: 'Son of God' })
 
@@ -522,7 +528,9 @@ describe('Players-owned canonical career state', () => {
 
     const retry = await operations.claim('career-section-retry', 10_000, admission)
 
-    if (retry?.kind !== 'interactive-player-refresh') throw new Error('Expected a player retry lease')
+    if (retry?.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected a player retry lease')
+    }
 
     expect(await operations.beginInteractiveSection(retry, 'ranked')).toBe('already-applied')
     expect(await operations.beginInteractiveSection(retry, 'stats')).toBe('execute')
@@ -594,7 +602,9 @@ describe('Players-owned canonical career state', () => {
       await expireLease(oldLease.operationId)
       const newLease = await operations.claim('career-race-successor', 10_000, admission)
 
-      if (newLease?.kind !== 'interactive-player-refresh') throw new Error('Expected successor lease')
+      if (newLease?.kind !== 'interactive-player-refresh') {
+        throw new Error('Expected successor lease')
+      }
 
       const [oldWriter, newWriter] = await Promise.allSettled([
         refreshCanonicalCareerPlayer(
@@ -691,7 +701,9 @@ describe('Players-owned canonical career state', () => {
     expect(await players.byId(brawlhallaId)).toBeNull()
     const recoveryLease = await operations.claim('expired-career-cleanup', 10_000, admission)
 
-    if (!recoveryLease) throw new Error('Expected the expired operation to be reclaimed')
+    if (!recoveryLease) {
+      throw new Error('Expected the expired operation to be reclaimed')
+    }
 
     await operations.fail(recoveryLease, { code: 'test-cleanup', message: 'test cleanup', retryable: false }, 0)
   })

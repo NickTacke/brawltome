@@ -89,7 +89,9 @@ function fakeRefreshQueue({ usedV0Calls = 0, isUsageUnreadable = false }: QueueO
     admitActorOnce: async () => ({ outcome: 'admitted' as const }),
     hasActorReservation: async () => false,
     inspectCurrentUsage: async () => {
-      if (isUsageUnreadable) throw new Error('admission database unavailable')
+      if (isUsageUnreadable) {
+        throw new Error('admission database unavailable')
+      }
 
       return {
         observedAt: '2026-11-16T10:00:00.000Z',

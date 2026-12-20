@@ -46,9 +46,13 @@ beforeAll(async () => {
     unpublishedProfileClan,
   ]
 
-  for (const scenario of scenarios) await seedClan(database, scenario.clan)
+  for (const scenario of scenarios) {
+    await seedClan(database, scenario.clan)
+  }
 
-  for (const clan of [freshClan, boundaryClan, rosterStaleClan, profileStaleClan]) await seedClan(database, clan)
+  for (const clan of [freshClan, boundaryClan, rosterStaleClan, profileStaleClan]) {
+    await seedClan(database, clan)
+  }
 }, 20_000)
 
 afterAll(async () => {

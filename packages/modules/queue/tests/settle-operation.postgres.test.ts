@@ -76,7 +76,9 @@ async function claimNewOperation(): Promise<OperationLease> {
 
   const lease = await createQueue().claim('worker', 10_000, admission)
 
-  if (lease?.operationId !== id) throw new Error(`claim operation ${id}: got ${lease?.operationId ?? 'nothing'}`)
+  if (lease?.operationId !== id) {
+    throw new Error(`claim operation ${id}: got ${lease?.operationId ?? 'nothing'}`)
+  }
 
   return lease
 }

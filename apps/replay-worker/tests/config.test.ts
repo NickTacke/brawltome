@@ -73,7 +73,9 @@ describe('the art format', () => {
   const folders: string[] = []
 
   afterEach(() => {
-    for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
+    for (const folder of folders.splice(0)) {
+      rmSync(folder, { recursive: true, force: true })
+    }
   })
 
   function bundle(files: Record<string, string>): string {
@@ -110,7 +112,9 @@ describe('the set format', () => {
   const format = 'export const FORMAT = 3;\nexport const SET_FORMAT = 4;\n'
 
   afterEach(() => {
-    for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
+    for (const folder of folders.splice(0)) {
+      rmSync(folder, { recursive: true, force: true })
+    }
   })
 
   function bundle(files: Record<string, string>): string {

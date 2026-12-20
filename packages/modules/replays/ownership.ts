@@ -27,7 +27,9 @@ export async function owningUploads(
 
     const { primaryPlayer } = await deps.accounts.getPrimaryPlayerVerificationState(upload.accountId)
 
-    if (primaryPlayer && playerIds.includes(primaryPlayer.brawlhallaId)) owners.add(upload.id)
+    if (primaryPlayer && playerIds.includes(primaryPlayer.brawlhallaId)) {
+      owners.add(upload.id)
+    }
   }
 
   return owners

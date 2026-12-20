@@ -9,7 +9,9 @@ function readMatchPlayer(insights: MatchInsights, player: SummaryPlayer): MatchP
   const extras = insights.extras.players.find((entry) => entry.slot === player.slot)
   const insight = insights.insights.players.find((entry) => entry.slot === player.slot)
 
-  if (!extras || !insight) throw new Error(`read match players: no insights for slot ${player.slot}`)
+  if (!extras || !insight) {
+    throw new Error(`read match players: no insights for slot ${player.slot}`)
+  }
 
   return { slot: player.slot, player, extras, insight }
 }

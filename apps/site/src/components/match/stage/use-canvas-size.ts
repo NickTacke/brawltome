@@ -14,7 +14,9 @@ export function useCanvasSize(canvasRef: RefObject<HTMLCanvasElement | null>): C
   useEffect(() => {
     const canvas = canvasRef.current
 
-    if (!canvas) return
+    if (!canvas) {
+      return
+    }
 
     const observer = new ResizeObserver(() => {
       const ratio = window.devicePixelRatio || 1

@@ -25,7 +25,9 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
 
     savedOrder.current = null
 
-    if (isStale) return
+    if (isStale) {
+      return
+    }
 
     setPins(page.pins)
     setPinOrder(page.pinOrder)
@@ -61,7 +63,9 @@ export function usePins(page: PinsFromPage, verifiedId: number | null) {
   function move(brawlhallaId: number, step: -1 | 1) {
     const newOrder = movePin(pinOrder, verifiedId, brawlhallaId, step)
 
-    if (newOrder) void write(brawlhallaId, () => reorderAccountPins({ data: newOrder }))
+    if (newOrder) {
+      void write(brawlhallaId, () => reorderAccountPins({ data: newOrder }))
+    }
   }
 
   function unpin(brawlhallaId: number) {

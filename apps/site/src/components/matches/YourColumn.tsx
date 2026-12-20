@@ -104,7 +104,9 @@ function Record({ record }: { record: MatchRecord }) {
 
 // only while something is being read, or failed lately
 function Uploads({ uploads, message }: { uploads: MyReplayContract[]; message: string | null }) {
-  if (uploads.length === 0 && !message) return null
+  if (uploads.length === 0 && !message) {
+    return null
+  }
 
   return (
     <section className="max-2xl:mt-3">
@@ -127,7 +129,9 @@ function Uploads({ uploads, message }: { uploads: MyReplayContract[]; message: s
 }
 
 function Legends({ legends }: { legends: MatchRecord['legends'] }) {
-  if (legends.length === 0) return null
+  if (legends.length === 0) {
+    return null
+  }
 
   return (
     <section className="max-2xl:hidden">

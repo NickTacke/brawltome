@@ -7,7 +7,9 @@ import { toClanProfileContract } from './clan-profile-contract'
 export async function readClanProfile(database: Database, clanId: number): Promise<ClanProfileContract | null> {
   const clan = await getClanProfile(database, clanId)
 
-  if (!clan) return null
+  if (!clan) {
+    return null
+  }
 
   return toClanProfileContract(clan)
 }

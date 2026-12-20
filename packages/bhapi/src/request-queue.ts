@@ -52,7 +52,9 @@ export class RequestQueue {
   }
 
   private effectiveLimit(caller: Caller): number {
-    if (caller === 'on-demand') return this.sustainedLimit
+    if (caller === 'on-demand') {
+      return this.sustainedLimit
+    }
 
     return Math.max(1, this.sustainedLimit - this.onDemandHeadroom)
   }
@@ -74,7 +76,9 @@ export class RequestQueue {
   }
 
   pause(durationMs: number): void {
-    if (!Number.isFinite(durationMs) || durationMs <= 0) return
+    if (!Number.isFinite(durationMs) || durationMs <= 0) {
+      return
+    }
 
     this.pausedUntil = Math.max(this.pausedUntil, Date.now() + durationMs)
   }
@@ -88,9 +92,13 @@ export class RequestQueue {
   }
 
   private async processNext(): Promise<void> {
-    if (this.processing) return
+    if (this.processing) {
+      return
+    }
 
-    if (this.pending.length === 0) return
+    if (this.pending.length === 0) {
+      return
+    }
 
     this.processing = true
 
@@ -137,7 +145,9 @@ export class RequestQueue {
     while (this.isPaused) {
       const pauseWait = this.pausedUntil - Date.now()
 
-      if (pauseWait > 0) await Bun.sleep(pauseWait)
+      if (pauseWait > 0) {
+        await Bun.sleep(pauseWait)
+      }
     }
   }
 
@@ -162,8 +172,13 @@ export class RequestQueue {
     const cutoff = Date.now() - this.sustainedWindowMs
     let i = 0
 
-    while (i < this.timestamps.length && this.timestamps[i] < cutoff) i++
-    if (i > 0) this.timestamps.splice(0, i)
+    while (i < this.timestamps.length && this.timestamps[i] < cutoff) {
+      i++
+    }
+
+    if (i > 0) {
+      this.timestamps.splice(0, i)
+    }
   }
 }
 

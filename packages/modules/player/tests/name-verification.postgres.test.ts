@@ -142,7 +142,10 @@ describe('Player name verification candidates', () => {
     await ranked(2, 'A', stale, { rating: 2900, globalRank: 3 })
     await ranked(3, 'A', stale, { rating: 2950, globalRank: 1 })
     await ranked(4, 'A', '2026-01-01T00:00:00Z', { rating: 1500 })
-    for (const id of [1, 2, 3, 4]) await board(id, 'B', '2026-10-05T00:00:00Z')
+    for (const id of [1, 2, 3, 4]) {
+      await board(id, 'B', '2026-10-05T00:00:00Z')
+    }
+
     // V1 itself saw the rename away from the V0 name.
     await ranked(5, 'A', stale, { rating: 1000 })
     await board(5, 'B', '2026-10-05T00:00:00Z', 'A')

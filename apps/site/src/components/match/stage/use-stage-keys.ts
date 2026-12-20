@@ -25,16 +25,27 @@ export function useStageKeys(keys: StageKeys) {
   const { frameRef, playback, fullscreen, onStep, onFoldLanes, onUsed, onReplayStop, onLeave } = keys
 
   useReplayKeys(frameRef, (event) => {
-    if (event.key === ' ') playback.toggle()
-    else if (event.key === 'ArrowLeft') onStep(-1, event.shiftKey)
-    else if (event.key === 'ArrowRight') onStep(1, event.shiftKey)
-    else if (event.key === 't' || event.key === 'T') onFoldLanes()
-    else if (event.key === 'f' || event.key === 'F') fullscreen.toggle()
+    if (event.key === ' ') {
+      playback.toggle()
+    } else if (event.key === 'ArrowLeft') {
+      onStep(-1, event.shiftKey)
+    } else if (event.key === 'ArrowRight') {
+      onStep(1, event.shiftKey)
+    } else if (event.key === 't' || event.key === 'T') {
+      onFoldLanes()
+    } else if (event.key === 'f' || event.key === 'F') {
+      fullscreen.toggle()
+    }
     // the browser leaves its own fullscreen on Escape; this covers the overlay, and a browser that hands the key on
-    else if (event.key === 'Escape' && fullscreen.isOn) fullscreen.exit()
-    else if ((event.key === 'r' || event.key === 'R') && onReplayStop) onReplayStop()
-    else if (event.key === 'Escape' && onLeave) onLeave()
-    else return false
+    else if (event.key === 'Escape' && fullscreen.isOn) {
+      fullscreen.exit()
+    } else if ((event.key === 'r' || event.key === 'R') && onReplayStop) {
+      onReplayStop()
+    } else if (event.key === 'Escape' && onLeave) {
+      onLeave()
+    } else {
+      return false
+    }
 
     onUsed()
 

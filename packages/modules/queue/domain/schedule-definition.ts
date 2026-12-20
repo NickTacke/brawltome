@@ -10,7 +10,9 @@ import { isLeaderboardKind } from './operation-kinds'
 const utcDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/
 
 function parseFirstDueAt(value: string): Date {
-  if (!utcDateTime.test(value)) throw new Error('firstDueAt must be an ISO-8601 UTC timestamp ending in Z')
+  if (!utcDateTime.test(value)) {
+    throw new Error('firstDueAt must be an ISO-8601 UTC timestamp ending in Z')
+  }
 
   const parsed = new Date(value)
 
@@ -70,13 +72,17 @@ export function validateSchedule(input: ScheduleToValidate): Date {
   }
 
   if (kind === 'ranking-retention') {
-    if (input.workClass !== 'maintenance') throw new Error('ranking retention requires maintenance work class')
+    if (input.workClass !== 'maintenance') {
+      throw new Error('ranking retention requires maintenance work class')
+    }
 
     validateRankingRetentionPayload(input.payload as { retentionHours: number; maxGenerations: number })
   }
 
   if (kind === 'leaderboard-deep-crawl') {
-    if (input.workClass !== 'leaderboard') throw new Error('leaderboard deep crawl requires leaderboard work class')
+    if (input.workClass !== 'leaderboard') {
+      throw new Error('leaderboard deep crawl requires leaderboard work class')
+    }
 
     const payload = validateLeaderboardDeepCrawlPayload(input.payload as LeaderboardDeepCrawlPayload)
 

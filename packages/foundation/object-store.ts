@@ -26,7 +26,9 @@ export function createS3ObjectStore(options: S3ObjectStoreOptions): ObjectStore 
     async get(key) {
       const file = client.file(key)
 
-      if (!(await file.exists())) return null
+      if (!(await file.exists())) {
+        return null
+      }
 
       return new Uint8Array(await file.arrayBuffer())
     },

@@ -10,7 +10,9 @@ export function ownTier(you: OwnStanding): string | null {
 
 // 'Diamond', or 'Placement 3/10' while the game still places the player
 export function ownRankText(you: OwnStanding): string {
-  if (isInPlacement(you)) return `Placement ${you.games}/${PLACEMENT_GAMES}`
+  if (isInPlacement(you)) {
+    return `Placement ${you.games}/${PLACEMENT_GAMES}`
+  }
 
   return tierLabel(ownTier(you) ?? 'none')
 }
@@ -20,7 +22,9 @@ export function todayResults(results: OwnResult[], nowMs: number): TodayResults 
   const today = new Date(nowMs).toDateString()
   const todays = results.filter((result) => new Date(result.atMs).toDateString() === today)
 
-  if (todays.length === 0) return null
+  if (todays.length === 0) {
+    return null
+  }
 
   const wins = todays.filter((result) => result.isWin).length
   const ratingChange = todays.reduce((sum, result) => sum + result.ratingChange, 0)

@@ -14,7 +14,9 @@ export function useStickyTop(columnRef: RefObject<HTMLElement | null>): number {
   useEffect(() => {
     const column = columnRef.current
 
-    if (!column) return
+    if (!column) {
+      return
+    }
 
     const measure = () => setTopPx(Math.min(gapPx, window.innerHeight - column.offsetHeight - bottomGapPx))
     const observer = new ResizeObserver(measure)

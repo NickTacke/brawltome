@@ -93,11 +93,15 @@ import { workerModules } from './worker-modules'
 
 const configuredConnectionString = process.env.DATABASE_URL
 
-if (!configuredConnectionString) throw new Error('DATABASE_URL is required')
+if (!configuredConnectionString) {
+  throw new Error('DATABASE_URL is required')
+}
 
 const configuredApiKey = process.env.BRAWLHALLA_API_KEY
 
-if (!configuredApiKey) throw new Error('BRAWLHALLA_API_KEY is required')
+if (!configuredApiKey) {
+  throw new Error('BRAWLHALLA_API_KEY is required')
+}
 
 const apiKey: string = configuredApiKey
 
@@ -296,7 +300,9 @@ function createPrimaryPlayerEvidenceResolver(lease: Lease<unknown>) {
       caller: 'background',
     })
 
-    if (admission.outcome === 'rate-limited') throw new SourceAdmissionLimitedError(admission.retryAfterSeconds)
+    if (admission.outcome === 'rate-limited') {
+      throw new SourceAdmissionLimitedError(admission.retryAfterSeconds)
+    }
   })
 
   return createSteamPlayerEvidenceResolver(admittedBhapi)
@@ -391,19 +397,27 @@ lifecycle.markReady()
 let shutdownRequested = false
 
 function requestShutdown(): void {
-  if (shutdownRequested) return
+  if (shutdownRequested) {
+    return
+  }
 
   shutdownRequested = true
   lifecycle.beginShutdown()
 
   void lifecycle.shutdown().then(({ drained, cleanupCompleted, errors }) => {
-    if (!drained || !cleanupCompleted) process.exit(1)
+    if (!drained || !cleanupCompleted) {
+      process.exit(1)
+    }
 
-    if (errors.length > 0) process.exitCode = 1
+    if (errors.length > 0) {
+      process.exitCode = 1
+    }
   })
 }
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, requestShutdown)
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, requestShutdown)
+}
 
 const discoveryReconciliationBackoff = createDiscoveryReconciliationBackoff({
   baseMs: workerConfig.discovery.reconciliationFailureBackoffMs,
@@ -420,7 +434,9 @@ async function readV0SourceUsage() {
   const usage = await requestAdmission.inspectCurrentUsage()
   const v0 = usage.domains.find(({ domain }) => domain === 'brawlhalla-v0')
 
-  if (!v0) throw new Error('brawlhalla-v0 source admission is not configured')
+  if (!v0) {
+    throw new Error('brawlhalla-v0 source admission is not configured')
+  }
 
   return v0
 }
@@ -522,5 +538,7 @@ try {
   requestShutdown()
   const result = await lifecycle.shutdown()
 
-  if (!result.drained || !result.cleanupCompleted || result.errors.length > 0) process.exitCode = 1
+  if (!result.drained || !result.cleanupCompleted || result.errors.length > 0) {
+    process.exitCode = 1
+  }
 }

@@ -59,7 +59,9 @@ async function readFactsById(brawlhallaIds: number[]): Promise<Map<number, Playe
     const batch = brawlhallaIds.slice(start, start + playerReadsAtOnce)
     const batchFacts = await Promise.all(batch.map(readPlayerFacts))
 
-    for (const [index, brawlhallaId] of batch.entries()) factsById.set(brawlhallaId, batchFacts[index])
+    for (const [index, brawlhallaId] of batch.entries()) {
+      factsById.set(brawlhallaId, batchFacts[index])
+    }
   }
 
   return factsById
@@ -83,11 +85,15 @@ export type SignedInParts = Omit<Extract<AccountPage, { kind: 'signedIn' }>, 'ki
 
 /** The visitor's account with the verified account and pins, or null without a session the api accepts. */
 export async function readSignedInAccount(session: AccountSession): Promise<SignedInParts | null> {
-  if (!session.token) return null
+  if (!session.token) {
+    return null
+  }
 
   const current = await readApi('/account', accountSessionSchema, 'load account', sessionHeaders(session.token))
 
-  if (current.status === 'anonymous') return null
+  if (current.status === 'anonymous') {
+    return null
+  }
 
   session.keepUntil(new Date(current.sessionExpiresAt))
 
@@ -101,7 +107,9 @@ async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage>
   const links = accountLinks(process.env.PUBLIC_API_URL)
   const signedIn = await readSignedInAccount(session)
 
-  if (!signedIn) return { kind: 'signedOut', signInUrl: links.signIn }
+  if (!signedIn) {
+    return { kind: 'signedOut', signInUrl: links.signIn }
+  }
 
   return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam }
 }

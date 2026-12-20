@@ -5,7 +5,9 @@ import { useWatch } from './watch-moment'
 export function WatchButton({ timeMs }: { timeMs: number }) {
   const watch = useWatch()
 
-  if (!watch) return null
+  if (!watch) {
+    return null
+  }
 
   return (
     <button

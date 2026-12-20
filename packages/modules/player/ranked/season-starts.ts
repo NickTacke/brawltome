@@ -34,7 +34,9 @@ function wednesdayStartOnOrBefore(day: string): string {
 }
 
 function isFarEnoughFrom(previous: SeasonStartContract, day: string): boolean {
-  if (previous.season === firstKnownSeason.season) return true
+  if (previous.season === firstKnownSeason.season) {
+    return true
+  }
 
   return dayStartMs(day) - Date.parse(previous.startsAt) >= minimumSeasonDays * dayMs
 }
@@ -46,7 +48,9 @@ export function detectSeasonStarts(days: DailyGameCountDrops[]): SeasonStartCont
   for (const day of days) {
     const previous = seasons[seasons.length - 1]
 
-    if (!isResetDay(day) || !isFarEnoughFrom(previous, day.day)) continue
+    if (!isResetDay(day) || !isFarEnoughFrom(previous, day.day)) {
+      continue
+    }
 
     const season = previous.season === firstKnownSeason.season ? firstDetectedSeason : previous.season + 1
 

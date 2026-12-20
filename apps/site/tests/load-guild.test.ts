@@ -11,8 +11,11 @@ const originalSecret = process.env.INTERNAL_API_SECRET
 
 // assigning undefined would store the text "undefined"
 function restoreSetting(name: string, value: string | undefined) {
-  if (value === undefined) delete process.env[name]
-  else process.env[name] = value
+  if (value === undefined) {
+    delete process.env[name]
+  } else {
+    process.env[name] = value
+  }
 }
 
 type Call = { path: string; body: { ids: number[] } | null }
@@ -73,10 +76,13 @@ function stubApi(answer: (call: Call) => Answer): Call[] {
 }
 
 function healthyAnswer(memberCount: number, call: Call): Answer {
-  if (call.path === '/clans/42') return { status: 200, body: profile(memberCount) }
+  if (call.path === '/clans/42') {
+    return { status: 200, body: profile(memberCount) }
+  }
 
-  if (call.path === '/clans/42/standing')
+  if (call.path === '/clans/42/standing') {
     return { status: 200, body: { guildPointsRank: 3, lifetimeXpRank: 9, lastWeekPoints: null, lastWeekRank: null } }
+  }
 
   return { status: 200, body: (call.body?.ids ?? []).map(summaryFor) }
 }
@@ -180,7 +186,9 @@ describe('loadGuild', () => {
     let summaryCalls = 0
 
     stubApi((call) => {
-      if (call.path !== '/players/ranked-summaries') return healthyAnswer(300, call)
+      if (call.path !== '/players/ranked-summaries') {
+        return healthyAnswer(300, call)
+      }
 
       summaryCalls += 1
 
@@ -214,7 +222,9 @@ describe('loadGuild', () => {
 
   test('keeps the batches that answered when one fails', async () => {
     stubApi((call) => {
-      if (call.path === '/players/ranked-summaries' && call.body?.ids.length === 1) return { status: 503, body: {} }
+      if (call.path === '/players/ranked-summaries' && call.body?.ids.length === 1) {
+        return { status: 503, body: {} }
+      }
 
       return healthyAnswer(251, call)
     })

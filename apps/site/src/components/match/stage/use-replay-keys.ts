@@ -7,9 +7,13 @@ const fields = 'input, textarea, select, [contenteditable="true"], [role="listbo
 // a key held with a modifier is the browser's or the system's (find, history, tabs); space and enter on a button or
 // link press it, and a field takes every key
 function isBusyElsewhere(event: KeyboardEvent): boolean {
-  if (event.metaKey || event.ctrlKey || event.altKey) return true
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    return true
+  }
 
-  if (!(event.target instanceof Element)) return false
+  if (!(event.target instanceof Element)) {
+    return false
+  }
 
   const isPressingButton = event.target.closest('button, a') !== null && (event.key === ' ' || event.key === 'Enter')
 
@@ -25,7 +29,9 @@ export function useReplayKeys(frameRef: RefObject<HTMLElement | null>, onKey: (e
   useEffect(() => {
     const frame = frameRef.current
 
-    if (!frame) return
+    if (!frame) {
+      return
+    }
 
     let isOnScreen = false
 
@@ -37,9 +43,13 @@ export function useReplayKeys(frameRef: RefObject<HTMLElement | null>, onKey: (e
     )
 
     function handleKey(event: KeyboardEvent) {
-      if (!isOnScreen || isBusyElsewhere(event)) return
+      if (!isOnScreen || isBusyElsewhere(event)) {
+        return
+      }
 
-      if (handlerRef.current(event)) event.preventDefault()
+      if (handlerRef.current(event)) {
+        event.preventDefault()
+      }
     }
 
     observer.observe(frame)

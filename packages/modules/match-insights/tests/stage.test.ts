@@ -63,7 +63,9 @@ describe.each(fixtures())('stage of $name without a layout', (fixture) => {
       let samples = 0
 
       for (let step = line.timeline.startStep; step < line.timeline.endStep; step += 8) {
-        if (isLiveAt(line, trail.slot, step)) samples += 1
+        if (isLiveAt(line, trail.slot, step)) {
+          samples += 1
+        }
       }
 
       expect(trail.spots).toHaveLength(samples)

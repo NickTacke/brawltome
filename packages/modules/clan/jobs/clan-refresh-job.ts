@@ -38,7 +38,9 @@ async function syncLeaseAuthority(
 ): Promise<void> {
   const prepared = await clans.prepareRefreshEffect(sectionEffect(lease, section, leaseExpiresAt))
 
-  if (prepared === 'fenced') throw new Error(`${section} refresh lease was fenced`)
+  if (prepared === 'fenced') {
+    throw new Error(`${section} refresh lease was fenced`)
+  }
 }
 
 async function refreshActiveSection(
@@ -67,7 +69,9 @@ async function refreshActiveSection(
     sectionEffect(lease, section, leaseExpiresAt),
   )
 
-  if (result.outcome === 'preserved') throw new Error(result.error ?? `${section} refresh failed`)
+  if (result.outcome === 'preserved') {
+    throw new Error(result.error ?? `${section} refresh failed`)
+  }
 }
 
 // a renewal or a loss mid-section has to reach the clan's own copy of the lease, so a fenced worker can't publish
@@ -79,10 +83,14 @@ function watchActiveSection(
 ): () => void {
   return tools.watchLease({
     async renewed(leaseExpiresAt) {
-      if (active.section) await syncLeaseAuthority(clans, lease, active.section, leaseExpiresAt)
+      if (active.section) {
+        await syncLeaseAuthority(clans, lease, active.section, leaseExpiresAt)
+      }
     },
     async lost() {
-      if (active.section) await clans.revokeRefreshEffect(sectionEffect(lease, active.section, new Date(0)))
+      if (active.section) {
+        await clans.revokeRefreshEffect(sectionEffect(lease, active.section, new Date(0)))
+      }
     },
   })
 }

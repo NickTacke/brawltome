@@ -189,7 +189,9 @@ describe('the tier breaks a tie', () => {
 
     for (const left of finishes) {
       for (const right of finishes) {
-        if (score(left) > score(right)) expect(importance(left)).toBeGreaterThan(importance(right))
+        if (score(left) > score(right)) {
+          expect(importance(left)).toBeGreaterThan(importance(right))
+        }
       }
     }
   })

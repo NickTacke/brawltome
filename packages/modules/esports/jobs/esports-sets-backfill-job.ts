@@ -28,9 +28,13 @@ async function fetchEvent(client: BrawltoolsClient, event: EventToFetch): Promis
 
     return { sets, outage: null }
   } catch (error) {
-    if (isBrawltoolsRateLimited(error)) throw error
+    if (isBrawltoolsRateLimited(error)) {
+      throw error
+    }
 
-    if (isBrawltoolsUnavailable(error)) return { sets: null, outage: error }
+    if (isBrawltoolsUnavailable(error)) {
+      return { sets: null, outage: error }
+    }
 
     console.error(`fetch the sets of event ${event.tournamentId} for player ${event.brawlhallaId}:`, error)
 
@@ -46,7 +50,9 @@ async function backfillEvent(
 ): Promise<unknown> {
   const { sets, outage } = await fetchEvent(client, event)
 
-  if (sets) await saveEventSets(dependencies.database, event.brawlhallaId, event.tournamentId, sets, new Date())
+  if (sets) {
+    await saveEventSets(dependencies.database, event.brawlhallaId, event.tournamentId, sets, new Date())
+  }
 
   return outage
 }
@@ -69,7 +75,9 @@ async function backfillSets(
   const row = await readEsportsPlayer(dependencies.database, brawlhallaId)
   const brawltoolsPlayerId = row?.brawltoolsPlayerId
 
-  if (row?.link !== 'linked' || !brawltoolsPlayerId) return
+  if (row?.link !== 'linked' || !brawltoolsPlayerId) {
+    return
+  }
 
   let lastOutage: unknown = null
   let outagesInARow = 0
@@ -77,7 +85,9 @@ async function backfillSets(
   for (const { tournamentId } of await listEventsToFetch(dependencies.database, brawlhallaId)) {
     // a pro's first backfill is about a hundred calls; a lost lease means another run may take over, and a run of
     // outages that brawltools is down, so either way stop spending
-    if (leaseLost.aborted || outagesInARow >= maxOutagesInARow) break
+    if (leaseLost.aborted || outagesInARow >= maxOutagesInARow) {
+      break
+    }
 
     const outage = await backfillEvent(dependencies, client, { brawlhallaId, brawltoolsPlayerId, tournamentId })
 
@@ -86,7 +96,9 @@ async function backfillSets(
     lastOutage = outage ?? lastOutage
   }
 
-  if (lastOutage) throw lastOutage
+  if (lastOutage) {
+    throw lastOutage
+  }
 }
 
 /** Fetches the sets of every stored event of one player that has none yet, or only some from before it was final. */

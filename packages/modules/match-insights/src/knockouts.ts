@@ -21,7 +21,9 @@ function stageCentre(record: MatchRecord): Centre {
     for (let step = record.startStep; step < record.endStep; step += positionSampleSteps) {
       const position = isLive(record, player.slot, step) ? positionAt(record, player.slot, step) : null
 
-      if (!position) continue
+      if (!position) {
+        continue
+      }
 
       xs.push(position.x)
       ys.push(position.y)
@@ -41,12 +43,16 @@ function stageCentre(record: MatchRecord): Centre {
 function zoneOf(record: MatchRecord, centre: Centre, victim: number, step: number): KoZone {
   const position = positionAt(record, victim, step)
 
-  if (!position) return 'side'
+  if (!position) {
+    return 'side'
+  }
 
   const across = (position.x - centre.x) / centre.halfWidth
   const down = (position.y - centre.y) / centre.halfHeight
 
-  if (Math.abs(across) >= Math.abs(down)) return 'side'
+  if (Math.abs(across) >= Math.abs(down)) {
+    return 'side'
+  }
 
   // the game's y axis points down
   return down < 0 ? 'top' : 'bottom'

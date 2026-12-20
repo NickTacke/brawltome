@@ -40,7 +40,9 @@ type Env = Record<string, string | undefined>
 export function readConfig(env: Env): WorkerConfig {
   const token = env.REPLAY_WORKER_TOKEN
 
-  if (!token || Buffer.byteLength(token) < 32) throw new Error('REPLAY_WORKER_TOKEN must be set and at least 32 bytes')
+  if (!token || Buffer.byteLength(token) < 32) {
+    throw new Error('REPLAY_WORKER_TOKEN must be set and at least 32 bytes')
+  }
 
   return {
     apiUrl: env.REPLAY_API_URL ?? 'https://api.brawltome.app',
@@ -69,11 +71,15 @@ export function readConfig(env: Env): WorkerConfig {
  * worker without the bundle. Read from the bundle's source, since asking the export itself means loading the game.
  */
 export function readArtFormat(animsPath: string): number | null {
-  if (!existsSync(join(animsPath, 'scripts', 'export.ts'))) return null
+  if (!existsSync(join(animsPath, 'scripts', 'export.ts'))) {
+    return null
+  }
 
   const formatPath = join(animsPath, 'src', 'format.ts')
 
-  if (!existsSync(formatPath)) return null
+  if (!existsSync(formatPath)) {
+    return null
+  }
 
   const format = /^export const FORMAT = (\d+);?$/m.exec(readFileSync(formatPath, 'utf8'))?.[1]
 
@@ -88,11 +94,15 @@ export function readArtFormat(animsPath: string): number | null {
 export function readSetFormat(animsPath: string): number | null {
   const scripts = ['predraw-draw.ts', 'export-sets.ts'].map((name) => join(animsPath, 'scripts', name))
 
-  if (!scripts.every((script) => existsSync(script))) return null
+  if (!scripts.every((script) => existsSync(script))) {
+    return null
+  }
 
   const formatPath = join(animsPath, 'src', 'format.ts')
 
-  if (!existsSync(formatPath)) return null
+  if (!existsSync(formatPath)) {
+    return null
+  }
 
   const format = /^export const SET_FORMAT = (\d+);?$/m.exec(readFileSync(formatPath, 'utf8'))?.[1]
 
@@ -100,22 +110,29 @@ export function readSetFormat(animsPath: string): number | null {
 }
 
 function count(value: string | undefined, fallback: number, name: string): number {
-  if (value === undefined) return fallback
+  if (value === undefined) {
+    return fallback
+  }
 
   const parsed = Number(value)
 
-  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 8)
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 8) {
     throw new Error(`${name} must be a whole number from 0 to 8`)
+  }
 
   return parsed
 }
 
 function milliseconds(value: string | undefined, fallback: number, name: string): number {
-  if (value === undefined) return fallback
+  if (value === undefined) {
+    return fallback
+  }
 
   const parsed = Number(value)
 
-  if (!Number.isInteger(parsed) || parsed < 1) throw new Error(`${name} must be a whole number of milliseconds`)
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(`${name} must be a whole number of milliseconds`)
+  }
 
   return parsed
 }

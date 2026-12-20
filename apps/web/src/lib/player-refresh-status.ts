@@ -70,7 +70,9 @@ export function playerRefreshReducer(state: PlayerRefreshState, event: PlayerRef
         lastRequestAt: event.now,
       }
     case 'outcome': {
-      if (state.status.kind !== 'requesting') return state
+      if (state.status.kind !== 'requesting') {
+        return state
+      }
 
       const { refresh } = event
 
@@ -91,11 +93,15 @@ export function playerRefreshReducer(state: PlayerRefreshState, event: PlayerRef
     }
 
     case 'requestFailed':
-      if (state.status.kind !== 'requesting') return state
+      if (state.status.kind !== 'requesting') {
+        return state
+      }
 
       return blocked(state, 'temporarilyUnavailable', REQUEST_FAILED_RETRY_SECONDS, event.now)
     case 'pollSettled':
-      if (state.status.kind !== 'polling') return state
+      if (state.status.kind !== 'polling') {
+        return state
+      }
 
       return { ...state, status: event.settlement === 'timeout' ? { kind: 'timedOut' } : { kind: 'idle' } }
     case 'verificationFailed':
@@ -114,7 +120,9 @@ export function shouldRecheckOnVisible(state: PlayerRefreshState, pending: Pendi
     state.status.kind === 'gaveUp' ||
     state.status.kind === 'verificationFailed'
 
-  if (!settled || (!pending.ranked && !pending.stats)) return false
+  if (!settled || (!pending.ranked && !pending.stats)) {
+    return false
+  }
 
   return state.lastRequestAt === null || now - state.lastRequestAt >= VISIBILITY_RECHECK_MIN_INTERVAL_MS
 }

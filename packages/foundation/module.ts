@@ -45,7 +45,9 @@ function checkMigrationOwners(modules: readonly BrawltomeModule[]): void {
   for (const module of modules) {
     const owner = singleMigrationOwner(module)
 
-    if (owner === undefined) continue
+    if (owner === undefined) {
+      continue
+    }
 
     const otherModuleName = moduleNameByOwner.get(owner)
 

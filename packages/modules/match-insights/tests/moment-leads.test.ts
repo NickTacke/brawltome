@@ -38,7 +38,9 @@ describe.each(fixtures())('how the openings of $name began', (fixture) => {
       const step = punish.startStep - (lead.beforeMs ?? 0) / stepMs
       const own = events.filter((event) => event.step === step && event.player === punish.target)
 
-      if (lead.beforeMs !== null) expect(lead.beforeMs).toBeLessThanOrEqual(leadWindowsMs[lead.kind] as number)
+      if (lead.beforeMs !== null) {
+        expect(lead.beforeMs).toBeLessThanOrEqual(leadWindowsMs[lead.kind] as number)
+      }
 
       if (lead.kind === 'dodge') {
         const dodge = own.find((event) => event.type === 'dodge') as { direction?: string } | undefined
@@ -46,10 +48,13 @@ describe.each(fixtures())('how the openings of $name began', (fixture) => {
         expect(dodgeWords(dodge?.direction ?? 'missing')).toBe(lead.action as string)
       }
 
-      if (lead.kind === 'swing' || lead.kind === 'whiff')
+      if (lead.kind === 'swing' || lead.kind === 'whiff') {
         expect(own.some((event) => event.type === 'attack')).toBe(true)
+      }
 
-      if (lead.kind === 'landing') expect(switchesOff(line, punish.target, 'inAir')).toContain(step)
+      if (lead.kind === 'landing') {
+        expect(switchesOff(line, punish.target, 'inAir')).toContain(step)
+      }
 
       if (lead.kind === 'free' && lead.action !== null) {
         expect(own.some((event) => movementWords[event.type] === lead.action)).toBe(true)
@@ -70,15 +75,21 @@ describe.each(fixtures())('how the openings of $name began', (fixture) => {
         (hit) => hit.step === punish.startStep && hit.attacker === punish.attacker && hit.target === punish.target,
       )
 
-      if (lead.kind === 'throw') expect(thrownHits(line, punish.attacker)).toContain(first as RawEvent)
+      if (lead.kind === 'throw') {
+        expect(thrownHits(line, punish.attacker)).toContain(first as RawEvent)
+      }
 
-      if (lead.kind === 'trade') expect(hitsBack.length).toBeGreaterThan(0)
+      if (lead.kind === 'trade') {
+        expect(hitsBack.length).toBeGreaterThan(0)
+      }
     }
   })
 
   test("the attacker's own swing started when the lead says", () => {
     for (const { lead, punish } of openings) {
-      if (lead.attackBeforeMs === null) continue
+      if (lead.attackBeforeMs === null) {
+        continue
+      }
 
       const step = punish.startStep - lead.attackBeforeMs / stepMs
 
@@ -103,7 +114,9 @@ describe.each(fixtures())('knockouts of $name', (fixture) => {
             .replace(/^Lance$/, 'RocketLance')
         : null
 
-      if (!knockout?.isByTeammate) expect(knockout?.weapon ?? null).toBe(weapon)
+      if (!knockout?.isByTeammate) {
+        expect(knockout?.weapon ?? null).toBe(weapon)
+      }
     }
   })
 
@@ -124,9 +137,13 @@ describe.each(fixtures())('knockouts of $name', (fixture) => {
       const fewest = Math.min(...counts.map(([, count]) => count))
       const ahead = counts.filter(([, count]) => count === fewest)
 
-      if (ahead.length !== 1) continue
+      if (ahead.length !== 1) {
+        continue
+      }
 
-      if (leader !== null && leader !== ahead[0]?.[0]) changes += 1
+      if (leader !== null && leader !== ahead[0]?.[0]) {
+        changes += 1
+      }
 
       leader = ahead[0]?.[0] ?? null
     }

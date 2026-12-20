@@ -53,11 +53,15 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
   for (;;) {
     const job = await takeNextJob(deps.database.sql, report.build)
 
-    if (!job) return null
+    if (!job) {
+      return null
+    }
 
     const replayBytes = await deps.objectStore.get(replayKey(job.digest))
 
-    if (replayBytes) return { ...job, replayBytes }
+    if (replayBytes) {
+      return { ...job, replayBytes }
+    }
 
     // the file is gone (expired with its patch), so this job can never run
     await finishWithFailure(
@@ -78,7 +82,9 @@ async function failExhaustedJobs(sql: Sql): Promise<void> {
     RETURNING digest
   `
 
-  for (const { digest } of exhausted) await rejectWaitingUploads(sql, digest, 'worker-error')
+  for (const { digest } of exhausted) {
+    await rejectWaitingUploads(sql, digest, 'worker-error')
+  }
 }
 
 async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'replayBytes'> | null> {
@@ -108,7 +114,9 @@ export async function completeJob(
 ): Promise<CompleteOutcome> {
   const job = await findLiveJob(deps.database.sql, input.jobId, input.leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return job
+  if (job === 'not-found' || job === 'lease-lost') {
+    return job
+  }
 
   const parsed = readLine(input.line)
 
@@ -131,7 +139,9 @@ function readLine(text: string): { line: PlayedLine } | { failure: JobFailureCod
   try {
     const line = parseReplayLine(text)
 
-    if (line.played) return { line }
+    if (line.played) {
+      return { line }
+    }
 
     return { failure: exitFailures[line.exit] ?? 'game-error', message: `bh-native exit ${line.exit}` }
   } catch (error) {
@@ -167,7 +177,9 @@ async function storeMatch(
       FROM replays.jobs WHERE id = ${job.id} FOR UPDATE
     `
 
-    if (!locked?.ok) return 'lease-lost' as const
+    if (!locked?.ok) {
+      return 'lease-lost' as const
+    }
 
     // an upload of the same file takes this row too, so one arriving now is either read here or, once this
     // commits, finds the match itself
@@ -193,7 +205,9 @@ async function storeMatch(
     await writeMatch(transaction, { matchId, timelineKey: key }, job, line)
     await settleUploads(transaction, uploads, owners, matchId)
 
-    if (deps.artStore && line.hasTimeline) await queueMatchArt(transaction, matchId)
+    if (deps.artStore && line.hasTimeline) {
+      await queueMatchArt(transaction, matchId)
+    }
 
     await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`
 
@@ -218,7 +232,9 @@ async function storeMatch(
     return 'failed'
   }
 
-  if (existing?.timelineKey) await deps.objectStore.delete(existing.timelineKey)
+  if (existing?.timelineKey) {
+    await deps.objectStore.delete(existing.timelineKey)
+  }
 
   // best effort, outside the transaction: a match whose insights fail is still stored, and its next read tries again
   await readMatchInsightsFor(deps, matchId).catch((error: unknown) => logInsightsFailure(matchId, error))
@@ -278,9 +294,13 @@ async function findLiveJob(sql: Sql, jobId: string, leaseToken: string): Promise
     FROM replays.jobs WHERE id = ${jobId}
   `
 
-  if (!job) return 'not-found'
+  if (!job) {
+    return 'not-found'
+  }
 
-  if (!job.live) return 'lease-lost'
+  if (!job.live) {
+    return 'lease-lost'
+  }
 
   return job
 }
@@ -292,7 +312,9 @@ export async function failJob(
 ): Promise<boolean> {
   const job = await findLiveJob(deps.database.sql, input.jobId, input.leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return false
+  if (job === 'not-found' || job === 'lease-lost') {
+    return false
+  }
 
   const isFinal = input.code !== 'worker-error' || job.attempts >= MAX_ATTEMPTS
 
@@ -331,7 +353,9 @@ async function finishWithFailure(
       AND lease_expires_at > clock_timestamp()
   `
 
-  if (failed.count !== 1) return false
+  if (failed.count !== 1) {
+    return false
+  }
 
   await rejectWaitingUploads(sql, job.digest, code)
 

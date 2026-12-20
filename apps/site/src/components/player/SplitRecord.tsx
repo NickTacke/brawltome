@@ -4,7 +4,9 @@ import { WinBar, WinRateLabel } from './WinBar'
 type SplitRecordProps = { standing: { wins: number; games: number }; emptyText?: string }
 
 export function SplitRecord({ standing, emptyText = 'No ranked games this season' }: SplitRecordProps) {
-  if (standing.games === 0) return <p className="text-sm text-soft">{emptyText}</p>
+  if (standing.games === 0) {
+    return <p className="text-sm text-soft">{emptyText}</p>
+  }
 
   const percent = winPercent(standing.wins, standing.games)
 

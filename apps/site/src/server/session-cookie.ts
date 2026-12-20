@@ -18,7 +18,9 @@ type SessionCookieOptions = {
 export function sessionCookieOptions({ domain, isProduction }: SessionCookieSettings): SessionCookieOptions {
   const options: SessionCookieOptions = { path: '/', httpOnly: true, sameSite: 'lax', secure: isProduction }
 
-  if (domain) options.domain = domain
+  if (domain) {
+    options.domain = domain
+  }
 
   return options
 }
@@ -42,7 +44,9 @@ export function currentSession(): VisitorSession {
   const keepUntil = (expiresAt: Date) => {
     const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000))
 
-    if (token) setCookie(sessionCookieName, token, { ...currentOptions(), maxAge })
+    if (token) {
+      setCookie(sessionCookieName, token, { ...currentOptions(), maxAge })
+    }
   }
 
   const drop = () => setCookie(sessionCookieName, '', { ...currentOptions(), maxAge: 0 })

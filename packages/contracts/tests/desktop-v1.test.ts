@@ -14,18 +14,26 @@ async function readFixture(name: string) {
 function findObjectSchema(schema: unknown): OpenApiObject | undefined {
   const candidate = schema as OpenApiObject | undefined
 
-  if (!candidate) return undefined
+  if (!candidate) {
+    return undefined
+  }
 
-  if (candidate.properties) return candidate
+  if (candidate.properties) {
+    return candidate
+  }
 
   for (const key of ['anyOf', 'oneOf', 'allOf']) {
     const members = candidate[key]
 
-    if (!Array.isArray(members)) continue
+    if (!Array.isArray(members)) {
+      continue
+    }
 
     const found = members.map(findObjectSchema).find((member) => member !== undefined)
 
-    if (found) return found
+    if (found) {
+      return found
+    }
   }
 
   return undefined

@@ -27,7 +27,9 @@ function createVisitor(context: OrpcContext, input: VisitorRefreshInputContract,
   const refreshTrust = {
     trusted: isTrusted,
     grant: () => {
-      if (!isTrusted) grantedTrust = issueRefreshTrust(secret)
+      if (!isTrusted) {
+        grantedTrust = issueRefreshTrust(secret)
+      }
     },
   }
 

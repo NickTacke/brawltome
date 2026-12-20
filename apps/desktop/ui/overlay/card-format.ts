@@ -15,14 +15,18 @@ const failureTexts: Record<FailureReason, string> = {
 }
 
 export function winRatePercent(wins: number, games: number): number | null {
-  if (games === 0) return null
+  if (games === 0) {
+    return null
+  }
 
   return Math.round((wins / games) * 100)
 }
 
 // the same thresholds as the site's player page
 export function winRateClass(percent: number): 'rate-high' | 'rate-mid' | 'rate-low' {
-  if (percent >= 60) return 'rate-high'
+  if (percent >= 60) {
+    return 'rate-high'
+  }
 
   return percent >= 50 ? 'rate-mid' : 'rate-low'
 }
@@ -38,19 +42,27 @@ export function tierLabel(tier: string): string {
 
 // the site's rankBanner rule: Diamond and Valhallan have one banner, the other tiers one per subdivision
 export function tierBannerPath(tier: string | null): string | null {
-  if (tier === null) return null
+  if (tier === null) {
+    return null
+  }
 
-  if (tier === 'none') return '/banners/Unranked.png'
+  if (tier === 'none') {
+    return '/banners/Unranked.png'
+  }
 
   const [base, subdivision] = tier.split(' ')
 
-  if (base === 'Diamond' || base === 'Valhallan' || subdivision === undefined) return `/banners/${base}.png`
+  if (base === 'Diamond' || base === 'Valhallan' || subdivision === undefined) {
+    return `/banners/${base}.png`
+  }
 
   return `/banners/${base}%20${subdivision}.png`
 }
 
 export function legendPortraitPath(legend: string | null): string | null {
-  if (legend === null) return null
+  if (legend === null) {
+    return null
+  }
 
   return `/legends/${legendFileName(legend)}.png`
 }
@@ -109,7 +121,9 @@ export function knownTier(known: Known): string | null {
 export function teamAverage(players: TeamPlayer[]): number | null {
   const ratings = players.map((player) => player.known?.rating ?? null)
 
-  if (ratings.length === 0 || ratings.some((rating) => rating === null)) return null
+  if (ratings.length === 0 || ratings.some((rating) => rating === null)) {
+    return null
+  }
 
   const total = ratings.reduce<number>((sum, rating) => sum + (rating ?? 0), 0)
 

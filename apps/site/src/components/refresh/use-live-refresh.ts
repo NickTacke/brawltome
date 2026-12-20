@@ -38,13 +38,17 @@ export function askForChallenge(
   setChallenge: (challenge: Challenge | null) => void,
   timeoutMs = challengeTimeoutMs,
 ): Promise<string | null> {
-  if (!siteKey) return Promise.resolve(null)
+  if (!siteKey) {
+    return Promise.resolve(null)
+  }
 
   return new Promise<string | null>((resolve) => {
     let isSettled = false
 
     const settle = (turnstileToken: string | null) => {
-      if (isSettled) return
+      if (isSettled) {
+        return
+      }
 
       isSettled = true
       clearTimeout(timer)
@@ -64,14 +68,18 @@ function createRun<T>(setup: RunSetup<T>): RefreshRun {
   const reload = async () => {
     const next = await setup.options.current.load()
 
-    if (!next || setup.isCancelled()) return
+    if (!next || setup.isCancelled()) {
+      return
+    }
 
     setup.data.current = next
     setup.setData(next)
   }
 
   const setStatus = (status: RefreshStatus) => {
-    if (!setup.isCancelled()) setup.setStatus(status)
+    if (!setup.isCancelled()) {
+      setup.setStatus(status)
+    }
   }
 
   return {
@@ -115,7 +123,9 @@ export function useLiveRefresh<T>(options: LiveRefreshOptions<T>) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: loadKey marks a new load, the data is read from the ref
   useEffect(() => {
     // a retry always asks, the api knows best whether the data is still stale
-    if (attempt === 0 && !optionsRef.current.isStale(optionsRef.current.initial)) return
+    if (attempt === 0 && !optionsRef.current.isStale(optionsRef.current.initial)) {
+      return
+    }
 
     let isCancelled = false
 

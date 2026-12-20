@@ -64,7 +64,9 @@ describe('leaderboard page', () => {
     const page = boardPage(1, 2, 2)
     const [withLegend] = page.entries
 
-    if (withLegend.identity.type !== 'one-vs-one-player') throw new Error('expected a 1v1 entry')
+    if (withLegend.identity.type !== 'one-vs-one-player') {
+      throw new Error('expected a 1v1 entry')
+    }
 
     withLegend.identity.player.bestLegendNameKey = 'lin fei'
 

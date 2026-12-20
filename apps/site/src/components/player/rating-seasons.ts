@@ -30,7 +30,9 @@ export function shownSeasons(seasons: Season[], selectedId: string): Season[] {
   const newest = seasons.slice(0, seasonTileCount)
   const selected = seasons.find((season) => String(season.id) === selectedId)
 
-  if (!selected || newest.includes(selected)) return newest
+  if (!selected || newest.includes(selected)) {
+    return newest
+  }
 
   return [...newest.slice(0, seasonTileCount - 1), selected]
 }

@@ -21,7 +21,9 @@ export const internalProcedure = baseProcedure
     spec: (operation) => ({ ...operation, security: [{ [internalSecuritySchemeName]: [] }] }),
   })
   .use(({ context, next }) => {
-    if (!context.isInternalCaller) throw new ORPCError('FORBIDDEN')
+    if (!context.isInternalCaller) {
+      throw new ORPCError('FORBIDDEN')
+    }
 
     return next()
   })

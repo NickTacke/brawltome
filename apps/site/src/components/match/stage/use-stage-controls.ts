@@ -19,9 +19,13 @@ type ShownReasons = StageControlsOptions & { isAwake: boolean; isHeld: boolean; 
 // on a page a pause keeps the controls up; a stage that fills the screen puts them away on a pause too, as only the
 // picture is left to look at there, unless a review's card is explaining a stop
 function isShownBy(reasons: ShownReasons): boolean {
-  if (reasons.isPhone || reasons.isAwake || reasons.isHeld || reasons.isPressed) return true
+  if (reasons.isPhone || reasons.isAwake || reasons.isHeld || reasons.isPressed) {
+    return true
+  }
 
-  if (reasons.isFullscreen) return reasons.isAtStop
+  if (reasons.isFullscreen) {
+    return reasons.isAtStop
+  }
 
   return !reasons.isPlaying
 }
@@ -42,7 +46,9 @@ export function useStageControls(options: StageControlsOptions) {
   const isShown = isShownBy({ ...options, isAwake, isHeld, isPressed })
 
   function stopTimer() {
-    if (idleTimer.current !== null) window.clearTimeout(idleTimer.current)
+    if (idleTimer.current !== null) {
+      window.clearTimeout(idleTimer.current)
+    }
   }
 
   function wake() {
@@ -69,13 +75,17 @@ export function useStageControls(options: StageControlsOptions) {
   function leave(event: PointerEvent) {
     setIsPressed(false)
 
-    if (event.pointerType === 'mouse') setIsAwake(false)
+    if (event.pointerType === 'mouse') {
+      setIsAwake(false)
+    }
   }
 
   function click(event: MouseEvent) {
     const isOnPicture = event.target instanceof Element && event.target.closest(picture) !== null
 
-    if (isOnPicture && wasShownOnPress.current) onToggle()
+    if (isOnPicture && wasShownOnPress.current) {
+      onToggle()
+    }
   }
 
   // the stage filling the screen or leaving it moves the controls from under the pointer, and the overlay builds them
@@ -89,7 +99,9 @@ export function useStageControls(options: StageControlsOptions) {
   // the timer must not outlive the replay
   useEffect(
     () => () => {
-      if (idleTimer.current !== null) window.clearTimeout(idleTimer.current)
+      if (idleTimer.current !== null) {
+        window.clearTimeout(idleTimer.current)
+      }
     },
     [],
   )

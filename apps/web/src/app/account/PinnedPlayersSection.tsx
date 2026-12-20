@@ -27,8 +27,9 @@ function RankedSummary({ pinnedPlayer }: { pinnedPlayer: PinnedPlayerContract })
   const currentSeason = pinnedPlayer.currentSeason
   const snapshot = currentSeason?.snapshot
 
-  if (!currentSeason || !snapshot)
+  if (!currentSeason || !snapshot) {
     return <p className="text-muted-foreground text-sm">Ranked observation unavailable.</p>
+  }
 
   const { games, rating, tier, wins, region } = snapshot.oneVsOne
   const losses = Math.max(0, games - wins)

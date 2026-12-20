@@ -105,9 +105,13 @@ export async function reconcileFixedSchedule(
       return { outcome: 'reconciled' as const, scheduleId: existing.id }
     }
 
-    if (existing?.matches) return { outcome: 'already-exists' as const, scheduleId: existing.id }
+    if (existing?.matches) {
+      return { outcome: 'already-exists' as const, scheduleId: existing.id }
+    }
 
-    if (existing) await retireSchedule(transaction, existing.id)
+    if (existing) {
+      await retireSchedule(transaction, existing.id)
+    }
 
     const scheduleId = await insertSchedule(transaction, schedule.scheduleKey, definition)
 

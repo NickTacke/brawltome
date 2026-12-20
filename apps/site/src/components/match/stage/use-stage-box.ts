@@ -14,7 +14,9 @@ export function useStageBox(elementRef: RefObject<HTMLElement | null>, key: stri
     const element = elementRef.current
     const stage = element?.offsetParent
 
-    if (!element || !stage) return
+    if (!element || !stage) {
+      return
+    }
 
     const measure = () =>
       setBox({

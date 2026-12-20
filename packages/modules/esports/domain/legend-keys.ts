@@ -15,7 +15,9 @@ export function buildKnownLegendKeys(): ReadonlySet<string> {
     const key = legendSlug(legend.heroId, legend.displayName)
     const isPlayable = key !== '' && key !== randomPick
 
-    if (isPlayable) keys.add(key)
+    if (isPlayable) {
+      keys.add(key)
+    }
   }
 
   return keys
@@ -34,7 +36,9 @@ function lettersOf(name: string): string {
 export function legendLookupFrom(siteKeys: Iterable<string>): LegendLookup {
   const lookup = new Map<string, string>()
 
-  for (const key of siteKeys) lookup.set(lettersOf(key), key)
+  for (const key of siteKeys) {
+    lookup.set(lettersOf(key), key)
+  }
 
   return lookup
 }

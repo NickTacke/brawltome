@@ -32,7 +32,9 @@ export function createPostgresPlayerReferences(database: Database): PlayerRefere
         leaderboard: leaderboardReference,
       })
 
-      if (!nameEvidence) return null
+      if (!nameEvidence) {
+        return null
+      }
 
       const reference: PlayerReference = {
         brawlhallaId,
@@ -42,9 +44,13 @@ export function createPostgresPlayerReferences(database: Database): PlayerRefere
 
       const bestLegendNameKey = rankedReference?.bestLegendNameKey ?? careerReference?.bestLegendNameKey
 
-      if (bestLegendNameKey !== undefined) reference.bestLegendNameKey = bestLegendNameKey
+      if (bestLegendNameKey !== undefined) {
+        reference.bestLegendNameKey = bestLegendNameKey
+      }
 
-      if (rankedReference) reference.legacyRating = rankedReference.legacyRating
+      if (rankedReference) {
+        reference.legacyRating = rankedReference.legacyRating
+      }
 
       return reference
     },

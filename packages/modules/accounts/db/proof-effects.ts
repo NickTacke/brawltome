@@ -60,7 +60,9 @@ async function writeProofEffect(sql: Sql, effect: ProofEffectWrite): Promise<Pro
     RETURNING operation_key
   `
 
-  if (inserted[0]) return 'applied'
+  if (inserted[0]) {
+    return 'applied'
+  }
 
   const [existing] = await sql<{ operation_id: string; matches_payload: boolean }[]>`
     SELECT operation_id, effect_value = ${sql.json(effect.payload)}::jsonb AS matches_payload

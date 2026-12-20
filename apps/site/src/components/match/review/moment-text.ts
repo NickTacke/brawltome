@@ -36,19 +36,33 @@ function freeLine(lead: Lead): string {
 
 /** What the player who got hit was doing when the first hit landed, as a player would put it. */
 export function leadEvidence(lead: Lead | null): string {
-  if (!lead) return ''
+  if (!lead) {
+    return ''
+  }
 
-  if (lead.kind === 'throw') return 'Hit by a throw'
+  if (lead.kind === 'throw') {
+    return 'Hit by a throw'
+  }
 
-  if (lead.kind === 'trade') return 'Traded hits'
+  if (lead.kind === 'trade') {
+    return 'Traded hits'
+  }
 
-  if (lead.kind === 'landing') return 'Caught landing'
+  if (lead.kind === 'landing') {
+    return 'Caught landing'
+  }
 
-  if (lead.kind === 'whiff') return `Whiffed ${weaponMoveCode(lead.action ?? 'an attack')}`
+  if (lead.kind === 'whiff') {
+    return `Whiffed ${weaponMoveCode(lead.action ?? 'an attack')}`
+  }
 
-  if (lead.kind === 'swing') return `Caught mid ${weaponMoveCode(lead.action ?? 'attack')}`
+  if (lead.kind === 'swing') {
+    return `Caught mid ${weaponMoveCode(lead.action ?? 'attack')}`
+  }
 
-  if (lead.kind === 'dodge') return dodgeLine(lead)
+  if (lead.kind === 'dodge') {
+    return dodgeLine(lead)
+  }
 
   return freeLine(lead)
 }
@@ -60,7 +74,9 @@ export function leadEvidence(lead: Lead | null): string {
 export function knockoutFacts(moment: Moment): string {
   const { knockout } = moment
 
-  if (!knockout) return ''
+  if (!knockout) {
+    return ''
+  }
 
   const out = `${zoneNames[knockout.zone]} at ${formatDamage(knockout.damage)}`
   const hasOwnMove = moment.hits.length === 0 && knockout.move !== null && !knockout.isByTeammate

@@ -82,7 +82,9 @@ export async function writeProfilePublication(
   const { profile, checkedAt, effect } = publication
   const preparation = await checkRefreshEffect(transaction, effect)
 
-  if (preparation !== 'execute') return preparation
+  if (preparation !== 'execute') {
+    return preparation
+  }
 
   await ensureClanIdentity(transaction, profile.clanId)
   const lastSuccessAt = await lockLastSuccessAt(transaction, profile.clanId)

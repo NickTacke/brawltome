@@ -15,7 +15,9 @@ export function mapArtUrl(
   const artAssets = map.artAssets ?? {}
 
   // own keys only: a file named like an object's built-in property ("constructor") isn't listed
-  if (!Object.hasOwn(artAssets, file)) return null
+  if (!Object.hasOwn(artAssets, file)) {
+    return null
+  }
 
   return replay.assetUrl(artAssets[file] as string)
 }

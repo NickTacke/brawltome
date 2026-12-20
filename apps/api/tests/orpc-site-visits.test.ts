@@ -108,8 +108,9 @@ describe('site visit procedure', () => {
   test("labels the new site's own pages instead of folding them into other", async () => {
     const harness = createHarness()
 
-    for (const path of ['/guild/9', '/leaderboard', '/leaderboard/guilds', '/terms'])
+    for (const path of ['/guild/9', '/leaderboard', '/leaderboard/guilds', '/terms']) {
       await harness.send(siteHeaders, { ...visit, path })
+    }
 
     const routes = (await harness.pageviewLogs()).map((log) => log.attributes?.route)
 
@@ -157,7 +158,9 @@ describe('site visit procedure', () => {
   test('drops views over the per visitor budget', async () => {
     const harness = createHarness({ visitsPerMinute: 2 })
 
-    for (let index = 0; index < 3; index++) await harness.send()
+    for (let index = 0; index < 3; index++) {
+      await harness.send()
+    }
 
     expect(await harness.pageviewLogs()).toHaveLength(2)
 
@@ -172,7 +175,9 @@ describe('site visit procedure', () => {
 
     const harness = createHarness({
       loadSalt: async () => {
-        if (isDatabaseDown) throw new Error('connect ECONNREFUSED 127.0.0.1:5432')
+        if (isDatabaseDown) {
+          throw new Error('connect ECONNREFUSED 127.0.0.1:5432')
+        }
 
         return salt
       },
@@ -370,7 +375,9 @@ describe('site event procedure', () => {
     test('drops web vitals over the per visitor budget', async () => {
       const harness = createHarness({ eventsPerMinute: 4 })
 
-      for (let index = 0; index < 5; index++) await harness.sendEvent(vital)
+      for (let index = 0; index < 5; index++) {
+        await harness.sendEvent(vital)
+      }
 
       expect(harness.counted('analytics_web_vitals')).toMatchObject([{ count: 4 }])
 
@@ -465,7 +472,9 @@ describe('site event procedure', () => {
     test('drops errors over the per visitor budget', async () => {
       const harness = createHarness({ eventsPerMinute: 2 })
 
-      for (let index = 0; index < 3; index++) await harness.sendEvent(clientError)
+      for (let index = 0; index < 3; index++) {
+        await harness.sendEvent(clientError)
+      }
 
       expect(await errorLogs(harness)).toHaveLength(2)
 
@@ -500,7 +509,9 @@ describe('site event procedure', () => {
   test('drops events over the per visitor budget, without using up the page views', async () => {
     const harness = createHarness({ eventsPerMinute: 2 })
 
-    for (let index = 0; index < 3; index++) await harness.sendEvent(performed)
+    for (let index = 0; index < 3; index++) {
+      await harness.sendEvent(performed)
+    }
 
     expect(await harness.logs('analytics.search.performed')).toHaveLength(2)
 
@@ -521,7 +532,9 @@ describe('site event procedure', () => {
   test("never logs or counts the visitor's address", async () => {
     const harness = createHarness()
 
-    for (const event of [performed, failed, selected]) await harness.sendEvent(event)
+    for (const event of [performed, failed, selected]) {
+      await harness.sendEvent(event)
+    }
 
     await harness.telemetry.flush(1_000)
 

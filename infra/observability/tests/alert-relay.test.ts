@@ -57,7 +57,9 @@ class FakeDiscord {
 
   async edit(id: string, body: MessageBody): Promise<boolean> {
     this.calls.push({ op: 'edit', id, body })
-    if (!this.messages.has(id)) return false
+    if (!this.messages.has(id)) {
+      return false
+    }
 
     this.messages.set(id, body)
 
@@ -310,7 +312,10 @@ describe('edit versus post', () => {
 
     const second = setup({ initial: persisted, alerts: [watchdog, apiAlert(alert())] })
 
-    for (const [id, body] of first.discord.messages) second.discord.messages.set(id, body)
+    for (const [id, body] of first.discord.messages) {
+      second.discord.messages.set(id, body)
+    }
+
     await second.relay.handleWebhook({ alerts: [alert()] })
     second.clock.now += 400_000
     await second.relay.sync()

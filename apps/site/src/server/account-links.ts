@@ -6,7 +6,9 @@ export type AccountLinks = {
 function readApiOrigin(publicApiUrl: string | undefined): string {
   const failure = 'account links: PUBLIC_API_URL must be the http origin of the public api'
 
-  if (!publicApiUrl) throw new Error(failure)
+  if (!publicApiUrl) {
+    throw new Error(failure)
+  }
 
   let url: URL
 
@@ -19,7 +21,9 @@ function readApiOrigin(publicApiUrl: string | undefined): string {
   const isHttp = url.protocol === 'http:' || url.protocol === 'https:'
   const hasExtras = url.username || url.password || url.pathname !== '/' || url.search || url.hash
 
-  if (!isHttp || hasExtras) throw new Error(failure)
+  if (!isHttp || hasExtras) {
+    throw new Error(failure)
+  }
 
   return url.origin
 }

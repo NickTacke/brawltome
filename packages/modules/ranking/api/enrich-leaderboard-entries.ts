@@ -54,7 +54,9 @@ function enrichFixedTeam(identity: FixedTeamIdentity, referenceById: ReferenceBy
 }
 
 function enrichIdentity(identity: LeaderboardIdentity, referenceById: ReferenceById): LeaderboardIdentity {
-  if (identity.type === 'fixed-two-vs-two-team') return enrichFixedTeam(identity, referenceById)
+  if (identity.type === 'fixed-two-vs-two-team') {
+    return enrichFixedTeam(identity, referenceById)
+  }
 
   return { ...identity, player: enrichContestant(identity.player, referenceById) }
 }

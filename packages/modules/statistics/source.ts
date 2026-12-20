@@ -3,14 +3,17 @@ type SourceRecord = Record<string, unknown>
 const MAX_LEGENDS = 100
 
 function record(value: unknown, path: string): SourceRecord {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path} must be an object`)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${path} must be an object`)
+  }
 
   return value as SourceRecord
 }
 
 function integer(value: unknown, path: string): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 0)
+  if (!Number.isSafeInteger(value) || (value as number) < 0) {
     throw new Error(`${path} must be a non-negative safe integer`)
+  }
 
   return value as number
 }
@@ -18,7 +21,9 @@ function integer(value: unknown, path: string): number {
 function positiveInteger(value: unknown, path: string): number {
   const result = integer(value, path)
 
-  if (result === 0) throw new Error(`${path} must be positive`)
+  if (result === 0) {
+    throw new Error(`${path} must be positive`)
+  }
 
   return result
 }
@@ -37,13 +42,17 @@ function optionalText(value: unknown, path: string): string | null {
 
 // statistics never reads a legend's tier, so a missing or blank one must not cost the player's whole observation
 function optionalLegendTier(value: unknown, path: string): string | null {
-  if (typeof value === 'string' && value.trim() === '') return null
+  if (typeof value === 'string' && value.trim() === '') {
+    return null
+  }
 
   return optionalText(value, path)
 }
 
 function array(value: unknown, path: string, maximumLength?: number): unknown[] {
-  if (!Array.isArray(value)) throw new Error(`${path} must be an array`)
+  if (!Array.isArray(value)) {
+    throw new Error(`${path} must be an array`)
+  }
 
   if (maximumLength !== undefined && value.length > maximumLength) {
     throw new Error(`${path} must contain at most ${maximumLength} entries`)
@@ -55,11 +64,15 @@ function array(value: unknown, path: string, maximumLength?: number): unknown[] 
 function player(source: SourceRecord, requestedBrawlhallaId: number, path: string): number {
   const brawlhallaId = positiveInteger(source.brawlhalla_id, `${path}.brawlhalla_id`)
 
-  if (brawlhallaId !== requestedBrawlhallaId) throw new Error(`${path} has an unexpected player ID`)
+  if (brawlhallaId !== requestedBrawlhallaId) {
+    throw new Error(`${path} has an unexpected player ID`)
+  }
 
   text(source.name, `${path}.name`)
   for (const forbidden of ['teams', 'team', 'guild', 'clan']) {
-    if (forbidden in source) throw new Error(`${path} cannot contain ${forbidden} data`)
+    if (forbidden in source) {
+      throw new Error(`${path} cannot contain ${forbidden} data`)
+    }
   }
 
   return brawlhallaId
@@ -69,7 +82,9 @@ function gamesAndWins(source: SourceRecord, path: string) {
   const games = integer(source.games, `${path}.games`)
   const wins = integer(source.wins, `${path}.wins`)
 
-  if (wins > games) throw new Error(`${path}.wins cannot exceed games`)
+  if (wins > games) {
+    throw new Error(`${path}.wins cannot exceed games`)
+  }
 
   return { games, wins }
 }
@@ -104,7 +119,9 @@ export function decodeRankedEvidence(payload: unknown, requestedBrawlhallaId: nu
     const legend = record(value, path)
     const legendId = positiveInteger(legend.legend_id, `${path}.legend_id`)
 
-    if (legendIds.has(legendId)) throw new Error(`ranked evidence contains duplicate legend ${legendId}`)
+    if (legendIds.has(legendId)) {
+      throw new Error(`ranked evidence contains duplicate legend ${legendId}`)
+    }
 
     legendIds.add(legendId)
 
@@ -209,7 +226,9 @@ export function decodeLifetimeEvidence(payload: unknown, requestedBrawlhallaId: 
     const legend = record(value, path)
     const legendId = positiveInteger(legend.legend_id, `${path}.legend_id`)
 
-    if (legendIds.has(legendId)) throw new Error(`lifetime evidence contains duplicate legend ${legendId}`)
+    if (legendIds.has(legendId)) {
+      throw new Error(`lifetime evidence contains duplicate legend ${legendId}`)
+    }
 
     legendIds.add(legendId)
 
@@ -248,7 +267,9 @@ export function validateRankedEvidence(evidence: unknown, requestedBrawlhallaId:
   const value = record(evidence, 'ranked evidence')
   const brawlhallaId = positiveInteger(value.brawlhallaId, 'ranked evidence.brawlhallaId')
 
-  if (brawlhallaId !== requestedBrawlhallaId) throw new Error('ranked evidence has an unexpected player ID')
+  if (brawlhallaId !== requestedBrawlhallaId) {
+    throw new Error('ranked evidence has an unexpected player ID')
+  }
 
   const legendIds = new Set<number>()
 
@@ -257,7 +278,9 @@ export function validateRankedEvidence(evidence: unknown, requestedBrawlhallaId:
     const legend = record(entry, path)
     const legendId = positiveInteger(legend.legendId, `${path}.legendId`)
 
-    if (legendIds.has(legendId)) throw new Error(`ranked evidence contains duplicate legend ${legendId}`)
+    if (legendIds.has(legendId)) {
+      throw new Error(`ranked evidence contains duplicate legend ${legendId}`)
+    }
 
     legendIds.add(legendId)
 
@@ -285,7 +308,9 @@ export function validateLifetimeEvidence(evidence: unknown, requestedBrawlhallaI
   const value = record(evidence, 'lifetime evidence')
   const brawlhallaId = positiveInteger(value.brawlhallaId, 'lifetime evidence.brawlhallaId')
 
-  if (brawlhallaId !== requestedBrawlhallaId) throw new Error('lifetime evidence has an unexpected player ID')
+  if (brawlhallaId !== requestedBrawlhallaId) {
+    throw new Error('lifetime evidence has an unexpected player ID')
+  }
 
   const combatValue = record(value.combat, 'lifetime evidence.combat')
 
@@ -300,7 +325,9 @@ export function validateLifetimeEvidence(evidence: unknown, requestedBrawlhallaI
     const legend = record(entry, path)
     const legendId = positiveInteger(legend.legendId, `${path}.legendId`)
 
-    if (legendIds.has(legendId)) throw new Error(`lifetime evidence contains duplicate legend ${legendId}`)
+    if (legendIds.has(legendId)) {
+      throw new Error(`lifetime evidence contains duplicate legend ${legendId}`)
+    }
 
     legendIds.add(legendId)
 

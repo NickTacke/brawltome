@@ -27,7 +27,9 @@ export function retryAppliedEffect(
       RETURNING id
     `
 
-    if (!updated) return 'lease-lost' as const
+    if (!updated) {
+      return 'lease-lost' as const
+    }
 
     await sql`
       UPDATE queue.attempts
@@ -65,7 +67,9 @@ export async function deferOperation(
       FOR UPDATE
     `
 
-    if (!owned || owned.attempt_count !== lease.attemptNumber) return 'lease-lost' as const
+    if (!owned || owned.attempt_count !== lease.attemptNumber) {
+      return 'lease-lost' as const
+    }
 
     const [removed] = await sql<{ operation_id: string }[]>`
       DELETE FROM queue.attempts
@@ -74,7 +78,9 @@ export async function deferOperation(
       RETURNING operation_id
     `
 
-    if (!removed) return 'lease-lost' as const
+    if (!removed) {
+      return 'lease-lost' as const
+    }
 
     const storedFailure = replaceNulInJson(failure)
 
@@ -106,7 +112,9 @@ export function completeOperation(database: Database, lease: Lease<unknown>): Pr
       RETURNING id
     `
 
-    if (!updated[0]) return 'lease-lost' as const
+    if (!updated[0]) {
+      return 'lease-lost' as const
+    }
 
     await sql`
       UPDATE queue.attempts
@@ -136,7 +144,9 @@ export function failOperation(
       FOR UPDATE
     `
 
-    if (!owned) return 'lease-lost' as const
+    if (!owned) {
+      return 'lease-lost' as const
+    }
 
     const retry = failure.retryable && owned.attempt_count < owned.max_attempts
     const storedFailure = replaceNulInJson(failure)

@@ -16,16 +16,22 @@ export function useMapArt(replay: Replay | null, art: StageArt[]): PlacedArt[] {
   useEffect(() => {
     setMapFile(null)
 
-    if (!replay) return
+    if (!replay) {
+      return
+    }
 
     const controller = new AbortController()
 
     fetchMapFile(replay, controller.signal)
       .then((loaded) => {
-        if (!controller.signal.aborted) setMapFile(loaded)
+        if (!controller.signal.aborted) {
+          setMapFile(loaded)
+        }
       })
       .catch((error) => {
-        if (!controller.signal.aborted) console.error('load the map file for its platform art:', error)
+        if (!controller.signal.aborted) {
+          console.error('load the map file for its platform art:', error)
+        }
       })
 
     return () => controller.abort()

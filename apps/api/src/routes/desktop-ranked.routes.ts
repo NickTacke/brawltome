@@ -57,7 +57,9 @@ export function createDesktopRankedRoutes(dependencies: DesktopRankedRouteDepend
       brawlhallaId: Number(context.req.param('brawlhallaId')),
     })
 
-    if (!input.success) return context.json({ error: 'invalid_brawlhalla_id' }, 400)
+    if (!input.success) {
+      return context.json({ error: 'invalid_brawlhalla_id' }, 400)
+    }
 
     const [playerResult, rankedResult] = await Promise.allSettled([
       dependencies.playerReferences.byId(input.data.brawlhallaId),

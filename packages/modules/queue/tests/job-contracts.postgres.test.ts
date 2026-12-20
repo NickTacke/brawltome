@@ -102,7 +102,9 @@ async function drainDueOperations(): Promise<void> {
 }
 
 function requireLease(lease: OperationLease | null): OperationLease {
-  if (!lease) throw new Error('Expected an operation lease')
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
 
   return lease
 }
@@ -186,7 +188,9 @@ describe('claim on a row its release cannot run', () => {
 
     expect(requireLease(await createQueue().claim('worker', 10_000, admission)).operationId).toBe(next)
 
-    for (const operationId of badRows) expect((await readOperation(operationId)).status).toBe('dead_letter')
+    for (const operationId of badRows) {
+      expect((await readOperation(operationId)).status).toBe('dead_letter')
+    }
   })
 
   test('a player refresh whose brawlhallaId is not a number can still be dead-lettered', async () => {
@@ -253,7 +257,9 @@ describe('claim on a row its release cannot run', () => {
       reason: 'rolled forward again',
     })
 
-    if (replay.outcome !== 'replayed') throw new Error('expected the dead letter to replay')
+    if (replay.outcome !== 'replayed') {
+      throw new Error('expected the dead letter to replay')
+    }
 
     const lease = requireLease(await createQueue([job]).claim('rolled-forward-worker', 10_000, admission))
 

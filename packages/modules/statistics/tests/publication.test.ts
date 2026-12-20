@@ -54,7 +54,10 @@ describe('Statistics publication validation', () => {
   test('accepts coverage above 95% while retaining independent per-cell and product progress', () => {
     const cells = progress()
 
-    for (let index = 0; index < 4; index++) cells[index].successes = 118
+    for (let index = 0; index < 4; index++) {
+      cells[index].successes = 118
+    }
+
     const ranked = validate(cells, 'ranked')
     const lifetime = validate(progress(), 'lifetime')
 
@@ -89,7 +92,10 @@ describe('Statistics publication validation', () => {
   test('rejects below 95% overall even when every cell exceeds 90%', () => {
     const cells = progress()
 
-    for (let index = 0; index < 5; index++) cells[index].successes = 118
+    for (let index = 0; index < 5; index++) {
+      cells[index].successes = 118
+    }
+
     const decision = validate(cells)
 
     expect(decision.outcome).toBe('rejected')
@@ -200,7 +206,10 @@ describe('Statistics publication validation', () => {
   test('enforces the product half of the shared envelope and three attempts per player across replays', () => {
     const productOverflow = progress(119)
 
-    for (const cell of productOverflow) cell.sourceAttempts = 376
+    for (const cell of productOverflow) {
+      cell.sourceAttempts = 376
+    }
+
     const replayOverflow = progress(119)
 
     replayOverflow[0].maximumPlayerAttempts = 4

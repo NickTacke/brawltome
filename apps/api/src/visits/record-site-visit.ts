@@ -22,7 +22,9 @@ export async function recordSiteVisit(
 ): Promise<{ recorded: boolean }> {
   const admitted = await admitVisitor(dependencies, visitor)
 
-  if (!admitted) return { recorded: false }
+  if (!admitted) {
+    return { recorded: false }
+  }
 
   const { visitorKey, todaysKeys } = admitted
   const route = routeOf(visit.path)

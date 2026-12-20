@@ -81,7 +81,9 @@ function readActivity(snapshotId: string) {
 async function comparedInterval(snapshotId: string) {
   const view = await readActivity(snapshotId)
 
-  if (view.status === 'unavailable') throw new Error(`Expected an interval, got ${view.reason}`)
+  if (view.status === 'unavailable') {
+    throw new Error(`Expected an interval, got ${view.reason}`)
+  }
 
   return { from: view.previousObservedAt, to: view.currentObservedAt, winsDelta: view.entries[0]?.winsDelta }
 }
@@ -170,7 +172,9 @@ describe('the movers of the queue', () => {
     await publishScans([minutesBefore(current, 75), minutesBefore(current, 40), current])
     const movers = await ranking.queries.getRecentMovers({ mode: '1v1', region: 'EU' })
 
-    if (movers.status === 'unavailable') throw new Error(`Expected movers, got ${movers.reason}`)
+    if (movers.status === 'unavailable') {
+      throw new Error(`Expected movers, got ${movers.reason}`)
+    }
 
     expect(movers.mostGames.map(({ gamesDelta }) => gamesDelta)).toEqual([2])
   })

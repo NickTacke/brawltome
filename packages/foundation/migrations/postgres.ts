@@ -76,9 +76,13 @@ export async function migratePostgres(connectionString: string, migrations: read
     }
   }
 
-  if (primaryFailure) throw primaryFailure
+  if (primaryFailure) {
+    throw primaryFailure
+  }
 
-  if (cleanupFailure) throw cleanupFailure
+  if (cleanupFailure) {
+    throw cleanupFailure
+  }
 
   return appliedCount
 }

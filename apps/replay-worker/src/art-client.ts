@@ -77,9 +77,13 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
   async function send(path: string, init: RequestInit): Promise<Response> {
     const headers: Record<string, string> = { authorization: `Bearer ${config.token}` }
 
-    if (init.lease) headers['x-art-lease'] = init.lease
+    if (init.lease) {
+      headers['x-art-lease'] = init.lease
+    }
 
-    if (init.json !== undefined) headers['content-type'] = 'application/json'
+    if (init.json !== undefined) {
+      headers['content-type'] = 'application/json'
+    }
 
     return fetch(`${base}${path}`, {
       method: init.method ?? 'POST',
@@ -122,9 +126,13 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
       const request = { method: 'PUT', lease: job.leaseToken, bytes }
       const response = await send(`/${job.jobId}/files/${path}`, request).catch(() => null)
 
-      if (response === null || response.status >= 500) return 'unanswered'
+      if (response === null || response.status >= 500) {
+        return 'unanswered'
+      }
 
-      if (response.status === 423) return 'held'
+      if (response.status === 423) {
+        return 'held'
+      }
 
       await expectOk(response, `send art file ${path} for job ${job.jobId}`)
 
@@ -165,7 +173,9 @@ export function createArtClient(config: ArtClientConfig): ArtClient {
     async renew(job) {
       const response = await send(`/${job.jobId}/renew`, { lease: job.leaseToken })
 
-      if (response.status === 409) return false
+      if (response.status === 409) {
+        return false
+      }
 
       await expectOk(response, `renew art job ${job.jobId}`)
 
@@ -180,17 +190,25 @@ function bodyOf(bytes: Uint8Array | undefined): Uint8Array<ArrayBuffer> | undefi
 }
 
 async function claimFrom(response: Response): Promise<ClaimedArt | null> {
-  if (response.status === 204) return null
+  if (response.status === 204) {
+    return null
+  }
 
-  if (!response.ok) throw new Error(`claim an art job: the api answered ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`claim an art job: the api answered ${response.status}`)
+  }
 
   const kind = requiredHeader(response, 'x-art-kind')
 
-  if (!ART_JOB_KINDS.includes(kind)) throw new Error(`claim an art job: unknown kind ${kind.slice(0, 60)}`)
+  if (!ART_JOB_KINDS.includes(kind)) {
+    throw new Error(`claim an art job: unknown kind ${kind.slice(0, 60)}`)
+  }
 
   const jobId = requiredHeader(response, 'x-art-job')
 
-  if (!UUID.test(jobId)) throw new Error(`claim an art job: x-art-job ${jobId.slice(0, 60)} is not a uuid`)
+  if (!UUID.test(jobId)) {
+    throw new Error(`claim an art job: x-art-job ${jobId.slice(0, 60)} is not a uuid`)
+  }
 
   // the index is read through the api like any art file, so it must be one
   const setIndex = response.headers.get('x-art-set-index')
@@ -212,13 +230,19 @@ async function claimFrom(response: Response): Promise<ClaimedArt | null> {
 }
 
 async function expectOk(response: Response, action: string): Promise<void> {
-  if (response.ok) return
+  if (response.ok) {
+    return
+  }
 
   const reason = (await response.text()).slice(0, 300)
 
-  if (response.status === 409) throw new LeaseLostError(`${action}: the job's lease is gone`)
+  if (response.status === 409) {
+    throw new LeaseLostError(`${action}: the job's lease is gone`)
+  }
 
-  if (response.status === 422) throw new ArtRefusedError(`${action}: the api refused it: ${reason}`)
+  if (response.status === 422) {
+    throw new ArtRefusedError(`${action}: the api refused it: ${reason}`)
+  }
 
   throw new Error(`${action}: the api answered ${response.status} ${reason}`.trim())
 }
@@ -226,7 +250,9 @@ async function expectOk(response: Response, action: string): Promise<void> {
 function requiredHeader(response: Response, name: string): string {
   const value = response.headers.get(name)
 
-  if (!value) throw new Error(`claim an art job: the answer has no ${name}`)
+  if (!value) {
+    throw new Error(`claim an art job: the answer has no ${name}`)
+  }
 
   return value
 }

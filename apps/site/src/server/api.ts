@@ -9,7 +9,9 @@ type RequestOptions = { timeoutMs?: number; headers?: Record<string, string> }
 function readSetting(name: 'INTERNAL_API_URL' | 'INTERNAL_API_SECRET', description: string): string {
   const value = process.env[name]
 
-  if (!value) throw new Error(`${description}: ${name} is not set`)
+  if (!value) {
+    throw new Error(`${description}: ${name} is not set`)
+  }
 
   return value
 }
@@ -29,7 +31,9 @@ function isTimeout(error: unknown): boolean {
 }
 
 function describeError(error: unknown): { name: string; code?: string } {
-  if (!(error instanceof Error)) return { name: 'unknown' }
+  if (!(error instanceof Error)) {
+    return { name: 'unknown' }
+  }
 
   return { name: error.name, code: (error as NodeJS.ErrnoException).code }
 }
@@ -44,7 +48,9 @@ async function withFailureMessage<T>(
   try {
     return await work()
   } catch (error) {
-    if (isTimeout(error)) throw new Error(`${description}: api gave no answer within ${timeoutMs} ms`)
+    if (isTimeout(error)) {
+      throw new Error(`${description}: api gave no answer within ${timeoutMs} ms`)
+    }
 
     // only the kind of failure, the message can quote the url
     console.error(`${description}: ${failure}`, describeError(error))
@@ -65,7 +71,9 @@ async function fetchApi(
   // the given headers go first, so they can never replace the secret or the content type
   const headers = new Headers(extraHeaders)
 
-  for (const [name, value] of new Headers(init.headers)) headers.set(name, value)
+  for (const [name, value] of new Headers(init.headers)) {
+    headers.set(name, value)
+  }
 
   headers.set('x-internal-secret', internalSecret)
 
@@ -79,7 +87,9 @@ async function fetchApi(
     timeoutMs,
   )
 
-  if (!response.ok) throw new ApiAnswerError(`${description}: api answered ${response.status}`, response.status)
+  if (!response.ok) {
+    throw new ApiAnswerError(`${description}: api answered ${response.status}`, response.status)
+  }
 
   return response
 }
@@ -103,7 +113,9 @@ async function requestApi<T>(
 
   const parsedAnswer = schema.safeParse(answer)
 
-  if (!parsedAnswer.success) throw new Error(`${description}: api answered an unexpected shape`)
+  if (!parsedAnswer.success) {
+    throw new Error(`${description}: api answered an unexpected shape`)
+  }
 
   return parsedAnswer.data
 }
@@ -130,7 +142,9 @@ export function writeApi<T>(
   description: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  if (body === undefined) return requestApi(path, { method }, schema, description, options)
+  if (body === undefined) {
+    return requestApi(path, { method }, schema, description, options)
+  }
 
   const init = {
     method,

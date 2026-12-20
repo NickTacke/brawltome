@@ -4,7 +4,9 @@ export function formatChange(change: number): string {
 
 // the same green and red the player page uses for rating changes
 export function changeColour(change: number): string {
-  if (change > 0) return 'text-emerald-400'
+  if (change > 0) {
+    return 'text-emerald-400'
+  }
 
   return change < 0 ? 'text-red-400' : 'text-soft'
 }
@@ -32,9 +34,13 @@ export function spanLabel({ previousObservedAt, currentObservedAt }: ScanSpan): 
   const hours = Math.floor(minutes / 60)
   const minutesPastHour = minutes % 60
 
-  if (hours === 0) return `Last ${minutes} min`
+  if (hours === 0) {
+    return `Last ${minutes} min`
+  }
 
-  if (minutesPastHour > 0) return `Last ${hours} h ${minutesPastHour} min`
+  if (minutesPastHour > 0) {
+    return `Last ${hours} h ${minutesPastHour} min`
+  }
 
   return hours === 1 ? 'Last hour' : `Last ${hours} hours`
 }

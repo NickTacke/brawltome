@@ -11,7 +11,9 @@ export function withNextPage(shown: MatchList, next: MatchList): MatchList {
 
 /** The first page, then the kept matches it doesn't already show. */
 export function joinPages(first: MatchList, kept: MatchList | null): MatchList {
-  if (!kept) return first
+  if (!kept) {
+    return first
+  }
 
   const onFirst = new Set(first.matches.map((match) => match.id))
   const rest = kept.matches.filter((match) => !onFirst.has(match.id))

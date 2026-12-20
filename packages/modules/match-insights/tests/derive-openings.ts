@@ -26,7 +26,9 @@ function ownerOf(line: RawLine, hit: RawEvent): string {
     (event, at) => at < index && event.type === 'attack' && event.player === hit.attacker,
   )
 
-  if (attack && isFromSwing(hit, attack)) return `attack@${line.timeline.events.indexOf(attack)}`
+  if (attack && isFromSwing(hit, attack)) {
+    return `attack@${line.timeline.events.indexOf(attack)}`
+  }
 
   return `throw@${hit.step}@${hit.weapon}`
 }
@@ -65,7 +67,9 @@ export function endsInKo(line: RawLine, span: PunishSpan, spans: PunishSpan[]): 
       event.step - lastStep <= resetSteps,
   )
 
-  if (!ko) return false
+  if (!ko) {
+    return false
+  }
 
   const pairSpans = spans.filter((other) => other.attacker === span.attacker && other.target === span.target)
 

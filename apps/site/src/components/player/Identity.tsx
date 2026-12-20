@@ -17,7 +17,9 @@ type IdentityProps = { player: PlayerData; loadedAt: string; refresh: RefreshSta
 function RegionFlag({ region }: { region: string | null }) {
   const option = regionOption(region)
 
-  if (!option) return null
+  if (!option) {
+    return null
+  }
 
   return (
     <HoverReveal label={option.label} trigger={option.flag}>
@@ -27,7 +29,9 @@ function RegionFlag({ region }: { region: string | null }) {
 }
 
 function nameSizeStyle(name: string): string {
-  if (name.length <= 12) return 'text-4xl'
+  if (name.length <= 12) {
+    return 'text-4xl'
+  }
 
   return name.length <= 20 ? 'text-3xl' : 'text-2xl'
 }
@@ -39,7 +43,9 @@ export function NameDetails({ aliases, region, playerId }: NameDetailsProps) {
   const account = useRailAccount()
   const parts: { key: string; content: ReactNode }[] = []
 
-  if (aliases.length > 0) parts.push({ key: 'aliases', content: <AliasesButton aliases={aliases} /> })
+  if (aliases.length > 0) {
+    parts.push({ key: 'aliases', content: <AliasesButton aliases={aliases} /> })
+  }
 
   if (regionOption(region)) {
     const content = (
@@ -51,9 +57,13 @@ export function NameDetails({ aliases, region, playerId }: NameDetailsProps) {
     parts.push({ key: 'region', content })
   }
 
-  if (!isVerifiedPlayer(account, playerId)) parts.push({ key: 'pin', content: <PinButton playerId={playerId} /> })
+  if (!isVerifiedPlayer(account, playerId)) {
+    parts.push({ key: 'pin', content: <PinButton playerId={playerId} /> })
+  }
 
-  if (parts.length === 0) return null
+  if (parts.length === 0) {
+    return null
+  }
 
   return (
     <div className="mt-1 flex items-center gap-2 text-sm text-soft">
@@ -78,7 +88,9 @@ function PlaytimeAndFreshness({ player, loadedAt, refresh }: IdentityProps) {
   const matchTime = player.career?.snapshot?.combat.matchTime
   const lastUpdate = player.currentSeason?.lastSuccessAt ?? player.career?.lastSuccessAt
 
-  if (matchTime === undefined && !lastUpdate && refresh.status === 'idle') return null
+  if (matchTime === undefined && !lastUpdate && refresh.status === 'idle') {
+    return null
+  }
 
   return (
     <div className="mt-0.5 text-sm text-soft">

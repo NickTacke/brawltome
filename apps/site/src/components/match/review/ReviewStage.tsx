@@ -37,7 +37,9 @@ type ReviewStageProps = {
 function markersOf({ insights, mode, poses }: ReviewStageProps): ReactNode {
   const { stop } = mode.review
 
-  if (!mode.isReview || !stop) return undefined
+  if (!mode.isReview || !stop) {
+    return undefined
+  }
 
   const { explained } = mode
 

@@ -44,7 +44,9 @@ export async function loadPlayerWithReference<TRanked, TCareer>(
     client.player.leaderboardStandingById.query({ id }).catch(() => undefined),
   ])
 
-  if (!reference) return { reference: null, player: null }
+  if (!reference) {
+    return { reference: null, player: null }
+  }
 
   return {
     reference,
@@ -67,7 +69,9 @@ export function keepLastStanding<T extends { leaderboardStanding?: LeaderboardSt
   previous: LeaderboardStanding | null | undefined,
   next: T | null,
 ): T | null {
-  if (!next || next.leaderboardStanding !== undefined || previous === undefined) return next
+  if (!next || next.leaderboardStanding !== undefined || previous === undefined) {
+    return next
+  }
 
   return { ...next, leaderboardStanding: previous }
 }

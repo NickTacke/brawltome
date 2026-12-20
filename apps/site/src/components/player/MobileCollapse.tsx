@@ -49,7 +49,9 @@ function TitleGroup({ title, titleId, titleClassName, summary, toggle }: TitleGr
     </div>
   )
 
-  if (!summary) return titleRow
+  if (!summary) {
+    return titleRow
+  }
 
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-7 gap-y-2">

@@ -58,7 +58,9 @@ export async function runJobOnce<Payload>(
   const resolved: RunOneJobOptions = { leaseMs: 30_000, retryDelayMs: 1_000, admission: testAdmission, ...options }
   const claimed = await queue.claim(testWorkerId, resolved.leaseMs, resolved.admission, job.kind)
 
-  if (!claimed) throw new Error(`run job once for kind ${job.kind}: no operation was due`)
+  if (!claimed) {
+    throw new Error(`run job once for kind ${job.kind}: no operation was due`)
+  }
 
   return runClaimedJob(queue, claimed, job as JobDefinition<unknown>, resolved)
 }

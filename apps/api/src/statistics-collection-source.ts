@@ -50,12 +50,16 @@ export function createStatisticsCollectionPace(now: () => number = Date.now): St
         return 0
       }
 
-      if (bookedAt !== undefined) return bookedAt - currentTime
+      if (bookedAt !== undefined) {
+        return bookedAt - currentTime
+      }
 
       const nextSlotAt = Math.max(currentTime, lastSlotAt + STATISTICS_COLLECTION_SPACING_MS)
 
       lastSlotAt = nextSlotAt
-      if (nextSlotAt === currentTime) return 0
+      if (nextSlotAt === currentTime) {
+        return 0
+      }
 
       bookedSlots.set(operationId, nextSlotAt)
 
@@ -100,7 +104,9 @@ export function createStatisticsCollection(createSource: (queue: RequestQueue) =
 
         return evidence
       } catch (error) {
-        if (error instanceof StatisticsSourceOutageError) collectionPace.holdBackForOutage()
+        if (error instanceof StatisticsSourceOutageError) {
+          collectionPace.holdBackForOutage()
+        }
 
         throw error
       }
@@ -111,9 +117,13 @@ export function createStatisticsCollection(createSource: (queue: RequestQueue) =
 // anything but a status or a 429 means no usable answer came back: a timeout, a network failure or a maintenance page.
 // a host that stays unreachable would otherwise spend every player's three calls within seconds and sink coverage
 function isV1Outage(error: unknown): boolean {
-  if (error instanceof RateLimitError) return false
+  if (error instanceof RateLimitError) {
+    return false
+  }
 
-  if (error instanceof BhApiHttpError) return error.status >= 500
+  if (error instanceof BhApiHttpError) {
+    return error.status >= 500
+  }
 
   return error instanceof Error
 }
@@ -126,7 +136,9 @@ async function fetchPlayerPayload(
   try {
     return await source.getPlayerStatsV1Payload(brawlhallaId, mode, { caller: 'background' })
   } catch (error) {
-    if (isV1Outage(error)) throw new StatisticsSourceOutageError((error as Error).message, { cause: error })
+    if (isV1Outage(error)) {
+      throw new StatisticsSourceOutageError((error as Error).message, { cause: error })
+    }
 
     throw error
   }
@@ -139,7 +151,9 @@ export async function collectStatisticsEvidence(
   const mode = lease.kind === 'statistics-ranked-collection' ? 'ranked_1v1' : 'all'
   const payload = await fetchPlayerPayload(source, lease.payload.brawlhallaId, mode)
 
-  if (payload === null) throw new Error(`${mode} Statistics evidence is unavailable`)
+  if (payload === null) {
+    throw new Error(`${mode} Statistics evidence is unavailable`)
+  }
 
   return lease.kind === 'statistics-ranked-collection'
     ? decodeRankedEvidence(payload, lease.payload.brawlhallaId)

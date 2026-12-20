@@ -204,13 +204,17 @@ export function createAccounts({
     },
 
     async authenticate(sessionToken) {
-      if (!sessionToken) return { status: 'anonymous' }
+      if (!sessionToken) {
+        return { status: 'anonymous' }
+      }
 
       const sessionId = hashSessionToken(sessionToken)
       const current = await store.findSessionAccount(sessionId)
       const checkedAt = now()
 
-      if (!current || current.expiresAt.getTime() <= checkedAt.getTime()) return { status: 'anonymous' }
+      if (!current || current.expiresAt.getTime() <= checkedAt.getTime()) {
+        return { status: 'anonymous' }
+      }
 
       if (current.expiresAt.getTime() - checkedAt.getTime() >= SESSION_EXTEND_THRESHOLD_MS) {
         return { status: 'signedIn', account: current.account, expiresAt: current.expiresAt, extended: false }
@@ -228,13 +232,17 @@ export function createAccounts({
     },
 
     async getPreferences(accountId) {
-      if (!accountId) return { ...DEFAULT_ACCOUNT_PREFERENCES }
+      if (!accountId) {
+        return { ...DEFAULT_ACCOUNT_PREFERENCES }
+      }
 
       return (await store.findPreferences(accountId)) ?? { ...DEFAULT_ACCOUNT_PREFERENCES }
     },
 
     async updatePreferences(accountId, preferences) {
-      if (!validPreferencesUpdate(preferences)) throw new InvalidAccountPreferencesError()
+      if (!validPreferencesUpdate(preferences)) {
+        throw new InvalidAccountPreferencesError()
+      }
 
       return store.upsertPreferences(accountId, preferences)
     },
@@ -250,9 +258,13 @@ export function createAccounts({
     async resolvePrimaryPlayerVerification(attemptId, resolver) {
       const pending = await store.findPrimaryPlayerVerificationAttempt(attemptId)
 
-      if (!pending) throw new Error('Unknown Primary Player verification attempt')
+      if (!pending) {
+        throw new Error('Unknown Primary Player verification attempt')
+      }
 
-      if (pending.attempt.status !== 'pending') return pending.attempt
+      if (pending.attempt.status !== 'pending') {
+        return pending.attempt
+      }
 
       const evidence = await resolver.resolve(pending.steamId)
 
@@ -284,7 +296,9 @@ export function createAccounts({
         throw new InvalidPinnedPlayerError('Pinned Player order contains duplicate players')
       }
 
-      for (const brawlhallaId of orderedBrawlhallaIds) requireBrawlhallaId(brawlhallaId)
+      for (const brawlhallaId of orderedBrawlhallaIds) {
+        requireBrawlhallaId(brawlhallaId)
+      }
 
       return store.reorderPinnedPlayers(accountId, orderedBrawlhallaIds)
     },
@@ -302,7 +316,9 @@ function requireBrawlhallaId(value: number): void {
 }
 
 function validPreferencesUpdate(preferences: unknown): preferences is AccountPreferencesUpdate {
-  if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) return false
+  if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
+    return false
+  }
 
   const value = preferences as Record<string, unknown>
   const keys = Object.keys(value)

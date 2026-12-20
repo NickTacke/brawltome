@@ -814,7 +814,9 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
           )
         `
 
-        for (const statement of statisticsEffectTableStubs) await client.unsafe(statement)
+        for (const statement of statisticsEffectTableStubs) {
+          await client.unsafe(statement)
+        }
 
         await client`
           CREATE TABLE refresh_operations.leaderboard_effects (

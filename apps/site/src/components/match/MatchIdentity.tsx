@@ -6,7 +6,9 @@ import { queueName } from './queue-name'
 export type MapImage = { url: string | null; isComing: boolean }
 
 function MapPicture({ image }: { image: MapImage }) {
-  if (image.url) return <img src={image.url} alt="" className="size-20 shrink-0 rounded-xl bg-raised object-cover" />
+  if (image.url) {
+    return <img src={image.url} alt="" className="size-20 shrink-0 rounded-xl bg-raised object-cover" />
+  }
 
   // the space is kept while the art downloads, so the name doesn't move when it arrives
   return <div className="size-20 shrink-0 rounded-xl bg-raised" />

@@ -268,7 +268,10 @@ describe('observability deployment contract', () => {
 
     // PostgresDiskSpaceLow is declared once per severity tier.
     expect([...new Set(declaredAlerts)]).toEqual([...requiredAlerts])
-    for (const alert of requiredAlerts) expect(evidence).toContain(`alertname: ${alert}`)
+    for (const alert of requiredAlerts) {
+      expect(evidence).toContain(`alertname: ${alert}`)
+    }
+
     expect(rules).not.toMatch(/\b(request_id|trace_id|job_id|operation_id|user_id|guild_id)\b/)
     for (const aggregation of ['max by (runtime)', 'sum by (runtime, le)', 'sum by (runtime)', 'max by (work_class)']) {
       expect(rules).toContain(aggregation)

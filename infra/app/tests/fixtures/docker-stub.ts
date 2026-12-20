@@ -21,7 +21,9 @@ const publicServices = ['api', 'web', 'site']
 
 const directory = process.env.DOCKER_STUB_DIR
 
-if (!directory) throw new Error('DOCKER_STUB_DIR is not set')
+if (!directory) {
+  throw new Error('DOCKER_STUB_DIR is not set')
+}
 
 const statePath = `${directory}/state.json`
 const args = process.argv.slice(2)
@@ -50,7 +52,9 @@ function configuredImage(service: string) {
 function start(service: string) {
   const image = resolveImage(configuredImage(service))
 
-  if (!image) throw new Error(`no image for ${service}`)
+  if (!image) {
+    throw new Error(`no image for ${service}`)
+  }
 
   state.counter += 1
   state.containers.push({ id: `${service}-${state.counter}`, service, image })
@@ -73,7 +77,9 @@ function compose(rest: string[]) {
   const [verb, ...options] = command
 
   appendFileSync(`${directory}/release-tags.log`, `${process.env.BRAWLTOME_IMAGE_TAG}\n`)
-  if (verb === 'build') throw new Error('deploy.sh must pull the release images, not build them')
+  if (verb === 'build') {
+    throw new Error('deploy.sh must pull the release images, not build them')
+  }
 
   if (verb === 'pull') {
     // DOCKER_STUB_FAIL_PULL=1 behaves like a release whose images were never pushed.
@@ -85,7 +91,9 @@ function compose(rest: string[]) {
       return 1
     }
 
-    for (const service of pulled) state.tags[configuredImage(service)] = `sha256:new-${service}`
+    for (const service of pulled) {
+      state.tags[configuredImage(service)] = `sha256:new-${service}`
+    }
 
     return 0
   }
@@ -99,13 +107,16 @@ function compose(rest: string[]) {
   if (verb === 'ps') {
     const service = options.at(-1)
 
-    for (const container of state.containers.filter((item) => item.service === service))
+    for (const container of state.containers.filter((item) => item.service === service)) {
       process.stdout.write(`${container.id}\n`)
+    }
 
     return 0
   }
 
-  if (verb !== 'up') throw new Error(`unsupported compose ${verb}`)
+  if (verb !== 'up') {
+    throw new Error(`unsupported compose ${verb}`)
+  }
 
   const valued = new Set(['--exit-code-from', '--scale', '--wait-timeout'])
   const services = options.filter((option, index) => !option.startsWith('-') && !valued.has(options[index - 1]))
@@ -114,31 +125,41 @@ function compose(rest: string[]) {
   if (scale >= 0) {
     const [service, count] = options[scale + 1].split('=')
 
-    while (state.containers.filter((container) => container.service === service).length < Number(count)) start(service)
+    while (state.containers.filter((container) => container.service === service).length < Number(count)) {
+      start(service)
+    }
 
     return 0
   }
 
-  if (services.length === 0) throw new Error('compose up without services would start the whole project')
+  if (services.length === 0) {
+    throw new Error('compose up without services would start the whole project')
+  }
 
   for (const service of services) {
-    if (service === 'migration' || service === 'postgres') continue
+    if (service === 'migration' || service === 'postgres') {
+      continue
+    }
 
     const image = resolveImage(configuredImage(service))
     const running = state.containers.filter((container) => container.service === service)
 
-    if (running.length === 0) start(service)
-    else if (!options.includes('--no-recreate'))
+    if (running.length === 0) {
+      start(service)
+    } else if (!options.includes('--no-recreate')) {
       for (const container of running)
         if (container.image !== image) {
           remove(container.id)
           start(service)
         }
+    }
   }
 
   const named = state.containers.filter((container) => services.includes(container.service))
 
-  if (options.includes('--wait') && named.some((container) => health(container) === 'unhealthy')) return 1
+  if (options.includes('--wait') && named.some((container) => health(container) === 'unhealthy')) {
+    return 1
+  }
 
   return 0
 }
@@ -146,14 +167,17 @@ function compose(rest: string[]) {
 function main(): number {
   const [command, ...rest] = args
 
-  if (command === 'compose') return compose(rest)
+  if (command === 'compose') {
+    return compose(rest)
+  }
 
   if (command === 'ps') {
     const filter = rest.find((option) => option.startsWith('label=com.docker.compose.service='))
     const service = filter?.split('=').at(-1)
 
-    for (const container of state.containers.filter((item) => item.service === service))
+    for (const container of state.containers.filter((item) => item.service === service)) {
       process.stdout.write(`${container.id}\n`)
+    }
 
     return 0
   }
@@ -162,11 +186,17 @@ function main(): number {
     const [, format, id] = rest
     const container = state.containers.find((item) => item.id === id)
 
-    if (!container) return 1
+    if (!container) {
+      return 1
+    }
 
-    if (format.includes('.Image')) process.stdout.write(`${container.image}\n`)
-    else if (format.includes('.Restarting')) process.stdout.write(`running false ${health(container)}\n`)
-    else process.stdout.write(`running ${health(container)}\n`)
+    if (format.includes('.Image')) {
+      process.stdout.write(`${container.image}\n`)
+    } else if (format.includes('.Restarting')) {
+      process.stdout.write(`running false ${health(container)}\n`)
+    } else {
+      process.stdout.write(`running ${health(container)}\n`)
+    }
 
     return 0
   }
@@ -174,7 +204,9 @@ function main(): number {
   if (command === 'image') {
     const image = resolveImage(rest.at(-1) ?? '')
 
-    if (!image) return 1
+    if (!image) {
+      return 1
+    }
 
     process.stdout.write(`${image}\n`)
 
@@ -193,7 +225,9 @@ function main(): number {
 
     const image = resolveImage(rest[0])
 
-    if (!image) return 1
+    if (!image) {
+      return 1
+    }
 
     state.tags[tagKey(rest[1])] = image
 
@@ -203,14 +237,18 @@ function main(): number {
   if (command === 'rmi') {
     const key = tagKey(rest[0])
 
-    if (!state.tags[key]) return 1
+    if (!state.tags[key]) {
+      return 1
+    }
 
     delete state.tags[key]
 
     return 0
   }
 
-  if (command === 'stop') return 0
+  if (command === 'stop') {
+    return 0
+  }
 
   if (command === 'rm') {
     remove(rest.at(-1) ?? '')
@@ -218,7 +256,9 @@ function main(): number {
     return 0
   }
 
-  if (command === 'logs') return 0
+  if (command === 'logs') {
+    return 0
+  }
 
   if (command === 'exec') {
     // Smoke probes fail when the container runs an image matching DOCKER_STUB_FAIL_IMAGE, or for the first
@@ -251,8 +291,11 @@ function recordOutages() {
   for (const service of publicServices) {
     const healthy = state.containers.some((item) => item.service === service && health(item) === 'healthy')
 
-    if (healthy && !state.served.includes(service)) state.served.push(service)
-    else if (!healthy && state.served.includes(service)) state.outages.push(`${service} after: ${args.join(' ')}`)
+    if (healthy && !state.served.includes(service)) {
+      state.served.push(service)
+    } else if (!healthy && state.served.includes(service)) {
+      state.outages.push(`${service} after: ${args.join(' ')}`)
+    }
   }
 }
 

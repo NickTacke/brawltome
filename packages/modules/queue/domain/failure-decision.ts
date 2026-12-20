@@ -66,7 +66,9 @@ export function decideSourceFailure(error: unknown, retry: RetryTimings): Failur
 
   const domain = unavailableSourceDomain(error)
 
-  if (!domain) return null
+  if (!domain) {
+    return null
+  }
 
   const delayMs = sourceWaitMs(retry)
 

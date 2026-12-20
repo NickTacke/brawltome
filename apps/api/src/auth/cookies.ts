@@ -23,9 +23,13 @@ function serialize(name: string, value: string, opts: CookieOptions): string {
     `Max-Age=${opts.maxAgeSec}`,
   ]
 
-  if (isProd) parts.push('Secure')
+  if (isProd) {
+    parts.push('Secure')
+  }
 
-  if (opts.domain) parts.push(`Domain=${opts.domain}`)
+  if (opts.domain) {
+    parts.push(`Domain=${opts.domain}`)
+  }
 
   return parts.join('; ')
 }
@@ -38,7 +42,9 @@ export function buildSessionCookie(rawToken: string, maxAgeSec: number): string 
 export function clearSessionCookies(domain: string | undefined): string[] {
   const clearHostOnly = serialize(SESSION_COOKIE, '', { maxAgeSec: 0 })
 
-  if (!domain) return [clearHostOnly]
+  if (!domain) {
+    return [clearHostOnly]
+  }
 
   return [clearHostOnly, serialize(SESSION_COOKIE, '', { maxAgeSec: 0, domain })]
 }
@@ -50,7 +56,9 @@ export function clearSessionCookies(domain: string | undefined): string[] {
 export function reissueSessionCookies(rawToken: string, maxAgeSec: number, domain: string | undefined): string[] {
   const sessionCookie = serialize(SESSION_COOKIE, rawToken, { maxAgeSec, domain })
 
-  if (!domain) return [sessionCookie]
+  if (!domain) {
+    return [sessionCookie]
+  }
 
   // the host-only copy is a separate cookie, and left in place it would still reach this host beside the new one
   const clearHostOnly = serialize(SESSION_COOKIE, '', { maxAgeSec: 0 })
@@ -75,14 +83,18 @@ export function clearSteamStateCookie(): string {
 }
 
 export function parseCookies(header: string | null | undefined): Record<string, string> {
-  if (!header) return {}
+  if (!header) {
+    return {}
+  }
 
   const out: Record<string, string> = {}
 
   for (const part of header.split(';')) {
     const eq = part.indexOf('=')
 
-    if (eq < 0) continue
+    if (eq < 0) {
+      continue
+    }
 
     const k = part.slice(0, eq).trim()
     const v = part.slice(eq + 1).trim()

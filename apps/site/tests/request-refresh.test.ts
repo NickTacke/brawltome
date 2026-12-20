@@ -16,8 +16,11 @@ type FetchCall = { url: string; init: RequestInit }
 // assigning undefined would store the text "undefined"
 function restoreSettings() {
   for (const [name, value] of Object.entries(originalSettings)) {
-    if (value === undefined) delete process.env[name]
-    else process.env[name] = value
+    if (value === undefined) {
+      delete process.env[name]
+    } else {
+      process.env[name] = value
+    }
   }
 }
 

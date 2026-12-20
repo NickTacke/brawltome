@@ -33,9 +33,13 @@ export function createDiscoveryReconciliationBackoff(options: {
     async shouldEnqueue(owner: ReconciliationOwner): Promise<boolean> {
       const state = stateFor(owner)
 
-      if (now() < state.cooldownUntil) return false
+      if (now() < state.cooldownUntil) {
+        return false
+      }
 
-      if (state.operationId === null) return true
+      if (state.operationId === null) {
+        return true
+      }
 
       const status = await options.operationStatus(state.operationId)
 

@@ -25,7 +25,9 @@ const summaryBatchSize = 250
 export function batchIds(ids: number[], batchSize = summaryBatchSize): number[][] {
   const batches: number[][] = []
 
-  for (let start = 0; start < ids.length; start += batchSize) batches.push(ids.slice(start, start + batchSize))
+  for (let start = 0; start < ids.length; start += batchSize) {
+    batches.push(ids.slice(start, start + batchSize))
+  }
 
   return batches
 }
@@ -73,7 +75,9 @@ async function readSummaries(guildId: number, memberIds: number[]): Promise<Summ
 export async function loadGuild(guildId: number): Promise<GuildPage | null> {
   const clan = await readProfile(guildId)
 
-  if (!clan) return null
+  if (!clan) {
+    return null
+  }
 
   const memberIds = clan.members.map((member) => member.brawlhallaId)
 

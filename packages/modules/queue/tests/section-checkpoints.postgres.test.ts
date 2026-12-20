@@ -28,7 +28,9 @@ async function reserveEffectOperation(): Promise<string> {
     reservationTtlSeconds: 60,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a reservation')
+  }
 
   return reserved.operationId
 }

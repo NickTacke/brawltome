@@ -125,7 +125,9 @@ describe('bubbleMatrix', () => {
   test("turns the art clockwise to the arrow's angle about the bubble's middle", () => {
     const [bubble] = bubblesAt(view, [live(1200, 2000)])
 
-    if (!bubble) throw new Error('expected a bubble below the view')
+    if (!bubble) {
+      throw new Error('expected a bubble below the view')
+    }
 
     const [a, b, c, d, x, y] = bubbleMatrix(bubble)
 

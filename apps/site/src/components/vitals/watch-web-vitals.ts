@@ -13,7 +13,9 @@ export async function watchWebVitals(
   report: WebVitalsReporter | null,
   loadLibrary: () => Promise<WebVitalsLibrary>,
 ): Promise<void> {
-  if (!report) return
+  if (!report) {
+    return
+  }
 
   try {
     const { onCLS, onINP, onLCP, onTTFB } = await loadLibrary()

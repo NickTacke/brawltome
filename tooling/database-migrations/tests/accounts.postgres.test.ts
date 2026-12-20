@@ -359,14 +359,18 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
         const authenticated = await runtime.accounts.authenticate(rawToken)
 
         expect(authenticated.status).toBe('signedIn')
-        if (authenticated.status !== 'signedIn') throw new Error('Expected migrated session to authenticate')
+        if (authenticated.status !== 'signedIn') {
+          throw new Error('Expected migrated session to authenticate')
+        }
 
         expect(authenticated.account).toMatchObject({ id: accountId, displayName: 'Ada' })
 
         const futureAuthenticated = await runtime.accounts.authenticate(futureRawToken)
 
         expect(futureAuthenticated.status).toBe('signedIn')
-        if (futureAuthenticated.status !== 'signedIn') throw new Error('Expected future provider session')
+        if (futureAuthenticated.status !== 'signedIn') {
+          throw new Error('Expected future provider session')
+        }
 
         expect(futureAuthenticated.account).toMatchObject({
           id: futureAccountId,

@@ -36,7 +36,9 @@ export function createExporter(config: ExporterConfig): Exporter {
       const timer = setTimeout(() => kill('timed-out'), options.timeoutMs)
       const stop = () => kill('stopped')
 
-      if (options.signal?.aborted) stop()
+      if (options.signal?.aborted) {
+        stop()
+      }
 
       options.signal?.addEventListener('abort', stop, { once: true })
 
@@ -47,9 +49,13 @@ export function createExporter(config: ExporterConfig): Exporter {
           child.exited,
         ])
 
-        if (ending === 'timed-out') return { kind: 'timed-out', timeoutMs: options.timeoutMs }
+        if (ending === 'timed-out') {
+          return { kind: 'timed-out', timeoutMs: options.timeoutMs }
+        }
 
-        if (ending === 'stopped') return { kind: 'stopped' }
+        if (ending === 'stopped') {
+          return { kind: 'stopped' }
+        }
 
         return { kind: 'exited', exitCode, stdout, stderr }
       } finally {

@@ -9,8 +9,11 @@ const originalSecret = process.env.INTERNAL_API_SECRET
 
 // assigning undefined would store the text "undefined"
 function restoreSetting(name: string, value: string | undefined) {
-  if (value === undefined) delete process.env[name]
-  else process.env[name] = value
+  if (value === undefined) {
+    delete process.env[name]
+  } else {
+    process.env[name] = value
+  }
 }
 
 const reference = { brawlhallaId: 7, name: 'Seven', aliases: ['Old Seven'], bestLegendNameKey: 'bodvar' }
@@ -83,8 +86,9 @@ function stubApiSilentAt(silentPath: string) {
     const path = String(input).replace(`${apiUrl}/v1`, '')
     const answer = answers[path] ?? { status: 404, body: {} }
 
-    if (path !== silentPath)
+    if (path !== silentPath) {
       return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }))
+    }
 
     return new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))

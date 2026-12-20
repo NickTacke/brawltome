@@ -100,9 +100,13 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
   }, [account?.id, brawlhallaId])
 
   async function togglePinnedPlayer() {
-    if (!account || !Number.isInteger(brawlhallaId) || brawlhallaId < 1) return
+    if (!account || !Number.isInteger(brawlhallaId) || brawlhallaId < 1) {
+      return
+    }
 
-    if (!primaryPlayerKnown || isPrimaryPlayer || pinnedPlayerLimitReached) return
+    if (!primaryPlayerKnown || isPrimaryPlayer || pinnedPlayerLimitReached) {
+      return
+    }
 
     const nextPinned = !isPinned
 
@@ -144,7 +148,9 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
   })
 
   function retryWithTracking() {
-    if (!displayPlayer || refreshStatus.kind === 'gaveUp') track({ name: 'deadend', kind: 'try_again_clicked' })
+    if (!displayPlayer || refreshStatus.kind === 'gaveUp') {
+      track({ name: 'deadend', kind: 'try_again_clicked' })
+    }
 
     retry()
   }

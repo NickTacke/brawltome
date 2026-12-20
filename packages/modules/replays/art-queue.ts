@@ -8,7 +8,9 @@ import type { ReplaysDeps } from './model'
 
 /** Queues an art export for a stored match and marks its art queued. */
 export async function queueArtJob(deps: Pick<ReplaysDeps, 'database' | 'artStore'>, matchId: string): Promise<void> {
-  if (!deps.artStore) return
+  if (!deps.artStore) {
+    return
+  }
 
   await queueMatchArt(deps.database.sql, matchId)
 }
@@ -18,7 +20,9 @@ export async function queueArtJob(deps: Pick<ReplaysDeps, 'database' | 'artStore
  * its own: an operator does, once the sets are to be used.
  */
 export async function queuePredrawJob(deps: Pick<ReplaysDeps, 'database' | 'artStore'>, patch: string): Promise<void> {
-  if (!deps.artStore) return
+  if (!deps.artStore) {
+    return
+  }
 
   await deps.database.sql`
     INSERT INTO replays.art_jobs (kind, patch) VALUES ('predraw', ${patch})
@@ -28,7 +32,9 @@ export async function queuePredrawJob(deps: Pick<ReplaysDeps, 'database' | 'artS
 
 /** Queues the export of a patch's maps and default looks, ahead of its matches. */
 export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStore'>, patch: string): Promise<void> {
-  if (!deps.artStore) return
+  if (!deps.artStore) {
+    return
+  }
 
   await queueWarmArt(deps.database.sql, patch)
 }

@@ -242,7 +242,9 @@ describe('one database client per process', () => {
 
       const lease = await operations.claim('renewal-isolation', 30_000, workerConfig.admission)
 
-      if (!lease) throw new Error('expected the accepted operation to be claimed')
+      if (!lease) {
+        throw new Error('expected the accepted operation to be claimed')
+      }
 
       const mainSize = workerPoolSizes(workerConfig.admission.totalConcurrency).main
 

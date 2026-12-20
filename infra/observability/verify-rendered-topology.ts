@@ -73,7 +73,9 @@ function withoutInjectedDefaultNetwork(
 ): { services: Record<string, unknown>; networks: Record<string, unknown> } {
   const injected = networks.default
 
-  if (!isRecord(injected) || injected.external === true) return { services, networks }
+  if (!isRecord(injected) || injected.external === true) {
+    return { services, networks }
+  }
 
   const others = Object.entries(services).filter(([name]) => name !== 'grafana')
 
@@ -83,7 +85,9 @@ function withoutInjectedDefaultNetwork(
 
   const grafana = services.grafana
 
-  if (!isRecord(grafana) || !isRecord(grafana.networks)) return { services, networks }
+  if (!isRecord(grafana) || !isRecord(grafana.networks)) {
+    return { services, networks }
+  }
 
   const { default: _injectedNetwork, ...restNetworks } = networks
   const { default: _grafanaDefault, ...grafanaNetworks } = grafana.networks
@@ -92,7 +96,9 @@ function withoutInjectedDefaultNetwork(
 }
 
 export function verifyRenderedTopology(document: unknown, applicationNetworkName = 'brawltome'): string[] {
-  if (!isRecord(document)) return ['rendered Compose must be an object']
+  if (!isRecord(document)) {
+    return ['rendered Compose must be an object']
+  }
 
   const { services, networks } = withoutInjectedDefaultNetwork(
     isRecord(document.services) ? document.services : {},
@@ -122,9 +128,13 @@ export function verifyRenderedTopology(document: unknown, applicationNetworkName
       violations.push(`${name} must not publish ports`)
     }
 
-    if (service.image !== expectedImages[name]) violations.push(`${name} must use the approved pinned image`)
+    if (service.image !== expectedImages[name]) {
+      violations.push(`${name} must use the approved pinned image`)
+    }
 
-    if (service.user !== expectedUsers[name]) violations.push(`${name} must use the approved unprivileged user`)
+    if (service.user !== expectedUsers[name]) {
+      violations.push(`${name} must use the approved unprivileged user`)
+    }
 
     if (JSON.stringify(service.secrets ?? []) !== JSON.stringify(expectedServiceSecrets[name])) {
       violations.push(`${name} secrets must match the approved attachments exactly`)
@@ -150,19 +160,27 @@ export function verifyRenderedTopology(document: unknown, applicationNetworkName
   checkNetwork(violations, networks, 'dokploy-network', 'dokploy-network')
   checkNetwork(violations, networks, 'notifications', 'brawltome-notifications')
   checkNetwork(violations, networks, 'observability', 'brawltome-observability')
-  for (const [key, file] of Object.entries(expectedSecretFiles)) checkSecret(violations, key, secrets[key], file)
+  for (const [key, file] of Object.entries(expectedSecretFiles)) {
+    checkSecret(violations, key, secrets[key], file)
+  }
 
   const grafana = services.grafana
 
-  if (isRecord(grafana)) checkGrafana(violations, grafana)
+  if (isRecord(grafana)) {
+    checkGrafana(violations, grafana)
+  }
 
   const nodeExporter = services['node-exporter']
 
-  if (isRecord(nodeExporter)) checkNodeExporter(violations, nodeExporter)
+  if (isRecord(nodeExporter)) {
+    checkNodeExporter(violations, nodeExporter)
+  }
 
   const alertRelay = services['alert-relay']
 
-  if (isRecord(alertRelay)) checkAlertRelay(violations, alertRelay)
+  if (isRecord(alertRelay)) {
+    checkAlertRelay(violations, alertRelay)
+  }
 
   return violations
 }
@@ -299,7 +317,9 @@ function checkSecretMountShadowing(
   for (const field of ['volumes', 'configs'] as const) {
     const mounts = service[field]
 
-    if (mounts === undefined) continue
+    if (mounts === undefined) {
+      continue
+    }
 
     if (!Array.isArray(mounts) || mounts.some((mount) => !isRecord(mount) || typeof mount.target !== 'string')) {
       violations.push(`${serviceName} ${field} must be rendered mount objects`)
@@ -413,8 +433,13 @@ if (import.meta.main) {
     const document = JSON.parse(await Bun.stdin.text())
     const violations = verifyRenderedTopology(document, process.env.BRAWLTOME_NETWORK_NAME)
 
-    for (const violation of violations) console.error(`rendered-topology: ${violation}`)
-    if (violations.length > 0) process.exit(1)
+    for (const violation of violations) {
+      console.error(`rendered-topology: ${violation}`)
+    }
+
+    if (violations.length > 0) {
+      process.exit(1)
+    }
 
     console.log('Rendered observability topology verified.')
   } catch {

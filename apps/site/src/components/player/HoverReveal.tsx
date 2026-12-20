@@ -13,10 +13,14 @@ export function HoverReveal({ label, triggerClassName = '', trigger, children }:
   const rootRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      return
+    }
 
     function closeIfOutside(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false)
+      if (!rootRef.current?.contains(event.target as Node)) {
+        setIsOpen(false)
+      }
     }
 
     document.addEventListener('pointerdown', closeIfOutside)

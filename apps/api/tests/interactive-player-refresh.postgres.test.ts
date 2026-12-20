@@ -210,7 +210,9 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (held.outcome !== 'reserved') throw new Error('expected the other visitor reservation')
+    if (held.outcome !== 'reserved') {
+      throw new Error('expected the other visitor reservation')
+    }
 
     expect(await visitorRefresh(1009)).toEqual(askAgainShortly)
 
@@ -252,7 +254,9 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
   test('reserves the visitor their own refresh when nothing holds the player', async () => {
     const outcome = await visitorRefresh(1003)
 
-    if (outcome.outcome !== 'accepted') throw new Error(`expected an accepted refresh, got ${outcome.outcome}`)
+    if (outcome.outcome !== 'accepted') {
+      throw new Error(`expected an accepted refresh, got ${outcome.outcome}`)
+    }
 
     expect(await readOperation(outcome.operationId)).toMatchObject({
       work_class: 'interactive',

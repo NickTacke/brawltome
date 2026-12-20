@@ -51,7 +51,9 @@ async function settleRefusedAttempt(
   lease: StatisticsCollectionLease,
   check: AttemptCheck,
 ): Promise<AttemptOutcome | null> {
-  if (check === 'lease-lost') return 'lease_lost'
+  if (check === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   if (check === 'capacity-exceeded') {
     return deadLetterAttempt(
@@ -81,7 +83,9 @@ async function admitSourceCall(
     caller: 'background',
   })
 
-  if (admission.outcome === 'rate-limited') throw new SourceAdmissionLimitedError(admission.retryAfterSeconds)
+  if (admission.outcome === 'rate-limited') {
+    throw new SourceAdmissionLimitedError(admission.retryAfterSeconds)
+  }
 }
 
 function commitEvidence(
@@ -106,7 +110,9 @@ function commitEvidence(
 // a 5xx comes after the attempt is recorded, and handing the attempt back would make the retry look like a different
 // lease reusing that record. it spends the attempt instead, so a player gets three source calls and no more
 function decideCollectionFailure(error: unknown, lease: StatisticsCollectionLease): FailureDecision | null {
-  if (!(error instanceof StatisticsSourceOutageError)) return null
+  if (!(error instanceof StatisticsSourceOutageError)) {
+    return null
+  }
 
   return {
     action: 'fail',
@@ -137,14 +143,20 @@ async function runCollection(
 ): Promise<AttemptOutcome> {
   const { statistics, sourceAdmission, collectEvidence, collectionPace } = dependencies
 
-  if ((await queue.renew(lease, leaseMs)) === 'lease-lost') return 'lease_lost'
+  if ((await queue.renew(lease, leaseMs)) === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   const authorization = collectionAuthorization(lease)
   const preflight = await statistics.preflightCollection(authorization)
 
-  if (preflight === 'already-applied') return completeAttempt(queue, lease)
+  if (preflight === 'already-applied') {
+    return completeAttempt(queue, lease)
+  }
 
-  if (preflight === 'effect-conflict') return deadLetterEffectConflict(queue, lease)
+  if (preflight === 'effect-conflict') {
+    return deadLetterEffectConflict(queue, lease)
+  }
 
   const attemptRefused = await settleRefusedAttempt(
     queue,
@@ -152,15 +164,21 @@ async function runCollection(
     await statistics.preflightCollectionAttempt(authorization),
   )
 
-  if (attemptRefused) return attemptRefused
+  if (attemptRefused) {
+    return attemptRefused
+  }
 
   const waitMs = collectionPace.waitMsForTurn(lease.operationId)
 
-  if (waitMs > 0) throw new SourceAdmissionLimitedError(Math.ceil(waitMs / 1_000))
+  if (waitMs > 0) {
+    throw new SourceAdmissionLimitedError(Math.ceil(waitMs / 1_000))
+  }
 
   await admitSourceCall(lease, sourceAdmission)
 
-  if ((await queue.renew(lease, leaseMs)) === 'lease-lost') return 'lease_lost'
+  if ((await queue.renew(lease, leaseMs)) === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   const recordRefused = await settleRefusedAttempt(
     queue,
@@ -168,14 +186,20 @@ async function runCollection(
     await statistics.recordCollectionAttempt(authorization),
   )
 
-  if (recordRefused) return recordRefused
+  if (recordRefused) {
+    return recordRefused
+  }
 
   const evidence = await collectEvidence(lease)
   const committed = await commitEvidence(statistics, lease, authorization, evidence)
 
-  if (committed === 'lease-lost') return 'lease_lost'
+  if (committed === 'lease-lost') {
+    return 'lease_lost'
+  }
 
-  if (committed === 'effect-conflict') return deadLetterEffectConflict(queue, lease)
+  if (committed === 'effect-conflict') {
+    return deadLetterEffectConflict(queue, lease)
+  }
 
   return completeAttempt(queue, lease)
 }

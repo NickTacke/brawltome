@@ -267,7 +267,9 @@ export class LeaderboardEffectConflictError extends Error {
 }
 
 export function leaderboardModeFromOperationKind(kind: LeaderboardOperationKind): LeaderboardMode {
-  if (kind === 'leaderboard-solo-2v2') return 'solo2v2'
+  if (kind === 'leaderboard-solo-2v2') {
+    return 'solo2v2'
+  }
 
   return kind.slice('leaderboard-'.length) as LeaderboardMode
 }
@@ -286,9 +288,13 @@ function validateDepth(depth: number): void {
 function collectionCanPublish(mode: LeaderboardMode, pages: readonly SourceLeaderboardPage[], depth: number): boolean {
   const lastPage = pages.at(-1)
 
-  if (!lastPage) return false
+  if (!lastPage) {
+    return false
+  }
 
-  if (pages.length >= Math.min(lastPage.totalPages, depth)) return true
+  if (pages.length >= Math.min(lastPage.totalPages, depth)) {
+    return true
+  }
 
   return mode === '3v3' && lastPage.rankings.every(({ tier }) => tier !== null && !tier.startsWith('Valhallan'))
 }
@@ -309,7 +315,9 @@ export type LeaderboardDeepCrawlStanding = {
 // tier resolved the same way publication does.
 export function leaderboardDeepCrawlStandings(page: SourceLeaderboardPage): LeaderboardDeepCrawlStanding[] {
   return page.rankings.flatMap((row) => {
-    if (row.identity.type !== 'one-vs-one-player' && row.identity.type !== 'solo-two-vs-two-player') return []
+    if (row.identity.type !== 'one-vs-one-player' && row.identity.type !== 'solo-two-vs-two-player') {
+      return []
+    }
 
     return [
       {
@@ -334,7 +342,9 @@ export type LeaderboardDeepCrawlTeam = Omit<LeaderboardDeepCrawlStanding, 'brawl
 // Fixed 2v2 rows carry the usernames from when the team formed, so only the team's numbers are kept.
 export function leaderboardDeepCrawlTeams(page: SourceLeaderboardPage): LeaderboardDeepCrawlTeam[] {
   return page.rankings.flatMap((row) => {
-    if (row.identity.type !== 'fixed-two-vs-two-team') return []
+    if (row.identity.type !== 'fixed-two-vs-two-team') {
+      return []
+    }
 
     const [one, two] = row.identity.players
 
@@ -371,11 +381,17 @@ function publishedIdentity(identity: SourceLeaderboardIdentity): PublishedLeader
 }
 
 function identityKey(mode: LeaderboardMode, identity: PublishedLeaderboardIdentity): string {
-  if (mode === '1v1' && identity.type === 'one-vs-one-player') return String(identity.player.brawlhallaId)
+  if (mode === '1v1' && identity.type === 'one-vs-one-player') {
+    return String(identity.player.brawlhallaId)
+  }
 
-  if (mode === 'solo2v2' && identity.type === 'solo-two-vs-two-player') return String(identity.player.brawlhallaId)
+  if (mode === 'solo2v2' && identity.type === 'solo-two-vs-two-player') {
+    return String(identity.player.brawlhallaId)
+  }
 
-  if (mode === '3v3' && identity.type === 'three-vs-three-player') return String(identity.player.brawlhallaId)
+  if (mode === '3v3' && identity.type === 'three-vs-three-player') {
+    return String(identity.player.brawlhallaId)
+  }
 
   if (mode === '2v2' && identity.type === 'fixed-two-vs-two-team') {
     const [first, second] = identity.players
@@ -406,9 +422,13 @@ function validateRegionRows(
   const totalPages = pages[0]?.totalPages
 
   // Zero source pages is an empty region; it publishes an empty regional snapshot.
-  if (totalPages === 0 && pages.length === 1 && pages[0]?.rankings.length === 0) return []
+  if (totalPages === 0 && pages.length === 1 && pages[0]?.rankings.length === 0) {
+    return []
+  }
 
-  if (!totalPages) throw new LeaderboardCandidateError(`${mode}/${region} does not contain source pages`)
+  if (!totalPages) {
+    throw new LeaderboardCandidateError(`${mode}/${region} does not contain source pages`)
+  }
 
   const rowsByIdentity = new Map<string, PublishedLeaderboardRow>()
   const ranks = new Set<number>()
@@ -434,8 +454,9 @@ function validateRegionRows(
       const identity = publishedIdentity(row.identity)
       const key = identityKey(mode, identity)
 
-      if (ranks.has(row.rank))
+      if (ranks.has(row.rank)) {
         throw new LeaderboardCandidateError(`${mode}/${region} contains duplicate source rank ${row.rank}`)
+      }
 
       if (row.rank <= priorRank) {
         throw new LeaderboardCandidateError(`${mode}/${region} source ranks are not strictly increasing`)
@@ -459,7 +480,9 @@ function validateRegionRows(
 
       const existing = rowsByIdentity.get(key)
 
-      if (!existing || compareDuplicateRows(candidate, existing) < 0) rowsByIdentity.set(key, candidate)
+      if (!existing || compareDuplicateRows(candidate, existing) < 0) {
+        rowsByIdentity.set(key, candidate)
+      }
     }
   }
 
@@ -504,9 +527,13 @@ type GlobalCandidate = { row: PublishedLeaderboardRow; isCarried: boolean }
 
 // a carried row can be hours old, so any fresh row of the same player wins; between two alike, the stronger one does
 function isBetterGlobalRow(candidate: GlobalCandidate, existing: GlobalCandidate | undefined): boolean {
-  if (!existing) return true
+  if (!existing) {
+    return true
+  }
 
-  if (candidate.isCarried !== existing.isCarried) return existing.isCarried
+  if (candidate.isCarried !== existing.isCarried) {
+    return existing.isCarried
+  }
 
   return compareDuplicateRows(candidate.row, existing.row) < 0
 }
@@ -526,11 +553,15 @@ function buildGlobal(
       const key = identityKey(mode, row.identity)
       const candidate = { row, isCarried }
 
-      if (isBetterGlobalRow(candidate, strongest.get(key))) strongest.set(key, candidate)
+      if (isBetterGlobalRow(candidate, strongest.get(key))) {
+        strongest.set(key, candidate)
+      }
     }
   }
 
-  if (strongest.size === 0) throw new LeaderboardCandidateError(`${mode} candidate has no ranked rows in any region`)
+  if (strongest.size === 0) {
+    throw new LeaderboardCandidateError(`${mode} candidate has no ranked rows in any region`)
+  }
 
   const rows = [...strongest.values()].map(({ row }) => row)
 
@@ -618,7 +649,9 @@ async function recordFailure(run: CollectionRun, scope: LeaderboardScope, error:
     ...errorDetails(error),
   })
 
-  if (recorded === 'lease-lost') throw new LeaderboardLeaseLostError()
+  if (recorded === 'lease-lost') {
+    throw new LeaderboardLeaseLostError()
+  }
 }
 
 async function fetchRegionPages(run: CollectionRun, region: RegionalLeaderboardScope) {
@@ -628,7 +661,9 @@ async function fetchRegionPages(run: CollectionRun, region: RegionalLeaderboardS
   for (let page = 1; page <= run.depth; page += 1) {
     pages.push(await run.source.fetchPage({ mode: run.mode, region, page }))
 
-    if (collectionCanPublish(run.mode, pages, run.depth)) break
+    if (collectionCanPublish(run.mode, pages, run.depth)) {
+      break
+    }
   }
 
   return pages
@@ -649,20 +684,28 @@ async function collectRegion(run: CollectionRun, region: RegionalLeaderboardScop
 
     return { status: 'collected', observedAt, pageCount: pages.length, rows }
   } catch (error) {
-    if (error instanceof LeaderboardLeaseLostError) throw error
+    if (error instanceof LeaderboardLeaseLostError) {
+      throw error
+    }
 
     await recordFailure(run, region, error)
 
-    if (isRateLimited(error)) throw error
+    if (isRateLimited(error)) {
+      throw error
+    }
 
     return { status: 'failed', error }
   }
 }
 
 function throwUnlessPublished(result: PublicationResult): void {
-  if (result === 'lease-lost') throw new LeaderboardLeaseLostError()
+  if (result === 'lease-lost') {
+    throw new LeaderboardLeaseLostError()
+  }
 
-  if (result === 'effect-conflict') throw new LeaderboardEffectConflictError()
+  if (result === 'effect-conflict') {
+    throw new LeaderboardEffectConflictError()
+  }
 }
 
 async function publishRegion(run: CollectionRun, region: RegionalLeaderboardScope, collected: CollectedRegion) {
@@ -752,10 +795,14 @@ export async function collectAndPublishLeaderboardGeneration(input: CollectionIn
     staleRegions.push(region)
     failures.push(collection.error)
 
-    if (earlier) boards.set(region, earlier.rows)
+    if (earlier) {
+      boards.set(region, earlier.rows)
+    }
   }
 
-  if (staleRegions.length === regionalLeaderboardScopes.length) throw failures[0]
+  if (staleRegions.length === regionalLeaderboardScopes.length) {
+    throw failures[0]
+  }
 
   return publishGlobalBoard(run, boards, staleRegions)
 }

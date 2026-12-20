@@ -9,7 +9,9 @@ import { siteFixturePath } from './site-fixtures'
 for (const name of fixtureNames) {
   const insights = readMatchInsights(readFixtureLine(name), null)
 
-  if (!insights) throw new Error(`write site fixture ${name}: the line has no insights`)
+  if (!insights) {
+    throw new Error(`write site fixture ${name}: the line has no insights`)
+  }
 
   const path = siteFixturePath(name)
 

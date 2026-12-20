@@ -6,7 +6,9 @@ export function queueName({ summary, extras }: MatchInsights): string {
   const perSide = summary.players.length / Math.max(sides, 1)
   const size = `${perSide}v${perSide}`
 
-  if (extras.isRanked) return `Ranked ${size}`
+  if (extras.isRanked) {
+    return `Ranked ${size}`
+  }
 
   return extras.queue === 'unranked' ? `Unranked ${size}` : `Custom ${size}`
 }

@@ -35,7 +35,9 @@ export function useThemes() {
 
     setSavedThemes(saved)
 
-    if (active) setActiveId(active.id)
+    if (active) {
+      setActiveId(active.id)
+    }
   }, [])
 
   function activate(id: string, tokens: ThemeTokens) {

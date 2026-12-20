@@ -27,7 +27,9 @@ export type TriggerDeployOptions = {
  * promoted yet, and that run deploys it next.
  */
 export async function triggerDeploy(options: TriggerDeployOptions): Promise<'done' | 'superseded'> {
-  if (await isSuperseded(options)) return 'superseded'
+  if (await isSuperseded(options)) {
+    return 'superseded'
+  }
 
   const fetchFromNetwork = options.fetch ?? fetch
   const now = options.now ?? Date.now
@@ -44,8 +46,9 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
     try {
       return await fetchFromNetwork(url, { ...init, headers, signal: AbortSignal.timeout(requestTimeoutMs) })
     } catch (error) {
-      if (error instanceof Error && error.name === 'TimeoutError')
+      if (error instanceof Error && error.name === 'TimeoutError') {
         throw new Error(`dokploy request for compose ${options.composeId} timed out after ${requestTimeoutMs / 1000} s`)
+      }
 
       throw error
     }
@@ -54,8 +57,9 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
   async function readDeployments(): Promise<Deployment[]> {
     const response = await request(composeUrl, {})
 
-    if (!response.ok)
+    if (!response.ok) {
       throw new Error(`dokploy status request for compose ${options.composeId} failed: HTTP ${response.status}`)
+    }
 
     const compose = (await response.json()) as { deployments?: Deployment[] }
 
@@ -71,10 +75,11 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
     body: JSON.stringify({ composeId: options.composeId }),
   })
 
-  if (!deployResponse.ok)
+  if (!deployResponse.ok) {
     throw new Error(
       `dokploy rejected the deploy request for compose ${options.composeId}: HTTP ${deployResponse.status}`,
     )
+  }
 
   while (true) {
     const deployments = await readDeployments()
@@ -82,10 +87,13 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
 
     const outcome = readOutcome(newDeployments)
 
-    if (outcome?.status === 'error')
+    if (outcome?.status === 'error') {
       throw new Error(`dokploy deployment ${outcome.deploymentId} for compose ${options.composeId} failed`)
+    }
 
-    if (outcome) return 'done'
+    if (outcome) {
+      return 'done'
+    }
 
     if (now() >= deadlineMs) {
       const timeoutMinutes = Math.round(timeoutMs / 60_000)
@@ -100,10 +108,13 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
 // compose.deploy returns no deployment id, so a manual deployment started in the same moment is indistinguishable
 // from ours: wait for all of them and judge by the newest one, which is the state production ends up in
 function readOutcome(newDeployments: Deployment[]): Deployment | undefined {
-  if (newDeployments.length === 0) return undefined
-
-  if (newDeployments.some((deployment) => deployment.status !== 'done' && deployment.status !== 'error'))
+  if (newDeployments.length === 0) {
     return undefined
+  }
+
+  if (newDeployments.some((deployment) => deployment.status !== 'done' && deployment.status !== 'error')) {
+    return undefined
+  }
 
   return newDeployments.reduce((newest, deployment) =>
     Date.parse(deployment.createdAt) > Date.parse(newest.createdAt) ? deployment : newest,
@@ -111,7 +122,9 @@ function readOutcome(newDeployments: Deployment[]): Deployment | undefined {
 }
 
 async function isSuperseded(options: TriggerDeployOptions): Promise<boolean> {
-  if (!options.releaseSha || !options.readBranchHead) return false
+  if (!options.releaseSha || !options.readBranchHead) {
+    return false
+  }
 
   const branchHead = await options.readBranchHead()
 
@@ -135,12 +148,15 @@ export function readRemoteBranchHead(repository: string, branch: string, run: Ru
   return async (): Promise<string> => {
     const result = await run(['git', 'ls-remote', `https://github.com/${repository}.git`, `refs/heads/${branch}`])
 
-    if (result.exitCode !== 0)
+    if (result.exitCode !== 0) {
       throw new Error(`read the head of ${repository} ${branch}: git ls-remote exited ${result.exitCode}`)
+    }
 
     const sha = result.stdout.split(/\s/)[0]
 
-    if (!sha) throw new Error(`read the head of ${repository} ${branch}: no such branch`)
+    if (!sha) {
+      throw new Error(`read the head of ${repository} ${branch}: no such branch`)
+    }
 
     return sha
   }
@@ -149,7 +165,9 @@ export function readRemoteBranchHead(repository: string, branch: string, run: Ru
 function requireEnvironment(name: string): string {
   const value = process.env[name]
 
-  if (!value) throw new Error(`${name} is not set`)
+  if (!value) {
+    throw new Error(`${name} is not set`)
+  }
 
   return value
 }
@@ -167,8 +185,11 @@ if (import.meta.main) {
       ),
     })
 
-    if (outcome === 'superseded') console.log('A newer commit is on the branch; its own run deploys it.')
-    else console.log('Dokploy deployment finished.')
+    if (outcome === 'superseded') {
+      console.log('A newer commit is on the branch; its own run deploys it.')
+    } else {
+      console.log('Dokploy deployment finished.')
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
     process.exit(1)

@@ -30,7 +30,9 @@ function WinRateOf({ wins, games }: { wins: number; games: number }) {
 }
 
 function RowResult({ standing }: { standing: Standing }) {
-  if (standing.games === 0) return <p className="text-sm text-soft">No games this season</p>
+  if (standing.games === 0) {
+    return <p className="text-sm text-soft">No games this season</p>
+  }
 
   return (
     <>
@@ -70,7 +72,9 @@ function NamedRow({ heading, name, standing }: Omit<Entry, 'key'>) {
 function bestTeamEntry(teams: FixedTeam[], playerId: number): Entry | null {
   const team = bestTeam(teams)
 
-  if (!team) return null
+  if (!team) {
+    return null
+  }
 
   const partner = teammateOf(team, playerId)
 

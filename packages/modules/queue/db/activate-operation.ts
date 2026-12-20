@@ -36,7 +36,9 @@ export function activateReserved(database: Database, input: ActivateReservedInpu
       gt(operations.reservationExpiresAt, sql`clock_timestamp()`),
     ])
 
-    if (!activated) return 'lease-lost' as const
+    if (!activated) {
+      return 'lease-lost' as const
+    }
 
     await notifyWakeup(transaction, input.operationId)
 
@@ -54,7 +56,9 @@ export function activateAdmitted(database: Database, input: ActivateAdmittedInpu
       eq(operations.status, 'awaiting_admission'),
     ])
 
-    if (!activated) return 'lease-lost' as const
+    if (!activated) {
+      return 'lease-lost' as const
+    }
 
     await notifyWakeup(transaction, input.operationId)
 

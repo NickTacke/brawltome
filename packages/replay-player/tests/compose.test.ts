@@ -53,7 +53,9 @@ function pixelsOf(name: string, fixture: Fixture): FixturePixels {
 function differingBytes(composed: Uint8ClampedArray, expected: Uint8Array): number {
   let count = 0
 
-  for (let at = 0; at < expected.length; at++) if (composed[at] !== expected[at]) count++
+  for (let at = 0; at < expected.length; at++) {
+    if (composed[at] !== expected[at]) count++
+  }
 
   return count
 }
@@ -166,7 +168,9 @@ describe('composing a sheet on a 2D canvas', () => {
 
     Object.assign(globalThis, {
       createImageBitmap: async (blob: Blob) => {
-        if (blob.size === 0) throw new Error('not an image')
+        if (blob.size === 0) {
+          throw new Error('not an image')
+        }
 
         const bitmap = (await decode(blob)) as unknown as FakeBitmap
 

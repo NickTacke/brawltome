@@ -32,9 +32,13 @@ export function lastBecameWithin<Value>(series: Series<Value>, value: Value, fro
   let found: number | null = null
 
   for (const [step, current] of series) {
-    if (step > to) break
+    if (step > to) {
+      break
+    }
 
-    if (step >= from && current === value) found = step
+    if (step >= from && current === value) {
+      found = step
+    }
   }
 
   return found

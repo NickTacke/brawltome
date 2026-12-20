@@ -24,9 +24,13 @@ const discordClientId = process.env.DISCORD_CLIENT_ID
 const internalSecret = process.env.INTERNAL_API_SECRET
 const discordInternalSecret = process.env.DISCORD_INTERNAL_API_SECRET
 
-if (!discordToken) throw new Error('DISCORD_TOKEN is required')
+if (!discordToken) {
+  throw new Error('DISCORD_TOKEN is required')
+}
 
-if (!internalSecret || internalSecret.length < 32) throw new Error('INTERNAL_API_SECRET must be at least 32 characters')
+if (!internalSecret || internalSecret.length < 32) {
+  throw new Error('INTERNAL_API_SECRET must be at least 32 characters')
+}
 
 if (!discordInternalSecret || discordInternalSecret.length < 32) {
   throw new Error('DISCORD_INTERNAL_API_SECRET must be at least 32 characters')
@@ -81,7 +85,9 @@ client.once(Events.ClientReady, async (readyClient) => {
     status: 'online',
   })
 
-  if (!discordClientId) return
+  if (!discordClientId) {
+    return
+  }
 
   try {
     const rest = new REST().setToken(discordToken)
@@ -89,7 +95,9 @@ client.once(Events.ClientReady, async (readyClient) => {
     await initEmojis(rest, discordClientId)
     const cache = getEmojiCache()
 
-    if (cache) setEmojiCache(cache)
+    if (cache) {
+      setEmojiCache(cache)
+    }
 
     discordTelemetry.logger.info('discord.emojis.loaded', { emojiCount: getEmojiCount() })
   } catch (error) {
@@ -137,9 +145,13 @@ async function dispatchInteraction(interaction: Interaction): Promise<void> {
   if (interaction.isStringSelectMenu()) {
     const [customId] = interaction.customId.split(':')
 
-    if (customId === 'player_select') await handlePlayerSelect(interaction)
-    else if (customId === 'clan_select') await handleClanSelect(interaction)
-    else discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'select' })
+    if (customId === 'player_select') {
+      await handlePlayerSelect(interaction)
+    } else if (customId === 'clan_select') {
+      await handleClanSelect(interaction)
+    } else {
+      discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'select' })
+    }
 
     return
   }
@@ -147,8 +159,11 @@ async function dispatchInteraction(interaction: Interaction): Promise<void> {
   if (interaction.isButton()) {
     const [customId] = interaction.customId.split(':')
 
-    if (customId === 'clan_page') await handleClanPage(interaction)
-    else discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'button' })
+    if (customId === 'clan_page') {
+      await handleClanPage(interaction)
+    } else {
+      discordTelemetry.logger.warn('discord.component.unknown', { interactionKind: 'button' })
+    }
   }
 }
 
@@ -195,7 +210,9 @@ async function bounded(work: Promise<unknown>, timeoutMs: number): Promise<boole
 
   const result = await Promise.race([completed, timedOut])
 
-  if (timer) clearTimeout(timer)
+  if (timer) {
+    clearTimeout(timer)
+  }
 
   return result
 }
@@ -229,13 +246,17 @@ function shutdown(): Promise<void> {
       Math.max(1, deadline - Date.now()),
     )
 
-    if (!drained || !serverStopped || !telemetryStopped) process.exitCode = 1
+    if (!drained || !serverStopped || !telemetryStopped) {
+      process.exitCode = 1
+    }
   })()
 
   return shutdownPromise
 }
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => void shutdown())
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => void shutdown())
+}
 
 void client.login(discordToken).catch(async (error) => {
   discordTelemetry.logger.error('discord.login.failed', error)

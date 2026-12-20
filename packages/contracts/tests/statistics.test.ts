@@ -179,7 +179,9 @@ describe('Legend Meta history coverage', () => {
   test('lets a series continue when only a cell outside its scope changes', () => {
     const [leftOutCell] = leftOutCells
 
-    if (!leftOutCell) throw new Error('left-out cell fixture missing')
+    if (!leftOutCell) {
+      throw new Error('left-out cell fixture missing')
+    }
 
     const otherBracket = leftOutCell.bracket === 'Platinum' ? 'Diamond+' : 'Platinum'
     const scope = { region: 'all', bracket: otherBracket }
@@ -269,7 +271,9 @@ describe('Current Season Legend Meta contract', () => {
 
     const parsed = parseLegendMetaOutput(authoritative)
 
-    if (parsed.status === 'unavailable') throw new Error('expected an available Legend Meta snapshot')
+    if (parsed.status === 'unavailable') {
+      throw new Error('expected an available Legend Meta snapshot')
+    }
 
     expect(parsed.season.identity).toBe('season-38')
     expect(() => parseLegendMetaOutput({ ...available, season: authoritative.season })).toThrow()

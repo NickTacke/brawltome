@@ -42,7 +42,9 @@ function teamStandingOf(
   members: StoredPlayer[],
   observedTeam: DesktopStandingContract | null,
 ): DesktopStandingContract | null {
-  if (members.length !== 2) return null
+  if (members.length !== 2) {
+    return null
+  }
 
   const [first, second] = members
   const isSecondNewer = lastSuccessMs(second) > lastSuccessMs(first)
@@ -50,7 +52,9 @@ function teamStandingOf(
   const teammate = isSecondNewer ? first : second
   const fixedTeam = fixedTeamOf(latest, teammate.brawlhallaId)
 
-  if (fixedTeam) return desktopStanding(fixedTeam)
+  if (fixedTeam) {
+    return desktopStanding(fixedTeam)
+  }
 
   return observedTeam
 }

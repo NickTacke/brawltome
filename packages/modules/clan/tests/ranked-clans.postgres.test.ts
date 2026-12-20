@@ -61,7 +61,9 @@ beforeAll(async () => {
   emptyDatabase = await createTestDatabase({ label: 'ranked_clans_empty', modules: [queueModule, clanModule] })
   database = await createTestDatabase({ label: 'ranked_clans', modules: [queueModule, clanModule] })
 
-  for (const guild of storedGuilds) await storeGuild(guild)
+  for (const guild of storedGuilds) {
+    await storeGuild(guild)
+  }
 
   await database.sql`INSERT INTO clans.clans (clan_id) VALUES (${identityOnlyClanId})`
 }, 20_000)

@@ -38,7 +38,9 @@ function MatchRow({ recentMatch, nowMs, onOpenProfile }: MatchRowProps) {
   const names = opponents.map((opponent) => opponent.name).join(' + ')
 
   const openProfile = () => {
-    if (firstOpponent !== undefined) onOpenProfile(firstOpponent.brawlhallaId)
+    if (firstOpponent !== undefined) {
+      onOpenProfile(firstOpponent.brawlhallaId)
+    }
   }
 
   return (

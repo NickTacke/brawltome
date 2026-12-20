@@ -27,7 +27,9 @@ function mashPerSecond(facts: MatchFacts, slot: number): number {
   let previousBits = 0
 
   for (const [step, bits] of state.input) {
-    if (valueAt(state.hitstun, step, false)) presses += pressesBetween(previousBits, bits, facts.record.buttonMask)
+    if (valueAt(state.hitstun, step, false)) {
+      presses += pressesBetween(previousBits, bits, facts.record.buttonMask)
+    }
 
     previousBits = bits
   }
@@ -45,7 +47,9 @@ function longestAirMs(facts: MatchFacts, slot: number): number {
     const until = inAir[index + 1]?.[0] ?? step
     const isInPlay = isLive(facts.record, slot, step) && isLive(facts.record, slot, until)
 
-    if (isUp && isInPlay) longestSteps = Math.max(longestSteps, until - step)
+    if (isUp && isInPlay) {
+      longestSteps = Math.max(longestSteps, until - step)
+    }
   }
 
   return longestSteps * facts.record.stepMs

@@ -14,7 +14,9 @@ export function overlayFixture(name: string): OverlayView | null {
 function requireFixture(name: string): OverlayView {
   const view = overlayFixture(name)
 
-  if (view === null) throw new Error(`load preview fixture ${name}: no overlay-view-${name}.json`)
+  if (view === null) {
+    throw new Error(`load preview fixture ${name}: no overlay-view-${name}.json`)
+  }
 
   return view
 }
@@ -22,7 +24,9 @@ function requireFixture(name: string): OverlayView {
 function soloCard(view: OverlayView): Extract<Card, { kind: 'solo' }> {
   const [card] = view.cards
 
-  if (card?.kind !== 'solo') throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a solo card`)
+  if (card?.kind !== 'solo') {
+    throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a solo card`)
+  }
 
   return card
 }
@@ -30,7 +34,9 @@ function soloCard(view: OverlayView): Extract<Card, { kind: 'solo' }> {
 function teamCard(view: OverlayView): Extract<Card, { kind: 'team' }> {
   const [card] = view.cards
 
-  if (card?.kind !== 'team') throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a team card`)
+  if (card?.kind !== 'team') {
+    throw new Error(`load preview fixture for lobby ${view.lobbyId}: expected a team card`)
+  }
 
   return card
 }

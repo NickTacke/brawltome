@@ -33,7 +33,9 @@ function useRestartOnPlayer(selectedSlot: number, restart: () => void) {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of player restarts the review
   useEffect(() => {
-    if (reviewedSlot.current === selectedSlot) return
+    if (reviewedSlot.current === selectedSlot) {
+      return
+    }
 
     reviewedSlot.current = selectedSlot
     restart()
@@ -52,13 +54,17 @@ export function useReviewMode(insights: MatchInsights, selectedSlot: number, pla
   const review = useReview(stops, playback, isReview)
 
   useRestartOnPlayer(selectedSlot, () => {
-    if (isReview) review.start(stops)
+    if (isReview) {
+      review.start(stops)
+    }
   })
 
   function switchMode(toReview: boolean) {
     setIsReview(toReview)
 
-    if (toReview) review.start()
+    if (toReview) {
+      review.start()
+    }
   }
 
   function pickScope(key: ReviewScope) {
@@ -67,7 +73,9 @@ export function useReviewMode(insights: MatchInsights, selectedSlot: number, pla
   }
 
   function step(direction: -1 | 1, isLong = false) {
-    if (isReview) return review.step(direction)
+    if (isReview) {
+      return review.step(direction)
+    }
 
     playback.seek(playback.timeMs + direction * (isLong ? longStepMs : stepMs))
   }
@@ -76,7 +84,9 @@ export function useReviewMode(insights: MatchInsights, selectedSlot: number, pla
   function seekByHand(timeMs: number) {
     playback.seek(timeMs)
 
-    if (isReview) review.release(timeMs)
+    if (isReview) {
+      review.release(timeMs)
+    }
   }
 
   const count: StopCount = { index: review.index, total: stops.length, onReplay: () => review.goTo(review.index) }

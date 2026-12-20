@@ -25,7 +25,9 @@ function isUnique(labels: ResultLabel[]): boolean {
 function groupBy<Item>(items: Item[], key: (item: Item) => string): Map<string, Item[]> {
   const groups = new Map<string, Item[]>()
 
-  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
+  for (const item of items) {
+    groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
+  }
 
   return groups
 }
@@ -66,9 +68,13 @@ export function resultLabels(results: LabelInput[]): Map<string, ResultLabel> {
   for (const group of groups) {
     const separated = group.length === 1 ? group.map(({ label }) => label) : separate(group, takenKeys)
 
-    for (const label of separated) takenKeys.add(keyOf(label))
+    for (const label of separated) {
+      takenKeys.add(keyOf(label))
+    }
 
-    for (const [index, { result }] of group.entries()) labels.set(result.id, separated[index] as ResultLabel)
+    for (const [index, { result }] of group.entries()) {
+      labels.set(result.id, separated[index] as ResultLabel)
+    }
   }
 
   return labels

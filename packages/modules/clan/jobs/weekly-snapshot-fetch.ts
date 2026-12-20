@@ -33,7 +33,9 @@ export function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitt
     try {
       await admitSource(domain)
     } catch (error) {
-      if (isRateLimited(error)) throw error
+      if (isRateLimited(error)) {
+        throw error
+      }
 
       throw new ClanWeeklySnapshotAdmissionFailed(error)
     }
@@ -43,11 +45,15 @@ export function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitt
 async function waitBeforeRetry(fetcher: GuildStatsFetcher, retry: number, error: unknown): Promise<void> {
   const delayMs = guildRetryDelaysMs[retry]
 
-  if (delayMs === undefined || isRunFailure(error)) throw error
+  if (delayMs === undefined || isRunFailure(error)) {
+    throw error
+  }
 
   await fetcher.waitBeforeRetry(delayMs, fetcher.signal)
 
-  if (fetcher.signal.aborted) throw new JobLeaseLostError()
+  if (fetcher.signal.aborted) {
+    throw new JobLeaseLostError()
+  }
 }
 
 async function fetchWithRetries(fetcher: GuildStatsFetcher, clanId: number): Promise<unknown | null> {
@@ -70,7 +76,9 @@ export async function fetchGuildStats(fetcher: GuildStatsFetcher, clanId: number
 
     return { payload }
   } catch (error) {
-    if (isRunFailure(error)) throw error
+    if (isRunFailure(error)) {
+      throw error
+    }
 
     return { error }
   }

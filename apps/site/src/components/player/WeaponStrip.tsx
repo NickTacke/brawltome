@@ -88,7 +88,9 @@ export function WeaponStrip({ legends, rankedLegends, isUnarmedExcludedAtStart }
   const active = weaponSorts[sort]
   const weapons = sortWeapons(weaponsShown(legends, rankedLegends, isUnarmedExcluded), sort)
 
-  if (weapons.length === 0) return null
+  if (weapons.length === 0) {
+    return null
+  }
 
   const highestScore = Math.max(...weapons.map(active.score), 1)
 

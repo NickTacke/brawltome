@@ -33,17 +33,23 @@ function drawStep(context: CanvasRenderingContext2D, match: DrawnMatch, step: nu
   let isWhole = true
 
   for (const object of objects) {
-    if (object.behind) isWhole = drawObject(context, replay, object, transform) && isWhole
+    if (object.behind) {
+      isWhole = drawObject(context, replay, object, transform) && isWhole
+    }
   }
 
   for (const [slot, player] of replay.players) {
     const pose = poseAt(timeline, slot, step, (index) => player.animations.frameCount(index))
 
-    if (pose) isWhole = drawPlayer(context, replay, player, intoBubble(pose, bubbles.get(slot)), transform) && isWhole
+    if (pose) {
+      isWhole = drawPlayer(context, replay, player, intoBubble(pose, bubbles.get(slot)), transform) && isWhole
+    }
   }
 
   for (const object of objects) {
-    if (!object.behind) isWhole = drawObject(context, replay, object, transform) && isWhole
+    if (!object.behind) {
+      isWhole = drawObject(context, replay, object, transform) && isWhole
+    }
   }
 
   return drawBubbles(context, replay, bubbles.values(), transform) && isWhole
@@ -62,13 +68,17 @@ export function drawMoment(
 ): boolean {
   const context = canvas.getContext('2d')
 
-  if (!context) return true
+  if (!context) {
+    return true
+  }
 
   context.clearRect(0, 0, canvas.width, canvas.height)
 
   const isWhole = drawStep(context, match, step, framing)
 
-  if (isWhole || lastWholeStep === null || Math.abs(lastWholeStep - step) > heldFrameSteps) return isWhole
+  if (isWhole || lastWholeStep === null || Math.abs(lastWholeStep - step) > heldFrameSteps) {
+    return isWhole
+  }
 
   context.clearRect(0, 0, canvas.width, canvas.height)
   drawStep(context, match, lastWholeStep, framing)

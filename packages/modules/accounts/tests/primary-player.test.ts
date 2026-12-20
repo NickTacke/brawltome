@@ -39,7 +39,9 @@ function createStore(): AccountsStore {
         throw new Error('Steam proof was already used by another account')
       }
 
-      if (existing) return attempts.get(existing.attemptId) as PrimaryPlayerVerificationAttempt
+      if (existing) {
+        return attempts.get(existing.attemptId) as PrimaryPlayerVerificationAttempt
+      }
 
       const attempt: PrimaryPlayerVerificationAttempt = {
         id: input.attemptId,
@@ -65,9 +67,13 @@ function createStore(): AccountsStore {
     async completePrimaryPlayerVerification(input) {
       const current = attempts.get(input.attemptId)
 
-      if (!current) throw new Error('Unknown Primary Player verification attempt')
+      if (!current) {
+        throw new Error('Unknown Primary Player verification attempt')
+      }
 
-      if (current.status !== 'pending') return current
+      if (current.status !== 'pending') {
+        return current
+      }
 
       const attempt: PrimaryPlayerVerificationAttempt = input.evidence
         ? {

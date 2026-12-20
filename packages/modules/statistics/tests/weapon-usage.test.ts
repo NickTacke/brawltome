@@ -97,7 +97,9 @@ function hammerEligibility(heldSeconds: readonly number[]) {
 
   const hammer = result.rows.find(({ weapon }) => weapon === 'Hammer')
 
-  if (!hammer) throw new Error('Hammer row missing')
+  if (!hammer) {
+    throw new Error('Hammer row missing')
+  }
 
   return hammer
 }

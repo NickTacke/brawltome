@@ -23,23 +23,31 @@ function closeSwings(record: MatchRecord, strikes: Strike[]) {
   const lastBySlot = new Map<number, Strike>()
 
   for (const strike of strikes) {
-    if (strike.kind !== 'swing') continue
+    if (strike.kind !== 'swing') {
+      continue
+    }
 
     const previous = lastBySlot.get(strike.attacker)
 
-    if (previous) previous.endStep = moveEndStep(record, previous, strike.step)
+    if (previous) {
+      previous.endStep = moveEndStep(record, previous, strike.step)
+    }
 
     lastBySlot.set(strike.attacker, strike)
   }
 
-  for (const strike of lastBySlot.values()) strike.endStep = moveEndStep(record, strike, record.endStep)
+  for (const strike of lastBySlot.values()) {
+    strike.endStep = moveEndStep(record, strike, record.endStep)
+  }
 }
 
 // a throw's hits on one step are one throw
 function throwOf(strikes: Strike[], hit: HitEvent): Strike {
   const lastThrow = strikes.findLast((strike) => strike.kind === 'throw' && strike.attacker === hit.attacker)
 
-  if (lastThrow?.step === hit.step && lastThrow.weapon === thrownName(hit).weapon) return lastThrow
+  if (lastThrow?.step === hit.step && lastThrow.weapon === thrownName(hit).weapon) {
+    return lastThrow
+  }
 
   const thrown = strikeFromThrow(hit)
 
@@ -52,9 +60,13 @@ function throwOf(strikes: Strike[], hit: HitEvent): Strike {
 function ownerOf(record: MatchRecord, strikes: Strike[], open: Map<number, Strike>, hit: HitEvent): Strike {
   const swing = open.get(hit.attacker)
 
-  if (isSwingHit(hit, swing)) return swing
+  if (isSwingHit(hit, swing)) {
+    return swing
+  }
 
-  if (!isClash(hit)) return throwOf(strikes, hit)
+  if (!isClash(hit)) {
+    return throwOf(strikes, hit)
+  }
 
   const clash = strikeFromClash(record, hit)
 
@@ -77,7 +89,9 @@ export function readStrikes(record: MatchRecord): Strike[] {
       continue
     }
 
-    if (event.type !== 'hit' || !areEnemies(record, event.attacker, event.target)) continue
+    if (event.type !== 'hit' || !areEnemies(record, event.attacker, event.target)) {
+      continue
+    }
 
     const owner = ownerOf(record, strikes, open, event)
 

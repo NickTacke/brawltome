@@ -20,7 +20,9 @@ export function replayFileName(patch: string, mapName: string): string {
 }
 
 async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {
-  if (matchIds.length === 0) return []
+  if (matchIds.length === 0) {
+    return []
+  }
 
   const rows = await sql<PlayerRow[]>`
     SELECT match_id AS "matchId", slot, brawlhalla_id AS "brawlhallaId", name, team, legend_id AS "legendId",
@@ -64,7 +66,9 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
   const sql = deps.database.sql
   const row = await findMatchRow(sql, id)
 
-  if (!row) return null
+  if (!row) {
+    return null
+  }
 
   const players = await playersOf(sql, [row.id])
   const insights = await insightsOrNull(deps, row)
@@ -125,9 +129,13 @@ export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Pr
 }
 
 function myStatus(status: string, parsing: boolean): MyReplayContract['status'] {
-  if (status === 'done') return 'done'
+  if (status === 'done') {
+    return 'done'
+  }
 
-  if (status === 'rejected') return 'rejected'
+  if (status === 'rejected') {
+    return 'rejected'
+  }
 
   return parsing ? 'parsing' : 'waiting'
 }
@@ -139,13 +147,19 @@ export async function getReplayFile(
 ): Promise<{ bytes: Uint8Array; fileName: string } | 'gone' | null> {
   const row = await findMatchRow(deps.database.sql, matchId)
 
-  if (!row) return null
+  if (!row) {
+    return null
+  }
 
-  if (row.fileDeleted) return 'gone'
+  if (row.fileDeleted) {
+    return 'gone'
+  }
 
   const bytes = await deps.objectStore.get(replayKey(row.digest))
 
-  if (!bytes) return 'gone'
+  if (!bytes) {
+    return 'gone'
+  }
 
   return { bytes, fileName: replayFileName(row.patch, row.mapName) }
 }

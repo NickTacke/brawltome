@@ -8,7 +8,9 @@ export interface SchemaReference {
 // finds `<schema>.<name>` inside string and template literals; comments, template
 // substitutions and plain typescript (`players.length`) are code, not sql
 export function findSchemaReferences(source: string, schemas: readonly string[]): SchemaReference[] {
-  if (schemas.length === 0) return []
+  if (schemas.length === 0) {
+    return []
+  }
 
   const sourceFile = ts.createSourceFile('source.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   const pattern = referencePattern(schemas)
@@ -27,7 +29,9 @@ export function findSchemaReferences(source: string, schemas: readonly string[])
     if (ts.isTemplateExpression(node)) {
       collect(templateSql(node, source, sourceFile), node.getStart(sourceFile) + 1)
       // a substitution is code, but it may hold a literal of its own
-      for (const span of node.templateSpans) visit(span.expression)
+      for (const span of node.templateSpans) {
+        visit(span.expression)
+      }
 
       return
     }
@@ -73,15 +77,25 @@ function isPlainLiteral(node: ts.Node): boolean {
 function isModuleSpecifier(node: ts.Node): boolean {
   const parent = node.parent
 
-  if (!parent) return false
+  if (!parent) {
+    return false
+  }
 
-  if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent)) return parent.moduleSpecifier === node
+  if (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent)) {
+    return parent.moduleSpecifier === node
+  }
 
-  if (ts.isExternalModuleReference(parent)) return true
+  if (ts.isExternalModuleReference(parent)) {
+    return true
+  }
 
-  if (ts.isLiteralTypeNode(parent)) return ts.isImportTypeNode(parent.parent)
+  if (ts.isLiteralTypeNode(parent)) {
+    return ts.isImportTypeNode(parent.parent)
+  }
 
-  if (!ts.isCallExpression(parent) || parent.arguments[0] !== node) return false
+  if (!ts.isCallExpression(parent) || parent.arguments[0] !== node) {
+    return false
+  }
 
   const isDynamicImport = parent.expression.kind === ts.SyntaxKind.ImportKeyword
   const isRequire = ts.isIdentifier(parent.expression) && parent.expression.text === 'require'
@@ -150,7 +164,9 @@ function quotedEnd(sql: string, start: number, quote: string): number {
       continue
     }
 
-    if (sql[index + 1] !== quote) return index + 1
+    if (sql[index + 1] !== quote) {
+      return index + 1
+    }
 
     index += 2
   }

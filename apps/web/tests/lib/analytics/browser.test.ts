@@ -37,10 +37,15 @@ describe('failure isolation', () => {
       expect(() => flushAnalytics()).not.toThrow()
     } finally {
       Object.assign(globalThis, { window: saved.window })
-      if (cryptoDescriptor) Object.defineProperty(globalThis, 'crypto', cryptoDescriptor)
+      if (cryptoDescriptor) {
+        Object.defineProperty(globalThis, 'crypto', cryptoDescriptor)
+      }
 
-      if (saved.enabled === undefined) process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = undefined
-      else process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = saved.enabled
+      if (saved.enabled === undefined) {
+        process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = undefined
+      } else {
+        process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = saved.enabled
+      }
     }
   })
 })

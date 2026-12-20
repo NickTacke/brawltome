@@ -32,7 +32,9 @@ export function LegendSection({ allLegends, rankedLegends, rankedAvailable, upda
     }
 
     setOpenedLegendIds((prev) => {
-      if (prev.has(id)) return prev
+      if (prev.has(id)) {
+        return prev
+      }
 
       const next = new Set(prev)
 
@@ -79,7 +81,9 @@ export function LegendSection({ allLegends, rankedLegends, rankedAvailable, upda
     setShowAllLegends(!showAllLegends)
   }
 
-  if (allLegends.length === 0) return null
+  if (allLegends.length === 0) {
+    return null
+  }
 
   return (
     <div id="legends-section" ref={legendsRef} className="space-y-4">

@@ -30,19 +30,25 @@ export function useMomentDrawing({ canvasRef, canvasSize, match, camera, timeMs 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
 
-    if (!canvas) return
+    if (!canvas) {
+      return
+    }
 
     const step = stepAt(match.timeline, timeMs)
     // the canvas covers the frame, so the camera's rectangle fills it, and is the view the game's bubbles go by
     const framing = { transform: viewToCanvas(camera, canvas.width, canvas.height), view: camera }
     const isWhole = drawMoment(canvas, match, step, framing, lastWholeStep.current)
 
-    if (isWhole) lastWholeStep.current = step
+    if (isWhole) {
+      lastWholeStep.current = step
+    }
 
     setIsBuffering(!isWhole)
 
     // the art it waits for comes in on a later frame
-    if (isWhole) return
+    if (isWhole) {
+      return
+    }
 
     const frame = requestAnimationFrame(() => setRetries((current) => current + 1))
 

@@ -31,11 +31,17 @@ function PanelBody({ answer, view, query, onOpen }: SearchPanelProps) {
   const { status, results } = answer
   const hasResults = results.players.length + results.guilds.length > 0
 
-  if (status === 'failed') return <Message text="Search failed. Try again in a moment." />
+  if (status === 'failed') {
+    return <Message text="Search failed. Try again in a moment." />
+  }
 
-  if (hasResults) return <SearchResultList view={view} query={query} onOpen={onOpen} />
+  if (hasResults) {
+    return <SearchResultList view={view} query={query} onOpen={onOpen} />
+  }
 
-  if (status === 'done') return <Message text="No results" />
+  if (status === 'done') {
+    return <Message text="No results" />
+  }
 
   return <LoadingRows />
 }

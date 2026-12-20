@@ -24,15 +24,21 @@ type PinButtonViewProps = {
 }
 
 function buttonText(isPinnedNow: boolean, isFull: boolean, hasFailed: boolean): string {
-  if (hasFailed) return "Couldn't save, try again"
+  if (hasFailed) {
+    return "Couldn't save, try again"
+  }
 
-  if (isPinnedNow) return 'Pinned'
+  if (isPinnedNow) {
+    return 'Pinned'
+  }
 
   return isFull ? 'Pin limit reached' : 'Pin'
 }
 
 export function PinButtonView({ account, playerId, isBusy, hasFailed, onToggle }: PinButtonViewProps) {
-  if (isVerifiedPlayer(account, playerId)) return null
+  if (isVerifiedPlayer(account, playerId)) {
+    return null
+  }
 
   if (account.kind === 'signedOut') {
     return (

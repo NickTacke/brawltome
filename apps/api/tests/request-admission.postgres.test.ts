@@ -110,7 +110,9 @@ describe('PostgreSQL interactive refresh admission', () => {
           reservationTtlSeconds: 30,
         })
 
-        if (reserved.outcome === 'already-active') return reserved
+        if (reserved.outcome === 'already-active') {
+          return reserved
+        }
 
         const actor = await admission.admitActor(
           { kind: 'verified-anonymous', ip: '203.0.113.42' },
@@ -236,7 +238,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       reservationTtlSeconds: 1,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     expect(
       await admission.admitActor({ kind: 'verified-anonymous', ip: '203.0.113.89' }, reserved.operationId),
@@ -445,7 +449,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       sourceLimits: { 'brawlhalla-v0': 1 },
       windowSeconds: 1,
       afterWindowCaptured: async () => {
-        if (delayed) return
+        if (delayed) {
+          return
+        }
 
         delayed = true
         await Bun.sleep(1_100)
@@ -526,7 +532,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       windowSeconds: 1,
       afterWindowCaptured: async (databaseNow) => {
         capturedAt = databaseNow
-        if (delayed) return
+        if (delayed) {
+          return
+        }
 
         delayed = true
         await Bun.sleep(1_100)
@@ -545,7 +553,9 @@ describe('PostgreSQL interactive refresh admission', () => {
         WHERE domain = 'anonymous-refresh'
       `
 
-      if (!capturedAt) throw new Error('Expected captured database time')
+      if (!capturedAt) {
+        throw new Error('Expected captured database time')
+      }
 
       expect(window.window_started_at.getTime()).toBe(Math.floor(capturedAt.getTime() / 1_000) * 1_000)
       expect(Date.now() - capturedAt.getTime()).toBeGreaterThanOrEqual(1_000)
@@ -612,7 +622,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
 
@@ -661,7 +673,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
 
@@ -682,7 +696,9 @@ describe('PostgreSQL interactive refresh admission', () => {
           sourceAdmission: admission,
           source: {
             async fetchPage({ mode, region }: Parameters<LeaderboardPageSource['fetchPage']>[0]) {
-              if (mode !== '1v1') throw new Error('Expected 1v1 dispatch')
+              if (mode !== '1v1') {
+                throw new Error('Expected 1v1 dispatch')
+              }
 
               return {
                 rankings: [
@@ -752,7 +768,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
     let sectionStarted: (() => void) | undefined
@@ -807,12 +825,16 @@ describe('PostgreSQL interactive refresh admission', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
     const first = await operations.claim('source-worker-a', 1_000, testAdmission, 'interactive-player-refresh')
 
-    if (first?.kind !== 'interactive-player-refresh') throw new Error('Expected first interactive lease')
+    if (first?.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected first interactive lease')
+    }
 
     expect(
       await admission.admitSource({
@@ -836,7 +858,9 @@ describe('PostgreSQL interactive refresh admission', () => {
 
     const retry = await operations.claim('source-worker-b', 1_000, testAdmission, 'interactive-player-refresh')
 
-    if (retry?.kind !== 'interactive-player-refresh') throw new Error('Expected retry interactive lease')
+    if (retry?.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected retry interactive lease')
+    }
 
     expect(
       await admission.admitSource({
@@ -868,7 +892,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
 
@@ -879,7 +905,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       'interactive-player-refresh',
     )
 
-    if (original?.kind !== 'interactive-player-refresh') throw new Error('Expected original lease')
+    if (original?.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected original lease')
+    }
 
     expect(
       await admission.admitSource({
@@ -897,7 +925,9 @@ describe('PostgreSQL interactive refresh admission', () => {
       reason: 'upstream repaired',
     })
 
-    if (replay.outcome !== 'replayed') throw new Error('Expected replay')
+    if (replay.outcome !== 'replayed') {
+      throw new Error('Expected replay')
+    }
 
     expect(
       await runOneWithJobs(operations, 'source-replay-successor', {

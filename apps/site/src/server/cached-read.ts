@@ -30,9 +30,13 @@ export function cachedRead<T>(read: () => Promise<T>, { freshMs, retryMs }: Cach
   }
 
   return function load(nowMs = Date.now()): Promise<T | null> {
-    if (nowMs < copy.nextReadAtMs) return Promise.resolve(copy.value)
+    if (nowMs < copy.nextReadAtMs) {
+      return Promise.resolve(copy.value)
+    }
 
-    if (pendingRead) return pendingRead
+    if (pendingRead) {
+      return pendingRead
+    }
 
     pendingRead = refresh(nowMs).finally(() => {
       pendingRead = null

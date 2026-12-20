@@ -47,7 +47,9 @@ function reservationInput(key: string = randomUUID()) {
 async function reserveClan(key?: string) {
   const reserved = await reserveClanRefresh(database, reservationInput(key))
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a clan reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a clan reservation')
+  }
 
   return reserved
 }
@@ -66,7 +68,9 @@ async function reserveOtherKind() {
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a proof reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a proof reservation')
+  }
 
   return reserved
 }

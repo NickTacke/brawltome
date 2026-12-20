@@ -23,7 +23,9 @@ export function ClanHeader({ clan, id, memberCount, refreshing }: ClanHeaderProp
     new Date(clan.profile.checkedAt).getTime() > new Date(clan.profile.lastSuccessAt).getTime()
 
   useEffect(() => {
-    if (!clan.profile.lastSuccessAt) return
+    if (!clan.profile.lastSuccessAt) {
+      return
+    }
 
     setRelativeUpdated(timeAgo(clan.profile.lastSuccessAt))
     const intervalId = setInterval(() => setRelativeUpdated(timeAgo(clan.profile.lastSuccessAt as string)), 60_000)

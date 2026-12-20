@@ -4,22 +4,31 @@
 export type PlayerData = any
 
 export const getRankBanner = (tier?: string | null) => {
-  if (!tier) return '/images/banners/Unranked.png'
+  if (!tier) {
+    return '/images/banners/Unranked.png'
+  }
 
   const parts = tier.split(' ')
   const baseTier = parts[0]
   const subdivision = parts[1]
 
-  if (baseTier === 'Diamond') return '/images/banners/Diamond.png'
+  if (baseTier === 'Diamond') {
+    return '/images/banners/Diamond.png'
+  }
 
-  if (baseTier === 'Valhallan') return '/images/banners/Valhallan.png'
+  if (baseTier === 'Valhallan') {
+    return '/images/banners/Valhallan.png'
+  }
 
   const tiersWithSubs = ['Tin', 'Bronze', 'Silver', 'Gold', 'Platinum']
 
-  if (tiersWithSubs.includes(baseTier) && subdivision !== undefined)
+  if (tiersWithSubs.includes(baseTier) && subdivision !== undefined) {
     return `/images/banners/${baseTier}%20${subdivision}.png`
+  }
 
-  if (tiersWithSubs.includes(baseTier)) return `/images/banners/${baseTier}.png`
+  if (tiersWithSubs.includes(baseTier)) {
+    return `/images/banners/${baseTier}.png`
+  }
 
   return '/images/banners/Unranked.png'
 }
@@ -27,23 +36,37 @@ export const getRankBanner = (tier?: string | null) => {
 export const getWeaponIcon = (weapon: string) => `/images/weapons/${weapon}.png`
 
 export const getGloryFromWins = (wins: number): number => {
-  if (wins <= 150) return 20 * wins
+  if (wins <= 150) {
+    return 20 * wins
+  }
 
   return Math.floor(10 * (45 * Math.log10(wins * 2) ** 2) + 245)
 }
 
 export const getGloryFromBestRating = (bestRating: number): number => {
-  if (bestRating < 1200) return 250
+  if (bestRating < 1200) {
+    return 250
+  }
 
-  if (bestRating < 1286) return Math.floor(10 * (25 + 0.872093023 * (86 - (1286 - bestRating))))
+  if (bestRating < 1286) {
+    return Math.floor(10 * (25 + 0.872093023 * (86 - (1286 - bestRating))))
+  }
 
-  if (bestRating < 1390) return Math.floor(10 * (100 + 0.721153846 * (104 - (1390 - bestRating))))
+  if (bestRating < 1390) {
+    return Math.floor(10 * (100 + 0.721153846 * (104 - (1390 - bestRating))))
+  }
 
-  if (bestRating < 1680) return Math.floor(10 * (187 + 0.389655172 * (290 - (1680 - bestRating))))
+  if (bestRating < 1680) {
+    return Math.floor(10 * (187 + 0.389655172 * (290 - (1680 - bestRating))))
+  }
 
-  if (bestRating < 2000) return Math.floor(10 * (300 + 0.428125 * (320 - (2000 - bestRating))))
+  if (bestRating < 2000) {
+    return Math.floor(10 * (300 + 0.428125 * (320 - (2000 - bestRating))))
+  }
 
-  if (bestRating < 2300) return Math.floor(10 * (437 + 0.143333333 * (300 - (2300 - bestRating))))
+  if (bestRating < 2300) {
+    return Math.floor(10 * (437 + 0.143333333 * (300 - (2300 - bestRating))))
+  }
 
   return Math.floor(10 * (480 + 0.05 * (400 - (2700 - bestRating))))
 }
@@ -65,11 +88,17 @@ export const formatHours = (totalSeconds: number) => {
 export const formatCompact = (n: number | bigint): string => {
   const num = typeof n === 'bigint' ? Number(n) : n
 
-  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(2)}M`
+  if (num >= 1_000_000) {
+    return `${(num / 1_000_000).toFixed(2)}M`
+  }
 
-  if (num >= 100_000) return `${(num / 1_000).toFixed(0)}K`
+  if (num >= 100_000) {
+    return `${(num / 1_000).toFixed(0)}K`
+  }
 
-  if (num >= 10_000) return `${(num / 1_000).toFixed(1)}K`
+  if (num >= 10_000) {
+    return `${(num / 1_000).toFixed(1)}K`
+  }
 
   return num.toLocaleString()
 }
@@ -86,7 +115,9 @@ export const getVirtualLevel = (xp: number) => {
   const c = 14553 - xp
   const discriminant = b * b - 4 * a * c
 
-  if (discriminant < 0) return 0
+  if (discriminant < 0) {
+    return 0
+  }
 
   return (-b + Math.sqrt(discriminant)) / (2 * a)
 }

@@ -67,7 +67,9 @@ export function Teammates({ teams, playerId }: { teams: FixedTeam[]; playerId: n
   const [sort, setSort] = useState<TeamSortKey>('elo')
   const [isExpanded, setIsExpanded] = useState(false)
 
-  if (teams.length === 0) return null
+  if (teams.length === 0) {
+    return null
+  }
 
   const sorted = sortTeams(teams, sort)
   const remaining = sorted.slice(collapsedTeams)

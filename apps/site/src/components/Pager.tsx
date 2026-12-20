@@ -11,7 +11,9 @@ const arrowStyle =
 export function pageRange(page: number, pageSize: number, total: number): { first: number; last: number } {
   const first = (page - 1) * pageSize + 1
 
-  if (total === 0 || page < 1 || first > total) return { first: 0, last: 0 }
+  if (total === 0 || page < 1 || first > total) {
+    return { first: 0, last: 0 }
+  }
 
   return { first, last: Math.min(page * pageSize, total) }
 }
@@ -19,7 +21,9 @@ export function pageRange(page: number, pageSize: number, total: number): { firs
 export function parsePageInput(value: string, pages: number): number | null {
   const requested = Number.parseInt(value, 10)
 
-  if (Number.isNaN(requested) || requested < 1 || requested > pages) return null
+  if (Number.isNaN(requested) || requested < 1 || requested > pages) {
+    return null
+  }
 
   return requested
 }
@@ -33,7 +37,9 @@ type ArrowProps = { label: string; isDisabled: boolean; onPress: () => void; chi
 // aria-disabled, because a disabled button loses focus and a keyboard user would be sent back to the top of the page
 function PagerArrow({ label, isDisabled, onPress, children }: ArrowProps) {
   function press() {
-    if (!isDisabled) onPress()
+    if (!isDisabled) {
+      onPress()
+    }
   }
 
   return (
@@ -79,7 +85,9 @@ function PageInput({ label, page, pages, onPage }: PageInputProps) {
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => setDraft(String(page))}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') submit()
+        if (event.key === 'Enter') {
+          submit()
+        }
       }}
       className="h-8 w-10 rounded-control border border-line bg-transparent text-center font-mono text-text"
     />

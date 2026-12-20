@@ -8,7 +8,9 @@ export function MatchByKind({ match }: { match: MatchDetailContract }) {
   const { insights } = match
 
   // keyed by the match, so opening another one starts a new page: nothing of the last one's art, clock or camera stays
-  if (pageKindOf(match) === 'review' && insights) return <MatchPage key={match.id} match={match} insights={insights} />
+  if (pageKindOf(match) === 'review' && insights) {
+    return <MatchPage key={match.id} match={match} insights={insights} />
+  }
 
   return <MatchView match={match} />
 }

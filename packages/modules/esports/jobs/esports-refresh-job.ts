@@ -56,7 +56,9 @@ async function fetchRefresh(client: BrawltoolsClient, brawlhallaId: number): Pro
   const checkedAt = new Date()
   const player = await client.playerByBrawlhallaId(brawlhallaId)
 
-  if (!player) return notLinked(brawlhallaId, checkedAt)
+  if (!player) {
+    return notLinked(brawlhallaId, checkedAt)
+  }
 
   const pr1v1 = await client.powerRanking(player.playerId, 1)
   const pr2v2 = await client.powerRanking(player.playerId, 2)
@@ -84,7 +86,9 @@ async function fetchHighlightSets(
   const stored = { pr1v1, pr2v2, placements, setsByTournament: new Map<string, RawMatch[]>() }
   const profile = shapeEsportsProfile(stored, legendLookup)
 
-  if (!profile) return
+  if (!profile) {
+    return
+  }
 
   const missingEvents = await listEventsMissingSets(dependencies.database, brawlhallaId, new Date())
   const missing = new Set(missingEvents.map((event) => event.tournamentId))
@@ -94,7 +98,9 @@ async function fetchHighlightSets(
   for (const tournamentId of wanted) {
     const sets = await fetchEventSets(client, refresh, tournamentId)
 
-    if (sets) await saveEventSets(dependencies.database, brawlhallaId, tournamentId, sets, new Date())
+    if (sets) {
+      await saveEventSets(dependencies.database, brawlhallaId, tournamentId, sets, new Date())
+    }
   }
 }
 
@@ -108,7 +114,9 @@ async function fetchEventSets(
   try {
     return await client.matches(refresh.player.playerId, tournamentId)
   } catch (error) {
-    if (!isBrawltoolsRejected(error)) throw error
+    if (!isBrawltoolsRejected(error)) {
+      throw error
+    }
 
     console.error(`fetch the sets of event ${tournamentId} for player ${refresh.brawlhallaId}:`, error)
 
@@ -137,7 +145,9 @@ async function refreshPlayer(
 
   await saveRefresh(dependencies.database, refresh)
 
-  if (!isLinked(refresh)) return
+  if (!isLinked(refresh)) {
+    return
+  }
 
   // the backfill is asked for even when a highlight event failed, or one broken event would keep the player from
   // ever getting the sets of the rest; after a rate limit this refresh runs again, and after a lost lease another
@@ -145,12 +155,16 @@ async function refreshPlayer(
   try {
     await fetchHighlightSets(dependencies, client, refresh, legendLookup)
   } catch (error) {
-    if (isFailedRefresh(error, leaseLost)) await requestBackfill(dependencies, brawlhallaId)
+    if (isFailedRefresh(error, leaseLost)) {
+      await requestBackfill(dependencies, brawlhallaId)
+    }
 
     throw error
   }
 
-  if (!leaseLost.aborted) await requestBackfill(dependencies, brawlhallaId)
+  if (!leaseLost.aborted) {
+    await requestBackfill(dependencies, brawlhallaId)
+  }
 }
 
 /**

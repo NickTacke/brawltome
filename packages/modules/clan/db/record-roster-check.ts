@@ -22,7 +22,9 @@ export async function recordRosterCheck(database: Database, check: RosterCheck):
   const { clanId, checkedAt, provenance, effect } = check
 
   return database.db.transaction(async (transaction) => {
-    if ((await checkRefreshEffect(transaction, effect)) !== 'execute') return false
+    if ((await checkRefreshEffect(transaction, effect)) !== 'execute') {
+      return false
+    }
 
     await ensureClanIdentity(transaction, clanId)
 

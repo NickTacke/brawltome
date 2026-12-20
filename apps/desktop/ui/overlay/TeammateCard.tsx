@@ -26,8 +26,11 @@ export function TeammateCard({ player, known, onOpenProfile }: TeammateCardProps
 function subLine(known: Known | null, tier: string | null) {
   const parts = ['Your teammate']
 
-  if (known !== null && isInPlacement(known)) parts.push(`Placement ${known.games}/${PLACEMENT_GAMES}`)
-  else if (tier !== null) parts.push(tierLabel(tier))
+  if (known !== null && isInPlacement(known)) {
+    parts.push(`Placement ${known.games}/${PLACEMENT_GAMES}`)
+  } else if (tier !== null) {
+    parts.push(tierLabel(tier))
+  }
 
   return parts.map((part, index) => (
     <span key={part} className={index === 0 ? 'teammate-lead' : undefined}>

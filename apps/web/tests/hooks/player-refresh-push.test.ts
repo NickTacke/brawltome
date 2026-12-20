@@ -25,7 +25,9 @@ function fakeClock() {
       for (;;) {
         const due = [...timers.entries()].filter(([, timer]) => timer.at <= target).sort((a, b) => a[1].at - b[1].at)[0]
 
-        if (!due) break
+        if (!due) {
+          break
+        }
 
         timers.delete(due[0])
         now = due[1].at
@@ -42,7 +44,9 @@ function fakeClock() {
 }
 
 async function flush() {
-  for (let index = 0; index < 5; index++) await new Promise((resolve) => setImmediate(resolve))
+  for (let index = 0; index < 5; index++) {
+    await new Promise((resolve) => setImmediate(resolve))
+  }
 }
 
 class FakeEventSource implements RefreshEventSource {
@@ -61,9 +65,13 @@ class FakeEventSource implements RefreshEventSource {
     this.readyState = 2
   }
   emit(type: string, data = '{}') {
-    if (type !== 'error') this.readyState = 1
+    if (type !== 'error') {
+      this.readyState = 1
+    }
 
-    for (const listener of this.listeners.get(type) ?? []) listener({ data } as MessageEvent<string>)
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener({ data } as MessageEvent<string>)
+    }
   }
 }
 
@@ -111,7 +119,9 @@ function setup(options: { eventSource?: boolean; doneAt?: number } = {}) {
     get source() {
       const source = FakeEventSource.instances[0]
 
-      if (!source) throw new Error('Expected an EventSource')
+      if (!source) {
+        throw new Error('Expected an EventSource')
+      }
 
       return source
     },
@@ -180,7 +190,10 @@ describe('player refresh completion push', () => {
     run.source.emit('ready')
     await flush()
     expect(run.queries).toBe(1)
-    for (let attempt = 0; attempt < 4; attempt++) run.source.emit('error')
+    for (let attempt = 0; attempt < 4; attempt++) {
+      run.source.emit('error')
+    }
+
     expect(run.source.closed).toBe(false)
     run.source.emit('error')
     expect(run.source.closed).toBe(true)

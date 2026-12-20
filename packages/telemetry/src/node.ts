@@ -44,13 +44,19 @@ function exportingBrawltomeSpans(processor: SpanProcessor): SpanProcessor {
 
   return {
     onStart(span: Span, parentContext: Context) {
-      if (marked(span)) processor.onStart(span, parentContext)
+      if (marked(span)) {
+        processor.onStart(span, parentContext)
+      }
     },
     onEnding(span: Span) {
-      if (marked(span)) processor.onEnding?.(span)
+      if (marked(span)) {
+        processor.onEnding?.(span)
+      }
     },
     onEnd(span: ReadableSpan) {
-      if (marked(span)) processor.onEnd(span)
+      if (marked(span)) {
+        processor.onEnd(span)
+      }
     },
     forceFlush: () => processor.forceFlush(),
     shutdown: () => processor.shutdown(),
@@ -68,7 +74,9 @@ type TraceProviderOptions = {
 export function createBrawltomeTraceProvider(options: TraceProviderOptions): NodeTracerProvider {
   const exportTimeoutMs = Math.max(1, Math.min(options.exportTimeoutMs ?? 250, 5_000))
 
-  if (!options.exporter && !options.endpoint) throw new Error('Trace provider requires an endpoint or exporter')
+  if (!options.exporter && !options.endpoint) {
+    throw new Error('Trace provider requires an endpoint or exporter')
+  }
 
   const exporter =
     options.exporter ??
@@ -106,7 +114,9 @@ async function settleWithin(work: Promise<unknown>, timeoutMs: number): Promise<
     }),
   ])
 
-  if (timer) clearTimeout(timer)
+  if (timer) {
+    clearTimeout(timer)
+  }
 }
 
 export function createNodeRuntimeTelemetry(options: {
@@ -161,7 +171,9 @@ export function createNodeRuntimeTelemetry(options: {
       const deadline = Date.now() + Math.max(0, deadlineMs)
 
       await shutdownTelemetry(Math.max(1, deadline - Date.now()))
-      if (!provider) return
+      if (!provider) {
+        return
+      }
 
       await settleWithin(provider.forceFlush(), Math.max(1, deadline - Date.now()))
       await settleWithin(provider.shutdown(), Math.max(1, deadline - Date.now()))

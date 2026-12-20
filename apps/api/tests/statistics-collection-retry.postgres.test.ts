@@ -93,10 +93,14 @@ async function startCollection(
 
   const source: PlayerSource = {
     async getPlayerStatsV1Payload(id: number, mode: 'ranked_1v1' | 'all') {
-      if (mode === 'all') throw new Error('this test only runs the ranked collection')
+      if (mode === 'all') {
+        throw new Error('this test only runs the ranked collection')
+      }
 
       rankedCalls.push(id)
-      if (rankedCalls.length <= rankedFailures) throw serviceUnavailable()
+      if (rankedCalls.length <= rankedFailures) {
+        throw serviceUnavailable()
+      }
 
       return rankedEvidence(id)
     },

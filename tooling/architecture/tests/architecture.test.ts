@@ -103,7 +103,9 @@ describe('dependency architecture', () => {
     const fixture = structuredClone(validFixture)
     const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
 
-    if (!players) throw new Error('Missing Players fixture')
+    if (!players) {
+      throw new Error('Missing Players fixture')
+    }
 
     players.exports.push('./internal/*')
 
@@ -114,12 +116,16 @@ describe('dependency architecture', () => {
     const fixture = structuredClone(validFixture)
     const gameData = fixture.workspaces.find(({ name }) => name === '@fixture/game-data')
 
-    if (!gameData) throw new Error('Missing Game Data fixture')
+    if (!gameData) {
+      throw new Error('Missing Game Data fixture')
+    }
 
     gameData.exports.push('./testing')
     const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
 
-    if (!players) throw new Error('Missing Players fixture')
+    if (!players) {
+      throw new Error('Missing Players fixture')
+    }
 
     players.sourceFiles.push({
       path: 'packages/players/tests/store.test.ts',
@@ -183,7 +189,9 @@ describe('dependency architecture', () => {
     const fixture = structuredClone(validFixture)
     const web = fixture.workspaces.find(({ name }) => name === '@fixture/web')
 
-    if (!web) throw new Error('Missing Web fixture')
+    if (!web) {
+      throw new Error('Missing Web fixture')
+    }
 
     web.dependencies.push('@fixture/api')
 

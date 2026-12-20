@@ -238,7 +238,9 @@ export function replayReportFromPreview(match: PreviewMatch): ReplayReport {
     players: match.participants.flatMap((participant, slot) => {
       const player = playersById.get(participant.playerId)
 
-      if (!player) return []
+      if (!player) {
+        return []
+      }
 
       return [
         {

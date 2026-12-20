@@ -121,7 +121,9 @@ function commandClient(options: {
         },
         refreshDiscord: {
           mutate: async () => {
-            if (options.throwRefresh) throw new Error('temporary transport failure')
+            if (options.throwRefresh) {
+              throw new Error('temporary transport failure')
+            }
 
             return { player: reference, refresh: options.refresh }
           },
@@ -372,7 +374,9 @@ describe('/player canonical command', () => {
         rankedById: {
           query: async (_input: unknown, options?: { signal?: AbortSignal }) => {
             rankedQueries++
-            if (rankedQueries === 1) return rankedProfile('stale')
+            if (rankedQueries === 1) {
+              return rankedProfile('stale')
+            }
 
             return new Promise((_resolve, reject) =>
               options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {

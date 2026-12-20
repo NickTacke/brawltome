@@ -54,9 +54,13 @@ async function probeHealth(
 }
 
 function statusIcon(state: ProbeState): string {
-  if (state === 'available') return '✅'
+  if (state === 'available') {
+    return '✅'
+  }
 
-  if (state === 'degraded') return '⚠️'
+  if (state === 'degraded') {
+    return '⚠️'
+  }
 
   return '❌'
 }

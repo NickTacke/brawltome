@@ -32,7 +32,9 @@ export function unavailableSourceDomain(error: unknown): SourceDomain | null {
 }
 
 export function sourceRetryAfterMs(error: unknown): number | null {
-  if (error instanceof SourceAdmissionLimitedError) return error.retryAfterSeconds * 1_000
+  if (error instanceof SourceAdmissionLimitedError) {
+    return error.retryAfterSeconds * 1_000
+  }
 
   if (
     typeof error === 'object' &&

@@ -21,7 +21,9 @@ async function runNameVerification(
   lease: Lease<PlayerNameVerificationPayload>,
   tools: JobTools,
 ): Promise<AttemptOutcome> {
-  if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') return 'lease_lost'
+  if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   await dependencies.verifyName(lease, tools.createSourceAdmitter('name-verification'))
 

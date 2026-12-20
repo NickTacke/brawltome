@@ -178,7 +178,9 @@ export type LegendMetaCell = {
 }
 
 function nonnegativeInteger(value: number, name: string): number {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error(`${name} must be a non-negative safe integer`)
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative safe integer`)
+  }
 
   return value
 }
@@ -186,7 +188,9 @@ function nonnegativeInteger(value: number, name: string): number {
 function checkedAdd(left: number, right: number, name: string): number {
   const result = left + right
 
-  if (!Number.isSafeInteger(result)) throw new Error(`${name} exceeds safe integer precision`)
+  if (!Number.isSafeInteger(result)) {
+    throw new Error(`${name} exceeds safe integer precision`)
+  }
 
   return result
 }
@@ -200,22 +204,30 @@ function exactRatio(numerator: number, denominator: number): ExactRatio {
 }
 
 function utcTimestamp(value: string, name: string): number {
-  if (!value.endsWith('Z')) throw new Error(`${name} must be a UTC timestamp`)
+  if (!value.endsWith('Z')) {
+    throw new Error(`${name} must be a UTC timestamp`)
+  }
 
   const timestamp = Date.parse(value)
 
-  if (!Number.isFinite(timestamp)) throw new Error(`${name} must be a valid timestamp`)
+  if (!Number.isFinite(timestamp)) {
+    throw new Error(`${name} must be a valid timestamp`)
+  }
 
   return timestamp
 }
 
 function median(values: number[]): number | null {
-  if (values.length === 0) return null
+  if (values.length === 0) {
+    return null
+  }
 
   const ordered = [...values].sort((left, right) => left - right)
   const middle = Math.floor(ordered.length / 2)
 
-  if (ordered.length % 2 === 1) return ordered[middle] ?? null
+  if (ordered.length % 2 === 1) {
+    return ordered[middle] ?? null
+  }
 
   return ((ordered[middle - 1] ?? 0) + (ordered[middle] ?? 0)) / 2
 }
@@ -223,9 +235,13 @@ function median(values: number[]): number | null {
 export function wilsonInterval95(wins: number, games: number): WilsonInterval | null {
   nonnegativeInteger(wins, 'wins')
   nonnegativeInteger(games, 'games')
-  if (wins > games) throw new Error('wins cannot exceed games')
+  if (wins > games) {
+    throw new Error('wins cannot exceed games')
+  }
 
-  if (games === 0) return null
+  if (games === 0) {
+    return null
+  }
 
   const probability = wins / games
   const zSquared = WILSON_95_Z * WILSON_95_Z
@@ -248,15 +264,21 @@ export function aggregateLegendMetaSlice(input: {
 }): LegendMetaSlice {
   const selectedPlayers = nonnegativeInteger(input.selectedPlayers, 'selectedPlayers')
 
-  if (input.observations.length > selectedPlayers) throw new Error('observed players cannot exceed selected players')
+  if (input.observations.length > selectedPlayers) {
+    throw new Error('observed players cannot exceed selected players')
+  }
 
   const legendById = new Map<number, LegendMetaLegend>()
 
   for (const legend of input.legends) {
     requirePositiveInteger(legend.legendId, 'legendId')
-    if (!legend.name || !legend.slug) throw new Error('legend reference requires a name and slug')
+    if (!legend.name || !legend.slug) {
+      throw new Error('legend reference requires a name and slug')
+    }
 
-    if (legendById.has(legend.legendId)) throw new Error(`duplicate legend reference ${legend.legendId}`)
+    if (legendById.has(legend.legendId)) {
+      throw new Error(`duplicate legend reference ${legend.legendId}`)
+    }
 
     legendById.set(legend.legendId, legend)
   }
@@ -301,7 +323,9 @@ export function aggregateLegendMetaSlice(input: {
       nonnegativeInteger(observedLegend.games, 'legend games')
       nonnegativeInteger(observedLegend.wins, 'legend wins')
       nonnegativeInteger(observedLegend.rating, 'legend rating')
-      if (observedLegend.wins > observedLegend.games) throw new Error('wins cannot exceed games')
+      if (observedLegend.wins > observedLegend.games) {
+        throw new Error('wins cannot exceed games')
+      }
 
       aggregate.games = checkedAdd(aggregate.games, observedLegend.games, 'legend games')
       aggregate.wins = checkedAdd(aggregate.wins, observedLegend.wins, 'legend wins')
@@ -318,7 +342,9 @@ export function aggregateLegendMetaSlice(input: {
   const rows = input.legends.map((legend): LegendMetaRow => {
     const aggregate = aggregates.get(legend.legendId)
 
-    if (!aggregate) throw new Error(`legend aggregate ${legend.legendId} disappeared`)
+    if (!aggregate) {
+      throw new Error(`legend aggregate ${legend.legendId} disappeared`)
+    }
 
     const eligible = aggregate.players >= LEGEND_META_MINIMUM_PLAYERS && aggregate.games >= LEGEND_META_MINIMUM_GAMES
 
@@ -345,7 +371,9 @@ export function aggregateLegendMetaSlice(input: {
       BigInt(right.pickShare.numerator) * BigInt(left.pickShare.denominator) -
       BigInt(left.pickShare.numerator) * BigInt(right.pickShare.denominator)
 
-    if (exactComparison !== 0n) return exactComparison > 0n ? 1 : -1
+    if (exactComparison !== 0n) {
+      return exactComparison > 0n ? 1 : -1
+    }
 
     return left.legend.legendId - right.legend.legendId
   })
@@ -375,7 +403,9 @@ function cohortCellCoverage(cellsByKey: ReadonlyMap<string, LegendMetaCell>): Le
     launchCohortBrackets.map((bracket) => {
       const cell = cellsByKey.get(`${region}:${bracket}`)
 
-      if (!cell) throw new Error(`missing Legend Meta launch cell ${region}/${bracket}`)
+      if (!cell) {
+        throw new Error(`missing Legend Meta launch cell ${region}/${bracket}`)
+      }
 
       return {
         region,
@@ -422,7 +452,9 @@ export function buildLegendMetaArtifact(input: {
   for (const cell of input.cells) {
     const key = `${cell.region}:${cell.bracket}`
 
-    if (cellsByKey.has(key)) throw new Error('Legend Meta requires exactly one row per launch cell')
+    if (cellsByKey.has(key)) {
+      throw new Error('Legend Meta requires exactly one row per launch cell')
+    }
 
     cellsByKey.set(key, cell)
     for (const observation of cell.observations) {
@@ -441,7 +473,9 @@ export function buildLegendMetaArtifact(input: {
   const endsAt = utcTimestamp(input.observationWindow.endsAt, 'observation window end')
   const publishedAt = utcTimestamp(input.publishedAt, 'publication time')
 
-  if (endsAt <= startsAt) throw new Error('observation window end must follow its start')
+  if (endsAt <= startsAt) {
+    throw new Error('observation window end must follow its start')
+  }
 
   const seasonIdentity = input.seasonIdentity ?? null
 

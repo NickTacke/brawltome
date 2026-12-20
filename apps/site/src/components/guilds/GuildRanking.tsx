@@ -24,7 +24,9 @@ function TableBody({ ranking, page, rankWidth }: TableBodyProps) {
     return <TableMessage columnCount={guildColumnCount} text="The guild ranking couldn't be loaded" />
   }
 
-  if (ranking.totalRows === 0) return <TableMessage columnCount={guildColumnCount} text="No ranked guilds yet" />
+  if (ranking.totalRows === 0) {
+    return <TableMessage columnCount={guildColumnCount} text="No ranked guilds yet" />
+  }
 
   if (ranking.entries.length === 0) {
     return <TableMessage columnCount={guildColumnCount} text={`Page ${page} is past the end of the ranking`} />

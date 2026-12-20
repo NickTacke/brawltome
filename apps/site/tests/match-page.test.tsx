@@ -79,7 +79,9 @@ function insightOf(insights: MatchInsights, slot: number) {
   const insight = insights.insights.players.find((entry) => entry.slot === slot)
   const extras = insights.extras.players.find((entry) => entry.slot === slot)
 
-  if (!insight || !extras) throw new Error(`fixture has no insight for slot ${slot}`)
+  if (!insight || !extras) {
+    throw new Error(`fixture has no insight for slot ${slot}`)
+  }
 
   return { insight, extras }
 }
@@ -91,7 +93,9 @@ describe.each(fixtures)('the match page of %s', (name) => {
   const stocks = insights.extras.stocks ?? 0
 
   test('shows every player’s stocks left, KOs and damage under their name', () => {
-    for (const player of players) expect(markup).toContain(`aria-label="${player.stocksLeft} of ${stocks} stocks left"`)
+    for (const player of players) {
+      expect(markup).toContain(`aria-label="${player.stocksLeft} of ${stocks} stocks left"`)
+    }
 
     expectRun(texts, ['KOs', ...players.map((player) => String(player.kos))])
     expectRun(texts, ['Damage', ...players.map((player) => String(Math.round(player.damageDealt)))])
@@ -182,7 +186,9 @@ describe.each(fixtures)('the match page of %s', (name) => {
       ]) {
         const damage = way.reduce((total, moment) => total + moment.damage, 0)
 
-        if (way.length > 0) expectRun(texts, [label, timesText(way.length), String(Math.round(damage))])
+        if (way.length > 0) {
+          expectRun(texts, [label, timesText(way.length), String(Math.round(damage))])
+        }
       }
     }
   })
@@ -235,7 +241,9 @@ describe.each(fixtures)('the match page of %s', (name) => {
       ['Weapon pickups', (slot) => String(insightOf(insights, slot).extras.pickups)],
     ]
 
-    for (const [label, valueFor] of rows) expectRun(texts, [label, ...players.map((player) => valueFor(player.slot))])
+    for (const [label, valueFor] of rows) {
+      expectRun(texts, [label, ...players.map((player) => valueFor(player.slot))])
+    }
   })
 
   test('shows each player’s five most damaging moves with the uses that landed', () => {

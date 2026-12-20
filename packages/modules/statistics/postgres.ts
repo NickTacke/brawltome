@@ -239,18 +239,26 @@ async function hasFinishedEveryCollection(client: Sql, row: UnpublishedGeneratio
     const operationIds: string[] = await readCollectionOperationPage(client, row, afterOperationId)
     const lineage = await readEffectLineage(client, operationIds)
 
-    if (!operationIds.every((operationId) => isCollectionFinished(lineage.get(operationId)))) return false
+    if (!operationIds.every((operationId) => isCollectionFinished(lineage.get(operationId)))) {
+      return false
+    }
 
-    if (operationIds.length < collectionLineagePageSize) return true
+    if (operationIds.length < collectionLineagePageSize) {
+      return true
+    }
 
     afterOperationId = operationIds[operationIds.length - 1]
   }
 }
 
 async function isReadyToPublish(client: Sql, row: UnpublishedGenerationRow): Promise<boolean> {
-  if (row.is_insufficient_evidence) return true
+  if (row.is_insufficient_evidence) {
+    return true
+  }
 
-  if (row.is_missing_collection) return false
+  if (row.is_missing_collection) {
+    return false
+  }
 
   return hasFinishedEveryCollection(client, row)
 }
@@ -357,7 +365,9 @@ function summarizeProgress(
 function jsonValue(value: unknown): JsonValue {
   const serialized = JSON.stringify(value)
 
-  if (serialized === undefined) throw new Error('Statistics audit evidence must be JSON serializable')
+  if (serialized === undefined) {
+    throw new Error('Statistics audit evidence must be JSON serializable')
+  }
 
   try {
     return JSON.parse(serialized) as JsonValue
@@ -407,7 +417,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
   }))
 
   async function members(sql: typeof client, cohortIds: readonly string[]): Promise<MemberRow[]> {
-    if (cohortIds.length === 0) return []
+    if (cohortIds.length === 0) {
+      return []
+    }
 
     return sql<MemberRow[]>`
       SELECT member.cohort_id, member.brawlhalla_id, member.source_rating, member.ordinal,
@@ -441,7 +453,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       FROM statistics.cohorts WHERE tracer_key = 'eu-diamond-plus'
     `
 
-    if (!cohort) return null
+    if (!cohort) {
+      return null
+    }
 
     const rows = await members(sql, [cohort.id])
 
@@ -469,7 +483,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       ORDER BY created_at DESC, id DESC LIMIT 1
     `
 
-    if (!generation) return null
+    if (!generation) {
+      return null
+    }
 
     const cells = await sql<CohortRow[]>`
       SELECT id, methodology_version, source_snapshot_id, source_generation_id, source_observed_at,
@@ -563,7 +579,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       const completedAt = lineage.get(operation_id)?.lastFinishedAt
       const known = lastCompleted.get(cohort_id)
 
-      if (completedAt && (!known || completedAt > known)) lastCompleted.set(cohort_id, completedAt)
+      if (completedAt && (!known || completedAt > known)) {
+        lastCompleted.set(cohort_id, completedAt)
+      }
     }
 
     return lastCompleted
@@ -644,7 +662,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     if (duplicatePlayer) {
       const brawlhallaId = Number(duplicatePlayer.brawlhalla_id)
 
-      if (!Number.isSafeInteger(brawlhallaId)) throw new Error('Career Weapon Usage duplicate player ID is unsafe')
+      if (!Number.isSafeInteger(brawlhallaId)) {
+        throw new Error('Career Weapon Usage duplicate player ID is unsafe')
+      }
 
       throw new CareerWeaponUsageValidationError('duplicate-player', brawlhallaId)
     }
@@ -706,7 +726,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       RETURNING id
     `
 
-    if (!inserted[0]) throw new Error('Career Weapon Usage publication decision disappeared')
+    if (!inserted[0]) {
+      throw new Error('Career Weapon Usage publication decision disappeared')
+    }
 
     await sql`
       INSERT INTO statistics.career_weapon_usage_scopes
@@ -798,9 +820,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         AND product = ${product}
     `
 
-    if (bound?.operation_id !== authorization.effectOperationId) return 'effect-conflict'
+    if (bound?.operation_id !== authorization.effectOperationId) {
+      return 'effect-conflict'
+    }
 
-    if (!(await operationMatches(sql, authorization))) return 'effect-conflict'
+    if (!(await operationMatches(sql, authorization))) {
+      return 'effect-conflict'
+    }
 
     const [existing] = await sql<{ matches: boolean }[]>`
       SELECT effect_operation_id = ${authorization.effectOperationId}
@@ -809,7 +835,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       WHERE operation_id = ${authorization.operationId} AND attempt_number = ${authorization.attemptNumber}
     `
 
-    if (existing) return existing.matches ? 'already-recorded' : 'effect-conflict'
+    if (existing) {
+      return existing.matches ? 'already-recorded' : 'effect-conflict'
+    }
 
     const [capacity] = await sql<{ attempts: number }[]>`
       SELECT count(*)::integer AS attempts
@@ -819,7 +847,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         AND product = ${product}
     `
 
-    if ((capacity?.attempts ?? 0) >= LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST) return 'capacity-exceeded'
+    if ((capacity?.attempts ?? 0) >= LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST) {
+      return 'capacity-exceeded'
+    }
 
     const isActive = await acquireActiveLease(sql, authorization)
 
@@ -837,7 +867,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       ORDER BY generation.created_at DESC, generation.id DESC LIMIT 1
     `
 
-    if (!latest || canReplaceLaunchGeneration(launchGenerationDecisionState(latest), now())) return null
+    if (!latest || canReplaceLaunchGeneration(launchGenerationDecisionState(latest), now())) {
+      return null
+    }
 
     return latest.id
   }
@@ -852,7 +884,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         await sql`SELECT pg_advisory_xact_lock(hashtext('statistics:eu-diamond-plus'))`
         const existing = await auditLegacy(sql)
 
-        if (existing) return existing
+        if (existing) {
+          return existing
+        }
 
         const cohortId = randomUUID()
 
@@ -884,7 +918,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
         const created = await auditLegacy(sql)
 
-        if (!created) throw new Error('statistics cohort disappeared during reconciliation')
+        if (!created) {
+          throw new Error('statistics cohort disappeared during reconciliation')
+        }
 
         return created
       })
@@ -907,7 +943,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         if (existing) {
           const found = await auditLaunch(sql, existing.id)
 
-          if (!found) throw new Error('Statistics launch cohort disappeared')
+          if (!found) {
+            throw new Error('Statistics launch cohort disappeared')
+          }
 
           return found
         }
@@ -917,7 +955,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         if (blockingGenerationId) {
           const active = await auditLaunch(sql, blockingGenerationId)
 
-          if (!active) throw new Error('active Statistics launch cohort disappeared')
+          if (!active) {
+            throw new Error('active Statistics launch cohort disappeared')
+          }
 
           return active
         }
@@ -975,7 +1015,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
         const created = await auditLaunch(sql, generationId)
 
-        if (!created) throw new Error('Statistics launch cohort disappeared during reconciliation')
+        if (!created) {
+          throw new Error('Statistics launch cohort disappeared during reconciliation')
+        }
 
         return created
       })
@@ -1072,10 +1114,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     },
 
     async boundCollectionOperationIds(operationIds): Promise<string[]> {
-      if (operationIds.length > 500)
+      if (operationIds.length > 500) {
         throw new Error('Statistics collection binding lookup is limited to 500 operations')
+      }
 
-      if (operationIds.length === 0) return []
+      if (operationIds.length === 0) {
+        return []
+      }
 
       const rows = await client<{ operation_id: string }[]>`
         SELECT operation_id FROM statistics.collection_operations
@@ -1106,7 +1151,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           AND product = ${intent.product}
       `
 
-      if (recorded?.operation_id !== operationId) throw new Error('collection operation identity conflicts')
+      if (recorded?.operation_id !== operationId) {
+        throw new Error('collection operation identity conflicts')
+      }
     },
 
     async preflightCollectionAttempt(authorization): Promise<CollectionAttemptPreflightResult> {
@@ -1124,7 +1171,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         const sql = transaction as unknown as typeof client
         const inspected = await inspectCollectionAttempt(sql, authorization)
 
-        if (inspected !== 'allowed') return inspected
+        if (inspected !== 'allowed') {
+          return inspected
+        }
 
         await sql`
           INSERT INTO statistics.collection_attempts
@@ -1178,7 +1227,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       const observations = identities.filter((row) => row.observation_effect_operation_id !== null)
       const effects = identities.filter((row) => row.effect_operation_id !== null)
 
-      if (observations.length === 0 && effects.length === 0) return 'missing'
+      if (observations.length === 0 && effects.length === 0) {
+        return 'missing'
+      }
 
       if (
         observations.length === 1 &&
@@ -1188,8 +1239,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         effects[0]?.effect_operation_id === authorization.effectOperationId &&
         effects[0]?.effect_operation_key === authorization.operationKey &&
         effects[0]?.effect_kind === authorization.kind
-      )
+      ) {
         return 'already-applied'
+      }
 
       return 'effect-conflict'
     },
@@ -1208,7 +1260,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
             AND product = ${product} FOR SHARE
         `
 
-        if (bound?.operation_id !== authorization.effectOperationId) return 'effect-conflict'
+        if (bound?.operation_id !== authorization.effectOperationId) {
+          return 'effect-conflict'
+        }
 
         const [effect] = await sql<{ result: CollectionCommitResult }[]>`
           SELECT statistics.record_statistics_collection_effect(
@@ -1219,7 +1273,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
         const result = effect?.result ?? 'lease-lost'
 
-        if (result === 'lease-lost' || result === 'effect-conflict') return result
+        if (result === 'lease-lost' || result === 'effect-conflict') {
+          return result
+        }
 
         const existingIdentity = async () => {
           const [existing] = await sql<{ matches: boolean }[]>`
@@ -1233,7 +1289,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           return existing?.matches === true
         }
 
-        if (result === 'already-applied') return (await existingIdentity()) ? 'already-applied' : 'effect-conflict'
+        if (result === 'already-applied') {
+          return (await existingIdentity()) ? 'already-applied' : 'effect-conflict'
+        }
 
         const evidence =
           authorization.kind === 'statistics-ranked-collection'
@@ -1250,7 +1308,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           ON CONFLICT (cohort_id, brawlhalla_id, product) DO NOTHING RETURNING effect_operation_id
         `
 
-        if (inserted[0]) return 'applied'
+        if (inserted[0]) {
+          return 'applied'
+        }
 
         return (await existingIdentity()) ? 'already-applied' : 'effect-conflict'
       })
@@ -1279,7 +1339,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       const intents: PublicationIntent[] = []
 
       for (const row of rows) {
-        if (!(await isReadyToPublish(client, row))) continue
+        if (!(await isReadyToPublish(client, row))) {
+          continue
+        }
 
         intents.push({
           generationId: row.generation_id,
@@ -1293,10 +1355,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     },
 
     async boundPublicationOperationIds(operationIds): Promise<string[]> {
-      if (operationIds.length > 100)
+      if (operationIds.length > 100) {
         throw new Error('Statistics publication binding lookup is limited to 100 operations')
+      }
 
-      if (operationIds.length === 0) return []
+      if (operationIds.length === 0) {
+        return []
+      }
 
       const rows = await client<{ operation_id: string }[]>`
         SELECT operation_id FROM statistics.publication_operations
@@ -1324,7 +1389,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         `
 
         if (existingBinding) {
-          if (existingBinding.operation_id !== operationId) throw new Error('publication operation identity conflicts')
+          if (existingBinding.operation_id !== operationId) {
+            throw new Error('publication operation identity conflicts')
+          }
 
           return 'recorded'
         }
@@ -1343,9 +1410,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           ) AS result
         `
 
-        if (seal?.result === 'collection-active') return 'collection-active'
+        if (seal?.result === 'collection-active') {
+          return 'collection-active'
+        }
 
-        if (seal?.result !== 'sealed') throw new Error('publication collection seal conflicts')
+        if (seal?.result !== 'sealed') {
+          throw new Error('publication collection seal conflicts')
+        }
 
         await sql`
           INSERT INTO statistics.publication_operations (generation_id, product, operation_id)
@@ -1358,7 +1429,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           WHERE generation_id = ${intent.generationId} AND product = ${intent.product}
         `
 
-        if (recorded?.operation_id !== operationId) throw new Error('publication operation identity conflicts')
+        if (recorded?.operation_id !== operationId) {
+          throw new Error('publication operation identity conflicts')
+        }
 
         return 'recorded'
       })
@@ -1388,9 +1461,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           AND publication.product = ${authorization.product}
       `
 
-      if (!identity || identity.bound_operation_id !== authorization.effectOperationId) return 'effect-conflict'
+      if (!identity || identity.bound_operation_id !== authorization.effectOperationId) {
+        return 'effect-conflict'
+      }
 
-      if (!identity.decision_effect_operation_id && !identity.effect_operation_id) return 'missing'
+      if (!identity.decision_effect_operation_id && !identity.effect_operation_id) {
+        return 'missing'
+      }
 
       return identity.decision_effect_operation_id === authorization.effectOperationId &&
         identity.decision_operation_key === authorization.operationKey &&
@@ -1412,8 +1489,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           WHERE generation_id = ${authorization.generationId} AND product = ${authorization.product} FOR SHARE
         `
 
-        if (bound?.operation_id !== authorization.effectOperationId)
+        if (bound?.operation_id !== authorization.effectOperationId) {
           return { result: 'effect-conflict', decision: null }
+        }
 
         const [effect] = await sql<{ result: PublicationCommitResult }[]>`
           SELECT statistics.record_statistics_publication_effect(
@@ -1451,13 +1529,17 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
             : { result: 'effect-conflict', decision: null }
         }
 
-        if (existing) throw new Error('Statistics publication decision exists without its durable effect')
+        if (existing) {
+          throw new Error('Statistics publication decision exists without its durable effect')
+        }
 
         const [generation] = await sql<GenerationRow[]>`
           SELECT * FROM statistics.cohort_generations WHERE id = ${authorization.generationId}
         `
 
-        if (!generation) throw new Error('Statistics publication generation disappeared')
+        if (!generation) {
+          throw new Error('Statistics publication generation disappeared')
+        }
 
         let evidence: PublicationDecisionEvidence = validatePublicationDecision({
           generationId: generation.id,
@@ -1476,7 +1558,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           try {
             careerScopes = await careerScopeAggregates(sql, generation.id)
           } catch (error) {
-            if (!(error instanceof CareerWeaponUsageValidationError)) throw error
+            if (!(error instanceof CareerWeaponUsageValidationError)) {
+              throw error
+            }
 
             evidence = {
               ...evidence,
@@ -1505,7 +1589,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
                     reasons, progress, observation_window, capacity_envelope, decided_at
         `
 
-        if (!inserted) throw new Error('Statistics publication decision was not inserted')
+        if (!inserted) {
+          throw new Error('Statistics publication decision was not inserted')
+        }
 
         if (careerScopes && evidence.outcome === 'accepted') {
           await materializeCareerWeaponUsage(sql, generation.id, inserted, careerScopes)
@@ -1537,7 +1623,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         throw new Error('Statistics Legend Meta binding lookup is limited to 100 operations')
       }
 
-      if (operationIds.length === 0) return []
+      if (operationIds.length === 0) {
+        return []
+      }
 
       const rows = await client<{ operation_id: string }[]>`
         SELECT operation_id FROM statistics.legend_meta_publication_operations
@@ -1595,9 +1683,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         WHERE publication.generation_id = ${authorization.generationId}
       `
 
-      if (!identity || identity.bound_operation_id !== authorization.effectOperationId) return 'effect-conflict'
+      if (!identity || identity.bound_operation_id !== authorization.effectOperationId) {
+        return 'effect-conflict'
+      }
 
-      if (!identity.decision_effect_operation_id && !identity.effect_operation_id) return 'missing'
+      if (!identity.decision_effect_operation_id && !identity.effect_operation_id) {
+        return 'missing'
+      }
 
       return identity.decision_effect_operation_id === authorization.effectOperationId &&
         identity.decision_operation_key === authorization.operationKey &&
@@ -1651,14 +1743,18 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
             : { result: 'effect-conflict', decision: null }
         }
 
-        if (existing) throw new Error('Legend Meta decision exists without its durable effect')
+        if (existing) {
+          throw new Error('Legend Meta decision exists without its durable effect')
+        }
 
         const [rankedDecision] = await sql<{ decision: 'accepted' | 'rejected' }[]>`
           SELECT decision FROM statistics.publication_decisions
           WHERE generation_id = ${authorization.generationId} AND product = 'ranked'
         `
 
-        if (!rankedDecision) return { result: 'prerequisite-missing', decision: null }
+        if (!rankedDecision) {
+          return { result: 'prerequisite-missing', decision: null }
+        }
 
         let reasons: LegendMetaPublicationReason[] = []
         let artifact: LegendMetaArtifact | null = null
@@ -1670,7 +1766,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
             SELECT * FROM statistics.cohort_generations WHERE id = ${authorization.generationId}
           `
 
-          if (!generation) throw new Error('Legend Meta generation disappeared')
+          if (!generation) {
+            throw new Error('Legend Meta generation disappeared')
+          }
 
           const cohortRows = await sql<
             {
@@ -1771,7 +1869,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
                     reasons, artifact, decided_at
         `
 
-        if (!inserted) throw new Error('Legend Meta publication decision was not inserted')
+        if (!inserted) {
+          throw new Error('Legend Meta publication decision was not inserted')
+        }
 
         return { result: 'applied', decision: legendMetaDecisionAudit(inserted) }
       })
@@ -1796,7 +1896,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           ({ region, bracket }) => region === input.region && bracket === input.bracket,
         )
 
-        if (!slice) throw new Error(`Legend Meta artifact is missing ${input.region}/${input.bracket}`)
+        if (!slice) {
+          throw new Error(`Legend Meta artifact is missing ${input.region}/${input.bracket}`)
+        }
 
         return {
           snapshotId: artifact.snapshotId,
@@ -1857,13 +1959,17 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         return { status: 'unavailable', reason: 'not-yet-published', ...input }
       }
 
-      if (!selection.active_artifact) throw new Error('accepted Legend Meta publication is missing its artifact')
+      if (!selection.active_artifact) {
+        throw new Error('accepted Legend Meta publication is missing its artifact')
+      }
 
       const slice = selection.active_artifact.slices.find(
         ({ region, bracket }) => region === input.region && bracket === input.bracket,
       )
 
-      if (!slice) throw new Error(`Legend Meta artifact is missing ${input.region}/${input.bracket}`)
+      if (!slice) {
+        throw new Error(`Legend Meta artifact is missing ${input.region}/${input.bracket}`)
+      }
 
       const latestBuildFailed = selection.latest_decision === 'rejected' && selection.latest_id !== selection.active_id
       const publicationOverdue = now().getTime() > Date.parse(selection.active_artifact.expectedNextPublicationAt)
@@ -2015,7 +2121,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         LIMIT 1
       `
 
-      if (!snapshot) return { status: 'unavailable', reason: 'not-yet-published', filters }
+      if (!snapshot) {
+        return { status: 'unavailable', reason: 'not-yet-published', filters }
+      }
 
       if (snapshot.methodology_version !== CAREER_WEAPON_USAGE_METHODOLOGY_VERSION) {
         throw new Error('Career Weapon Usage snapshot has an unsupported methodology version')
@@ -2042,7 +2150,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
       const latest = latestDecision[0]
 
-      if (!latest) throw new Error('Career Weapon Usage snapshot has no lifetime publication decision')
+      if (!latest) {
+        throw new Error('Career Weapon Usage snapshot has no lifetime publication decision')
+      }
 
       const expectedNextPublicationAt = new Date(
         snapshot.observation_window_ends_at.getTime() + 7 * 24 * 60 * 60 * 1_000,
@@ -2114,7 +2224,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         ORDER BY decided_at DESC, id DESC LIMIT 1
       `
 
-      if (!latest) return null
+      if (!latest) {
+        return null
+      }
 
       const [active] = await client<DecisionRow[]>`
         SELECT id, generation_id, product, effect_operation_id, operation_key, decision,

@@ -20,7 +20,9 @@ export function playInto(playback: Playback, timeMs: number) {
 function useReviewPacing({ phase, playback, index }: Pacing, { setIndex, setIsArriving }: Moves) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: stops once, at the frame the replay reaches the moment
   useEffect(() => {
-    if (!phase.hasArrived || !phase.stop) return
+    if (!phase.hasArrived || !phase.stop) {
+      return
+    }
 
     // a slow frame can run past the hit, so the clock is put back on it
     playback.seek(phase.stop.timeMs + holdMs)
@@ -33,7 +35,9 @@ function useReviewPacing({ phase, playback, index }: Pacing, { setIndex, setIsAr
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: heads on once per stop played past
   useEffect(() => {
-    if (!phase.hasPlayedOn) return
+    if (!phase.hasPlayedOn) {
+      return
+    }
 
     setIndex(index + 1)
     setIsArriving(true)
@@ -52,7 +56,9 @@ export function useReview(stops: Moment[], playback: Playback, isOn: boolean) {
   function goTo(target: number, from: Moment[] = stops) {
     const moment = from[target]
 
-    if (!moment) return
+    if (!moment) {
+      return
+    }
 
     setIndex(target)
     setIsArriving(true)

@@ -12,7 +12,9 @@ let tabCounter: PageViewCounter | null | undefined
 function createTabCounter(): PageViewCounter | null {
   const visitId = tabVisitIdOrNull()
 
-  if (visitId === null) return null
+  if (visitId === null) {
+    return null
+  }
 
   const send = createVisitSender({
     visitId,
@@ -28,7 +30,9 @@ function createTabCounter(): PageViewCounter | null {
 }
 
 function tabCounterOrNull(): PageViewCounter | null {
-  if (tabCounter !== undefined) return tabCounter
+  if (tabCounter !== undefined) {
+    return tabCounter
+  }
 
   try {
     tabCounter = createTabCounter()
@@ -46,7 +50,9 @@ export function useVisitCounting(): void {
   useEffect(() => {
     const counter = tabCounterOrNull()
 
-    if (!counter) return
+    if (!counter) {
+      return
+    }
 
     return watchPageViews(router, counter)
   }, [router])

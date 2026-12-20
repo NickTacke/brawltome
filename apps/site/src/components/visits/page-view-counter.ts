@@ -16,13 +16,17 @@ export function createPageViewCounter({ isReload, send }: PageViewCounterOptions
   let lastPath: string | undefined
 
   function observe(path: string): void {
-    if (path === lastPath) return
+    if (path === lastPath) {
+      return
+    }
 
     const isFirstView = lastPath === undefined
 
     lastPath = path
 
-    if (isFirstView && isReload) return
+    if (isFirstView && isReload) {
+      return
+    }
 
     send(path, isFirstView)
   }

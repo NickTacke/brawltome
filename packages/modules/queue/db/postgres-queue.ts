@@ -76,7 +76,9 @@ export function createPostgresRefreshOperations(
       kind?: string,
     ): Promise<OperationLease | null> {
       // without them every due row would look like a kind no job runs
-      if (!claimJobs) throw new Error(`claim operation for worker ${workerId}: queue was built without jobs`)
+      if (!claimJobs) {
+        throw new Error(`claim operation for worker ${workerId}: queue was built without jobs`)
+      }
 
       return claimOperation(database, {
         workerId,
@@ -139,7 +141,9 @@ export function createPostgresRefreshOperations(
         (payload) => {
           const event = parsePlayerRefreshSettled(payload)
 
-          if (event) onSettled(event)
+          if (event) {
+            onSettled(event)
+          }
         },
         onListen,
       )

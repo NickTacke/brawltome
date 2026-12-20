@@ -6,7 +6,9 @@ const baseUrl = process.env.DATABASE_URL
 
 describe('operations worker database sessions', () => {
   test('applies bounded statement and idle-transaction timeouts to every worker session', async () => {
-    if (!baseUrl) throw new Error('DATABASE_URL is required for operations worker database tests')
+    if (!baseUrl) {
+      throw new Error('DATABASE_URL is required for operations worker database tests')
+    }
 
     const defaults = postgres(workerDatabaseUrl(baseUrl, readOperationsWorkerConfig({}).database), { max: 1 })
 

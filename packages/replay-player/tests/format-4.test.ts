@@ -66,11 +66,17 @@ const manifestUrl = 'https://brawltome.test/matches/abc/manifest.json'
 
 function fetchOf(manifest: unknown) {
   return async (url: string): Promise<Response> => {
-    if (url === manifestUrl) return Response.json(manifest)
+    if (url === manifestUrl) {
+      return Response.json(manifest)
+    }
 
-    if (url === `${artUrl}${packPath}`) return new Response(writePack([]))
+    if (url === `${artUrl}${packPath}`) {
+      return new Response(writePack([]))
+    }
 
-    if (url.startsWith(`${artUrl}sheets/`)) return new Response(new Blob(['sheet']))
+    if (url.startsWith(`${artUrl}sheets/`)) {
+      return new Response(new Blob(['sheet']))
+    }
 
     const file = files.get(url.slice(artUrl.length))
 

@@ -9,9 +9,13 @@ export async function reconcileInteractiveAdmissions(
   let activated = 0
 
   for (const operationId of await operations.listAwaitingInteractiveRefreshes()) {
-    if (!(await actorAdmission.hasActorReservation(operationId))) continue
+    if (!(await actorAdmission.hasActorReservation(operationId))) {
+      continue
+    }
 
-    if ((await operations.activateAdmittedInteractiveRefresh(operationId)) === 'transitioned') activated++
+    if ((await operations.activateAdmittedInteractiveRefresh(operationId)) === 'transitioned') {
+      activated++
+    }
   }
 
   return activated

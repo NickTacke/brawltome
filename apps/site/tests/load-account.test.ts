@@ -122,8 +122,11 @@ afterEach(() => {
   mock.restore()
 
   for (const [name, value] of originalSettings) {
-    if (value === undefined) delete process.env[name]
-    else process.env[name] = value
+    if (value === undefined) {
+      delete process.env[name]
+    } else {
+      process.env[name] = value
+    }
   }
 })
 
@@ -155,7 +158,9 @@ describe('loadAccount for a signed in visitor', () => {
 
     const page = await loadAccount(sessionWith(token).session)
 
-    if (page.kind !== 'signedIn') throw new Error('expected a signed in page')
+    if (page.kind !== 'signedIn') {
+      throw new Error('expected a signed in page')
+    }
 
     expect(page.account).toEqual({ displayName: 'Ada', avatarUrl: account.avatarUrl, createdAt: account.createdAt })
     expect(page.pins.map(({ brawlhallaId }) => brawlhallaId)).toEqual([9, 8])
@@ -168,7 +173,9 @@ describe('loadAccount for a signed in visitor', () => {
 
     const page = await loadAccount(sessionWith(token).session)
 
-    if (page.kind !== 'signedIn') throw new Error('expected a signed in page')
+    if (page.kind !== 'signedIn') {
+      throw new Error('expected a signed in page')
+    }
 
     expect(page.pins[0]).toEqual({
       brawlhallaId: 9,
@@ -212,7 +219,9 @@ describe('loadAccount for a signed in visitor', () => {
 
     const page = await loadAccount(sessionWith(token).session)
 
-    if (page.kind !== 'signedIn') throw new Error('expected a signed in page')
+    if (page.kind !== 'signedIn') {
+      throw new Error('expected a signed in page')
+    }
 
     expect(page.pins[0]).toMatchObject({ brawlhallaId: 9, name: null })
   })
@@ -224,7 +233,9 @@ describe('loadAccount verification', () => {
 
     const page = await loadAccount(sessionWith(token).session)
 
-    if (page.kind !== 'signedIn') throw new Error('expected a signed in page')
+    if (page.kind !== 'signedIn') {
+      throw new Error('expected a signed in page')
+    }
 
     expect(page.verification).toMatchObject({ status: 'verified', player: { brawlhallaId: 7, rating: 2000 } })
   })
@@ -240,7 +251,9 @@ describe('loadAccount verification', () => {
 
     const page = await loadAccount(sessionWith(token).session)
 
-    if (page.kind !== 'signedIn') throw new Error('expected a signed in page')
+    if (page.kind !== 'signedIn') {
+      throw new Error('expected a signed in page')
+    }
 
     expect(page.verification).toEqual({ status } as never)
     expect(page.pins.map(({ brawlhallaId }) => brawlhallaId)).toEqual([9, 7, 8])

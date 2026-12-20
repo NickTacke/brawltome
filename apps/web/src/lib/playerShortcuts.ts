@@ -62,7 +62,9 @@ function avatarUrl(legendNameKey: string | undefined): string | null {
 export function createPlayerShortcutNavigation(
   shortcuts: PlayerShortcutsContract | null,
 ): PlayerShortcutNavigationItem[] {
-  if (!shortcuts) return []
+  if (!shortcuts) {
+    return []
+  }
 
   const items: PlayerShortcutNavigationItem[] = []
 

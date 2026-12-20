@@ -5,7 +5,9 @@ import type { PlayerData } from '../../server/load-player'
 const guildFreshForMs = 60 * 60 * 1_000
 
 function isNewer(after: string | null | undefined, before: string | null | undefined): boolean {
-  if (!after) return false
+  if (!after) {
+    return false
+  }
 
   return !before || Date.parse(after) > Date.parse(before)
 }
@@ -30,7 +32,9 @@ export function isPlayerRefreshed(baseline: PlayerData, current: PlayerData): bo
 }
 
 function isOld(lastSuccessAt: string | null | undefined, now: Date): boolean {
-  if (!lastSuccessAt) return true
+  if (!lastSuccessAt) {
+    return true
+  }
 
   return now.getTime() - Date.parse(lastSuccessAt) > guildFreshForMs
 }

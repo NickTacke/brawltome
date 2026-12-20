@@ -15,7 +15,9 @@ function comparePatchesNewestFirst(left: string, right: string): number {
   for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index++) {
     const difference = (rightParts[index] ?? 0) - (leftParts[index] ?? 0)
 
-    if (difference !== 0) return difference
+    if (difference !== 0) {
+      return difference
+    }
   }
 
   return 0

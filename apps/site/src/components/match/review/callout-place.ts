@@ -118,7 +118,9 @@ export function placeCard(poses: Pose[], space: CardSpace, stop: StopPlayers): C
   const clear = places.filter((place) => coverOf(place, ofStop) === 0)
   const best = clear.sort((left, right) => coverOf(left, shown) - coverOf(right, shown))[0]
 
-  if (best) return { ...best, isOnStopPlayers: false }
+  if (best) {
+    return { ...best, isOnStopPlayers: false }
+  }
 
   const leastOnStop = places.sort((left, right) => coverOf(left, ofStop) - coverOf(right, ofStop))[0]
 
@@ -138,7 +140,9 @@ export function lineToRing(place: Point, space: CardSpace, pose: Pose): { from: 
 
   const length = Math.hypot(from.x - ring.x, from.y - ring.y)
 
-  if (length <= radiusPx) return null
+  if (length <= radiusPx) {
+    return null
+  }
 
   const reach = radiusPx / length
 

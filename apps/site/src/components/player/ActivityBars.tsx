@@ -7,7 +7,9 @@ export function ActivityBars({ points, start, end, hoveredTime }: ActivityBarsPr
   const bars = activityBars(points, start, end)
   const tallest = Math.max(...bars)
 
-  if (tallest === 0) return null
+  if (tallest === 0) {
+    return null
+  }
 
   const hoveredBar = hoveredActivityBar(hoveredTime, start, end)
 

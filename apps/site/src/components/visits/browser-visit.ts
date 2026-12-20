@@ -12,7 +12,9 @@ export function isMeasuringAllowed({ doNotTrack, globalPrivacyControl, webdriver
 
 /** The site a visitor came from, `direct` without one, and nothing for this site's own links. */
 export function referrerDomainOf(referrer: string, ownHost: string): string | undefined {
-  if (!referrer) return 'direct'
+  if (!referrer) {
+    return 'direct'
+  }
 
   const withoutWww = (host: string) => host.replace(/^www\./, '')
 

@@ -16,7 +16,9 @@ import { toAccountPinnedPlayers, toAccountSession, toVerificationState } from '.
 async function requireAccount(accounts: Accounts, sessionToken: string | undefined): Promise<Account> {
   const authentication = await accounts.authenticate(sessionToken ?? null)
 
-  if (authentication.status === 'anonymous') throw new ORPCError('UNAUTHORIZED')
+  if (authentication.status === 'anonymous') {
+    throw new ORPCError('UNAUTHORIZED')
+  }
 
   return authentication.account
 }
@@ -25,7 +27,9 @@ async function asBadRequest<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work()
   } catch (error) {
-    if (error instanceof InvalidPinnedPlayerError) throw new ORPCError('BAD_REQUEST', { message: error.message })
+    if (error instanceof InvalidPinnedPlayerError) {
+      throw new ORPCError('BAD_REQUEST', { message: error.message })
+    }
 
     throw error
   }
@@ -136,7 +140,9 @@ export function createAccountProcedures(runtime: ModuleRuntime) {
     })
     .output(accountSignOutSchema)
     .handler(async ({ context }) => {
-      if (context.visitorSessionToken) await accounts.signOut(context.visitorSessionToken)
+      if (context.visitorSessionToken) {
+        await accounts.signOut(context.visitorSessionToken)
+      }
 
       return { status: 'signedOut' as const }
     })

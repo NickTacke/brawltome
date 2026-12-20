@@ -3,8 +3,11 @@ import { verifyTurnstile, verifyTurnstileResult } from '../src/auth/turnstile'
 
 // Assigning undefined to process.env stores the string 'undefined', so unset by deleting the key.
 function restoreEnv(env: Record<string, string | undefined>, name: string, value: string | undefined) {
-  if (value === undefined) Reflect.deleteProperty(env, name)
-  else env[name] = value
+  if (value === undefined) {
+    Reflect.deleteProperty(env, name)
+  } else {
+    env[name] = value
+  }
 }
 
 describe('verifyTurnstile', () => {
@@ -87,7 +90,9 @@ describe('verifyTurnstile', () => {
 
       expect(result).toBe(true)
     } finally {
-      if (originalEnv !== undefined) env.TURNSTILE_SECRET_KEY = originalEnv
+      if (originalEnv !== undefined) {
+        env.TURNSTILE_SECRET_KEY = originalEnv
+      }
 
       restoreEnv(env, 'NODE_ENV', originalNodeEnv)
     }
@@ -105,7 +110,9 @@ describe('verifyTurnstile', () => {
 
       expect(result).toBe(false)
     } finally {
-      if (originalEnv !== undefined) env.TURNSTILE_SECRET_KEY = originalEnv
+      if (originalEnv !== undefined) {
+        env.TURNSTILE_SECRET_KEY = originalEnv
+      }
 
       restoreEnv(env, 'NODE_ENV', originalNodeEnv)
     }

@@ -32,7 +32,9 @@ export async function createSchedule(database: Database, input: CreateSchedule):
     .onConflictDoNothing({ target: schedules.scheduleKey })
     .returning({ id: schedules.id })
 
-  if (created) return { outcome: 'created', scheduleId: created.id }
+  if (created) {
+    return { outcome: 'created', scheduleId: created.id }
+  }
 
   const [existing] = await database.db
     .select({
@@ -42,7 +44,9 @@ export async function createSchedule(database: Database, input: CreateSchedule):
     .from(schedules)
     .where(eq(schedules.scheduleKey, input.scheduleKey))
 
-  if (!existing?.matches) throw new Error(`scheduleKey ${input.scheduleKey} already has a different definition`)
+  if (!existing?.matches) {
+    throw new Error(`scheduleKey ${input.scheduleKey} already has a different definition`)
+  }
 
   return { outcome: 'already-exists', scheduleId: existing.id }
 }

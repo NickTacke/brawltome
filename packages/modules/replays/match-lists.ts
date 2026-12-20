@@ -113,7 +113,9 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
   for (const matchLines of groupByMatch(lines).values()) {
     const own = matchLines.find((line) => line.brawlhallaId === brawlhallaId)
 
-    if (!own) continue
+    if (!own) {
+      continue
+    }
 
     const outcome = outcomeOf(matchLines, own)
     const win = outcome === 'won' ? 1 : 0
@@ -132,7 +134,9 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
       draws: legend.draws + draw,
     })
 
-    if (!lastParsedAt || own.parsedAt > lastParsedAt) lastParsedAt = own.parsedAt
+    if (!lastParsedAt || own.parsedAt > lastParsedAt) {
+      lastParsedAt = own.parsedAt
+    }
   }
 
   const byGames = [...legends.values()].sort((left, right) => right.games - left.games || right.wins - left.wins)
@@ -144,7 +148,9 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
 function outcomeOf(matchLines: RecordLine[], own: RecordLine): 'won' | 'draw' | 'lost' {
   const winners = winningSlots(matchLines, own.hasTeams)
 
-  if (!winners.has(own.slot)) return 'lost'
+  if (!winners.has(own.slot)) {
+    return 'lost'
+  }
 
   const winningLines = matchLines.filter((line) => winners.has(line.slot))
   const winningSides = new Set(winningLines.map((line) => sideOf(line, own.hasTeams)))
@@ -155,7 +161,9 @@ function outcomeOf(matchLines: RecordLine[], own: RecordLine): 'won' | 'draw' | 
 function groupByMatch(lines: RecordLine[]): Map<string, RecordLine[]> {
   const byMatch = new Map<string, RecordLine[]>()
 
-  for (const line of lines) byMatch.set(line.matchId, [...(byMatch.get(line.matchId) ?? []), line])
+  for (const line of lines) {
+    byMatch.set(line.matchId, [...(byMatch.get(line.matchId) ?? []), line])
+  }
 
   return byMatch
 }
@@ -176,11 +184,15 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 // a cursor that doesn't decode to a time and an id starts from the first page; anything else would reach postgres
 function decodeCursor(value: string | undefined): Cursor | null {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
 
   const [parsedAtMicros, id] = Buffer.from(value, 'base64url').toString().split('|')
 
-  if (!parsedAtMicros || !/^\d{1,17}$/.test(parsedAtMicros) || !id || !uuidPattern.test(id)) return null
+  if (!parsedAtMicros || !/^\d{1,17}$/.test(parsedAtMicros) || !id || !uuidPattern.test(id)) {
+    return null
+  }
 
   return { parsedAtMicros, id }
 }

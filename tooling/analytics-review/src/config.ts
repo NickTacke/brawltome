@@ -17,7 +17,9 @@ function passwordFromFile(readFile: (path: string) => string): string | undefine
   for (const line of text.split('\n')) {
     const match = line.match(/^\s*(?:export\s+)?GRAFANA_ADMIN_PASSWORD\s*=\s*(.*?)\s*$/)
 
-    if (match) return match[1].replace(/^(["'])(.*)\1$/, '$2') || undefined
+    if (match) {
+      return match[1].replace(/^(["'])(.*)\1$/, '$2') || undefined
+    }
   }
 
   return undefined

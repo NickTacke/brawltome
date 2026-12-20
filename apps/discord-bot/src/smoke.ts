@@ -40,9 +40,13 @@ function requireConfiguration(
 ): { token: string; clientId: string; apiUrl: string; scope: CommandScope; artifactPath: string } {
   const missing = ['DISCORD_TOKEN', 'DISCORD_CLIENT_ID', 'API_URL'].filter((name) => !environment[name])
 
-  if (mode === 'staging-guild' && !environment.DISCORD_GUILD_ID) missing.push('DISCORD_GUILD_ID')
+  if (mode === 'staging-guild' && !environment.DISCORD_GUILD_ID) {
+    missing.push('DISCORD_GUILD_ID')
+  }
 
-  if (missing.length > 0) throw new Error(`Missing required smoke configuration: ${missing.join(', ')}`)
+  if (missing.length > 0) {
+    throw new Error(`Missing required smoke configuration: ${missing.join(', ')}`)
+  }
 
   return {
     token: environment.DISCORD_TOKEN as string,
@@ -71,7 +75,9 @@ async function defaultListCommands(input: {
 
   const result = await rest.get(route)
 
-  if (!Array.isArray(result)) throw new Error('Discord command registration response was invalid')
+  if (!Array.isArray(result)) {
+    throw new Error('Discord command registration response was invalid')
+  }
 
   return result.filter(
     (command): command is RegisteredCommand =>
@@ -97,7 +103,9 @@ async function assertHealth(
     const response = await fetcher(`${apiUrl}${path}`, { signal: controller.signal })
     const body = (await response.json().catch(() => null)) as { status?: unknown } | null
 
-    if (!response.ok || body?.status !== expected) throw new Error(`API ${expected} smoke check failed`)
+    if (!response.ok || body?.status !== expected) {
+      throw new Error(`API ${expected} smoke check failed`)
+    }
   } finally {
     clearTimeout(timeout)
   }

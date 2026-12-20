@@ -101,7 +101,9 @@ describe('rewritePendingOperation', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('expected a reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('expected a reservation')
+    }
 
     const isRewritten = await rewritePendingOperation(database, {
       job: refreshContract,

@@ -26,7 +26,9 @@ globalThis[drainingKey] = false
 let stopping = false
 
 function stop() {
-  if (stopping) return
+  if (stopping) {
+    return
+  }
 
   stopping = true
   globalThis[drainingKey] = true

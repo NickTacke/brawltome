@@ -37,7 +37,9 @@ async function readPlayerFacts(ctx: Context, brawlhallaIds: readonly number[]) {
       }),
     )
 
-    for (const [brawlhallaId, profileFacts] of entries) facts.set(brawlhallaId, profileFacts)
+    for (const [brawlhallaId, profileFacts] of entries) {
+      facts.set(brawlhallaId, profileFacts)
+    }
   }
 
   return facts

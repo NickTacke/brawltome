@@ -22,7 +22,9 @@ export function hasOnlyFields(payload: Record<string, unknown>, fields: readonly
 
 // duplicates pass on purpose: rows written before these checks moved here were only asked for containment
 export function isSectionList(value: unknown, sections: readonly string[]): value is string[] {
-  if (!Array.isArray(value) || value.length < 1 || value.length > sections.length) return false
+  if (!Array.isArray(value) || value.length < 1 || value.length > sections.length) {
+    return false
+  }
 
   return value.every((section) => sections.includes(section))
 }

@@ -11,7 +11,9 @@ function withOfficialValhallanTier(
   profile: RankedPlayerProfile | null,
   evidence: PlayerValhallanEvidence | null,
 ): RankedPlayerProfile | null {
-  if (!profile?.snapshot || !evidence) return profile
+  if (!profile?.snapshot || !evidence) {
+    return profile
+  }
 
   const fixedTeams = new Set(
     evidence.fixedTwoVsTwoTeams.map(({ brawlhallaIdOne, brawlhallaIdTwo }) =>

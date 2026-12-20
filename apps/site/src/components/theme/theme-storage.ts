@@ -11,7 +11,9 @@ export const maximumSavedThemes = 8
 export const themeBootScript = `try{var t=JSON.parse(localStorage.getItem('${activeThemeStorageKey}'));if(t&&t.variables)for(var k in t.variables)document.documentElement.style.setProperty(k,t.variables[k])}catch(e){}`
 
 function parse(stored: string | null): unknown {
-  if (!stored) return null
+  if (!stored) {
+    return null
+  }
 
   try {
     return JSON.parse(stored)
@@ -36,7 +38,9 @@ export function readSavedThemes(stored: string | null): SavedTheme[] {
 export function readActiveTheme(stored: string | null, savedThemes: SavedTheme[]): ActiveTheme | null {
   const active = parse(stored) as ActiveTheme | null
 
-  if (typeof active?.id !== 'string') return null
+  if (typeof active?.id !== 'string') {
+    return null
+  }
 
   const isKnown = savedThemes.some(({ id }) => id === active.id) || themePresets.some(({ id }) => id === active.id)
 
@@ -55,7 +59,9 @@ function resolvedPageColour(): string {
 
   probe.remove()
 
-  if (!context) return colour
+  if (!context) {
+    return colour
+  }
 
   context.fillStyle = colour
   context.fillRect(0, 0, 1, 1)
@@ -73,9 +79,13 @@ export function syncBrowserColour() {
 export function applyVariables(variables: Record<string, string> | null) {
   const root = document.documentElement
 
-  for (const name of Object.keys(themeVariables(themePresets[0].tokens))) root.style.removeProperty(name)
+  for (const name of Object.keys(themeVariables(themePresets[0].tokens))) {
+    root.style.removeProperty(name)
+  }
 
-  for (const [name, value] of Object.entries(variables ?? {})) root.style.setProperty(name, value)
+  for (const [name, value] of Object.entries(variables ?? {})) {
+    root.style.setProperty(name, value)
+  }
 
   syncBrowserColour()
 }

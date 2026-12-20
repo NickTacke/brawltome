@@ -40,7 +40,9 @@ export type ScoredFinish = { placement: number; fullName: string; isOfficial: bo
 
 // community events are told apart by brawltools' flag only, an organiser can name a cup "Winter Championship"
 export function eventWeight(fullName: string, isOfficial: boolean): number {
-  if (!isOfficial) return communityWeight
+  if (!isOfficial) {
+    return communityWeight
+  }
 
   return seriesWeights[officialSeries(fullName)]
 }
@@ -53,7 +55,9 @@ export function eventWeight(fullName: string, isOfficial: boolean): number {
 export function importance(finish: ScoredFinish): number {
   const points = placementPoints.get(finish.placement) ?? 0
 
-  if (points === 0) return 0
+  if (points === 0) {
+    return 0
+  }
 
   const tierWeight = eventWeight(finish.fullName, finish.isOfficial)
   const venueWeight = finish.isOnline ? 1 : inPersonWeight

@@ -53,7 +53,9 @@ export async function enqueueRecentlyViewedRefreshes(
       maxAttempts: interactiveRefreshMaxAttempts,
     })
 
-    if (accepted.outcome === 'accepted') enqueued.push(brawlhallaId)
+    if (accepted.outcome === 'accepted') {
+      enqueued.push(brawlhallaId)
+    }
   }
 
   return enqueued

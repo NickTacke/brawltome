@@ -6,7 +6,9 @@ import { socialLinks } from '../social-links'
 const discordInvitePattern = /^[A-Za-z0-9-]+$/
 
 function discordInviteUrl(code: string | null): string | null {
-  if (!code || !discordInvitePattern.test(code)) return null
+  if (!code || !discordInvitePattern.test(code)) {
+    return null
+  }
 
   return `https://discord.gg/${code}`
 }

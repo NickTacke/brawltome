@@ -110,8 +110,11 @@ export function LanesPanel(props: LanesPanelProps) {
   const place = isFolded ? panelPlaces.folded : panelPlaces[edge]
 
   function hold(isHeld: boolean) {
-    if (isHeld) bar.onPointerEnter()
-    else bar.onPointerLeave()
+    if (isHeld) {
+      bar.onPointerEnter()
+    } else {
+      bar.onPointerLeave()
+    }
 
     onHeld?.(isHeld)
   }

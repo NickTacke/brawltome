@@ -100,7 +100,9 @@ function columnShapeDifferences(
   for (const [name, databaseColumn] of databaseColumns) {
     const drizzleColumn = drizzleColumns.get(name)
 
-    if (!drizzleColumn) continue
+    if (!drizzleColumn) {
+      continue
+    }
 
     differences.push(...singleColumnDifferences(`${label}: column ${name}`, databaseColumn, drizzleColumn))
   }
@@ -130,7 +132,9 @@ function typeDifferences(prefix: string, databaseColumn: ColumnShape, drizzleCol
 }
 
 function nullabilityDifferences(prefix: string, databaseColumn: ColumnShape, drizzleColumn: PgColumn): string[] {
-  if (drizzleColumn.notNull === databaseColumn.isNotNull) return []
+  if (drizzleColumn.notNull === databaseColumn.isNotNull) {
+    return []
+  }
 
   const inDatabase = databaseColumn.isNotNull ? 'not null' : 'nullable'
   const inDrizzle = drizzleColumn.notNull ? 'not null' : 'nullable'
@@ -154,13 +158,17 @@ const sqlTypePattern = /^([a-z ]+?)\s*(?:\(([\d,\s]+)\))?(\s+with(?:out)? time z
 function canonicalDrizzleType(sqlType: string): string | undefined {
   const match = sqlTypePattern.exec(sqlType)
 
-  if (!match) return undefined
+  if (!match) {
+    return undefined
+  }
 
   const [, baseType = '', parameterText = '', timeZoneText = '', arrayText = ''] = match
   const parameters = parameterText ? parameterText.split(',').map((part) => Number(part.trim())) : []
   const canonicalBase = canonicalBaseType(baseType, parameters, timeZoneText !== '')
 
-  if (canonicalBase === undefined) return undefined
+  if (canonicalBase === undefined) {
+    return undefined
+  }
 
   return withoutDefaultTimePrecision(canonicalBase) + (arrayText ? '[]' : '')
 }

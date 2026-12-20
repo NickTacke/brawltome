@@ -9,7 +9,9 @@ type Opponent = EsportsSet['opponents'][number]
 
 // brawltools can't tie every opponent to an account, and those stay plain text
 function OpponentName({ opponent }: { opponent: Opponent }) {
-  if (opponent.brawlhallaId === null) return opponent.name
+  if (opponent.brawlhallaId === null) {
+    return opponent.name
+  }
 
   return (
     <Link

@@ -157,7 +157,9 @@ function buildHistory<Snapshot extends HistorySnapshot, Delta>(
     const current = entries[index]
     const previous = entries[index + 1]
 
-    if (!current || !previous) break
+    if (!current || !previous) {
+      break
+    }
 
     const compatibility = classifyAdjacentSnapshots(current.snapshot.compatibility, previous.snapshot.compatibility)
 
@@ -181,9 +183,13 @@ function buildHistory<Snapshot extends HistorySnapshot, Delta>(
 }
 
 function direction(change: number | bigint): StatisticsHistoryDirection {
-  if (change > 0) return 'increase'
+  if (change > 0) {
+    return 'increase'
+  }
 
-  if (change < 0) return 'decrease'
+  if (change < 0) {
+    return 'decrease'
+  }
 
   return 'unchanged'
 }
@@ -288,7 +294,9 @@ function greatestCommonDivisor(left: bigint, right: bigint): bigint {
   let a = left < 0n ? -left : left
   let b = right < 0n ? -right : right
 
-  while (b !== 0n) [a, b] = [b, a % b]
+  while (b !== 0n) {
+    ;[a, b] = [b, a % b]
+  }
 
   return a
 }
@@ -301,7 +309,9 @@ function exactDifference(newer: CareerWeaponHistoryRatio, older: CareerWeaponHis
   const numerator = newerNumerator * olderDenominator - olderNumerator * newerDenominator
   const denominator = newerDenominator * olderDenominator
 
-  if (numerator === 0n) return { numerator: '0', denominator: '1' }
+  if (numerator === 0n) {
+    return { numerator: '0', denominator: '1' }
+  }
 
   const divisor = greatestCommonDivisor(numerator, denominator)
 

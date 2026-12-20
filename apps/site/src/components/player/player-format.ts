@@ -7,9 +7,13 @@ export function formatGrouped(value: number): string {
 }
 
 export function formatCompact(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M`
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(2)}M`
+  }
 
-  if (value >= 10_000) return `${(value / 1_000).toFixed(1)}K`
+  if (value >= 10_000) {
+    return `${(value / 1_000).toFixed(1)}K`
+  }
 
   return formatGrouped(value)
 }
@@ -19,17 +23,23 @@ export function winPercent(wins: number, games: number): number {
 }
 
 export function winRateColour(percent: number): string {
-  if (percent >= 60) return 'text-emerald-400'
+  if (percent >= 60) {
+    return 'text-emerald-400'
+  }
 
   return percent >= 50 ? 'text-win' : 'text-soft'
 }
 
 export function rankBanner(tier: string | null | undefined): string {
-  if (!tier || tier === 'none') return '/images/banners/Unranked.png'
+  if (!tier || tier === 'none') {
+    return '/images/banners/Unranked.png'
+  }
 
   const [base, subdivision] = tier.split(' ')
 
-  if (base === 'Diamond' || base === 'Valhallan') return `/images/banners/${base}.png`
+  if (base === 'Diamond' || base === 'Valhallan') {
+    return `/images/banners/${base}.png`
+  }
 
   return subdivision === undefined ? `/images/banners/${base}.png` : `/images/banners/${base}%20${subdivision}.png`
 }
@@ -59,7 +69,9 @@ const unrankedColour = '#3b4252'
 export function tierColour(tier: string | null | undefined): string {
   const base = tier?.split(' ')[0]
 
-  if (base === 'Valhallan') return valhallanColour
+  if (base === 'Valhallan') {
+    return valhallanColour
+  }
 
   return ratingBands.find(({ name }) => name === base)?.colour ?? unrankedColour
 }
@@ -79,11 +91,17 @@ export function legendName(key: string): string {
 
 // keeps every value short enough for a legend tile, whatever the size of the number
 export function formatShort(value: number): string {
-  if (value >= 999_500) return `${Number((value / 1_000_000).toFixed(1))}M`
+  if (value >= 999_500) {
+    return `${Number((value / 1_000_000).toFixed(1))}M`
+  }
 
-  if (value >= 100_000) return `${Math.round(value / 1000)}K`
+  if (value >= 100_000) {
+    return `${Math.round(value / 1000)}K`
+  }
 
-  if (value >= 1000) return `${Number((value / 1000).toFixed(1))}K`
+  if (value >= 1000) {
+    return `${Number((value / 1000).toFixed(1))}K`
+  }
 
   return String(value)
 }

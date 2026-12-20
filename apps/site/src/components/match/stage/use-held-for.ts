@@ -5,7 +5,9 @@ export function useHeldFor(isOn: boolean, delayMs: number): boolean {
   const [isHeld, setIsHeld] = useState(false)
 
   useEffect(() => {
-    if (!isOn) return setIsHeld(false)
+    if (!isOn) {
+      return setIsHeld(false)
+    }
 
     const timer = setTimeout(() => setIsHeld(true), delayMs)
 

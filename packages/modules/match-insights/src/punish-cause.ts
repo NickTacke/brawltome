@@ -24,7 +24,9 @@ const landingSteps = 8
 function didWhiffJustBefore(record: MatchRecord, target: number, step: number): boolean {
   const moves = stateOf(record, target).move
 
-  if (valueAt(moves, step - 1, '').includes('Miss')) return true
+  if (valueAt(moves, step - 1, '').includes('Miss')) {
+    return true
+  }
 
   const index = moves.findLastIndex(([at]) => at < step)
   const [endedAt, current] = moves[index] ?? [0, '']
@@ -49,11 +51,15 @@ function stateCause(record: MatchRecord, blow: Blow): PunishCause {
   const wasDodging = valueAt(state.dodging, before, false)
   const dodgeEnded = lastBecameWithin(state.dodging, false, blow.step - dodgePunishSteps, before)
 
-  if (wasDodging || (dodgeEnded !== null && dodgeEnded > 0)) return 'dodge'
+  if (wasDodging || (dodgeEnded !== null && dodgeEnded > 0)) {
+    return 'dodge'
+  }
 
   const move = valueAt(state.move, before, '')
 
-  if (move !== '' && !move.startsWith('ChargeThrow')) return 'stuffed'
+  if (move !== '' && !move.startsWith('ChargeThrow')) {
+    return 'stuffed'
+  }
 
   const landed = lastBecameWithin(state.inAir, false, blow.step - landingSteps, before)
 
@@ -61,13 +67,21 @@ function stateCause(record: MatchRecord, blow: Blow): PunishCause {
 }
 
 export function openingCause(record: MatchRecord, blow: Blow, blows: Blow[], isReversal: boolean): PunishCause {
-  if (blow.isThrow) return 'throw'
+  if (blow.isThrow) {
+    return 'throw'
+  }
 
-  if (isTrade(blow, blows)) return 'trade'
+  if (isTrade(blow, blows)) {
+    return 'trade'
+  }
 
-  if (isReversal) return 'reversal'
+  if (isReversal) {
+    return 'reversal'
+  }
 
-  if (didWhiffJustBefore(record, blow.target, blow.step)) return 'whiff'
+  if (didWhiffJustBefore(record, blow.target, blow.step)) {
+    return 'whiff'
+  }
 
   return stateCause(record, blow)
 }

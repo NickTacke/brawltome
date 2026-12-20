@@ -49,7 +49,9 @@ function textOf(html: string): string {
 function partOf(html: string, className: string): string {
   const start = html.search(new RegExp(`<[a-z]+[^>]*? class="([^"]* )?${className}( [^"]*)?"`))
 
-  if (start === -1) return ''
+  if (start === -1) {
+    return ''
+  }
 
   const tags = /<(\/?)[a-z]+[^>]*?(\/?)>/g
   let depth = 0
@@ -60,11 +62,15 @@ function partOf(html: string, className: string): string {
     const isClosing = match[1] === '/'
     const isSelfClosing = match[2] === '/' || match[0].startsWith('<img')
 
-    if (isSelfClosing) continue
+    if (isSelfClosing) {
+      continue
+    }
 
     depth += isClosing ? -1 : 1
 
-    if (depth === 0) return html.slice(start, match.index + match[0].length)
+    if (depth === 0) {
+      return html.slice(start, match.index + match[0].length)
+    }
   }
 
   return ''
@@ -85,13 +91,17 @@ function elementWithClass(node: ReactNode, className: string): ElementProps | nu
     for (const child of node) {
       const found = elementWithClass(child, className)
 
-      if (found !== null) return found
+      if (found !== null) {
+        return found
+      }
     }
 
     return null
   }
 
-  if (typeof node !== 'object' || node === null || !('props' in node)) return null
+  if (typeof node !== 'object' || node === null || !('props' in node)) {
+    return null
+  }
 
   if ('type' in node && typeof node.type === 'function') {
     const component = node.type as (props: unknown) => ReactNode
@@ -101,7 +111,9 @@ function elementWithClass(node: ReactNode, className: string): ElementProps | nu
 
   const props = node.props as ElementProps
 
-  if (props.className === className) return props
+  if (props.className === className) {
+    return props
+  }
 
   return elementWithClass(props.children, className)
 }

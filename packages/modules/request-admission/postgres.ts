@@ -130,7 +130,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
         WHERE reservation_key = ${reservationKey}
       `
 
-      if (existing) return { outcome: 'admitted' as const }
+      if (existing) {
+        return { outcome: 'admitted' as const }
+      }
 
       const window = await captureWindow(sql)
       const reservationCutoff = new Date(window.now.getTime() - actorReservationRetentionSeconds * 1_000)
@@ -293,7 +295,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     }): Promise<SourceAdmissionResult> {
       const configuredLimit = sourceLimits[input.domain]
 
-      if (!configuredLimit) throw new Error(`Unknown source admission domain: ${input.domain}`)
+      if (!configuredLimit) {
+        throw new Error(`Unknown source admission domain: ${input.domain}`)
+      }
 
       const sourceWindow = sourceWindowSeconds[input.domain] ?? windowSeconds
 
@@ -348,7 +352,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
           WHERE domain = ${input.domain} AND reservation_key = ${input.reservationKey}
         `
 
-        if (existing) return { outcome: 'admitted' as const, deduplicated: true }
+        if (existing) {
+          return { outcome: 'admitted' as const, deduplicated: true }
+        }
 
         const reservations = await sql<SourceReservation[]>`
           SELECT admitted_at, units FROM request_admission.source_reservations
@@ -366,7 +372,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
           for (const reservation of reservations) {
             expiringUnits += reservation.units
             retryAt = reservation.admitted_at.getTime() + sourceWindow * 1_000
-            if (expiringUnits >= unitsToExpire) break
+            if (expiringUnits >= unitsToExpire) {
+              break
+            }
           }
 
           return {
@@ -398,7 +406,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     },
 
     async pauseSource(domain: SourceDomain, retryAfterSeconds: number): Promise<void> {
-      if (!sourceLimits[domain]) throw new Error(`Unknown source admission domain: ${domain}`)
+      if (!sourceLimits[domain]) {
+        throw new Error(`Unknown source admission domain: ${domain}`)
+      }
 
       const duration = requirePositiveInteger(retryAfterSeconds, 'source retryAfterSeconds')
 
@@ -418,7 +428,9 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
     // when a 429 or an outage pause on the source ends, or null when it isn't paused
     async sourcePausedUntil(domain: SourceDomain): Promise<Date | null> {
-      if (!sourceLimits[domain]) throw new Error(`Unknown source admission domain: ${domain}`)
+      if (!sourceLimits[domain]) {
+        throw new Error(`Unknown source admission domain: ${domain}`)
+      }
 
       const [state] = await client<{ paused_until: Date }[]>`
         SELECT paused_until FROM request_admission.source_backoffs

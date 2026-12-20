@@ -30,7 +30,9 @@ export function readArchitectureRepository(root: string): ArchitectureRepository
 function readWorkspace(root: string, manifestPath: string): Workspace {
   const manifest = readManifest(resolve(root, manifestPath))
 
-  if (!manifest.name) throw new Error(`Workspace manifest has no name: ${manifestPath}`)
+  if (!manifest.name) {
+    throw new Error(`Workspace manifest has no name: ${manifestPath}`)
+  }
 
   const workspacePath = manifestPath.slice(0, -'/package.json'.length)
 
@@ -74,9 +76,13 @@ function declaredDependencies(manifest: PackageManifest): string[] {
 }
 
 function exportedSubpaths(exportsField: unknown): string[] {
-  if (typeof exportsField === 'string' || Array.isArray(exportsField)) return ['.']
+  if (typeof exportsField === 'string' || Array.isArray(exportsField)) {
+    return ['.']
+  }
 
-  if (!exportsField || typeof exportsField !== 'object') return []
+  if (!exportsField || typeof exportsField !== 'object') {
+    return []
+  }
 
   const keys = Object.keys(exportsField)
 

@@ -28,7 +28,9 @@ function assertCoveragePayload(payload: Record<string, unknown>): void {
     throw new Error('ranked coverage refresh must cover the ranked section only')
   }
 
-  if (Object.hasOwn(payload, 'assignmentId')) throw new Error('ranked coverage refresh belongs to no assignment')
+  if (Object.hasOwn(payload, 'assignmentId')) {
+    throw new Error('ranked coverage refresh belongs to no assignment')
+  }
 }
 
 function assertMonitoringPayload(payload: Record<string, unknown>): void {
@@ -44,9 +46,13 @@ function assertMonitoringPayload(payload: Record<string, unknown>): void {
     throw new Error('primary monitoring refresh must cover ranked and stats, in that order')
   }
 
-  if (typeof payload.assignmentId === 'string') return
+  if (typeof payload.assignmentId === 'string') {
+    return
+  }
 
-  if (payload.cohort === recentlyViewedCohort && !Object.hasOwn(payload, 'assignmentId')) return
+  if (payload.cohort === recentlyViewedCohort && !Object.hasOwn(payload, 'assignmentId')) {
+    return
+  }
 
   throw new Error('primary monitoring refresh needs an assignmentId or the recently viewed cohort')
 }
@@ -54,14 +60,17 @@ function assertMonitoringPayload(payload: Record<string, unknown>): void {
 function parseInteractivePlayerRefreshPayload(value: unknown, workClass: WorkClass): InteractivePlayerRefreshPayload {
   const payload = readPayloadObject(value, 'player refresh')
 
-  if (!isPositiveInteger(payload.brawlhallaId))
+  if (!isPositiveInteger(payload.brawlhallaId)) {
     throw new Error('player refresh brawlhallaId must be a positive integer')
+  }
 
   if (!isSectionList(payload.staleSections, playerRefreshSections)) {
     throw new Error('player refresh staleSections must list ranked or stats')
   }
 
-  if (workClass === 'primary-monitoring') assertMonitoringPayload(payload)
+  if (workClass === 'primary-monitoring') {
+    assertMonitoringPayload(payload)
+  }
 
   return value as InteractivePlayerRefreshPayload
 }

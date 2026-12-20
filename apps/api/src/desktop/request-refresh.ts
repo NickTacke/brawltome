@@ -32,7 +32,9 @@ function refreshStateOf(refresh: RefreshOutcomeContract): DesktopRefreshState {
     return { state: 'requested', retryAfterSeconds: 2 }
   }
 
-  if (refresh.outcome === 'rateLimited') return { state: 'limited', retryAfterSeconds: refresh.retry.afterSeconds }
+  if (refresh.outcome === 'rateLimited') {
+    return { state: 'limited', retryAfterSeconds: refresh.retry.afterSeconds }
+  }
 
   return unavailable
 }
@@ -52,7 +54,9 @@ export function createDesktopRefresher(dependencies: DesktopRefresherDependencie
       const usage = await requestAdmission.inspectCurrentUsage()
       const v0Usage = usage.domains.find(({ domain }) => domain === 'brawlhalla-v0')
 
-      if (!v0Usage) return false
+      if (!v0Usage) {
+        return false
+      }
 
       return sourceBudgetOpen(v0Usage, maxUsageRatio)
     } catch (error) {

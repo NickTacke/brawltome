@@ -30,34 +30,46 @@ export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promi
   const outcomes: UploadOutcome[] = []
 
   // one at a time, so each file's limit check sees the files before it
-  for (const file of input.files) outcomes.push(await uploadOne(deps, input, file))
+  for (const file of input.files) {
+    outcomes.push(await uploadOne(deps, input, file))
+  }
 
   return outcomes
 }
 
 async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
-  if (upload.size > MAX_REPLAY_BYTES) return rejected(upload.name, 'too-large')
+  if (upload.size > MAX_REPLAY_BYTES) {
+    return rejected(upload.name, 'too-large')
+  }
 
   const file: ReadFile = { name: upload.name, bytes: new Uint8Array(await upload.arrayBuffer()) }
   const rejection = checkFile(file.bytes)
 
-  if (rejection) return rejected(file.name, rejection)
+  if (rejection) {
+    return rejected(file.name, rejection)
+  }
 
   const digest = `sha256:${createHash('sha256').update(file.bytes).digest('hex')}`
   const existing = await findUpload(deps.database.sql, input.accountId, digest)
 
-  if (existing) return { ...existing, fileName: file.name }
+  if (existing) {
+    return { ...existing, fileName: file.name }
+  }
 
   // checked here too, so a refused file never reaches the bucket; recordUpload checks again under the lock
   const limit = await checkLimits(deps.database.sql, input.accountId)
 
-  if (limit) return rejected(file.name, limit)
+  if (limit) {
+    return rejected(file.name, limit)
+  }
 
   await storeFile(deps, digest, file.bytes)
 
   const recordLimit = await recordUpload(deps.database.sql, input, file, digest)
 
-  if (recordLimit) return rejected(file.name, recordLimit)
+  if (recordLimit) {
+    return rejected(file.name, recordLimit)
+  }
 
   await joinExistingMatch(deps, digest)
 
@@ -70,7 +82,9 @@ async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFil
 async function joinExistingMatch(deps: UploadDeps, digest: string): Promise<void> {
   const [match] = await deps.database.sql<{ id: string }[]>`SELECT id FROM replays.matches WHERE digest = ${digest}`
 
-  if (!match) return
+  if (!match) {
+    return
+  }
 
   const players = await deps.database.sql<{ brawlhallaId: number }[]>`
     SELECT brawlhalla_id AS "brawlhallaId" FROM replays.match_players WHERE match_id = ${match.id}
@@ -89,9 +103,13 @@ async function joinExistingMatch(deps: UploadDeps, digest: string): Promise<void
 
 // a replay is a zlib stream; checking its header keeps obvious junk out of the bucket
 function checkFile(bytes: Uint8Array): UploadRejectionCode | null {
-  if (bytes.byteLength > MAX_REPLAY_BYTES) return 'too-large'
+  if (bytes.byteLength > MAX_REPLAY_BYTES) {
+    return 'too-large'
+  }
 
-  if (bytes.byteLength < 2 || bytes[0] !== 0x78 || bytes[1] !== 0xda) return 'not-a-replay'
+  if (bytes.byteLength < 2 || bytes[0] !== 0x78 || bytes[1] !== 0xda) {
+    return 'not-a-replay'
+  }
 
   return null
 }
@@ -114,7 +132,9 @@ async function findUpload(
     WHERE upload.account_id = ${accountId} AND upload.digest = ${digest}
   `
 
-  if (!row) return null
+  if (!row) {
+    return null
+  }
 
   return {
     uploadId: row.id,
@@ -134,9 +154,13 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
           AND created_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS today
   `
 
-  if ((counts?.pending ?? 0) >= MAX_PENDING_PER_ACCOUNT) return 'too-many-pending'
+  if ((counts?.pending ?? 0) >= MAX_PENDING_PER_ACCOUNT) {
+    return 'too-many-pending'
+  }
 
-  if ((counts?.today ?? 0) >= MAX_UPLOADS_PER_DAY) return 'daily-limit'
+  if ((counts?.today ?? 0) >= MAX_UPLOADS_PER_DAY) {
+    return 'daily-limit'
+  }
 
   return null
 }
@@ -148,7 +172,9 @@ async function storeFile(deps: UploadDeps, digest: string, bytes: Uint8Array): P
     SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${digest}
   `
 
-  if (file && !file.deleted) return
+  if (file && !file.deleted) {
+    return
+  }
 
   await deps.objectStore.put(replayKey(digest), bytes, 'application/octet-stream')
 }
@@ -164,11 +190,15 @@ async function recordUpload(
   return sql.begin(async (transaction) => {
     await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${`replay-uploads:${input.accountId}`}, 0))`
 
-    if (await findUpload(transaction, input.accountId, digest)) return null
+    if (await findUpload(transaction, input.accountId, digest)) {
+      return null
+    }
 
     const limit = await checkLimits(transaction, input.accountId)
 
-    if (limit) return limit
+    if (limit) {
+      return limit
+    }
 
     await transaction`
       INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, ${file.bytes.byteLength})

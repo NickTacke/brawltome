@@ -30,11 +30,15 @@ class CliError extends Error {
 function option(args: string[], name: string): string | undefined {
   const index = args.indexOf(name)
 
-  if (index < 0) return undefined
+  if (index < 0) {
+    return undefined
+  }
 
   const value = args[index + 1]
 
-  if (value === undefined || value.startsWith('--')) throw new CliError('invalid_command', `${name} requires a value`)
+  if (value === undefined || value.startsWith('--')) {
+    throw new CliError('invalid_command', `${name} requires a value`)
+  }
 
   return value
 }
@@ -42,7 +46,9 @@ function option(args: string[], name: string): string | undefined {
 function operationId(args: string[]): string {
   const value = args[1]
 
-  if (!value || !uuid.test(value)) throw new CliError('invalid_operation_id', 'operation ID must be a UUID')
+  if (!value || !uuid.test(value)) {
+    throw new CliError('invalid_operation_id', 'operation ID must be a UUID')
+  }
 
   return value
 }
@@ -69,7 +75,9 @@ function parseList(args: string[]) {
 
   const cursor = option(args, '--cursor')
 
-  if (cursor && !uuid.test(cursor)) throw new CliError('invalid_cursor', 'cursor must be a UUID')
+  if (cursor && !uuid.test(cursor)) {
+    throw new CliError('invalid_cursor', 'cursor must be a UUID')
+  }
 
   return { limit, cursor }
 }
@@ -106,7 +114,9 @@ async function main() {
 
   const connectionString = process.env.DEAD_LETTER_DATABASE_URL
 
-  if (!connectionString) throw new CliError('configuration_error', 'DEAD_LETTER_DATABASE_URL is required')
+  if (!connectionString) {
+    throw new CliError('configuration_error', 'DEAD_LETTER_DATABASE_URL is required')
+  }
 
   // one command at a time, so one connection is enough
   const database = createDatabase(connectionString, { maxConnections: 1, applicationName: 'brawltome-dead-letter-cli' })
@@ -122,7 +132,9 @@ async function main() {
     if (parsed.command === 'inspect') {
       const inspection = await operations.inspectDeadLetter(parsed.operationId)
 
-      if (!inspection) throw new CliError('not_found', 'dead letter not found')
+      if (!inspection) {
+        throw new CliError('not_found', 'dead letter not found')
+      }
 
       writeJson(process.stdout, { ok: true, data: inspection })
 
@@ -133,7 +145,9 @@ async function main() {
       ? operations.replayDeadLetter({ operationId: parsed.operationId, actorId, reason: parsed.reason })
       : operations.discardDeadLetter({ operationId: parsed.operationId, actorId, reason: parsed.reason }))
 
-    if (result.outcome === 'not-found') throw new CliError('not_found', 'dead letter not found')
+    if (result.outcome === 'not-found') {
+      throw new CliError('not_found', 'dead letter not found')
+    }
 
     if (result.outcome === 'already-disposed') {
       throw new CliError('already_disposed', `dead letter was already ${result.disposition}`)

@@ -24,9 +24,13 @@ export function createSteamPlayerEvidenceResolver(
       // a steam account without brawlhalla gets an empty list, not a 404
       const hasNoAccount = result === null || (Array.isArray(result) && result.length === 0)
 
-      if (hasNoAccount) return null
+      if (hasNoAccount) {
+        return null
+      }
 
-      if (!isCanonicalSearchResult(result)) throw new Error('Malformed Steam player evidence')
+      if (!isCanonicalSearchResult(result)) {
+        throw new Error('Malformed Steam player evidence')
+      }
 
       const name = result.name?.trim() ? result.name : null
 
@@ -42,7 +46,9 @@ export function createSteamPlayerEvidenceResolver(
 
 // only the id proves the mapping, brawlhalla's steam search answers with an empty name since 2026-11
 function isCanonicalSearchResult(value: unknown): value is { brawlhalla_id: number; name?: string } {
-  if (!value || typeof value !== 'object') return false
+  if (!value || typeof value !== 'object') {
+    return false
+  }
 
   const result = value as Record<string, unknown>
   const hasValidId = Number.isSafeInteger(result.brawlhalla_id) && (result.brawlhalla_id as number) > 0

@@ -43,19 +43,31 @@ const worldChampionship = /World Championship/i
 
 // blue mammoth's own events, named the way players say them
 function officialTitle(fullName: string): string | null {
-  if (/World Championship Expo/i.test(fullName)) return 'BCX'
+  if (/World Championship Expo/i.test(fullName)) {
+    return 'BCX'
+  }
 
-  if (lastChanceQualifier.test(fullName)) return 'BCX LCQ'
+  if (lastChanceQualifier.test(fullName)) {
+    return 'BCX LCQ'
+  }
 
-  if (worldChampionship.test(fullName)) return 'Worlds'
+  if (worldChampionship.test(fullName)) {
+    return 'Worlds'
+  }
 
   const season = fullName.match(seasonal)
 
-  if (season?.[1]?.toLowerCase() === 'midseason') return 'Midseason'
+  if (season?.[1]?.toLowerCase() === 'midseason') {
+    return 'Midseason'
+  }
 
-  if (season) return `${season[1]} Champs`
+  if (season) {
+    return `${season[1]} Champs`
+  }
 
-  if (/Brazil Championship/i.test(fullName)) return 'Brazil Champs'
+  if (/Brazil Championship/i.test(fullName)) {
+    return 'Brazil Champs'
+  }
 
   const invitational = fullName.match(/\b(SteelSeries|Mammoth Cup|Trial of \w+)/i)
 
@@ -67,11 +79,17 @@ export type OfficialSeries = 'world-championship' | 'seasonal-championship' | 'o
 // which of blue mammoth's series an official event belongs to; a qualifier is a way into the event it names, not
 // that event
 export function officialSeries(fullName: string): OfficialSeries {
-  if (qualifier.test(fullName)) return 'other'
+  if (qualifier.test(fullName)) {
+    return 'other'
+  }
 
-  if (worldChampionship.test(fullName)) return 'world-championship'
+  if (worldChampionship.test(fullName)) {
+    return 'world-championship'
+  }
 
-  if (seasonal.test(fullName)) return 'seasonal-championship'
+  if (seasonal.test(fullName)) {
+    return 'seasonal-championship'
+  }
 
   return 'other'
 }
@@ -95,7 +113,9 @@ const fillerWords = /\b(?:Championships?|Series|Invitational|Online|e[Ss]ports|G
 
 // an all-caps word reads as shouting on a small tile, three letters or fewer are acronyms (PXL, IBC) and stay
 function softenCapitals(word: string): string {
-  if (word.length <= 3 || word !== word.toUpperCase() || !/[A-Z]/.test(word)) return word
+  if (word.length <= 3 || word !== word.toUpperCase() || !/[A-Z]/.test(word)) {
+    return word
+  }
 
   return word.charAt(0) + word.slice(1).toLowerCase()
 }
@@ -107,8 +127,11 @@ function joinBareNumbers(segments: string[]): string[] {
   for (const segment of segments) {
     const previous = joined.at(-1)
 
-    if (previous !== undefined && !/[a-z]{2}/i.test(previous)) joined[joined.length - 1] = `${segment} ${previous}`
-    else joined.push(segment)
+    if (previous !== undefined && !/[a-z]{2}/i.test(previous)) {
+      joined[joined.length - 1] = `${segment} ${previous}`
+    } else {
+      joined.push(segment)
+    }
   }
 
   return joined
@@ -135,7 +158,9 @@ const splitWords = (text: string) => text.split(/\s+/).filter(Boolean)
 
 // whole words only, never an ellipsis; an edition number always stays
 function fitTitle(title: string): string {
-  if (title.length <= maximumTitleLength) return title
+  if (title.length <= maximumTitleLength) {
+    return title
+  }
 
   const number = title.match(/#\d+/)?.[0]
   const withoutNumber = title.replace(/#\d+/, ' ')
@@ -147,7 +172,9 @@ function fitTitle(title: string): string {
   const kept: string[] = []
 
   for (const next of words) {
-    if ([...kept, next].join(' ').length > budget) break
+    if ([...kept, next].join(' ').length > budget) {
+      break
+    }
 
     kept.push(next)
   }
@@ -161,15 +188,21 @@ function communityTitle(fullName: string): string {
   const numbered = segments.find((segment) => /#\d+/.test(segment))
 
   // a numbered edition ("Frostbyte #19") is already unique, other subtitles are decoration
-  if (numbered === series) return fitTitle(series)
+  if (numbered === series) {
+    return fitTitle(series)
+  }
 
   const edition = numbered ?? segments[1]
 
-  if (!edition) return fitTitle(series)
+  if (!edition) {
+    return fitTitle(series)
+  }
 
   const combined = `${series} ${edition}`
 
-  if (combined.length <= maximumTitleLength) return combined
+  if (combined.length <= maximumTitleLength) {
+    return combined
+  }
 
   return fitTitle(numbered ?? series)
 }

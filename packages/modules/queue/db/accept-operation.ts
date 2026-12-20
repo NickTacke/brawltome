@@ -14,7 +14,9 @@ const defaultMaxAttempts = 3
 // an operation with a resource conflicts with any unique index, including the one allowing one active operation per
 // resource; one without conflicts only on its dedupe key
 function conflictTarget<Payload>(input: AcceptOperationInput<Payload>) {
-  if (input.resourceKey !== undefined) return undefined
+  if (input.resourceKey !== undefined) {
+    return undefined
+  }
 
   return {
     target: [operations.kind, operations.dedupeKey],
@@ -102,6 +104,8 @@ export async function acceptOperation<Payload>(
     })
 
     // the holder finished between the failed insert and the lookup, so try the insert again
-    if (result) return result
+    if (result) {
+      return result
+    }
   }
 }

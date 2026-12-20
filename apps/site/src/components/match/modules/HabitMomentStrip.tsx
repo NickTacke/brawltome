@@ -3,7 +3,9 @@ import { formatClock } from '../match-format'
 import { useWatch } from '../watch-moment'
 
 function momentStyle(moment: HabitMoment, topKey: string | undefined): string {
-  if (moment.costDamage > 0) return 'h-full bg-red-400'
+  if (moment.costDamage > 0) {
+    return 'h-full bg-red-400'
+  }
 
   return moment.option === topKey ? 'h-3/5 bg-primary/80' : 'h-3/5 bg-white/[0.22]'
 }
@@ -12,7 +14,9 @@ function momentStyle(moment: HabitMoment, topKey: string | undefined): string {
 export function HabitMomentStrip({ habit, durationMs }: { habit: Habit; durationMs: number }) {
   const watch = useWatch()
 
-  if (habit.moments.length === 0) return null
+  if (habit.moments.length === 0) {
+    return null
+  }
 
   const optionLabel = (key: string) => habit.options.find((option) => option.key === key)?.label ?? ''
 

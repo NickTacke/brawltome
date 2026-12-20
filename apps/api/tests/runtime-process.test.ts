@@ -133,7 +133,9 @@ describe('real production runtime lifecycle', () => {
         expect(exited.exitCode).toBe(0)
         expect(Date.now() - startedAt).toBeLessThan(3_000)
       } finally {
-        if (runtime.process.exitCode === null) runtime.process.kill('SIGKILL')
+        if (runtime.process.exitCode === null) {
+          runtime.process.kill('SIGKILL')
+        }
 
         await control`
             UPDATE brawltome_migrations.history SET checksum = ${migration.checksum}
@@ -168,7 +170,9 @@ describe('real production runtime lifecycle', () => {
       expect(exited.exitCode).toBe(0)
       expect(Date.now() - startedAt).toBeGreaterThanOrEqual(1_000)
     } finally {
-      if (runtime.process.exitCode === null) runtime.process.kill('SIGKILL')
+      if (runtime.process.exitCode === null) {
+        runtime.process.kill('SIGKILL')
+      }
     }
   }, 20_000)
 
@@ -242,12 +246,16 @@ describe('real production runtime lifecycle', () => {
       expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['succeeded'])
     } finally {
       for (const runtime of [...apis, ...workers]) {
-        if (runtime.process.exitCode === null) runtime.process.kill('SIGTERM')
+        if (runtime.process.exitCode === null) {
+          runtime.process.kill('SIGTERM')
+        }
       }
 
       await Promise.all(
         [...apis, ...workers].map(async (runtime) => {
-          if (runtime.process.exitCode === null) await waitForExit(runtime, 5_000)
+          if (runtime.process.exitCode === null) {
+            await waitForExit(runtime, 5_000)
+          }
         }),
       )
 
@@ -318,7 +326,9 @@ describe('real production runtime lifecycle', () => {
       expect(state.effects).toHaveLength(1)
       expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['succeeded'])
     } finally {
-      if (runtime.process.exitCode === null) runtime.process.kill('SIGKILL')
+      if (runtime.process.exitCode === null) {
+        runtime.process.kill('SIGKILL')
+      }
 
       await control`
           UPDATE brawltome_migrations.history SET checksum = ${queueModule.migrations[0].checksum}
@@ -395,9 +405,13 @@ describe('real production runtime lifecycle', () => {
       expect(state.effects).toHaveLength(1)
       expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['lease_expired', 'succeeded'])
     } finally {
-      if (interrupted.process.exitCode === null) interrupted.process.kill('SIGKILL')
+      if (interrupted.process.exitCode === null) {
+        interrupted.process.kill('SIGKILL')
+      }
 
-      if (recovery?.process.exitCode === null) recovery.process.kill('SIGKILL')
+      if (recovery?.process.exitCode === null) {
+        recovery.process.kill('SIGKILL')
+      }
 
       await removeEffectDelay(control)
       await control.end()

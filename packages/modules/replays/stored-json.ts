@@ -15,7 +15,9 @@ export function gunzipJson(bytes: Uint8Array): unknown {
 export async function readStoredLine(objectStore: ObjectStore, timelineKey: string): Promise<unknown> {
   const bytes = await objectStore.get(timelineKey)
 
-  if (!bytes) throw new Error(`read the line ${timelineKey}: the object store doesn't hold it`)
+  if (!bytes) {
+    throw new Error(`read the line ${timelineKey}: the object store doesn't hold it`)
+  }
 
   return gunzipJson(bytes)
 }

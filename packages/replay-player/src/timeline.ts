@@ -84,7 +84,9 @@ export function positionAt(
 ): { x: number; y: number } | undefined {
   const samples = timeline.positions[String(slot)]
 
-  if (!samples || typeof samples === 'number' || samples.x.length === 0) return undefined
+  if (!samples || typeof samples === 'number' || samples.x.length === 0) {
+    return undefined
+  }
 
   const at = Math.max(0, Math.min(samples.x.length - 1, (step - samples.from) / timeline.positions.every))
   const i = Math.floor(at)
@@ -105,22 +107,30 @@ export function poseAt(
 ): PlayerPose | undefined {
   const state = timeline.state[String(slot)]
 
-  if (!state) return undefined
+  if (!state) {
+    return undefined
+  }
 
   const whole = Math.floor(step)
   const run = state.animation[lastAt(state.animation, whole)]
 
-  if (!run || run[1] === null) return undefined
+  if (!run || run[1] === null) {
+    return undefined
+  }
 
   const [start, animationIndex, first, perStep] = run
   let frame = Math.floor(first + perStep * (whole - start))
   const count = frameCount?.(animationIndex)
 
-  if (count !== undefined && frame >= count) frame = count - 1
+  if (count !== undefined && frame >= count) {
+    frame = count - 1
+  }
 
   const position = positionAt(timeline, slot, step)
 
-  if (!position) return undefined
+  if (!position) {
+    return undefined
+  }
 
   return {
     animationIndex,
@@ -137,14 +147,18 @@ export function poseAt(
 // keyAt interpolates [step, ...values] keys in a straight line between the two around a step (steps may be
 // fractional); before the first and after the last it holds
 function keyAt(keys: readonly (readonly number[])[], step: number, into: number[]): boolean {
-  if (keys.length === 0) return false
+  if (keys.length === 0) {
+    return false
+  }
 
   const i = lastAt(keys as unknown as [number][], step)
   const a = keys[Math.max(0, i)]
   const b = keys[Math.min(keys.length - 1, i + 1)]
   const t = i < 0 || b[0] === a[0] ? 0 : Math.min(1, (step - a[0]) / (b[0] - a[0]))
 
-  for (let v = 1; v < a.length; v++) into[v - 1] = a[v] + (b[v] - a[v]) * t
+  for (let v = 1; v < a.length; v++) {
+    into[v - 1] = a[v] + (b[v] - a[v]) * t
+  }
 
   return true
 }
@@ -161,16 +175,22 @@ function objectPoseAt(
   const whole = Math.floor(step)
   const run = object.animation[lastAt(object.animation, whole)]
 
-  if (!run || run[1] === null) return undefined
+  if (!run || run[1] === null) {
+    return undefined
+  }
 
   const [start, animationIndex, first, perStep] = run
   const look = object.look === undefined ? '-' : String(object.look)
   let frame = Math.max(0, Math.floor(first + perStep * (whole - start) + 1e-9))
   const count = frameCount?.(animationIndex, look)
 
-  if (count !== undefined && count > 0 && frame >= count) frame = count - 1
+  if (count !== undefined && count > 0 && frame >= count) {
+    frame = count - 1
+  }
 
-  if (!keyAt(object.transform, step, matrix)) return undefined
+  if (!keyAt(object.transform, step, matrix)) {
+    return undefined
+  }
 
   return {
     index,
@@ -200,11 +220,15 @@ export function objectsAt(
     const object = objects[index]
 
     // objects are in the order they appeared, so none after this one has either
-    if (object.from > whole) break
+    if (object.from > whole) {
+      break
+    }
 
     const pose = whole < object.to ? objectPoseAt(object, index, step, matrix, frameCount) : undefined
 
-    if (pose) poses.push(pose)
+    if (pose) {
+      poses.push(pose)
+    }
   }
 
   return poses

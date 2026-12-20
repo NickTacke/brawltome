@@ -11,7 +11,9 @@ async function readLeaderboardPage({ mode, region, page }: LeaderboardQuery): Pr
   const board = await readApi(`/leaderboards/${mode}/${region}?page=${page}`, leaderboardOutputSchema, description)
 
   // a board that isn't published yet has nobody on it, same as an empty one
-  if (board.status === 'unavailable') return { entries: [], totalRows: 0, pageSize: board.pageSize }
+  if (board.status === 'unavailable') {
+    return { entries: [], totalRows: 0, pageSize: board.pageSize }
+  }
 
   return { entries: board.entries, totalRows: board.totalRows, pageSize: board.pageSize }
 }

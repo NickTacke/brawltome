@@ -160,7 +160,9 @@ export function validateRankingRetentionPayload(payload: RankingRetentionPayload
     throw new Error(`ranking retention maxGenerations must be an integer between 1 and ${maxRankingRetentionBatch}`)
   }
 
-  if (Object.keys(payload).length !== 2) throw new Error('ranking retention payload has unexpected fields')
+  if (Object.keys(payload).length !== 2) {
+    throw new Error('ranking retention payload has unexpected fields')
+  }
 
   return payload
 }
@@ -289,15 +291,23 @@ export function parsePlayerRefreshSettled(payload: string): PlayerRefreshSettled
     return null
   }
 
-  if (!value || typeof value !== 'object') return null
+  if (!value || typeof value !== 'object') {
+    return null
+  }
 
   const { operationId, brawlhallaId, status } = value as Record<string, unknown>
 
-  if (typeof operationId !== 'string' || operationId.length === 0 || operationId.length > 64) return null
+  if (typeof operationId !== 'string' || operationId.length === 0 || operationId.length > 64) {
+    return null
+  }
 
-  if (typeof brawlhallaId !== 'number' || !Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) return null
+  if (typeof brawlhallaId !== 'number' || !Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) {
+    return null
+  }
 
-  if (status !== 'succeeded' && status !== 'dead_letter') return null
+  if (status !== 'succeeded' && status !== 'dead_letter') {
+    return null
+  }
 
   return { operationId, brawlhallaId, status }
 }

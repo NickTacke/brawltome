@@ -128,29 +128,43 @@ describe('the art runner', () => {
 
     received.authorizations.push(request.headers.get('authorization') ?? '')
 
-    if (first === 'claim') return claimed(await request.json())
+    if (first === 'claim') {
+      return claimed(await request.json())
+    }
 
     expect(first).toBe(jobId)
     expect(request.headers.get('x-art-lease')).toBe(leaseToken)
 
-    if (action === 'missing') return missing(await request.json())
+    if (action === 'missing') {
+      return missing(await request.json())
+    }
 
-    if (action === 'files' && request.method === 'GET') return fileOf(rest.join('/'))
+    if (action === 'files' && request.method === 'GET') {
+      return fileOf(rest.join('/'))
+    }
 
-    if (action === 'files') return await stored(rest.join('/'), new Uint8Array(await request.arrayBuffer()))
+    if (action === 'files') {
+      return await stored(rest.join('/'), new Uint8Array(await request.arrayBuffer()))
+    }
 
     if (action === 'result') {
       received.results.push(await request.json())
       await Bun.sleep(resultDelayMs)
     }
 
-    if (action === 'failure') received.failures.push(await request.json())
+    if (action === 'failure') {
+      received.failures.push(await request.json())
+    }
 
-    if (action === 'renew') received.renewals += 1
+    if (action === 'renew') {
+      received.renewals += 1
+    }
 
     received.calls.push(action ?? '')
 
-    if (action === 'renew' && isLeaseGone) return new Response(null, { status: 409 })
+    if (action === 'renew' && isLeaseGone) {
+      return new Response(null, { status: 409 })
+    }
 
     return new Response(null, { status: 204 })
   }
@@ -159,7 +173,9 @@ describe('the art runner', () => {
     received.calls.push('claim')
     received.claims.push(report)
 
-    if (!nextJob) return new Response(null, { status: 204 })
+    if (!nextJob) {
+      return new Response(null, { status: 204 })
+    }
 
     const job = nextJob
 
@@ -172,11 +188,15 @@ describe('the art runner', () => {
 
     nextJob = null
 
-    if (job.kind !== 'match') return new Response(null, { headers })
+    if (job.kind !== 'match') {
+      return new Response(null, { headers })
+    }
 
     const line = Bun.gzipSync(new TextEncoder().encode(`${JSON.stringify({ fake: job.fake })}\n`))
 
-    if (job.setIndex) headers['x-art-set-index'] = job.setIndex
+    if (job.setIndex) {
+      headers['x-art-set-index'] = job.setIndex
+    }
 
     return new Response(line, { headers: { ...headers, 'x-art-match': matchId } })
   }
@@ -204,7 +224,9 @@ describe('the art runner', () => {
     if (failed && failed.count > 0) {
       failed.count -= 1
 
-      if (failed.kind === 'error') return new Response('upstream failed', { status: 503 })
+      if (failed.kind === 'error') {
+        return new Response('upstream failed', { status: 503 })
+      }
 
       await Bun.sleep(500)
     }
@@ -235,7 +257,9 @@ describe('the art runner', () => {
   }
 
   function commandOf(args: string[]): string {
-    if (args[0] === 'predraw') return `predraw ${args[1]}`
+    if (args[0] === 'predraw') {
+      return `predraw ${args[1]}`
+    }
 
     return args[0] === 'warm' && args.includes('--list') ? 'warm --list' : (args[0] ?? '')
   }
@@ -492,7 +516,9 @@ describe('the art runner', () => {
 
     const throwing: Exporter = {
       run: async (args, options) => {
-        if (args[0] === 'render') throw new Error('spawn failed')
+        if (args[0] === 'render') {
+          throw new Error('spawn failed')
+        }
 
         return real.run(args, options)
       },
@@ -661,7 +687,9 @@ describe('the art runner', () => {
     })
 
     test('is drawn from its sets: the index comes down, the plan and render name the sets, the manifest is format 4', async () => {
-      for (const path of fakeSets) storedJson(path, { format: 4, sheets: [] })
+      for (const path of fakeSets) {
+        storedJson(path, { format: 4, sheets: [] })
+      }
 
       nextJob = { kind: 'match', fake: 'ok', setIndex: index.path }
 
@@ -814,7 +842,9 @@ describe('the art runner', () => {
     test('run again, draws and sends only the sets the art bucket lacks', async () => {
       const [drawnSet, ...rest] = fakeSets as [string, string, string]
 
-      for (const path of setFiles([drawnSet])) storedJson(path, {})
+      for (const path of setFiles([drawnSet])) {
+        storedJson(path, {})
+      }
 
       nextJob = { kind: 'predraw' }
 

@@ -18,7 +18,9 @@ function playerOf(missing?: Error): PlayerAssets {
     ready: new Map(),
   } as unknown as PlayerAssets
 
-  if (missing) player.missing = missing
+  if (missing) {
+    player.missing = missing
+  }
 
   return player
 }

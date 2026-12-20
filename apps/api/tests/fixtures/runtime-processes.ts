@@ -15,7 +15,9 @@ export async function allocatePort(): Promise<number> {
   const port = reservation.port
 
   await reservation.stop(true)
-  if (port === undefined) throw new Error('Bun did not allocate a test port')
+  if (port === undefined) {
+    throw new Error('Bun did not allocate a test port')
+  }
 
   return port
 }
@@ -43,7 +45,9 @@ export async function waitFor(
   const deadline = Date.now() + timeoutMs
 
   while (Date.now() < deadline) {
-    if (await check()) return
+    if (await check()) {
+      return
+    }
 
     await Bun.sleep(intervalMs)
   }
@@ -129,7 +133,9 @@ export async function migrateDatabase(connectionString: string): Promise<void> {
     new Response(migration.stderr).text(),
   ])
 
-  if (exitCode !== 0) throw new Error(`Migration failed\nstdout:\n${stdout}\nstderr:\n${stderr}`)
+  if (exitCode !== 0) {
+    throw new Error(`Migration failed\nstdout:\n${stdout}\nstderr:\n${stderr}`)
+  }
 }
 
 // the worker reconciles these at startup; deferring them keeps it from crawling the real V1 leaderboard

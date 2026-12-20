@@ -34,17 +34,25 @@ export function TeamCard({ data, players, onOpenProfile, onRetry }: TeamCardProp
 }
 
 function teamCardClass(data: TeamData): string {
-  if (data.state === 'loading') return 'card is-loading'
+  if (data.state === 'loading') {
+    return 'card is-loading'
+  }
 
-  if (data.state === 'ready' && data.isRefreshing) return 'card is-refreshing'
+  if (data.state === 'ready' && data.isRefreshing) {
+    return 'card is-refreshing'
+  }
 
   return 'card'
 }
 
 function bannerTier(data: TeamData, estimate: number | null): string | null {
-  if (data.state !== 'ready') return null
+  if (data.state !== 'ready') {
+    return null
+  }
 
-  if (data.standing !== null) return data.standing.tier
+  if (data.standing !== null) {
+    return data.standing.tier
+  }
 
   return estimate === null ? null : baseTierFor(estimate)
 }
@@ -118,9 +126,13 @@ function PlayerRow({ player, onOpenProfile }: PlayerRowProps) {
 // the player's own rank, the way the 1v1 card's subtitle reads: the personal 2v2 elo from the game's memory with
 // its tier, else the 1v1 elo marked as such, else an empty line so both rows keep their height
 function PlayerStanding({ player }: { player: TeamPlayer }) {
-  if (player.known !== null) return <RatingLine lead={baseTierFor(player.known.rating)} rating={player.known.rating} />
+  if (player.known !== null) {
+    return <RatingLine lead={baseTierFor(player.known.rating)} rating={player.known.rating} />
+  }
 
-  if (player.oneVsOneRating !== null) return <RatingLine lead="1v1" rating={player.oneVsOneRating} />
+  if (player.oneVsOneRating !== null) {
+    return <RatingLine lead="1v1" rating={player.oneVsOneRating} />
+  }
 
   return <span className="sub" />
 }
@@ -137,7 +149,9 @@ function RatingLine({ lead, rating }: { lead: string; rating: number }) {
 
 // a failed lookup says why under the dash, the way the 1v1 card says it under the name
 function standingLabel(data: TeamData, hasStanding: boolean): string {
-  if (data.state === 'failed') return failureText(data.reason)
+  if (data.state === 'failed') {
+    return failureText(data.reason)
+  }
 
   return hasStanding ? 'Team Elo / peak' : '2v2 team'
 }

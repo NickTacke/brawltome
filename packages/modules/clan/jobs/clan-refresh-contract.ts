@@ -9,7 +9,9 @@ export type ClanRefreshPayload = {
 function parseClanRefreshPayload(value: unknown): ClanRefreshPayload {
   const payload = readPayloadObject(value, 'clan refresh')
 
-  if (!isPositiveInteger(payload.clanId)) throw new Error('clan refresh clanId must be a positive integer')
+  if (!isPositiveInteger(payload.clanId)) {
+    throw new Error('clan refresh clanId must be a positive integer')
+  }
 
   if (!isSectionList(payload.staleSections, clanRefreshSections)) {
     throw new Error('clan refresh staleSections must list profile or roster')

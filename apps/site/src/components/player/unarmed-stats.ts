@@ -34,7 +34,9 @@ export function weaponsShown(
 ): WeaponStats[] {
   const held = weaponStats(legends, rankedLegends)
 
-  if (isUnarmedExcluded) return held
+  if (isUnarmedExcluded) {
+    return held
+  }
 
   const unarmed = unarmedStats(legends)
 

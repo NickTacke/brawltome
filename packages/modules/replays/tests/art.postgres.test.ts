@@ -234,7 +234,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const stalled = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, stalled.jobId, stalled.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, stalled.jobId, stalled.leaseToken, path, bytes)
+    }
 
     // the stalled attempt's manifest write waits until the attempt after it has finished
     const artStore = deps.artStore
@@ -337,7 +339,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const result = { manifest: art.manifest, maps: [], artFormat: 3 }
     const stalling = stallingArtStore()
@@ -399,7 +403,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const [skipped] = art.files.keys()
 
     for (const [path, bytes] of art.files) {
-      if (path !== skipped) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+      if (path !== skipped) {
+        await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+      }
     }
 
     const outcome = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
@@ -444,7 +450,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const outcome = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
       manifest: { ...art.manifest, format: 2 },
@@ -644,7 +652,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     await database.sql`
       UPDATE replays.art_files SET state = 'uploading', job_id = ${claimed.jobId}, lease_token = ${claimed.leaseToken}
@@ -794,7 +804,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
       objectStore: {
         ...objectStore,
         get: async (key) => {
-          if (key !== oldKey || newerKey) return objectStore.get(key)
+          if (key !== oldKey || newerKey) {
+            return objectStore.get(key)
+          }
 
           newerKey = await replaceLine(matchId)
           await objectStore.delete(oldKey)
@@ -841,7 +853,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
     // the map file after the sheets it names
     const warmed = [...art.files].filter(([path]) => path.startsWith('sheets/') || path === art.mapPath)
 
-    for (const [path, bytes] of warmed) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of warmed) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const outcome = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
       manifest: null,

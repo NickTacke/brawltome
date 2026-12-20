@@ -79,7 +79,9 @@ describe('web vitals reporter', () => {
   test('a tab stops reporting after 20 web vitals', () => {
     const { report, sent } = recordingReporter()
 
-    for (let index = 0; index < 25; index++) report({ name: 'CLS', value: index / 100, navigationType: 'navigate' })
+    for (let index = 0; index < 25; index++) {
+      report({ name: 'CLS', value: index / 100, navigationType: 'navigate' })
+    }
 
     expect(sent).toHaveLength(20)
   })

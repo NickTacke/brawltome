@@ -22,7 +22,9 @@ export function useMatchArt(matchId: string, firstArt: Art): Art {
   const isWaiting = isBeingDrawn(art)
 
   useEffect(() => {
-    if (!isWaiting) return
+    if (!isWaiting) {
+      return
+    }
 
     let isStopped = false
     let checksLeft = artChecks
@@ -37,11 +39,17 @@ export function useMatchArt(matchId: string, firstArt: Art): Art {
         return null
       })
 
-      if (isStopped) return
+      if (isStopped) {
+        return
+      }
 
-      if (next && !isBeingDrawn(next)) return setArt(next)
+      if (next && !isBeingDrawn(next)) {
+        return setArt(next)
+      }
 
-      if (checksLeft > 0) timer = setTimeout(check, artCheckEveryMs)
+      if (checksLeft > 0) {
+        timer = setTimeout(check, artCheckEveryMs)
+      }
     }
 
     return () => {

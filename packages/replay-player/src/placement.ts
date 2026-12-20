@@ -30,7 +30,9 @@ function putPiece(table: Int32Array[], id: number, frame: number, ref: number) {
   if (!row || row.length < (frame + 1) * CANDIDATES) {
     const grown = new Int32Array((frame + 1) * CANDIDATES).fill(-1)
 
-    if (row) grown.set(row)
+    if (row) {
+      grown.set(row)
+    }
 
     table[id] = row = grown
   }
@@ -43,7 +45,9 @@ function putCandidate(row: Int32Array, frame: number, ref: number) {
   for (let candidate = 0; candidate < CANDIDATES; candidate++) {
     const at = frame * CANDIDATES + candidate
 
-    if (row[at] === ref) return
+    if (row[at] === ref) {
+      return
+    }
 
     if (row[at] < 0) {
       row[at] = ref
@@ -56,7 +60,9 @@ function putCandidate(row: Int32Array, frame: number, ref: number) {
 // putPieces adds a group's piece to a bone's row at each sprite frame that shows one
 function putPieces(table: Int32Array[], id: number, group: number, frames: number[]) {
   frames.forEach((piece, frame) => {
-    if (piece >= 0) putPiece(table, id, frame, group * PIECES + piece)
+    if (piece >= 0) {
+      putPiece(table, id, frame, group * PIECES + piece)
+    }
   })
 }
 
@@ -83,7 +89,9 @@ function tailOf(groupRows: GroupRow[]): Int32Array | undefined {
   for (const { group, frames, holdsLast } of groupRows) {
     const last = frames.at(-1) ?? -1
 
-    if (holdsLast && last >= 0) putCandidate(tail, 0, group * PIECES + last)
+    if (holdsLast && last >= 0) {
+      putCandidate(tail, 0, group * PIECES + last)
+    }
   }
 
   return tail[0] < 0 ? undefined : tail
@@ -96,7 +104,9 @@ const isSetFirst = (groupRows: GroupRow[] | undefined) => groupRows?.[0]?.holdsL
 function isTakenBySet(boneRows: GroupRow[] | undefined, weaponRows: GroupRow[]): boolean {
   const first = boneRows?.[0]
 
-  if (!first?.holdsLast) return false
+  if (!first?.holdsLast) {
+    return false
+  }
 
   return weaponRows[0].group !== first.group
 }
@@ -125,7 +135,9 @@ function putRows(table: Table, id: number, groupRows: GroupRow[]) {
 function baseTable(boneRows: Map<number, GroupRow[]>): Table {
   const table: Table = { rows: [], tails: [] }
 
-  for (const [id, groupRows] of boneRows) putRows(table, id, groupRows)
+  for (const [id, groupRows] of boneRows) {
+    putRows(table, id, groupRows)
+  }
 
   return table
 }
@@ -149,7 +161,9 @@ export class ArtSet {
 
     const weapons = new Set(groups.flatMap((group) => Object.keys(groupJson(group).weapons)))
 
-    for (const weapon of weapons) this.tables.set(weapon, this.weaponTable(weapon, base, boneRows, groupJson))
+    for (const weapon of weapons) {
+      this.tables.set(weapon, this.weaponTable(weapon, base, boneRows, groupJson))
+    }
   }
 
   // groupRows is each bone's row in every group, in lookup order, from the groups' bones or a weapon's
@@ -189,7 +203,9 @@ export class ArtSet {
     const overrides = this.groupRows(groupJson, (json) => json.weapons[weapon] ?? {})
 
     for (const [id, groupRows] of overrides) {
-      if (isTakenBySet(boneRows.get(id), groupRows)) continue
+      if (isTakenBySet(boneRows.get(id), groupRows)) {
+        continue
+      }
 
       table.rows[id] = new Int32Array(Math.max(groupRows[0].frames.length, 1) * CANDIDATES).fill(-1)
       putRows(table, id, groupRows)
@@ -202,9 +218,13 @@ export class ArtSet {
   nameId(name: string, add = false): number {
     const id = this.names.get(name)
 
-    if (id !== undefined) return id
+    if (id !== undefined) {
+      return id
+    }
 
-    if (!add) return -1
+    if (!add) {
+      return -1
+    }
 
     const added = this.names.size
 
@@ -240,7 +260,9 @@ export class Animations {
   add(pack: Pack, set: ArtSet) {
     const ids = Int32Array.from(pack.names, (name) => set.nameId(name))
 
-    for (const [index, animation] of pack.animations) this.byIndex.set(index, { animation, ids })
+    for (const [index, animation] of pack.animations) {
+      this.byIndex.set(index, { animation, ids })
+    }
   }
 
   has(index: number): boolean {
@@ -255,12 +277,16 @@ export class Animations {
   frame(index: number, frame: number): Frame | undefined {
     const entry = this.byIndex.get(index)
 
-    if (!entry) return undefined
+    if (!entry) {
+      return undefined
+    }
 
     for (let earlier = Math.min(frame, entry.animation.frameCount - 1); earlier >= 0; earlier--) {
       const draws = entry.animation.frames.get(earlier)
 
-      if (draws) return { draws, ids: entry.ids }
+      if (draws) {
+        return { draws, ids: entry.ids }
+      }
     }
 
     const first = entry.animation.frames.values().next().value
@@ -293,12 +319,16 @@ function loadedPieceOf(
 ): number | undefined {
   const id = frame.ids[frame.draws[offset]]
 
-  if (id === undefined || id < 0) return -1
+  if (id === undefined || id < 0) {
+    return -1
+  }
 
   const row = set.pieces(weapon, id)
   const at = frame.draws[offset + 1] * CANDIDATES
 
-  if (row && at < row.length) return loadedCandidateOf(row, at, isLoaded)
+  if (row && at < row.length) {
+    return loadedCandidateOf(row, at, isLoaded)
+  }
 
   const tail = set.tail(weapon, id)
 
@@ -308,9 +338,13 @@ function loadedPieceOf(
 // loadedCandidateOf is the first of the two candidates at a row's offset isLoaded allows, -1 for none, or undefined
 // when neither has loaded
 function loadedCandidateOf(row: Int32Array, at: number, isLoaded: (ref: number) => boolean): number | undefined {
-  if (row[at] < 0) return -1
+  if (row[at] < 0) {
+    return -1
+  }
 
-  if (isLoaded(row[at])) return row[at]
+  if (isLoaded(row[at])) {
+    return row[at]
+  }
 
   const second = row[at + 1]
 
@@ -356,15 +390,21 @@ export function eachDraw(
 
   // the first pass checks every piece is there, so nothing is drawn of a frame that can't be drawn whole
   for (let offset = 0; offset < draws.length; offset += DRAW_FIELDS) {
-    if (loadedPieceOf(set, weapon, frame, offset, isLoaded) === undefined) return false
+    if (loadedPieceOf(set, weapon, frame, offset, isLoaded) === undefined) {
+      return false
+    }
   }
 
-  if (!draw) return true
+  if (!draw) {
+    return true
+  }
 
   for (let offset = 0; offset < draws.length; offset += DRAW_FIELDS) {
     const ref = loadedPieceOf(set, weapon, frame, offset, isLoaded) ?? -1
 
-    if (ref >= 0) drawAt(draws, offset, ref, place, draw)
+    if (ref >= 0) {
+      drawAt(draws, offset, ref, place, draw)
+    }
   }
 
   return true

@@ -137,9 +137,13 @@ export function expectedCompatibilityReasonCodes(
 }
 
 export function directionFor(change: number | bigint): 'increase' | 'decrease' | 'unchanged' {
-  if (change > 0) return 'increase'
+  if (change > 0) {
+    return 'increase'
+  }
 
-  if (change < 0) return 'decrease'
+  if (change < 0) {
+    return 'decrease'
+  }
 
   return 'unchanged'
 }
@@ -190,7 +194,9 @@ export function validateHistoryStructure(
     const entry = entries[index]
     const previous = entries[index + 1]
 
-    if (!entry) continue
+    if (!entry) {
+      continue
+    }
 
     if (!previous) {
       if (entry.comparisonToPrevious !== null) {

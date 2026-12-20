@@ -35,7 +35,9 @@ function ratioTitle(ratio: { numerator: number; denominator: number }): string {
 }
 
 function uncertainty(interval: { lowerBasisPoints: number; upperBasisPoints: number } | null): string {
-  if (!interval) return 'Unavailable'
+  if (!interval) {
+    return 'Unavailable'
+  }
 
   return `${percentage(interval.lowerBasisPoints)}–${percentage(interval.upperBasisPoints)}`
 }
@@ -45,7 +47,9 @@ type LegendMetaCohortCells = Exclude<LegendMetaOutput, { status: 'unavailable' }
 function cohortCoverageNote(cells: LegendMetaCohortCells): string {
   const leftOut = cells.filter(({ status }) => status === 'left-out')
 
-  if (leftOut.length === 0) return `Covers all ${cells.length} region and bracket cells.`
+  if (leftOut.length === 0) {
+    return `Covers all ${cells.length} region and bracket cells.`
+  }
 
   const names = leftOut.map(({ region, bracket }) => `${region} ${bracket}`).join(', ')
 
@@ -57,7 +61,9 @@ function formattedRating(rating: number | null): string {
 }
 
 function MetricBar({ basisPoints }: { basisPoints: number | null }) {
-  if (basisPoints === null) return <span className="text-muted-foreground">Unavailable</span>
+  if (basisPoints === null) {
+    return <span className="text-muted-foreground">Unavailable</span>
+  }
 
   return (
     <div className="ml-auto w-24 space-y-1 text-right">

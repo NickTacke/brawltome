@@ -60,7 +60,9 @@ function readBoardRanks(playerId: number, region: string | null) {
 async function readRanked(playerId: number, description: string): Promise<PlayerRankedProfileContract | null> {
   const ranked = await readApi(`/players/${playerId}/ranked`, nullablePlayerRankedProfileSchema, description)
 
-  if (!ranked?.snapshot) return ranked
+  if (!ranked?.snapshot) {
+    return ranked
+  }
 
   const boardRanks = await readBoardRanks(playerId, ranked.snapshot.oneVsOne.region)
 
@@ -124,7 +126,9 @@ export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
     readEsports(playerId),
   ])
 
-  if (!reference) return null
+  if (!reference) {
+    return null
+  }
 
   const player: PlayerData = {
     brawlhallaId: reference.brawlhallaId,

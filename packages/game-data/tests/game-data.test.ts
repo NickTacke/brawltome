@@ -76,7 +76,9 @@ describe('powers', () => {
   test('lookup by id', () => {
     const sample = powers.find((p) => p.baseDamage > 0)
 
-    if (!sample) throw new Error('no damaging power in fixture')
+    if (!sample) {
+      throw new Error('no damaging power in fixture')
+    }
 
     expect(getPowerById(sample.powerId)).toEqual(sample)
   })
@@ -87,7 +89,9 @@ describe('hurtboxes', () => {
     expect(hurtboxes.length).toBeGreaterThan(100)
     const sample = hurtboxes.find((h) => h.width > 0 && h.height > 0)
 
-    if (!sample) throw new Error('no hurtbox with dimensions in fixture')
+    if (!sample) {
+      throw new Error('no hurtbox with dimensions in fixture')
+    }
 
     expect(getHurtboxByName(sample.hurtboxName)).toEqual(sample)
   })
@@ -97,7 +101,9 @@ describe('skin appearances', () => {
   test('resolves an exact crossover with a base legend image fallback', () => {
     const crossover = skins.find((skin) => skin.isCrossover)
 
-    if (!crossover) throw new Error('generated catalog has no crossover skin')
+    if (!crossover) {
+      throw new Error('generated catalog has no crossover skin')
+    }
 
     const appearance = resolvePlayerAppearance(crossover.legendId, crossover.skinId)
 
@@ -147,7 +153,9 @@ describe('skin appearances', () => {
 
     const crossover = skins.find((skin) => skin.isCrossover && skin.legendId !== 3)
 
-    if (!crossover) throw new Error('fixture needs a crossover not owned by Bödvar')
+    if (!crossover) {
+      throw new Error('fixture needs a crossover not owned by Bödvar')
+    }
 
     expect(resolvePlayerAppearance(3, crossover.skinId)).toEqual({
       kind: 'legend',

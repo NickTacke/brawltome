@@ -34,22 +34,30 @@ export function isReady(
   look = '',
 ): boolean {
   // a player marked missing once their animation was ready is never ready again
-  if ('missing' in drawable && drawable.missing) return false
+  if ('missing' in drawable && drawable.missing) {
+    return false
+  }
 
   const key = `${look}|${animationIndex}`
 
-  if (drawable.ready.get(key)) return true
+  if (drawable.ready.get(key)) {
+    return true
+  }
 
   const sets = setsOfLook(drawable, look)
   const entry = drawable.animations.byIndex.get(animationIndex)
 
-  if (sets.length === 0 || !entry) return false
+  if (sets.length === 0 || !entry) {
+    return false
+  }
 
   for (const set of sets) {
     for (const frameNumber of entry.animation.frames.keys()) {
       const frame = drawable.animations.frame(animationIndex, frameNumber)
 
-      if (!frame || !canDrawEveryWeapon(set, frame, replay.isLoaded)) return false
+      if (!frame || !canDrawEveryWeapon(set, frame, replay.isLoaded)) {
+        return false
+      }
     }
   }
 
@@ -63,7 +71,9 @@ export function isReady(
 function setsOfLook(drawable: PlayerAssets | ObjectAssets, look: string): ArtSet[] {
   const set = drawable.sets.get(look) ?? drawable.sets.get('-')
 
-  if (set) return [set]
+  if (set) {
+    return [set]
+  }
 
   return 'set' in drawable ? [...new Set(drawable.sets.values())] : []
 }
@@ -79,7 +89,9 @@ export const zoomOf = (levelToCanvas: Matrix) =>
 // wantMissing, as eachDraw's isLoaded, moves each piece that hasn't loaded to the front of what's left to load, and
 // lets every draw through so it sees them all
 const wantMissing = (replay: Replay) => (ref: number) => {
-  if (!replay.isLoaded(ref)) replay.want(ref)
+  if (!replay.isLoaded(ref)) {
+    replay.want(ref)
+  }
 
   return true
 }
@@ -99,7 +111,9 @@ function drawFrame(
     const piece = group?.json.pieces[pieceOf(ref)]
     const sheet = piece && group?.sheets[piece[0]]
 
-    if (!piece || !sheet) return
+    if (!piece || !sheet) {
+      return
+    }
 
     const [, sx, sy, sw, sh, x, y, w, h] = piece
 
@@ -108,7 +122,9 @@ function drawFrame(
     ctx.drawImage(sheet, sx, sy, sw, sh, x, y, w, h)
   })
 
-  if (!drawn) eachDraw(set, weapon, frame, place, wantMissing(replay))
+  if (!drawn) {
+    eachDraw(set, weapon, frame, place, wantMissing(replay))
+  }
 
   return drawn
 }
@@ -120,11 +136,15 @@ function drawFrame(
 function lookIndexOf(looks: ManifestLook[], pose: PlayerPose): number {
   const byLookAndWeapon = looks.findIndex((look) => isPosesLook(look, pose) && look.weapon === pose.weapon)
 
-  if (byLookAndWeapon >= 0) return byLookAndWeapon
+  if (byLookAndWeapon >= 0) {
+    return byLookAndWeapon
+  }
 
   const byLook = looks.findIndex((look) => isPosesLook(look, pose))
 
-  if (byLook >= 0) return byLook
+  if (byLook >= 0) {
+    return byLook
+  }
 
   const byWeapon = looks.findIndex((look) => look.weapon === pose.weapon)
 
@@ -136,7 +156,9 @@ const isPosesLook = (look: ManifestLook, pose: PlayerPose) => pose.look !== unde
 
 // setOfPose is the set a player's pose is drawn with: in format 4, their look's
 function setOfPose(player: PlayerAssets, pose: PlayerPose): ArtSet {
-  if (!('looks' in player.info)) return player.set
+  if (!('looks' in player.info)) {
+    return player.set
+  }
 
   return player.sets.get(String(lookIndexOf(player.info.looks, pose))) ?? player.set
 }
@@ -152,11 +174,15 @@ export function drawPlayer(
   pose: PlayerPose,
   levelToCanvas: Matrix,
 ): boolean {
-  if (player.missing) return true
+  if (player.missing) {
+    return true
+  }
 
   const frame = player.animations.frame(pose.animationIndex, Math.floor(pose.frame))
 
-  if (!frame) return false
+  if (!frame) {
+    return false
+  }
 
   const set = setOfPose(player, pose)
 
@@ -185,7 +211,9 @@ export function drawObject(
   const set = objects?.sets.get(pose.look)
   const frame = objects?.animations.frame(pose.animationIndex, pose.frame)
 
-  if (!set || !frame) return false
+  if (!set || !frame) {
+    return false
+  }
 
   ctx.save()
 
@@ -208,7 +236,9 @@ type Layer = LayerCanvas & { width: number; height: number }
 let layer: LayerCanvas | undefined
 
 function layerOf(width: number, height: number): LayerCanvas {
-  if (layer && layer.canvas.width >= width && layer.canvas.height >= height) return layer
+  if (layer && layer.canvas.width >= width && layer.canvas.height >= height) {
+    return layer
+  }
 
   const grownWidth = Math.max(width, layer?.canvas.width ?? 0)
   const grownHeight = Math.max(height, layer?.canvas.height ?? 0)
@@ -257,10 +287,14 @@ function canvasBoxOf(ctx: CanvasRenderingContext2D, replay: Replay, placed: Plac
   const isLoaded = eachDraw(set, weapon, frame, place, replay.isLoaded, (ref, a, b, c, d, e, f) => {
     const piece = replay.groups[groupOf(ref)]?.json.pieces[pieceOf(ref)]
 
-    if (piece) extendByPiece(extent, piece, [a, b, c, d, e, f])
+    if (piece) {
+      extendByPiece(extent, piece, [a, b, c, d, e, f])
+    }
   })
 
-  if (!isLoaded) return undefined
+  if (!isLoaded) {
+    return undefined
+  }
 
   const x = Math.max(0, Math.floor(extent.left))
   const y = Math.max(0, Math.floor(extent.top))
@@ -283,18 +317,26 @@ function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: Place
   const { set, weapon, frame, place } = placed
   const box = canvasBoxOf(ctx, replay, placed)
 
-  if (!box) return drawFrame(ctx, replay, set, weapon, frame, place, 1)
+  if (!box) {
+    return drawFrame(ctx, replay, set, weapon, frame, place, 1)
+  }
 
-  if (box.width <= 0 || box.height <= 0) return true
+  if (box.width <= 0 || box.height <= 0) {
+    return true
+  }
 
   const multiplier = (tint.multiply[0] + tint.multiply[1] + tint.multiply[2]) / 3
   const add = tint.add
   const hasAdd = add[0] + add[1] + add[2] > 0
   const isOneFill = multiplier < 1 && Math.max(...add) <= 255 * (1 - multiplier)
 
-  if (multiplier >= 1) drawFrame(ctx, replay, set, weapon, frame, place, 1)
+  if (multiplier >= 1) {
+    drawFrame(ctx, replay, set, weapon, frame, place, 1)
+  }
 
-  if (multiplier >= 1 && !hasAdd) return true
+  if (multiplier >= 1 && !hasAdd) {
+    return true
+  }
 
   const tinted = frameInLayer(replay, placed, box)
 
@@ -307,7 +349,9 @@ function drawTinted(ctx: CanvasRenderingContext2D, replay: Replay, placed: Place
     fillLayer(tinted, 'source-atop', 1 - multiplier, fill)
     copyLayer(ctx, tinted, box, 'source-over')
 
-    if (isOneFill || !hasAdd) return true
+    if (isOneFill || !hasAdd) {
+      return true
+    }
   }
 
   fillLayer(tinted, 'source-in', 1, add)

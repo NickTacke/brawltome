@@ -18,7 +18,9 @@ function isUuid(value: unknown): boolean {
 function parseCollectionPayload(value: unknown): StatisticsCollectionPayload {
   const payload = readPayloadObject(value, 'statistics collection')
 
-  if (!isUuid(payload.cohortId)) throw new Error('statistics collection cohortId must be a UUID')
+  if (!isUuid(payload.cohortId)) {
+    throw new Error('statistics collection cohortId must be a UUID')
+  }
 
   if (!isPositiveInteger(payload.brawlhallaId)) {
     throw new Error('statistics collection brawlhallaId must be a positive safe integer')
@@ -34,7 +36,9 @@ export function statisticsCollectionContract(kind: StatisticsCollectionKind): Jo
 function parsePublicationPayload(value: unknown): StatisticsPublicationPayload {
   const payload = readPayloadObject(value, 'statistics publication')
 
-  if (!isUuid(payload.generationId)) throw new Error('statistics publication generationId must be a UUID')
+  if (!isUuid(payload.generationId)) {
+    throw new Error('statistics publication generationId must be a UUID')
+  }
 
   if (payload.product !== 'ranked' && payload.product !== 'lifetime') {
     throw new Error('statistics publication product is unsupported')
@@ -56,7 +60,9 @@ export const statisticsPublicationContract: JobContract<StatisticsPublicationPay
 function parseLegendMetaPublicationPayload(value: unknown): StatisticsLegendMetaPublicationPayload {
   const payload = readPayloadObject(value, 'Statistics Legend Meta publication')
 
-  if (!isUuid(payload.generationId)) throw new Error('Statistics Legend Meta publication generationId must be a UUID')
+  if (!isUuid(payload.generationId)) {
+    throw new Error('Statistics Legend Meta publication generationId must be a UUID')
+  }
 
   if (!hasOnlyFields(payload, ['generationId'])) {
     throw new Error('Statistics Legend Meta publication payload has unexpected fields')

@@ -2,11 +2,15 @@ import type { TooltipContentProps } from 'recharts'
 import type { ChartPoint } from './utils'
 
 export function ChartTooltip({ active, payload }: Partial<TooltipContentProps<number, string>>) {
-  if (!active || !payload?.length) return null
+  if (!active || !payload?.length) {
+    return null
+  }
 
   const entry = payload[0]?.payload as ChartPoint | undefined
 
-  if (!entry) return null
+  if (!entry) {
+    return null
+  }
 
   const winRate = entry.games > 0 ? ((entry.wins / entry.games) * 100).toFixed(1) : null
 

@@ -23,7 +23,9 @@ export function MatchList({ title, list, page, yourId, now, empty }: MatchListPr
   const shown = joinPages(page, kept)
 
   async function showMore() {
-    if (!shown.nextCursor) return
+    if (!shown.nextCursor) {
+      return
+    }
 
     setIsLoading(true)
 
@@ -31,7 +33,9 @@ export function MatchList({ title, list, page, yourId, now, empty }: MatchListPr
 
     setIsLoading(false)
 
-    if (next) setKept(withNextPage(shown, next))
+    if (next) {
+      setKept(withNextPage(shown, next))
+    }
   }
 
   return (

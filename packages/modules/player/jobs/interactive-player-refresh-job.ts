@@ -75,9 +75,13 @@ async function completeEndedAssignment(
 ): Promise<AttemptOutcome | null> {
   const assignmentId = accountAssignment(lease)
 
-  if (assignmentId === null) return null
+  if (assignmentId === null) {
+    return null
+  }
 
-  if (await dependencies.isPrimaryMonitoringTarget(assignmentId, lease.payload.brawlhallaId)) return null
+  if (await dependencies.isPrimaryMonitoringTarget(assignmentId, lease.payload.brawlhallaId)) {
+    return null
+  }
 
   return (await tools.queue.complete(lease)) === 'lease-lost' ? 'lease_lost' : 'succeeded'
 }
@@ -90,7 +94,9 @@ function guardAssignment(
 ): SourceAdmitter {
   const assignmentId = accountAssignment(lease)
 
-  if (assignmentId === null) return admitSource
+  if (assignmentId === null) {
+    return admitSource
+  }
 
   return async (domain) => {
     if (!(await dependencies.isPrimaryMonitoringTarget(assignmentId, lease.payload.brawlhallaId))) {

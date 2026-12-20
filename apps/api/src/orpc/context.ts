@@ -38,7 +38,9 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
     isInternalCaller,
   }
 
-  if (visitorSessionToken) context.visitorSessionToken = visitorSessionToken
+  if (visitorSessionToken) {
+    context.visitorSessionToken = visitorSessionToken
+  }
 
   return context
 }
@@ -51,7 +53,9 @@ export const internalApiProcedure = procedure
     spec: (operation) => ({ ...operation, security: [{ [internalSecuritySchemeName]: [] }] }),
   })
   .use(({ context, next }) => {
-    if (!context.isInternalCaller) throw new ORPCError('FORBIDDEN')
+    if (!context.isInternalCaller) {
+      throw new ORPCError('FORBIDDEN')
+    }
 
     return next()
   })

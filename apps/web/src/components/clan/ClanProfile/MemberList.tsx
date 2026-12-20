@@ -158,7 +158,9 @@ export function MemberList({
                   if (e.key === 'Enter') {
                     const val = Number.parseInt(e.currentTarget.value)
 
-                    if (!Number.isNaN(val) && val >= 1 && val <= totalPages) onPageChange(val)
+                    if (!Number.isNaN(val) && val >= 1 && val <= totalPages) {
+                      onPageChange(val)
+                    }
                   }
                 }}
               />

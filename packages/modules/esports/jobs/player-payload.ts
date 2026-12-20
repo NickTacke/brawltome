@@ -10,7 +10,9 @@ export function parseEsportsPlayerPayload(value: unknown, jobName: string): Espo
     throw new Error(`${jobName} brawlhallaId must be a positive 32-bit integer`)
   }
 
-  if (!hasOnlyFields(payload, ['brawlhallaId'])) throw new Error(`${jobName} payload has unexpected fields`)
+  if (!hasOnlyFields(payload, ['brawlhallaId'])) {
+    throw new Error(`${jobName} payload has unexpected fields`)
+  }
 
   return value as EsportsPlayerPayload
 }

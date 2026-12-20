@@ -69,7 +69,9 @@ describe('the rail account store', () => {
     let shouldFail = false
 
     const store = createRailAccountStore(async () => {
-      if (shouldFail) throw new Error('down')
+      if (shouldFail) {
+        throw new Error('down')
+      }
 
       return signedIn([1])
     })

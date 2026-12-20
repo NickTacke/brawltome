@@ -19,7 +19,9 @@ export async function markWeeklySnapshotSourceDown(
         downForMs: sql<number>`(extract(epoch FROM clock_timestamp() - ${weeklySnapshotRuns.sourceDownSince}) * 1000)::float8`,
       })
 
-    if (!run) throw new Error(`mark weekly snapshot source down for week ${weekStarting}: the run row is missing`)
+    if (!run) {
+      throw new Error(`mark weekly snapshot source down for week ${weekStarting}: the run row is missing`)
+    }
 
     return run.downForMs
   })

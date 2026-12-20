@@ -39,7 +39,9 @@ function addressForKey(address: string): string {
   const isIpv6 = isIP(address) === 6
   const isMappedIpv4 = address.toLowerCase().startsWith('::ffff:') && address.includes('.')
 
-  if (!isIpv6 || isMappedIpv4) return address
+  if (!isIpv6 || isMappedIpv4) {
+    return address
+  }
 
   const network = expandIpv6(address).slice(0, 4)
 
@@ -88,7 +90,9 @@ export function createDailyVisitorKeys({ now, loadSalt, readTimeoutMs }: DailyVi
     // a failed read is forgotten, so the next page view asks again. only while it is still the latest: a read of
     // the day before that fails late must not throw away the new day's
     read.keys.catch(() => {
-      if (latestRead === read) latestRead = undefined
+      if (latestRead === read) {
+        latestRead = undefined
+      }
     })
 
     return read.keys

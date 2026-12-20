@@ -49,22 +49,31 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
   const shutdownController = new AbortController()
 
   function markReady(): void {
-    if (state === 'starting') state = 'ready'
+    if (state === 'starting') {
+      state = 'ready'
+    }
   }
 
   function startWork(): (() => void) | null {
-    if (state !== 'ready') return null
+    if (state !== 'ready') {
+      return null
+    }
 
     activeWork++
     let finished = false
 
     return () => {
-      if (finished) return
+      if (finished) {
+        return
+      }
 
       finished = true
       activeWork--
       if (activeWork === 0) {
-        for (const resolve of drainWaiters) resolve()
+        for (const resolve of drainWaiters) {
+          resolve()
+        }
+
         drainWaiters.clear()
       }
     }
@@ -81,7 +90,9 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
   }
 
   function beginShutdown(): void {
-    if (state === 'draining' || state === 'stopped') return
+    if (state === 'draining' || state === 'stopped') {
+      return
+    }
 
     state = 'draining'
     shutdownController.abort()
@@ -89,9 +100,13 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
   }
 
   async function readiness(): Promise<ReadinessResult> {
-    if (state !== 'ready') return { ready: false, reason: state }
+    if (state !== 'ready') {
+      return { ready: false, reason: state }
+    }
 
-    if (shutdownAnnounced) return { ready: false, reason: 'draining' }
+    if (shutdownAnnounced) {
+      return { ready: false, reason: 'draining' }
+    }
 
     for (const probe of options.readinessProbes ?? []) {
       try {
@@ -100,22 +115,30 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
         return { ready: false, reason: 'dependency', dependency: probe.name }
       }
 
-      if (state !== 'ready') return { ready: false, reason: state }
+      if (state !== 'ready') {
+        return { ready: false, reason: state }
+      }
     }
 
     return { ready: true }
   }
 
   function waitUntilIdle(timeoutMs: number): Promise<boolean> {
-    if (activeWork === 0) return Promise.resolve(true)
+    if (activeWork === 0) {
+      return Promise.resolve(true)
+    }
 
-    if (timeoutMs <= 0) return Promise.resolve(false)
+    if (timeoutMs <= 0) {
+      return Promise.resolve(false)
+    }
 
     return new Promise((resolve) => {
       let settled = false
 
       const finish = (drained: boolean) => {
-        if (settled) return
+        if (settled) {
+          return
+        }
 
         settled = true
         clearTimeout(timer)
@@ -141,7 +164,9 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
       let settled = false
 
       const finish = (value: T | undefined) => {
-        if (settled) return
+        if (settled) {
+          return
+        }
 
         settled = true
         clearTimeout(timer)
@@ -155,7 +180,9 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
   }
 
   function shutdown(): Promise<ShutdownResult> {
-    if (shutdownPromise) return shutdownPromise
+    if (shutdownPromise) {
+      return shutdownPromise
+    }
 
     beginShutdown()
     const deadlineAt = now() + options.shutdownDeadlineMs

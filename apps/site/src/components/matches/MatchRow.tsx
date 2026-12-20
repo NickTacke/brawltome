@@ -48,7 +48,9 @@ export function MatchRow({ match, yourId, now }: MatchRowProps) {
 }
 
 function MapPicture({ url, className }: { url: string | null; className: string }) {
-  if (!url) return <div className={`shrink-0 rounded-md bg-raised ${className}`} />
+  if (!url) {
+    return <div className={`shrink-0 rounded-md bg-raised ${className}`} />
+  }
 
   return <img src={url} alt="" loading="lazy" className={`shrink-0 rounded-md bg-raised object-cover ${className}`} />
 }

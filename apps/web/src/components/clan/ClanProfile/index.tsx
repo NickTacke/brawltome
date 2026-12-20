@@ -63,7 +63,9 @@ export function ClanProfile({ initialData, id }: ClanProfileProps) {
   )
 
   useEffect(() => {
-    if (requested.current) return
+    if (requested.current) {
+      return
+    }
 
     requested.current = true
 
@@ -75,10 +77,14 @@ export function ClanProfile({ initialData, id }: ClanProfileProps) {
   const hasClan = Boolean(clan)
 
   useEffect(() => {
-    if (hasClan) track({ name: 'feature.used', feature: 'clan.view' })
+    if (hasClan) {
+      track({ name: 'feature.used', feature: 'clan.view' })
+    }
   }, [hasClan])
 
-  if (error && !(error instanceof RefreshTimeoutError)) throw error
+  if (error && !(error instanceof RefreshTimeoutError)) {
+    throw error
+  }
 
   const delayed =
     error instanceof RefreshTimeoutError ||

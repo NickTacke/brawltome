@@ -20,7 +20,9 @@ function isTaken(placed: PlacedTag[], x: number, y: number): boolean {
 function freeLift(placed: PlacedTag[], x: number, y: number): number {
   let lift = 0
 
-  while (isTaken(placed, x, y - lift * tagHeightPx)) lift += 1
+  while (isTaken(placed, x, y - lift * tagHeightPx)) {
+    lift += 1
+  }
 
   return lift
 }
@@ -32,7 +34,9 @@ function freeLift(placed: PlacedTag[], x: number, y: number): number {
 export function tagLifts(poses: Pose[], frame: Frame | null): Map<number, number> {
   const lifts = new Map<number, number>()
 
-  if (!frame) return lifts
+  if (!frame) {
+    return lifts
+  }
 
   const placed: PlacedTag[] = []
 

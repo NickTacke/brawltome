@@ -12,7 +12,9 @@ function boundedWidth(value: number, denominator: number): string {
 }
 
 function formatNumber(value: number | null): string {
-  if (value === null) return '—'
+  if (value === null) {
+    return '—'
+  }
 
   return Number.isInteger(value) ? String(value) : value.toFixed(1)
 }
@@ -153,7 +155,9 @@ export function KnockoutTimeline({
   durationMs: number
   knockouts: readonly ReplayReportKnockout[]
 }): React.ReactNode {
-  if (knockouts.length === 0) return <p className="text-sm text-muted-foreground">No knockouts were recorded.</p>
+  if (knockouts.length === 0) {
+    return <p className="text-sm text-muted-foreground">No knockouts were recorded.</p>
+  }
 
   return (
     <>

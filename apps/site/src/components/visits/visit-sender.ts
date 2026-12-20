@@ -13,7 +13,9 @@ export function createVisitSender({ visitId, viewportWidth, referrerDomain, coun
     const visit: SiteVisitInputContract = { visitId, path, viewportWidth: Math.round(viewportWidth()) }
 
     // the referrer only explains how the tab arrived, later pages came from this site
-    if (isFirstView && referrerDomain) visit.referrerDomain = referrerDomain
+    if (isFirstView && referrerDomain) {
+      visit.referrerDomain = referrerDomain
+    }
 
     try {
       countPageView(visit).catch(() => undefined)

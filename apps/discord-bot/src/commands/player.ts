@@ -51,7 +51,9 @@ async function pollPlayerUntilSectionsComplete(
   for (let attempt = 0; attempt < limit && (rankedPending || careerPending); attempt += 1) {
     const delayMs = afterSeconds * 1_000
 
-    if (!Number.isFinite(delayMs) || delayMs < 0 || now() + delayMs >= deadline) break
+    if (!Number.isFinite(delayMs) || delayMs < 0 || now() + delayMs >= deadline) {
+      break
+    }
 
     await wait(delayMs)
     try {
@@ -121,7 +123,9 @@ async function loadCanonicalPlayer(
 
   const canonicalReference = reference ?? refreshResponse.player
 
-  if (!canonicalReference) return { player: null, refresh: refreshResponse.refresh }
+  if (!canonicalReference) {
+    return { player: null, refresh: refreshResponse.refresh }
+  }
 
   let player: CanonicalPlayerResponse = { reference: canonicalReference, currentSeason, career }
 
@@ -262,7 +266,9 @@ export function createPlayerCommand({
 
         await interaction.editReply(responseOptions)
       } catch (error) {
-        if (handleExpiredInteractionError(error, 'discord.player_response.expired')) return
+        if (handleExpiredInteractionError(error, 'discord.player_response.expired')) {
+          return
+        }
 
         discordTelemetry.logger.error('discord.player_command.failed', error)
 
@@ -366,7 +372,9 @@ export function createPlayerSelectHandler({
       if (interactionId) {
         const cached = searchCache.get(interactionId)
 
-        if (cached && now() - cached.timestamp < CACHE_TTL) searchResults = cached.players
+        if (cached && now() - cached.timestamp < CACHE_TTL) {
+          searchResults = cached.players
+        }
       }
 
       if (!searchResults) {
@@ -381,7 +389,9 @@ export function createPlayerSelectHandler({
 
       await interaction.editReply({ embeds: [embed], components })
     } catch (error) {
-      if (handleExpiredInteractionError(error, 'discord.player_select_response.expired')) return
+      if (handleExpiredInteractionError(error, 'discord.player_select_response.expired')) {
+        return
+      }
 
       discordTelemetry.logger.error('discord.player_select.failed', error)
 
@@ -404,15 +414,21 @@ function getPlayersFromMessage(
   selectedId: number,
 ): SearchResponse['players'] {
   try {
-    if (!('components' in message)) return []
+    if (!('components' in message)) {
+      return []
+    }
 
     const row = message.components[0]
 
-    if (!row || !('components' in row)) return []
+    if (!row || !('components' in row)) {
+      return []
+    }
 
     const select = row.components[0]
 
-    if (select?.type !== 3) return [] // 3 = StringSelect
+    if (select?.type !== 3) {
+      return []
+    } // 3 = StringSelect
 
     interface SelectOption {
       label: string

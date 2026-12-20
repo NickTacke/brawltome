@@ -9,7 +9,9 @@ export function usePlayerView(playerId: number, recordPlayerView: (playerId: num
 
   useEffect(() => {
     // strict mode runs effects twice in development, the ref survives that
-    if (hasRecordedRef.current) return
+    if (hasRecordedRef.current) {
+      return
+    }
 
     hasRecordedRef.current = true
 

@@ -109,7 +109,9 @@ async function enqueueDiscoveryProjection(
   owner: DiscoveryOwner,
   job: typeof playerDiscoveryProjectionContract,
 ): Promise<number> {
-  if ((await discovery.sources[owner].lag()) <= 0) return 0
+  if ((await discovery.sources[owner].lag()) <= 0) {
+    return 0
+  }
 
   const projection = await operations.accept({
     job,
@@ -129,7 +131,9 @@ async function enqueueDiscoveryReconciliation(
 ): Promise<number> {
   const isDue = await discovery.checks.reconciliationDue(owner, discovery.config.reconciliationIntervalMs)
 
-  if (!isDue || !(await discovery.reconciliationBackoff.shouldEnqueue(owner))) return 0
+  if (!isDue || !(await discovery.reconciliationBackoff.shouldEnqueue(owner))) {
+    return 0
+  }
 
   const reconciliation = await operations.accept({
     job: discoveryReconciliationContract,
@@ -171,7 +175,9 @@ async function reconcileLeaderboardSchedules({ schedules }: PlannerDependencies)
   for (const definition of schedules.leaderboard) {
     const schedule = await schedules.store.leaderboard(definition)
 
-    if (schedule.outcome !== 'already-exists') changed++
+    if (schedule.outcome !== 'already-exists') {
+      changed++
+    }
   }
 
   return changed
@@ -203,7 +209,9 @@ async function reconcileDeepCrawlSchedules({ schedules, telemetry }: PlannerDepe
       ? await schedules.store.deepCrawl(definition)
       : await schedules.store.disableDeepCrawl(definition.scheduleKey)
 
-    if (isScheduleChanged(crawl)) changed++
+    if (isScheduleChanged(crawl)) {
+      changed++
+    }
   }
 
   telemetry.logger.info('leaderboard.deep_crawl.scheduled', { enabled: config.enabled, intervalMs: config.intervalMs })
@@ -230,7 +238,9 @@ function createScheduleReconciliationPlanner(dependencies: PlannerDependencies):
   return {
     name: 'leaderboard-schedules',
     async tick() {
-      if (isReconciled) return 0
+      if (isReconciled) {
+        return 0
+      }
 
       const leaderboard = await reconcileLeaderboardSchedules(dependencies)
       const retention = await reconcileRetentionSchedule(dependencies)
@@ -276,7 +286,9 @@ async function tickIsolated(planner: Planner, telemetry: PlannerTelemetry): Prom
 export async function runPlanners(planners: readonly Planner[], telemetry: PlannerTelemetry): Promise<number> {
   let changed = 0
 
-  for (const planner of planners) changed += await tickIsolated(planner, telemetry)
+  for (const planner of planners) {
+    changed += await tickIsolated(planner, telemetry)
+  }
 
   return changed
 }

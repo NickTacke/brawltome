@@ -44,7 +44,9 @@ describe.each(fixtures())('openings of $name', (fixture) => {
         .slice(index + 1)
         .find((other) => other.attacker === punish.attacker && other.target === punish.target)
 
-      if (!next) continue
+      if (!next) {
+        continue
+      }
 
       const wasHit = hits.some(
         (hit) => hit.target === punish.attacker && hit.step >= punish.startStep && hit.step <= next.startStep,

@@ -33,7 +33,9 @@ function directionMoments(facts: MatchFacts, slot: number, dodges: DodgeEvent[])
   return dodges.flatMap((dodge): HabitMoment[] => {
     const option = directionKey(facts.record, slot, dodge)
 
-    if (option === null) return []
+    if (option === null) {
+      return []
+    }
 
     return [{ timeMs: toMs(facts.record, dodge.step), option, ...dodgeCost(facts, slot, dodge) }]
   })
@@ -83,7 +85,9 @@ export function dodgeAfterHitHabit(facts: MatchFacts, slot: number): Habit {
 function isUnderThreat(facts: MatchFacts, slot: number, step: number): boolean {
   const enemy = nearestEnemy(facts.record, slot, step)
 
-  if (enemy === null) return false
+  if (enemy === null) {
+    return false
+  }
 
   const isEnemyAttacking = valueAt(stateOf(facts.record, enemy).move, step, '') !== ''
 
@@ -95,9 +99,13 @@ function isUnderThreat(facts: MatchFacts, slot: number, step: number): boolean {
 }
 
 function timingOf(facts: MatchFacts, slot: number, exits: number[], dodge: DodgeEvent): string {
-  if (isChaseDodge(dodge)) return 'chase'
+  if (isChaseDodge(dodge)) {
+    return 'chase'
+  }
 
-  if (isAfterHit(exits, dodge)) return 'after-hit'
+  if (isAfterHit(exits, dodge)) {
+    return 'after-hit'
+  }
 
   return isUnderThreat(facts, slot, dodge.step) ? 'threat' : 'neutral'
 }

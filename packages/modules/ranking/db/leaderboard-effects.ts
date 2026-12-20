@@ -53,7 +53,9 @@ export async function readAppliedLeaderboardEffects(
   transaction: Transaction,
   effectOperationIds: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  if (effectOperationIds.length === 0) return new Set()
+  if (effectOperationIds.length === 0) {
+    return new Set()
+  }
 
   const rows = await transaction
     .select({ operationId: leaderboardEffects.operationId })

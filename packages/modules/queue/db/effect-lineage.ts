@@ -18,7 +18,9 @@ export async function readEffectLineage(
   sql: Sql,
   effectOperationIds: readonly string[],
 ): Promise<Map<string, EffectLineage>> {
-  if (effectOperationIds.length === 0) return new Map()
+  if (effectOperationIds.length === 0) {
+    return new Map()
+  }
 
   const rows = await sql<LineageRow[]>`
     SELECT effect_operation_id,

@@ -31,7 +31,9 @@ interface PlayerProfileHierarchyProps {
 }
 
 function careerLegends(player: CanonicalPlayerProfileView): PlayerData[] {
-  if (!player.career?.snapshot) return []
+  if (!player.career?.snapshot) {
+    return []
+  }
 
   return player.career.snapshot.legends.map((legend) => {
     const reference = getLegendById(legend.legendId)
@@ -56,7 +58,9 @@ function careerLegends(player: CanonicalPlayerProfileView): PlayerData[] {
 function rankedTeams(profile: PlayerRankedProfileContract | null) {
   const snapshot = profile?.snapshot
 
-  if (!snapshot) return []
+  if (!snapshot) {
+    return []
+  }
 
   return [
     ...snapshot.fixedTeams,

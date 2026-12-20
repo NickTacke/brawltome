@@ -16,7 +16,9 @@ export async function readNamedRecentActivity(
 ): Promise<LeaderboardRecentActivityOutput> {
   const output = parseLeaderboardRecentActivityOutput(await rankingQueries.getRecentActivity(input))
 
-  if (output.status === 'unavailable') return output
+  if (output.status === 'unavailable') {
+    return output
+  }
 
   const entries = await enrichLeaderboardEntries(output.entries, references)
 
@@ -31,7 +33,9 @@ export async function readNamedRecentMovers(
 ): Promise<LeaderboardRecentMoversOutput> {
   const output = leaderboardRecentMoversOutputSchema.parse(await moversQueries.getRecentMovers(input))
 
-  if (output.status === 'unavailable') return output
+  if (output.status === 'unavailable') {
+    return output
+  }
 
   const [climbers, drops, mostGames] = await Promise.all([
     enrichLeaderboardEntries(output.climbers, references),

@@ -31,7 +31,9 @@ export function parseGuildStats(payload: unknown, clanId: number): ClanProfileWr
 
   const tags = parseTags(payload.tags)
 
-  if (typeof payload.is_recruiting !== 'boolean') throw new Error('guild stats is_recruiting must be boolean')
+  if (typeof payload.is_recruiting !== 'boolean') {
+    throw new Error('guild stats is_recruiting must be boolean')
+  }
 
   const currentXp = parseDecimal(payload.xp, 'guild stats xp')
   const legacyXp = parseDecimal(payload.legacy_xp, 'guild stats legacy_xp')
@@ -59,11 +61,15 @@ const maximumGuildRank = 2_147_483_647
 
 /** The rank V1 sends with a guild's stats, or null when it sends none. Optional, so it never fails the stats. */
 export function parseGuildRank(payload: unknown): number | null {
-  if (!isSourceRecord(payload)) return null
+  if (!isSourceRecord(payload)) {
+    return null
+  }
 
   const { rank } = payload
 
-  if (typeof rank !== 'number' || !Number.isInteger(rank) || rank < 1 || rank > maximumGuildRank) return null
+  if (typeof rank !== 'number' || !Number.isInteger(rank) || rank < 1 || rank > maximumGuildRank) {
+    return null
+  }
 
   return rank
 }

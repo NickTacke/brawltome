@@ -61,7 +61,9 @@ export async function collectReview(api: GrafanaApi, days: number, end: Date): P
         first(`sum(increase(analytics_refresh_wait_ms_count[${w}]))`, time),
       ])
 
-      if (abandoned === null && completed === null) return null
+      if (abandoned === null && completed === null) {
+        return null
+      }
 
       const total = (abandoned ?? 0) + (completed ?? 0)
 

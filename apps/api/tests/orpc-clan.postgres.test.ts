@@ -47,7 +47,9 @@ let app: Hono
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'orpc_clan', modules: [queueModule, clanModule] })
 
-  for (const scenario of scenarios) await seedClan(database, scenario.clan)
+  for (const scenario of scenarios) {
+    await seedClan(database, scenario.clan)
+  }
 
   const router = createOrpcRouter([clanModule], { database })
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })

@@ -56,7 +56,9 @@ export function damageColour(damage: number): number {
   const last = DAMAGE_OFFSETS.length - 1
   const band = Math.min(Math.floor(Math.max(0, wholeDamage) / DAMAGE_STEP), last)
 
-  if (band === last) return DAMAGE_OFFSETS[last]
+  if (band === last) {
+    return DAMAGE_OFFSETS[last]
+  }
 
   const along = (wholeDamage - band * DAMAGE_STEP) / DAMAGE_STEP
   const from = channels(DAMAGE_OFFSETS[band])
@@ -82,15 +84,21 @@ export const hasTints = (timeline: Timeline) => timeline.stepZeroTime !== undefi
 export function tintAt(timeline: Timeline, slot: string | number, step: number): Tint | undefined {
   const state = timeline.state[String(slot)]
 
-  if (!state || timeline.stepZeroTime === undefined) return undefined
+  if (!state || timeline.stepZeroTime === undefined) {
+    return undefined
+  }
 
   const whole = Math.floor(step)
   const stepMs = timeline.stepMs ?? 16
   const timeMs = timeline.stepZeroTime + stepMs * whole
 
-  if (valueAt(state.afterRespawn, whole)) return isBlinkOn(timeMs) ? RESPAWN : undefined
+  if (valueAt(state.afterRespawn, whole)) {
+    return isBlinkOn(timeMs) ? RESPAWN : undefined
+  }
 
-  if (valueAt(state.invulnerable, whole)) return INVULNERABLE
+  if (valueAt(state.invulnerable, whole)) {
+    return INVULNERABLE
+  }
 
   const hitStep = valueAt(state.lastHit, whole)
 
@@ -98,14 +106,18 @@ export function tintAt(timeline: Timeline, slot: string | number, step: number):
     return tintOf(DAMAGE_MULTIPLY, damageColour(valueAt(state.damage, whole) ?? 0))
   }
 
-  if ((valueAt(state.airJumpsUsed, whole) ?? 0) >= MAX_AIR_JUMPS) return OUT_OF_JUMPS
+  if ((valueAt(state.airJumpsUsed, whole) ?? 0) >= MAX_AIR_JUMPS) {
+    return OUT_OF_JUMPS
+  }
 
   return undefined
 }
 
 // tintKey names a tint, as two colours (multiplier/offset), for comparing with the game's
 export function tintKey(tint: Tint | undefined): string {
-  if (!tint) return '-'
+  if (!tint) {
+    return '-'
+  }
 
   const hex = (channels: number[]) => channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')
   const multiplier = tint.multiply.map((channel) => Math.round(channel * 255))

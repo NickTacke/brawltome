@@ -32,7 +32,9 @@ export class BhnativeProcess {
     this.exited = child.exited.then((code) => {
       this.isAlive = false
 
-      for (const waiter of this.waiters.splice(0)) waiter.reject(new Error(`bhnative exited with ${code}`))
+      for (const waiter of this.waiters.splice(0)) {
+        waiter.reject(new Error(`bhnative exited with ${code}`))
+      }
 
       return code
     })
@@ -87,7 +89,9 @@ export class BhnativeProcess {
   }
 
   private async send(replayPath: string, timeoutMs: number): Promise<ReplayAnswer | 'timed-out'> {
-    if (!this.isAlive) throw new Error('bhnative is no longer running')
+    if (!this.isAlive) {
+      throw new Error('bhnative is no longer running')
+    }
 
     const line = new Promise<string>((resolve, reject) => this.waiters.push({ resolve, reject }))
 
@@ -96,7 +100,9 @@ export class BhnativeProcess {
 
     const answer = await withTimeout(line, timeoutMs)
 
-    if (answer !== 'timed-out') return this.learnFrom(answer)
+    if (answer !== 'timed-out') {
+      return this.learnFrom(answer)
+    }
 
     // a game stuck in a loop never answers; killed at once, so the replays queued behind it fail fast instead of
     // waiting on it, and a late line can't be taken for theirs
@@ -117,10 +123,14 @@ export class BhnativeProcess {
 
     if (parsed.exit === 0 && parsed.patch) {
       this.patch = parsed.patch
-      if (parsed.stats?.ReplayVersion !== undefined) this.gameVersion = String(parsed.stats.ReplayVersion)
+      if (parsed.stats?.ReplayVersion !== undefined) {
+        this.gameVersion = String(parsed.stats.ReplayVersion)
+      }
     }
 
-    if (parsed.exit === 3 && parsed.gameVersion) this.gameVersion = String(parsed.gameVersion)
+    if (parsed.exit === 3 && parsed.gameVersion) {
+      this.gameVersion = String(parsed.gameVersion)
+    }
 
     return {
       exit: parsed.exit,
@@ -132,7 +142,9 @@ export class BhnativeProcess {
   }
 
   private async readAnswers(): Promise<void> {
-    for await (const line of lines(this.child.stdout)) this.waiters.shift()?.resolve(line)
+    for await (const line of lines(this.child.stdout)) {
+      this.waiters.shift()?.resolve(line)
+    }
   }
 }
 
@@ -144,14 +156,20 @@ async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: stri
   for (;;) {
     const { value, done } = await reader.next()
 
-    if (done) throw new Error(`bhnative for ${gameFolder} closed its log before it was ready`)
+    if (done) {
+      throw new Error(`bhnative for ${gameFolder} closed its log before it was ready`)
+    }
 
-    if (value.includes(READY_TEXT)) break
+    if (value.includes(READY_TEXT)) {
+      break
+    }
   }
 
   // keep reading, so a full stderr pipe never blocks the game; its notes go to the worker's log
   void (async () => {
-    for await (const line of reader) console.error(`bhnative ${gameFolder}: ${line}`)
+    for await (const line of reader) {
+      console.error(`bhnative ${gameFolder}: ${line}`)
+    }
   })()
 }
 
@@ -168,7 +186,9 @@ async function* lines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string
       const line = buffered.slice(0, newline).trim()
 
       buffered = buffered.slice(newline + 1)
-      if (line) yield line
+      if (line) {
+        yield line
+      }
 
       newline = buffered.indexOf('\n')
     }

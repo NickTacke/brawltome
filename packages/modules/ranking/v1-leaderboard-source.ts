@@ -78,7 +78,9 @@ function requiredName(value: unknown, field: string, playerId: number): string {
 }
 
 function decodePlayer(value: unknown, field: string): SourcePlayer {
-  if (!isObject(value)) invalid(`${field} must be an object`)
+  if (!isObject(value)) {
+    invalid(`${field} must be an object`)
+  }
 
   const id = requiredInteger(value.id, `${field}.id`, 1)
 
@@ -89,7 +91,9 @@ function decodePlayer(value: unknown, field: string): SourcePlayer {
 }
 
 function decodeIdentity(value: unknown, mode: LeaderboardMode, index: number): SourceLeaderboardIdentity {
-  if (!Array.isArray(value)) invalid(`rankings[${index}].players must be an array`)
+  if (!Array.isArray(value)) {
+    invalid(`rankings[${index}].players must be an array`)
+  }
 
   const expectedCount = mode === '2v2' ? 2 : 1
 
@@ -104,7 +108,9 @@ function decodeIdentity(value: unknown, mode: LeaderboardMode, index: number): S
   if (mode === '2v2') {
     const [first, second] = players
 
-    if (!first || !second) invalid(`rankings[${index}].players must contain two players`)
+    if (!first || !second) {
+      invalid(`rankings[${index}].players must contain two players`)
+    }
 
     if (first.id === second.id && first.username === second.username) {
       throw new LeaderboardSourceError(
@@ -124,17 +130,25 @@ function decodeIdentity(value: unknown, mode: LeaderboardMode, index: number): S
 
   const player = players[0]
 
-  if (!player) invalid(`rankings[${index}].players must contain one player`)
+  if (!player) {
+    invalid(`rankings[${index}].players must contain one player`)
+  }
 
-  if (mode === '1v1') return { type: 'one-vs-one-player', player }
+  if (mode === '1v1') {
+    return { type: 'one-vs-one-player', player }
+  }
 
-  if (mode === 'solo2v2') return { type: 'solo-two-vs-two-player', player }
+  if (mode === 'solo2v2') {
+    return { type: 'solo-two-vs-two-player', player }
+  }
 
   return { type: 'three-vs-three-player', player }
 }
 
 function decodeRow(value: unknown, mode: LeaderboardMode, index: number): SourceLeaderboardRow {
-  if (!isObject(value)) invalid(`rankings[${index}] must be an object`)
+  if (!isObject(value)) {
+    invalid(`rankings[${index}] must be an object`)
+  }
 
   const region = typeof value.region === 'string' ? normalizeRegion(value.region) : value.region
 
@@ -156,7 +170,9 @@ function decodeRow(value: unknown, mode: LeaderboardMode, index: number): Source
   const wins = requiredInteger(value.wins, `rankings[${index}].wins`, 0)
   const losses = requiredInteger(value.losses, `rankings[${index}].losses`, 0)
 
-  if (wins + losses > 2_147_483_647) invalid(`rankings[${index}] wins plus losses exceeds int32`)
+  if (wins + losses > 2_147_483_647) {
+    invalid(`rankings[${index}] wins plus losses exceeds int32`)
+  }
 
   return {
     identity: decodeIdentity(value.players, mode, index),
@@ -174,11 +190,17 @@ export function decodeLeaderboardPage(
   value: unknown,
   expected: { mode: LeaderboardMode; region: RegionalLeaderboardScope; page: number },
 ): SourceLeaderboardPage {
-  if (!leaderboardModes.includes(expected.mode)) invalid(`unsupported leaderboard mode ${expected.mode}`)
+  if (!leaderboardModes.includes(expected.mode)) {
+    invalid(`unsupported leaderboard mode ${expected.mode}`)
+  }
 
-  if (!isObject(value)) invalid('leaderboard response must be an object')
+  if (!isObject(value)) {
+    invalid('leaderboard response must be an object')
+  }
 
-  if (!Array.isArray(value.rankings)) invalid('rankings must be an array')
+  if (!Array.isArray(value.rankings)) {
+    invalid('rankings must be an array')
+  }
 
   if (value.rankings.length > leaderboardSourcePageSize) {
     invalid(`rankings cannot contain more than ${leaderboardSourcePageSize} rows`)
@@ -187,7 +209,9 @@ export function decodeLeaderboardPage(
   const totalPages = requiredInteger(value.total_pages, 'total_pages', 0)
 
   // Empty regions report zero pages, e.g. after a season reset.
-  if (totalPages === 0 && value.rankings.length > 0) invalid('total_pages 0 cannot contain rankings')
+  if (totalPages === 0 && value.rankings.length > 0) {
+    invalid('total_pages 0 cannot contain rankings')
+  }
 
   if (!Number.isSafeInteger(expected.page) || expected.page < 1 || expected.page > Math.max(1, totalPages)) {
     invalid(`requested page ${expected.page} exceeds total_pages ${totalPages}`)
@@ -212,11 +236,15 @@ function retryAfterSeconds(response: Response): number {
   const value = response.headers.get('retry-after') ?? ''
   const seconds = Number.parseInt(value, 10)
 
-  if (Number.isFinite(seconds) && seconds > 0) return seconds + 1
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return seconds + 1
+  }
 
   const dateMs = Date.parse(value)
 
-  if (Number.isFinite(dateMs) && dateMs > Date.now()) return Math.ceil((dateMs - Date.now()) / 1_000) + 1
+  if (Number.isFinite(dateMs) && dateMs > Date.now()) {
+    return Math.ceil((dateMs - Date.now()) / 1_000) + 1
+  }
 
   return 6
 }

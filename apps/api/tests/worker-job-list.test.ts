@@ -100,7 +100,9 @@ function createRecordingJobs(
 function jobOfKind(jobs: JobDefinition<unknown>[], kind: string): JobDefinition<unknown> {
   const job = jobs.find((candidate) => candidate.kind === kind)
 
-  if (!job) throw new Error(`job list has no job for ${kind}`)
+  if (!job) {
+    throw new Error(`job list has no job for ${kind}`)
+  }
 
   return job
 }

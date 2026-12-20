@@ -19,7 +19,9 @@ export async function ensureDailySalt(database: Database, day: string): Promise<
 
   const [stored] = await database.db.select({ salt: dailySalts.salt }).from(dailySalts).where(eq(dailySalts.day, day))
 
-  if (!stored) throw new Error(`ensure daily salt for ${day}: the salt row is missing`)
+  if (!stored) {
+    throw new Error(`ensure daily salt for ${day}: the salt row is missing`)
+  }
 
   return Buffer.from(stored.salt, 'hex')
 }
@@ -40,7 +42,9 @@ function insertFailure(day: string, error: unknown): Error {
   const failure = new Error(`ensure daily salt for ${day}: the insert failed`)
   const code = driverErrorCode(error)
 
-  if (code === undefined) return failure
+  if (code === undefined) {
+    return failure
+  }
 
   return Object.assign(failure, { code })
 }

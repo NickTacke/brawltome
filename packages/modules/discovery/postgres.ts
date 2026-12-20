@@ -67,11 +67,15 @@ async function replacePlayer(sql: Sql, generationId: string, fact: PlayerDiscove
     WHERE entity_kind = 'player' AND generation_id = ${generationId} AND entity_id = ${brawlhallaId}
   `
 
-  if (!fact) return
+  if (!fact) {
+    return
+  }
 
   const rows = playerTermRows(generationId, fact)
 
-  if (rows.length > 0) await sql`INSERT INTO discovery.terms ${sql(rows)}`
+  if (rows.length > 0) {
+    await sql`INSERT INTO discovery.terms ${sql(rows)}`
+  }
 }
 
 const maxPersistedReconciliationDifferences = 1_000
@@ -82,11 +86,15 @@ async function replaceClan(sql: Sql, generationId: string, fact: ClanDiscoveryFa
     WHERE entity_kind = 'clan' AND generation_id = ${generationId} AND entity_id = ${clanId}
   `
 
-  if (!fact) return
+  if (!fact) {
+    return
+  }
 
   const normalized = normalizeDiscoveryTerm(fact.clanName)
 
-  if (!normalized) return
+  if (!normalized) {
+    return
+  }
 
   await sql`
     INSERT INTO discovery.terms
@@ -121,7 +129,9 @@ async function replaceGenerationFromStream(
       }
     }
 
-    if (rows.length > 0) await sql`INSERT INTO discovery.terms ${sql(rows)}`
+    if (rows.length > 0) {
+      await sql`INSERT INTO discovery.terms ${sql(rows)}`
+    }
   } else {
     for await (const fact of snapshot.facts()) {
       const clan = fact as ClanDiscoveryFact
@@ -154,7 +164,9 @@ function eagerSnapshot(
     pendingEventCount: snapshot.pendingEventCount ?? 0,
     oldestPendingAt: snapshot.oldestPendingAt ?? null,
     facts: async function* () {
-      for (const fact of facts) yield fact
+      for (const fact of facts) {
+        yield fact
+      }
     },
   }
 }
@@ -215,7 +227,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
   async function searchPlayers(rawQuery: string): Promise<PlayerSearchHit[]> {
     const query = normalizeDiscoveryTerm(rawQuery)
 
-    if ([...query].length < 2) return []
+    if ([...query].length < 2) {
+      return []
+    }
 
     const upperBound = `${query}\u{10ffff}`
 
@@ -276,7 +290,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
   async function searchClans(rawQuery: string): Promise<ClanSearchHit[]> {
     const query = normalizeDiscoveryTerm(rawQuery)
 
-    if ([...query].length < 2) return []
+    if ([...query].length < 2) {
+      return []
+    }
 
     const upperBound = `${query}\u{10ffff}`
 
@@ -310,7 +326,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     operationId?: string,
     authorizeEffect?: () => Promise<boolean>,
   ): Promise<{ appliedEvents: number }> {
-    if (events.length === 0 && !operationId) return { appliedEvents: 0 }
+    if (events.length === 0 && !operationId) {
+      return { appliedEvents: 0 }
+    }
 
     return client.begin(async (transaction) => {
       const sql = transaction as unknown as Sql
@@ -343,7 +361,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       let projectedVersion = snapshotVersion
 
       for (const event of events) {
-        if (!insertedEventIds.has(event.eventId) || processedEventIds.has(event.eventId)) continue
+        if (!insertedEventIds.has(event.eventId) || processedEventIds.has(event.eventId)) {
+          continue
+        }
 
         processedEventIds.add(event.eventId)
         // Events carry the source version their fact was read at. A bulk write enqueues many events under one version
@@ -421,7 +441,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
         FROM discovery.generations WHERE entity_kind = ${owner} AND active FOR UPDATE
       `
 
-      if (Number(active.source_version) > snapshot.sourceVersion) throw new StaleProjectionSnapshotError()
+      if (Number(active.source_version) > snapshot.sourceVersion) {
+        throw new StaleProjectionSnapshotError()
+      }
 
       await replaceGeneration(sql, owner, snapshot)
     })
@@ -434,7 +456,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
 
         return
       } catch (error) {
-        if (!(error instanceof StaleProjectionSnapshotError) || attempt === 2) throw error
+        if (!(error instanceof StaleProjectionSnapshotError) || attempt === 2) {
+          throw error
+        }
       }
     }
   }
@@ -488,7 +512,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
         onFact()
         const fact = value as PlayerDiscoveryFact
 
-        if (fact.brawlhallaId <= priorEntityId) throw new Error('Player reconciliation stream must be strictly ordered')
+        if (fact.brawlhallaId <= priorEntityId) {
+          throw new Error('Player reconciliation stream must be strictly ordered')
+        }
 
         priorEntityId = fact.brawlhallaId
 
@@ -508,7 +534,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
           }))
           .sort(compareTerms)
 
-        if (terms.length > 0) yield { entityId: fact.brawlhallaId, terms }
+        if (terms.length > 0) {
+          yield { entityId: fact.brawlhallaId, terms }
+        }
       }
 
       return
@@ -518,12 +546,16 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       onFact()
       const fact = value as ClanDiscoveryFact
 
-      if (fact.clanId <= priorEntityId) throw new Error('Clan reconciliation stream must be strictly ordered')
+      if (fact.clanId <= priorEntityId) {
+        throw new Error('Clan reconciliation stream must be strictly ordered')
+      }
 
       priorEntityId = fact.clanId
       const normalizedTerm = normalizeDiscoveryTerm(fact.clanName)
 
-      if (!normalizedTerm) continue
+      if (!normalizedTerm) {
+        continue
+      }
 
       yield {
         entityId: fact.clanId,
@@ -589,7 +621,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       }
     }
 
-    if (entityId !== null) yield { entityId, terms }
+    if (entityId !== null) {
+      yield { entityId, terms }
+    }
   }
 
   function termHasher() {
@@ -601,7 +635,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     return {
       update(terms: ComparableTerm[]) {
         for (const term of terms) {
-          if (!first) hash.update(',')
+          if (!first) {
+            hash.update(',')
+          }
 
           hash.update(JSON.stringify(term))
           first = false
@@ -655,10 +691,14 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
         projectedGroup = await projected.next()
       }
 
-      if (expectedTerms && projectedTerms && sameTerms(expectedTerms, projectedTerms)) continue
+      if (expectedTerms && projectedTerms && sameTerms(expectedTerms, projectedTerms)) {
+        continue
+      }
 
       differenceCount++
-      if (details.length === maxPersistedReconciliationDifferences) continue
+      if (details.length === maxPersistedReconciliationDifferences) {
+        continue
+      }
 
       details.push({
         entityId,
@@ -702,7 +742,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       FROM discovery.reconciliation_runs WHERE operation_id = ${operationId}::uuid
     `
 
-    if (!run) return null
+    if (!run) {
+      return null
+    }
 
     const differences = await sql<{ entity_id: number; difference_kind: ReconciliationDifference['kind'] }[]>`
       SELECT entity_id, difference_kind FROM discovery.reconciliation_differences
@@ -739,7 +781,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     if (operationId) {
       const existing = await existingReconciliation(client, operationId)
 
-      if (existing) return existing
+      if (existing) {
+        return existing
+      }
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -763,7 +807,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
             if (operationId) {
               const existing = await existingReconciliation(sql, operationId)
 
-              if (existing) return existing
+              if (existing) {
+                return existing
+              }
             }
 
             const [active] = await sql<{ generation_id: string; source_version: string | number }[]>`
@@ -771,7 +817,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
               WHERE entity_kind = ${owner} AND active FOR UPDATE
             `
 
-            if (Number(active.source_version) > observedSourceVersion) throw new StaleProjectionSnapshotError()
+            if (Number(active.source_version) > observedSourceVersion) {
+              throw new StaleProjectionSnapshotError()
+            }
 
             const differences = await compareProjection(sql, owner, snapshot)
             const sourceFactCount = differences.sourceFactCount
@@ -785,13 +833,16 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
             if (!exactBefore) {
               const repairSnapshot = streamed ? snapshot : eagerSnapshot(owner, await source.snapshot())
 
-              if (repairSnapshot.sourceVersion !== observedSourceVersion) throw new StaleProjectionSnapshotError()
+              if (repairSnapshot.sourceVersion !== observedSourceVersion) {
+                throw new StaleProjectionSnapshotError()
+              }
 
               await replaceGenerationFromStream(sql, owner, repairSnapshot)
               const repaired = await compareProjection(sql, owner, repairSnapshot)
 
-              if (repaired.differenceCount > 0)
+              if (repaired.differenceCount > 0) {
                 throw new Error('Discovery reconciliation repair did not converge exactly')
+              }
 
               projectedHashAfter = repaired.projectedHash
               projectedAfterCount = repaired.projectedCount
@@ -854,7 +905,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
 
         return await reconcileSnapshot(eagerSnapshot(owner, await source.snapshot()), false)
       } catch (error) {
-        if (!(error instanceof StaleProjectionSnapshotError) || attempt === 2) throw error
+        if (!(error instanceof StaleProjectionSnapshotError) || attempt === 2) {
+          throw error
+        }
       }
     }
 
@@ -894,7 +947,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       WHERE operation_id = ${operationId}::uuid AND entity_kind = ${owner}
     `
 
-    if (!effect) return 'none' as const
+    if (!effect) {
+      return 'none' as const
+    }
 
     return effect.acknowledged_at ? ('acknowledged' as const) : ('applied' as const)
   }
@@ -903,7 +958,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     async search(rawQuery) {
       const query = normalizeDiscoveryTerm(rawQuery)
 
-      if ([...query].length < 2) return { players: [], clans: [] }
+      if ([...query].length < 2) {
+        return { players: [], clans: [] }
+      }
 
       const [players, clans] = await Promise.all([searchPlayers(query), searchClans(query)])
 

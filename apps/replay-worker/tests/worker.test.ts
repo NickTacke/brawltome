@@ -51,7 +51,9 @@ describe('the replay worker', () => {
         if (path.endsWith('/claim')) {
           received.claims.push(await request.json())
 
-          if (nextReplay === null) return new Response(null, { status: 204 })
+          if (nextReplay === null) {
+            return new Response(null, { status: 204 })
+          }
 
           const body = new TextEncoder().encode(nextReplay)
 
@@ -71,9 +73,13 @@ describe('the replay worker', () => {
           received.results.push(new TextDecoder().decode(Bun.gunzipSync(new Uint8Array(await request.arrayBuffer()))))
         }
 
-        if (path.endsWith('/failure')) received.failures.push((await request.json()) as Received['failures'][number])
+        if (path.endsWith('/failure')) {
+          received.failures.push((await request.json()) as Received['failures'][number])
+        }
 
-        if (path.endsWith('/renew')) received.renewals += 1
+        if (path.endsWith('/renew')) {
+          received.renewals += 1
+        }
 
         return new Response(null, { status: 204 })
       },

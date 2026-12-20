@@ -36,7 +36,9 @@ export function AnalyticsProvider() {
       track({ name: 'error.client', kind: 'rejection', message: scrubError(String(event.reason)) })
 
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') flushAnalytics()
+      if (document.visibilityState === 'hidden') {
+        flushAnalytics()
+      }
     }
 
     window.addEventListener('error', onError)

@@ -141,11 +141,15 @@ export function parseReplayLine(json: string): ParsedLine {
   const raw: unknown = JSON.parse(json)
   const failed = errorLineSchema.safeParse(raw)
 
-  if (failed.success) return { played: false, exit: failed.data.exit }
+  if (failed.success) {
+    return { played: false, exit: failed.data.exit }
+  }
 
   const format = (raw as { format?: unknown }).format
 
-  if (format !== SUPPORTED_FORMAT) throw new UnknownFormatError(`replay line format ${String(format)} isn't supported`)
+  if (format !== SUPPORTED_FORMAT) {
+    throw new UnknownFormatError(`replay line format ${String(format)} isn't supported`)
+  }
 
   const line = okLineSchema.parse(raw)
 
@@ -218,7 +222,9 @@ function weaponsOf(stats: Record<string, unknown>): Record<string, Record<string
   const weapons: Record<string, Record<string, number>> = {}
 
   for (const [key, value] of Object.entries(stats)) {
-    if (notWeapons.has(key) || !value || typeof value !== 'object' || Array.isArray(value)) continue
+    if (notWeapons.has(key) || !value || typeof value !== 'object' || Array.isArray(value)) {
+      continue
+    }
 
     weapons[key] = Object.fromEntries(
       Object.entries(value).filter((entry): entry is [string, number] => typeof entry[1] === 'number'),

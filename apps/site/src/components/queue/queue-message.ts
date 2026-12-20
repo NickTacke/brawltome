@@ -15,9 +15,13 @@ export function queueMessage(view: LeaderboardRecentActivityOutput): QueueMessag
     return { title: 'A scan was missed', body: "We can't compare this hour. It'll be back after the next scan." }
   }
 
-  if (view.entries.length > 0) return null
+  if (view.entries.length > 0) {
+    return null
+  }
 
-  if (view.totalRows > 0) return { title: 'No one on this page', body: 'Fewer people played this hour.' }
+  if (view.totalRows > 0) {
+    return { title: 'No one on this page', body: 'Fewer people played this hour.' }
+  }
 
   return { title: 'Nobody played', body: 'No ranked games in this bracket and region in the last hour.' }
 }

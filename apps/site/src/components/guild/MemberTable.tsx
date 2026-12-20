@@ -218,7 +218,9 @@ function useRosterPage() {
 
     pagerTopBeforeChange.current = null
 
-    if (previousTop === null || !pagerRef.current) return
+    if (previousTop === null || !pagerRef.current) {
+      return
+    }
 
     window.scrollBy(0, pagerRef.current.getBoundingClientRect().top - previousTop)
   }, [page])

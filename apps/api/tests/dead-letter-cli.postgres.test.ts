@@ -44,7 +44,9 @@ const admission: AdmissionConfig = {
 }
 
 function requireLease(lease: OperationLease | null): OperationLease {
-  if (!lease) throw new Error('Expected an operation lease')
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
 
   return lease
 }
@@ -88,7 +90,9 @@ async function createDeadLetter(value = 'sensitive-payload') {
       break
     }
 
-    if (candidate.kind === 'proof') await operations.commitProofEffect(candidate)
+    if (candidate.kind === 'proof') {
+      await operations.commitProofEffect(candidate)
+    }
 
     await operations.complete(candidate)
   }
@@ -296,7 +300,9 @@ describe('dead-letter CLI', () => {
 
     const inspected = await runCli(['inspect', operationId], operatorEnv(rawToken))
 
-    if (inspected.exitCode !== 0) throw new Error(`CLI inspect failed: ${inspected.stderr}`)
+    if (inspected.exitCode !== 0) {
+      throw new Error(`CLI inspect failed: ${inspected.stderr}`)
+    }
 
     expect(inspected.exitCode).toBe(0)
 

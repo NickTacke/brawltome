@@ -36,11 +36,15 @@ export async function runEsportsJob(
   try {
     await work(client)
   } catch (error) {
-    if (!isFailedRefresh(error, tools.signal)) throw error
+    if (!isFailedRefresh(error, tools.signal)) {
+      throw error
+    }
 
     await recordFailure(dependencies.database, lease.payload.brawlhallaId, new Date())
 
-    if (!isBrawltoolsUnavailable(error)) throw error
+    if (!isBrawltoolsUnavailable(error)) {
+      throw error
+    }
   }
 
   const transition = await tools.queue.complete(lease)

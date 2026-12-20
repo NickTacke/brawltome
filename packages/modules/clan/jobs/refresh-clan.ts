@@ -44,14 +44,18 @@ async function fetchAndPublish(refresh: SectionRefresh): Promise<ClanPublication
   if (section === 'profile') {
     const payload = await source.getGuildStatsV1(clanId, { caller })
 
-    if (payload === null) throw new Error('ambiguous guild stats 404')
+    if (payload === null) {
+      throw new Error('ambiguous guild stats 404')
+    }
 
     return clans.publishProfile(parseGuildStats(payload, clanId), checkedAt, provenance, effect)
   }
 
   const payload = await source.getGuildMembersV1(clanId, { caller })
 
-  if (payload === null) throw new Error('ambiguous guild members 404')
+  if (payload === null) {
+    throw new Error('ambiguous guild members 404')
+  }
 
   return clans.publishRoster(clanId, parseGuildMembers(payload, clanId), checkedAt, provenance, effect)
 }
@@ -62,10 +66,15 @@ async function recordFailedCheck(refresh: SectionRefresh, error: unknown): Promi
   const failure = classifySourceFailure(error)
   const provenance = failedCheckProvenance(section, failure)
 
-  if (section === 'profile') await clans.recordProfileCheck(clanId, checkedAt, provenance, effect)
-  else await clans.recordRosterCheck(clanId, checkedAt, provenance, effect)
+  if (section === 'profile') {
+    await clans.recordProfileCheck(clanId, checkedAt, provenance, effect)
+  } else {
+    await clans.recordRosterCheck(clanId, checkedAt, provenance, effect)
+  }
 
-  if (failure.isRetryable) throw error
+  if (failure.isRetryable) {
+    throw error
+  }
 
   const message = error instanceof Error ? error.message : 'Unknown source failure'
 
@@ -90,15 +99,21 @@ export async function processRefreshClanSection(
   if (effect) {
     const preparation = await clans.prepareRefreshEffect(effect)
 
-    if (preparation === 'already-applied') return { section, outcome: 'published' }
+    if (preparation === 'already-applied') {
+      return { section, outcome: 'published' }
+    }
 
-    if (preparation === 'fenced') return fenced(section)
+    if (preparation === 'fenced') {
+      return fenced(section)
+    }
   }
 
   try {
     const publication = await fetchAndPublish(refresh)
 
-    if (publication === 'fenced') return fenced(section)
+    if (publication === 'fenced') {
+      return fenced(section)
+    }
 
     return { section, outcome: 'published' }
   } catch (error) {

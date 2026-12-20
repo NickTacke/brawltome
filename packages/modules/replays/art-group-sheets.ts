@@ -9,16 +9,22 @@ const SETS_FORMAT = 4
 
 /** Every sheet a format 4 art group names, none for any other group, or why they aren't sheet paths. */
 export function readArtGroupSheets(group: Record<string, unknown>): { paths: string[] } | { reason: string } {
-  if (group.format !== SETS_FORMAT) return { paths: [] }
+  if (group.format !== SETS_FORMAT) {
+    return { paths: [] }
+  }
 
-  if (!Array.isArray(group.sheets)) return { reason: "the art group's sheets are not a list" }
+  if (!Array.isArray(group.sheets)) {
+    return { reason: "the art group's sheets are not a list" }
+  }
 
   const paths: string[] = []
 
   for (const [index, sheet] of group.sheets.entries()) {
     const sheetPaths = sheetAndWeights(sheet)
 
-    if (!sheetPaths) return { reason: `the art group's sheets.${index} does not name sheet files` }
+    if (!sheetPaths) {
+      return { reason: `the art group's sheets.${index} does not name sheet files` }
+    }
 
     paths.push(...sheetPaths)
   }
@@ -28,15 +34,23 @@ export function readArtGroupSheets(group: Record<string, unknown>): { paths: str
 
 // the sheet's own path and those of its weight sheets, or null when one isn't a sheet path
 function sheetAndWeights(sheet: unknown): string[] | null {
-  if (!isRecord(sheet) || !isSheetPath(sheet.src)) return null
+  if (!isRecord(sheet) || !isSheetPath(sheet.src)) {
+    return null
+  }
 
-  if (sheet.weights === undefined) return [sheet.src]
+  if (sheet.weights === undefined) {
+    return [sheet.src]
+  }
 
-  if (!Array.isArray(sheet.weights)) return null
+  if (!Array.isArray(sheet.weights)) {
+    return null
+  }
 
   const weights = sheet.weights.map((weight) => (isRecord(weight) ? weight.src : null))
 
-  if (!weights.every(isSheetPath)) return null
+  if (!weights.every(isSheetPath)) {
+    return null
+  }
 
   return [sheet.src, ...weights]
 }

@@ -58,7 +58,9 @@ export class FileStateStore implements StateStore {
 
       writeFileSync(temporary, JSON.stringify(state), { mode: 0o600 })
       renameSync(temporary, this.path)
-      if (this.writeFailing) this.log('info', 'state file writable again')
+      if (this.writeFailing) {
+        this.log('info', 'state file writable again')
+      }
 
       this.writeFailing = false
     } catch (error) {
@@ -124,11 +126,16 @@ export class AlertRelay {
       const failures: unknown[] = []
 
       for (const alert of payload.alerts ?? []) {
-        if (!isCritical(alert) || !alert.fingerprint) continue
+        if (!isCritical(alert) || !alert.fingerprint) {
+          continue
+        }
 
         try {
-          if (alert.status === 'firing') await this.page(alert)
-          else if (!this.isNewerEpisodeThan(alert)) await this.resolve(alert.fingerprint, alert, this.resolvedAt(alert))
+          if (alert.status === 'firing') {
+            await this.page(alert)
+          } else if (!this.isNewerEpisodeThan(alert)) {
+            await this.resolve(alert.fingerprint, alert, this.resolvedAt(alert))
+          }
         } catch (error) {
           failures.push(error)
 
@@ -141,7 +148,9 @@ export class AlertRelay {
       }
 
       await this.refreshBoard().catch((error) => this.log('error', 'board refresh failed', { error: String(error) }))
-      if (failures.length > 0) throw new Error(`${failures.length} critical notification(s) failed`)
+      if (failures.length > 0) {
+        throw new Error(`${failures.length} critical notification(s) failed`)
+      }
     })
   }
 
@@ -154,11 +163,17 @@ export class AlertRelay {
       const known = new Set(alerts.map((alert) => alert.fingerprint))
 
       for (const alert of alerts) {
-        if (!isCritical(alert) || alert.status.state !== 'active') continue
+        if (!isCritical(alert) || alert.status.state !== 'active') {
+          continue
+        }
 
-        if (this.state.pages[alert.fingerprint]?.alert.startsAt === alert.startsAt) continue
+        if (this.state.pages[alert.fingerprint]?.alert.startsAt === alert.startsAt) {
+          continue
+        }
 
-        if (now - Date.parse(alert.startsAt) < this.deps.config.unnotifiedPageGraceMs) continue
+        if (now - Date.parse(alert.startsAt) < this.deps.config.unnotifiedPageGraceMs) {
+          continue
+        }
 
         this.log('warn', 'paging a critical alert that arrived without a webhook', {
           alertname: alert.labels.alertname,
@@ -181,7 +196,9 @@ export class AlertRelay {
         const since = this.missingSince.get(fingerprint) ?? now
 
         this.missingSince.set(fingerprint, since)
-        if (now - since < this.deps.config.missingResolveGraceMs) continue
+        if (now - since < this.deps.config.missingResolveGraceMs) {
+          continue
+        }
 
         await this.resolve(fingerprint, record.alert, since).catch((error) =>
           this.log('error', 'critical resolve failed; retrying next poll', {
@@ -194,7 +211,9 @@ export class AlertRelay {
       await this.drawBoard(alerts)
 
       // only a full pass with the Watchdog present proves Prometheus, Alertmanager and the relay all work
-      if (!this.deps.heartbeat || !alerts.some(isWatchdog)) return
+      if (!this.deps.heartbeat || !alerts.some(isWatchdog)) {
+        return
+      }
 
       await this.deps.heartbeat().catch((error) => this.log('warn', 'heartbeat ping failed', { error: String(error) }))
     })
@@ -225,17 +244,23 @@ export class AlertRelay {
     const existing = this.state.pages[alert.fingerprint]
 
     // The same episode, or a retried webhook for an earlier one: the current page already covers it.
-    if (existing && Date.parse(existing.alert.startsAt) >= Date.parse(alert.startsAt)) return
+    if (existing && Date.parse(existing.alert.startsAt) >= Date.parse(alert.startsAt)) {
+      return
+    }
 
     // The same series fired again after a resolution we never saw: close the old page, then page the new episode.
-    if (existing) await this.resolve(alert.fingerprint, existing.alert, Date.parse(alert.startsAt))
+    if (existing) {
+      await this.resolve(alert.fingerprint, existing.alert, Date.parse(alert.startsAt))
+    }
 
     const messageId = await this.deps.discord.post(
       pageMessage(alert, this.deps.config.mention, this.deps.config.grafanaUrl),
     )
 
     this.state.pages[alert.fingerprint] = { messageId, alert: compact(alert) }
-    if (this.state.resolved) delete this.state.resolved[alert.fingerprint]
+    if (this.state.resolved) {
+      delete this.state.resolved[alert.fingerprint]
+    }
 
     this.deps.store.save(this.state)
     this.log('info', 'paged critical alert', { alertname: alert.labels.alertname })
@@ -250,7 +275,9 @@ export class AlertRelay {
         resolvedEdit(record.alert, resolvedAt, this.deps.config.grafanaUrl),
       )
 
-      if (!edited) await this.deps.discord.post(resolvedNotice(record.alert, resolvedAt))
+      if (!edited) {
+        await this.deps.discord.post(resolvedNotice(record.alert, resolvedAt))
+      }
     } else if (this.state.resolved?.[fingerprint] === undefined) {
       await this.deps.discord.post(resolvedNotice(alert, resolvedAt))
     }
@@ -276,8 +303,11 @@ export class AlertRelay {
         (alert.labels.severity === 'critical' || alert.labels.severity === 'warning'),
     )
 
-    if (visible.length > 0) this.state.clearSince = undefined
-    else this.state.clearSince ??= now
+    if (visible.length > 0) {
+      this.state.clearSince = undefined
+    } else {
+      this.state.clearSince ??= now
+    }
 
     const board = renderBoard({
       alerts: visible,
@@ -289,7 +319,9 @@ export class AlertRelay {
     const unchanged = board.fingerprint === this.state.boardFingerprint
     const fresh = now - (this.state.boardEditedAt ?? 0) < this.deps.config.boardRefreshMs
 
-    if (this.state.boardMessageId && unchanged && fresh) return
+    if (this.state.boardMessageId && unchanged && fresh) {
+      return
+    }
 
     await this.publishBoard(board.body)
     this.state.boardFingerprint = board.fingerprint
@@ -298,9 +330,13 @@ export class AlertRelay {
   }
 
   private async publishBoard(body: MessageBody): Promise<void> {
-    if (this.state.boardMessageId && (await this.deps.discord.edit(this.state.boardMessageId, body))) return
+    if (this.state.boardMessageId && (await this.deps.discord.edit(this.state.boardMessageId, body))) {
+      return
+    }
 
-    if (this.state.boardMessageId) this.log('warn', 'status board message is gone, posting a new one')
+    if (this.state.boardMessageId) {
+      this.log('warn', 'status board message is gone, posting a new one')
+    }
 
     this.state.boardMessageId = await this.deps.discord.post(body)
     this.deps.store.save(this.state)

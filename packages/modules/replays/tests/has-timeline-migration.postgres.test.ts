@@ -23,7 +23,9 @@ describe.skipIf(!connectionString)('replays 0006 has_timeline migration', () => 
   beforeAll(async () => {
     database = await createTestDatabase({ label: 'replays_has_timeline', modules: [...accountsTestModules] })
 
-    for (const migration of earlierMigrations) await database.sql.unsafe(migration.sql)
+    for (const migration of earlierMigrations) {
+      await database.sql.unsafe(migration.sql)
+    }
   }, 20_000)
 
   afterAll(async () => {

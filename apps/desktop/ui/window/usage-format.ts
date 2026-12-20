@@ -2,7 +2,9 @@ const LOWEST_SHOWN_PERCENT = 0.01
 
 // '<0.01%' for a share too small for two decimals, so it never reads as nothing or as more; the log does the same
 export function percentText(percent: number): string {
-  if (percent < LOWEST_SHOWN_PERCENT) return '<0.01%'
+  if (percent < LOWEST_SHOWN_PERCENT) {
+    return '<0.01%'
+  }
 
   return `${percent.toFixed(2)}%`
 }

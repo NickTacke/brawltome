@@ -59,20 +59,26 @@ type WeaponAggregate = WeaponTotals & {
 }
 
 function nonnegativeCount(value: number, name: string): void {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error(`${name} must be a non-negative safe integer`)
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative safe integer`)
+  }
 }
 
 function greatestCommonDivisor(left: bigint, right: bigint): bigint {
   let a = left < 0n ? -left : left
   let b = right < 0n ? -right : right
 
-  while (b !== 0n) [a, b] = [b, a % b]
+  while (b !== 0n) {
+    ;[a, b] = [b, a % b]
+  }
 
   return a
 }
 
 export function exactRatio(numerator: bigint, denominator: bigint): CareerWeaponExactRatio {
-  if (denominator <= 0n) throw new Error('exact ratio denominator must be positive')
+  if (denominator <= 0n) {
+    throw new Error('exact ratio denominator must be positive')
+  }
 
   const divisor = greatestCommonDivisor(numerator, denominator)
 
@@ -90,13 +96,17 @@ function compareRatios(left: CareerWeaponExactRatio, right: CareerWeaponExactRat
 }
 
 function median(values: readonly CareerWeaponExactRatio[]): CareerWeaponExactRatio {
-  if (values.length === 0) throw new Error('median requires at least one value')
+  if (values.length === 0) {
+    throw new Error('median requires at least one value')
+  }
 
   const sorted = [...values].sort(compareRatios)
   const middle = Math.floor(sorted.length / 2)
   const upper = sorted[middle]
 
-  if (sorted.length % 2 === 1) return upper
+  if (sorted.length % 2 === 1) {
+    return upper
+  }
 
   const lower = sorted[middle - 1]
 
@@ -123,12 +133,16 @@ function legendIndex(references: readonly LegendReference[]): {
   const weapons = new Set<string>()
 
   for (const reference of references) {
-    if (byId.has(reference.legendId)) throw new Error(`duplicate legend reference ${reference.legendId}`)
+    if (byId.has(reference.legendId)) {
+      throw new Error(`duplicate legend reference ${reference.legendId}`)
+    }
 
     const weaponOne = normalizeWeaponName(reference.weaponOne)
     const weaponTwo = normalizeWeaponName(reference.weaponTwo)
 
-    if (!weaponOne || !weaponTwo) continue
+    if (!weaponOne || !weaponTwo) {
+      continue
+    }
 
     byId.set(reference.legendId, { weaponOne, weaponTwo })
     weapons.add(weaponOne)
@@ -173,7 +187,9 @@ export function aggregateCareerWeaponUsage(input: {
     for (const legend of observation.legends) {
       const reference = references.byId.get(legend.legendId)
 
-      if (!reference) throw new CareerWeaponUsageValidationError('unresolved-legend', legend.legendId)
+      if (!reference) {
+        throw new CareerWeaponUsageValidationError('unresolved-legend', legend.legendId)
+      }
 
       addSlot(playerWeapons, reference.weaponOne, legend.timeHeldWeaponOne, legend.damageWeaponOne, legend.koWeaponOne)
       addSlot(playerWeapons, reference.weaponTwo, legend.timeHeldWeaponTwo, legend.damageWeaponTwo, legend.koWeaponTwo)
@@ -182,12 +198,16 @@ export function aggregateCareerWeaponUsage(input: {
     for (const [weapon, player] of playerWeapons) {
       const aggregate = aggregates.get(weapon)
 
-      if (!aggregate) throw new Error(`Career Weapon Usage contains unresolved weapon ${weapon}`)
+      if (!aggregate) {
+        throw new Error(`Career Weapon Usage contains unresolved weapon ${weapon}`)
+      }
 
       aggregate.heldSeconds += player.heldSeconds
       aggregate.damage += player.damage
       aggregate.kos += player.kos
-      if (player.heldSeconds > 0n) aggregate.observedPlayers += 1
+      if (player.heldSeconds > 0n) {
+        aggregate.observedPlayers += 1
+      }
 
       if (player.heldSeconds >= BigInt(CAREER_WEAPON_MIN_PLAYER_HELD_SECONDS)) {
         aggregate.contributors.push(player)
@@ -212,7 +232,9 @@ export function aggregateCareerWeaponUsage(input: {
 
       const reasons: CareerWeaponComparisonReason[] = []
 
-      if (aggregate.contributors.length < CAREER_WEAPON_MIN_CONTRIBUTORS) reasons.push('contributors-below-30')
+      if (aggregate.contributors.length < CAREER_WEAPON_MIN_CONTRIBUTORS) {
+        reasons.push('contributors-below-30')
+      }
 
       if (aggregate.heldSeconds < BigInt(CAREER_WEAPON_MIN_AGGREGATE_HELD_SECONDS)) {
         reasons.push('aggregate-held-time-below-30-hours')

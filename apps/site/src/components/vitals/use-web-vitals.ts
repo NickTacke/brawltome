@@ -15,7 +15,9 @@ function fetchOutlivingThePage(input: RequestInfo | URL, init?: RequestInit): Pr
 function tabWebVitalsReporter(): WebVitalsReporter | null {
   const visitId = tabVisitIdOrNull()
 
-  if (visitId === null) return null
+  if (visitId === null) {
+    return null
+  }
 
   return createWebVitalsReporter({
     visitId,
@@ -39,7 +41,9 @@ function startWatching(): void {
 /** Measures the page's loading speed for the dashboards. Effects never run in the server render. */
 export function useWebVitals(): void {
   useEffect(() => {
-    if (isWatching) return
+    if (isWatching) {
+      return
+    }
 
     isWatching = true
 

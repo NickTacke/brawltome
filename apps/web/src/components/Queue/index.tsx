@@ -122,7 +122,9 @@ function Player({ player }: { player: Contestant }) {
 }
 
 function Identity({ entry }: { entry: LeaderboardRecentActivityEntry }) {
-  if (entry.identity.type !== 'fixed-two-vs-two-team') return <Player player={entry.identity.player} />
+  if (entry.identity.type !== 'fixed-two-vs-two-team') {
+    return <Player player={entry.identity.player} />
+  }
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-3">

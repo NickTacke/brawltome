@@ -79,7 +79,9 @@ export const knownLegendKeys: ReadonlySet<string> = new Set([
 ])
 
 export function legendAvatarUrl(legendKey: string | null): string {
-  if (legendKey === null || !knownLegendKeys.has(legendKey)) return unknownLegendUrl
+  if (legendKey === null || !knownLegendKeys.has(legendKey)) {
+    return unknownLegendUrl
+  }
 
   const fileName = avatarFileOverrides[legendKey] ?? legendKey
 

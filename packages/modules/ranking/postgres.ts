@@ -115,7 +115,9 @@ function validateScope(scope: string): asserts scope is LeaderboardScope {
 }
 
 function validateMode(mode: string): asserts mode is LeaderboardMode {
-  if (!(leaderboardModes as readonly string[]).includes(mode)) throw new Error(`unsupported leaderboard mode ${mode}`)
+  if (!(leaderboardModes as readonly string[]).includes(mode)) {
+    throw new Error(`unsupported leaderboard mode ${mode}`)
+  }
 }
 
 // a global board that carries a region from an earlier scan is only as fresh as that region
@@ -129,7 +131,9 @@ function publishedProvenance(
   snapshot: SnapshotRow,
 ): Extract<LeaderboardView, { status: 'fresh' | 'stale' }>['provenance'] {
   if (snapshot.source === 'brawlhalla-v1-ranked-leaderboard') {
-    if (snapshot.page_depth === null) throw new Error('stored V1 leaderboard provenance has no page depth')
+    if (snapshot.page_depth === null) {
+      throw new Error('stored V1 leaderboard provenance has no page depth')
+    }
 
     let pageDepth = snapshot.page_depth
     const scopePageDepths = snapshot.provenance.scopePageDepths
@@ -232,7 +236,9 @@ async function readActivityInterval(sql: Sql, input: ActivityIntervalInput): Pro
     ) previous_scan ON true
   `
 
-  if (!row) return { status: 'unavailable', reason: 'not_enough_history' }
+  if (!row) {
+    return { status: 'unavailable', reason: 'not_enough_history' }
+  }
 
   const { previous_snapshot_id: previousSnapshotId, previous_observed_at: previousObservedAt } = row
 
@@ -261,7 +267,9 @@ function carriedBoardsOf(interval: ActivityIntervalRow): CarriedBoard[] {
 
   const previousWindowAt = interval.previous_schedule_window_at
 
-  if (!previousWindowAt) return current
+  if (!previousWindowAt) {
+    return current
+  }
 
   const previous = staleRegionsOf(interval.previous_provenance).map((region) => ({
     windowAt: previousWindowAt,
@@ -312,7 +320,9 @@ export function createPostgresRanking(
   const client = database.sql
 
   async function playerValhallanEvidenceById(brawlhallaId: number): Promise<PlayerValhallanEvidence | null> {
-    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) throw new Error('brawlhallaId must be positive')
+    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) {
+      throw new Error('brawlhallaId must be positive')
+    }
 
     const rows = await client<
       Array<{
@@ -341,7 +351,9 @@ export function createPostgresRanking(
         AND (row.player_one_id = ${brawlhallaId} OR row.player_two_id = ${brawlhallaId})
     `
 
-    if (rows.length === 0) return null
+    if (rows.length === 0) {
+      return null
+    }
 
     return {
       oneVsOne: rows.some((row) => row.mode === '1v1'),
@@ -619,7 +631,9 @@ export function createPostgresRanking(
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as typeof client
 
-        if (!(await lockActiveRankingRetentionLease(sql, authorization))) return { outcome: 'lease-lost' as const }
+        if (!(await lockActiveRankingRetentionLease(sql, authorization))) {
+          return { outcome: 'lease-lost' as const }
+        }
 
         const [expired] = await sql<{ deleted_generations: number; expirable_generations: number }[]>`
           SELECT deleted_generations, expirable_generations
@@ -632,7 +646,9 @@ export function createPostgresRanking(
         const isCompleted = await completeRankingRetentionLease(sql, authorization)
 
         // The lease row has been locked since the check above, so completion cannot lose it; fail loudly if it did.
-        if (!isCompleted) throw new Error('ranking retention lease changed while its row was locked')
+        if (!isCompleted) {
+          throw new Error('ranking retention lease changed while its row was locked')
+        }
 
         return {
           outcome: 'completed' as const,
@@ -653,7 +669,9 @@ export function createPostgresRanking(
           throw new Error('failure mode does not match operation kind')
         }
 
-        if (!(await lockActiveLeaderboardLease(sql, authorization))) return 'lease-lost' as const
+        if (!(await lockActiveLeaderboardLease(sql, authorization))) {
+          return 'lease-lost' as const
+        }
 
         const scheduleWindowAt = authorization.scheduleWindowAt
           ? new Date(authorization.scheduleWindowAt)

@@ -22,9 +22,13 @@ export type RefreshEffectState = {
  * fences it; a row already applied means the work is done.
  */
 export function effectPreparation(state: RefreshEffectState | undefined, leaseToken: number): ClanEffectPreparation {
-  if (!state || state.leaseToken !== leaseToken || !state.isActive) return 'fenced'
+  if (!state || state.leaseToken !== leaseToken || !state.isActive) {
+    return 'fenced'
+  }
 
-  if (state.appliedAt) return 'already-applied'
+  if (state.appliedAt) {
+    return 'already-applied'
+  }
 
   return 'execute'
 }

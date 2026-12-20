@@ -30,9 +30,13 @@ async function decideAppliedEffectFailure(
     return { action: 'retry-applied-effect' }
   }
 
-  if (effectState === 'acknowledged') return { action: 'complete' }
+  if (effectState === 'acknowledged') {
+    return { action: 'complete' }
+  }
 
-  if (effectState === 'applied') return { action: 'retry-applied-effect' }
+  if (effectState === 'applied') {
+    return { action: 'retry-applied-effect' }
+  }
 
   return null
 }
@@ -59,7 +63,9 @@ export function createProjectionJob(
     },
     async decideFailure(error, lease) {
       // a source outage on a projection whose effect landed must still wait for the source
-      if (isSourceFailure(error)) return null
+      if (isSourceFailure(error)) {
+        return null
+      }
 
       return decideAppliedEffectFailure(lease, projectionEffectState)
     },

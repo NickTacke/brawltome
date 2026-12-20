@@ -47,7 +47,9 @@ function renderStagePlay(art: Art, isPlaying = false): string {
 function elementWith(markup: string, attribute: string): string {
   const at = markup.indexOf(attribute)
 
-  if (at < 0) throw new Error(`no element with ${attribute}`)
+  if (at < 0) {
+    throw new Error(`no element with ${attribute}`)
+  }
 
   const start = markup.lastIndexOf('<', at)
   const tag = /^<(\w+)/.exec(markup.slice(start))?.[1] ?? 'div'
@@ -59,7 +61,9 @@ function elementWith(markup: string, attribute: string): string {
   for (let match = pattern.exec(markup); match; match = pattern.exec(markup)) {
     depth += match[0].startsWith('</') ? -1 : 1
 
-    if (depth === 0) return markup.slice(start, pattern.lastIndex)
+    if (depth === 0) {
+      return markup.slice(start, pattern.lastIndex)
+    }
   }
 
   return markup.slice(start)
@@ -223,7 +227,9 @@ describe('the stage box on the playback frame', () => {
   function numbersOf(text: string, pattern: RegExp): number[] {
     const found = pattern.exec(text)
 
-    if (!found) throw new Error(`no ${pattern.source} in the markup`)
+    if (!found) {
+      throw new Error(`no ${pattern.source} in the markup`)
+    }
 
     return found.slice(1).map(Number)
   }
@@ -315,7 +321,9 @@ describe('the marker of a KO', () => {
   function placeOf(markup: string): { left: number; top: number } {
     const place = /left:(-?[\d.]+)%;top:(-?[\d.]+)%/.exec(markup)
 
-    if (!place) throw new Error('no marker in the markup')
+    if (!place) {
+      throw new Error('no marker in the markup')
+    }
 
     return { left: Number(place[1]), top: Number(place[2]) }
   }
@@ -377,7 +385,9 @@ describe('the rings on the stage', () => {
   const firstHit = readInsights('duel-a').insights.stage.marks.hits[0]
   const punish = readInsights('duel-a').insights.moments.find((moment) => moment.attacker !== null)
 
-  if (!firstHit || !punish) throw new Error('the duel-a fixture has no hit or no punish')
+  if (!firstHit || !punish) {
+    throw new Error('the duel-a fixture has no hit or no punish')
+  }
 
   const moment = { ...punish, spot: { x: 0.5, y: 0.5 } }
 

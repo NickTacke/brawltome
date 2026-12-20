@@ -71,7 +71,9 @@ async function disposeLockedDeadLetter(
     .from(deadLetterActions)
     .where(eq(deadLetterActions.targetOperationId, target.id))
 
-  if (existing) return toDispositionResult(existing)
+  if (existing) {
+    return toDispositionResult(existing)
+  }
 
   const actionId = randomUUID()
   const replayOperationId = disposition === 'replayed' ? await insertReplay(transaction, target, actionId) : null
@@ -85,7 +87,9 @@ async function disposeLockedDeadLetter(
     replayOperationId,
   })
 
-  if (!replayOperationId) return { outcome: 'discarded', disposition: 'discarded', actionId, replayOperationId: null }
+  if (!replayOperationId) {
+    return { outcome: 'discarded', disposition: 'discarded', actionId, replayOperationId: null }
+  }
 
   await notifyWakeup(transaction, replayOperationId)
 
@@ -104,11 +108,15 @@ export async function disposeDeadLetter(
   return database.db.transaction(async (transaction) => {
     const target = await lockDeadLetter(transaction, input.operationId)
 
-    if (!target) return { outcome: 'not-found', disposition: null, actionId: null, replayOperationId: null }
+    if (!target) {
+      return { outcome: 'not-found', disposition: null, actionId: null, replayOperationId: null }
+    }
 
     const replayGuard = hooks.replayGuards.get(target.kind)
 
-    if (replayGuard) await replayGuard(transaction, target)
+    if (replayGuard) {
+      await replayGuard(transaction, target)
+    }
 
     return disposeLockedDeadLetter(transaction, target, { disposition: input.disposition, actorId, reason })
   })

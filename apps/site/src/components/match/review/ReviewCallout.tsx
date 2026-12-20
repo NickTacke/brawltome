@@ -51,7 +51,9 @@ export function ReviewCallout({ moment, lanes, poses, count, panel, obstacles }:
 
   // an upright card with no place clear of the stop's players becomes the wide one, before it is painted
   useLayoutEffect(() => {
-    if (hasNoPlace && !isWide) setWideKey(moment.key)
+    if (hasNoPlace && !isWide) {
+      setWideKey(moment.key)
+    }
   }, [hasNoPlace, isWide, moment.key])
 
   const victim = framed.find((pose) => pose.slot === moment.victim && pose.isInPlay)

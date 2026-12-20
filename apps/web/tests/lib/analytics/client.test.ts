@@ -67,7 +67,10 @@ describe('createAnalyticsClient', () => {
 
     const client = createAnalyticsClient(e as never)
 
-    for (let index = 0; index < 150; index++) client.track({ name: 'feature.used', feature: 'pin' })
+    for (let index = 0; index < 150; index++) {
+      client.track({ name: 'feature.used', feature: 'pin' })
+    }
+
     expect(received).toHaveLength(2)
 
     expect(() => {

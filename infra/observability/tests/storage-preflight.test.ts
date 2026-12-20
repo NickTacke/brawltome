@@ -20,7 +20,9 @@ function fixture(overrides: Record<string, string> = {}) {
   const bin = join(directory, 'bin')
 
   mkdirSync(bin)
-  for (const name of ['prometheus', 'loki', 'tempo']) mkdirSync(join(root, name), { recursive: true })
+  for (const name of ['prometheus', 'loki', 'tempo']) {
+    mkdirSync(join(root, name), { recursive: true })
+  }
 
   executable(
     join(bin, 'mountpoint'),
@@ -114,7 +116,9 @@ esac`,
 }
 
 afterEach(() => {
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true })
+  for (const directory of temporaryDirectories.splice(0)) {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
 
 describe('telemetry quota mount preflight', () => {

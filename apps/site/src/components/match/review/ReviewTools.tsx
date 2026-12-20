@@ -46,7 +46,9 @@ export function ReviewTools(props: ReviewToolsProps) {
   const pickScope = (value: string) => {
     const choice = choices.find((entry) => entry.key === value)
 
-    if (choice) props.onScope(choice.key)
+    if (choice) {
+      props.onScope(choice.key)
+    }
   }
 
   const hasMenus = isReview || props.cameraMode !== null

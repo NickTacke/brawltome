@@ -19,7 +19,9 @@ export const versusSortOptions: { value: VersusSortKey; label: string }[] = [
 
 function orderFor(picked: MatchPlayer, players: MatchPlayer[]): MatchPlayer[] {
   const rank = (other: MatchPlayer) => {
-    if (other.slot === picked.slot) return 0
+    if (other.slot === picked.slot) {
+      return 0
+    }
 
     return other.player.side === picked.player.side ? 1 : 2
   }

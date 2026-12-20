@@ -27,7 +27,9 @@ const drift = pgSchema('drift')
 let database: TestDatabase
 
 beforeAll(async () => {
-  if (!hasDatabase) return
+  if (!hasDatabase) {
+    return
+  }
 
   database = await createTestDatabase({ label: 'table_drift', modules: [] })
 
@@ -81,7 +83,9 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  if (hasDatabase) await database.drop()
+  if (hasDatabase) {
+    await database.drop()
+  }
 })
 
 const members = drift.table('members', {

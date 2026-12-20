@@ -256,7 +256,9 @@ describe('esports refresh job', () => {
         createClient(async () => {
           await admit()
 
-          if (calls.includes('legends')) leaseLost.abort()
+          if (calls.includes('legends')) {
+            leaseLost.abort()
+          }
         }),
       enqueueBackfill: async (id) => {
         backfills.push(id)

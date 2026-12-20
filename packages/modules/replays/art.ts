@@ -48,7 +48,9 @@ export type ReadArtOutcome =
  * a worker that reports a set format is handed predraw jobs, and a set index only when its sets are in that format.
  */
 export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedArtJob | null> {
-  if (!deps.artStore) return null
+  if (!deps.artStore) {
+    return null
+  }
 
   await noteWorkerReport(deps, report)
   await failExhaustedArtJobs(deps.database.sql)
@@ -58,7 +60,9 @@ export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Prom
   for (;;) {
     const job = await takeNextArtJob(deps.database.sql, setFormat !== null)
 
-    if (!job) return null
+    if (!job) {
+      return null
+    }
 
     const claimed = {
       jobId: job.id,
@@ -68,12 +72,16 @@ export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Prom
       matchId: job.matchId,
     }
 
-    if (job.kind !== 'match') return { ...claimed, line: null, setIndex: null }
+    if (job.kind !== 'match') {
+      return { ...claimed, line: null, setIndex: null }
+    }
 
     const line = job.timelineKey ? await deps.objectStore.get(job.timelineKey) : null
     const setIndex = await setIndexOf(deps.database.sql, job.patch, setFormat)
 
-    if (line) return { ...claimed, line, setIndex }
+    if (line) {
+      return { ...claimed, line, setIndex }
+    }
 
     // nothing to export from, unless a re-parse replaced the line just now: the job then goes back with the new
     // one and the next turn of the loop takes it again
@@ -114,7 +122,9 @@ async function takeNextArtJob(sql: Sql, canDrawSets: boolean): Promise<(LiveArtJ
 // render --sets refuses an index of another set format and fails the match, so a worker whose export draws another
 // format than the index's, or none, draws the match as if its patch had no index
 async function setIndexOf(sql: Sql, patch: string, setFormat: number | null): Promise<string | null> {
-  if (setFormat === null) return null
+  if (setFormat === null) {
+    return null
+  }
 
   const [index] = await sql<{ path: string }[]>`
     SELECT path FROM replays.set_indexes WHERE patch = ${patch} AND format = ${setFormat}
@@ -136,7 +146,9 @@ export async function missingArtFiles(
 
   const job = await findLiveArtJob(deps.database.sql, jobId, leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return 'lease-lost'
+  if (job === 'not-found' || job === 'lease-lost') {
+    return 'lease-lost'
+  }
 
   return unstoredArtPaths(deps.database.sql, paths)
 }
@@ -154,7 +166,9 @@ export async function readArtFile(
 ): Promise<ReadArtOutcome> {
   const artStore = deps.artStore
 
-  if (!artStore) throw new Error(`read art file ${path} for job ${jobId}: this process has no art bucket`)
+  if (!artStore) {
+    throw new Error(`read art file ${path} for job ${jobId}: this process has no art bucket`)
+  }
 
   const kind = parseArtPath(path)?.kind
 
@@ -164,11 +178,15 @@ export async function readArtFile(
 
   const job = await findLiveArtJob(deps.database.sql, jobId, leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return { status: 'lease-lost' }
+  if (job === 'not-found' || job === 'lease-lost') {
+    return { status: 'lease-lost' }
+  }
 
   const bytes = await artStore.get(path)
 
-  if (!bytes) return { status: 'not-found' }
+  if (!bytes) {
+    return { status: 'not-found' }
+  }
 
   return { status: 'found', bytes }
 }
@@ -182,7 +200,9 @@ export async function failArtJob(
 ): Promise<boolean> {
   const job = await findLiveArtJob(deps.database.sql, jobId, leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return false
+  if (job === 'not-found' || job === 'lease-lost') {
+    return false
+  }
 
   const isFinal = failure.code !== 'worker-error' || job.attempts >= MAX_ATTEMPTS
   const trimmed = { code: failure.code, message: failure.message.slice(0, 500) }
@@ -214,7 +234,9 @@ export async function releaseArtJob(deps: ReplaysDeps, jobId: string, leaseToken
 export async function waitForSets(deps: ReplaysDeps, jobId: string, leaseToken: string): Promise<boolean> {
   const job = await findLiveArtJob(deps.database.sql, jobId, leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost' || job.kind !== 'match') return false
+  if (job === 'not-found' || job === 'lease-lost' || job.kind !== 'match') {
+    return false
+  }
 
   return deferArtJob(deps.database.sql, { id: jobId, leaseToken })
 }

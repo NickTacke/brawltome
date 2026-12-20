@@ -82,11 +82,17 @@ describe('web production telemetry registry', () => {
 
       await provider.shutdown()
     } finally {
-      if (previousNodeEnv === undefined) Reflect.deleteProperty(process.env, 'NODE_ENV')
-      else Reflect.set(process.env, 'NODE_ENV', previousNodeEnv)
+      if (previousNodeEnv === undefined) {
+        Reflect.deleteProperty(process.env, 'NODE_ENV')
+      } else {
+        Reflect.set(process.env, 'NODE_ENV', previousNodeEnv)
+      }
 
-      if (previousSecret === undefined) Reflect.deleteProperty(process.env, 'METRICS_SCRAPE_SECRET')
-      else Reflect.set(process.env, 'METRICS_SCRAPE_SECRET', previousSecret)
+      if (previousSecret === undefined) {
+        Reflect.deleteProperty(process.env, 'METRICS_SCRAPE_SECRET')
+      } else {
+        Reflect.set(process.env, 'METRICS_SCRAPE_SECRET', previousSecret)
+      }
     }
   })
 })

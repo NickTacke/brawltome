@@ -21,7 +21,9 @@ function runFrame(elapsedMs: number): void {
   waitingFrames.clear()
 
   act(() => {
-    for (const callback of callbacks) callback(frameNowMs)
+    for (const callback of callbacks) {
+      callback(frameNowMs)
+    }
   })
 }
 
@@ -62,8 +64,11 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 
   for (const [name, descriptor] of globalsBefore) {
-    if (descriptor) Object.defineProperty(globalThis, name, descriptor)
-    else Reflect.deleteProperty(globalThis, name)
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
   }
 })
 
@@ -76,7 +81,9 @@ function mount(): void {
 function playToTheEnd(): void {
   act(() => playback.toggle())
 
-  for (let frame = 0; frame < 20 && playback.timeMs < durationMs; frame++) runFrame(100)
+  for (let frame = 0; frame < 20 && playback.timeMs < durationMs; frame++) {
+    runFrame(100)
+  }
 }
 
 describe('the match clock', () => {

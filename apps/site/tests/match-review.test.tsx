@@ -27,7 +27,9 @@ function textOf(markup: string): string {
 function momentOf(name: InsightsFixture, key: string): Moment {
   const moment = readInsights(name).insights.moments.find((entry) => entry.key === key)
 
-  if (!moment) throw new Error(`find moment ${key} in ${name}: not there`)
+  if (!moment) {
+    throw new Error(`find moment ${key} in ${name}: not there`)
+  }
 
   return moment
 }
@@ -69,7 +71,9 @@ describe('the lanes', () => {
 
         expect(lanes).toHaveLength(insights.summary.players.length)
 
-        for (const lane of lanes) expect(lane).toContain('h-6')
+        for (const lane of lanes) {
+          expect(lane).toContain('h-6')
+        }
       }
     }
   })
@@ -81,7 +85,9 @@ describe('the lanes', () => {
 
     expect(bars).toHaveLength(stockCount)
 
-    for (const bar of bars) expect(bar).toContain('h-2 rounded-full')
+    for (const bar of bars) {
+      expect(bar).toContain('h-2 rounded-full')
+    }
   })
 
   test('the stage puts the lanes in its controls', () => {

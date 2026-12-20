@@ -193,7 +193,9 @@ describe('cross-module-sql rule', () => {
     const fixture = structuredClone(validFixture)
     const rankings = fixture.workspaces.find(({ name }) => name === '@fixture/rankings')
 
-    if (!rankings) throw new Error('Missing Rankings fixture')
+    if (!rankings) {
+      throw new Error('Missing Rankings fixture')
+    }
 
     rankings.sourceFiles.push({ path, imports: [], source })
 
@@ -243,7 +245,9 @@ describe('cross-module-sql rule', () => {
     const fixture = structuredClone(validFixture)
     const api = fixture.workspaces.find(({ name }) => name === '@fixture/api')
 
-    if (!api) throw new Error('Missing API fixture')
+    if (!api) {
+      throw new Error('Missing API fixture')
+    }
 
     api.sourceFiles.push({ path: 'apps/api/src/query.ts', imports: [], source: reachingIntoPlayers })
 
@@ -294,7 +298,9 @@ describe('cross-module-sql rule in migrations', () => {
     const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
     const rankings = fixture.workspaces.find(({ name }) => name === '@fixture/rankings')
 
-    if (!players || !rankings) throw new Error('Missing Players or Rankings fixture')
+    if (!players || !rankings) {
+      throw new Error('Missing Players or Rankings fixture')
+    }
 
     const playersMigration = migrationSource('players/0001').replace(/rankings\.entries/, 'players.names')
 

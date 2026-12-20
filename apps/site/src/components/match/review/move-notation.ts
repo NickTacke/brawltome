@@ -32,7 +32,9 @@ export function weaponMoveCode(weaponMove: string): string {
   const lowered = weaponMove.toLowerCase()
   const named = Object.entries(moveCodes).find(([name]) => lowered.endsWith(` ${name.toLowerCase()}`))
 
-  if (!named) return lowered
+  if (!named) {
+    return lowered
+  }
 
   const [name, code] = named
 

@@ -270,7 +270,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
 
         const stored = mapPreferences(row)
 
-        if (!stored) throw new Error('Accounts stored an unsupported preference version')
+        if (!stored) {
+          throw new Error('Accounts stored an unsupported preference version')
+        }
 
         return stored
       })
@@ -292,7 +294,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
           [input.accountId, input.idempotencyKey],
         )
 
-        if (!attempt) throw new Error('Failed to create Primary Player verification attempt')
+        if (!attempt) {
+          throw new Error('Failed to create Primary Player verification attempt')
+        }
 
         return mapVerificationAttempt(attempt)
       })
@@ -314,13 +318,19 @@ function postgresAccountsStore(client: Sql): AccountsStore {
           [input.attemptId],
         )
 
-        if (!owner) throw new Error('Unknown Primary Player verification attempt')
+        if (!owner) {
+          throw new Error('Unknown Primary Player verification attempt')
+        }
 
         const existing = await findVerificationAttempt(transaction, input.attemptId)
 
-        if (!existing) throw new Error('Unknown Primary Player verification attempt')
+        if (!existing) {
+          throw new Error('Unknown Primary Player verification attempt')
+        }
 
-        if (existing.status !== 'pending') return mapVerificationAttempt(existing)
+        if (existing.status !== 'pending') {
+          return mapVerificationAttempt(existing)
+        }
 
         if (!input.evidence) {
           await transaction.unsafe(
@@ -332,7 +342,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
 
           const completed = await findVerificationAttempt(transaction, input.attemptId)
 
-          if (!completed) throw new Error('Failed to record Primary Player verification outcome')
+          if (!completed) {
+            throw new Error('Failed to record Primary Player verification outcome')
+          }
 
           return mapVerificationAttempt(completed)
         }
@@ -390,7 +402,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
 
         const completed = await findVerificationAttempt(transaction, input.attemptId)
 
-        if (!completed) throw new Error('Failed to record Primary Player verification outcome')
+        if (!completed) {
+          throw new Error('Failed to record Primary Player verification outcome')
+        }
 
         return mapVerificationAttempt(completed)
       })
@@ -455,7 +469,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
         const pinnedPlayers = await readPinnedPlayers(transaction, accountId)
         const existing = pinnedPlayers.find((player) => player.brawlhallaId === brawlhallaId)
 
-        if (existing) return existing
+        if (existing) {
+          return existing
+        }
 
         const managedPinnedPlayers = pinnedPlayers.filter(
           ({ brawlhallaId: pinnedBrawlhallaId }) => pinnedBrawlhallaId !== primaryPlayer?.brawlhalla_id,
@@ -472,7 +488,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
           [accountId, brawlhallaId, pinnedPlayers.length],
         )
 
-        if (!pinnedPlayer) throw new Error('Failed to pin player')
+        if (!pinnedPlayer) {
+          throw new Error('Failed to pin player')
+        }
 
         return mapPinnedPlayer(pinnedPlayer)
       })
@@ -489,7 +507,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
           [accountId, brawlhallaId],
         )
 
-        if (!removed) return
+        if (!removed) {
+          return
+        }
 
         await transaction.unsafe(
           `UPDATE accounts.pinned_players

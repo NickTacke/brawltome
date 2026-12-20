@@ -128,7 +128,9 @@ beforeAll(async () => {
   staleDatabase = await createTestDatabase({ label: 'clan_standing_stale', modules: [queueModule, clanModule] })
   partialDatabase = await createTestDatabase({ label: 'clan_standing_partial', modules: [queueModule, clanModule] })
 
-  for (const guild of [ember, frost, gale, haze, ivy]) await storeGuild(guild)
+  for (const guild of [ember, frost, gale, haze, ivy]) {
+    await storeGuild(guild)
+  }
 
   await storeWeeklySnapshots()
   await storeGuild(ember, emptyDatabase)

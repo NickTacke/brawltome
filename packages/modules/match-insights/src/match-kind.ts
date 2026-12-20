@@ -20,7 +20,9 @@ function isDoubles(head: LineHead): boolean {
 export function isInsightMatch(line: unknown): boolean {
   const head = lineHeadSchema.safeParse(line)
 
-  if (!head.success || head.data.match.rules.mode.name !== 'Stock') return false
+  if (!head.success || head.data.match.rules.mode.name !== 'Stock') {
+    return false
+  }
 
   return isDuel(head.data) || isDoubles(head.data)
 }

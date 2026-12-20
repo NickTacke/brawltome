@@ -18,7 +18,9 @@ export function WeaponSection({ weaponStats }: WeaponSectionProps) {
   const [sortBy, setSortBy] = useState<WeaponSortKey>('timePlayed')
   const weaponsRef = useRef<HTMLDivElement>(null)
 
-  if (weaponStats.length === 0) return null
+  if (weaponStats.length === 0) {
+    return null
+  }
 
   const sortedWeapons = sortWeapons(weaponStats, sortBy)
   const displayedWeapons = showAllWeapons ? sortedWeapons : sortedWeapons.slice(0, 5)

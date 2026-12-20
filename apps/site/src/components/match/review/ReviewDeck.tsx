@@ -54,7 +54,9 @@ function cornersOf({ stage, topLeft, isFolded }: Corners): Rect[] {
 
   const corners = isFolded ? [fullscreenButton] : [fullscreenButton, transport]
 
-  if (!topLeft || topLeft.element.width === 0) return corners
+  if (!topLeft || topLeft.element.width === 0) {
+    return corners
+  }
 
   const { width, height } = topLeft.element
 
@@ -71,11 +73,17 @@ type CardChoice = Pick<ReviewDeckProps, 'explained' | 'count' | 'lanes' | 'poses
 // a phone's card lies under the lanes, in a slot that is there for the whole review; anywhere else the card lies on
 // the stage at a stop, once the corners it keeps clear of are measured
 function cardOf({ explained, count, lanes, poses, isPhone, isFolded, place, topLeft }: CardChoice): ReactNode {
-  if (!count) return null
+  if (!count) {
+    return null
+  }
 
-  if (isPhone) return <ReviewCardSlot moment={explained} lanes={lanes} count={count} />
+  if (isPhone) {
+    return <ReviewCardSlot moment={explained} lanes={lanes} count={count} />
+  }
 
-  if (!explained || !topLeft) return null
+  if (!explained || !topLeft) {
+    return null
+  }
 
   return (
     <ReviewCallout

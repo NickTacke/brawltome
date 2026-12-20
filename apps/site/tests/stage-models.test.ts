@@ -242,7 +242,9 @@ describe('the camera', () => {
     for (let step = timeline.startStep; step <= timeline.endStep; step += 30) {
       const view = cameraAt(track, step)
 
-      if (!view) throw new Error(`the camera has no view at step ${step}`)
+      if (!view) {
+        throw new Error(`the camera has no view at step ${step}`)
+      }
 
       expect(view.width / view.height).toBeCloseTo(frameAspect, 6)
       expect(view.x).toBeGreaterThanOrEqual(bounds.x - 0.001)

@@ -11,11 +11,17 @@ export type SetIndex = { patch: string; format: number; sets: string[] }
 
 /** The patch an index is for, the format of its sets and every set it names, once each, or why it isn't a set index. */
 export function readSetIndex(index: unknown): SetIndex | { reason: string } {
-  if (!isRecord(index)) return { reason: 'the set index is not a json object' }
+  if (!isRecord(index)) {
+    return { reason: 'the set index is not a json object' }
+  }
 
-  if (typeof index.patch !== 'string') return { reason: 'the set index names no patch' }
+  if (typeof index.patch !== 'string') {
+    return { reason: 'the set index names no patch' }
+  }
 
-  if (!isFormat(index.format)) return { reason: 'the set index names no set format' }
+  if (!isFormat(index.format)) {
+    return { reason: 'the set index names no set format' }
+  }
 
   const { skins, weaponSkins, classes } = index
 
@@ -25,12 +31,16 @@ export function readSetIndex(index: unknown): SetIndex | { reason: string } {
 
   const classNames = classSetNames(classes)
 
-  if (!classNames) return { reason: "the set index's classes are not sets by class and animation" }
+  if (!classNames) {
+    return { reason: "the set index's classes are not sets by class and animation" }
+  }
 
   const names = [...Object.values(skins), ...Object.values(weaponSkins), ...classNames]
   const wrong = names.find((name) => !isSetName(name))
 
-  if (wrong !== undefined) return { reason: `the set index names ${String(wrong).slice(0, 100)}, not a set` }
+  if (wrong !== undefined) {
+    return { reason: `the set index names ${String(wrong).slice(0, 100)}, not a set` }
+  }
 
   const sets = (names as string[]).filter((name) => !NOT_A_SET.includes(name))
 
@@ -47,10 +57,14 @@ function classSetNames(classes: Record<string, unknown>): unknown[] | null {
   const names: unknown[] = []
 
   for (const animations of Object.values(classes)) {
-    if (!isRecord(animations)) return null
+    if (!isRecord(animations)) {
+      return null
+    }
 
     for (const classSet of Object.values(animations)) {
-      if (!isRecord(classSet)) return null
+      if (!isRecord(classSet)) {
+        return null
+      }
 
       names.push(classSet.set)
     }
@@ -61,7 +75,9 @@ function classSetNames(classes: Record<string, unknown>): unknown[] | null {
 
 // a set's path (art/<fingerprint>.json), or one of the index's words for a row without a set
 function isSetName(name: unknown): boolean {
-  if (typeof name !== 'string') return false
+  if (typeof name !== 'string') {
+    return false
+  }
 
   return NOT_A_SET.includes(name) || parseArtPath(name)?.kind === 'art'
 }

@@ -80,7 +80,9 @@ describe('tile grid', () => {
   function tile(label: string): HTMLElement {
     const found = container.querySelector(`[aria-label="${label}"]`)
 
-    if (!(found instanceof HTMLElement)) throw new Error(`no tile labelled ${label}`)
+    if (!(found instanceof HTMLElement)) {
+      throw new Error(`no tile labelled ${label}`)
+    }
 
     return found
   }

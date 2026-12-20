@@ -12,9 +12,13 @@ type FrameSpot = { x: number; y: number }
 
 // which way a player left the picture, as a turn of a triangle that points up
 function turnOf(ko: StageKo): number {
-  if (ko.y <= 0) return 0
+  if (ko.y <= 0) {
+    return 0
+  }
 
-  if (ko.x >= 1) return 90
+  if (ko.x >= 1) {
+    return 90
+  }
 
   return ko.y >= 1 ? 180 : 270
 }

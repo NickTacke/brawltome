@@ -21,7 +21,9 @@ const failedUploadShownMs = 24 * 60 * 60 * 1000
 /** The uploads worth showing: those still being read, and those that failed in the last day. */
 export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayContract[] {
   return replays.filter((replay) => {
-    if (isUnfinished(replay)) return true
+    if (isUnfinished(replay)) {
+      return true
+    }
 
     const isRecent = now.getTime() - new Date(replay.createdAt).getTime() < failedUploadShownMs
 
@@ -42,11 +44,17 @@ const rejectionText: Partial<Record<NonNullable<MyReplayContract['rejection']>, 
 
 /** What an upload's row says about it. */
 export function replayStatusText(replay: MyReplayContract): string {
-  if (replay.status === 'waiting') return 'Waiting'
+  if (replay.status === 'waiting') {
+    return 'Waiting'
+  }
 
-  if (replay.status === 'parsing') return 'Reading…'
+  if (replay.status === 'parsing') {
+    return 'Reading…'
+  }
 
-  if (replay.status === 'done') return 'Ready'
+  if (replay.status === 'done') {
+    return 'Ready'
+  }
 
   return (replay.rejection && rejectionText[replay.rejection]) ?? 'Couldn’t read it'
 }

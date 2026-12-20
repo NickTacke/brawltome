@@ -54,7 +54,9 @@ function takenOverPayload(
   isBackgroundCohort: boolean,
   staleSections: PlayerRefreshSection[],
 ): InteractivePlayerRefreshPayload {
-  if (!isBackgroundCohort) return { ...(payload as InteractivePlayerRefreshPayload), staleSections }
+  if (!isBackgroundCohort) {
+    return { ...(payload as InteractivePlayerRefreshPayload), staleSections }
+  }
 
   return { brawlhallaId: payload.brawlhallaId as number, staleSections }
 }
@@ -67,9 +69,13 @@ export function fitForVisitor(
   const payload = readPayload(active.payload)
   const heldSections = readSections(payload)
 
-  if (staleSections.every((section) => heldSections.includes(section))) return { action: 'attach' }
+  if (staleSections.every((section) => heldSections.includes(section))) {
+    return { action: 'attach' }
+  }
 
-  if (active.status !== 'pending') return { action: 'ask-again' }
+  if (active.status !== 'pending') {
+    return { action: 'ask-again' }
+  }
 
   const isBackgroundCohort = active.workClass === 'primary-monitoring' && backgroundCohorts.includes(payload.cohort)
 
@@ -95,7 +101,9 @@ export async function findActiveRefreshForVisitor(
 ): Promise<ActiveRefreshForVisitor | null> {
   const active = await readActivePlayerRefresh(database, input.brawlhallaId, input.dedupeKey)
 
-  if (!active) return null
+  if (!active) {
+    return null
+  }
 
   return {
     operationId: active.operationId,
@@ -117,13 +125,19 @@ export async function takeOverPlayerRefresh(
   for (let attempt = 0; attempt < takeoverAttempts; attempt++) {
     const active = await readActivePlayerRefresh(database, input.brawlhallaId)
 
-    if (!active) return { outcome: 'none' }
+    if (!active) {
+      return { outcome: 'none' }
+    }
 
     const fit = fitForVisitor(active, input.staleSections)
 
-    if (fit.action === 'attach') return { outcome: 'attached', operationId: active.operationId }
+    if (fit.action === 'attach') {
+      return { outcome: 'attached', operationId: active.operationId }
+    }
 
-    if (fit.action === 'ask-again') return { outcome: 'busy' }
+    if (fit.action === 'ask-again') {
+      return { outcome: 'busy' }
+    }
 
     const isRewritten = await rewritePendingOperation(database, {
       job: interactivePlayerRefreshContract,
@@ -133,7 +147,9 @@ export async function takeOverPlayerRefresh(
       payload: fit.payload,
     })
 
-    if (isRewritten) return { outcome: 'attached', operationId: active.operationId }
+    if (isRewritten) {
+      return { outcome: 'attached', operationId: active.operationId }
+    }
   }
 
   return { outcome: 'busy' }

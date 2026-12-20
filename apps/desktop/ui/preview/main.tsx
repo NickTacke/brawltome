@@ -17,7 +17,9 @@ function PreviewPage() {
     return <OverlayPreview card={params.get('card') ?? 'solo-ranked'} bannerSide={side} />
   }
 
-  if (page === 'window') return <WindowPreview status={params.get('status') ?? 'ready'} />
+  if (page === 'window') {
+    return <WindowPreview status={params.get('status') ?? 'ready'} />
+  }
 
   return <p className="preview-missing">No preview page named {page}</p>
 }

@@ -19,7 +19,9 @@ function stateEvent(
 }
 
 function changed(previous: PlayerRefreshStatus, next: PlayerRefreshStatus): boolean {
-  if (previous.kind !== next.kind) return true
+  if (previous.kind !== next.kind) {
+    return true
+  }
 
   const previousReason = 'reason' in previous ? previous.reason : undefined
   const nextReason = 'reason' in next ? next.reason : undefined
@@ -33,7 +35,9 @@ export function refreshStateEvent(
   next: PlayerRefreshStatus,
   hasData: boolean,
 ): AnalyticsEventInput | null {
-  if (!changed(previous, next)) return null
+  if (!changed(previous, next)) {
+    return null
+  }
 
   switch (next.kind) {
     case 'requesting':
@@ -57,9 +61,13 @@ export function createStateDeduper() {
 
   return {
     allow(event: AnalyticsEventInput): boolean {
-      if (event.name !== 'refresh.state') return true
+      if (event.name !== 'refresh.state') {
+        return true
+      }
 
-      if (seen.has(event.state)) return false
+      if (seen.has(event.state)) {
+        return false
+      }
 
       seen.add(event.state)
 
@@ -79,9 +87,13 @@ export function abandonRefresh(
   waitedMs: number,
   deps: { track: (event: AnalyticsEventInput) => void; flush: () => void },
 ): boolean {
-  if (trackedRef.current) return false
+  if (trackedRef.current) {
+    return false
+  }
 
-  if (statusKind !== 'requesting' && statusKind !== 'polling' && statusKind !== 'waiting') return false
+  if (statusKind !== 'requesting' && statusKind !== 'polling' && statusKind !== 'waiting') {
+    return false
+  }
 
   trackedRef.current = true
   deps.track({ name: 'refresh.abandoned', waitedMs: clampWaitMs(waitedMs) })

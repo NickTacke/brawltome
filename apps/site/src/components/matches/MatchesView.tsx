@@ -20,7 +20,9 @@ const listColumn =
   'min-w-0 divide-y divide-line/50 [&>*]:py-6 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0 2xl:border-l 2xl:border-line/50 2xl:pl-14'
 
 export function MatchesView({ page }: { page: MatchesPage }) {
-  if (page.kind === 'comingSoon') return <ComingSoonPage slug="matches" />
+  if (page.kind === 'comingSoon') {
+    return <ComingSoonPage slug="matches" />
+  }
 
   const now = new Date(page.loadedAt)
 
@@ -112,7 +114,9 @@ function useRefreshWhileReading(isReading: boolean) {
   const router = useRouter()
 
   useEffect(() => {
-    if (!isReading) return
+    if (!isReading) {
+      return
+    }
 
     const timer = setInterval(() => void router.invalidate(), refreshEveryMs)
 
@@ -128,7 +132,9 @@ function DropZone({ upload, children }: { upload: ReplayUpload; children: ReactN
   const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files')
 
   function onDragOver(event: DragEvent) {
-    if (!carriesFiles(event) || upload.isUploading) return
+    if (!carriesFiles(event) || upload.isUploading) {
+      return
+    }
 
     event.preventDefault()
     setIsDragging(true)
@@ -136,14 +142,18 @@ function DropZone({ upload, children }: { upload: ReplayUpload; children: ReactN
 
   // moving between the page's own elements fires a leave too; only leaving the page ends the drag
   function onDragLeave(event: DragEvent) {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDragging(false)
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setIsDragging(false)
+    }
   }
 
   function onDrop(event: DragEvent) {
     event.preventDefault()
     setIsDragging(false)
 
-    if (!upload.isUploading) void upload.upload([...event.dataTransfer.files])
+    if (!upload.isUploading) {
+      void upload.upload([...event.dataTransfer.files])
+    }
   }
 
   return (

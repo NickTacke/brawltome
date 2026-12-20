@@ -29,7 +29,9 @@ export type Cost = { costDamage: number; costStep: number | null }
 export function costWithin(facts: MatchFacts, slot: number, fromStep: number, toStep: number): Cost {
   const blow = facts.blows.find((entry) => entry.target === slot && entry.step > fromStep && entry.step <= toStep)
 
-  if (!blow) return { costDamage: 0, costStep: null }
+  if (!blow) {
+    return { costDamage: 0, costStep: null }
+  }
 
   const index = punishIndexOfBlow(facts.punishes, blow)
   const punish = index === null ? undefined : facts.punishes[index]

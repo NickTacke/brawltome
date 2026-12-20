@@ -20,7 +20,9 @@ export function useFullscreen(elementRef: RefObject<HTMLElement | null>) {
 
   // the page behind an overlay must not scroll
   useEffect(() => {
-    if (!isOverlay) return
+    if (!isOverlay) {
+      return
+    }
 
     const previous = document.body.style.overflow
 
@@ -34,17 +36,25 @@ export function useFullscreen(elementRef: RefObject<HTMLElement | null>) {
   function enter() {
     const element = elementRef.current
 
-    if (!element) return
+    if (!element) {
+      return
+    }
 
-    if (typeof element.requestFullscreen !== 'function') return setIsOverlay(true)
+    if (typeof element.requestFullscreen !== 'function') {
+      return setIsOverlay(true)
+    }
 
     element.requestFullscreen().catch(() => setIsOverlay(true))
   }
 
   function exit() {
-    if (isOverlay) return setIsOverlay(false)
+    if (isOverlay) {
+      return setIsOverlay(false)
+    }
 
-    if (document.fullscreenElement) document.exitFullscreen()
+    if (document.fullscreenElement) {
+      document.exitFullscreen()
+    }
   }
 
   const isOn = isNative || isOverlay

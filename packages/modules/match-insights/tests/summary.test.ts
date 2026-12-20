@@ -9,7 +9,9 @@ import { type Fixture, fixtures, insightOf } from './insights'
 function playerOf(fixture: Fixture, slot: number) {
   const player = fixture.insights.summary.players.find((entry) => entry.slot === slot)
 
-  if (!player) throw new Error(`find summary player ${slot} in ${fixture.name}: missing`)
+  if (!player) {
+    throw new Error(`find summary player ${slot} in ${fixture.name}: missing`)
+  }
 
   return player
 }
@@ -17,7 +19,9 @@ function playerOf(fixture: Fixture, slot: number) {
 function extrasOf(fixture: Fixture, slot: number) {
   const extras = fixture.insights.extras.players.find((entry) => entry.slot === slot)
 
-  if (!extras) throw new Error(`find extras for ${slot} in ${fixture.name}: missing`)
+  if (!extras) {
+    throw new Error(`find extras for ${slot} in ${fixture.name}: missing`)
+  }
 
   return extras
 }

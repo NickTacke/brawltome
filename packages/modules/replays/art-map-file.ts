@@ -9,14 +9,20 @@ export function readMapFileSheets(mapFile: Record<string, unknown>): { paths: st
   const background = backgroundSheet(mapFile.background)
   const artAssets = mapFile.artAssets ?? {}
 
-  if (background === 'invalid') return { reason: "the map file's background is not a sheet file path" }
+  if (background === 'invalid') {
+    return { reason: "the map file's background is not a sheet file path" }
+  }
 
-  if (!isRecord(artAssets)) return { reason: "the map file's artAssets is not a json object" }
+  if (!isRecord(artAssets)) {
+    return { reason: "the map file's artAssets is not a json object" }
+  }
 
   const wrong = Object.entries(artAssets).find(([, value]) => !isSheetPath(value))
 
   // the file name comes from the worker, so only its start goes into the reason
-  if (wrong) return { reason: `the map file's artAssets.${wrong[0].slice(0, 100)} is not a sheet file path` }
+  if (wrong) {
+    return { reason: `the map file's artAssets.${wrong[0].slice(0, 100)} is not a sheet file path` }
+  }
 
   const paths = [...(background ? [background] : []), ...(Object.values(artAssets) as string[])]
 
@@ -25,9 +31,13 @@ export function readMapFileSheets(mapFile: Record<string, unknown>): { paths: st
 
 // a level may have no background
 function backgroundSheet(background: unknown): string | null | 'invalid' {
-  if (background === undefined || background === null) return null
+  if (background === undefined || background === null) {
+    return null
+  }
 
-  if (!isRecord(background) || !isSheetPath(background.asset)) return 'invalid'
+  if (!isRecord(background) || !isSheetPath(background.asset)) {
+    return 'invalid'
+  }
 
   return background.asset
 }

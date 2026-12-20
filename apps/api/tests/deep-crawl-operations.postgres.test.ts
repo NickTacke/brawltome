@@ -85,7 +85,9 @@ describe('Leaderboard deep crawl operations', () => {
 
       // Every enabled region and mode, each keyed to its schedule so a later window cannot stack a second crawl.
       expect(keys).toHaveLength(definitions.length - 1)
-      for (const { dedupe_key, schedule_id } of keys) expect(dedupe_key).toBe(`schedule:${schedule_id}:deep-crawl`)
+      for (const { dedupe_key, schedule_id } of keys) {
+        expect(dedupe_key).toBe(`schedule:${schedule_id}:deep-crawl`)
+      }
     } finally {
       await control.end()
     }

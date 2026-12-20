@@ -35,7 +35,9 @@ function AccountRoute() {
   const { error } = Route.useSearch()
   const errorMessage = accountErrorMessage(error)
 
-  if (page.kind === 'signedOut') return <SignedOutPanel signInUrl={page.signInUrl} errorMessage={errorMessage} />
+  if (page.kind === 'signedOut') {
+    return <SignedOutPanel signInUrl={page.signInUrl} errorMessage={errorMessage} />
+  }
 
   return <SignedInPage page={page} errorMessage={errorMessage} />
 }

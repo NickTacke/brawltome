@@ -122,7 +122,9 @@ function makeAccounts() {
     async pinPlayer(_accountId, brawlhallaId) {
       const existing = pinnedPlayers.find((player) => player.brawlhallaId === brawlhallaId)
 
-      if (existing) return existing
+      if (existing) {
+        return existing
+      }
 
       const pinnedPlayer = {
         brawlhallaId,

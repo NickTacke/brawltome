@@ -5,7 +5,9 @@ import type { Knockout } from '@brawltome/contracts'
 function leaderOf(falls: Map<number, number>): number | null {
   const [first, second] = [...falls.entries()].sort((left, right) => left[1] - right[1])
 
-  if (!first || first[1] === second?.[1]) return null
+  if (!first || first[1] === second?.[1]) {
+    return null
+  }
 
   return first[0]
 }
@@ -22,9 +24,13 @@ export function countLeadChanges(knockouts: Knockout[], sides: number[], sideOf:
 
     const ahead = leaderOf(falls)
 
-    if (ahead === null) continue
+    if (ahead === null) {
+      continue
+    }
 
-    if (leader !== null && leader !== ahead) changes += 1
+    if (leader !== null && leader !== ahead) {
+      changes += 1
+    }
 
     leader = ahead
   }

@@ -115,7 +115,9 @@ describe('player references', () => {
   test('prefers a leaderboard name over a legacy import, and keeps the import rating and best legend', async () => {
     const legend = getLegendById(3)
 
-    if (!legend) throw new Error('game data has no legend 3')
+    if (!legend) {
+      throw new Error('game data has no legend 3')
+    }
 
     await control`
       INSERT INTO players.legacy_profile_discovery

@@ -130,7 +130,9 @@ async function selectWorkClass(
     return selectBackgroundClass(sql, backgroundEligible, admission)
   }
 
-  if (!interactiveEligible) return null
+  if (!interactiveEligible) {
+    return null
+  }
 
   return { workClass: 'interactive' }
 }
@@ -172,7 +174,9 @@ async function pickCandidate(
 async function takeClaimLock(sql: Sql, job: ClaimJob | undefined, candidate: OperationRow): Promise<void> {
   const claimLockKey = job?.claimLockKey?.(candidate.effect_operation_id)
 
-  if (!claimLockKey) return
+  if (!claimLockKey) {
+    return
+  }
 
   await sql`
     SELECT pg_advisory_xact_lock(
@@ -182,7 +186,9 @@ async function takeClaimLock(sql: Sql, job: ClaimJob | undefined, candidate: Ope
 }
 
 function readEffectState(job: ClaimJob | undefined, sql: Sql, candidate: OperationRow): Promise<EffectState> {
-  if (!job?.effectState) return Promise.resolve('none')
+  if (!job?.effectState) {
+    return Promise.resolve('none')
+  }
 
   return job.effectState(sql, {
     operationId: candidate.id,
@@ -229,7 +235,9 @@ async function deadLetterExhausted(sql: Sql, candidate: OperationRow): Promise<v
 
 // null when the job can run this row, otherwise why it can't
 function describeInvalidCandidate(job: ClaimJob | undefined, candidate: OperationRow): string | null {
-  if (!job) return `No job is registered for kind ${candidate.kind}`
+  if (!job) {
+    return `No job is registered for kind ${candidate.kind}`
+  }
 
   try {
     assertValidJobInput(job, candidate.work_class, candidate.payload)
@@ -274,7 +282,9 @@ async function finishOrExpireLease(sql: Sql, job: ClaimJob | undefined, candidat
 
   const isExhausted = candidate.attempt_count >= candidate.max_attempts && effectState !== 'applied'
 
-  if (!isExhausted) return false
+  if (!isExhausted) {
+    return false
+  }
 
   await deadLetterExhausted(sql, candidate)
 
@@ -307,7 +317,9 @@ async function leaseCandidate(
 }
 
 async function saveNextCredits(sql: Sql, nextCredits: WorkClassSelection['nextCredits']): Promise<void> {
-  if (!nextCredits) return
+  if (!nextCredits) {
+    return
+  }
 
   for (const [workClass, credit] of nextCredits) {
     await sql`
@@ -325,15 +337,21 @@ async function claimOnce(sql: Sql, input: ClaimOperationInput, policy: Admission
 
   const active = await readActiveCounts(sql)
 
-  if (active.total >= input.admission.totalConcurrency) return { kind: 'empty' }
+  if (active.total >= input.admission.totalConcurrency) {
+    return { kind: 'empty' }
+  }
 
   const selection = await selectWorkClass(sql, active, input)
 
-  if (!selection) return { kind: 'empty' }
+  if (!selection) {
+    return { kind: 'empty' }
+  }
 
   const candidate = await pickCandidate(sql, selection.workClass, input.kind)
 
-  if (!candidate) return { kind: 'retry' }
+  if (!candidate) {
+    return { kind: 'retry' }
+  }
 
   const job = input.jobs.get(candidate.kind)
   const invalidReason = describeInvalidCandidate(job, candidate)
@@ -349,7 +367,9 @@ async function claimOnce(sql: Sql, input: ClaimOperationInput, policy: Admission
 
   const isSettled = candidate.status === 'leased' && (await finishOrExpireLease(sql, job, candidate))
 
-  if (isSettled) return { kind: 'retry' }
+  if (isSettled) {
+    return { kind: 'retry' }
+  }
 
   const leased = await leaseCandidate(sql, candidate, input)
 
@@ -376,8 +396,12 @@ export async function claimOperation(database: Database, input: ClaimOperationIn
   for (;;) {
     const outcome = await database.sql.begin((transaction) => claimOnce(transaction as unknown as Sql, input, policy))
 
-    if (outcome.kind === 'leased') return outcome.lease
+    if (outcome.kind === 'leased') {
+      return outcome.lease
+    }
 
-    if (outcome.kind === 'empty') return null
+    if (outcome.kind === 'empty') {
+      return null
+    }
   }
 }

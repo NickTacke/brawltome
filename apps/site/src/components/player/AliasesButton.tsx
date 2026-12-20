@@ -8,7 +8,9 @@ export function sortedAliases(aliases: string[]): string[] {
 }
 
 export function AliasesButton({ aliases }: { aliases: string[] }) {
-  if (aliases.length === 0) return null
+  if (aliases.length === 0) {
+    return null
+  }
 
   const names = sortedAliases(aliases)
 

@@ -41,9 +41,13 @@ function total(side: RowPlayer[], pick: (player: RowPlayer) => number): number {
 function placeOrder(left: RowPlayer, right: RowPlayer): number {
   const byWin = Number(right.isWinner) - Number(left.isWinner)
 
-  if (byWin !== 0) return byWin
+  if (byWin !== 0) {
+    return byWin
+  }
 
-  if (left.score !== null && right.score !== null) return right.score - left.score
+  if (left.score !== null && right.score !== null) {
+    return right.score - left.score
+  }
 
   return left.deaths - right.deaths || right.kos - left.kos
 }
@@ -57,7 +61,9 @@ export function placeOf(players: RowPlayer[], player: RowPlayer): number {
 export function rowViewOf(match: MatchSummaryContract, yourId: number | null): RowView {
   const sides = sidesOf(match)
 
-  if (sides.length !== 2) return { kind: 'freeForAll', placed: [...match.players].sort(placeOrder) }
+  if (sides.length !== 2) {
+    return { kind: 'freeForAll', placed: [...match.players].sort(placeOrder) }
+  }
 
   const isYours = (side: RowPlayer[]) => side.some((player) => player.brawlhallaId === yourId)
   const isWinning = (side: RowPlayer[]) => side.some((player) => player.isWinner)
@@ -95,14 +101,20 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
 export function resultFor(match: MatchSummaryContract, yourId: number | null): RowResult | null {
   const you = match.players.find((player) => player.brawlhallaId === yourId)
 
-  if (!you) return null
+  if (!you) {
+    return null
+  }
 
   // only scores give every player of a free for all a place; a stock one says who survived, not who went out first
   const isPlaced = sidesOf(match).length !== 2 && isTimed(match)
 
-  if (isPlaced) return { kind: 'place', place: placeOf(match.players, you) }
+  if (isPlaced) {
+    return { kind: 'place', place: placeOf(match.players, you) }
+  }
 
-  if (!you.isWinner) return { kind: 'lost' }
+  if (!you.isWinner) {
+    return { kind: 'lost' }
+  }
 
   const anotherSideWon = match.players.some((player) => player.isWinner && sideOf(match, player) !== sideOf(match, you))
 
@@ -114,7 +126,9 @@ export function queueLabel(match: MatchSummaryContract): string {
   const sides = sidesOf(match)
   const size = sides.length === 2 ? `${sides[0]?.length ?? 1}v${sides[1]?.length ?? 1}` : 'FFA'
 
-  if (match.isRanked) return `Ranked ${size}`
+  if (match.isRanked) {
+    return `Ranked ${size}`
+  }
 
   return match.isCustom ? `Custom ${size}` : `Unranked ${size}`
 }
@@ -130,13 +144,19 @@ export function ordinal(place: number): string {
 export function shortAgo(iso: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000)
 
-  if (minutes < 1) return 'now'
+  if (minutes < 1) {
+    return 'now'
+  }
 
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60) {
+    return `${minutes}m`
+  }
 
   const hours = Math.floor(minutes / 60)
 
-  if (hours < 24) return `${hours}h`
+  if (hours < 24) {
+    return `${hours}h`
+  }
 
   const days = Math.floor(hours / 24)
 

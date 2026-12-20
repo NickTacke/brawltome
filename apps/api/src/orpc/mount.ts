@@ -53,7 +53,9 @@ function createOpenApiDocumentReader(router: MountableRouter): () => Promise<Ope
 }
 
 function isServerFailure(error: unknown): boolean {
-  if (error instanceof ORPCError) return error.status >= 500
+  if (error instanceof ORPCError) {
+    return error.status >= 500
+  }
 
   return true
 }
@@ -70,7 +72,9 @@ function mountHandler(
       context: createOrpcContext(c.req.raw, contextOptions),
     })
 
-    if (!matched) return next()
+    if (!matched) {
+      return next()
+    }
 
     return c.newResponse(response.body, response)
   })
@@ -84,7 +88,9 @@ export function createOrpcRoutes(options: OrpcContextOptions & { router: Mountab
 
   const logServerFailure = (error: unknown) => {
     // bad input and the like are the caller's problem, not an incident
-    if (!isServerFailure(error)) return
+    if (!isServerFailure(error)) {
+      return
+    }
 
     telemetry.logger.error('orpc.request.failed', error)
   }

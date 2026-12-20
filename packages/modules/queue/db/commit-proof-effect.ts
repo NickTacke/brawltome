@@ -36,7 +36,9 @@ export async function commitProofEffect(
       FOR UPDATE
     `
 
-    if (!owned) return 'lease-lost' as const
+    if (!owned) {
+      return 'lease-lost' as const
+    }
 
     return proofEffects.write(sql, {
       operationKey: owned.operation_key,

@@ -7,12 +7,16 @@ function withoutIpv4MappedPrefix(address: string): string {
 }
 
 function trustedProxyAddress(peerAddress: string): boolean {
-  if (peerAddress === '::1') return true
+  if (peerAddress === '::1') {
+    return true
+  }
 
   const address = withoutIpv4MappedPrefix(peerAddress)
   const octets = address.split('.').map(Number)
 
-  if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet))) return false
+  if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet))) {
+    return false
+  }
 
   return (
     octets[0] === 10 ||
@@ -76,23 +80,31 @@ function visitorBehindIngress(ingressPeer: string, cloudflareVisitor: string | n
 // the site calls the api for its visitors, so it forwards the ingress evidence of its own request under its own names;
 // only a caller holding the internal secret may name a visitor this way
 function visitorForwardedByInternalCaller(headers: Headers, internalSecret: string | undefined): string | null {
-  if (!internalSecretValid(headers.get('x-internal-secret') ?? undefined, internalSecret)) return null
+  if (!internalSecretValid(headers.get('x-internal-secret') ?? undefined, internalSecret)) {
+    return null
+  }
 
   const ingressPeer = validIp(headers.get('x-visitor-real-ip'))
 
-  if (!ingressPeer) return null
+  if (!ingressPeer) {
+    return null
+  }
 
   return visitorBehindIngress(ingressPeer, validIp(headers.get('x-visitor-cf-connecting-ip')))
 }
 
 function clientIpFromProxy(headers: Headers, peerAddress: string): string {
-  if (!trustedProxyAddress(peerAddress)) return peerAddress
+  if (!trustedProxyAddress(peerAddress)) {
+    return peerAddress
+  }
 
   const cloudflareVisitor = validIp(headers.get('cf-connecting-ip'))
   // Traefik replaces X-Real-Ip with the address that connected to it, so a client cannot forge it
   const ingressPeer = validIp(headers.get('x-real-ip'))
 
-  if (ingressPeer) return visitorBehindIngress(ingressPeer, cloudflareVisitor)
+  if (ingressPeer) {
+    return visitorBehindIngress(ingressPeer, cloudflareVisitor)
+  }
 
   // internal callers such as the web server forward the visitor they are acting for
   return cloudflareVisitor ?? validIp(headers.get('x-forwarded-for')?.split(',')[0]) ?? peerAddress

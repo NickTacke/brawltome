@@ -41,7 +41,9 @@ export function stubClient(stub: BrawltoolsAnswers, calls: string[]) {
 
       const failure = stub.failures.get(call)
 
-      if (failure) throw failure
+      if (failure) {
+        throw failure
+      }
 
       return value
     }
@@ -122,7 +124,9 @@ export async function readOperation(database: TestDatabase, kind: string) {
     FROM queue.operations WHERE kind = ${kind} ORDER BY created_at DESC LIMIT 1
   `
 
-  if (!operation) throw new Error(`read operation of kind ${kind}: none was written`)
+  if (!operation) {
+    throw new Error(`read operation of kind ${kind}: none was written`)
+  }
 
   return operation
 }

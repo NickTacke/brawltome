@@ -61,7 +61,9 @@ describe('cachedRead', () => {
     let isDown = false
 
     const read = mock(async () => {
-      if (isDown) throw new Error('cms is down')
+      if (isDown) {
+        throw new Error('cms is down')
+      }
 
       return 'patches'
     })

@@ -41,7 +41,9 @@ export function RatingHistory({ history, seasonStarts }: RatingHistoryProps) {
   const [seasonId, setSeasonId] = useState(String(seasons[0]?.id ?? ''))
   const selected = seasons.find((season) => String(season.id) === seasonId)
 
-  if (!selected) return null
+  if (!selected) {
+    return null
+  }
 
   const isCurrent = selected.id === seasonStarts.at(-1)?.season
   const seasonLine = <SeasonLine points={selected.points} isCurrent={isCurrent} />

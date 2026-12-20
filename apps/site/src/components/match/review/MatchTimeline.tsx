@@ -49,8 +49,11 @@ export function MatchTimeline(props: MatchTimelineProps) {
     const isPressed = event.buttons !== 0
     const isReading = event.pointerType === 'mouse' ? !isPressed : isPressed
 
-    if (isReading) track(event)
-    else clear()
+    if (isReading) {
+      track(event)
+    } else {
+      clear()
+    }
   }
 
   return (

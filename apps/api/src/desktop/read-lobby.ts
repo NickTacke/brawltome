@@ -27,7 +27,9 @@ function isRegionalScope(region: string | null): region is RegionalLeaderboardSc
 async function readRegionRank(reads: LobbyReads, player: StoredPlayer): Promise<number | null> {
   const region = player.region
 
-  if (!isRegionalScope(region)) return null
+  if (!isRegionalScope(region)) {
+    return null
+  }
 
   const boardRanks = await reads.readBoardRanks({ brawlhallaId: player.brawlhallaId, region })
 
@@ -41,7 +43,9 @@ async function readRegionRanks(reads: LobbyReads, players: StoredPlayer[]): Prom
   players.forEach((player, index) => {
     const regionRank = ranks[index]
 
-    if (regionRank !== null) regionRanks.set(player.brawlhallaId, regionRank)
+    if (regionRank !== null) {
+      regionRanks.set(player.brawlhallaId, regionRank)
+    }
   })
 
   return regionRanks
@@ -64,14 +68,20 @@ export function playersByTeam(players: StoredPlayer[], input: DesktopLobbyInputC
 // a profile that doesn't list the pair is newer evidence than an old board row, so the board is only asked when
 // neither member has one
 async function readObservedTeam(reads: LobbyReads, members: StoredPlayer[]): Promise<DesktopStandingContract | null> {
-  if (members.length !== 2) return null
+  if (members.length !== 2) {
+    return null
+  }
 
-  if (members.some((member) => member.source === 'profile')) return null
+  if (members.some((member) => member.source === 'profile')) {
+    return null
+  }
 
   const [one, two] = members
   const team = await reads.leaderboardStandings.teamStandingByPair(one.brawlhallaId, two.brawlhallaId)
 
-  if (!team) return null
+  if (!team) {
+    return null
+  }
 
   return desktopStanding(team)
 }
@@ -90,7 +100,9 @@ async function readObservedTeams(
   const observedTeams = new Map<number, DesktopStandingContract>()
 
   for (const [team, standing] of standings) {
-    if (standing) observedTeams.set(team, standing)
+    if (standing) {
+      observedTeams.set(team, standing)
+    }
   }
 
   return observedTeams

@@ -84,7 +84,10 @@ describe('Recently viewed freshness operations', () => {
     const control = postgres(connectionString, { max: 1 })
 
     try {
-      for (let index = 0; index < 3; index++) await insertVisitorRefresh(control, 10, 1, true)
+      for (let index = 0; index < 3; index++) {
+        await insertVisitorRefresh(control, 10, 1, true)
+      }
+
       await insertVisitorRefresh(control, 10, 3, true)
       await insertVisitorRefresh(control, 11, 10, true)
       await insertVisitorRefresh(control, 12, 40, true)

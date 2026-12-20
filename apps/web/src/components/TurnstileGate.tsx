@@ -15,12 +15,18 @@ export function TurnstileGate({ onToken, onError }: TurnstileGateProps) {
 
   // Dev mode — no site key, fire immediately with empty token
   useEffect(() => {
-    if (!siteKey) onToken('')
+    if (!siteKey) {
+      onToken('')
+    }
   }, [siteKey, onToken])
 
-  if (failed) return null
+  if (failed) {
+    return null
+  }
 
-  if (!siteKey) return null
+  if (!siteKey) {
+    return null
+  }
 
   return (
     <Turnstile

@@ -108,7 +108,9 @@ export function safeRatio(numerator: number, denominator: number): number | null
 }
 
 export function replayReportFromJob(job: ReplayJobDetailContract): ReplayReport | null {
-  if (job.status !== 'completed' || !job.result) return null
+  if (job.status !== 'completed' || !job.result) {
+    return null
+  }
 
   const { core, extensions } = job.result
   const { replay } = core
@@ -216,8 +218,9 @@ export function replayReportFromJob(job: ReplayJobDetailContract): ReplayReport 
   for (const player of players) {
     const team = teams.get(player.teamId)
 
-    if (team) team.playerSlots.push(player.slot)
-    else {
+    if (team) {
+      team.playerSlots.push(player.slot)
+    } else {
       teams.set(player.teamId, {
         id: player.teamId,
         playerSlots: [player.slot],

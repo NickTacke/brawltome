@@ -12,9 +12,13 @@ type MomentRingProps = { moment: Moment | null; bodies: DrawnBodies; timeMs: num
  * moment's spot is where their feet are at the first hit.
  */
 export function MomentRing({ moment, bodies, timeMs }: MomentRingProps) {
-  if (!moment?.spot) return null
+  if (!moment?.spot) {
+    return null
+  }
 
-  if (timeMs > moment.timeMs + afterHitMs) return null
+  if (timeMs > moment.timeMs + afterHitMs) {
+    return null
+  }
 
   return (
     <span

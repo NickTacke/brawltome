@@ -48,7 +48,9 @@ function availableResult() {
 
   const slice = artifact.slices.find(({ region, bracket }) => region === 'EU' && bracket === 'Platinum')
 
-  if (!slice) throw new Error('fixture slice missing')
+  if (!slice) {
+    throw new Error('fixture slice missing')
+  }
 
   const { slices: _slices, ...snapshot } = artifact
 

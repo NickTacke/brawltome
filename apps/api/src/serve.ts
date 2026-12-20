@@ -62,7 +62,9 @@ if (!process.env.INTERNAL_API_SECRET || process.env.INTERNAL_API_SECRET.length <
 
 const databaseUrl = process.env.DATABASE_URL
 
-if (!databaseUrl) throw new Error('DATABASE_URL is required')
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL is required')
+}
 
 const refreshTrustSecret = process.env.REFRESH_TRUST_COOKIE_SECRET
 
@@ -385,10 +387,14 @@ const instrumentedFetch = instrumentHttpHandler(
       return Response.json({ error: 'invalid_request_url' }, { status: 400 })
     }
 
-    if (pathname.startsWith('/health/')) return app.fetch(verifiedRequest)
+    if (pathname.startsWith('/health/')) {
+      return app.fetch(verifiedRequest)
+    }
 
     // Event streams outlive Bun's 10 s idle timeout between keep-alives; each stream bounds its own lifetime.
-    if (pathname.startsWith('/events/')) server.current?.timeout(request, 0)
+    if (pathname.startsWith('/events/')) {
+      server.current?.timeout(request, 0)
+    }
 
     const finishWork = lifecycle.startWork()
 
@@ -414,7 +420,9 @@ lifecycle.markReady()
 let shutdownRequested = false
 
 function requestShutdown(): void {
-  if (shutdownRequested) return
+  if (shutdownRequested) {
+    return
+  }
 
   shutdownRequested = true
   // Keep serving while /health/serving reports draining, so Traefik stops routing here before admission stops.
@@ -427,13 +435,19 @@ function requestShutdown(): void {
     lifecycle.beginShutdown()
 
     void lifecycle.shutdown().then(({ drained, cleanupCompleted, errors }) => {
-      if (!drained || !cleanupCompleted) process.exit(1)
+      if (!drained || !cleanupCompleted) {
+        process.exit(1)
+      }
 
-      if (errors.length > 0) process.exitCode = 1
+      if (errors.length > 0) {
+        process.exitCode = 1
+      }
     })
   }, shutdownAnnounceMs)
 }
 
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, requestShutdown)
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, requestShutdown)
+}
 
 telemetry.logger.info('api.started', { port })

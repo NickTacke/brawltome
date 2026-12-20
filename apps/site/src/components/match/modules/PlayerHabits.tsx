@@ -16,7 +16,9 @@ const teamRows = 1
 const duelRows = 3
 
 function ToWatch({ count }: { count: number }) {
-  if (count === 0) return null
+  if (count === 0) {
+    return null
+  }
 
   return (
     <span className="text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">

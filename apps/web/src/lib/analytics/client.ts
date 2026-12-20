@@ -22,7 +22,9 @@ export function createAnalyticsClient(env: ClientEnv) {
   const queue: Record<string, unknown>[] = []
 
   function flush(): void {
-    if (!enabled || queue.length === 0) return
+    if (!enabled || queue.length === 0) {
+      return
+    }
 
     const events = queue.splice(0, MAX_BATCH)
 
@@ -34,7 +36,9 @@ export function createAnalyticsClient(env: ClientEnv) {
   }
 
   function track(event: AnalyticsEventInput): void {
-    if (!enabled) return
+    if (!enabled) {
+      return
+    }
 
     const width = env.width()
 
@@ -47,7 +51,9 @@ export function createAnalyticsClient(env: ClientEnv) {
       t: Math.min(MAX_T_MS, Math.max(0, Math.round(env.now() - startedAt))),
     })
 
-    if (queue.length >= MAX_BATCH) flush()
+    if (queue.length >= MAX_BATCH) {
+      flush()
+    }
   }
 
   return { enabled, track, flush }

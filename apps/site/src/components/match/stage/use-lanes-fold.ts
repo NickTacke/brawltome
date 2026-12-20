@@ -13,8 +13,11 @@ function readIsFolded(): boolean {
 
 function storeIsFolded(isFolded: boolean) {
   try {
-    if (isFolded) window.localStorage.setItem(lanesFoldStorageKey, 'folded')
-    else window.localStorage.removeItem(lanesFoldStorageKey)
+    if (isFolded) {
+      window.localStorage.setItem(lanesFoldStorageKey, 'folded')
+    } else {
+      window.localStorage.removeItem(lanesFoldStorageKey)
+    }
   } catch {
     // the choice then lasts as long as the page
   }

@@ -14,7 +14,9 @@ export function useFoldFocus(
   useEffect(() => {
     const group = groupRef.current
 
-    if (!group) return
+    if (!group) {
+      return
+    }
 
     const remember = (event: FocusEvent) => {
       lastFocused.current = event.target instanceof Element ? event.target : null
@@ -32,7 +34,9 @@ export function useFoldFocus(
     const isFocusOnPage = document.activeElement === null || document.activeElement === document.body
     const isFocusLost = focused !== null && !focused.isConnected && isFocusOnPage
 
-    if (!isFocusLost) return
+    if (!isFocusLost) {
+      return
+    }
 
     lastFocused.current = null
     foldButtonRef.current?.focus()

@@ -62,7 +62,9 @@ describe('clan refresh job on the real queue', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('expected a clan reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('expected a clan reservation')
+    }
 
     await activateClanRefresh(database, reserved.operationId, reserved.reservationToken)
 

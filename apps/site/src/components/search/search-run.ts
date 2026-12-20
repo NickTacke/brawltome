@@ -27,7 +27,9 @@ async function answerFor({ term, search }: SearchRun): Promise<SearchAnswer> {
 }
 
 function report({ term, reporter }: SearchRun, answer: SearchAnswer, latencyMs: number): void {
-  if (!reporter) return
+  if (!reporter) {
+    return
+  }
 
   if (answer.status === 'failed') {
     reporter.failed(latencyMs)
@@ -47,7 +49,9 @@ export async function runSearch(run: SearchRun): Promise<void> {
   const answer = await answerFor(run)
   const latencyMs = run.nowMs() - startedAtMs
 
-  if (run.isStale()) return
+  if (run.isStale()) {
+    return
+  }
 
   run.show(answer)
   report(run, answer, latencyMs)

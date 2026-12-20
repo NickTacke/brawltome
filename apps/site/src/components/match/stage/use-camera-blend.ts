@@ -54,9 +54,13 @@ export function useCameraBlend(camera: Camera, source: string): Camera {
 
   // a paused clock draws no new frames, so the glide asks for its own until it is done
   useEffect(() => {
-    if (!blend) return
+    if (!blend) {
+      return
+    }
 
-    if (!isBlending) return setBlend(null)
+    if (!isBlending) {
+      return setBlend(null)
+    }
 
     const frame = requestAnimationFrame(() => setFrame((count) => count + 1))
 

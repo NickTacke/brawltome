@@ -48,7 +48,9 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     const accountId = randomUUID()
 
     await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-    if (brawlhallaId) primaryPlayers.set(accountId, brawlhallaId)
+    if (brawlhallaId) {
+      primaryPlayers.set(accountId, brawlhallaId)
+    }
 
     return accountId
   }
@@ -392,7 +394,9 @@ describe.skipIf(!connectionString)('replay jobs', () => {
         WHERE datname = current_database() AND wait_event_type = 'Lock'
       `
 
-      if ((row?.waiting ?? 0) > 0) return
+      if ((row?.waiting ?? 0) > 0) {
+        return
+      }
 
       await Bun.sleep(10)
     }

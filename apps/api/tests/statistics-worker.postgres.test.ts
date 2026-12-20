@@ -126,7 +126,9 @@ describe('Statistics durable production worker', () => {
     const source = {
       async getPlayerStatsV1Payload(id: number, mode: 'ranked_1v1' | 'all') {
         calls.push(`${id}:${mode}`)
-        if (mode === 'ranked_1v1') return rankedEvidence(id)
+        if (mode === 'ranked_1v1') {
+          return rankedEvidence(id)
+        }
 
         lifetimeAttempts++
 
@@ -163,7 +165,9 @@ describe('Statistics durable production worker', () => {
     const rankedIntent = intents.find((intent) => intent.product === 'ranked')
     const lifetimeIntent = intents.find((intent) => intent.product === 'lifetime')
 
-    if (!rankedIntent || !lifetimeIntent) throw new Error('Statistics collection intents missing')
+    if (!rankedIntent || !lifetimeIntent) {
+      throw new Error('Statistics collection intents missing')
+    }
 
     const reserve = (intent: typeof rankedIntent) =>
       reservations().reserveStatisticsCollection({

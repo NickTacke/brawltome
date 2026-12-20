@@ -62,7 +62,9 @@ function createFakes(options: FakeOptions = {}) {
       reconcile: async () => {
         calls.push(['reconcile-primary-monitoring'])
 
-        if (options.failMonitoring) throw new Error('monitoring unavailable')
+        if (options.failMonitoring) {
+          throw new Error('monitoring unavailable')
+        }
 
         return options.monitoring ?? { created: 0, retired: 0 }
       },
@@ -230,7 +232,9 @@ describe('worker planners', () => {
     function schedulesPlanner(fakes: ReturnType<typeof createFakes>) {
       const planner = createPlanners(fakes.dependencies).find(({ name }) => name === 'leaderboard-schedules')
 
-      if (!planner) throw new Error('leaderboard-schedules planner is missing')
+      if (!planner) {
+        throw new Error('leaderboard-schedules planner is missing')
+      }
 
       return planner
     }
@@ -317,7 +321,9 @@ describe('worker planners', () => {
     function discoveryPlanner(fakes: ReturnType<typeof createFakes>) {
       const planner = createPlanners(fakes.dependencies).find(({ name }) => name === 'discovery')
 
-      if (!planner) throw new Error('discovery planner is missing')
+      if (!planner) {
+        throw new Error('discovery planner is missing')
+      }
 
       return planner
     }

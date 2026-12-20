@@ -139,7 +139,9 @@ export function playerSearchTerms(fact: PlayerDiscoveryFact): PlayerSearchTerm[]
     const normalized = normalizeDiscoveryTerm(display)
     const identity = `${kind}:${normalized}`
 
-    if (!normalized || seen.has(identity)) return
+    if (!normalized || seen.has(identity)) {
+      return
+    }
 
     seen.add(identity)
     terms.push({ kind, display, normalized })
@@ -147,10 +149,14 @@ export function playerSearchTerms(fact: PlayerDiscoveryFact): PlayerSearchTerm[]
 
   add('canonical', fact.name)
   for (const segment of fact.name.split('|')) {
-    if (normalizeDiscoveryTerm(segment) !== normalizeDiscoveryTerm(fact.name)) add('segment', segment.trim())
+    if (normalizeDiscoveryTerm(segment) !== normalizeDiscoveryTerm(fact.name)) {
+      add('segment', segment.trim())
+    }
   }
 
-  for (const alias of fact.aliases) add('alias', alias)
+  for (const alias of fact.aliases) {
+    add('alias', alias)
+  }
 
   // A word start only needs its own term when no name term starts with it; "Ahmed PickleBall" already matches "ahmed".
   const nameTerms = terms.filter((term) => term.kind !== 'alias').map((term) => term.normalized)
@@ -158,7 +164,9 @@ export function playerSearchTerms(fact: PlayerDiscoveryFact): PlayerSearchTerm[]
   for (const wordStart of nameFromEachWord(fact.name)) {
     const normalized = normalizeDiscoveryTerm(wordStart)
 
-    if (!nameTerms.some((nameTerm) => nameTerm.startsWith(normalized))) add('word', wordStart)
+    if (!nameTerms.some((nameTerm) => nameTerm.startsWith(normalized))) {
+      add('word', wordStart)
+    }
   }
 
   return terms
@@ -179,7 +187,9 @@ function nameFromEachWord(name: string): string[] {
         .join(' ')
         .replace(/^[^\p{L}\p{N}]+/u, '')
 
-      if ([...normalizeDiscoveryTerm(wordStart)].length >= 2) wordStarts.push(wordStart)
+      if ([...normalizeDiscoveryTerm(wordStart)].length >= 2) {
+        wordStarts.push(wordStart)
+      }
     }
   }
 

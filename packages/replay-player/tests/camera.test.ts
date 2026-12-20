@@ -36,7 +36,9 @@ test('cameraAt stays inside the camera bounds', () => {
   for (let step = 0; step <= timeline.endStep; step += 0.5) {
     const view = cameraAt(track, step)
 
-    if (!view) throw new Error(`no camera at step ${step}`)
+    if (!view) {
+      throw new Error(`no camera at step ${step}`)
+    }
 
     expect(view.x).toBeGreaterThanOrEqual(bounds.x - epsilon)
     expect(view.y).toBeGreaterThanOrEqual(bounds.y - epsilon)
@@ -126,9 +128,13 @@ function playedFrameByFrame(timeline: Timeline, frameMs: number, speed: number):
     const now = Math.floor(frame * frameMs + 1)
     const reached = Math.floor((now * speed) / CAMERA.stepMs)
 
-    if (reached <= run) continue
+    if (reached <= run) {
+      continue
+    }
 
-    for (let step = run; step < reached - 1 && step <= timeline.endStep; step++) write(step)
+    for (let step = run; step < reached - 1 && step <= timeline.endStep; step++) {
+      write(step)
+    }
 
     const last = reached - 1
 
@@ -184,7 +190,9 @@ describe('cameraTrack at a speed', () => {
     for (let step = 2; step <= timeline.endStep; step += 2) {
       expect(viewAt(steps, step)).toEqual(viewAt(steps, step - 1))
 
-      if (viewAt(steps, step + 1).join() !== viewAt(steps, step).join()) moves++
+      if (viewAt(steps, step + 1).join() !== viewAt(steps, step).join()) {
+        moves++
+      }
     }
 
     expect(moves).toBeGreaterThan(1000)
@@ -231,7 +239,9 @@ describe('cameraTrack at a speed', () => {
     const width = (step: number) => steps[step * 4 + 2]
     let step = jumpStep
 
-    while (width(step) >= width(jumpStep - 1)) step++
+    while (width(step) >= width(jumpStep - 1)) {
+      step++
+    }
 
     return step - (jumpStep - 1)
   }
@@ -262,9 +272,13 @@ function framesDrawn(timeline: Timeline, frameMs: number, speed: number): { last
     const now = Math.floor(frame * frameMs + 1)
     const reached = Math.floor((now * speed) / CAMERA.stepMs)
 
-    if (reached <= run) continue
+    if (reached <= run) {
+      continue
+    }
 
-    if (reached - 1 <= timeline.endStep) frames.push({ lastStep: reached - 1, time: (now * speed) / CAMERA.stepMs - 1 })
+    if (reached - 1 <= timeline.endStep) {
+      frames.push({ lastStep: reached - 1, time: (now * speed) / CAMERA.stepMs - 1 })
+    }
 
     run = reached
   }
@@ -324,7 +338,9 @@ function stallsOf(moves: number[]): number {
   for (let i = 2; i < moves.length - 2; i++) {
     const mean = (moves[i - 2] + moves[i - 1] + moves[i + 1] + moves[i + 2]) / 4
 
-    if (moves[i] < 0.5 * mean) stalls++
+    if (moves[i] < 0.5 * mean) {
+      stalls++
+    }
   }
 
   return stalls

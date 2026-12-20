@@ -55,7 +55,9 @@ const cohortWorkClasses: readonly WorkClass[] = ['interactive', 'primary-monitor
 
 /** The cohort a payload names, or none when it names no cohort telemetry knows. */
 export function cohortOf(payload: unknown): OperationCohort {
-  if (typeof payload !== 'object' || payload === null || !('cohort' in payload)) return 'none'
+  if (typeof payload !== 'object' || payload === null || !('cohort' in payload)) {
+    return 'none'
+  }
 
   const cohort = operationCohorts.find((known) => known === payload.cohort)
 
@@ -63,7 +65,9 @@ export function cohortOf(payload: unknown): OperationCohort {
 }
 
 function cohortsOf(workClass: WorkClass, kind: OperationKind): readonly OperationCohort[] {
-  if (kind !== cohortKind || !cohortWorkClasses.includes(workClass)) return ['none']
+  if (kind !== cohortKind || !cohortWorkClasses.includes(workClass)) {
+    return ['none']
+  }
 
   return operationCohorts
 }
@@ -106,7 +110,9 @@ function deadLetterSeries(readings: TelemetryReadings): OperationsTelemetrySnaps
 
       const admissionRejected = counts.get(seriesKey(workClass, kind, 'admission_rejected', 'none'))
 
-      if (!isAdmissionSeriesKept(kind, admissionRejected !== undefined)) return executions
+      if (!isAdmissionSeriesKept(kind, admissionRejected !== undefined)) {
+        return executions
+      }
 
       const admission = { workClass, kind, reason: 'admission_rejected' as const, cohort: 'none' as const }
 

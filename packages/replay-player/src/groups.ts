@@ -29,16 +29,22 @@ export function isWeighted(sheet: SetSheet | undefined): sheet is WeightedSheet 
 // pieceColorsOf is each piece's colours in a look's swaps: those of a piece on a weighted sheet, [] for the rest, or
 // an empty list when no sheet has weights
 function pieceColorsOf(json: AnyArtGroup, swaps: Swap[]): number[][] {
-  if (json.format !== SET_FORMAT || !json.swappable) return []
+  if (json.format !== SET_FORMAT || !json.swappable) {
+    return []
+  }
 
   const sheets: SetSheet[] = json.sheets
 
-  if (!sheets.some(isWeighted)) return []
+  if (!sheets.some(isWeighted)) {
+    return []
+  }
 
   const swappable = json.swappable
 
   return json.pieces.map((piece, index) => {
-    if (!isWeighted(sheets[piece[0]])) return []
+    if (!isWeighted(sheets[piece[0]])) {
+      return []
+    }
 
     return resolvedColors(swappable[index] ?? [], swaps)
   })
@@ -60,13 +66,17 @@ export class Groups {
   indexOf(url: string, swaps: Swap[] = []): number {
     const json = this.jsons.get(url)
 
-    if (!json) throw new Error(`load replay file ${url}: not loaded`)
+    if (!json) {
+      throw new Error(`load replay file ${url}: not loaded`)
+    }
 
     const colors = pieceColorsOf(json, swaps)
     const key = colors.length === 0 ? url : `${url}|${keyOfColors(colors)}`
     const known = this.byKey.get(key)
 
-    if (known !== undefined) return known
+    if (known !== undefined) {
+      return known
+    }
 
     this.list.push({ url, json, sheets: json.sheets.map(() => undefined), colors })
     this.byKey.set(key, this.list.length - 1)
@@ -82,7 +92,9 @@ export function coloredPiecesOf(group: Group, sheet: number): ColoredPiece[] {
   const pieces: ColoredPiece[] = []
 
   group.json.pieces.forEach(([pieceSheet, sx, sy, sw, sh], index) => {
-    if (pieceSheet === sheet) pieces.push({ sx, sy, sw, sh, colors: group.colors[index] ?? [] })
+    if (pieceSheet === sheet) {
+      pieces.push({ sx, sy, sw, sh, colors: group.colors[index] ?? [] })
+    }
   })
 
   return pieces

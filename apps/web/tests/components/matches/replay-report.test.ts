@@ -33,7 +33,9 @@ describe('real replay report adapter', () => {
   test('models draws and every member of a winning team', () => {
     const draw = structuredClone(completedReplayJob)
 
-    if (!draw.result) throw new Error('fixture result missing')
+    if (!draw.result) {
+      throw new Error('fixture result missing')
+    }
 
     draw.result.core.replay.outcome.winningTeamId = null
     expect(replayReportFromJob(draw)?.winnerLabel).toBe('Draw')
@@ -41,7 +43,9 @@ describe('real replay report adapter', () => {
     draw.result.core.replay.outcome.winningTeamId = 10
     const teammate = draw.result.core.replay.players[1]
 
-    if (!teammate) throw new Error('fixture teammate missing')
+    if (!teammate) {
+      throw new Error('fixture teammate missing')
+    }
 
     teammate.teamId = 10
     expect(replayReportFromJob(draw)?.winnerLabel).toBe('AxeMender & BlueMammoth')
@@ -50,12 +54,16 @@ describe('real replay report adapter', () => {
   test('keeps zero-denominator metrics unavailable without a summary extension', () => {
     const noSummary = structuredClone(completedReplayJob)
 
-    if (!noSummary.result) throw new Error('fixture result missing')
+    if (!noSummary.result) {
+      throw new Error('fixture result missing')
+    }
 
     delete noSummary.result.extensions[MATCH_SUMMARY_EXTENSION_URI]
     const firstPlayer = noSummary.result.core.native.players[0]
 
-    if (!firstPlayer) throw new Error('fixture player missing')
+    if (!firstPlayer) {
+      throw new Error('fixture player missing')
+    }
 
     firstPlayer.kos = 0
     firstPlayer.deaths = 0
@@ -75,11 +83,15 @@ describe('real replay report adapter', () => {
   test('preserves every player when native slots mismatch', () => {
     const mismatch = structuredClone(completedReplayJob)
 
-    if (!mismatch.result) throw new Error('fixture result missing')
+    if (!mismatch.result) {
+      throw new Error('fixture result missing')
+    }
 
     const mismatchedNativePlayer = mismatch.result.core.native.players[1]
 
-    if (!mismatchedNativePlayer) throw new Error('fixture native player missing')
+    if (!mismatchedNativePlayer) {
+      throw new Error('fixture native player missing')
+    }
 
     mismatchedNativePlayer.slot = 9
 
@@ -100,7 +112,9 @@ describe('real replay report adapter', () => {
   test('groups every player in a four-player report by team', () => {
     const fourPlayer = structuredClone(completedReplayJob)
 
-    if (!fourPlayer.result) throw new Error('fixture result missing')
+    if (!fourPlayer.result) {
+      throw new Error('fixture result missing')
+    }
 
     const replayPlayers = fourPlayer.result.core.replay.players
     const nativePlayers = fourPlayer.result.core.native.players
@@ -141,12 +155,16 @@ describe('real replay report adapter', () => {
   test('normalizes fallback positioning by tracked time and handles no tracked time', () => {
     const noSummary = structuredClone(completedReplayJob)
 
-    if (!noSummary.result) throw new Error('fixture result missing')
+    if (!noSummary.result) {
+      throw new Error('fixture result missing')
+    }
 
     delete noSummary.result.extensions[MATCH_SUMMARY_EXTENSION_URI]
     const native = noSummary.result.core.native.players[0]
 
-    if (!native) throw new Error('fixture native player missing')
+    if (!native) {
+      throw new Error('fixture native player missing')
+    }
 
     Object.assign(native, { groundTimeMs: 200, airTimeMs: 300, wallTimeMs: 500 })
 
@@ -168,7 +186,9 @@ describe('real replay report adapter', () => {
   test('sorts knockout events chronologically without mutating the job', () => {
     const unsorted = structuredClone(completedReplayJob)
 
-    if (!unsorted.result) throw new Error('fixture result missing')
+    if (!unsorted.result) {
+      throw new Error('fixture result missing')
+    }
 
     unsorted.result.core.replay.koTimeline.unshift({ timestampMs: 50_000, victimSlot: 0, scoringSlot: 1 })
 
@@ -181,7 +201,9 @@ describe('preview replay report adapter', () => {
   test('maps the existing fixture graph without inventing unavailable data', () => {
     const previewMatch = getPreviewMatch('preview-final')
 
-    if (!previewMatch) throw new Error('preview fixture missing')
+    if (!previewMatch) {
+      throw new Error('preview fixture missing')
+    }
 
     const preview = replayReportFromPreview(previewMatch)
 

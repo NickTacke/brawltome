@@ -5,7 +5,9 @@ import { webTelemetry } from '@/lib/web-telemetry-registry'
 function authorized(provided: string | null): boolean {
   const expected = process.env.METRICS_SCRAPE_SECRET
 
-  if (!provided || !expected || provided.length !== expected.length) return false
+  if (!provided || !expected || provided.length !== expected.length) {
+    return false
+  }
 
   return timingSafeEqual(Buffer.from(provided), Buffer.from(expected))
 }

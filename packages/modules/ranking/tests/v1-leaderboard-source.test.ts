@@ -162,7 +162,9 @@ describe('V1 ranked leaderboard source', () => {
       return new Response(JSON.stringify({ rankings: [realShapedRows[mode]], total_pages: 1 }))
     }
 
-    for (const mode of modes) await fetchLeaderboardPage({ mode, region: 'JPN', page: 1 }, { fetcher })
+    for (const mode of modes) {
+      await fetchLeaderboardPage({ mode, region: 'JPN', page: 1 }, { fetcher })
+    }
 
     expect(urls).toEqual([
       'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=1v1&page=1&max_results=50&leaderboard=prod',

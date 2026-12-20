@@ -150,13 +150,20 @@ export function ingestBatch(input: { body: unknown; ip: string; userAgent: strin
     for (const candidate of parsed.data.events) {
       const result = analyticsEventSchema.safeParse(candidate)
 
-      if (result.success) events.push(result.data)
-      else invalid += 1
+      if (result.success) {
+        events.push(result.data)
+      } else {
+        invalid += 1
+      }
     }
 
-    if (invalid > 0) metrics.add('analytics_events_dropped_total', invalid, { reason: 'invalid' })
+    if (invalid > 0) {
+      metrics.add('analytics_events_dropped_total', invalid, { reason: 'invalid' })
+    }
 
-    if (events.length === 0) return
+    if (events.length === 0) {
+      return
+    }
 
     if (events.some((event) => event.tabId !== events[0].tabId)) {
       metrics.add('analytics_events_dropped_total', events.length, { reason: 'invalid' })
@@ -176,7 +183,9 @@ export function ingestBatch(input: { body: unknown; ip: string; userAgent: strin
       return
     }
 
-    for (const event of events) record(event, () => deps.salt.visitorKey(input.ip, input.userAgent), deps)
+    for (const event of events) {
+      record(event, () => deps.salt.visitorKey(input.ip, input.userAgent), deps)
+    }
   } catch {
     try {
       metrics.add('analytics_events_dropped_total', 1, { reason: 'invalid' })

@@ -42,7 +42,9 @@ const admission: AdmissionConfig = {
 }
 
 function requireLease(lease: OperationLease | null): OperationLease {
-  if (!lease) throw new Error('Expected an operation lease')
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
 
   return lease
 }
@@ -136,7 +138,9 @@ describe('statistics dead letters', () => {
       reason: 'Statistics source repaired',
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('Expected Statistics replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('Expected Statistics replay')
+    }
 
     const successor = requireLease(
       await operations.claim('statistics-replay', 10_000, admission, 'statistics-ranked-collection'),

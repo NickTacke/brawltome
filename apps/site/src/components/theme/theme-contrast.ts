@@ -31,7 +31,9 @@ export function themeWarning({ page, accent }: ThemeColours): string | null {
     return "Light backgrounds aren't supported yet, parts of the site will look wrong."
   }
 
-  if (contrast(page, accent) < minimumAccentContrast) return 'Links and highlights are hard to see on this background.'
+  if (contrast(page, accent) < minimumAccentContrast) {
+    return 'Links and highlights are hard to see on this background.'
+  }
 
   return null
 }

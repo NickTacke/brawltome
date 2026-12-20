@@ -79,11 +79,18 @@ export function Leaderboard() {
     (next: Partial<LeaderboardFilters>) => {
       const merged: LeaderboardFilters = { ...filters, ...next }
 
-      if (next.bracket !== undefined) track({ name: 'feature.used', feature: 'leaderboard.mode' })
+      if (next.bracket !== undefined) {
+        track({ name: 'feature.used', feature: 'leaderboard.mode' })
+      }
 
-      if (next.region !== undefined) track({ name: 'feature.used', feature: 'leaderboard.region' })
+      if (next.region !== undefined) {
+        track({ name: 'feature.used', feature: 'leaderboard.region' })
+      }
 
-      for (const feature of leaderboardPageFeatures(filters.page, next)) track({ name: 'feature.used', feature })
+      for (const feature of leaderboardPageFeatures(filters.page, next)) {
+        track({ name: 'feature.used', feature })
+      }
+
       const qs = buildLeaderboardQueryString(merged)
 
       router.push(`${pathname}?${qs}`, { scroll: false })
@@ -106,7 +113,9 @@ export function Leaderboard() {
   )
 
   useEffect(() => {
-    if (waitForPreferences) return
+    if (waitForPreferences) {
+      return
+    }
 
     let cancelled = false
     const scopeKey = `${bracket}:${region}`
@@ -131,7 +140,9 @@ export function Leaderboard() {
 
     request
       .then((data) => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         setSnapshotStatus(data.status)
         if (data.status === 'unavailable') {
@@ -148,7 +159,9 @@ export function Leaderboard() {
         setIsLoading(false)
       })
       .catch((cause: unknown) => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         console.error(`[leaderboard] request version ${requestVersion} failed`, cause)
         setFailed(true)

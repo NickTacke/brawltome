@@ -129,7 +129,9 @@ async function pollForLockWait(signal: AbortSignal): Promise<void> {
       WHERE datname = current_database() AND wait_event_type = 'Lock'
     `
 
-    if (row?.waiting) return
+    if (row?.waiting) {
+      return
+    }
 
     await Bun.sleep(lockWaitPollMs)
   }

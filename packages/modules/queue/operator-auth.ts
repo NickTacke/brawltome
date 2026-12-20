@@ -12,7 +12,9 @@ type OperatorTokenRecord = {
 }
 
 function parseRecords(value: string | undefined): OperatorTokenRecord[] {
-  if (!value) throw new OperatorAuthenticationError('operator_auth_config_invalid')
+  if (!value) {
+    throw new OperatorAuthenticationError('operator_auth_config_invalid')
+  }
 
   let document: unknown
 
@@ -60,7 +62,9 @@ export function authenticateDeadLetterOperator(env: NodeJS.ProcessEnv): string {
   const records = parseRecords(env.DEAD_LETTER_OPERATOR_TOKENS)
   const rawToken = env.DEAD_LETTER_OPERATOR_TOKEN
 
-  if (!rawToken) throw new OperatorAuthenticationError('unauthorized')
+  if (!rawToken) {
+    throw new OperatorAuthenticationError('unauthorized')
+  }
 
   const candidate = createHash('sha256').update(rawToken).digest()
   let actorId: string | null = null
@@ -73,7 +77,9 @@ export function authenticateDeadLetterOperator(env: NodeJS.ProcessEnv): string {
     }
   }
 
-  if (matches !== 1 || !actorId) throw new OperatorAuthenticationError('unauthorized')
+  if (matches !== 1 || !actorId) {
+    throw new OperatorAuthenticationError('unauthorized')
+  }
 
   return actorId
 }

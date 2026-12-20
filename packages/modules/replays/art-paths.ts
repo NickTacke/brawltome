@@ -26,7 +26,9 @@ const contentNames: Partial<Record<ArtFileKind, { algorithm: string; length: num
 export function parseArtPath(path: string): { kind: ArtFileKind; contentType: string } | null {
   const rule = artPathRules.find(({ pattern }) => pattern.test(path))
 
-  if (!rule) return null
+  if (!rule) {
+    return null
+  }
 
   return { kind: rule.kind, contentType: rule.contentType }
 }
@@ -35,15 +37,25 @@ export function parseArtPath(path: string): { kind: ArtFileKind; contentType: st
 export function verifyArtFile(path: string, bytes: Uint8Array): string | null {
   const parsed = parseArtPath(path)
 
-  if (!parsed) return `${path} is not an art file path`
+  if (!parsed) {
+    return `${path} is not an art file path`
+  }
 
-  if (bytes.byteLength > MAX_ART_FILE_BYTES) return `${path} is ${bytes.byteLength} bytes, over ${MAX_ART_FILE_BYTES}`
+  if (bytes.byteLength > MAX_ART_FILE_BYTES) {
+    return `${path} is ${bytes.byteLength} bytes, over ${MAX_ART_FILE_BYTES}`
+  }
 
-  if (parsed.kind === 'art' || parsed.kind === 'map') return jsonObjectProblem(path, bytes)
+  if (parsed.kind === 'art' || parsed.kind === 'map') {
+    return jsonObjectProblem(path, bytes)
+  }
 
-  if (parsed.kind === 'sheet' && !isWebp(bytes)) return `${path} is not a webp image`
+  if (parsed.kind === 'sheet' && !isWebp(bytes)) {
+    return `${path} is not a webp image`
+  }
 
-  if (parsed.kind === 'set-index') return jsonObjectProblem(path, bytes) ?? contentNameProblem(path, parsed.kind, bytes)
+  if (parsed.kind === 'set-index') {
+    return jsonObjectProblem(path, bytes) ?? contentNameProblem(path, parsed.kind, bytes)
+  }
 
   return contentNameProblem(path, parsed.kind, bytes)
 }
@@ -57,7 +69,9 @@ function jsonObjectProblem(path: string, bytes: Uint8Array): string | null {
     return `${path} is not valid json`
   }
 
-  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return `${path} is not a json object`
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    return `${path} is not a json object`
+  }
 
   return null
 }
@@ -72,12 +86,16 @@ function isWebp(bytes: Uint8Array): boolean {
 function contentNameProblem(path: string, kind: ArtFileKind, bytes: Uint8Array): string | null {
   const naming = contentNames[kind]
 
-  if (!naming) return null
+  if (!naming) {
+    return null
+  }
 
   const name = path.slice(path.indexOf('/') + 1, path.lastIndexOf('.'))
   const hash = createHash(naming.algorithm).update(bytes).digest('hex').slice(0, naming.length)
 
-  if (hash !== name) return `${path} holds bytes whose ${naming.algorithm} starts ${hash}`
+  if (hash !== name) {
+    return `${path} holds bytes whose ${naming.algorithm} starts ${hash}`
+  }
 
   return null
 }

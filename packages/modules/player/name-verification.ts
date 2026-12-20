@@ -140,7 +140,9 @@ async function selectCandidates(
 function backlogOf(rows: CandidateRow[]): NameVerificationBacklog {
   const [row] = rows
 
-  if (!row) return { ...emptyBacklog }
+  if (!row) {
+    return { ...emptyBacklog }
+  }
 
   return { rename_signal: row.rename_signal, demand: row.demand, team_name: row.team_name, other: row.other }
 }
@@ -284,11 +286,15 @@ export function createPostgresPlayerNameVerifications(database: Database) {
           return { state: 'obsolete' as const }
         }
 
-        if (!row.refreshed) return { state: 'needed' as const }
+        if (!row.refreshed) {
+          return { state: 'needed' as const }
+        }
 
         const outcome = await settle(sql, brawlhallaId, playerName, false)
 
-        if (outcome === 'failed') return { state: 'obsolete' as const }
+        if (outcome === 'failed') {
+          return { state: 'obsolete' as const }
+        }
 
         return { state: 'resolved' as const, outcome }
       })

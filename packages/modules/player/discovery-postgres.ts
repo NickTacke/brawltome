@@ -45,7 +45,9 @@ async function sourceVersion(sql: Sql): Promise<number> {
 }
 
 async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDiscoveryFact[]> {
-  if (requestedIds && requestedIds.length === 0) return []
+  if (requestedIds && requestedIds.length === 0) {
+    return []
+  }
 
   const ranked = await sql<FactRow[]>`
     SELECT brawlhalla_id, player_name, last_success_at, region, rating, ranked_main_legend_name_key
@@ -124,7 +126,9 @@ async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDisco
   for (const alias of [...canonicalAliases, ...legacyAliases]) {
     const aliases = aliasesById.get(alias.brawlhalla_id) ?? []
 
-    if (!aliases.includes(alias.display_alias)) aliases.push(alias.display_alias)
+    if (!aliases.includes(alias.display_alias)) {
+      aliases.push(alias.display_alias)
+    }
 
     aliasesById.set(alias.brawlhalla_id, aliases)
   }
@@ -159,7 +163,9 @@ async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDisco
 
       const name = nameEvidence?.name ?? fallback?.player_name
 
-      if (!name || !isUsablePlayerName(name, brawlhallaId)) return []
+      if (!name || !isUsablePlayerName(name, brawlhallaId)) {
+        return []
+      }
 
       const canonicalAvailable = canonical?.last_success_at !== null && canonical?.last_success_at !== undefined
 
@@ -263,7 +269,9 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async acknowledgeEvents(eventIds) {
-      if (eventIds.length === 0) return
+      if (eventIds.length === 0) {
+        return
+      }
 
       await client`
         UPDATE players.discovery_outbox SET delivered_at = clock_timestamp()
@@ -283,7 +291,9 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async replayDeliveredEvents(eventIds) {
-      if (eventIds.length === 0) return
+      if (eventIds.length === 0) {
+        return
+      }
 
       await client`
         UPDATE players.discovery_outbox SET delivered_at = NULL
@@ -327,7 +337,9 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
                 LIMIT ${snapshotBatchSize}
               `
 
-              if (rows.length === 0) return
+              if (rows.length === 0) {
+                return
+              }
 
               afterId = rows.at(-1)?.brawlhalla_id ?? afterId
               for (const fact of await readFacts(

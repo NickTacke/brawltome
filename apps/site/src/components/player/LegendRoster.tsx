@@ -88,7 +88,9 @@ type LegendRosterProps = { legends: CareerLegend[]; rankedLegends: RankedLegend[
 export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
   const [sort, setSort] = useState<LegendSortKey>(defaultLegendSort)
 
-  if (legends.length === 0) return null
+  if (legends.length === 0) {
+    return null
+  }
 
   const rankedById = new Map(rankedLegends.map((ranked) => [ranked.legendId, ranked]))
   const rankedOf = (legend: CareerLegend) => rankedById.get(legend.legendId)

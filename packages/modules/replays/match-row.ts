@@ -52,7 +52,9 @@ export async function findMatchRow(sql: Sql, id: string): Promise<StoredMatchRow
       WHERE match.id = ${currentId}
     `
 
-    if (!row?.mergedInto) return row ?? null
+    if (!row?.mergedInto) {
+      return row ?? null
+    }
 
     currentId = row.mergedInto
   }

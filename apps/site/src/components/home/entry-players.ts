@@ -6,7 +6,9 @@ export type EntryPlayer = { brawlhallaId: number; name: string; bestLegendNameKe
 export function entryPlayers(entry: { identity: LeaderboardIdentity }): EntryPlayer[] {
   const { identity } = entry
 
-  if (identity.type === 'fixed-two-vs-two-team') return [...identity.players]
+  if (identity.type === 'fixed-two-vs-two-team') {
+    return [...identity.players]
+  }
 
   return [identity.player]
 }

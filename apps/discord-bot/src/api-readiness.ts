@@ -15,9 +15,13 @@ export function createApiReadinessMonitor(options: {
   let stopped = false
 
   const check = (): Promise<boolean> => {
-    if (stopped) return Promise.resolve(false)
+    if (stopped) {
+      return Promise.resolve(false)
+    }
 
-    if (inFlight) return inFlight
+    if (inFlight) {
+      return inFlight
+    }
 
     const work = (async () => {
       try {
@@ -36,7 +40,9 @@ export function createApiReadinessMonitor(options: {
     inFlight = work
 
     void work.finally(() => {
-      if (inFlight === work) inFlight = undefined
+      if (inFlight === work) {
+        inFlight = undefined
+      }
     })
 
     return work

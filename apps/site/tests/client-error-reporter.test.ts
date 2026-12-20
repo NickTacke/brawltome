@@ -133,7 +133,9 @@ describe('client error reporter', () => {
       },
     })
 
-    for (let index = 0; index < 25; index++) reporter.unhandled({ message: 'x is not a function' })
+    for (let index = 0; index < 25; index++) {
+      reporter.unhandled({ message: 'x is not a function' })
+    }
 
     expect(attempts).toBe(10)
   })

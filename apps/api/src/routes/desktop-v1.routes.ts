@@ -82,7 +82,9 @@ async function readLobbyInput(context: Context<DesktopEnvironment>): Promise<Des
 
   const checked = desktopLobbyInputSchema.safeParse(body)
 
-  if (!checked.success) return null
+  if (!checked.success) {
+    return null
+  }
 
   return checked.data
 }
@@ -95,11 +97,15 @@ async function requestRefreshes(
 ): Promise<Set<number>> {
   const stalePlayers = players.filter((player) => player.isStale)
 
-  if (stalePlayers.length === 0) return new Set()
+  if (stalePlayers.length === 0) {
+    return new Set()
+  }
 
   const isBudgetOpen = await refresher.isBudgetOpen(opponentRefreshMaxUsageRatio)
 
-  if (!isBudgetOpen) return new Set()
+  if (!isBudgetOpen) {
+    return new Set()
+  }
 
   const states = await Promise.all(
     stalePlayers.map((player) =>
@@ -148,7 +154,9 @@ function recordLobby(
 async function answerLobby(dependencies: DesktopV1RouteDependencies, context: Context<DesktopEnvironment>) {
   const input = await readLobbyInput(context)
 
-  if (!input) return context.json({ error: 'invalid_request' }, 400)
+  if (!input) {
+    return context.json({ error: 'invalid_request' }, 400)
+  }
 
   let stored: StoredLobby
 

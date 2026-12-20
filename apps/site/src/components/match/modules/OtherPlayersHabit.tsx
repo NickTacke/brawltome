@@ -17,7 +17,9 @@ export function OtherPlayersHabit({ habitKey, players, selectedSlot }: OtherPlay
       {others.map(({ slot, player, insight }) => {
         const habit = insight.habits.find((entry) => entry.key === habitKey)
 
-        if (!habit) return null
+        if (!habit) {
+          return null
+        }
 
         return (
           <div key={slot} className="flex min-w-0 items-center gap-3">

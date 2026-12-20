@@ -23,13 +23,19 @@ export async function noteWorkerReport(
 ): Promise<{ isNewBuild: boolean }> {
   const sql = deps.database.sql
 
-  for (const patch of report.patches) await notePatch(sql, patch)
+  for (const patch of report.patches) {
+    await notePatch(sql, patch)
+  }
 
   if (deps.artStore) {
     // decided from the art jobs, not from worker_reports, which holds patches reported before there was art
-    for (const patch of report.patches) await queueFirstWarmArt(sql, patch)
+    for (const patch of report.patches) {
+      await queueFirstWarmArt(sql, patch)
+    }
 
-    if (report.artFormat !== null) await noteArtFormat(sql, report.artFormat)
+    if (report.artFormat !== null) {
+      await noteArtFormat(sql, report.artFormat)
+    }
   }
 
   return noteBuild(sql, report.build)
@@ -50,14 +56,18 @@ async function noteArtFormat(sql: Sql, format: number): Promise<void> {
       INSERT INTO replays.art_formats (format) VALUES (${format}) ON CONFLICT DO NOTHING
     `
 
-    if (inserted.count === 1) await queueArtForFormat(transaction, format)
+    if (inserted.count === 1) {
+      await queueArtForFormat(transaction, format)
+    }
   })
 }
 
 async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean }> {
   const inserted = await sql`INSERT INTO replays.builds (build) VALUES (${build}) ON CONFLICT DO NOTHING`
 
-  if (inserted.count === 0) return { isNewBuild: false }
+  if (inserted.count === 0) {
+    return { isNewBuild: false }
+  }
 
   await sql`
     INSERT INTO replays.jobs (digest, kind)
@@ -78,7 +88,9 @@ export async function cleanupIfDue(deps: ReplaysDeps, now: Date): Promise<void> 
     WHERE name = 'file-cleanup' AND last_run_at <= ${now}::timestamptz - interval '1 day'
   `
 
-  if (due.count === 1) await cleanupReplayFiles(deps, now)
+  if (due.count === 1) {
+    await cleanupReplayFiles(deps, now)
+  }
 }
 
 /**
@@ -136,7 +148,9 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
 
   const jobsByStatus = { pending: 0, processing: 0, completed: 0, failed: 0 }
 
-  for (const { status, count } of counts) jobsByStatus[status] = count
+  for (const { status, count } of counts) {
+    jobsByStatus[status] = count
+  }
 
   return { jobsByStatus, oldestPendingAgeMs: Number(oldest?.ageMs ?? 0) }
 }

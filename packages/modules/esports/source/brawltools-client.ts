@@ -63,11 +63,15 @@ export type BrawltoolsClient = {
 function readRetryAfterSeconds(header: string | null): number {
   const seconds = Number.parseInt(header ?? '', 10)
 
-  if (Number.isFinite(seconds) && seconds > 0) return seconds
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return seconds
+  }
 
   const dateMs = Date.parse(header ?? '')
 
-  if (Number.isFinite(dateMs) && dateMs > Date.now()) return Math.ceil((dateMs - Date.now()) / 1_000)
+  if (Number.isFinite(dateMs) && dateMs > Date.now()) {
+    return Math.ceil((dateMs - Date.now()) / 1_000)
+  }
 
   return defaultRetryAfterSeconds
 }
@@ -91,7 +95,9 @@ export function createBrawltoolsClient(options: BrawltoolsClientOptions): Brawlt
     try {
       return await send(`${baseUrl}${pathAndQuery}`, { redirect: 'error', signal: AbortSignal.timeout(timeoutMs) })
     } catch (error) {
-      if (isTimeout(error)) throw timeoutError(template, error)
+      if (isTimeout(error)) {
+        throw timeoutError(template, error)
+      }
 
       // bun puts the full url, ids and all, in the error's path, so the original error is not kept as the cause
       throw new BrawltoolsNetworkError(`brawltools request failed: ${template}`, template)
@@ -103,7 +109,9 @@ export function createBrawltoolsClient(options: BrawltoolsClientOptions): Brawlt
       return (await response.json()) as T
     } catch (error) {
       // the timeout signal also aborts the body stream, so a slow body ends up here
-      if (isTimeout(error)) throw timeoutError(template, error)
+      if (isTimeout(error)) {
+        throw timeoutError(template, error)
+      }
 
       throw new Error(`brawltools sent invalid json: ${template}`, { cause: error })
     }
@@ -115,7 +123,9 @@ export function createBrawltoolsClient(options: BrawltoolsClientOptions): Brawlt
 
     const response = await sendRequest(template, pathAndQuery)
 
-    if (response.status === 404) return null
+    if (response.status === 404) {
+      return null
+    }
 
     if (response.status === 429) {
       throw new BrawltoolsRateLimitError(template, readRetryAfterSeconds(response.headers.get('retry-after')))

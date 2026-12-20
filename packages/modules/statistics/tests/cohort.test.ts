@@ -177,9 +177,13 @@ describe('full launch cohort selection', () => {
 
     const selected = selectFullLaunchCohort(
       launchCohortRegions.map((region) => {
-        if (coveredRegions.includes(region)) return regionSnapshot(region)
+        if (coveredRegions.includes(region)) {
+          return regionSnapshot(region)
+        }
 
-        if (emptyRegions.includes(region)) return regionSnapshot(region, 0)
+        if (emptyRegions.includes(region)) {
+          return regionSnapshot(region, 0)
+        }
 
         const snapshot = regionSnapshot(region)
 

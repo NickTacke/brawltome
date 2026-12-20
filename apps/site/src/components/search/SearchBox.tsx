@@ -24,7 +24,9 @@ export function SearchBox() {
 
   // keeps the highlighted row in sight when the arrow keys move past the panel's edge
   useEffect(() => {
-    if (view.activeIndex < 0) return
+    if (view.activeIndex < 0) {
+      return
+    }
 
     rootRef.current?.querySelector('[data-active=true]')?.scrollIntoView({ block: 'nearest' })
   }, [view.activeIndex])
@@ -54,25 +56,35 @@ export function SearchBox() {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Escape') close()
+    if (event.key === 'Escape') {
+      close()
+    }
 
     if (event.key === 'Enter') {
       const target = enterTarget(query, view.highlighted)
 
       // a typed brawlhalla id opens a player too, but picks no result
-      if (view.highlighted) reportPick(view.activeIndex)
+      if (view.highlighted) {
+        reportPick(view.activeIndex)
+      }
 
-      if (target) open(target)
+      if (target) {
+        open(target)
+      }
     }
 
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return
+    }
 
     event.preventDefault()
     view.move(event.key === 'ArrowDown' ? 1 : -1)
   }
 
   function closeWhenFocusLeaves(event: FocusEvent) {
-    if (!rootRef.current?.contains(event.relatedTarget as Node | null)) close()
+    if (!rootRef.current?.contains(event.relatedTarget as Node | null)) {
+      close()
+    }
   }
 
   return (

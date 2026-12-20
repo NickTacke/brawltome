@@ -40,7 +40,9 @@ export async function checkRefreshEffect(
   transaction: Transaction,
   effect: ClanRefreshEffect | undefined,
 ): Promise<ClanEffectPreparation> {
-  if (!effect) return 'execute'
+  if (!effect) {
+    return 'execute'
+  }
 
   const state = await lockRefreshEffect(transaction, effect)
 
@@ -52,7 +54,9 @@ export async function requireRefreshEffectApplied(
   transaction: Transaction,
   effect: ClanRefreshEffect | undefined,
 ): Promise<void> {
-  if (!effect) return
+  if (!effect) {
+    return
+  }
 
   const applied = await transaction
     .update(refreshEffects)

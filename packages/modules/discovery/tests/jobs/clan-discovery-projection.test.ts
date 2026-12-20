@@ -46,7 +46,9 @@ describe('clan discovery projection job', () => {
 
     expect(metrics).toContain('clan-discovery-projection')
     expect(metrics).toContain('discovery-reconciliation')
-    for (const operationId of operationIds) expect(metrics).not.toContain(operationId)
+    for (const operationId of operationIds) {
+      expect(metrics).not.toContain(operationId)
+    }
   })
 
   test('fails with clan_discovery_projection_failed when nothing landed', async () => {

@@ -369,7 +369,9 @@ describe('GET /auth/steam/callback', () => {
     const stateCookie = start.headers.get('set-cookie') ?? ''
     const state = /brawltome_steam_state=([^;]+)/.exec(stateCookie)?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 
@@ -426,7 +428,9 @@ describe('GET /auth/steam/callback', () => {
 
     const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 
@@ -450,7 +454,9 @@ describe('GET /auth/steam/callback', () => {
 
     const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     const replay = steamCallbackUrl(state)
 
@@ -479,7 +485,9 @@ describe('GET /auth/steam/callback', () => {
 
     const state = /brawltome_steam_state=([^;]+)/.exec(start.headers.get('set-cookie') ?? '')?.[1]
 
-    if (!state) throw new Error('Expected Steam state cookie')
+    if (!state) {
+      throw new Error('Expected Steam state cookie')
+    }
 
     globalThis.fetch = mock(async () => new Response('is_valid:true', { status: 200 })) as unknown as typeof fetch
 

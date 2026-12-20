@@ -43,7 +43,9 @@ function envelope(name: string): OverlayEnvelope {
 
 // lets the awaited listen calls and the invoke resolve
 async function settle() {
-  for (let step = 0; step < 5; step += 1) await Promise.resolve()
+  for (let step = 0; step < 5; step += 1) {
+    await Promise.resolve()
+  }
 }
 
 function follow() {

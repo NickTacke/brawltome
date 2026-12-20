@@ -39,7 +39,9 @@ export async function loadEmojis(): Promise<Map<string, DiscordEmoji>> {
 }
 
 export function getEmoji(name: string, fallback = ''): string {
-  if (!emojiCache) return fallback
+  if (!emojiCache) {
+    return fallback
+  }
 
   const emoji = emojiCache.get(name)
 

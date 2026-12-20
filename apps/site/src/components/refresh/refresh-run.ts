@@ -33,7 +33,9 @@ const longestPollDelaySeconds = 8
 const failedRequest: RefreshAnswer = { kind: 'unavailable', retryAfterSeconds: 30 }
 
 function isRetryable(answer: RefreshAnswer): answer is RetryableAnswer {
-  if (answer.kind !== 'refused' && answer.kind !== 'unavailable') return false
+  if (answer.kind !== 'refused' && answer.kind !== 'unavailable') {
+    return false
+  }
 
   return answer.retryAfterSeconds <= longestAutomaticRetrySeconds
 }
@@ -49,11 +51,15 @@ async function ask(run: AskingRun, turnstileToken?: string): Promise<RefreshAnsw
 async function askWithChallenge(run: AskingRun): Promise<RefreshAnswer> {
   const answer = await ask(run)
 
-  if (answer.kind !== 'verify') return answer
+  if (answer.kind !== 'verify') {
+    return answer
+  }
 
   const turnstileToken = await run.solveChallenge(answer.siteKey)
 
-  if (!turnstileToken) return answer
+  if (!turnstileToken) {
+    return answer
+  }
 
   return ask(run, turnstileToken)
 }
@@ -61,13 +67,17 @@ async function askWithChallenge(run: AskingRun): Promise<RefreshAnswer> {
 type RetriesSoFar = { longRetries: number; shortWaitedMs: number }
 
 function hasRetryLeft(answer: RetryableAnswer, retries: RetriesSoFar): boolean {
-  if (answer.retryAfterSeconds > shortRetrySeconds) return retries.longRetries < automaticRetries
+  if (answer.retryAfterSeconds > shortRetrySeconds) {
+    return retries.longRetries < automaticRetries
+  }
 
   return retries.shortWaitedMs + answer.retryAfterSeconds * 1_000 <= longestShortRetriesMs
 }
 
 function countRetry(answer: RetryableAnswer, retries: RetriesSoFar): RetriesSoFar {
-  if (answer.retryAfterSeconds > shortRetrySeconds) return { ...retries, longRetries: retries.longRetries + 1 }
+  if (answer.retryAfterSeconds > shortRetrySeconds) {
+    return { ...retries, longRetries: retries.longRetries + 1 }
+  }
 
   return { ...retries, shortWaitedMs: retries.shortWaitedMs + answer.retryAfterSeconds * 1_000 }
 }
@@ -80,7 +90,9 @@ export async function askUntilSettled(run: AskingRun): Promise<RefreshAnswer> {
   while (isRetryable(answer) && hasRetryLeft(answer, retries)) {
     await run.wait(answer.retryAfterSeconds * 1_000)
 
-    if (run.isCancelled()) return answer
+    if (run.isCancelled()) {
+      return answer
+    }
 
     retries = countRetry(answer, retries)
     answer = await askWithChallenge(run)
@@ -110,11 +122,15 @@ export async function pollUntilRefreshed(run: PollingRun, firstDelaySeconds: num
     await run.wait(delayMs)
     waitedMs += delayMs
 
-    if (run.isCancelled()) return false
+    if (run.isCancelled()) {
+      return false
+    }
 
     await reload(run)
 
-    if (run.isRefreshed()) return true
+    if (run.isRefreshed()) {
+      return true
+    }
   }
 
   return false
@@ -128,7 +144,9 @@ export async function runRefresh(run: RefreshRun): Promise<void> {
   const isFreshLoaded = answer.kind === 'fresh' && (await reload(run))
   const isRefreshed = answer.kind === 'refreshing' && (await pollUntilRefreshed(run, answer.pollAfterSeconds))
 
-  if (run.isCancelled()) return
+  if (run.isCancelled()) {
+    return
+  }
 
   run.setStatus(isFreshLoaded || isRefreshed ? 'idle' : 'failed')
 }

@@ -221,7 +221,9 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     const claimed = await claimedPredrawJob()
     const sets = fakeSetsExport()
 
-    for (const [path, bytes] of sets.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of sets.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const noIndex = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
       manifest: null,
@@ -236,7 +238,9 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     const matchJob = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, matchJob.jobId, matchJob.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, matchJob.jobId, matchJob.leaseToken, path, bytes)
+    }
 
     const withIndex = await completeArtJob(deps, matchJob.jobId, matchJob.leaseToken, {
       manifest: art.manifest,

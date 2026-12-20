@@ -49,11 +49,17 @@ afterEach(() => {
   globalThis.fetch = originalFetch
   mock.restore()
 
-  if (originalApiUrl === undefined) delete process.env.INTERNAL_API_URL
-  else process.env.INTERNAL_API_URL = originalApiUrl
+  if (originalApiUrl === undefined) {
+    delete process.env.INTERNAL_API_URL
+  } else {
+    process.env.INTERNAL_API_URL = originalApiUrl
+  }
 
-  if (originalSecret === undefined) delete process.env.INTERNAL_API_SECRET
-  else process.env.INTERNAL_API_SECRET = originalSecret
+  if (originalSecret === undefined) {
+    delete process.env.INTERNAL_API_SECRET
+  } else {
+    process.env.INTERNAL_API_SECRET = originalSecret
+  }
 })
 
 describe('pinForVisitor', () => {

@@ -2,7 +2,9 @@ import { type PlayerCareerProfileContract, parsePlayerCareerProfileOutput } from
 import type { CareerPlayerProfile } from '../career/model'
 
 export function mapPlayerCareerProfile(profile: CareerPlayerProfile | null): PlayerCareerProfileContract | null {
-  if (!profile) return null
+  if (!profile) {
+    return null
+  }
 
   return parsePlayerCareerProfileOutput({
     ...profile,

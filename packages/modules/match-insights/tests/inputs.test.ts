@@ -25,7 +25,9 @@ function lineWithInput(input: [number, number][]): EditableLine {
   const line = readFixtureLine('duel-a') as EditableLine
   const state = line.timeline.state['1']
 
-  if (state) state.input = input
+  if (state) {
+    state.input = input
+  }
 
   return line
 }

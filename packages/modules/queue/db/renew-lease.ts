@@ -33,7 +33,9 @@ export async function renewLeaseWithAuthority(
     RETURNING lease_expires_at
   `
 
-  if (!renewed) return { outcome: 'lease-lost' }
+  if (!renewed) {
+    return { outcome: 'lease-lost' }
+  }
 
   return { outcome: 'renewed', leaseExpiresAt: renewed.lease_expires_at }
 }

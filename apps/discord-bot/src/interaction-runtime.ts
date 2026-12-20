@@ -67,7 +67,9 @@ export function createInteractionRuntime(telemetry: Telemetry) {
 
   async function drain(deadlineMs: number): Promise<boolean> {
     stopAccepting()
-    if (active.size === 0) return true
+    if (active.size === 0) {
+      return true
+    }
 
     let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -78,7 +80,9 @@ export function createInteractionRuntime(telemetry: Telemetry) {
     const drained = Promise.allSettled([...active]).then(() => true as const)
     const result = await Promise.race([drained, timedOut])
 
-    if (timer) clearTimeout(timer)
+    if (timer) {
+      clearTimeout(timer)
+    }
 
     return result
   }

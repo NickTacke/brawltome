@@ -15,13 +15,17 @@ function exactDifference(value: { numerator: string; denominator: string }, dire
   const sign = numerator > 0n ? '+' : numerator < 0n ? '-' : ''
   const decimal = `${sign}${digits.slice(0, -2)}.${digits.slice(-2)}`
 
-  if ((absolute * 100n) % denominator === 0n) return `${decimal} (${direction})`
+  if ((absolute * 100n) % denominator === 0n) {
+    return `${decimal} (${direction})`
+  }
 
   return `${decimal} (${direction}; exact ${sign}${absolute}/${denominator})`
 }
 
 function percentage(value: { numerator: string; denominator: string } | null): string {
-  if (!value) return 'coverage unavailable'
+  if (!value) {
+    return 'coverage unavailable'
+  }
 
   const numerator = BigInt(value.numerator)
   const denominator = BigInt(value.denominator)

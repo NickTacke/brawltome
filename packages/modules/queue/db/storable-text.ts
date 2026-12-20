@@ -9,11 +9,17 @@ export function replaceNul(text: string): string {
 
 /** A copy of a JSON-like value with NUL replaced in every string, object keys included. */
 export function replaceNulInJson<T>(value: T): T {
-  if (typeof value === 'string') return replaceNul(value) as T
+  if (typeof value === 'string') {
+    return replaceNul(value) as T
+  }
 
-  if (Array.isArray(value)) return value.map((item) => replaceNulInJson(item)) as T
+  if (Array.isArray(value)) {
+    return value.map((item) => replaceNulInJson(item)) as T
+  }
 
-  if (value === null || typeof value !== 'object') return value
+  if (value === null || typeof value !== 'object') {
+    return value
+  }
 
   const entries = Object.entries(value).map(([key, field]) => [replaceNul(key), replaceNulInJson(field)])
 

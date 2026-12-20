@@ -584,17 +584,25 @@ function redact(value: string): string {
 }
 
 function normalizeAttributes(attributes?: TelemetryAttributes): Readonly<Record<string, TelemetryScalar>> | undefined {
-  if (!attributes || typeof attributes !== 'object') return undefined
+  if (!attributes || typeof attributes !== 'object') {
+    return undefined
+  }
 
   const output: Record<string, TelemetryScalar> = {}
   let inspected = 0
 
   for (const key in attributes) {
-    if (!Object.hasOwn(attributes, key)) continue
+    if (!Object.hasOwn(attributes, key)) {
+      continue
+    }
 
-    if (inspected++ >= 24) break
+    if (inspected++ >= 24) {
+      break
+    }
 
-    if (forbiddenAttribute.test(key)) continue
+    if (forbiddenAttribute.test(key)) {
+      continue
+    }
 
     let value: unknown
 
@@ -652,7 +660,9 @@ function errorDiagnostics(error: Error): { code?: string; status?: number } {
     if (code === undefined) {
       const candidate = readProperty(current, 'code')
 
-      if (typeof candidate === 'string' && safeErrorCode.test(candidate)) code = candidate
+      if (typeof candidate === 'string' && safeErrorCode.test(candidate)) {
+        code = candidate
+      }
     }
 
     if (status === undefined) {
@@ -666,7 +676,9 @@ function errorDiagnostics(error: Error): { code?: string; status?: number } {
       }
     }
 
-    if (code !== undefined && status !== undefined) break
+    if (code !== undefined && status !== undefined) {
+      break
+    }
 
     current = readProperty(current, 'cause')
   }
@@ -675,7 +687,9 @@ function errorDiagnostics(error: Error): { code?: string; status?: number } {
 }
 
 function normalizeError(error: unknown): TelemetryError {
-  if (!(error instanceof Error)) return { name: 'Error', message: 'Unknown failure' }
+  if (!(error instanceof Error)) {
+    return { name: 'Error', message: 'Unknown failure' }
+  }
 
   const name = safeErrorNames.has(error.name) ? error.name : 'Error'
 
@@ -699,14 +713,18 @@ function labelsKey(labels: MetricLabels): string {
 }
 
 function foldUnknownLabels(definition: MetricDefinition, labels: MetricLabels): MetricLabels {
-  if (!definition.unknownAsOther) return labels
+  if (!definition.unknownAsOther) {
+    return labels
+  }
 
   const folded = { ...labels }
 
   for (const key of definition.unknownAsOther) {
     const isUnknown = key in folded && !definition.labels[key].includes(folded[key])
 
-    if (isUnknown) folded[key] = 'other'
+    if (isUnknown) {
+      folded[key] = 'other'
+    }
   }
 
   return folded
@@ -716,7 +734,9 @@ function validLabels(definition: MetricDefinition, labels: MetricLabels): boolea
   const expected = Object.keys(definition.labels).sort()
   const actual = Object.keys(labels).sort()
 
-  if (expected.length !== actual.length || expected.some((key, index) => key !== actual[index])) return false
+  if (expected.length !== actual.length || expected.some((key, index) => key !== actual[index])) {
+    return false
+  }
 
   return expected.every((key) => definition.labels[key].includes(labels[key]))
 }
@@ -809,22 +829,30 @@ export function createJsonConsoleSink(options: JsonConsoleSinkOptions = {}): Tel
         process.stdout.once('drain', onDrain)
         process.stdout.once('error', onError)
         signal.addEventListener('abort', onAbort, { once: true })
-        if (signal.aborted) onAbort()
+        if (signal.aborted) {
+          onAbort()
+        }
       }))
 
   return {
     export: async (records, signal) => {
       for (const record of records) {
-        if (signal.aborted) throw new DOMException('Telemetry output aborted', 'AbortError')
+        if (signal.aborted) {
+          throw new DOMException('Telemetry output aborted', 'AbortError')
+        }
 
-        if (write(`${JSON.stringify(record)}\n`) === false) await waitForDrain(signal)
+        if (write(`${JSON.stringify(record)}\n`) === false) {
+          await waitForDrain(signal)
+        }
       }
     },
   }
 }
 
 function otlpId(hex: string | undefined): string | undefined {
-  if (!hex || !/^[0-9a-f]+$/i.test(hex) || hex.length % 2 !== 0) return undefined
+  if (!hex || !/^[0-9a-f]+$/i.test(hex) || hex.length % 2 !== 0) {
+    return undefined
+  }
 
   return hex.toLowerCase()
 }
@@ -839,7 +867,9 @@ export function createOtlpHttpSink(options: {
 
   return {
     export: async (records, signal) => {
-      if (records.length === 0) return
+      if (records.length === 0) {
+        return
+      }
 
       const byService = new Map<string, TelemetryRecord[]>()
 
@@ -881,19 +911,25 @@ export function createOtlpHttpSink(options: {
         signal,
       })
 
-      if (!response.ok) throw new Error(`OTLP log export failed (${response.status})`)
+      if (!response.ok) {
+        throw new Error(`OTLP log export failed (${response.status})`)
+      }
     },
   }
 }
 
 export function createFanoutSink(sinks: readonly TelemetrySink[]): TelemetrySink {
-  if (sinks.length === 0) throw new Error('At least one telemetry sink is required')
+  if (sinks.length === 0) {
+    throw new Error('At least one telemetry sink is required')
+  }
 
   return {
     export: async (records, signal) => {
       const results = await Promise.allSettled(sinks.map((sink) => sink.export(records, signal)))
 
-      if (results.some(({ status }) => status === 'rejected')) throw new Error('One or more telemetry sinks failed')
+      if (results.some(({ status }) => status === 'rejected')) {
+        throw new Error('One or more telemetry sinks failed')
+      }
     },
   }
 }
@@ -1025,14 +1061,18 @@ export function createTelemetry(options: {
         byLabels.set(key, current)
       }
 
-      if (mode === 'counter') current.value += value
-      else if (mode === 'gauge') current.value = value
-      else {
+      if (mode === 'counter') {
+        current.value += value
+      } else if (mode === 'gauge') {
+        current.value = value
+      } else {
         current.count = (current.count ?? 0) + 1
         current.sum = (current.sum ?? 0) + value
         const bucket = definition.buckets?.findIndex((limit) => value <= limit) ?? -1
 
-        if (bucket >= 0 && current.buckets) current.buckets[bucket]++
+        if (bucket >= 0 && current.buckets) {
+          current.buckets[bucket]++
+        }
       }
     } catch {
       seriesDropped++
@@ -1040,7 +1080,9 @@ export function createTelemetry(options: {
   }
 
   async function drain(deadlineMs: number): Promise<void> {
-    if (!options.sink) return
+    if (!options.sink) {
+      return
+    }
 
     if (!activeExport && queue.length > 0) {
       const batch = queue.splice(0, Math.min(queue.length, 100))
@@ -1051,10 +1093,14 @@ export function createTelemetry(options: {
       const exportPromise = Promise.resolve()
         .then(() => options.sink?.export(batch, controller.signal))
         .catch(() => {
-          if (!activeExportTimedOut) exportFailures++
+          if (!activeExportTimedOut) {
+            exportFailures++
+          }
         })
         .finally(() => {
-          if (activeExport === exportPromise) activeExport = undefined
+          if (activeExport === exportPromise) {
+            activeExport = undefined
+          }
         })
 
       activeExport = exportPromise
@@ -1064,7 +1110,9 @@ export function createTelemetry(options: {
       void exportPromise.finally(() => clearTimeout(timeout))
     }
 
-    if (!activeExport) return
+    if (!activeExport) {
+      return
+    }
 
     const observedExport = activeExport
     let timeout: ReturnType<typeof setTimeout> | undefined
@@ -1086,7 +1134,9 @@ export function createTelemetry(options: {
       }),
     ])
 
-    if (timeout) clearTimeout(timeout)
+    if (timeout) {
+      clearTimeout(timeout)
+    }
   }
 
   const timer = drainIntervalMs > 0 ? setInterval(() => void drain(exportTimeoutMs), drainIntervalMs) : undefined
@@ -1126,7 +1176,9 @@ export function createTelemetry(options: {
     headers: Readonly<Record<string, string | null | undefined>>,
     contextOptions: { acceptIncoming?: boolean } = {},
   ): TelemetryContext {
-    if (contextOptions.acceptIncoming) return requestContextFromHeaders(headers, ids, contextOptions)
+    if (contextOptions.acceptIncoming) {
+      return requestContextFromHeaders(headers, ids, contextOptions)
+    }
 
     return childContext()
   }
@@ -1195,7 +1247,9 @@ export function createTelemetry(options: {
       }
 
       const execute = async (): Promise<T> => {
-        if (localContext.sampled) enqueue('debug', 'trace.started', undefined, normalized, true)
+        if (localContext.sampled) {
+          enqueue('debug', 'trace.started', undefined, normalized, true)
+        }
 
         try {
           const result = await invokeProduct()
@@ -1206,7 +1260,7 @@ export function createTelemetry(options: {
             // Telemetry must never change the product result.
           }
 
-          if (localContext.sampled)
+          if (localContext.sampled) {
             enqueue(
               'debug',
               'trace.completed',
@@ -1214,6 +1268,7 @@ export function createTelemetry(options: {
               normalizeAttributes({ durationMs: now() - started, ...normalized }),
               true,
             )
+          }
 
           return result
         } catch (error) {
@@ -1255,7 +1310,9 @@ export function createTelemetry(options: {
         return invocation
       }
 
-      if (!span) return invoke()
+      if (!span) {
+        return invoke()
+      }
 
       let activeContext: Context
 
@@ -1300,10 +1357,14 @@ export function createTelemetry(options: {
   }
 
   async function shutdown(deadlineMs: number): Promise<void> {
-    if (closed) return
+    if (closed) {
+      return
+    }
 
     closed = true
-    if (timer) clearInterval(timer)
+    if (timer) {
+      clearInterval(timer)
+    }
 
     await flush(deadlineMs).catch(() => undefined)
   }
@@ -1330,27 +1391,49 @@ export function createTelemetry(options: {
 }
 
 export function normalizeHttpRoute(pathname: string): (typeof route)[number] {
-  if (pathname === '/health/live') return 'health_live'
+  if (pathname === '/health/live') {
+    return 'health_live'
+  }
 
-  if (pathname === '/health/ready') return 'health_ready'
+  if (pathname === '/health/ready') {
+    return 'health_ready'
+  }
 
-  if (pathname === '/health/serving' || pathname === '/api/health/serving') return 'health_serving'
+  if (pathname === '/health/serving' || pathname === '/api/health/serving') {
+    return 'health_serving'
+  }
 
-  if (pathname === '/metrics' || pathname === '/internal/metrics' || pathname === '/api/metrics') return 'metrics'
+  if (pathname === '/metrics' || pathname === '/internal/metrics' || pathname === '/api/metrics') {
+    return 'metrics'
+  }
 
-  if (pathname.startsWith('/trpc')) return 'trpc'
+  if (pathname.startsWith('/trpc')) {
+    return 'trpc'
+  }
 
-  if (pathname.startsWith('/rpc') || pathname.startsWith('/v1/') || pathname === '/openapi.json') return 'orpc'
+  if (pathname.startsWith('/rpc') || pathname.startsWith('/v1/') || pathname === '/openapi.json') {
+    return 'orpc'
+  }
 
-  if (pathname.startsWith('/auth')) return 'auth'
+  if (pathname.startsWith('/auth')) {
+    return 'auth'
+  }
 
-  if (pathname.startsWith('/internal/operations')) return 'operations'
+  if (pathname.startsWith('/internal/operations')) {
+    return 'operations'
+  }
 
-  if (pathname.startsWith('/api/overlay')) return 'overlay'
+  if (pathname.startsWith('/api/overlay')) {
+    return 'overlay'
+  }
 
-  if (pathname.startsWith('/desktop/')) return 'desktop'
+  if (pathname.startsWith('/desktop/')) {
+    return 'desktop'
+  }
 
-  if (pathname.startsWith('/events/')) return 'events'
+  if (pathname.startsWith('/events/')) {
+    return 'events'
+  }
 
   return 'other'
 }

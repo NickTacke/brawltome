@@ -30,7 +30,9 @@ export function useAppStatus(): AppStatusState {
 
   // a refused call leaves the settings as they were
   const keepSettings = useCallback((saved: Settings | null) => {
-    if (saved !== null) setSettings(saved)
+    if (saved !== null) {
+      setSettings(saved)
+    }
   }, [])
 
   useEffect(() => followTheStatus(showStatus), [showStatus])
@@ -105,7 +107,9 @@ function followTheStatus(showStatus: (status: AppStatus) => void): () => void {
 
     const current = await invoke<AppStatus>('get_app_status')
 
-    if (isDisposed || hasLiveEvent) return
+    if (isDisposed || hasLiveEvent) {
+      return
+    }
 
     showStatus(current)
   }

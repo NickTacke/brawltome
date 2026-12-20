@@ -51,7 +51,9 @@ const databases: string[] = []
 const testDatabases: TestDatabase[] = []
 
 beforeAll(async () => {
-  if (!baseUrl) throw new Error('DATABASE_URL is required for Ranking retention PostgreSQL tests')
+  if (!baseUrl) {
+    throw new Error('DATABASE_URL is required for Ranking retention PostgreSQL tests')
+  }
 
   const adminUrl = new URL(baseUrl)
 
@@ -64,9 +66,13 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await Promise.all(testDatabases.map((database) => database.drop()))
-  if (!admin) return
+  if (!admin) {
+    return
+  }
 
-  for (const name of databases) await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+  for (const name of databases) {
+    await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
+  }
 
   await admin.end()
 }, 60_000)
@@ -88,7 +94,9 @@ type Sql = ReturnType<typeof postgres>
 async function databaseNow(sql: Sql): Promise<Date> {
   const [row] = await sql<{ now: Date }[]>`SELECT clock_timestamp() AS now`
 
-  if (!row) throw new Error('Expected database time')
+  if (!row) {
+    throw new Error('Expected database time')
+  }
 
   return row.now
 }
@@ -261,7 +269,9 @@ async function expireWithBacklog(sql: Sql, cutoff: Date, maxGenerations: number)
     FROM rankings.expire_v1_generations(${cutoff}, ${maxGenerations})
   `
 
-  if (!row) throw new Error('Expected a retention result')
+  if (!row) {
+    throw new Error('Expected a retention result')
+  }
 
   return { deleted: row.deleted_generations, expirable: row.expirable_generations }
 }
@@ -483,7 +493,10 @@ describe('Ranking snapshot retention', () => {
 
       const remaining = await storedGenerationIds(sql)
 
-      for (const { generationId } of old) expect(remaining).not.toContain(generationId)
+      for (const { generationId } of old) {
+        expect(remaining).not.toContain(generationId)
+      }
+
       expect(remaining).toHaveLength(2)
       // The second call's batch was the three the first did not lock.
       const secondDeleted = before.filter((id) => !second.remaining.includes(id))
@@ -975,7 +988,9 @@ describe('Ranking snapshot retention', () => {
 
       const activity = await ranking.queries.getRecentActivity({ mode: '1v1', region: 'all', page: 1, now })
 
-      if (activity.status === 'unavailable') throw new Error(`Expected recent activity, got ${activity.reason}`)
+      if (activity.status === 'unavailable') {
+        throw new Error(`Expected recent activity, got ${activity.reason}`)
+      }
 
       expect(activity.currentSnapshotId).toBe(current.snapshots.all)
       expect(activity.previousObservedAt).toBe(new Date(now.getTime() - 75 * minute + 1_000).toISOString())
@@ -1029,7 +1044,9 @@ describe('Ranking snapshot retention', () => {
         snapshotId: pinned.snapshots.all,
       })
 
-      if (leaderboard.status === 'unavailable') throw new Error(`Expected leaderboard, got ${leaderboard.reason}`)
+      if (leaderboard.status === 'unavailable') {
+        throw new Error(`Expected leaderboard, got ${leaderboard.reason}`)
+      }
 
       expect(leaderboard.totalRows).toBe(2)
       expect(leaderboard.entries).toHaveLength(2)
@@ -1092,7 +1109,9 @@ describe('Ranking snapshot retention', () => {
         snapshotId: pinned.snapshots.all,
       })
 
-      if (activity.status === 'unavailable') throw new Error(`Expected recent activity, got ${activity.reason}`)
+      if (activity.status === 'unavailable') {
+        throw new Error(`Expected recent activity, got ${activity.reason}`)
+      }
 
       expect(activity.totalRows).toBe(2)
       expect(activity.entries.map(({ gamesDelta }) => gamesDelta)).toEqual([3, 3])
@@ -1143,7 +1162,9 @@ describe('Ranking snapshot retention', () => {
       // A stale lease cannot expire anything: the delete commits only with the lease row locked and current.
       const lease = await operations.claim('retention-worker', 30_000, admission, 'ranking-retention')
 
-      if (lease?.kind !== 'ranking-retention') throw new Error('Expected a ranking retention lease')
+      if (lease?.kind !== 'ranking-retention') {
+        throw new Error('Expected a ranking retention lease')
+      }
 
       expect(lease.payload).toEqual({ retentionHours: 24, maxGenerations: 2 })
 

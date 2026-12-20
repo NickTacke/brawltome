@@ -35,7 +35,9 @@ function useColumnCount() {
   useEffect(() => {
     const grid = gridRef.current
 
-    if (!grid) return
+    if (!grid) {
+      return
+    }
 
     const measure = () => setColumns(getComputedStyle(grid).gridTemplateColumns.split(' ').length)
     const observer = new ResizeObserver(measure)
@@ -72,7 +74,9 @@ function useHoverCard<Item>(containerRef: RefObject<HTMLDivElement | null>) {
     clearTimeout(timer.current)
 
     timer.current = setTimeout(() => {
-      if (!containerRef.current) return
+      if (!containerRef.current) {
+        return
+      }
 
       const tileBox = tile.getBoundingClientRect()
       const containerBox = containerRef.current.getBoundingClientRect()
@@ -181,7 +185,9 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
       )
     }
 
-    if (index !== closingRowEnd || closing === undefined) return null
+    if (index !== closingRowEnd || closing === undefined) {
+      return null
+    }
 
     return (
       <DetailPanel key={`detail-${index}`} isClosing>
@@ -204,7 +210,9 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
 
         // an open tile's details are already on screen, its hover card would only cover them
         function showCard(tile: HTMLElement) {
-          if (!isSelected) onHover(item, tile)
+          if (!isSelected) {
+            onHover(item, tile)
+          }
         }
 
         return [
@@ -302,7 +310,9 @@ export function TileGrid<Item>({
   }
 
   function toggleExpanded() {
-    if (isExpanded && remainingItems.some((item) => keyOf(item) === selectedKey)) select(null)
+    if (isExpanded && remainingItems.some((item) => keyOf(item) === selectedKey)) {
+      select(null)
+    }
 
     pauseScrollAnchoring()
     setIsExpanded(!isExpanded)

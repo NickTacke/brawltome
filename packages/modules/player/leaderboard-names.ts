@@ -12,12 +12,18 @@ function leaderboardNamesById(players: readonly LeaderboardPlayerName[]): Map<nu
   const names = new Map<number, string>()
 
   for (const { brawlhallaId, name } of players) {
-    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > INT32_MAX) continue
+    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > INT32_MAX) {
+      continue
+    }
 
     // Ranking substitutes this placeholder for blank V1 usernames; it is not a name the player chose.
-    if (name === `Name unavailable #${brawlhallaId}` || !isUsablePlayerName(name, brawlhallaId)) continue
+    if (name === `Name unavailable #${brawlhallaId}` || !isUsablePlayerName(name, brawlhallaId)) {
+      continue
+    }
 
-    if (!names.has(brawlhallaId)) names.set(brawlhallaId, name)
+    if (!names.has(brawlhallaId)) {
+      names.set(brawlhallaId, name)
+    }
   }
 
   return names
@@ -35,7 +41,9 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
     }): Promise<{ changed: number }> {
       const names = leaderboardNamesById(input.players)
 
-      if (names.size === 0) return { changed: 0 }
+      if (names.size === 0) {
+        return { changed: 0 }
+      }
 
       const brawlhallaIds = [...names.keys()].sort((left, right) => left - right)
       const playerNames = brawlhallaIds.map((brawlhallaId) => names.get(brawlhallaId) as string)
@@ -140,7 +148,9 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
           ORDER BY changed.brawlhalla_id
         `
 
-        if (changed.length === 0) return { changed: 0 }
+        if (changed.length === 0) {
+          return { changed: 0 }
+        }
 
         const aliases = changed.filter(
           ({ brawlhalla_id, player_name, previous_name }): boolean =>

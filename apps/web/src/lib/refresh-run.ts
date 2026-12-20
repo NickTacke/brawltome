@@ -69,13 +69,17 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
   let closePush: (() => void) | undefined
 
   const clearTimer = () => {
-    if (timer !== null) clock.clearTimeout(timer)
+    if (timer !== null) {
+      clock.clearTimeout(timer)
+    }
 
     timer = null
   }
 
   const stop = () => {
-    if (stopped) return
+    if (stopped) {
+      return
+    }
 
     stopped = true
     clearTimer()
@@ -98,7 +102,9 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
   }
 
   const tick = async () => {
-    if (stopped) return
+    if (stopped) {
+      return
+    }
 
     timer = null
     if (clock.now() - start > options.maxRefreshMs) {
@@ -114,13 +120,17 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
       next = await options.queryFn()
     } catch (error) {
       inFlight = false
-      if (!stopped) settle('error', error instanceof Error ? error : new Error(String(error)))
+      if (!stopped) {
+        settle('error', error instanceof Error ? error : new Error(String(error)))
+      }
 
       return
     }
 
     inFlight = false
-    if (stopped) return
+    if (stopped) {
+      return
+    }
 
     options.onData(next)
     if (options.isDone(previous, next)) {
@@ -142,7 +152,9 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
 
   const handlers: RefreshPushHandlers = {
     wake: () => {
-      if (stopped) return
+      if (stopped) {
+        return
+      }
 
       if (inFlight) {
         wakeQueued = true
@@ -154,22 +166,32 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
       void tick()
     },
     connected: () => {
-      if (stopped || pushed) return
+      if (stopped || pushed) {
+        return
+      }
 
       pushed = true
-      if (!inFlight && timer !== null) schedule()
+      if (!inFlight && timer !== null) {
+        schedule()
+      }
     },
     unavailable: () => {
-      if (stopped) return
+      if (stopped) {
+        return
+      }
 
       const close = closePush
 
       closePush = undefined
       close?.()
-      if (!pushed) return
+      if (!pushed) {
+        return
+      }
 
       pushed = false
-      if (!inFlight) schedule()
+      if (!inFlight) {
+        schedule()
+      }
     },
   }
 
@@ -177,8 +199,11 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
   if (options.push) {
     const close = options.push(handlers)
 
-    if (stopped) close()
-    else closePush = close
+    if (stopped) {
+      close()
+    } else {
+      closePush = close
+    }
   }
 
   return stop

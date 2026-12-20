@@ -9,7 +9,9 @@ const legendLookup = buildLegendLookup()
 function profileOf(placements: ReturnType<typeof placement>[]) {
   const profile = shapeEsportsProfile(stored({ placements }), legendLookup)
 
-  if (!profile) throw new Error('shape a profile for the highlight tests: none was made')
+  if (!profile) {
+    throw new Error('shape a profile for the highlight tests: none was made')
+  }
 
   return profile
 }

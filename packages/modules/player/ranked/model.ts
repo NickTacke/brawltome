@@ -46,7 +46,9 @@ export interface RankedPlayerQueries {
 }
 
 export function rankedFreshness(lastSuccessAt: Date | null, now = new Date()): RankedFreshness {
-  if (!lastSuccessAt) return 'unavailable'
+  if (!lastSuccessAt) {
+    return 'unavailable'
+  }
 
   return now.getTime() - lastSuccessAt.getTime() <= RANKED_FRESHNESS_MS ? 'fresh' : 'stale'
 }
@@ -54,18 +56,24 @@ export function rankedFreshness(lastSuccessAt: Date | null, now = new Date()): R
 export function deriveObservedRatingDirection(
   newestFirstHistory: RatingHistoryPoint[],
 ): ObservedRatingDirection | null {
-  if (newestFirstHistory.length < 2) return null
+  if (newestFirstHistory.length < 2) {
+    return null
+  }
 
   const chronologicalHistory = [...newestFirstHistory].reverse()
   let segmentStart = 0
 
   for (let index = 1; index < chronologicalHistory.length; index += 1) {
-    if (chronologicalHistory[index].games < chronologicalHistory[index - 1].games) segmentStart = index
+    if (chronologicalHistory[index].games < chronologicalHistory[index - 1].games) {
+      segmentStart = index
+    }
   }
 
   const currentSeasonHistory = chronologicalHistory.slice(segmentStart)
 
-  if (currentSeasonHistory.length < 2) return null
+  if (currentSeasonHistory.length < 2) {
+    return null
+  }
 
   const from = currentSeasonHistory[0]
   const to = currentSeasonHistory[currentSeasonHistory.length - 1]

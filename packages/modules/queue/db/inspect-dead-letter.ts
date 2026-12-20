@@ -46,7 +46,9 @@ async function readOriginSchedule(
     .innerJoin(schedules, eq(schedules.id, scheduleOccurrences.scheduleId))
     .where(eq(operations.id, operationId))
 
-  if (!row) return null
+  if (!row) {
+    return null
+  }
 
   return {
     ...row,
@@ -111,7 +113,9 @@ export async function inspectDeadLetter(
   return database.db.transaction(async (transaction) => {
     const row = await readDeadLetterOperation(transaction, operationId)
 
-    if (!row) return null
+    if (!row) {
+      return null
+    }
 
     const describeEffects = hooks.describeEffects.get(row.kind)
 

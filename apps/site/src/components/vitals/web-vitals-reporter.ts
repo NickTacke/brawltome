@@ -42,7 +42,9 @@ export function createWebVitalsReporter(options: WebVitalsReporterOptions) {
   }
 
   return function report(vital: ReportedWebVital): void {
-    if (reportCount >= mostReportsPerTab || !Number.isFinite(vital.value)) return
+    if (reportCount >= mostReportsPerTab || !Number.isFinite(vital.value)) {
+      return
+    }
 
     reportCount += 1
 

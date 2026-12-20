@@ -14,18 +14,26 @@ function workspaceImports(entry: string): Set<string> {
   while (pending.length > 0) {
     const file = pending.pop() as string
 
-    if (seen.has(file)) continue
+    if (seen.has(file)) {
+      continue
+    }
 
     seen.add(file)
 
     for (const { path, kind } of transpiler.scanImports(readFileSync(file, 'utf8'))) {
-      if (kind !== 'import-statement') continue
+      if (kind !== 'import-statement') {
+        continue
+      }
 
-      if (!path.startsWith('.') && !path.startsWith('@brawltome/')) continue
+      if (!path.startsWith('.') && !path.startsWith('@brawltome/')) {
+        continue
+      }
 
       const resolved = Bun.resolveSync(path, dirname(file))
 
-      if (!resolved.includes('/node_modules/') && resolved.endsWith('.ts')) pending.push(resolved)
+      if (!resolved.includes('/node_modules/') && resolved.endsWith('.ts')) {
+        pending.push(resolved)
+      }
     }
   }
 

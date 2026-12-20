@@ -64,9 +64,13 @@ function requireLease<K extends OperationLease['kind']>(
   expectedKind: K,
 ): Extract<OperationLease, { kind: K }>
 function requireLease(lease: OperationLease | null, expectedKind?: OperationLease['kind']): OperationLease {
-  if (!lease) throw new Error('Expected an operation lease')
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
 
-  if (expectedKind && lease.kind !== expectedKind) throw new Error(`Expected a ${expectedKind} lease`)
+  if (expectedKind && lease.kind !== expectedKind) {
+    throw new Error(`Expected a ${expectedKind} lease`)
+  }
 
   return lease
 }
@@ -82,7 +86,9 @@ async function settleWithin<T>(label: string, promise: Promise<T>, timeoutMs = 1
       }),
     ])
   } finally {
-    if (timeout) clearTimeout(timeout)
+    if (timeout) {
+      clearTimeout(timeout)
+    }
   }
 }
 
@@ -275,7 +281,9 @@ describe('durable Refresh Operations', () => {
       expect(ageMs).toBeLessThan(60 * 60 * 1000)
     } finally {
       // Later tests lease leaderboard work from this shared database; leave nothing pending behind.
-      if (yielded) await control`DELETE FROM queue.operations WHERE id = ${yielded.operationId}`
+      if (yielded) {
+        await control`DELETE FROM queue.operations WHERE id = ${yielded.operationId}`
+      }
 
       await control.end()
     }
@@ -536,7 +544,9 @@ describe('durable Refresh Operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     expect(
       await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken),
@@ -546,7 +556,9 @@ describe('durable Refresh Operations', () => {
       await operations.claim('interactive-a', 1_000, testAdmission, 'interactive-player-refresh'),
     )
 
-    if (first.kind !== 'interactive-player-refresh') throw new Error('Expected interactive lease')
+    if (first.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected interactive lease')
+    }
 
     expect(await operations.beginInteractiveSection(first, 'ranked')).toBe('execute')
     expect(await operations.commitInteractiveSection(first, 'ranked')).toBe('transitioned')
@@ -556,7 +568,9 @@ describe('durable Refresh Operations', () => {
       await operations.claim('interactive-b', 1_000, testAdmission, 'interactive-player-refresh'),
     )
 
-    if (retry.kind !== 'interactive-player-refresh') throw new Error('Expected interactive retry lease')
+    if (retry.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected interactive retry lease')
+    }
 
     expect(retry.leaseToken).toBeGreaterThan(first.leaseToken)
     expect(await operations.beginInteractiveSection(retry, 'ranked')).toBe('already-applied')
@@ -587,7 +601,9 @@ describe('durable Refresh Operations', () => {
     try {
       const response = await streams.open({ brawlhallaId, clientIp: '203.0.113.9' })
 
-      if (!response.body) throw new Error('Expected an event stream')
+      if (!response.body) {
+        throw new Error('Expected an event stream')
+      }
 
       const body = response.body.getReader()
       const decoder = new TextDecoder()
@@ -597,7 +613,9 @@ describe('durable Refresh Operations', () => {
         for (;;) {
           const chunk = await body.read()
 
-          if (chunk.done) return text
+          if (chunk.done) {
+            return text
+          }
 
           text += decoder.decode(chunk.value, { stream: true })
         }
@@ -607,7 +625,9 @@ describe('durable Refresh Operations', () => {
 
       const reserved = await reserve(brawlhallaId)
 
-      if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+      if (reserved.outcome !== 'reserved') {
+        throw new Error('Expected interactive reservation')
+      }
 
       await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
 
@@ -628,7 +648,9 @@ describe('durable Refresh Operations', () => {
 
       const rejected = await reserve(brawlhallaId + 1)
 
-      if (rejected.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+      if (rejected.outcome !== 'reserved') {
+        throw new Error('Expected interactive reservation')
+      }
 
       await playerRefreshes().rejectInteractivePlayerRefresh(
         rejected.operationId,
@@ -645,7 +667,9 @@ describe('durable Refresh Operations', () => {
         reservationTtlSeconds: 30,
       })
 
-      if (clan.outcome !== 'reserved') throw new Error('Expected clan reservation')
+      if (clan.outcome !== 'reserved') {
+        throw new Error('Expected clan reservation')
+      }
 
       await createClanRefreshReservations(database).rejectClanRefresh(
         clan.operationId,
@@ -656,7 +680,9 @@ describe('durable Refresh Operations', () => {
       await settleWithin(
         'dead-letter notification',
         (async () => {
-          while (settled.length < 2) await Bun.sleep(10)
+          while (settled.length < 2) {
+            await Bun.sleep(10)
+          }
         })(),
       )
 
@@ -691,18 +717,24 @@ describe('durable Refresh Operations', () => {
     expect(reservations.filter((result) => result.outcome === 'reserved')).toHaveLength(1)
     const reserved = reservations.find((result) => result.outcome === 'reserved')
 
-    if (reserved?.outcome !== 'reserved') throw new Error('Expected clan reservation')
+    if (reserved?.outcome !== 'reserved') {
+      throw new Error('Expected clan reservation')
+    }
 
     await createClanRefreshReservations(database).activateClanRefresh(reserved.operationId, reserved.reservationToken)
     const stale = requireLease(await operations.claim('clan-a', 1_000, testAdmission, 'clan-refresh'))
 
-    if (stale.kind !== 'clan-refresh') throw new Error('Expected clan lease')
+    if (stale.kind !== 'clan-refresh') {
+      throw new Error('Expected clan lease')
+    }
 
     expect(await operations.commitInteractiveSection(stale, 'profile')).toBe('transitioned')
     await expire(stale.operationId)
     const current = requireLease(await operations.claim('clan-b', 1_000, testAdmission, 'clan-refresh'))
 
-    if (current.kind !== 'clan-refresh') throw new Error('Expected clan retry lease')
+    if (current.kind !== 'clan-refresh') {
+      throw new Error('Expected clan retry lease')
+    }
 
     expect(await operations.beginInteractiveSection(current, 'profile')).toBe('already-applied')
     expect(await operations.commitInteractiveSection(stale, 'roster')).toBe('lease-lost')
@@ -1059,7 +1091,9 @@ describe('durable Refresh Operations', () => {
         ({ scheduleId }) => scheduleId === schedule.scheduleId,
       )?.operationId
 
-      if (!firstOperationId) throw new Error('Expected the first leaderboard occurrence')
+      if (!firstOperationId) {
+        throw new Error('Expected the first leaderboard occurrence')
+      }
 
       await control`
         INSERT INTO rankings.leaderboard_effects (operation_key, operation_id, operation_kind, lease_token)
@@ -1112,7 +1146,9 @@ describe('durable Refresh Operations', () => {
         ({ scheduleId }) => scheduleId === schedule.scheduleId,
       )?.operationId
 
-      if (!firstOperationId) throw new Error('Expected the first leaderboard occurrence')
+      if (!firstOperationId) {
+        throw new Error('Expected the first leaderboard occurrence')
+      }
 
       const obsoleteLease = requireLease(
         await operations.claim('obsolete-leaderboard-worker', 10_000, testAdmission, 'leaderboard-1v1'),
@@ -1371,7 +1407,9 @@ describe('durable Refresh Operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (interactiveFirst.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (interactiveFirst.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     expect(
       await playerRefreshes(restartedClient).activateInteractivePlayerRefresh(
@@ -1425,7 +1463,9 @@ describe('durable Refresh Operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (partialInteractive.outcome !== 'reserved') throw new Error('Expected partial interactive reservation')
+    if (partialInteractive.outcome !== 'reserved') {
+      throw new Error('Expected partial interactive reservation')
+    }
 
     expect(await restarted.materializeDueSchedules()).toMatchObject({ occurrencesCreated: 0 })
 
@@ -1483,7 +1523,9 @@ describe('durable Refresh Operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (abandoned.outcome !== 'reserved') throw new Error('Expected abandoned reservation')
+    if (abandoned.outcome !== 'reserved') {
+      throw new Error('Expected abandoned reservation')
+    }
 
     await control`
       UPDATE queue.operations
@@ -1519,7 +1561,9 @@ describe('durable Refresh Operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (split.outcome !== 'reserved') throw new Error('Expected split reservation')
+    if (split.outcome !== 'reserved') {
+      throw new Error('Expected split reservation')
+    }
 
     expect(await playerRefreshes().activateInteractivePlayerRefresh(split.operationId, split.reservationToken)).toBe(
       'transitioned',
@@ -1548,7 +1592,9 @@ describe('durable Refresh Operations', () => {
       `
 
       watermarked = updated.count
-      if (watermarked === 0) await Bun.sleep(1)
+      if (watermarked === 0) {
+        await Bun.sleep(1)
+      }
     }
 
     expect(watermarked).toBe(1)
@@ -1713,7 +1759,9 @@ describe('durable Refresh Operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected interactive reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
 
     expect(
       await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken),
@@ -1826,7 +1874,9 @@ describe('durable Refresh Operations', () => {
     for (;;) {
       const lease = await cleanup.claim('weighted-cleanup', 10_000, admission)
 
-      if (!lease) break
+      if (!lease) {
+        break
+      }
 
       expect(await cleanup.complete(lease)).toBe('transitioned')
     }
@@ -2018,7 +2068,9 @@ async function reserveInteractivePlayer(): Promise<string> {
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('Expected a player reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('Expected a player reservation')
+  }
 
   await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
 
@@ -2035,7 +2087,9 @@ async function reserveInteractiveClan(): Promise<string> {
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('Expected a clan reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('Expected a clan reservation')
+  }
 
   await createClanRefreshReservations(database).activateClanRefresh(reserved.operationId, reserved.reservationToken)
 
@@ -2169,7 +2223,9 @@ async function drainClaimableOperations(): Promise<void> {
   for (;;) {
     const lease = await operations.claim('claim-drain', 10_000, testAdmission)
 
-    if (!lease) return
+    if (!lease) {
+      return
+    }
 
     await operations.complete(lease)
   }
@@ -2196,7 +2252,9 @@ describe('claiming durable operations', () => {
     ]
 
     try {
-      for (const row of rows) await insertProofRow(control, { ...row, key: `${prefix}:${row.key}` })
+      for (const row of rows) {
+        await insertProofRow(control, { ...row, key: `${prefix}:${row.key}` })
+      }
 
       const claimed: string[] = []
 

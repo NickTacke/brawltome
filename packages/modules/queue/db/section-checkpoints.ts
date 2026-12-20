@@ -19,7 +19,9 @@ export async function beginSection(
       AND lease_expires_at > clock_timestamp()
   `
 
-  if (!owned) return 'lease-lost'
+  if (!owned) {
+    return 'lease-lost'
+  }
 
   return owned.completed ? 'already-applied' : 'execute'
 }
@@ -37,7 +39,9 @@ export function commitSection(database: Database, lease: Lease<unknown>, section
       FOR UPDATE
     `
 
-    if (!owned) return 'lease-lost' as const
+    if (!owned) {
+      return 'lease-lost' as const
+    }
 
     await sql`
       INSERT INTO queue.interactive_refresh_effects (operation_id, section, lease_token)

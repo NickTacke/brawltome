@@ -6,7 +6,9 @@ export function createTabRateLimiter(limitPerMinute: number, now: () => number) 
     allow(key: string): boolean {
       const time = now()
 
-      if (windows.size > 50_000) windows.clear()
+      if (windows.size > 50_000) {
+        windows.clear()
+      }
 
       const window = windows.get(key)
 

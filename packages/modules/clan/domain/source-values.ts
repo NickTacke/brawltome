@@ -13,11 +13,17 @@ function hasVisibleText(value: string): boolean {
 
 // Postgres can't store U+0000 in text or jsonb, so a value holding one would fail its write every time
 export function withoutNulCharacters(value: unknown): unknown {
-  if (typeof value === 'string') return value.replaceAll('\u0000', '')
+  if (typeof value === 'string') {
+    return value.replaceAll('\u0000', '')
+  }
 
-  if (Array.isArray(value)) return value.map(withoutNulCharacters)
+  if (Array.isArray(value)) {
+    return value.map(withoutNulCharacters)
+  }
 
-  if (!isSourceRecord(value)) return value
+  if (!isSourceRecord(value)) {
+    return value
+  }
 
   const entries = Object.entries(value).map(([key, item]) => [key, withoutNulCharacters(item)])
 
@@ -36,20 +42,26 @@ type TextRules = { maximumLength?: number; isVisibleTextRequired?: boolean }
 
 // the length counts code points, the way the source limits names
 export function parseText(value: unknown, field: string, rules: TextRules = {}): string {
-  if (typeof value !== 'string') throw new Error(`${field} must be a string`)
+  if (typeof value !== 'string') {
+    throw new Error(`${field} must be a string`)
+  }
 
   if (rules.maximumLength !== undefined && [...value].length > rules.maximumLength) {
     throw new Error(`${field} is too long`)
   }
 
-  if (rules.isVisibleTextRequired && !hasVisibleText(value)) throw new Error(`${field} must be visible`)
+  if (rules.isVisibleTextRequired && !hasVisibleText(value)) {
+    throw new Error(`${field} must be visible`)
+  }
 
   return value
 }
 
 // blank text is stored as missing, so a member shows no name rather than an invisible one
 export function parseOptionalText(value: unknown, field: string, maximumLength: number): string | null {
-  if (value == null) return null
+  if (value == null) {
+    return null
+  }
 
   const text = parseText(value, field, { maximumLength })
 
@@ -60,28 +72,38 @@ export function parseOptionalText(value: unknown, field: string, maximumLength: 
 export function parseSourceDate(value: unknown, field: string): Date {
   const date = new Date(parseNonNegativeInteger(value, field) * 1_000)
 
-  if (Number.isNaN(date.getTime())) throw new Error(`${field} is outside the supported date range`)
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`${field} is outside the supported date range`)
+  }
 
   return date
 }
 
 export function parseOptionalSourceDate(value: unknown, field: string): Date | null {
-  if (value == null) return null
+  if (value == null) {
+    return null
+  }
 
   return parseSourceDate(value, field)
 }
 
 // xp and guild points outgrow safe integers, so they stay decimal strings that fit numeric(40, 0)
 export function parseDecimal(value: unknown, field: string): string {
-  if (typeof value === 'string' && /^(0|[1-9]\d{0,39})$/.test(value)) return value
+  if (typeof value === 'string' && /^(0|[1-9]\d{0,39})$/.test(value)) {
+    return value
+  }
 
-  if (Number.isSafeInteger(value) && (value as number) >= 0) return String(value)
+  if (Number.isSafeInteger(value) && (value as number) >= 0) {
+    return String(value)
+  }
 
   throw new Error(`${field} must be an exact non-negative decimal integer`)
 }
 
 export function parseOptionalDecimal(value: unknown, field: string): string | null {
-  if (value == null) return null
+  if (value == null) {
+    return null
+  }
 
   return parseDecimal(value, field)
 }

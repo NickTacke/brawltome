@@ -15,7 +15,9 @@ export function routeOf(path: string): AnalyticsRoute {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path
   const isFixedRoute = (analyticsRoutes as readonly string[]).includes(trimmed) && !trimmed.includes('[')
 
-  if (isFixedRoute) return trimmed as AnalyticsRoute
+  if (isFixedRoute) {
+    return trimmed as AnalyticsRoute
+  }
 
   const match = routesWithId.find(([pattern]) => pattern.test(trimmed))
 
@@ -23,19 +25,29 @@ export function routeOf(path: string): AnalyticsRoute {
 }
 
 export function deviceOf(viewportWidth: number): AnalyticsDevice {
-  if (viewportWidth < 640) return 'mobile'
+  if (viewportWidth < 640) {
+    return 'mobile'
+  }
 
-  if (viewportWidth < 1024) return 'tablet'
+  if (viewportWidth < 1024) {
+    return 'tablet'
+  }
 
   return 'desktop'
 }
 
 export function viewportBucketOf(viewportWidth: number): ViewportBucket {
-  if (viewportWidth < 640) return '<640'
+  if (viewportWidth < 640) {
+    return '<640'
+  }
 
-  if (viewportWidth < 1024) return '640-1024'
+  if (viewportWidth < 1024) {
+    return '640-1024'
+  }
 
-  if (viewportWidth <= 1440) return '1024-1440'
+  if (viewportWidth <= 1440) {
+    return '1024-1440'
+  }
 
   return '>1440'
 }

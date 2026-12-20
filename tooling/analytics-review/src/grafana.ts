@@ -18,7 +18,9 @@ export function createGrafanaApi(baseUrl: string, password: string): GrafanaApi 
     const url = `${root}${path}?${new URLSearchParams({ query, time })}`
     const response = await fetch(url, { headers: { authorization } })
 
-    if (!response.ok) throw new Error(`Grafana query failed with HTTP ${response.status} for ${path}`)
+    if (!response.ok) {
+      throw new Error(`Grafana query failed with HTTP ${response.status} for ${path}`)
+    }
 
     const body = (await response.json()) as InstantResponse
 

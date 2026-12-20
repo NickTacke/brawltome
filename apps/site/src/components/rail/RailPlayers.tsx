@@ -58,7 +58,9 @@ function LegendPicture({ player }: { player: RailPlayer }) {
 }
 
 function shortcutsOf(account: RailAccount) {
-  if (account.kind === 'signedOut') return []
+  if (account.kind === 'signedOut') {
+    return []
+  }
 
   const verifiedId = account.verifiedPlayer?.brawlhallaId
 
@@ -69,7 +71,9 @@ function shortcutsOf(account: RailAccount) {
 export function RailPlayers({ account }: { account: RailAccount }) {
   const shortcuts = shortcutsOf(account)
 
-  if (shortcuts.length === 0) return null
+  if (shortcuts.length === 0) {
+    return null
+  }
 
   return (
     <ul aria-label="Player shortcuts">
@@ -94,7 +98,9 @@ export function RailPlayers({ account }: { account: RailAccount }) {
 export function MenuPlayers({ account, onClose }: { account: RailAccount; onClose: () => void }) {
   const shortcuts = shortcutsOf(account)
 
-  if (shortcuts.length === 0) return null
+  if (shortcuts.length === 0) {
+    return null
+  }
 
   return (
     <ul aria-label="Player shortcuts" className="mt-6">

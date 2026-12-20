@@ -5,14 +5,20 @@ function useCloseOnOutsidePress(isOpen: boolean, close: () => void) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      return
+    }
 
     function closeIfOutside(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) close()
+      if (!rootRef.current?.contains(event.target as Node)) {
+        close()
+      }
     }
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') close()
+      if (event.key === 'Escape') {
+        close()
+      }
     }
 
     document.addEventListener('pointerdown', closeIfOutside)

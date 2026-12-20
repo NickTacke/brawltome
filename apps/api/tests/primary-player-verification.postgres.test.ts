@@ -80,7 +80,9 @@ function createVerificationJobs(verify: Verify) {
   return (kind: string): JobDefinition<unknown> => {
     const job = jobs.find((candidate) => candidate.kind === kind)
 
-    if (!job) throw new Error(`job list has no job for ${kind}`)
+    if (!job) {
+      throw new Error(`job list has no job for ${kind}`)
+    }
 
     return job
   }
@@ -111,7 +113,9 @@ describe('primary player verification on the real queue', () => {
     const job = createVerificationJobs(async (attempt) => {
       verified.push(attempt)
 
-      if (shouldFail) throw new Error('steam lookup failed')
+      if (shouldFail) {
+        throw new Error('steam lookup failed')
+      }
     })('proof')
 
     const accepted = await acceptAttempt('proof', attemptId, 1)
@@ -126,7 +130,9 @@ describe('primary player verification on the real queue', () => {
       reason: 'steam is back',
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('expected a dead letter replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('expected a dead letter replay')
+    }
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
 
@@ -162,7 +168,9 @@ describe('primary player verification on the real queue', () => {
     let shouldFail = true
 
     const job = createVerificationJobs(async () => {
-      if (shouldFail) throw new Error('steam lookup failed')
+      if (shouldFail) {
+        throw new Error('steam lookup failed')
+      }
     })('primary-player-verification')
 
     const accepted = await acceptAttempt('primary-player-verification', attemptId, 1)
@@ -177,7 +185,9 @@ describe('primary player verification on the real queue', () => {
       reason: 'steam is back',
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('expected a dead letter replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('expected a dead letter replay')
+    }
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
 
@@ -195,7 +205,9 @@ describe('primary player verification on the real queue', () => {
 
     // like the accounts module, which leaves an attempt that is no longer pending alone
     const jobFor = createVerificationJobs(async (attempt) => {
-      if (resolved.has(attempt)) return
+      if (resolved.has(attempt)) {
+        return
+      }
 
       resolved.add(attempt)
       accountWrites += 1

@@ -59,7 +59,9 @@ export function CommandPalette() {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        if (!open) track({ name: 'feature.used', feature: 'command_palette.open' })
+        if (!open) {
+          track({ name: 'feature.used', feature: 'command_palette.open' })
+        }
 
         setOpen((o) => !o)
       } else if (e.key === 'Escape' && open) {
@@ -92,11 +94,15 @@ export function CommandPalette() {
 
   if (lastCommandsRef.current !== commands) {
     lastCommandsRef.current = commands
-    if (selectedIndex !== 0) setSelectedIndex(0)
+    if (selectedIndex !== 0) {
+      setSelectedIndex(0)
+    }
   }
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
 
     let cancelled = false
 
@@ -114,7 +120,9 @@ export function CommandPalette() {
     trpc.search.local
       .query({ query: debouncedQuery })
       .then((data) => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         track({
           name: 'search.performed',
@@ -130,7 +138,9 @@ export function CommandPalette() {
         setIsSearching(false)
       })
       .catch(() => {
-        if (cancelled) return
+        if (cancelled) {
+          return
+        }
 
         track({
           name: 'search.failed',
@@ -147,19 +157,27 @@ export function CommandPalette() {
   }, [open, debouncedQuery])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
 
     const list = listRef.current
 
-    if (!list) return
+    if (!list) {
+      return
+    }
 
     const el = list.querySelector<HTMLElement>(`[data-index="${selectedIndex}"]`)
 
-    if (el) el.scrollIntoView({ block: 'nearest' })
+    if (el) {
+      el.scrollIntoView({ block: 'nearest' })
+    }
   }, [selectedIndex, open])
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
 
     const prev = document.body.style.overflow
 

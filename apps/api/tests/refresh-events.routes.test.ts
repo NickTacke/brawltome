@@ -18,7 +18,9 @@ function fakeSource() {
     async listenPlayerRefreshSettled(onSettled: (event: PlayerRefreshSettled) => void, onListen?: () => void) {
       source.listens++
       await source.gate
-      if (source.fail) throw new Error('listen failed')
+      if (source.fail) {
+        throw new Error('listen failed')
+      }
 
       source.onSettled = onSettled
       source.onListen = onListen
@@ -61,7 +63,9 @@ function setup(overrides: Partial<Omit<RefreshEventStreamsOptions, 'source' | 't
 const decoder = new TextDecoder()
 
 function reader(response: Response) {
-  if (!response.body) throw new Error('Expected a streaming body')
+  if (!response.body) {
+    throw new Error('Expected a streaming body')
+  }
 
   const stream = response.body.getReader()
   let text = ''
@@ -78,11 +82,15 @@ function reader(response: Response) {
       const deadline = Date.now() + timeoutMs
 
       while (!predicate(text)) {
-        if (done) throw new Error(`stream ended before expectation; received ${JSON.stringify(text)}`)
+        if (done) {
+          throw new Error(`stream ended before expectation; received ${JSON.stringify(text)}`)
+        }
 
         const remaining = deadline - Date.now()
 
-        if (remaining <= 0) throw new Error(`timed out; received ${JSON.stringify(text)}`)
+        if (remaining <= 0) {
+          throw new Error(`timed out; received ${JSON.stringify(text)}`)
+        }
 
         let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -94,10 +102,15 @@ function reader(response: Response) {
         ])
 
         clearTimeout(timer)
-        if (chunk === 'timeout') continue
+        if (chunk === 'timeout') {
+          continue
+        }
 
-        if (chunk.done) done = true
-        else text += decoder.decode(chunk.value, { stream: true })
+        if (chunk.done) {
+          done = true
+        } else {
+          text += decoder.decode(chunk.value, { stream: true })
+        }
       }
 
       return text
@@ -108,7 +121,9 @@ function reader(response: Response) {
       while (!done) {
         const remaining = deadline - Date.now()
 
-        if (remaining <= 0) throw new Error(`stream still open; received ${JSON.stringify(text)}`)
+        if (remaining <= 0) {
+          throw new Error(`stream still open; received ${JSON.stringify(text)}`)
+        }
 
         let timer: ReturnType<typeof setTimeout> | undefined
 
@@ -120,10 +135,15 @@ function reader(response: Response) {
         ])
 
         clearTimeout(timer)
-        if (chunk === 'timeout') continue
+        if (chunk === 'timeout') {
+          continue
+        }
 
-        if (chunk.done) done = true
-        else text += decoder.decode(chunk.value, { stream: true })
+        if (chunk.done) {
+          done = true
+        } else {
+          text += decoder.decode(chunk.value, { stream: true })
+        }
       }
 
       return text

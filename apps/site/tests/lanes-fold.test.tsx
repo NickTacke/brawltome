@@ -39,7 +39,9 @@ async function mount(element: ReactNode): Promise<void> {
 function find(selector: string): HTMLElement {
   const element = container.querySelector(selector)
 
-  if (!(element instanceof HTMLElement)) throw new Error(`find ${selector}: not on the page`)
+  if (!(element instanceof HTMLElement)) {
+    throw new Error(`find ${selector}: not on the page`)
+  }
 
   return element
 }
@@ -138,7 +140,9 @@ describe('folding the lanes', () => {
 
       expect(timelineText()).toBe('thin bar')
     } finally {
-      if (storage) Object.defineProperty(window, 'localStorage', storage)
+      if (storage) {
+        Object.defineProperty(window, 'localStorage', storage)
+      }
     }
   })
 })

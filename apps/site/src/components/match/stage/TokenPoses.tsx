@@ -79,7 +79,9 @@ export function TokenPoses({ poses, players, selectedSlot }: TokenPosesProps) {
   return poses.filter(isOnScreen).map((pose) => {
     const player = players.find((entry) => entry.slot === pose.slot)
 
-    if (!player) return null
+    if (!player) {
+      return null
+    }
 
     return <Token key={pose.slot} pose={pose} player={player} isPicked={pose.slot === selectedSlot} />
   })

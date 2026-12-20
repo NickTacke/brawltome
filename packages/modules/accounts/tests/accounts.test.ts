@@ -47,7 +47,9 @@ function makeStore() {
     async findSessionAccount(id) {
       const session = sessions.get(id)
 
-      if (!session) return null
+      if (!session) {
+        return null
+      }
 
       const account = [...accounts.values()].find(({ id: accountId }) => accountId === session.accountId)
 
@@ -56,7 +58,9 @@ function makeStore() {
     async extendSession(id, expiresAt) {
       const session = sessions.get(id)
 
-      if (session) session.expiresAt = expiresAt
+      if (session) {
+        session.expiresAt = expiresAt
+      }
     },
     async deleteSession(id) {
       sessions.delete(id)
@@ -241,7 +245,9 @@ describe('Accounts', () => {
     const result = await accounts.authenticate('raw-session-token')
 
     expect(result.status).toBe('signedIn')
-    if (result.status !== 'signedIn') throw new Error('Expected signed-in account')
+    if (result.status !== 'signedIn') {
+      throw new Error('Expected signed-in account')
+    }
 
     expect(result.account).toMatchObject({ id: ACCOUNT_ID, displayName: 'Ada', avatarUrl: null })
     expect(result.extended).toBe(true)

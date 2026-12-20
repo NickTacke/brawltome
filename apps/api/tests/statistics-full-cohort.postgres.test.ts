@@ -113,7 +113,9 @@ async function bindPublication(
     (candidate) => candidate.generationId === generationId && candidate.product === product,
   )
 
-  if (!intent) throw new Error(`missing ${product} publication intent`)
+  if (!intent) {
+    throw new Error(`missing ${product} publication intent`)
+  }
 
   const reserved = await reservations().reserveStatisticsPublication({
     kind: intent.kind,
@@ -140,7 +142,9 @@ async function bindLegendMetaPublication(
     (candidate) => candidate.generationId === generationId,
   )
 
-  if (!intent) throw new Error('missing Legend Meta publication intent')
+  if (!intent) {
+    throw new Error('missing Legend Meta publication intent')
+  }
 
   const reserved = await reservations().reserveStatisticsLegendMetaPublication({
     kind: intent.kind,
@@ -399,7 +403,9 @@ describe('Statistics full launch cohort publication', () => {
         reason: 'prepare descendant replay race',
       })
 
-      if (!firstReplay.replayOperationId) throw new Error('first replay operation missing')
+      if (!firstReplay.replayOperationId) {
+        throw new Error('first replay operation missing')
+      }
 
       await replayControl`
         UPDATE queue.operations SET status = 'dead_letter', completed_at = clock_timestamp()
@@ -421,7 +427,9 @@ describe('Statistics full launch cohort publication', () => {
 
       const rankedIntent = (await statistics.publicationIntents()).find(({ product }) => product === 'ranked')
 
-      if (!rankedIntent) throw new Error('ranked publication intent missing')
+      if (!rankedIntent) {
+        throw new Error('ranked publication intent missing')
+      }
 
       const reserved = await reservations().reserveStatisticsPublication({
         kind: rankedIntent.kind,
@@ -447,7 +455,9 @@ describe('Statistics full launch cohort publication', () => {
       ])
 
       expect(sealResult).toBe('collection-active')
-      if (!replayed.replayOperationId) throw new Error('descendant replay operation missing')
+      if (!replayed.replayOperationId) {
+        throw new Error('descendant replay operation missing')
+      }
 
       await replayControl`
         UPDATE queue.operations SET status = 'dead_letter', completed_at = clock_timestamp()
@@ -506,12 +516,16 @@ describe('Statistics full launch cohort publication', () => {
 
     const expired = await operations.claim('expired-publication', 20, admission, 'statistics-publication')
 
-    if (expired?.kind !== 'statistics-publication') throw new Error('publication lease missing')
+    if (expired?.kind !== 'statistics-publication') {
+      throw new Error('publication lease missing')
+    }
 
     await Bun.sleep(35)
     const replacement = await operations.claim('replacement-publication', 10_000, admission, 'statistics-publication')
 
-    if (replacement?.kind !== 'statistics-publication') throw new Error('replacement lease missing')
+    if (replacement?.kind !== 'statistics-publication') {
+      throw new Error('replacement lease missing')
+    }
 
     expect((await statistics.validateAndPublish(publicationAuthorization(expired))).result).toBe('lease-lost')
 
@@ -666,7 +680,9 @@ describe('Statistics full launch cohort publication', () => {
       },
     })
 
-    if (allLegendMeta.status === 'unavailable') throw new Error('Legend Meta publication missing')
+    if (allLegendMeta.status === 'unavailable') {
+      throw new Error('Legend Meta publication missing')
+    }
 
     expect(allLegendMeta.cohortCells).toHaveLength(18)
     expect(allLegendMeta.cohortCells.every(({ status }) => status === 'covered')).toBe(true)
@@ -744,7 +760,9 @@ describe('Statistics full launch cohort publication', () => {
       filters: { region: 'all', bracket: 'all' },
     })
 
-    if (!freshCareer || freshCareer.status === 'unavailable') throw new Error('Career publication missing')
+    if (!freshCareer || freshCareer.status === 'unavailable') {
+      throw new Error('Career publication missing')
+    }
 
     expect(freshCareer.rows.find(({ weapon }) => weapon === 'Hammer')).toEqual({
       weapon: 'Hammer',
@@ -822,7 +840,9 @@ describe('Statistics full launch cohort publication', () => {
     const secondSnapshots = snapshots(2)
     const duplicatedPlayerId = secondSnapshots[1]?.candidates[0]?.brawlhallaId
 
-    if (!duplicatedPlayerId || !secondSnapshots[0]?.candidates[124]) throw new Error('duplicate fixture missing')
+    if (!duplicatedPlayerId || !secondSnapshots[0]?.candidates[124]) {
+      throw new Error('duplicate fixture missing')
+    }
 
     secondSnapshots[0].candidates[124].brawlhallaId = duplicatedPlayerId
     expect(await statistics.reconcileLaunchCohort(secondSnapshots)).toMatchObject({ generationId: first.generationId })
@@ -978,7 +998,9 @@ describe('Statistics full launch cohort publication', () => {
 
     const compatibleCareerHistory = await statistics.getCareerWeaponUsageHistory({ region: 'all', bracket: 'all' })
 
-    if (compatibleCareerHistory.status === 'unavailable') throw new Error('Career history missing')
+    if (compatibleCareerHistory.status === 'unavailable') {
+      throw new Error('Career history missing')
+    }
 
     expect(compatibleCareerHistory.entries).toHaveLength(2)
 
@@ -994,7 +1016,9 @@ describe('Statistics full launch cohort publication', () => {
       previousSnapshotId: freshCareer.snapshotId,
     })
 
-    if (careerComparison?.status !== 'available') throw new Error('compatible Career delta missing')
+    if (careerComparison?.status !== 'available') {
+      throw new Error('compatible Career delta missing')
+    }
 
     expect(careerComparison.deltas.find(({ weapon }) => weapon === 'Hammer')).toMatchObject({
       prevalence: { changeBasisPoints: 0, direction: 'unchanged' },

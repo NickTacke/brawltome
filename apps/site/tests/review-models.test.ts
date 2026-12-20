@@ -95,7 +95,9 @@ describe('the replay clock', () => {
 // the damage the timeline itself gives a player at a time of the clock: at the step the time falls in, rounded to a
 // whole number, and a dash while the player is out of play
 function timelineDamageText(pose: Pose | undefined): string {
-  if (!pose?.isInPlay) return '–'
+  if (!pose?.isInPlay) {
+    return '–'
+  }
 
   return String(Math.round(pose.damage))
 }
@@ -160,7 +162,9 @@ function trackedPoses(insights: MatchInsights, timeMs: number): Pose[] {
   return marks.tracks.flatMap((track) => {
     const spot = track.spots.findLast(([atMs]) => atMs <= timeMs)
 
-    if (!spot) return []
+    if (!spot) {
+      return []
+    }
 
     const pose = poseAt(track.slot, spot[1], spot[2])
 
@@ -224,7 +228,9 @@ function gameCameraOf(name: PlaybackFixture, box: StageBox): StopCamera {
   const at = (timeMs: number) => {
     const view = cameraAt(track, stepAt(timeline, timeMs))
 
-    if (!view) throw new Error(`the camera has no view at ${timeMs} ms`)
+    if (!view) {
+      throw new Error(`the camera has no view at ${timeMs} ms`)
+    }
 
     return cameraOn(view)
   }

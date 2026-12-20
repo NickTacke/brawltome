@@ -56,7 +56,9 @@ describe('operations worker telemetry observer', () => {
       operations: {
         inspectTelemetry: async () => {
           calls++
-          if (calls === 1) return snapshot
+          if (calls === 1) {
+            return snapshot
+          }
 
           throw new Error('offline')
         },

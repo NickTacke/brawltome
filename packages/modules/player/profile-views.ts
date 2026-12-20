@@ -11,7 +11,9 @@ export function createPostgresProfileViews(database: Database) {
     // Counts only players with a name source behind their reference (the same sources the reference read uses), so
     // made-up IDs never become background refresh demand. New players arrive through the admitted interactive refresh.
     async recordView(brawlhallaId: number): Promise<void> {
-      if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > 2_147_483_647) return
+      if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > 2_147_483_647) {
+        return
+      }
 
       await client`
         INSERT INTO players.profile_view_days (day, brawlhalla_id, views)

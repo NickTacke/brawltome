@@ -145,7 +145,9 @@ async function existingPublication(
     WHERE operation_key = ${candidate.operationKey}
   `
 
-  if (!existing) return null
+  if (!existing) {
+    return null
+  }
 
   const isSamePublication = existing.operation_id === operationId && existing.mode === candidate.mode
 
@@ -159,7 +161,9 @@ function validateWindowScopes(candidate: LeaderboardGenerationCandidate): void {
     }
   }
 
-  if (!candidate.snapshots.get('all')?.length) throw new Error('candidate scope all is empty')
+  if (!candidate.snapshots.get('all')?.length) {
+    throw new Error('candidate scope all is empty')
+  }
 }
 
 /**
@@ -171,21 +175,29 @@ export async function publishWindowGeneration(
   authorization: RankingPublicationAuthorization,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult> {
-  if (candidate.operationKey !== authorization.operationKey) throw new Error('candidate operation key mismatch')
+  if (candidate.operationKey !== authorization.operationKey) {
+    throw new Error('candidate operation key mismatch')
+  }
 
   validateCandidateMode(authorization, candidate.mode)
   validateWindowScopes(candidate)
 
   const effect = await recordLeaderboardEffect(sql, authorization)
 
-  if (effect === 'lease-lost' || effect === 'effect-conflict') return effect
+  if (effect === 'lease-lost' || effect === 'effect-conflict') {
+    return effect
+  }
 
   const operationId = effectOperationIdOf(authorization)
   const existing = await existingPublication(sql, operationId, candidate)
 
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
 
-  if (effect === 'already-applied') throw new Error('leaderboard effect exists without its Ranking generation')
+  if (effect === 'already-applied') {
+    throw new Error('leaderboard effect exists without its Ranking generation')
+  }
 
   await insertFinalizedGeneration(sql, operationId, candidate)
 
@@ -220,12 +232,16 @@ export async function publishRegionGeneration(
 
   validateCandidateMode(authorization, candidate.mode)
 
-  if (!(await lockActiveLeaderboardLease(sql, authorization))) return 'lease-lost'
+  if (!(await lockActiveLeaderboardLease(sql, authorization))) {
+    return 'lease-lost'
+  }
 
   const operationId = effectOperationIdOf(authorization)
   const existing = await existingPublication(sql, operationId, candidate)
 
-  if (existing) return existing
+  if (existing) {
+    return existing
+  }
 
   await insertFinalizedGeneration(sql, operationId, candidate)
 

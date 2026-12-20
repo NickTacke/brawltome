@@ -13,7 +13,9 @@ import { type DesktopVariables, requireDesktopVersion } from '../src/desktop/req
 function version(text: string): DesktopVersion {
   const parsed = parseDesktopVersion(text)
 
-  if (!parsed) throw new Error(`test version ${text} does not parse`)
+  if (!parsed) {
+    throw new Error(`test version ${text} does not parse`)
+  }
 
   return parsed
 }

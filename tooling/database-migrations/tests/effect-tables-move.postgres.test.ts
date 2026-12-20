@@ -106,7 +106,9 @@ function migrationsWithout(identities: ReadonlySet<string>): Migration[] {
     const dependencies = [migration.predecessor, ...(migration.requires ?? [])]
     const isSkipped = skipped.has(migration.identity) || dependencies.some((identity) => skipped.has(identity ?? ''))
 
-    if (isSkipped) skipped.add(migration.identity)
+    if (isSkipped) {
+      skipped.add(migration.identity)
+    }
 
     return !isSkipped
   })
@@ -155,7 +157,9 @@ async function findCompatibilityObjects(sql: postgres.Sql): Promise<string[]> {
       SELECT to_regclass(${`refresh_operations.${view}`})::text AS name
     `
 
-    if (name) found.push(view)
+    if (name) {
+      found.push(view)
+    }
   }
 
   for (const signature of compatibilityFunctions) {
@@ -163,7 +167,9 @@ async function findCompatibilityObjects(sql: postgres.Sql): Promise<string[]> {
       SELECT to_regprocedure(${`refresh_operations.${signature}`})::text AS name
     `
 
-    if (name) found.push(signature)
+    if (name) {
+      found.push(signature)
+    }
   }
 
   return found
@@ -268,7 +274,9 @@ async function seedRowsBeforeTheMove(): Promise<void> {
 }
 
 beforeAll(async () => {
-  if (!serverUrl) return
+  if (!serverUrl) {
+    return
+  }
 
   admin = postgres(urlForDatabase('postgres'), { max: 1 })
   await admin.unsafe(`CREATE DATABASE "${databaseName}"`)
@@ -296,7 +304,9 @@ beforeAll(async () => {
 }, 60_000)
 
 afterAll(async () => {
-  if (!serverUrl) return
+  if (!serverUrl) {
+    return
+  }
 
   await owner?.end()
   await admin?.unsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`)

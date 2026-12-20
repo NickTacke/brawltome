@@ -93,7 +93,9 @@ export type Replay = {
 function storeRootOf(baseUrl: string | URL): URL {
   const root = new URL(baseUrl, globalThis.location?.href)
 
-  if (!root.pathname.endsWith('/')) root.pathname = `${root.pathname}/`
+  if (!root.pathname.endsWith('/')) {
+    root.pathname = `${root.pathname}/`
+  }
 
   return root
 }
@@ -108,7 +110,9 @@ async function fetchManifest(manifestUrl: string | URL, options: LoadOptions): P
 
   signal?.throwIfAborted()
 
-  if (!response.ok) throw new Error(`load replay ${url}: HTTP ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`load replay ${url}: HTTP ${response.status}`)
+  }
 
   return readManifest(await response.json(), url)
 }
@@ -142,11 +146,15 @@ class Store {
   urlOf(path: string): string {
     const outside = new Error(`load replay file ${path}: outside the art store`)
 
-    if (!STORE_PATH.test(path)) throw outside
+    if (!STORE_PATH.test(path)) {
+      throw outside
+    }
 
     const url = new URL(path, this.root)
 
-    if (url.origin !== this.root.origin || !url.pathname.startsWith(this.root.pathname)) throw outside
+    if (url.origin !== this.root.origin || !url.pathname.startsWith(this.root.pathname)) {
+      throw outside
+    }
 
     return url.href
   }
@@ -157,7 +165,9 @@ class Store {
 
   // expect counts a file the manifest doesn't list into the total, once it's to be loaded
   expect(path: string, bytes: number) {
-    if (path in this.manifest.bytes || this.expected.has(path)) return
+    if (path in this.manifest.bytes || this.expected.has(path)) {
+      return
+    }
 
     this.expected.set(path, bytes)
     this.totalBytes += bytes
@@ -183,7 +193,9 @@ class Store {
     // a response that arrives after the replay was abandoned is dropped, whatever fetch did with the signal
     this.throwIfAborted()
 
-    if (!response.ok) throw new Error(`load replay file ${url}: HTTP ${response.status}`)
+    if (!response.ok) {
+      throw new Error(`load replay file ${url}: HTTP ${response.status}`)
+    }
 
     return response
   }
@@ -272,7 +284,9 @@ class Sheets {
     const src = this.sheetOf(ref)
     const at = src === undefined ? -1 : this.queue.indexOf(src)
 
-    if (at > 0) this.queue.unshift(...this.queue.splice(at, 1))
+    if (at > 0) {
+      this.queue.unshift(...this.queue.splice(at, 1))
+    }
   }
 
   // queueRest queues every sheet not asked for yet but a set's: those in order first, in it, then the others. A set
@@ -291,7 +305,9 @@ class Sheets {
     const queued = new Set(this.queue)
 
     for (const src of sources) {
-      if (this.jobs.has(src) || queued.has(src)) continue
+      if (this.jobs.has(src) || queued.has(src)) {
+        continue
+      }
 
       this.expect(src)
       this.queue.push(src)
@@ -302,11 +318,15 @@ class Sheets {
   expect(src: string) {
     const sheet = this.sheetNamed(src)
 
-    if (!sheet) return
+    if (!sheet) {
+      return
+    }
 
     this.store.expect(src, sheet.bytes)
 
-    for (const weight of sheet.weights ?? []) this.store.expect(weight.src, weight.bytes)
+    for (const weight of sheet.weights ?? []) {
+      this.store.expect(weight.src, weight.bytes)
+    }
   }
 
   // loadQueued loads the queue a few sheets at a time, so the order holds whatever the connection
@@ -316,7 +336,9 @@ class Sheets {
 
       try {
         for (let src = this.queue.shift(); src !== undefined; src = this.queue.shift()) {
-          if (this.isSheetDrawn(src)) await this.load(src)
+          if (this.isSheetDrawn(src)) {
+            await this.load(src)
+          }
         }
       } finally {
         this.workers--
@@ -338,16 +360,22 @@ class Sheets {
 
     for (const group of this.groups) {
       for (const [index, bitmap] of group.sheets.entries()) {
-        if (!bitmap || !isLostSheet(bitmap)) continue
+        if (!bitmap || !isLostSheet(bitmap)) {
+          continue
+        }
 
         group.sheets[index] = undefined
         lost.add(group.json.sheets[index].src)
       }
     }
 
-    if (lost.size === 0) return
+    if (lost.size === 0) {
+      return
+    }
 
-    for (const src of lost) this.forgetSheet(src)
+    for (const src of lost) {
+      this.forgetSheet(src)
+    }
 
     this.hooks.onForgotten()
     this.queue.unshift(...lost)
@@ -355,14 +383,18 @@ class Sheets {
     // until loadRest's own load has emptied the queue, it takes these too, so a sheet the objects draw from still
     // fails replay.loaded. Once it has, replay.loaded has settled: a sheet that fails this time has its players marked
     // missing, and one the objects draw from stays unloaded, as there's no load left to fail
-    if (this.workers === 0 && this.hasEmptiedQueue) this.loadQueued().catch(() => undefined)
+    if (this.workers === 0 && this.hasEmptiedQueue) {
+      this.loadQueued().catch(() => undefined)
+    }
   }
 
   private forgetSheet(src: string) {
     this.jobs.delete(src)
 
     for (const key of this.composed.keys()) {
-      if (key.startsWith(`${src}|`)) this.composed.delete(key)
+      if (key.startsWith(`${src}|`)) {
+        this.composed.delete(key)
+      }
     }
   }
 
@@ -378,7 +410,9 @@ class Sheets {
   private failed(src: string, error: unknown) {
     this.store.throwIfAborted()
 
-    if (!this.hooks.onFailed(src, error)) throw error
+    if (!this.hooks.onFailed(src, error)) {
+      throw error
+    }
   }
 
   private sheetNamed(src: string): SetSheet | undefined {
@@ -386,7 +420,9 @@ class Sheets {
       const sheets: SetSheet[] = group.json.sheets
       const sheet = sheets.find((candidate) => candidate.src === src)
 
-      if (sheet) return sheet
+      if (sheet) {
+        return sheet
+      }
     }
 
     return undefined
@@ -411,7 +447,9 @@ class Sheets {
     // a sheet two groups name is fetched and decoded once
     for (const group of this.groups) {
       group.json.sheets.forEach((sheet, index) => {
-        if (sheet.src === src) group.sheets[index] ??= bitmap
+        if (sheet.src === src) {
+          group.sheets[index] ??= bitmap
+        }
       })
     }
 
@@ -435,20 +473,28 @@ class Sheets {
       images.close()
     }
 
-    for (const path of paths) this.store.progress(path)
+    for (const path of paths) {
+      this.store.progress(path)
+    }
   }
 
   // composeFor composes a weighted sheet for each group that has it and still draws, unless it has it already
   private async composeFor(src: string, images: WeightedImages) {
     for (const [groupIndex, group] of this.groups.entries()) {
-      if (!this.hooks.isDrawn(groupIndex)) continue
+      if (!this.hooks.isDrawn(groupIndex)) {
+        continue
+      }
 
       for (const [index, sheet] of group.json.sheets.entries()) {
-        if (sheet.src !== src || group.sheets[index]) continue
+        if (sheet.src !== src || group.sheets[index]) {
+          continue
+        }
 
         const bitmap = await this.composedAgainIfLost(group, index, images)
 
-        if (!isLostSheet(bitmap)) group.sheets[index] ??= bitmap
+        if (!isLostSheet(bitmap)) {
+          group.sheets[index] ??= bitmap
+        }
       }
     }
   }
@@ -461,7 +507,9 @@ class Sheets {
 
     this.store.throwIfAborted()
 
-    if (!isLostSheet(bitmap)) return bitmap
+    if (!isLostSheet(bitmap)) {
+      return bitmap
+    }
 
     const again = await this.composedIn(group, index, images)
 
@@ -475,7 +523,9 @@ class Sheets {
     const key = compositionKeyOf(group.json.sheets[index].src, pieces)
     const known = await this.composed.get(key)
 
-    if (known && !isLostSheet(known)) return known
+    if (known && !isLostSheet(known)) {
+      return known
+    }
 
     const composed = composeSheet(images, pieces)
 
@@ -509,9 +559,13 @@ async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFil
   for (const [index, result] of results.entries()) {
     const url = urls[index]
 
-    if (result.status === 'fulfilled') files.jsons.set(url, result.value)
-    else if (objectUrls.has(url)) throw result.reason
-    else files.failed.set(url, result.reason)
+    if (result.status === 'fulfilled') {
+      files.jsons.set(url, result.value)
+    } else if (objectUrls.has(url)) {
+      throw result.reason
+    } else {
+      files.failed.set(url, result.reason)
+    }
   }
 
   return files
@@ -547,7 +601,9 @@ function playerOf(
 ): PlayerAssets {
   const player: PlayerAssets = { slot, info, set, sets, animations: new Animations(), ready: new Map() }
 
-  if (missing) player.missing = missing
+  if (missing) {
+    player.missing = missing
+  }
 
   return player
 }
@@ -580,13 +636,17 @@ function playerByLooks(
 
 // missingReasonOf is why a format 4 player can't be drawn before any sheet loads, or undefined
 function missingReasonOf(slot: string, info: ManifestPlayerFormat4, failed: Map<string, unknown>): Error | undefined {
-  if (info.looks.length === 0) return new Error(`load replay: player ${slot} has no looks`)
+  if (info.looks.length === 0) {
+    return new Error(`load replay: player ${slot} has no looks`)
+  }
 
   for (const look of info.looks) {
     for (const art of look.art) {
       const reason = failed.get(info.art[art])
 
-      if (reason !== undefined) return errorOf(reason)
+      if (reason !== undefined) {
+        return errorOf(reason)
+      }
     }
   }
 
@@ -597,7 +657,9 @@ const errorOf = (reason: unknown) => (reason instanceof Error ? reason : new Err
 
 // objectsOf is the objects' art: a set per look, sharing their bones' ids
 function objectsOf(art: ManifestArt | undefined, groups: Groups): ObjectAssets | undefined {
-  if (!art) return undefined
+  if (!art) {
+    return undefined
+  }
 
   const indexes = art.art.map((url) => groups.indexOf(url))
   const names = new Map<string, number>()
@@ -618,7 +680,9 @@ function objectsOf(art: ManifestArt | undefined, groups: Groups): ObjectAssets |
 function addPack(drawable: Drawable, pack: Pack) {
   const set = drawable.sets.values().next().value
 
-  if (set) drawable.animations.add(pack, set)
+  if (set) {
+    drawable.animations.add(pack, set)
+  }
 }
 
 // setsOf is each set a drawable has, once
@@ -632,7 +696,9 @@ function startFramesOf(art: ManifestArt, drawable: Drawable): [ArtSet, Frame][] 
     : setsOf(drawable).map((set) => [set, art.startAnimations])
 
   return starts.flatMap(([set, indexes]) => {
-    if (!set) return []
+    if (!set) {
+      return []
+    }
 
     return indexes.flatMap((index) =>
       framesOf(drawable.animations, index).map((frame): [ArtSet, Frame] => [set, frame]),
@@ -651,12 +717,16 @@ function sheetsDrawn(set: ArtSet, frame: Frame, sheets: Sheets, into: Set<string
   const addSheet = (ref: number) => {
     const src = sheets.sheetOf(ref)
 
-    if (src !== undefined) into.add(src)
+    if (src !== undefined) {
+      into.add(src)
+    }
 
     return true
   }
 
-  for (const weapon of set.weapons()) eachDraw(set, weapon, frame, IDENTITY, addSheet)
+  for (const weapon of set.weapons()) {
+    eachDraw(set, weapon, frame, IDENTITY, addSheet)
+  }
 }
 
 // firstSheetsOf is the sheets the first seconds draw: each start animation's pieces, the first candidate of each
@@ -664,7 +734,9 @@ function firstSheetsOf(drawables: [ManifestArt, Drawable][], sheets: Sheets): Se
   const firstSheets = new Set<string>()
 
   for (const [art, drawable] of drawables) {
-    for (const [set, frame] of startFramesOf(art, drawable)) sheetsDrawn(set, frame, sheets, firstSheets)
+    for (const [set, frame] of startFramesOf(art, drawable)) {
+      sheetsDrawn(set, frame, sheets, firstSheets)
+    }
   }
 
   return firstSheets
@@ -677,10 +749,14 @@ function setSheetsDrawnOf(drawables: Drawable[], groups: Group[], sheets: Sheets
 
   for (const drawable of drawables) {
     for (const set of setsOf(drawable)) {
-      if (!set.groups.some(isSet)) continue
+      if (!set.groups.some(isSet)) {
+        continue
+      }
 
       for (const index of drawable.animations.byIndex.keys()) {
-        for (const frame of framesOf(drawable.animations, index)) sheetsDrawn(set, frame, sheets, drawn)
+        for (const frame of framesOf(drawable.animations, index)) {
+          sheetsDrawn(set, frame, sheets, drawn)
+        }
       }
     }
   }
@@ -694,7 +770,9 @@ function setSheetsDrawnOf(drawables: Drawable[], groups: Group[], sheets: Sheets
 async function loadRest(store: Store, drawables: [ManifestArt, Drawable][], sheets: Sheets, groups: Group[]) {
   await Promise.all(
     drawables.map(async ([art, drawable]) => {
-      if (art.rest) addPack(drawable, await store.pack(art.rest))
+      if (art.rest) {
+        addPack(drawable, await store.pack(art.rest))
+      }
     }),
   )
 
@@ -719,7 +797,9 @@ function groupDrawnBy(players: Map<string, PlayerAssets>, objects?: ObjectAssets
   return (group: number): boolean => {
     const groups = new Set([group])
 
-    if (objects && usesGroupOf(objects, groups)) return true
+    if (objects && usesGroupOf(objects, groups)) {
+      return true
+    }
 
     return [...players.values()].some((player) => !player.missing && usesGroupOf(player, groups))
   }
@@ -727,7 +807,9 @@ function groupDrawnBy(players: Map<string, PlayerAssets>, objects?: ObjectAssets
 
 // markMissing marks a player missing, with why, and tells onMissing; a player is marked once
 function markMissing(player: PlayerAssets, error: unknown, options: LoadOptions) {
-  if (player.missing) return
+  if (player.missing) {
+    return
+  }
 
   player.missing = errorOf(error)
   options.onMissing?.(player.slot, player.missing)
@@ -743,17 +825,23 @@ function missingOnFailure(
   options: LoadOptions,
 ): SheetFailed {
   return (src: string, error: unknown): boolean => {
-    if (manifest.format !== SET_FORMAT) return false
+    if (manifest.format !== SET_FORMAT) {
+      return false
+    }
 
     const withSheet = new Set(
       groups.flatMap((group, index) => (group.json.sheets.some((sheet) => sheet.src === src) ? [index] : [])),
     )
 
-    if (objects && usesGroupOf(objects, withSheet)) return false
+    if (objects && usesGroupOf(objects, withSheet)) {
+      return false
+    }
 
     const drawing = [...players.values()].filter((player) => usesGroupOf(player, withSheet))
 
-    for (const player of drawing) markMissing(player, error, options)
+    for (const player of drawing) {
+      markMissing(player, error, options)
+    }
 
     return drawing.length > 0
   }
@@ -772,12 +860,16 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
   const objects = objectsOf(manifest.objects, groups)
 
   for (const player of players.values()) {
-    if (player.missing) options.onMissing?.(player.slot, player.missing)
+    if (player.missing) {
+      options.onMissing?.(player.slot, player.missing)
+    }
   }
 
   const drawables: [ManifestArt, Drawable][] = [...players.values()].map((player) => [player.info, player])
 
-  if (manifest.objects && objects) drawables.push([manifest.objects, objects])
+  if (manifest.objects && objects) {
+    drawables.push([manifest.objects, objects])
+  }
 
   await Promise.all(drawables.map(async ([art, drawable]) => addPack(drawable, await store.pack(art.start))))
 
@@ -786,13 +878,17 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
     isDrawn: groupDrawnBy(players, objects),
     // a sheet forgotten makes what drew from it not ready any more
     onForgotten: () => {
-      for (const [, drawable] of drawables) drawable.ready.clear()
+      for (const [, drawable] of drawables) {
+        drawable.ready.clear()
+      }
     },
   })
 
   const firstSheets = [...firstSheetsOf(drawables, sheets)]
 
-  for (const src of firstSheets) sheets.expect(src)
+  for (const src of firstSheets) {
+    sheets.expect(src)
+  }
 
   await Promise.all(firstSheets.map((src) => sheets.load(src)))
   store.started = true

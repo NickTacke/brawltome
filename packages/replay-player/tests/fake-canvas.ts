@@ -96,12 +96,16 @@ async function decode(blob: Blob): Promise<FakeBitmap> {
   const bytes = new Uint8Array(await blob.arrayBuffer())
   const header = new DataView(bytes.buffer)
 
-  if (bytes.length < 8) return new FakeBitmap(8, 8)
+  if (bytes.length < 8) {
+    return new FakeBitmap(8, 8)
+  }
 
   const width = header.getUint32(0, true)
   const height = header.getUint32(4, true)
 
-  if (bytes.length !== 8 + width * height * 4) return new FakeBitmap(8, 8)
+  if (bytes.length !== 8 + width * height * 4) {
+    return new FakeBitmap(8, 8)
+  }
 
   return new FakeBitmap(width, height, new Uint8ClampedArray(bytes.subarray(8)))
 }

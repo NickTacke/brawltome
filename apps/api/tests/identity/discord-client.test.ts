@@ -47,7 +47,9 @@ describe('exchangeCode', () => {
     expect(result).toEqual({ accessToken: 'tok' })
     const body = capturedBody as string | null
 
-    if (body === null) throw new Error('Expected Discord token request body')
+    if (body === null) {
+      throw new Error('Expected Discord token request body')
+    }
 
     expect(body).toContain('grant_type=authorization_code')
     expect(body).toContain('code=the-code')

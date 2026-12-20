@@ -8,7 +8,9 @@ export function leadSamplesFor(insights: MatchInsights, slot: number): number[] 
   const firstSide = insights.summary.players[0]?.side
   const pickedSide = insights.summary.players.find((player) => player.slot === slot)?.side
 
-  if (pickedSide === firstSide) return insights.advantage
+  if (pickedSide === firstSide) {
+    return insights.advantage
+  }
 
   return insights.advantage.map((lead) => -lead)
 }
@@ -24,14 +26,18 @@ export function leadAt(samples: number[], timeMs: number): number {
 export function formatLead(lead: number): string {
   const rounded = Math.abs(lead).toFixed(1)
 
-  if (rounded === '0.0') return rounded
+  if (rounded === '0.0') {
+    return rounded
+  }
 
   return `${lead > 0 ? '+' : '−'}${rounded}`
 }
 
 /** What a lead means, under its figure. */
 export function standingOf(lead: number): string {
-  if (formatLead(lead) === '0.0') return 'level'
+  if (formatLead(lead) === '0.0') {
+    return 'level'
+  }
 
   return lead > 0 ? 'stocks ahead' : 'stocks behind'
 }

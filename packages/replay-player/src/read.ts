@@ -24,7 +24,9 @@ export function readManifest(json: unknown, url: string): AnyManifest {
 
   const problem = format === SET_FORMAT ? manifestProblem(json as Record<string, unknown>) : null
 
-  if (problem) throw new Error(`load replay ${url}: manifest ${problem}`)
+  if (problem) {
+    throw new Error(`load replay ${url}: manifest ${problem}`)
+  }
 
   return json as AnyManifest
 }
@@ -39,7 +41,9 @@ export function readArtGroup(json: unknown, url: string): AnyArtGroup {
 
   const problem = format === SET_FORMAT ? groupProblem(json as Record<string, unknown>) : null
 
-  if (problem) throw new Error(`load replay file ${url}: art group ${problem}`)
+  if (problem) {
+    throw new Error(`load replay file ${url}: art group ${problem}`)
+  }
 
   return json as AnyArtGroup
 }
@@ -50,51 +54,75 @@ function formatOf(json: unknown): unknown {
 
 // manifestProblem is what a format 4 manifest gets wrong beyond format 3's shape, or null
 function manifestProblem(manifest: Record<string, unknown>): string | null {
-  if (!isRecord(manifest.players)) return 'has no players'
+  if (!isRecord(manifest.players)) {
+    return 'has no players'
+  }
 
   for (const [slot, player] of Object.entries(manifest.players)) {
     const problem = playerProblem(player)
 
-    if (problem) return `player ${slot} ${problem}`
+    if (problem) {
+      return `player ${slot} ${problem}`
+    }
   }
 
   return null
 }
 
 function playerProblem(player: unknown): string | null {
-  if (!isRecord(player) || !Array.isArray(player.art)) return 'has no art'
+  if (!isRecord(player) || !Array.isArray(player.art)) {
+    return 'has no art'
+  }
 
-  if (!Array.isArray(player.looks)) return 'has no looks'
+  if (!Array.isArray(player.looks)) {
+    return 'has no looks'
+  }
 
   const groupCount = player.art.length
 
   for (const [index, look] of player.looks.entries()) {
     const problem = lookProblem(look, groupCount)
 
-    if (problem) return `look ${index} ${problem}`
+    if (problem) {
+      return `look ${index} ${problem}`
+    }
   }
 
   return null
 }
 
 function lookProblem(look: unknown, groupCount: number): string | null {
-  if (!isRecord(look)) return 'is not an object'
+  if (!isRecord(look)) {
+    return 'is not an object'
+  }
 
-  if (typeof look.weapon !== 'string') return 'names no weapon'
+  if (typeof look.weapon !== 'string') {
+    return 'names no weapon'
+  }
 
-  if (look.look !== undefined && !isIndex(look.look)) return `has look ${String(look.look)}, not an index`
+  if (look.look !== undefined && !isIndex(look.look)) {
+    return `has look ${String(look.look)}, not an index`
+  }
 
-  if (!Array.isArray(look.art)) return 'has no art'
+  if (!Array.isArray(look.art)) {
+    return 'has no art'
+  }
 
   const outside = look.art.find((group) => !isIndex(group) || group >= groupCount)
 
-  if (outside !== undefined) return `draws from art ${String(outside)}, but the player has ${groupCount} groups`
+  if (outside !== undefined) {
+    return `draws from art ${String(outside)}, but the player has ${groupCount} groups`
+  }
 
-  if (!Array.isArray(look.swaps)) return 'has no swaps'
+  if (!Array.isArray(look.swaps)) {
+    return 'has no swaps'
+  }
 
   const wrongSwap = look.swaps.findIndex((swap) => !isSwap(swap))
 
-  if (wrongSwap >= 0) return `has swap ${wrongSwap}, not [from, to, art type]`
+  if (wrongSwap >= 0) {
+    return `has swap ${wrongSwap}, not [from, to, art type]`
+  }
 
   return null
 }
@@ -105,29 +133,45 @@ function isSwap(swap: unknown): boolean {
 
 // groupProblem is what a format 4 group gets wrong beyond format 3's shape, or null
 function groupProblem(group: Record<string, unknown>): string | null {
-  if (!Array.isArray(group.sheets)) return 'has no sheets'
+  if (!Array.isArray(group.sheets)) {
+    return 'has no sheets'
+  }
 
-  if (!Array.isArray(group.pieces)) return 'has no pieces'
+  if (!Array.isArray(group.pieces)) {
+    return 'has no pieces'
+  }
 
   for (const [index, sheet] of group.sheets.entries()) {
     const problem = sheetProblem(sheet)
 
-    if (problem) return `sheet ${index} ${problem}`
+    if (problem) {
+      return `sheet ${index} ${problem}`
+    }
   }
 
-  if (group.set !== undefined && !isSetHeader(group.set)) return 'has a set that is not { kind, drawing }'
+  if (group.set !== undefined && !isSetHeader(group.set)) {
+    return 'has a set that is not { kind, drawing }'
+  }
 
-  if (group.swappable === undefined) return null
+  if (group.swappable === undefined) {
+    return null
+  }
 
   return swappableProblem(group as ArtGroupFormat4, group.swappable)
 }
 
 function sheetProblem(sheet: unknown): string | null {
-  if (!isRecord(sheet) || typeof sheet.src !== 'string') return 'has no src'
+  if (!isRecord(sheet) || typeof sheet.src !== 'string') {
+    return 'has no src'
+  }
 
-  if (sheet.weights === undefined) return null
+  if (sheet.weights === undefined) {
+    return null
+  }
 
-  if (!Array.isArray(sheet.weights) || sheet.weights.length === 0) return 'has weights that are not a list of sheets'
+  if (!Array.isArray(sheet.weights) || sheet.weights.length === 0) {
+    return 'has weights that are not a list of sheets'
+  }
 
   if (sheet.weights.length > MAX_WEIGHT_SHEETS) {
     return `has ${sheet.weights.length} weight sheets, more than ${MAX_WEIGHT_SHEETS}`
@@ -135,7 +179,9 @@ function sheetProblem(sheet: unknown): string | null {
 
   const wrong = sheet.weights.findIndex((weight) => !isWeightSheet(weight))
 
-  if (wrong >= 0) return `has weight sheet ${wrong}, not { src, bytes }`
+  if (wrong >= 0) {
+    return `has weight sheet ${wrong}, not { src, bytes }`
+  }
 
   return null
 }
@@ -150,7 +196,9 @@ function isSetHeader(set: unknown): boolean {
 
 // swappableProblem checks each piece's entry: none, or its art type and the colours its sheet keeps weights for
 function swappableProblem(group: ArtGroupFormat4, swappable: unknown): string | null {
-  if (!Array.isArray(swappable)) return 'has swappable colours that are not a list'
+  if (!Array.isArray(swappable)) {
+    return 'has swappable colours that are not a list'
+  }
 
   if (swappable.length !== group.pieces.length) {
     return `has swappable colours for ${swappable.length} pieces, but ${group.pieces.length} pieces`
@@ -159,7 +207,9 @@ function swappableProblem(group: ArtGroupFormat4, swappable: unknown): string | 
   for (const [piece, entry] of swappable.entries()) {
     const problem = entryProblem(entry, weightSheetsOf(group, piece))
 
-    if (problem) return `piece ${piece} ${problem}`
+    if (problem) {
+      return `piece ${piece} ${problem}`
+    }
   }
 
   return null
@@ -172,23 +222,35 @@ function weightSheetsOf(group: ArtGroupFormat4, piece: number): number {
 }
 
 function entryProblem(entry: unknown, weightSheets: number): string | null {
-  if (!Array.isArray(entry)) return 'has swappable colours that are not a list'
+  if (!Array.isArray(entry)) {
+    return 'has swappable colours that are not a list'
+  }
 
-  if (entry.length === 0) return null
+  if (entry.length === 0) {
+    return null
+  }
 
   const [artType, ...colors] = entry
 
-  if (!isIndex(artType)) return `has art type ${String(artType)}, not a number`
+  if (!isIndex(artType)) {
+    return `has art type ${String(artType)}, not a number`
+  }
 
-  if (colors.length === 0) return 'has an art type but no colours'
+  if (colors.length === 0) {
+    return 'has an art type but no colours'
+  }
 
   const wrongColor = colors.find((color) => !isIndex(color) || color > LARGEST_COLOR)
 
-  if (wrongColor !== undefined) return `has colour ${String(wrongColor)}, not an RGB colour`
+  if (wrongColor !== undefined) {
+    return `has colour ${String(wrongColor)}, not an RGB colour`
+  }
 
   const needed = Math.ceil(colors.length / WEIGHTS_PER_SHEET)
 
-  if (needed > weightSheets) return `keeps ${colors.length} colours, but its sheet has ${weightSheets} weight sheets`
+  if (needed > weightSheets) {
+    return `keeps ${colors.length} colours, but its sheet has ${weightSheets} weight sheets`
+  }
 
   return null
 }

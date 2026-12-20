@@ -32,7 +32,9 @@ export function MatchPage({ match, insights }: MatchPageProps) {
   const sideRef = useRef<HTMLElement>(null)
   const sideTopPx = useStickyTop(sideRef)
 
-  if (!picked) return null
+  if (!picked) {
+    return null
+  }
 
   const mapImage = { url: backgroundUrlOf(legends.replay), isComing: legends.isDownloading }
 

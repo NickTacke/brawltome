@@ -102,12 +102,16 @@ async function visit(operations: PostgresRefreshOperations, payload: ReturnType<
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('Expected a reserved refresh')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('Expected a reserved refresh')
+  }
 
   await refreshes.activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
   const lease = await operations.claim('visit-worker', 10_000, admission, 'interactive-player-refresh')
 
-  if (lease?.kind !== 'interactive-player-refresh') throw new Error('Expected an interactive lease')
+  if (lease?.kind !== 'interactive-player-refresh') {
+    throw new Error('Expected an interactive lease')
+  }
 
   await operations.beginInteractiveSection(lease, 'ranked')
 

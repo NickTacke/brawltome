@@ -160,7 +160,9 @@ describe('player name verification planner', () => {
       },
       operations: {
         accept: async (input) => {
-          if (input.payload.brawlhallaId === 7) throw new Error('database unavailable')
+          if (input.payload.brawlhallaId === 7) {
+            throw new Error('database unavailable')
+          }
 
           accepted.push(input.payload.brawlhallaId)
 

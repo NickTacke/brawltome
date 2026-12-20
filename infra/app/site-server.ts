@@ -24,8 +24,9 @@ const shutdownDrainMs = 5_000
 function readPort(): number {
   const port = Number(process.env.PORT)
 
-  if (!Number.isInteger(port) || port < 1 || port > 65_535)
+  if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error('start site server: PORT is not a valid port')
+  }
 
   return port
 }
@@ -51,15 +52,21 @@ function decodePath(pathname: string): string | undefined {
 }
 
 function serveStaticFile(staticFiles: Map<string, string>, request: Request): Response | undefined {
-  if (request.method !== 'GET' && request.method !== 'HEAD') return undefined
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return undefined
+  }
 
   const pathname = decodePath(new URL(request.url).pathname)
 
-  if (pathname === undefined) return undefined
+  if (pathname === undefined) {
+    return undefined
+  }
 
   const filePath = staticFiles.get(pathname)
 
-  if (!filePath) return undefined
+  if (!filePath) {
+    return undefined
+  }
 
   // vite hashes everything under /assets, the rest of public/ keeps its name between releases
   const headers = pathname.startsWith('/assets/') ? { 'cache-control': immutableCacheControl } : undefined
@@ -69,18 +76,24 @@ function serveStaticFile(staticFiles: Map<string, string>, request: Request): Re
 
 // liveness only, so an api outage shows the error page instead of the container dropping out of routing
 function answerLiveness(request: Request): Response | undefined {
-  if (new URL(request.url).pathname !== livenessPath) return undefined
+  if (new URL(request.url).pathname !== livenessPath) {
+    return undefined
+  }
 
   return new Response('ok', { headers: { 'cache-control': 'no-store' } })
 }
 
 // load balancer membership: routing here should stop once this reports draining
 function answerServing(request: Request, isDraining: IsDraining): Response | undefined {
-  if (new URL(request.url).pathname !== servingPath) return undefined
+  if (new URL(request.url).pathname !== servingPath) {
+    return undefined
+  }
 
   const headers = { 'cache-control': 'no-store' }
 
-  if (isDraining()) return Response.json({ status: 'draining' }, { status: 503, headers })
+  if (isDraining()) {
+    return Response.json({ status: 'draining' }, { status: 503, headers })
+  }
 
   return Response.json({ status: 'serving' }, { headers })
 }
@@ -121,7 +134,9 @@ async function start(): Promise<void> {
   }
 
   const stop = () => {
-    if (isDraining) return
+    if (isDraining) {
+      return
+    }
 
     isDraining = true
     setTimeout(closeAfterAnnounce, shutdownAnnounceMs)
@@ -131,4 +146,6 @@ async function start(): Promise<void> {
   process.on('SIGINT', stop)
 }
 
-if (import.meta.main) await start()
+if (import.meta.main) {
+  await start()
+}

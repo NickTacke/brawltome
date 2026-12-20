@@ -37,7 +37,9 @@ export function PostMatchCard({ match, onOpenMatchPage }: PostMatchCardProps) {
     </>
   )
 
-  if (match.matchPage !== 'ready') return <div className="card post-match">{content}</div>
+  if (match.matchPage !== 'ready') {
+    return <div className="card post-match">{content}</div>
+  }
 
   return (
     <button type="button" className="card post-match" onClick={onOpenMatchPage}>
@@ -77,7 +79,9 @@ function SecondRow({ match }: { match: PostMatchView }) {
     )
   }
 
-  if (match.personal2v2 === null) return null
+  if (match.personal2v2 === null) {
+    return null
+  }
 
   const { rating, change } = match.personal2v2
 
@@ -95,7 +99,9 @@ function SecondRow({ match }: { match: PostMatchView }) {
 function OpponentPortraits({ opponents }: { opponents: PlayerHead[] }) {
   const [first, second] = opponents
 
-  if (second === undefined) return <LegendPortrait legend={first?.legend ?? null} />
+  if (second === undefined) {
+    return <LegendPortrait legend={first?.legend ?? null} />
+  }
 
   return (
     <span className="portrait-pair">

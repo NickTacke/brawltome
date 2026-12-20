@@ -47,9 +47,13 @@ Bun.serve({
       return Response.json({ message: 'Unknown Message' }, { status: 404 })
     }
 
-    if (request.method === 'GET' && url.pathname === '/events') return Response.json(events)
+    if (request.method === 'GET' && url.pathname === '/events') {
+      return Response.json(events)
+    }
 
-    if (request.method === 'GET' && url.pathname === '/messages') return Response.json(Object.fromEntries(messages))
+    if (request.method === 'GET' && url.pathname === '/messages') {
+      return Response.json(Object.fromEntries(messages))
+    }
 
     if (request.method === 'POST' && url.pathname === '/rate-limit-next') {
       rateLimitNext = Number(url.searchParams.get('count') ?? 1)
@@ -63,7 +67,9 @@ Bun.serve({
       return new Response(null, { status: 204 })
     }
 
-    if (request.method === 'GET' && url.pathname === '/health') return new Response('ok')
+    if (request.method === 'GET' && url.pathname === '/health') {
+      return new Response('ok')
+    }
 
     return new Response('not found', { status: 404 })
   },

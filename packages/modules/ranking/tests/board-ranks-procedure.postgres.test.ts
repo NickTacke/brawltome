@@ -171,7 +171,9 @@ async function publishGeneration({ mode, windowAt, isFinalized = true, boards }:
     await publishBoard(generationId, mode, scope, board)
   }
 
-  if (!isFinalized) return
+  if (!isFinalized) {
+    return
+  }
 
   await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
 }
@@ -214,7 +216,9 @@ async function readBoardPage(region: Scope, page: number) {
   const { leaderboardPage } = createRankingProcedures({ database })
   const board = await call(leaderboardPage, { mode: '1v1', region, page }, internalCaller)
 
-  if (board.status === 'unavailable') throw new Error(`Expected the published ${region} board`)
+  if (board.status === 'unavailable') {
+    throw new Error(`Expected the published ${region} board`)
+  }
 
   return board.entries
 }
@@ -227,7 +231,9 @@ async function readBoard(region: Scope) {
 }
 
 function playerIdOf(entry: Awaited<ReturnType<typeof readBoardPage>>[number]): number {
-  if (entry.identity.type === 'fixed-two-vs-two-team') throw new Error('Expected a 1v1 board')
+  if (entry.identity.type === 'fixed-two-vs-two-team') {
+    throw new Error('Expected a 1v1 board')
+  }
 
   return entry.identity.player.brawlhallaId
 }
@@ -242,8 +248,11 @@ async function unrankedOn(region: Region): Promise<number[]> {
   for (const entry of entries) {
     const { regionRank } = await readRanks({ id: playerIdOf(entry), region })
 
-    if (regionRank === null) unranked.push(playerIdOf(entry))
-    else expect(regionRank).toBe(entry.standing)
+    if (regionRank === null) {
+      unranked.push(playerIdOf(entry))
+    } else {
+      expect(regionRank).toBe(entry.standing)
+    }
   }
 
   return unranked

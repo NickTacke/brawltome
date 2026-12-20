@@ -18,7 +18,9 @@ export function playerRefreshEventsUrl(apiUrl: string, id: number): string {
 }
 
 function browserEventSource(): CreateRefreshEventSource | undefined {
-  if (typeof EventSource !== 'function') return undefined
+  if (typeof EventSource !== 'function') {
+    return undefined
+  }
 
   return (url) => new EventSource(url) as unknown as RefreshEventSource
 }
@@ -53,14 +55,18 @@ export function createRefreshEventPush(
     let consecutiveErrors = 0
 
     const close = () => {
-      if (closed) return
+      if (closed) {
+        return
+      }
 
       closed = true
       source?.close()
     }
 
     source.addEventListener('ready', () => {
-      if (closed) return
+      if (closed) {
+        return
+      }
 
       consecutiveErrors = 0
       connected()
@@ -68,11 +74,15 @@ export function createRefreshEventPush(
     })
 
     source.addEventListener('resync', () => {
-      if (!closed) wake()
+      if (!closed) {
+        wake()
+      }
     })
 
     source.addEventListener('settled', (event) => {
-      if (closed) return
+      if (closed) {
+        return
+      }
 
       wake()
       let status: unknown
@@ -91,7 +101,9 @@ export function createRefreshEventPush(
     })
 
     source.addEventListener('error', () => {
-      if (closed) return
+      if (closed) {
+        return
+      }
 
       consecutiveErrors += 1
       if (source?.readyState === CLOSED || consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {

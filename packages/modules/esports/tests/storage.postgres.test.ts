@@ -48,7 +48,9 @@ function countingSnapshots() {
 
   const db = new Proxy(database.db, {
     get(target, property, receiver) {
-      if (property === 'transaction') snapshots += 1
+      if (property === 'transaction') {
+        snapshots += 1
+      }
 
       return Reflect.get(target, property, receiver)
     },

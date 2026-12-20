@@ -30,7 +30,9 @@ export function setEmojiCache(cache: Map<string, { id: string; name: string }>):
 }
 
 function getEmojiForSelect(legendNameKey: string): ComponentEmojiResolvable | undefined {
-  if (!emojiCache) return undefined
+  if (!emojiCache) {
+    return undefined
+  }
 
   const key = `avatar_${legendNameKey?.toLowerCase().replace(/\s+/g, '_')}`
   const emoji = emojiCache.get(key)
@@ -129,7 +131,9 @@ export function buildClanPaginationButtons(
 }
 
 function truncate(str: string, maxLength: number): string {
-  if (str.length <= maxLength) return str
+  if (str.length <= maxLength) {
+    return str
+  }
 
   return `${str.slice(0, maxLength - 3)}...`
 }

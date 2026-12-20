@@ -8,7 +8,9 @@ const longestFrameMs = 100
 
 /** How far the clock moves in a frame: the time since the last one, none on the first, and never a jump. */
 export function frameElapsedMs(nowMs: number, lastFrameMs: number | null): number {
-  if (lastFrameMs === null) return 0
+  if (lastFrameMs === null) {
+    return 0
+  }
 
   return Math.min(nowMs - lastFrameMs, longestFrameMs)
 }
@@ -33,7 +35,9 @@ export function usePlayback(durationMs: number) {
   const lastFrameMs = useRef<number | null>(null)
 
   useEffect(() => {
-    if (!isPlaying || isBuffering) return
+    if (!isPlaying || isBuffering) {
+      return
+    }
 
     let frame = 0
 
@@ -57,12 +61,16 @@ export function usePlayback(durationMs: number) {
 
   // the match is over: it stops playing, so its frames stop and one press plays it again
   useEffect(() => {
-    if (isPlaying && isAtEnd) setIsPlaying(false)
+    if (isPlaying && isAtEnd) {
+      setIsPlaying(false)
+    }
   }, [isPlaying, isAtEnd])
 
   // playing on from the end starts over
   function toggle() {
-    if (!isPlaying && isAtEnd) setTimeMs(0)
+    if (!isPlaying && isAtEnd) {
+      setTimeMs(0)
+    }
 
     setIsPlaying(!isPlaying)
   }

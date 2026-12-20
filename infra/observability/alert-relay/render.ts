@@ -29,13 +29,19 @@ export function relative(iso: string | number): string {
 export function formatDuration(ms: number): string {
   const minutes = Math.max(Math.round(ms / 60_000), 0)
 
-  if (minutes < 1) return 'under a minute'
+  if (minutes < 1) {
+    return 'under a minute'
+  }
 
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60) {
+    return `${minutes}m`
+  }
 
   const hours = Math.floor(minutes / 60)
 
-  if (hours < 24) return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`
+  if (hours < 24) {
+    return minutes % 60 ? `${hours}h ${minutes % 60}m` : `${hours}h`
+  }
 
   const days = Math.floor(hours / 24)
 
@@ -64,7 +70,9 @@ export function grafanaLink(grafanaUrl: string, generatorURL: string | undefined
     expr = generatorURL ? new URL(generatorURL).searchParams.get('g0.expr') : null
   } catch {}
 
-  if (!expr) return base
+  if (!expr) {
+    return base
+  }
 
   const panes = {
     a: {
@@ -83,7 +91,9 @@ export function grafanaLink(grafanaUrl: string, generatorURL: string | undefined
 function links(alert: Alert, grafanaUrl: string): string {
   const parts = [`[Grafana](${grafanaLink(grafanaUrl, alert.generatorURL)})`]
 
-  if (alert.annotations.runbook_url) parts.push(`[Runbook](${alert.annotations.runbook_url})`)
+  if (alert.annotations.runbook_url) {
+    parts.push(`[Runbook](${alert.annotations.runbook_url})`)
+  }
 
   return truncate(parts.join(' · '), 1_024)
 }
@@ -179,7 +189,9 @@ function section(title: string, alerts: Alert[], budget: number): string {
   for (const alert of sorted.slice(0, boardSectionLimit)) {
     const line = truncate(`• **${name(alert)}** — ${summary(alert)} · since ${relative(alert.startsAt)}`, 300)
 
-    if (used + 1 + line.length + 1 + omittedReserve > budget) break
+    if (used + 1 + line.length + 1 + omittedReserve > budget) {
+      break
+    }
 
     lines.push(line)
     used += 1 + line.length
@@ -187,7 +199,9 @@ function section(title: string, alerts: Alert[], budget: number): string {
 
   const omitted = sorted.length - (lines.length - 1)
 
-  if (omitted > 0) lines.push(`…and ${omitted} more`)
+  if (omitted > 0) {
+    lines.push(`…and ${omitted} more`)
+  }
 
   return lines.join('\n')
 }
@@ -216,7 +230,9 @@ export function renderBoard(input: BoardInput): { body: MessageBody; fingerprint
     budget -= text.length + 2
   }
 
-  if (warning.length > 0) sections.push(section(`**🟠 Warning (${warning.length})**`, warning, budget))
+  if (warning.length > 0) {
+    sections.push(section(`**🟠 Warning (${warning.length})**`, warning, budget))
+  }
 
   if (sections.length === 0) {
     sections.push(input.clearSince ? `✅ All clear since ${relative(input.clearSince)}` : '✅ All clear')

@@ -59,7 +59,9 @@ const admission = {
 } as const
 
 function requireLease(lease: OperationLease | null): OperationLease {
-  if (!lease) throw new Error('Expected an operation lease')
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
 
   return lease
 }
@@ -100,7 +102,9 @@ async function createDeadLetter(value = 'sensitive-payload') {
       break
     }
 
-    if (candidate.kind === 'proof') await operations.commitProofEffect(candidate)
+    if (candidate.kind === 'proof') {
+      await operations.commitProofEffect(candidate)
+    }
 
     await operations.complete(candidate)
   }
@@ -200,7 +204,9 @@ describe('dead-letter operations', () => {
         attempt_count: 1,
       })
 
-      if (replay.kind !== 'proof') throw new Error('Expected proof replay')
+      if (replay.kind !== 'proof') {
+        throw new Error('Expected proof replay')
+      }
 
       expect(await operations.commitProofEffect(replay)).toBe('applied')
       expect(await operations.complete(replay)).toBe('transitioned')
@@ -251,7 +257,9 @@ describe('dead-letter operations', () => {
       missedWindowCount: 0,
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('Expected scheduled replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('Expected scheduled replay')
+    }
 
     expect((await operations.inspect(replayed.replayOperationId as string)).operation).toMatchObject({
       replayed_from_operation_id: scheduledLease.operationId,
@@ -285,7 +293,9 @@ describe('dead-letter operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (reserved.outcome !== 'reserved') throw new Error('Expected reservation')
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected reservation')
+    }
 
     await activateReserved(database, {
       operationId: reserved.operationId,
@@ -297,7 +307,9 @@ describe('dead-letter operations', () => {
       await operations.claim('interactive-original', 10_000, admission, 'interactive-player-refresh'),
     )
 
-    if (original.kind !== 'interactive-player-refresh') throw new Error('Expected interactive operation')
+    if (original.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected interactive operation')
+    }
 
     await operations.commitInteractiveSection(original, 'ranked')
     await operations.fail(original, { code: 'stats_failed', message: 'stats failed', retryable: false }, 0)
@@ -314,7 +326,9 @@ describe('dead-letter operations', () => {
       await operations.claim('interactive-replay', 10_000, admission, 'interactive-player-refresh'),
     )
 
-    if (successor.kind !== 'interactive-player-refresh') throw new Error('Expected interactive replay')
+    if (successor.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected interactive replay')
+    }
 
     expect(successor.effectOperationId).toBe(original.effectOperationId)
     expect(successor.effectCreatedAt).toBe(original.effectCreatedAt)
@@ -356,7 +370,9 @@ describe('dead-letter operations', () => {
       reason: 'leaderboard source repaired',
     })
 
-    if (leaderboardReplay.outcome !== 'replayed') throw new Error('Expected leaderboard replay')
+    if (leaderboardReplay.outcome !== 'replayed') {
+      throw new Error('Expected leaderboard replay')
+    }
 
     const leaderboardSuccessor = requireLease(
       await operations.claim('leaderboard-replay', 10_000, admission, 'leaderboard-1v1'),
@@ -386,7 +402,9 @@ describe('dead-letter operations', () => {
       reservationTtlSeconds: 30,
     })
 
-    if (clan.outcome !== 'reserved') throw new Error('Expected clan reservation')
+    if (clan.outcome !== 'reserved') {
+      throw new Error('Expected clan reservation')
+    }
 
     await activateReserved(database, {
       operationId: clan.operationId,
@@ -404,7 +422,9 @@ describe('dead-letter operations', () => {
       reason: 'clan source repaired',
     })
 
-    if (clanReplay.outcome !== 'replayed') throw new Error('Expected clan replay')
+    if (clanReplay.outcome !== 'replayed') {
+      throw new Error('Expected clan replay')
+    }
 
     const clanSuccessor = requireLease(await operations.claim('clan-replay', 10_000, admission, 'clan-refresh'))
 
@@ -449,7 +469,9 @@ describe('dead-letter operations', () => {
       reason: 'projection source repaired',
     })
 
-    if (projectionReplay.outcome !== 'replayed') throw new Error('Expected player discovery replay')
+    if (projectionReplay.outcome !== 'replayed') {
+      throw new Error('Expected player discovery replay')
+    }
 
     const projectionSuccessor = requireLease(
       await operations.claim('player-discovery-replay', 10_000, admission, 'player-discovery-projection'),
@@ -488,7 +510,9 @@ describe('dead-letter operations', () => {
       reason: 'pulse source repaired',
     })
 
-    if (pulseReplay.outcome !== 'replayed') throw new Error('Expected pulse replay')
+    if (pulseReplay.outcome !== 'replayed') {
+      throw new Error('Expected pulse replay')
+    }
 
     const pulseSuccessor = requireLease(
       await operations.claim('pulse-replay', 10_000, admission, 'ranked-player-pulse'),
@@ -555,7 +579,9 @@ describe('dead-letter operations', () => {
       reason: 'monitoring source repaired',
     })
 
-    if (monitoringReplay.outcome !== 'replayed') throw new Error('Expected monitoring replay')
+    if (monitoringReplay.outcome !== 'replayed') {
+      throw new Error('Expected monitoring replay')
+    }
 
     const monitoringSuccessor = requireLease(
       await operations.claim('monitoring-replay', 10_000, admission, 'interactive-player-refresh'),
@@ -576,7 +602,9 @@ describe('dead-letter operations', () => {
       attemptNumber: 1,
     })
 
-    if (monitoringSuccessor.kind !== 'interactive-player-refresh') throw new Error('Expected monitoring replay')
+    if (monitoringSuccessor.kind !== 'interactive-player-refresh') {
+      throw new Error('Expected monitoring replay')
+    }
 
     expect(await operations.beginInteractiveSection(monitoringSuccessor, 'ranked')).toBe('execute')
     expect(await operations.beginInteractiveSection(monitoringSuccessor, 'stats')).toBe('execute')

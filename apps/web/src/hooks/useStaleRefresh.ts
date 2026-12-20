@@ -91,7 +91,9 @@ export function useStaleRefresh<T>(opts: UseStaleRefreshOptions<T>): UseStaleRef
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runKey intentionally restarts polling.
   useEffect(() => {
-    if (opts.startSignal === false || !shouldStartRef.current(dataRef.current)) return
+    if (opts.startSignal === false || !shouldStartRef.current(dataRef.current)) {
+      return
+    }
 
     const start = Date.now()
 
@@ -116,10 +118,14 @@ export function useStaleRefresh<T>(opts: UseStaleRefreshOptions<T>): UseStaleRef
         setNow(Date.now())
       },
       onSettled: (settlement: StaleRefreshSettlement, settledError?: Error) => {
-        if (settledError) setError(settledError)
+        if (settledError) {
+          setError(settledError)
+        }
 
         setNow(Date.now())
-        if (settlement !== 'timeout') setStartedAt(null)
+        if (settlement !== 'timeout') {
+          setStartedAt(null)
+        }
 
         onSettledRef.current?.(settlement)
       },

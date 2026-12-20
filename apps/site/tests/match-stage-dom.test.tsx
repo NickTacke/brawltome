@@ -46,7 +46,9 @@ const tools: StageTools = {
   loadReplay: async (manifestUrl, options) => {
     loadedManifests.push(String(manifestUrl))
 
-    if (String(manifestUrl).includes('broken')) return brokenReplay()
+    if (String(manifestUrl).includes('broken')) {
+      return brokenReplay()
+    }
 
     if (String(manifestUrl).includes('missing')) {
       options.onMissing?.('2', new Error('load replay file sheets/0000000000000000.webp: HTTP 404'))
@@ -83,7 +85,9 @@ function matchNamed(name: string): MatchDetailContract {
 
 // lets the loads that have resolved land, and react render what they bring
 async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round++) await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+  for (let round = 0; round < 5; round++) {
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+  }
 }
 
 let root: Root
@@ -128,8 +132,11 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 
   for (const [name, descriptor] of globalsBefore) {
-    if (descriptor) Object.defineProperty(globalThis, name, descriptor)
-    else Reflect.deleteProperty(globalThis, name)
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
   }
 })
 
@@ -212,8 +219,11 @@ describe('the stage in a browser', () => {
 
     await unmount()
 
-    if (requestBefore) Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', requestBefore)
-    else Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+    if (requestBefore) {
+      Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', requestBefore)
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+    }
   })
 
   test('another match never shows the art of the one before', async () => {
@@ -369,7 +379,9 @@ function clockNow(): number {
 async function pressLabelled(label: string): Promise<void> {
   const button = container.querySelector(`button[aria-label="${label}"]`)
 
-  if (!(button instanceof HTMLElement)) throw new Error(`press ${label}: no such button`)
+  if (!(button instanceof HTMLElement)) {
+    throw new Error(`press ${label}: no such button`)
+  }
 
   await act(async () => button.click())
   await settle()
@@ -378,7 +390,9 @@ async function pressLabelled(label: string): Promise<void> {
 async function press(label: string): Promise<void> {
   const button = [...container.querySelectorAll('button')].find((entry) => entry.textContent === label)
 
-  if (!button) throw new Error(`press ${label}: no such button`)
+  if (!button) {
+    throw new Error(`press ${label}: no such button`)
+  }
 
   await act(async () => button.click())
   await settle()
@@ -440,7 +454,9 @@ describe('the review in a browser', () => {
 
       expect(lanes).toHaveLength(2)
 
-      for (const lane of lanes) expect(lane.className).toContain('h-6')
+      for (const lane of lanes) {
+        expect(lane.className).toContain('h-6')
+      }
     }
 
     await unmount()
@@ -520,7 +536,9 @@ function playerRow(name: string): HTMLElement {
     (button) => !button.hasAttribute('aria-label') && button.textContent?.startsWith(name),
   )
 
-  if (!(row instanceof HTMLElement)) throw new Error(`pick ${name}: no such row`)
+  if (!(row instanceof HTMLElement)) {
+    throw new Error(`pick ${name}: no such row`)
+  }
 
   return row
 }
@@ -561,7 +579,9 @@ describe('the match page in a browser', () => {
     const openedRows = () => openings()?.querySelectorAll('button[aria-expanded="true"]').length ?? 0
     const firstKind = openings()?.querySelector('button[aria-expanded]')
 
-    if (!(firstKind instanceof HTMLElement)) throw new Error('open an opening kind: none listed')
+    if (!(firstKind instanceof HTMLElement)) {
+      throw new Error('open an opening kind: none listed')
+    }
 
     await act(async () => firstKind.click())
     await settle()
@@ -593,7 +613,9 @@ async function waitForArtCheck(): Promise<boolean> {
 }
 
 async function answerArtCheck(art: Art): Promise<void> {
-  if (!(await waitForArtCheck())) throw new Error(`answer an art check with ${art.state}: the page asked for none`)
+  if (!(await waitForArtCheck())) {
+    throw new Error(`answer an art check with ${art.state}: the page asked for none`)
+  }
 
   const answer = artChecks.shift()
 
@@ -656,7 +678,9 @@ describe('a match whose legends are still being drawn', () => {
 
     await mount(<MatchByKind match={pendingMatch()} />)
 
-    for (let check = 0; check < 30; check++) await answerArtCheck(queuedArt)
+    for (let check = 0; check < 30; check++) {
+      await answerArtCheck(queuedArt)
+    }
 
     expect(await waitForArtCheck()).toBe(false)
 

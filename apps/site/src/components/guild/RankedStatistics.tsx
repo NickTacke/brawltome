@@ -173,7 +173,9 @@ export function RankedStatistics({ members, record }: { members: RankedMember[];
   const { readout, showBand, hideBand } = useBandReadout()
   const rated = ratedMembers(members)
 
-  if (rated.length === 0) return null
+  if (rated.length === 0) {
+    return null
+  }
 
   const average = averageRating(rated)
   const bands = ratingBands(rated.map(({ elo }) => elo))

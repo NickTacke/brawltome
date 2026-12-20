@@ -110,7 +110,9 @@ function WeaponUsage({ name, heldTime, kos, damage }: WeaponUsageProps) {
 function LegendWeapons({ legend }: { legend: CareerLegend }) {
   const weapons = legendWeapons.get(legend.legendId)
 
-  if (!weapons) return null
+  if (!weapons) {
+    return null
+  }
 
   const { weaponOne, weaponTwo, unarmed } = legend
 

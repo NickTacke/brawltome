@@ -26,7 +26,9 @@ function fakeRun({ answers, challengeToken = 'token', refreshedAfterReloads = 1,
     reload: async () => {
       reloads += 1
 
-      if (failingReloads) throw new Error('load player 7: the player could not be read')
+      if (failingReloads) {
+        throw new Error('load player 7: the player could not be read')
+      }
     },
     isRefreshed: () => reloads >= refreshedAfterReloads,
     wait: async (milliseconds: number) => {

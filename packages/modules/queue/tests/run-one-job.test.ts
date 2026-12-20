@@ -54,13 +54,17 @@ function testJob(job: TestJob): JobDefinition<unknown> {
 }
 
 function waitForAbort(signal: AbortSignal): Promise<void> {
-  if (signal.aborted) return Promise.resolve()
+  if (signal.aborted) {
+    return Promise.resolve()
+  }
 
   return new Promise((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
 }
 
 async function waitForRenewals(renewals: readonly string[], method: string): Promise<void> {
-  while (!renewals.includes(method)) await Bun.sleep(1)
+  while (!renewals.includes(method)) {
+    await Bun.sleep(1)
+  }
 }
 
 function createSourceAdmissionSpy() {
@@ -348,7 +352,9 @@ describe('runOneJob', () => {
           lost: async () => undefined,
         })
 
-        while (expiries.length === 0) await Bun.sleep(1)
+        while (expiries.length === 0) {
+          await Bun.sleep(1)
+        }
 
         unwatch()
 

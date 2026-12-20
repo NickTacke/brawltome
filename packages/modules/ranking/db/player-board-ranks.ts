@@ -61,7 +61,9 @@ function placeOn(places: PlacedOn[], scope: LeaderboardScope): PlacedOn | null {
 
 // a merged row has no cut-off rating of its own, so only the place itself can be judged
 function globalRankOf(place: PlacedOn | null): number | null {
-  if (!place || place.rating_standing > lastExactGlobalPlace) return null
+  if (!place || place.rating_standing > lastExactGlobalPlace) {
+    return null
+  }
 
   return place.rating_standing
 }
@@ -71,7 +73,9 @@ function globalRankOf(place: PlacedOn | null): number | null {
 // last row and only a few of the players below it: a standing is exact down to that rating and says nothing under
 // it. a board the scan did not fill lists its whole region, so every standing on it is exact
 function regionRankOf(place: PlacedOn | null): number | null {
-  if (!place) return null
+  if (!place) {
+    return null
+  }
 
   const isBelowCutOff = place.cut_off_rating !== null && place.rating < place.cut_off_rating
 

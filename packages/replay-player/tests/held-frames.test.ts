@@ -45,7 +45,9 @@ function piecesShown(groups: AnyArtGroup[], bone: string, spriteFrame: number, s
   const frame = animations.frame(0, 0)
   const refs: number[] = []
 
-  if (!frame) throw new Error('expected the frame in the pack')
+  if (!frame) {
+    throw new Error('expected the frame in the pack')
+  }
 
   eachDraw(set, shown.weapon ?? '', frame, IDENTITY, shown.isLoaded ?? (() => true), (ref) => refs.push(ref))
 

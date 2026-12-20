@@ -26,24 +26,32 @@ const mapFileSchema = z.object({ layout: levelLayoutSchema })
 export async function readMatchInsightsFor(deps: InsightsDeps, matchId: string): Promise<MatchInsights | null> {
   const match = await findMatchRow(deps.database.sql, matchId)
 
-  if (!match) return null
+  if (!match) {
+    return null
+  }
 
   return insightsOf(deps, match)
 }
 
 /** The same for a match already found. */
 export async function insightsOf(deps: InsightsDeps, match: InsightsMatch): Promise<MatchInsights | null> {
-  if (!match.timelineKey) return null
+  if (!match.timelineKey) {
+    return null
+  }
 
   const layoutPath = await layoutPathOf(deps, match)
   const stored = await storedInsights(deps.objectStore, match, layoutPath)
 
-  if (stored !== 'missing') return stored
+  if (stored !== 'missing') {
+    return stored
+  }
 
   const layout = layoutPath ? await readLayout(deps.artStore, layoutPath) : null
 
   // a map file that doesn't read is logged, and the match is read as if its map had no layout yet
-  if (layoutPath && !layout) return insightsWithoutLayout(deps.objectStore, match, match.timelineKey)
+  if (layoutPath && !layout) {
+    return insightsWithoutLayout(deps.objectStore, match, match.timelineKey)
+  }
 
   return workOutInsights(deps.objectStore, match, match.timelineKey, layout)
 }
@@ -54,7 +62,9 @@ export function logInsightsFailure(matchId: string, error: unknown): void {
 
 // the map file the art export drew this match's map with, for its patch; none without an art bucket
 async function layoutPathOf(deps: InsightsDeps, match: InsightsMatch): Promise<string | null> {
-  if (!deps.artStore) return null
+  if (!deps.artStore) {
+    return null
+  }
 
   const [mapFile] = await deps.database.sql<{ path: string }[]>`
     SELECT path FROM replays.map_files WHERE patch = ${match.patch} AND map_id = ${match.mapId}
@@ -71,7 +81,9 @@ async function storedInsights(
 ): Promise<MatchInsights | null | 'missing'> {
   const bytes = await objectStore.get(insightsKey(match.id, match.build, INSIGHTS_VERSION, layoutPath))
 
-  if (!bytes) return 'missing'
+  if (!bytes) {
+    return 'missing'
+  }
 
   return gunzipJson(bytes) as MatchInsights | null
 }
@@ -80,7 +92,9 @@ async function readLayout(artStore: ObjectStore | null, path: string): Promise<M
   const bytes = await artStore?.get(path)
   const mapFile = bytes ? mapFileSchema.safeParse(parseJson(bytes)) : null
 
-  if (mapFile?.success) return { path, layout: mapFile.data.layout }
+  if (mapFile?.success) {
+    return { path, layout: mapFile.data.layout }
+  }
 
   const reason = mapFile ? mapFile.error.message : 'the art bucket has no such file'
 
@@ -104,7 +118,9 @@ async function insightsWithoutLayout(
 ): Promise<MatchInsights | null> {
   const stored = await storedInsights(objectStore, match, null)
 
-  if (stored !== 'missing') return stored
+  if (stored !== 'missing') {
+    return stored
+  }
 
   return workOutInsights(objectStore, match, timelineKey, null)
 }

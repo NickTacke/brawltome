@@ -1,6 +1,8 @@
 // some names come back from the game api as utf-8 bytes read as latin-1
 export function fixEncoding(value: string | null | undefined): string {
-  if (!value) return ''
+  if (!value) {
+    return ''
+  }
 
   try {
     return decodeURIComponent(escape(value))
@@ -17,7 +19,9 @@ export function formatWhole(value: string | bigint | number): string {
     return Number.isFinite(value) ? BigInt(Math.trunc(value)).toLocaleString('en-GB') : missingNumber
   }
 
-  if (typeof value === 'string' && !/^-?\d+$/.test(value)) return missingNumber
+  if (typeof value === 'string' && !/^-?\d+$/.test(value)) {
+    return missingNumber
+  }
 
   return BigInt(value).toLocaleString('en-GB')
 }
@@ -30,11 +34,15 @@ function isValidDate(date: Date): boolean {
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 export function formatDay(value: string | null): string {
-  if (!value) return unknownDate
+  if (!value) {
+    return unknownDate
+  }
 
   const date = new Date(value)
 
-  if (!isValidDate(date)) return unknownDate
+  if (!isValidDate(date)) {
+    return unknownDate
+  }
 
   return `${date.getUTCDate()} ${monthNames[date.getUTCMonth()]} ${date.getUTCFullYear()}`
 }
@@ -48,19 +56,27 @@ export function formatDayAndMonth(timeMs: number): string {
 export function timeAgo(value: string, now = new Date()): string {
   const date = new Date(value)
 
-  if (!isValidDate(date)) return unknownDate
+  if (!isValidDate(date)) {
+    return unknownDate
+  }
 
   const seconds = Math.floor((now.getTime() - date.getTime()) / 1000)
 
-  if (seconds < 60) return 'just now'
+  if (seconds < 60) {
+    return 'just now'
+  }
 
   const minutes = Math.floor(seconds / 60)
 
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 60) {
+    return `${minutes} min ago`
+  }
 
   const hours = Math.floor(minutes / 60)
 
-  if (hours < 24) return `${hours} h ago`
+  if (hours < 24) {
+    return `${hours} h ago`
+  }
 
   return `${Math.floor(hours / 24)} d ago`
 }
@@ -70,7 +86,9 @@ const canonicalIdPattern = /^[1-9]\d*$/
 
 /** The player or guild id in a url, or null for anything the API could never know, so bad urls cost no API call. */
 export function parseEntityId(value: string): number | null {
-  if (!canonicalIdPattern.test(value)) return null
+  if (!canonicalIdPattern.test(value)) {
+    return null
+  }
 
   const id = Number(value)
 

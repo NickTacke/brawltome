@@ -18,7 +18,9 @@ export async function loadLaunchCohortCandidates(
 ): Promise<CohortCandidateSnapshot | null> {
   const first = await ranking.getLeaderboard({ mode: '1v1', region, page: 1, pageSize: 100 })
 
-  if (first.status === 'unavailable') return null
+  if (first.status === 'unavailable') {
+    return null
+  }
 
   if (first.mode !== '1v1' || first.region !== region) {
     throw new Error(`Statistics cohort requires the ${region} 1v1 Ranking snapshot`)
@@ -45,7 +47,9 @@ export async function loadLaunchCohortCandidates(
       candidates.push({ brawlhallaId: entry.identity.player.brawlhallaId, rating: entry.rating })
     }
 
-    if (!page.hasMore) break
+    if (!page.hasMore) {
+      break
+    }
 
     const next = await ranking.getLeaderboard({
       mode: '1v1',
@@ -55,7 +59,9 @@ export async function loadLaunchCohortCandidates(
       snapshotId: first.snapshotId,
     })
 
-    if (next.status === 'unavailable') throw new Error('pinned Statistics leaderboard snapshot disappeared')
+    if (next.status === 'unavailable') {
+      throw new Error('pinned Statistics leaderboard snapshot disappeared')
+    }
 
     page = next
   }
@@ -92,7 +98,9 @@ async function launchSourceMayHaveChanged(
   )
 
   // Matches the full load: an unavailable region leaves nothing to reconcile.
-  if (heads.some(({ head }) => head.status === 'unavailable')) return false
+  if (heads.some(({ head }) => head.status === 'unavailable')) {
+    return false
+  }
 
   const regions = heads.flatMap(({ region, head }) =>
     head.status === 'unavailable' ? [] : [{ region, generationId: head.generationId }],
@@ -152,7 +160,9 @@ export async function reconcileStatisticsCohort(
   const boundCollectionOperationIds = new Set(await statistics.boundCollectionOperationIds(awaitingCollections))
 
   for (const operationId of awaitingCollections) {
-    if (boundCollectionOperationIds.has(operationId)) await reservations.activateStatisticsCollection(operationId)
+    if (boundCollectionOperationIds.has(operationId)) {
+      await reservations.activateStatisticsCollection(operationId)
+    }
   }
 
   const launchCohortIds = new Set(launchState?.cohortIds ?? [])
@@ -180,14 +190,18 @@ export async function reconcileStatisticsCohort(
       throw new Error('reserved Statistics collection could not be activated after owner binding')
     }
 
-    if (accepted.outcome === 'accepted') reconciled++
+    if (accepted.outcome === 'accepted') {
+      reconciled++
+    }
   }
 
   const awaitingPublications = await reservations.listAwaitingStatisticsPublications()
   const boundPublicationOperationIds = new Set(await statistics.boundPublicationOperationIds(awaitingPublications))
 
   for (const operationId of awaitingPublications) {
-    if (boundPublicationOperationIds.has(operationId)) await reservations.activateStatisticsPublication(operationId)
+    if (boundPublicationOperationIds.has(operationId)) {
+      await reservations.activateStatisticsPublication(operationId)
+    }
   }
 
   for (const intent of await statistics.publicationIntents()) {
@@ -201,20 +215,26 @@ export async function reconcileStatisticsCohort(
       maxAttempts: 3,
     })
 
-    if ((await statistics.recordPublicationOperation(intent, accepted.operationId)) === 'collection-active') continue
+    if ((await statistics.recordPublicationOperation(intent, accepted.operationId)) === 'collection-active') {
+      continue
+    }
 
     if ((await reservations.activateStatisticsPublication(accepted.operationId)) !== 'transitioned') {
       throw new Error('reserved Statistics publication could not be activated after owner binding')
     }
 
-    if (accepted.outcome === 'accepted') reconciled++
+    if (accepted.outcome === 'accepted') {
+      reconciled++
+    }
   }
 
   const awaitingLegendMeta = await reservations.listAwaitingStatisticsLegendMetaPublications()
   const boundLegendMeta = new Set(await statistics.boundLegendMetaPublicationOperationIds(awaitingLegendMeta))
 
   for (const operationId of awaitingLegendMeta) {
-    if (boundLegendMeta.has(operationId)) await reservations.activateStatisticsLegendMetaPublication(operationId)
+    if (boundLegendMeta.has(operationId)) {
+      await reservations.activateStatisticsLegendMetaPublication(operationId)
+    }
   }
 
   for (const intent of await statistics.legendMetaPublicationIntents()) {
@@ -233,7 +253,9 @@ export async function reconcileStatisticsCohort(
       throw new Error('reserved Legend Meta publication could not be activated after owner binding')
     }
 
-    if (accepted.outcome === 'accepted') reconciled++
+    if (accepted.outcome === 'accepted') {
+      reconciled++
+    }
   }
 
   return reconciled

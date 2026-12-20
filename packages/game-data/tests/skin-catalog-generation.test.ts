@@ -155,7 +155,9 @@ test('leaves disposable generated outputs untouched when late refresh validation
     mkdirSync(join(root, 'Game'))
     mkdirSync(join(root, 'Init'))
     mkdirSync(outputDir)
-    for (const path of generatedPaths) writeFileSync(path, 'sentinel')
+    for (const path of generatedPaths) {
+      writeFileSync(path, 'sentinel')
+    }
 
     writeFileSync(
       join(root, 'Game', '_manifest.json'),
@@ -207,7 +209,9 @@ test('leaves disposable generated outputs untouched when late refresh validation
 
     await expect(refreshGeneratedData(root, fetcher, outputDir)).rejects.toThrow('legend heroId contains duplicate 3')
     expect(fetchCalls).toBe(1)
-    for (const path of generatedPaths) expect(readFileSync(path, 'utf8')).toBe('sentinel')
+    for (const path of generatedPaths) {
+      expect(readFileSync(path, 'utf8')).toBe('sentinel')
+    }
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

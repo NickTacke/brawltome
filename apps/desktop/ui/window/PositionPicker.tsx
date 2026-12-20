@@ -21,14 +21,18 @@ export function PositionPicker({ position, onChange, isInitiallyOpen = false }: 
   const label = spotLabel(position)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      return
+    }
 
     return closeOnPointerOutside(rootRef, () => setIsOpen(false))
   }, [isOpen])
 
   // the active spot holds the focus, so the keys reach it and a screen reader reads it
   useEffect(() => {
-    if (isOpen) optionRefs.current[activeIndex]?.focus()
+    if (isOpen) {
+      optionRefs.current[activeIndex]?.focus()
+    }
   }, [isOpen, activeIndex])
 
   const open = () => {
@@ -50,16 +54,26 @@ export function PositionPicker({ position, onChange, isInitiallyOpen = false }: 
   const onOptionKeyDown = (event: KeyboardEvent) => {
     const action = menuAction(event.key, activeIndex)
 
-    if (action.kind === 'none') return
+    if (action.kind === 'none') {
+      return
+    }
 
     // tab still moves on to the next control
-    if (event.key !== 'Tab') event.preventDefault()
+    if (event.key !== 'Tab') {
+      event.preventDefault()
+    }
 
-    if (action.kind === 'move') setActiveIndex(action.activeIndex)
+    if (action.kind === 'move') {
+      setActiveIndex(action.activeIndex)
+    }
 
-    if (action.kind === 'choose') choose(action.position)
+    if (action.kind === 'choose') {
+      choose(action.position)
+    }
 
-    if (action.kind === 'close') close()
+    if (action.kind === 'close') {
+      close()
+    }
   }
 
   return (
@@ -113,7 +127,9 @@ function startsRow(spot: Spot): boolean {
 
 function closeOnPointerOutside(rootRef: RefObject<HTMLElement | null>, close: () => void): () => void {
   const onPointerDown = (event: PointerEvent) => {
-    if (rootRef.current?.contains(event.target as Node)) return
+    if (rootRef.current?.contains(event.target as Node)) {
+      return
+    }
 
     close()
   }

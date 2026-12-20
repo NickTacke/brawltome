@@ -10,7 +10,9 @@ function summaryLegendOf(legend: Legend) {
   const line = structuredClone(readFixtureLine('duel-a')) as LineWithLegends
   const [first] = line.match.players
 
-  if (!first) throw new Error('swap the legend of duel-a: no players')
+  if (!first) {
+    throw new Error('swap the legend of duel-a: no players')
+  }
 
   first.legend = legend
 

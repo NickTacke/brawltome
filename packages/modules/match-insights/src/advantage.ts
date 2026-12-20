@@ -26,7 +26,9 @@ function standingAt(standing: Standing, stockCount: number, timeMs: number): num
   const damage = current ? damageAt(current, timeMs) : 0
   const spent = Math.min(damage / ADVANTAGE_STOCK_DAMAGE, mostSpentShare)
 
-  if (lost >= stockCount) return 0
+  if (lost >= stockCount) {
+    return 0
+  }
 
   return stockCount - lost - spent
 }

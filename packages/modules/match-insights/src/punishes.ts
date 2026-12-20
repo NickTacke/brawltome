@@ -61,9 +61,13 @@ function reverseOpenPunishes(open: Map<string, Punish>, blow: Blow): boolean {
   let isReversal = false
 
   for (const [key, punish] of open) {
-    if (punish.attacker !== blow.target || blow.step - punish.endStep > resetSteps) continue
+    if (punish.attacker !== blow.target || blow.step - punish.endStep > resetSteps) {
+      continue
+    }
 
-    if (blow.step - punish.endStep > tradeSteps) punish.wasReversed = true
+    if (blow.step - punish.endStep > tradeSteps) {
+      punish.wasReversed = true
+    }
 
     open.delete(key)
     isReversal = true
@@ -96,7 +100,9 @@ function linkKos(record: MatchRecord, punishes: Punish[]): (number | null)[] {
     const index = event.killer === null ? null : koPunishOf(event, punishes, taken)
     const punish = index === null ? undefined : punishes[index]
 
-    if (index === null || !punish) return null
+    if (index === null || !punish) {
+      return null
+    }
 
     taken.add(index)
     punish.isKo = true

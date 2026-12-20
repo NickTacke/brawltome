@@ -45,18 +45,26 @@ async function runLegendMetaPublication(
 ): Promise<AttemptOutcome> {
   const { queue, leaseMs, retryDelayMs } = tools
 
-  if ((await queue.renew(lease, leaseMs)) === 'lease-lost') return 'lease_lost'
+  if ((await queue.renew(lease, leaseMs)) === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   const authorization = legendMetaAuthorization(lease)
   const preflight = await statistics.preflightLegendMetaPublication(authorization)
 
-  if (preflight === 'already-applied') return completeAttempt(queue, lease)
+  if (preflight === 'already-applied') {
+    return completeAttempt(queue, lease)
+  }
 
-  if (preflight === 'effect-conflict') return deadLetterConflict(tools, lease)
+  if (preflight === 'effect-conflict') {
+    return deadLetterConflict(tools, lease)
+  }
 
   const published = await statistics.buildAndPublishLegendMeta(authorization)
 
-  if (published.result === 'lease-lost') return 'lease_lost'
+  if (published.result === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   if (published.result === 'prerequisite-missing') {
     const failure = {
@@ -68,7 +76,9 @@ async function runLegendMetaPublication(
     return deferAttempt(queue, lease, failure, retryDelayMs)
   }
 
-  if (published.result === 'effect-conflict') return deadLetterConflict(tools, lease)
+  if (published.result === 'effect-conflict') {
+    return deadLetterConflict(tools, lease)
+  }
 
   return completeAttempt(queue, lease)
 }

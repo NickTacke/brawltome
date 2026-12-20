@@ -44,14 +44,18 @@ export function TimelineScrubber({
   }
 
   function scrub(event: PointerEvent<HTMLDivElement>) {
-    if (event.buttons !== 1) return
+    if (event.buttons !== 1) {
+      return
+    }
 
     const start = fingerStart.current
 
     if (start) {
       const moved = movedFrom(start, event, isUpright)
 
-      if (moved.along <= moved.across) return
+      if (moved.along <= moved.across) {
+        return
+      }
 
       fingerStart.current = null
     }
@@ -73,7 +77,9 @@ export function TimelineScrubber({
   }
 
   function lift(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === 'touch') seekAt(event)
+    if (event.pointerType === 'touch') {
+      seekAt(event)
+    }
 
     fingerStart.current = null
   }

@@ -20,7 +20,9 @@ function dodgeDirections(record: MatchRecord, slot: number): Record<string, numb
   const directions: Record<string, number> = {}
 
   for (const event of record.events) {
-    if (event.type !== 'dodge' || event.player !== slot) continue
+    if (event.type !== 'dodge' || event.player !== slot) {
+      continue
+    }
 
     const direction = event.direction || 'spot'
 

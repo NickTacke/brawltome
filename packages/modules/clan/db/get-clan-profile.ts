@@ -69,7 +69,9 @@ export async function getClanProfile(database: Database, clanId: number): Promis
   return database.db.transaction(async (transaction) => {
     const profile = await readProfile(transaction, clanId)
 
-    if (!profile) return null
+    if (!profile) {
+      return null
+    }
 
     const roster = await readRosterState(transaction, clanId)
     const clanMembers = await readMembers(transaction, clanId)

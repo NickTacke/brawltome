@@ -41,7 +41,9 @@ const dayMs = 24 * 60 * 60 * 1000
 function ratio(value: string | undefined, fallback: number, name: string): number {
   const parsed = value === undefined ? fallback : Number(value)
 
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1) throw new Error(`${name} must be in (0, 1]`)
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1) {
+    throw new Error(`${name} must be in (0, 1]`)
+  }
 
   return parsed
 }
@@ -92,7 +94,9 @@ export function sourceBudgetOpen(usage: SourceUsage, maxUsageRatio: number): boo
 
 function recorder(telemetry: Telemetry | undefined) {
   return (write: (active: Telemetry) => void) => {
-    if (!telemetry) return
+    if (!telemetry) {
+      return
+    }
 
     try {
       write(telemetry)
@@ -163,8 +167,11 @@ export function createPlayerNameVerificationPlanner(deps: {
           provenance: { source: 'player-name-verification' },
         })
 
-        if (accepted.outcome === 'accepted') enqueued++
-        else if (accepted.outcome !== 'already-active') await releaseClaim(brawlhallaId, playerName)
+        if (accepted.outcome === 'accepted') {
+          enqueued++
+        } else if (accepted.outcome !== 'already-active') {
+          await releaseClaim(brawlhallaId, playerName)
+        }
       } catch (error) {
         record((active) => active.logger.error('player_name_verification.enqueue_failed', error))
         // No operation will run this claim, so it must not hold the pair (and the window budget) for a day.
@@ -189,7 +196,9 @@ export function createPlayerNameVerificationPlanner(deps: {
   return {
     // Never throws: a failed plan only delays verification to the next interval.
     async tick(): Promise<number> {
-      if (deps.config.perWindow === 0 || now() < nextRunAt) return 0
+      if (deps.config.perWindow === 0 || now() < nextRunAt) {
+        return 0
+      }
 
       nextRunAt = now() + deps.config.intervalMs
       try {
@@ -220,8 +229,11 @@ export async function executePlayerNameVerification(deps: {
   const finish = (outcome: MetricOutcome, error?: unknown) => {
     record((active) => {
       active.metrics.add('player_name_verifications_total', 1, { outcome })
-      if (error) active.logger.warn('player_name_verification.completed', { brawlhallaId, outcome })
-      else active.logger.info('player_name_verification.completed', { brawlhallaId, outcome })
+      if (error) {
+        active.logger.warn('player_name_verification.completed', { brawlhallaId, outcome })
+      } else {
+        active.logger.info('player_name_verification.completed', { brawlhallaId, outcome })
+      }
     })
 
     return outcome
@@ -230,7 +242,9 @@ export async function executePlayerNameVerification(deps: {
   // A visit or monitoring refresh since the claim settled it, or the leaderboard moved on: no call needed.
   const preparation = await deps.verifications.prepare(brawlhallaId, playerName)
 
-  if (preparation.state !== 'needed') return finish('resolved_free')
+  if (preparation.state !== 'needed') {
+    return finish('resolved_free')
+  }
 
   // Queued work may run long after planning; re-check the usage gate right before spending the call.
   if (deps.config.perWindow === 0 || !sourceBudgetOpen(await deps.readSourceUsage(), deps.config.maxUsageRatio)) {

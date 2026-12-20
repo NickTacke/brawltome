@@ -31,11 +31,17 @@ const authorization: RankingPublicationAuthorization = {
 function identity(mode: LeaderboardMode, id: number, teammateId = id + 10_000): SourceLeaderboardIdentity {
   const player = { id, username: `Player ${id}` }
 
-  if (mode === '1v1') return { type: 'one-vs-one-player', player }
+  if (mode === '1v1') {
+    return { type: 'one-vs-one-player', player }
+  }
 
-  if (mode === 'solo2v2') return { type: 'solo-two-vs-two-player', player }
+  if (mode === 'solo2v2') {
+    return { type: 'solo-two-vs-two-player', player }
+  }
 
-  if (mode === '3v3') return { type: 'three-vs-three-player', player }
+  if (mode === '3v3') {
+    return { type: 'three-vs-three-player', player }
+  }
 
   return {
     type: 'fixed-two-vs-two-team',
@@ -292,7 +298,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
         source: {
           async fetchPage({ region, page }) {
             calls.push(region)
-            if (region === 'JPN') return { rankings: [], totalPages: 0 }
+            if (region === 'JPN') {
+              return { rankings: [], totalPages: 0 }
+            }
 
             return { rankings: [row(region, mode, regionalLeaderboardScopes.indexOf(region) + 1, page)], totalPages: 1 }
           },
@@ -316,7 +324,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
       authorization: auth('3v3'),
       source: {
         async fetchPage({ region }) {
-          if (region === 'EU') return { rankings: [], totalPages: 1 }
+          if (region === 'EU') {
+            return { rankings: [], totalPages: 1 }
+          }
 
           return { rankings: [row(region, '3v3', regionalLeaderboardScopes.indexOf(region) + 1)], totalPages: 1 }
         },
@@ -434,7 +444,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
             const result = row(region, 'solo2v2', regionOffset + rank, rank)
 
             result.tier = page === 1 ? 'Valhallan' : page === 2 && index === 0 ? null : 'Diamond'
-            if (page === 2 && index === 0) result.rating = result.best_rating = 2_100
+            if (page === 2 && index === 0) {
+              result.rating = result.best_rating = 2_100
+            }
 
             if (page === 3 && index < 3) {
               result.rating = result.best_rating = 2_400
@@ -517,7 +529,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
               const id = page === 2 && index === 0 ? offset + 1 : offset + rank
               const result = row(region, 'solo2v2', id, rank, id === offset + 1 ? 2_400 : 2_000)
 
-              if (page === 2 && index === 0) result.wins = 30
+              if (page === 2 && index === 0) {
+                result.wins = 30
+              }
 
               return result
             }),
@@ -717,7 +731,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
       authorization: auth('1v1'),
       source: {
         async fetchPage({ region }) {
-          if (region === 'US-E') throw new LeaderboardSourceError('source_unavailable', 'V1 returned 502', true)
+          if (region === 'US-E') {
+            throw new LeaderboardSourceError('source_unavailable', 'V1 returned 502', true)
+          }
 
           return { rankings: [row(region, '1v1', regionalLeaderboardScopes.indexOf(region) + 1)], totalPages: 1 }
         },
@@ -744,7 +760,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
       authorization: auth('1v1'),
       source: {
         async fetchPage({ region }) {
-          if (region === 'US-E') throw new LeaderboardSourceError('source_unavailable', 'V1 returned 502', true)
+          if (region === 'US-E') {
+            throw new LeaderboardSourceError('source_unavailable', 'V1 returned 502', true)
+          }
 
           return {
             rankings: [row(region, '1v1', regionalLeaderboardScopes.indexOf(region) + 1, 1, 2_000)],
@@ -813,7 +831,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
         authorization: auth('1v1'),
         source: {
           async fetchPage({ region }) {
-            if (region === 'EU') throw new LeaderboardSourceError('source_rate_limited', 'V1 returned 429', true)
+            if (region === 'EU') {
+              throw new LeaderboardSourceError('source_rate_limited', 'V1 returned 429', true)
+            }
 
             return { rankings: [row(region, '1v1', regionalLeaderboardScopes.indexOf(region) + 1)], totalPages: 1 }
           },
@@ -838,7 +858,9 @@ describe('collectAndPublishLeaderboardGeneration', () => {
         source: {
           async fetchPage({ region }) {
             sourceCalls++
-            if (region === 'US-W') throw new LeaderboardLeaseLostError()
+            if (region === 'US-W') {
+              throw new LeaderboardLeaseLostError()
+            }
 
             return { rankings: [row(region, '1v1', regionalLeaderboardScopes.indexOf(region) + 1)], totalPages: 1 }
           },

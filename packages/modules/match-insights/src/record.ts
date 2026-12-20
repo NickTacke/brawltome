@@ -27,7 +27,9 @@ export type MatchRecord = {
 function stateOfLine(line: Line, slot: number): PlayerState {
   const state = line.timeline.state[String(slot)]
 
-  if (!state) throw new Error(`read the timeline of slot ${slot}: the line has no state for it`)
+  if (!state) {
+    throw new Error(`read the timeline of slot ${slot}: the line has no state for it`)
+  }
 
   return state
 }
@@ -62,7 +64,9 @@ export function toMs(record: MatchRecord, step: number): number {
 export function stateOf(record: MatchRecord, slot: number): PlayerState {
   const state = record.states.get(slot)
 
-  if (!state) throw new Error(`read replay state for slot ${slot}: not in the record`)
+  if (!state) {
+    throw new Error(`read replay state for slot ${slot}: not in the record`)
+  }
 
   return state
 }
@@ -70,7 +74,9 @@ export function stateOf(record: MatchRecord, slot: number): PlayerState {
 export function statsOf(record: MatchRecord, slot: number): PlayerStats {
   const stats = record.stats.get(slot)
 
-  if (!stats) throw new Error(`read stats for slot ${slot}: not in the record`)
+  if (!stats) {
+    throw new Error(`read stats for slot ${slot}: not in the record`)
+  }
 
   return stats
 }

@@ -69,7 +69,9 @@ function authorizationOf(lease: LeaderboardLease, windowAt: Date | null): Rankin
 }
 
 function requireLeaderboardLease(lease: OperationLease | null): LeaderboardLease {
-  if (lease?.kind !== 'leaderboard-1v1') throw new Error('Expected a 1v1 leaderboard lease')
+  if (lease?.kind !== 'leaderboard-1v1') {
+    throw new Error('Expected a 1v1 leaderboard lease')
+  }
 
   return lease
 }
@@ -121,7 +123,9 @@ function scanSource(
 
       const rankings = [sourceRow(playerIdOf(region), region, 1, wins)]
 
-      if (hasUsEastVisitor && region === 'US-E') rankings.push(sourceRow(usEastVisitorId, 'EU', 2, wins))
+      if (hasUsEastVisitor && region === 'US-E') {
+        rankings.push(sourceRow(usEastVisitorId, 'EU', 2, wins))
+      }
 
       return { rankings, totalPages: 1 }
     },

@@ -146,7 +146,9 @@ describe('Statistics publication with a left-out cell', () => {
 
     const pooled = await statistics.getLegendMeta({ region: 'all', bracket: 'all' })
 
-    if (pooled.status === 'unavailable') throw new Error('Legend Meta was not published')
+    if (pooled.status === 'unavailable') {
+      throw new Error('Legend Meta was not published')
+    }
 
     expect(pooled.cohortCells.filter(({ status }) => status === 'left-out')).toEqual([
       { region: 'EU', bracket: 'Platinum', status: 'left-out', eligiblePlayers: 1, selectedPlayers: 0 },
@@ -218,7 +220,9 @@ describe('Statistics history when the covered cells change', () => {
   }
 
   function reasonCodes(comparison: { status: string; reasons?: { code: string }[] } | null | undefined) {
-    if (!comparison) throw new Error('history comparison missing')
+    if (!comparison) {
+      throw new Error('history comparison missing')
+    }
 
     return comparison.reasons?.map(({ code }) => code) ?? []
   }
@@ -230,7 +234,9 @@ describe('Statistics history when the covered cells change', () => {
     const legendHistory = async (scope: LegendMetaInput) => {
       const history = await statistics.getLegendMetaHistory(scope)
 
-      if (history.status === 'unavailable') throw new Error('Legend Meta history missing')
+      if (history.status === 'unavailable') {
+        throw new Error('Legend Meta history missing')
+      }
 
       return reasonCodes(history.entries[0]?.comparisonToPrevious)
     }
@@ -238,7 +244,9 @@ describe('Statistics history when the covered cells change', () => {
     const careerHistory = async (filters: LegendMetaInput) => {
       const history = await statistics.getCareerWeaponUsageHistory(filters)
 
-      if (history.status === 'unavailable') throw new Error('Career history missing')
+      if (history.status === 'unavailable') {
+        throw new Error('Career history missing')
+      }
 
       return reasonCodes(history.entries[0]?.comparisonToPrevious)
     }

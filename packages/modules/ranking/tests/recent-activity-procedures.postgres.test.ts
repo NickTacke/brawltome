@@ -218,7 +218,9 @@ describe('recentActivityPage', () => {
   test('serves the first 30 players who played, highest rating first', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 1 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the 1v1 hour')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the 1v1 hour')
+    }
 
     expect(page).toMatchObject({ page: 1, pageSize: 30, hasMore: true, totalRows: playerCount - 1 })
     expect(playerIds(page.entries)).toEqual(Array.from({ length: 30 }, (_, index) => index + 1))
@@ -227,7 +229,9 @@ describe('recentActivityPage', () => {
   test('serves the rest on the next page, with current names', async () => {
     const page = await readPage({ mode: '1v1', region: 'EU', page: 2 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the 1v1 hour')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the 1v1 hour')
+    }
 
     expect(page).toMatchObject({ page: 2, hasMore: false, totalRows: playerCount - 1 })
     expect(playerIds(page.entries)).toEqual([31, 40, 32, 33, 34, 35, 36, 38, 39])
@@ -241,7 +245,9 @@ describe('recentActivityPage', () => {
   test('shows each player at their place by rating on the whole board, not the official one', async () => {
     const page = await readPage({ mode: '1v1', region: 'US-E', page: 1 })
 
-    if (page.status === 'unavailable') throw new Error('Expected the US-E 1v1 hour')
+    if (page.status === 'unavailable') {
+      throw new Error('Expected the US-E 1v1 hour')
+    }
 
     expect(ranks(page.entries)).toEqual([
       { id: 507, standing: 1 },
@@ -288,7 +294,9 @@ describe('recentActivityMovers', () => {
   test('ranks climbers across the whole hour, not one page', async () => {
     const movers = await readMovers({ mode: '1v1', region: 'EU' })
 
-    if (movers.status === 'unavailable') throw new Error('Expected the 1v1 hour')
+    if (movers.status === 'unavailable') {
+      throw new Error('Expected the 1v1 hour')
+    }
 
     // the +10s tie, so the higher rating goes first
     expect(playerIds(movers.climbers)).toEqual([40, 1, 2, 3, 4])
@@ -298,7 +306,9 @@ describe('recentActivityMovers', () => {
   test('shows climbers at their place by rating on the whole board', async () => {
     const movers = await readMovers({ mode: '1v1', region: 'US-E' })
 
-    if (movers.status === 'unavailable') throw new Error('Expected the US-E 1v1 hour')
+    if (movers.status === 'unavailable') {
+      throw new Error('Expected the US-E 1v1 hour')
+    }
 
     // climbers are ordered by the rating they gained, so the two +10s keep their own order and show their ranks
     expect(ranks(movers.climbers)).toEqual([
@@ -312,7 +322,9 @@ describe('recentActivityMovers', () => {
   test('lists only players who lost rating as drops, not those who broke even', async () => {
     const movers = await readMovers({ mode: '1v1', region: 'EU' })
 
-    if (movers.status === 'unavailable') throw new Error('Expected the 1v1 hour')
+    if (movers.status === 'unavailable') {
+      throw new Error('Expected the 1v1 hour')
+    }
 
     expect(playerIds(movers.drops)).toEqual([39])
   })
@@ -320,7 +332,9 @@ describe('recentActivityMovers', () => {
   test('ranks most games by games played, then rating', async () => {
     const movers = await readMovers({ mode: '1v1', region: 'EU' })
 
-    if (movers.status === 'unavailable') throw new Error('Expected the 1v1 hour')
+    if (movers.status === 'unavailable') {
+      throw new Error('Expected the 1v1 hour')
+    }
 
     expect(playerIds(movers.mostGames)).toEqual([38, 40, 36, 39, 1])
   })
@@ -328,7 +342,9 @@ describe('recentActivityMovers', () => {
   test('leaves out a rating change without games', async () => {
     const movers = await readMovers({ mode: '1v1', region: 'EU' })
 
-    if (movers.status === 'unavailable') throw new Error('Expected the 1v1 hour')
+    if (movers.status === 'unavailable') {
+      throw new Error('Expected the 1v1 hour')
+    }
 
     const listed = [...movers.climbers, ...movers.drops, ...movers.mostGames]
 
@@ -338,7 +354,9 @@ describe('recentActivityMovers', () => {
   test('uses current names', async () => {
     const movers = await readMovers({ mode: '1v1', region: 'EU' })
 
-    if (movers.status === 'unavailable') throw new Error('Expected the 1v1 hour')
+    if (movers.status === 'unavailable') {
+      throw new Error('Expected the 1v1 hour')
+    }
 
     expect(movers.climbers[0].identity).toEqual({
       type: 'one-vs-one-player',

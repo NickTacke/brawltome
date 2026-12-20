@@ -33,7 +33,9 @@ function LanesAtStop({ isBottomOnly }: { isBottomOnly: boolean }) {
   const place = usePanelPlace(panelRef, { key: 'punish-1', players, isBottomOnly }, false)
 
   function attach(panel: HTMLDivElement | null) {
-    if (panel) laidOut(panel)
+    if (panel) {
+      laidOut(panel)
+    }
 
     panelRef.current = panel
   }

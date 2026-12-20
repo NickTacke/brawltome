@@ -35,7 +35,9 @@ type PlayerState = {
 
 /** The value a list of changes holds at a step: the last change at or before it. */
 export function valueAt<Value>(changes: Changes<Value> | undefined, step: number, fallback: Value): Value {
-  if (!changes) return fallback
+  if (!changes) {
+    return fallback
+  }
 
   let low = 0
   let high = changes.length - 1
@@ -68,7 +70,9 @@ function poseOf(timeline: Timeline, slot: string, box: StageBox, step: number): 
   const position = positionAt(timeline, slot, step)
   const state = timeline.state[slot] as PlayerState | undefined
 
-  if (!position || !state) return null
+  if (!position || !state) {
+    return null
+  }
 
   const whole = Math.floor(step)
 

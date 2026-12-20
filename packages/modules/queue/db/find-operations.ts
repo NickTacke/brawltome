@@ -82,7 +82,9 @@ export async function findActiveOperationDetails(
       and(eq(operations.kind, input.kind), or(sameResource, sameDedupeKey), inArray(operations.status, activeStatuses)),
     )
 
-  if (!active) return null
+  if (!active) {
+    return null
+  }
 
   return { ...active, status: active.status as ActiveOperationDetails['status'] }
 }

@@ -46,15 +46,21 @@ async function fetchImage(sourceUrl: string): Promise<CachedImage> {
   // a redirect could lead anywhere, so it counts as a failure
   const response = await fetch(sourceUrl, { signal: AbortSignal.timeout(imageTimeoutMs), redirect: 'error' })
 
-  if (!response.ok) throw new Error(`fetch patch image ${sourceUrl}: cms answered ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`fetch patch image ${sourceUrl}: cms answered ${response.status}`)
+  }
 
   const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
 
-  if (!rasterTypes.has(contentType)) throw new Error(`fetch patch image ${sourceUrl}: cms sent "${contentType}"`)
+  if (!rasterTypes.has(contentType)) {
+    throw new Error(`fetch patch image ${sourceUrl}: cms sent "${contentType}"`)
+  }
 
   const bytes = new Uint8Array(await response.arrayBuffer())
 
-  if (bytes.byteLength > maxImageBytes) throw new Error(`fetch patch image ${sourceUrl}: ${bytes.byteLength} bytes`)
+  if (bytes.byteLength > maxImageBytes) {
+    throw new Error(`fetch patch image ${sourceUrl}: ${bytes.byteLength} bytes`)
+  }
 
   return { bytes, contentType }
 }
@@ -83,7 +89,9 @@ export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
   function sharedFetch(name: string, sourceUrl: string): Promise<CachedImage | null> {
     const pending = pendingFetches.get(name)
 
-    if (pending) return pending
+    if (pending) {
+      return pending
+    }
 
     const started = fetchIntoCache(name, sourceUrl).finally(() => pendingFetches.delete(name))
 
@@ -96,11 +104,15 @@ export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
     const notes = await loadNotes()
     const sourceUrl = notes ? findPatchImageSource(notes, name) : null
 
-    if (!sourceUrl || !isCmsUrl(sourceUrl)) return missingImage(404)
+    if (!sourceUrl || !isCmsUrl(sourceUrl)) {
+      return missingImage(404)
+    }
 
     const image = cache.get(name) ?? (await sharedFetch(name, sourceUrl))
 
-    if (!image) return missingImage(502)
+    if (!image) {
+      return missingImage(502)
+    }
 
     return imageResponse(image)
   }

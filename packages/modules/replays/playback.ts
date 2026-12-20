@@ -60,7 +60,9 @@ function drawnStateOf(state: Record<string, unknown>): DrawnState {
 export function trimPlaybackTimeline(line: unknown): PlaybackTimeline {
   const parsed = z.object({ timeline: timelineSchema }).safeParse(line)
 
-  if (!parsed.success) throw new Error(`trim playback timeline: the line has no timeline: ${parsed.error.message}`)
+  if (!parsed.success) {
+    throw new Error(`trim playback timeline: the line has no timeline: ${parsed.error.message}`)
+  }
 
   const { stepZeroTime, state, ...timeline } = parsed.data.timeline
   const slots = Object.entries(state).map(([slot, slotState]) => [slot, drawnStateOf(slotState)])
@@ -82,20 +84,28 @@ export async function readPlaybackFor(
   matchId: string,
   wanted: { build: string; version: number },
 ): Promise<Uint8Array | null> {
-  if (wanted.version !== PLAYBACK_VERSION) return null
+  if (wanted.version !== PLAYBACK_VERSION) {
+    return null
+  }
 
   const match = await findMatchRow(deps.database.sql, matchId)
 
-  if (!match?.timelineKey || match.build !== wanted.build) return null
+  if (!match?.timelineKey || match.build !== wanted.build) {
+    return null
+  }
 
   const key = playbackKey(match.id, match.build, PLAYBACK_VERSION)
   const stored = await deps.objectStore.get(key)
 
-  if (stored) return stored
+  if (stored) {
+    return stored
+  }
 
   const line = await readStoredLine(deps.objectStore, match.timelineKey)
 
-  if (!isInsightMatch(line)) return null
+  if (!isInsightMatch(line)) {
+    return null
+  }
 
   const bytes = gzipJson(trimPlaybackTimeline(line))
 

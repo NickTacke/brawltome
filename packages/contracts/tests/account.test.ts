@@ -82,7 +82,9 @@ describe('accountViewSchema', () => {
       account: { ...signedInView.account, avatarUrl: 'https://cdn.discordapp.com/avatar.png' },
     })
 
-    if (result.status !== 'signedIn') throw new Error('Expected signed-in account')
+    if (result.status !== 'signedIn') {
+      throw new Error('Expected signed-in account')
+    }
 
     expect(result.account).toMatchObject({ avatarUrl: 'https://cdn.discordapp.com/avatar.png' })
   })

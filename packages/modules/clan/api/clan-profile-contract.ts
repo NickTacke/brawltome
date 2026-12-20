@@ -14,7 +14,9 @@ function toIsoString(value: Date | null): string | null {
 function toPublicProvenance(provenance: ClanProvenance): ProvenanceContract {
   const publicProvenance: ProvenanceContract = { source: provenance.source, outcome: provenance.outcome }
 
-  if (provenance.legacyTimestamp) publicProvenance.legacyTimestamp = provenance.legacyTimestamp
+  if (provenance.legacyTimestamp) {
+    publicProvenance.legacyTimestamp = provenance.legacyTimestamp
+  }
 
   return publicProvenance
 }

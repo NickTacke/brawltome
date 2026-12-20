@@ -115,14 +115,18 @@ export async function saveAccountPreferences(
   try {
     return await currentWrite
   } finally {
-    if (preferenceWriteQueues.get(accountId) === currentWrite) preferenceWriteQueues.delete(accountId)
+    if (preferenceWriteQueues.get(accountId) === currentWrite) {
+      preferenceWriteQueues.delete(accountId)
+    }
   }
 }
 
 export async function signOut(queryClient: ReturnType<typeof useQueryClient>): Promise<void> {
   const response = await fetch(`${publicApiUrl}/auth/signout`, { method: 'POST', credentials: 'include' })
 
-  if (!response.ok) throw new Error(`Sign-out failed with status ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`Sign-out failed with status ${response.status}`)
+  }
 
   queryClient.removeQueries({ queryKey: ACCOUNT_PREFERENCES_KEY })
   queryClient.removeQueries({ queryKey: ['account', 'pinnedPlayers'] })

@@ -2,7 +2,9 @@ import { type PlayerRankedProfileContract, parsePlayerRankedProfileOutput } from
 import type { RankedPlayerProfile } from '../ranked/model'
 
 export function mapPlayerRankedProfile(profile: RankedPlayerProfile | null): PlayerRankedProfileContract | null {
-  if (!profile) return null
+  if (!profile) {
+    return null
+  }
 
   return parsePlayerRankedProfileOutput({
     ...profile,

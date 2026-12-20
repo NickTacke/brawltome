@@ -30,7 +30,9 @@ export function describeDueWindows(schedule: {
 
 // one active crawl per region: a window arriving mid-crawl waits instead of stacking another
 export function scheduledDedupeKey(schedule: { id: string; kind: string }, firstWindowNumber: number): string {
-  if (schedule.kind === 'leaderboard-deep-crawl') return `schedule:${schedule.id}:deep-crawl`
+  if (schedule.kind === 'leaderboard-deep-crawl') {
+    return `schedule:${schedule.id}:deep-crawl`
+  }
 
   return `schedule:${schedule.id}:${firstWindowNumber}`
 }

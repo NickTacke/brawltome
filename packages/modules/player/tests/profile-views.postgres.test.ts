@@ -103,7 +103,9 @@ describe('Profile view demand', () => {
         INSERT INTO players.career_profiles (brawlhalla_id, checked_at) VALUES (106, clock_timestamp())
       `
 
-      for (const brawlhallaId of [101, 102, 103, 104, 105, 106]) await views.recordView(brawlhallaId)
+      for (const brawlhallaId of [101, 102, 103, 104, 105, 106]) {
+        await views.recordView(brawlhallaId)
+      }
 
       const recorded = await control<{ brawlhalla_id: number }[]>`
         SELECT brawlhalla_id FROM players.profile_view_days WHERE brawlhalla_id > 100 ORDER BY brawlhalla_id

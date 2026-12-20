@@ -52,7 +52,9 @@ export function moveLabel(move: string): string {
   const rest = move.replace(/^[A-Z][a-z]+/, '')
   const string = greatswordString.exec(rest)
 
-  if (string) return `${directionNames[string[1] ?? '']} ${string[2]?.toLowerCase()}`
+  if (string) {
+    return `${directionNames[string[1] ?? '']} ${string[2]?.toLowerCase()}`
+  }
 
   const shape = moveShapes.find(([pattern]) => pattern.test(rest))
 
@@ -68,11 +70,15 @@ const lightKeys: Record<string, string> = { Neutral: 'nLight', Side: 'sLight', D
 export function counterKeyOf(label: string): string | null {
   const counted = Object.entries(counterLabels).find(([, name]) => name === label)
 
-  if (counted) return counted[0]
+  if (counted) {
+    return counted[0]
+  }
 
   const [direction, part] = label.split(' ')
 
-  if (part !== 'bridge' && part !== 'ender') return null
+  if (part !== 'bridge' && part !== 'ender') {
+    return null
+  }
 
   return lightKeys[direction ?? ''] ?? null
 }

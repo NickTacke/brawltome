@@ -28,7 +28,9 @@ export async function completeWithProofEffect(
 ): Promise<AttemptOutcome> {
   const effect = await tools.queue.commitProofEffect(lease)
 
-  if (effect === 'lease-lost') return 'lease_lost'
+  if (effect === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   if (effect === 'effect-conflict') {
     const transition = await tools.queue.fail(

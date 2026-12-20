@@ -66,9 +66,13 @@ function matchesDesired(
   desired: ResourceSchedule,
   identityPayloadFields: readonly string[],
 ): boolean {
-  if (existing.schedule_key !== desired.scheduleKey) return false
+  if (existing.schedule_key !== desired.scheduleKey) {
+    return false
+  }
 
-  if (existing.first_due_at.getTime() !== new Date(desired.firstDueAt).getTime()) return false
+  if (existing.first_due_at.getTime() !== new Date(desired.firstDueAt).getTime()) {
+    return false
+  }
 
   return identityPayloadFields.every((field) => existing.payload[field] === desired.payload[field])
 }
@@ -116,7 +120,9 @@ async function applyDesiredSchedules(
     retired++
   }
 
-  for (const schedule of desiredByResource.values()) await insertSchedule(sql, schedule)
+  for (const schedule of desiredByResource.values()) {
+    await insertSchedule(sql, schedule)
+  }
 
   return { created: desiredByResource.size, retired }
 }
@@ -139,7 +145,9 @@ export async function reconcileResourceSchedules(
 
     await sql`SELECT pg_advisory_xact_lock(${scheduleSetLockId})`
 
-    if (await input.watermark.isSuperseded(sql, input.observedAt)) return { created: 0, retired: 0 }
+    if (await input.watermark.isSuperseded(sql, input.observedAt)) {
+      return { created: 0, retired: 0 }
+    }
 
     const result = await applyDesiredSchedules(sql, input)
 

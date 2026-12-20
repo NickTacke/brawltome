@@ -17,7 +17,9 @@ function createTabVisitId(): string | null {
 
 /** The id everything this tab counts carries, or null for a visitor we may not count. Only for the browser. */
 export function tabVisitIdOrNull(): string | null {
-  if (tabVisitId !== undefined) return tabVisitId
+  if (tabVisitId !== undefined) {
+    return tabVisitId
+  }
 
   try {
     tabVisitId = createTabVisitId()

@@ -177,17 +177,27 @@ function stubStore(manifest: unknown, change: StoreChange = {}) {
 
     const path = url.slice(artUrl.length)
 
-    if (url === manifestUrl) return Response.json(manifest)
+    if (url === manifestUrl) {
+      return Response.json(manifest)
+    }
 
-    if (change.missing?.includes(path)) return new Response(null, { status: 404 })
+    if (change.missing?.includes(path)) {
+      return new Response(null, { status: 404 })
+    }
 
-    if (path === startPackPath) return new Response(startPack)
+    if (path === startPackPath) {
+      return new Response(startPack)
+    }
 
-    if (path === restPackPath) return new Response(restPack)
+    if (path === restPackPath) {
+      return new Response(restPack)
+    }
 
     const sheet = sheetFiles.get(path)
 
-    if (sheet) return new Response(sheet)
+    if (sheet) {
+      return new Response(sheet)
+    }
 
     return groups.has(path) ? Response.json(groups.get(path)) : new Response(null, { status: 404 })
   }
@@ -302,7 +312,9 @@ describe("a player's readiness", () => {
     const { replay } = await loaded()
     const katar = replay.groups.find((group) => group.url === katarPath)
 
-    if (katar) katar.sheets[0] = undefined
+    if (katar) {
+      katar.sheets[0] = undefined
+    }
 
     return { replay, player: replay.players.get('1') }
   }
@@ -395,7 +407,9 @@ describe('a player whose art cannot load', () => {
 
     expect(player && isReady(replay, player, BODY_ANIMATION)).toBe(true)
 
-    if (player) player.missing = new Error('a sheet failed')
+    if (player) {
+      player.missing = new Error('a sheet failed')
+    }
 
     expect(player && isReady(replay, player, BODY_ANIMATION)).toBe(false)
   })
@@ -439,7 +453,9 @@ function drawn(replay: Replay, slot: string, pose: PlayerPose): DrawnSheet[] {
   const sheets: DrawnSheet[] = []
   const player = replay.players.get(slot)
 
-  if (player) drawPlayer(contextDrawingInto(sheets), replay, player, pose, [1, 0, 0, 1, 0, 0])
+  if (player) {
+    drawPlayer(contextDrawingInto(sheets), replay, player, pose, [1, 0, 0, 1, 0, 0])
+  }
 
   return sheets
 }

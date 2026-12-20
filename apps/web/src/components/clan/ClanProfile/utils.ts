@@ -30,7 +30,9 @@ export function filterMembers<T extends { name: string | null; brawlhallaId: num
   members: T[],
   searchTerm: string,
 ): T[] {
-  if (!searchTerm) return members
+  if (!searchTerm) {
+    return members
+  }
 
   const needle = searchTerm.toLowerCase()
 
@@ -57,7 +59,9 @@ export function sortMembers<T extends { rank: string | null; xp: string; joinDat
   return copy.sort((a, b) => {
     const rankDiff = getRankValue(b.rank) - getRankValue(a.rank)
 
-    if (rankDiff !== 0) return rankDiff
+    if (rankDiff !== 0) {
+      return rankDiff
+    }
 
     const left = a.joinDate ? new Date(a.joinDate).getTime() : Number.POSITIVE_INFINITY
     const right = b.joinDate ? new Date(b.joinDate).getTime() : Number.POSITIVE_INFINITY

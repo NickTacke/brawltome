@@ -12,12 +12,16 @@ export function fixtures(): Fixture[] {
   return fixtureNames.map((name) => {
     const cached = cache.get(name)
 
-    if (cached) return cached
+    if (cached) {
+      return cached
+    }
 
     const line = readFixtureLine(name)
     const insights = readMatchInsights(line, null)
 
-    if (!insights) throw new Error(`read insights for fixture ${name}: the line was not read as a 1v1 or 2v2`)
+    if (!insights) {
+      throw new Error(`read insights for fixture ${name}: the line was not read as a 1v1 or 2v2`)
+    }
 
     const fixture = { name, line: asRawLine(line), insights }
 
@@ -34,7 +38,9 @@ export function slotsOf(fixture: Fixture): number[] {
 export function insightOf(fixture: Fixture, slot: number) {
   const insight = fixture.insights.insights.players.find((player) => player.slot === slot)
 
-  if (!insight) throw new Error(`find insight for slot ${slot} in ${fixture.name}: missing`)
+  if (!insight) {
+    throw new Error(`find insight for slot ${slot} in ${fixture.name}: missing`)
+  }
 
   return insight
 }

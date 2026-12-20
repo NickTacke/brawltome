@@ -36,7 +36,9 @@ export type SummaryPlayer = {
 
 /** The players of these matches in slot order, as a list row needs them. */
 export async function summaryPlayersOf(sql: Sql, matchIds: string[]): Promise<SummaryPlayer[]> {
-  if (matchIds.length === 0) return []
+  if (matchIds.length === 0) {
+    return []
+  }
 
   const rows = await sql<SummaryPlayer[]>`
     SELECT match_id AS "matchId", slot, brawlhalla_id AS "brawlhallaId", name, team, legend_id AS "legendId",

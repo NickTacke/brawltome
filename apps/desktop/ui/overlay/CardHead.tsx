@@ -10,7 +10,9 @@ export function LegendPortrait({ legend, isSmall = false }: LegendPortraitProps)
   const path = legendPortraitPath(legend)
   const sizeClass = isSmall ? ' small' : ''
 
-  if (path === null || hasFailed) return <span className={`portrait unknown${sizeClass}`}>?</span>
+  if (path === null || hasFailed) {
+    return <span className={`portrait unknown${sizeClass}`}>?</span>
+  }
 
   return <img className={`portrait${sizeClass}`} src={path} alt="" onError={() => setHasFailed(true)} />
 }

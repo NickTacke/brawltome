@@ -17,7 +17,9 @@ export async function beginWeeklySnapshot(database: Database, weekStarting: stri
     .from(weeklySnapshotRuns)
     .where(eq(weeklySnapshotRuns.weekStarting, weekStarting))
 
-  if (!run) throw new Error(`begin weekly snapshot for week ${weekStarting}: the run row is missing`)
+  if (!run) {
+    throw new Error(`begin weekly snapshot for week ${weekStarting}: the run row is missing`)
+  }
 
   return {
     lastClanId: run.lastClanId,

@@ -62,7 +62,9 @@ export function createTestLeaderboardJob(
 ): JobDefinition<unknown> {
   const dependencies = { ...idleDependencies(), ...overrides }
 
-  if (kind === 'leaderboard-deep-crawl') return createLeaderboardDeepCrawlJob(dependencies) as JobDefinition<unknown>
+  if (kind === 'leaderboard-deep-crawl') {
+    return createLeaderboardDeepCrawlJob(dependencies) as JobDefinition<unknown>
+  }
 
   return createLeaderboardCollectionJob(kind as LeaderboardOperationKind, dependencies) as JobDefinition<unknown>
 }

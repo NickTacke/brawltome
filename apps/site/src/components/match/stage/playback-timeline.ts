@@ -20,7 +20,9 @@ const playbackSchema = z.object({
 export function readPlaybackTimeline(value: unknown): Timeline {
   const parsed = playbackSchema.safeParse(value)
 
-  if (!parsed.success) throw new Error(`read playback timeline: ${parsed.error.message}`)
+  if (!parsed.success) {
+    throw new Error(`read playback timeline: ${parsed.error.message}`)
+  }
 
   const { stepZeroTime, ...timeline } = parsed.data
 
@@ -34,7 +36,9 @@ export function readPlaybackTimeline(value: unknown): Timeline {
 export async function fetchPlaybackTimeline(path: string, signal: AbortSignal): Promise<Timeline> {
   const response = await fetch(path, { signal })
 
-  if (!response.ok) throw new Error(`load playback timeline ${path}: HTTP ${response.status}`)
+  if (!response.ok) {
+    throw new Error(`load playback timeline ${path}: HTTP ${response.status}`)
+  }
 
   return readPlaybackTimeline(await response.json())
 }

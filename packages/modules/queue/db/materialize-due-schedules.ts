@@ -104,7 +104,9 @@ async function supersedeLeaderboardOperations(
 
   const targets = lockedOperations.filter(({ effect_operation_id }) => !applied.has(effect_operation_id))
 
-  if (targets.length === 0) return
+  if (targets.length === 0) {
+    return
+  }
 
   const failure = {
     code: 'superseded_scheduled_operation',
@@ -155,7 +157,9 @@ async function findCompletedFullRefresh(
   schedule: DueSchedule,
   windowDueAt: Date,
 ): Promise<string | undefined> {
-  if (schedule.kind !== 'interactive-player-refresh' || !schedule.resourceKey) return undefined
+  if (schedule.kind !== 'interactive-player-refresh' || !schedule.resourceKey) {
+    return undefined
+  }
 
   const [completed] = await transaction.execute<{ id: string }>(sql`
     SELECT operation.id
@@ -233,7 +237,9 @@ async function recordOccurrence(
     catchUp: windows.missedWindowCount > 0,
   })
 
-  if (!operationId) return
+  if (!operationId) {
+    return
+  }
 
   await transaction
     .update(operations)
@@ -273,7 +279,9 @@ async function materializeSchedule(
   const windowDueAt = schedule.nextDueAt
   const occurrenceId = randomUUID()
 
-  if (schedule.resourceKey) await expireStaleReservations(transaction, schedule.resourceKey, materializedAt)
+  if (schedule.resourceKey) {
+    await expireStaleReservations(transaction, schedule.resourceKey, materializedAt)
+  }
 
   if (isLeaderboardKind(schedule.kind)) {
     await supersedeLeaderboardOperations(transaction, schedule.id, materializedAt, readAppliedEffects)
@@ -287,7 +295,9 @@ async function materializeSchedule(
 
   const operationId = insertedOperationId ?? completedRefreshId
 
-  if (!operationId) return null
+  if (!operationId) {
+    return null
+  }
 
   await recordOccurrence(transaction, {
     id: occurrenceId,
@@ -301,7 +311,9 @@ async function materializeSchedule(
 
   await advanceSchedule(transaction, schedule.id, windows.nextWindowNumber, materializedAt)
 
-  if (insertedOperationId) await notifyWakeup(transaction, insertedOperationId)
+  if (insertedOperationId) {
+    await notifyWakeup(transaction, insertedOperationId)
+  }
 
   return {
     scheduleId: schedule.id,
@@ -345,7 +357,9 @@ export async function materializeDueSchedules(
         readAppliedLeaderboardEffects,
       )
 
-      if (occurrence) occurrences.push(occurrence)
+      if (occurrence) {
+        occurrences.push(occurrence)
+      }
     }
 
     return { occurrencesCreated: occurrences.length, occurrences }

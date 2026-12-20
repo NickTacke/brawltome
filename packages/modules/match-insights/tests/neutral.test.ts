@@ -61,8 +61,11 @@ describe.each(cases)('neutral of $label', ({ fixture, slot }) => {
     expect(neutral.killChances).toBe(expected.killChances)
     expect(neutral.killConversions).toBe(expected.killConversions)
 
-    if (expected.openingsPerKo === null) expect(neutral.openingsPerKo).toBeNull()
-    else expect(neutral.openingsPerKo).toBeCloseTo(expected.openingsPerKo, 6)
+    if (expected.openingsPerKo === null) {
+      expect(neutral.openingsPerKo).toBeNull()
+    } else {
+      expect(neutral.openingsPerKo).toBeCloseTo(expected.openingsPerKo, 6)
+    }
   })
 
   test('the causes add up to the openings and their damage', () => {

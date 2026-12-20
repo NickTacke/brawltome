@@ -12,11 +12,17 @@ export function secondsByPlace(line: RawLine, slot: number): { air: number; grou
   const { startStep, endStep, stepMs } = line.timeline
 
   for (let step = startStep; step < endStep; step += 4) {
-    if (!isLiveAt(line, slot, step) || valueAt(stateSeries(line, slot, 'hitstun'), step, false)) continue
+    if (!isLiveAt(line, slot, step) || valueAt(stateSeries(line, slot, 'hitstun'), step, false)) {
+      continue
+    }
 
-    if (valueAt(stateSeries(line, slot, 'onWall'), step, false)) samples.wall += 1
-    else if (valueAt(stateSeries(line, slot, 'inAir'), step, false)) samples.air += 1
-    else samples.ground += 1
+    if (valueAt(stateSeries(line, slot, 'onWall'), step, false)) {
+      samples.wall += 1
+    } else if (valueAt(stateSeries(line, slot, 'inAir'), step, false)) {
+      samples.air += 1
+    } else {
+      samples.ground += 1
+    }
   }
 
   const seconds = (count: number) => Math.round((count * 4 * stepMs) / 1000)
@@ -48,7 +54,9 @@ export function standingAt(line: RawLine, slot: number, timeMs: number): number 
   const isInPlay = status === 'live' || status === 'held'
   const spent = isInPlay ? Math.min(damageAt(line, slot, step) / stockDamage, mostSpentShare) : 0
 
-  if (lost >= stocks) return 0
+  if (lost >= stocks) {
+    return 0
+  }
 
   return stocks - lost - spent
 }
@@ -57,9 +65,13 @@ export function standingAt(line: RawLine, slot: number, timeMs: number): number 
 export function leadTimes(durationMs: number, sampleMs: number): number[] {
   const times: number[] = []
 
-  for (let timeMs = 0; timeMs <= durationMs; timeMs += sampleMs) times.push(timeMs)
+  for (let timeMs = 0; timeMs <= durationMs; timeMs += sampleMs) {
+    times.push(timeMs)
+  }
 
-  if (times.at(-1) !== durationMs) times.push(durationMs)
+  if (times.at(-1) !== durationMs) {
+    times.push(durationMs)
+  }
 
   return times
 }
@@ -117,7 +129,9 @@ export function longestAirMs(line: RawLine, slot: number): number {
   for (const [index, [step, isUp]] of inAir.entries()) {
     const until = inAir[index + 1]?.[0] ?? step
 
-    if (isUp && isLiveAt(line, slot, step) && isLiveAt(line, slot, until)) longest = Math.max(longest, until - step)
+    if (isUp && isLiveAt(line, slot, step) && isLiveAt(line, slot, until)) {
+      longest = Math.max(longest, until - step)
+    }
   }
 
   return longest * line.timeline.stepMs

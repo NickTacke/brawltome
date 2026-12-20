@@ -21,7 +21,9 @@ function newestUsable<T extends CanonicalPlayerNameEvidence>(brawlhallaId: numbe
   let selectedAt = Number.NEGATIVE_INFINITY
 
   for (const candidate of candidates) {
-    if (!candidate || !isUsablePlayerName(candidate.name, brawlhallaId)) continue
+    if (!candidate || !isUsablePlayerName(candidate.name, brawlhallaId)) {
+      continue
+    }
 
     const observedAt = candidate.observedAt ? candidate.observedAt.getTime() : Number.NEGATIVE_INFINITY
 

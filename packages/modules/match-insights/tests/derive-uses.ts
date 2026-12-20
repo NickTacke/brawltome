@@ -25,7 +25,9 @@ function counterKeyOf(move: string): string {
   const rest = move.replace(/^[A-Z][a-z]+/, '')
   const string = /([NSD])\d*(?:GC)?(?:Bridge|Ender)$/.exec(rest)
 
-  if (string) return `${string[1]?.toLowerCase()}Light`
+  if (string) {
+    return `${string[1]?.toLowerCase()}Light`
+  }
 
   return keyPrefixes.find(([prefix]) => rest.startsWith(prefix))?.[1] ?? rest
 }
@@ -59,7 +61,9 @@ export function countedUses(line: RawLine, slot: number): CountedUses {
 
   const landedThrows = new Set(thrownHits(line, slot).map((hit) => `${hit.step} ${thrownWeapon(hit)}`))
 
-  for (const landed of landedThrows) add(counts, `${landed.split(' ')[1]}.Throw`, 0, 1)
+  for (const landed of landedThrows) {
+    add(counts, `${landed.split(' ')[1]}.Throw`, 0, 1)
+  }
 
   return counts
 }

@@ -13,18 +13,24 @@ export function searchTerm(query: string): string | null {
 
 /** What Enter opens: the highlighted result, else the player whose Brawlhalla id was typed. */
 export function enterTarget(query: string, highlighted: SearchTarget | undefined): SearchTarget | null {
-  if (highlighted) return highlighted
+  if (highlighted) {
+    return highlighted
+  }
 
   const playerId = parseEntityId(query.trim())
 
-  if (playerId === null) return null
+  if (playerId === null) {
+    return null
+  }
 
   return { kind: 'player', id: playerId }
 }
 
 /** The result an arrow key moves to, wrapping past either end. -1 means nothing is highlighted. */
 export function movedIndex(currentIndex: number, step: 1 | -1, resultCount: number): number {
-  if (resultCount === 0) return -1
+  if (resultCount === 0) {
+    return -1
+  }
 
   // from nothing highlighted, up should land on the last result rather than the one before it
   const startIndex = currentIndex === -1 && step === -1 ? 0 : currentIndex
