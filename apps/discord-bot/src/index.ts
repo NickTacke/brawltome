@@ -223,7 +223,7 @@ function shutdown(): Promise<void> {
     gatewayReady = false
     apiReadiness.stop()
     try {
-      client.destroy()
+      await client.destroy()
     } catch (error) {
       discordTelemetry.logger.error('discord.client.destroy_failed', error)
     }
