@@ -46,7 +46,8 @@ needs `DEAD_LETTER_DATABASE_URL` plus `DEAD_LETTER_OPERATOR_TOKEN` and `DEAD_LET
 `packages/modules/queue/operator-auth.ts`), e.g. `bun run operations:dead-letters list`.
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, migrations, tests, contracts, architecture and infra checks.
-The tests run in three shards, split by the per-file times in `.github/test-timings.json`. When the shards drift
+The tests run in six shards of two workers each, which leaves room on the four-core runner for Postgres and the
+processes the tests start. The shards are split by the per-file times in `.github/test-timings.json`. When they drift
 apart, refresh it with `bun test --timings=.github/test-timings.json --update-timings`.
 `observability-ci.yml` runs when `infra/observability/**`, `packages/telemetry/**` or root dependency/TS config change;
 `desktop-ci.yml` (Windows) when `apps/desktop/**`, `packages/contracts/**`, `.gitmodules` or root dependency/TS config
