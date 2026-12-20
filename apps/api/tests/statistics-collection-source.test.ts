@@ -136,7 +136,7 @@ describe('Statistics collection worker wiring', () => {
 
       expect(collection.collectionPace.waitMsForTurn('next')).toBeGreaterThan(STATISTICS_COLLECTION_SPACING_MS)
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   })
 
@@ -196,7 +196,7 @@ describe('Statistics collection worker wiring', () => {
 
       expect(collection.collectionPace.waitMsForTurn('next')).toBe(0)
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   })
 
@@ -235,7 +235,7 @@ describe('Statistics collection worker wiring', () => {
       expect(outcome).toBe('waiting')
       expect(requests).toBe(1)
     } finally {
-      server.stop(true)
+      await server.stop(true)
     }
   })
 })
