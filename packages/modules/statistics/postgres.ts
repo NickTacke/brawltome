@@ -237,7 +237,7 @@ async function hasFinishedEveryCollection(client: Sql, row: UnpublishedGeneratio
       return true
     }
 
-    afterOperationId = operationIds[operationIds.length - 1]
+    afterOperationId = operationIds.at(-1) ?? null
   }
 }
 
@@ -359,11 +359,31 @@ function jsonValue(value: unknown): JsonValue {
     throw new Error('Statistics audit evidence must be JSON serializable')
   }
 
+  let parsed: unknown
+
   try {
-    return JSON.parse(serialized) as JsonValue
+    parsed = JSON.parse(serialized)
   } catch (error) {
     throw new Error('Statistics audit evidence must be valid JSON', { cause: error })
   }
+
+  if (!isJsonValue(parsed)) {
+    throw new Error('Statistics audit evidence must be valid JSON')
+  }
+
+  return parsed
+}
+
+function isJsonValue(value: unknown): value is JsonValue {
+  if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return true
+  }
+
+  if (Array.isArray(value)) {
+    return value.every(isJsonValue)
+  }
+
+  return typeof value === 'object' && Object.values(value).every(isJsonValue)
 }
 
 const legendMetaReferences = referenceLegends
@@ -386,9 +406,7 @@ function coveredCellKeys(cells: readonly LegendMetaCohortCell[], scope: { region
 
 function legendMetaBuildFailure(error: unknown): LegendMetaPublicationReason {
   if (error instanceof LegendMetaBuildError) {
-    return error.code === 'unknown-legend'
-      ? { code: error.code, legendId: error.legendId as number }
-      : { code: error.code }
+    return error.reason
   }
 
   return { code: 'invalid-ranked-observation' }
@@ -1785,7 +1803,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
           try {
             if (duplicateMember) {
-              throw new LegendMetaBuildError('duplicate-player-across-cells')
+              throw new LegendMetaBuildError({ code: 'duplicate-player-across-cells' })
             }
 
             const observationsByCohort = new Map<string, LegendMetaCell['observations']>()

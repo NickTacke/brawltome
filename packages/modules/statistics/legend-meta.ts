@@ -69,12 +69,16 @@ export const LEGEND_META_CONDITIONAL_TREND_METHODOLOGY_DISCLOSURE = {
 const WILSON_95_Z = 1.959963984540054
 const BASIS_POINTS = 10_000
 
+export type LegendMetaBuildFailure =
+  | { code: 'duplicate-player-across-cells' }
+  | { code: 'unknown-legend'; legendId: number }
+
 export class LegendMetaBuildError extends Error {
-  constructor(
-    readonly code: 'duplicate-player-across-cells' | 'unknown-legend',
-    readonly legendId: number | null = null,
-  ) {
-    super(code === 'unknown-legend' ? `unknown legend ${legendId}` : 'duplicate player across launch cells')
+  constructor(readonly reason: LegendMetaBuildFailure) {
+    super(
+      reason.code === 'unknown-legend' ? `unknown legend ${reason.legendId}` : 'duplicate player across launch cells',
+    )
+
     this.name = 'LegendMetaBuildError'
   }
 }
@@ -313,7 +317,7 @@ export function aggregateLegendMetaSlice(input: {
       const aggregate = aggregates.get(observedLegend.legendId)
 
       if (!aggregate || !legendById.has(observedLegend.legendId)) {
-        throw new LegendMetaBuildError('unknown-legend', observedLegend.legendId)
+        throw new LegendMetaBuildError({ code: 'unknown-legend', legendId: observedLegend.legendId })
       }
 
       if (observedLegendIds.has(observedLegend.legendId)) {
@@ -460,7 +464,7 @@ export function buildLegendMetaArtifact(input: {
     cellsByKey.set(key, cell)
     for (const observation of cell.observations) {
       if (observedAcrossCells.has(observation.brawlhallaId)) {
-        throw new LegendMetaBuildError('duplicate-player-across-cells')
+        throw new LegendMetaBuildError({ code: 'duplicate-player-across-cells' })
       }
 
       observedAcrossCells.add(observation.brawlhallaId)
