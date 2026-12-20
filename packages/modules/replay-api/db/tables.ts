@@ -13,6 +13,7 @@ export const clients = replayApiSchema.table('clients', {
   keyPrefix: varchar('key_prefix', { length: 8 }).notNull(),
   status: varchar('status', { length: 8 }).notNull().default('active'),
   dailyParseLimit: integer('daily_parse_limit').notNull(),
+  requestLimitPerWindow: integer('request_limit_per_window').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
 })
 

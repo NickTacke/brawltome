@@ -1,3 +1,7 @@
+// what a new key may send in one admission window, and what migration 0003 left the keys made before keys carried
+// their own budget; tests/migrations.test.ts holds the two together
+export const DEFAULT_REQUEST_LIMIT_PER_WINDOW = 100
+
 // a client may have this many files waiting on their parse; more wait until some are done
 export const MAX_PENDING_PARSES = 50
 // files sent this recently count towards the pending cap; a parse settles long before
