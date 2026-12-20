@@ -6,10 +6,12 @@ export type ModuleLogger = {
   error(event: string, error?: unknown, attributes?: Readonly<Record<string, unknown>>): void
 }
 
-// where a module counts what it serves; the process fills it with its telemetry metrics, whose catalog names each
-// counter and its labels
+// the counters modules report. a property, not a method, so filling this with the process's telemetry metrics only
+// typechecks while their catalog defines every name here
+type ModuleMetricName = 'search_requests_total'
+
 type ModuleMetrics = {
-  add(name: string, value: number, labels: Readonly<Record<string, string>>): void
+  add: (name: ModuleMetricName, value: number, labels: Readonly<Record<string, string>>) => void
 }
 
 export type ModuleRuntime = {
