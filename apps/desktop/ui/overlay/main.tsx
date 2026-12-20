@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { Overlay } from './Overlay'
 import { useOverlayView } from './useOverlayView'
 
-const root = document.getElementById('root') as HTMLElement
+const root = document.getElementById('root')
+
+if (!root) {
+  throw new Error('start the overlay page: its html has no #root element')
+}
 
 function OverlayPage() {
   const { envelope, openProfile, retry, reportSize } = useOverlayView()

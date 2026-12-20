@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { MainWindow } from './MainWindow'
 import { useAppStatus } from './useAppStatus'
 
-const root = document.getElementById('root') as HTMLElement
+const root = document.getElementById('root')
+
+if (!root) {
+  throw new Error('start the main window page: its html has no #root element')
+}
 
 function MainWindowPage() {
   const app = useAppStatus()
