@@ -26,6 +26,7 @@ import { addCareerWeaponUsage } from './migrations/0004-add-career-weapon-usage'
 import { moveEffectTables } from './migrations/0005-move-effect-tables'
 import { dropEffectTableCompatibility } from './migrations/0006-drop-effect-table-compatibility'
 import { dropInsufficientCohortMembers } from './migrations/0007-drop-insufficient-cohort-members'
+import { indexOperationKeys } from './migrations/0008-index-operation-keys'
 import type { CellCollectionProgress, PublicationDecisionEvidence, PublicationProduct } from './publication'
 import type { LifetimeEvidence, RankedEvidence } from './source'
 
@@ -494,6 +495,7 @@ const migrations = [
   moveEffectTables,
   dropEffectTableCompatibility,
   dropInsufficientCohortMembers,
+  indexOperationKeys,
 ] as const
 
 // statistics tables reference queue.operations, and its writes are fenced by lease functions
