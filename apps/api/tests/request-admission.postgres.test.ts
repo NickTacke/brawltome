@@ -417,11 +417,21 @@ describe('PostgreSQL interactive refresh admission', () => {
     const first = createPostgresRequestAdmission(database, options)
     const second = createPostgresRequestAdmission(database, options)
 
-    await first.admitSource({ domain: 'brawlhalla-v0', reservationKey: randomUUID(), units: 1 })
-    const startedAt = performance.now()
+    const firstKey = randomUUID()
+    const secondKey = randomUUID()
 
-    await second.admitSource({ domain: 'brawlhalla-v0', reservationKey: randomUUID(), units: 1 })
-    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(60)
+    await first.admitSource({ domain: 'brawlhalla-v0', reservationKey: firstKey, units: 1 })
+    await second.admitSource({ domain: 'brawlhalla-v0', reservationKey: secondKey, units: 1 })
+
+    // spacing holds between the admission times the database records; a stopwatch started when the first call returns
+    // misses the rest of its transaction, which on a busy runner eats most of the gap
+    const [spacing] = await database.sql<Array<{ gap_ms: number }>>`
+      SELECT extract(epoch FROM max(admitted_at) - min(admitted_at)) * 1000 AS gap_ms
+      FROM request_admission.source_reservations
+      WHERE domain = 'brawlhalla-v0' AND reservation_key IN (${firstKey}, ${secondKey})
+    `
+
+    expect(Number(spacing?.gap_ms)).toBeGreaterThanOrEqual(75)
   })
 
   test('uses independent rolling windows for each source', async () => {
