@@ -5,6 +5,31 @@ export type CanvasSize = { width: number; height: number; pixelRatio: number }
 
 const noSize: CanvasSize = { width: 0, height: 0, pixelRatio: 1 }
 
+// calls onChange when the screen's pixel ratio changes: the window moved to another screen, or the page was zoomed.
+// a resolution query matches one ratio only, so each change watches the new one
+function watchPixelRatio(onChange: () => void): () => void {
+  if (typeof matchMedia === 'undefined') {
+    return () => {}
+  }
+
+  let query: MediaQueryList | undefined
+
+  const watch = () => {
+    query?.removeEventListener('change', changed)
+    query = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+    query.addEventListener('change', changed)
+  }
+
+  function changed() {
+    onChange()
+    watch()
+  }
+
+  watch()
+
+  return () => query?.removeEventListener('change', changed)
+}
+
 // the element's size in CSS pixels and the screen's pixel ratio, kept up to date as it resizes
 export function useCanvasSize(ref: RefObject<HTMLElement | null>): CanvasSize {
   const [size, setSize] = useState(noSize)
@@ -29,15 +54,20 @@ export function useCanvasSize(ref: RefObject<HTMLElement | null>): CanvasSize {
 
     measure()
 
+    const stopWatchingRatio = watchPixelRatio(measure)
+
     if (typeof ResizeObserver === 'undefined') {
-      return
+      return stopWatchingRatio
     }
 
     const observer = new ResizeObserver(measure)
 
     observer.observe(element)
 
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      stopWatchingRatio()
+    }
   }, [ref])
 
   return size

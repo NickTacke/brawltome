@@ -442,3 +442,34 @@ test('a controlled step the page never moves stays where it is', () => {
 
   expect(changes.slice(3)).toEqual([101, 101])
 })
+
+test('the canvas follows the screen to a new pixel ratio', () => {
+  const queries: Array<{ media: string; onChange: () => void }> = []
+  const matchMediaBefore = window.matchMedia
+
+  window.matchMedia = (media: string) => {
+    const query = {
+      media,
+      addEventListener: (_: string, onChange: () => void) => queries.push({ media, onChange }),
+      removeEventListener: () => {},
+    }
+
+    return query as unknown as MediaQueryList
+  }
+
+  try {
+    const { handle } = render()
+    const canvas = handle.current?.getCanvas()
+
+    expect(canvas?.width).toBe(640)
+
+    Object.defineProperty(window, 'devicePixelRatio', { configurable: true, value: 2 })
+    act(() => queries.at(-1)?.onChange())
+
+    expect(canvas?.width).toBe(1280)
+    expect(queries.at(-1)?.media).toBe('(resolution: 2dppx)')
+  } finally {
+    window.matchMedia = matchMediaBefore
+    Reflect.deleteProperty(window, 'devicePixelRatio')
+  }
+})
