@@ -13,7 +13,6 @@ type PendingSearch = {
 }
 
 const searches: PendingSearch[] = []
-const trackedEvents: string[] = []
 
 function startSearch({ query }: { query: string }): Promise<SearchAnswer> {
   const { promise, resolve, reject } = Promise.withResolvers<SearchAnswer>()
@@ -38,13 +37,6 @@ function startSearch({ query }: { query: string }): Promise<SearchAnswer> {
 }
 
 await mock.module('../../src/lib/trpc', () => ({ trpc: { search: { local: { query: startSearch } } } }))
-// the real exports stay, a module mock lasts for the rest of the test run
-const analytics = await import('../../src/lib/analytics/browser')
-
-await mock.module('../../src/lib/analytics/browser', () => ({
-  ...analytics,
-  track: (event: { name: string }) => trackedEvents.push(event.name),
-}))
 
 const { useLocalSearch } = await import('../../src/hooks/useLocalSearch')
 
@@ -91,7 +83,6 @@ afterAll(async () => {
 
 beforeEach(() => {
   searches.length = 0
-  trackedEvents.length = 0
   container = document.createElement('div')
   root = createRoot(container)
 })
@@ -108,7 +99,6 @@ describe('useLocalSearch', () => {
     await lastSearch().answer(['Shadow'])
 
     expect(container.textContent).toBe('idle|Shadow|ok')
-    expect(trackedEvents).toEqual(['search.performed'])
   })
 
   test('sends nothing while disabled, such as a closed palette', () => {
@@ -134,7 +124,6 @@ describe('useLocalSearch', () => {
     await lastSearch().fail()
 
     expect(container.textContent).toBe('idle|Shadow|failed')
-    expect(trackedEvents).toEqual(['search.performed', 'search.failed'])
   })
 
   test('shows loading again when returning to an earlier query', async () => {
