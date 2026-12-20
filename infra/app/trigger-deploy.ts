@@ -64,9 +64,14 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
       throw new Error(`dokploy status request for compose ${options.composeId} failed: HTTP ${response.status}`)
     }
 
-    const compose = (await response.json()) as { deployments?: Deployment[] }
+    const compose: unknown = await response.json()
+    const deployments = readDeploymentList(compose)
 
-    return compose.deployments ?? []
+    if (!deployments) {
+      throw new Error(`dokploy status for compose ${options.composeId} has a malformed deployments list`)
+    }
+
+    return deployments
   }
 
   // the runner and Dokploy clocks may differ, so new deployments are told apart by id, not by time
@@ -106,6 +111,39 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
 
     await sleep(pollIntervalMs)
   }
+}
+
+// null when the answer or its list is malformed; a compose that never deployed has none
+function readDeploymentList(compose: unknown): Deployment[] | null {
+  if (typeof compose !== 'object' || compose === null) {
+    return null
+  }
+
+  const deployments = 'deployments' in compose ? compose.deployments : undefined
+
+  if (deployments === undefined || deployments === null) {
+    return []
+  }
+
+  if (!Array.isArray(deployments)) {
+    return null
+  }
+
+  const items: unknown[] = deployments
+
+  return items.every(isDeployment) ? items : null
+}
+
+function isDeployment(value: unknown): value is Deployment {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  const hasDeploymentId = 'deploymentId' in value && typeof value.deploymentId === 'string'
+  const hasStatus = 'status' in value && typeof value.status === 'string'
+  const hasCreatedAt = 'createdAt' in value && typeof value.createdAt === 'string'
+
+  return hasDeploymentId && hasStatus && hasCreatedAt
 }
 
 // compose.deploy returns no deployment id, so a manual deployment started in the same moment is indistinguishable
