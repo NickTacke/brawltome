@@ -129,7 +129,9 @@ function startsRow(spot: Spot): boolean {
 
 function closeOnPointerOutside(rootRef: RefObject<HTMLElement | null>, close: () => void): () => void {
   const onPointerDown = (event: PointerEvent) => {
-    if (rootRef.current?.contains(event.target as Node)) {
+    const isInside = event.target instanceof Node && rootRef.current?.contains(event.target)
+
+    if (isInside) {
       return
     }
 
