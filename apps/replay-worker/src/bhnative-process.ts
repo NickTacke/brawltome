@@ -68,7 +68,8 @@ export class BhnativeProcess {
       throw error
     }
 
-    started.readAnswers()
+    // it rejects the waiting replays itself when the answers stop
+    void started.readAnswers()
 
     return started
   }
@@ -140,8 +141,14 @@ export class BhnativeProcess {
   }
 
   private async readAnswers(): Promise<void> {
-    for await (const line of lines(this.child.stdout)) {
-      this.waiters.shift()?.resolve(line)
+    try {
+      for await (const line of lines(this.child.stdout)) {
+        this.waiters.shift()?.resolve(line)
+      }
+    } catch (error) {
+      for (const waiter of this.waiters.splice(0)) {
+        waiter.reject(new Error(`read bhnative answers for ${this.gameFolder}`, { cause: error }))
+      }
     }
   }
 }
