@@ -4,7 +4,7 @@ import { dropReplayJobs } from './migrations/0002-drop-replay-jobs'
 
 const migrations = [createReplayJobs, dropReplayJobs] as const
 
-// only the migrations are left: 0001 is deployed and must stay on record, 0002 drops what it made
+// the replay upload prototype: 0001 is deployed and must stay on record, 0002 drops what it made.
 // 0001 references accounts.users
 export const replayAnalysisModule = {
   name: 'replay-analysis',

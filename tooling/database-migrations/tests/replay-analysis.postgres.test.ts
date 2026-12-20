@@ -3,7 +3,7 @@ import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
-import { replayAnalysisModule } from '../index'
+import { replayAnalysisModule } from '../src/replay-analysis'
 
 const connectionString = process.env.DATABASE_URL
 

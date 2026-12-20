@@ -61,7 +61,6 @@ COPY packages/modules/clan/package.json packages/modules/clan/
 COPY packages/modules/ranking/package.json packages/modules/ranking/
 COPY packages/modules/request-admission/package.json packages/modules/request-admission/
 COPY packages/modules/queue/package.json packages/modules/queue/
-COPY packages/modules/replay-analysis/package.json packages/modules/replay-analysis/
 COPY packages/modules/replay-api/package.json packages/modules/replay-api/
 COPY packages/modules/replays/package.json packages/modules/replays/
 COPY packages/modules/statistics/package.json packages/modules/statistics/
