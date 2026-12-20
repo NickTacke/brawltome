@@ -1,3 +1,4 @@
+import type { CameraTrack } from '@brawltome/replay-core'
 import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { ArtAdapter } from '../art-adapter'
@@ -18,6 +19,8 @@ export type FrameDrawingOptions = {
   art: ArtAdapter
   step: number
   camera: CameraMode
+  // the follow camera at the playback speed
+  cameraTrack: CameraTrack
   overlays: Overlays
   paths: Map<number, StockPath[]> | undefined
   trailSteps: number
@@ -49,7 +52,8 @@ function fitCanvas(canvas: HTMLCanvasElement, size: CanvasSize): boolean {
 export function useFrameDrawing(options: FrameDrawingOptions): void {
   const [retry, setRetry] = useState(0)
   const waitingSinceRef = useRef<number | null>(null)
-  const { canvasRef, size, match, art, step, camera, overlays, paths, trailSteps, drawOverlay, isReady } = options
+  const { canvasRef, size, match, art, step, camera, cameraTrack, overlays, paths, trailSteps, drawOverlay } = options
+  const { isReady } = options
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
   const { onWaitingChange } = options
@@ -81,7 +85,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
       return
     }
 
-    const view = camera === 'follow' ? (match.camera.at(step) ?? match.bounds) : match.bounds
+    const view = camera === 'follow' ? (cameraTrack.at(step) ?? match.bounds) : match.bounds
     let isWhole = true
 
     const onError = (error: Error) => {
@@ -125,6 +129,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     art,
     step,
     camera,
+    cameraTrack,
     overlays,
     paths,
     trailSteps,

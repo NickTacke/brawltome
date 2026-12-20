@@ -18,7 +18,6 @@ export type Match = {
   timeline: Timeline
   slots: number[]
   bounds: Rect
-  camera: CameraTrack
   // whether the timeline records what an overlay shows
   has: { inputs: boolean; hitboxes: boolean; hurtboxes: boolean; launches: boolean; stun: boolean }
   colors: Map<number, string>
@@ -41,12 +40,11 @@ function withStage(timeline: Timeline, stage: StageGeometry | undefined): Timeli
   return { ...timeline, stage }
 }
 
-// prepareMatch does the work that only changes with the timeline or the level: the camera plays the whole match
+// prepareMatch does the work that only changes with the timeline or the level
 export function prepareMatch(source: ReplayTimelineInput, stage: StageGeometry | undefined): Match {
   const timeline = withStage(timelineFromReplay(source), stage)
   const slots = slotsOf(timeline)
   const bounds = cameraBoundsOf(timeline)
-  const camera = cameraTrack(timeline, bounds, { fps: framesPerSecond })
 
   const has = {
     inputs: hasSeries(timeline, 'input'),
@@ -56,7 +54,27 @@ export function prepareMatch(source: ReplayTimelineInput, stage: StageGeometry |
     stun: hasSeries(timeline, 'hitstun'),
   }
 
-  return withPlayers({ source, timeline, slots, bounds, camera, has, colors: new Map(), names: new Map() }, [])
+  return withPlayers({ source, timeline, slots, bounds, has, colors: new Map(), names: new Map() }, [])
+}
+
+const cameras = new WeakMap<Timeline, Map<number, CameraTrack>>()
+
+// cameraFor plays the camera through the whole match at a speed: the game eases it once per drawn frame, and a frame
+// runs more steps the faster the replay plays, so each speed has its own track. each is built once per timeline
+export function cameraFor(match: Match, speed: number): CameraTrack {
+  const bySpeed = cameras.get(match.timeline) ?? new Map<number, CameraTrack>()
+  const built = bySpeed.get(speed)
+
+  if (built) {
+    return built
+  }
+
+  const track = cameraTrack(match.timeline, match.bounds, { fps: framesPerSecond, speed })
+
+  bySpeed.set(speed, track)
+  cameras.set(match.timeline, bySpeed)
+
+  return track
 }
 
 // withPlayers names and colours each slot from the viewer's players prop, else P1, P2 in the viewer's palette

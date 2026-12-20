@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { timelineFromReplay } from '@brawltome/replay-core'
+import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
 import { actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
-import { prepareMatch, runsUntil, withPlayers } from '../src/match'
+import { cameraFor, prepareMatch, runsUntil, withPlayers } from '../src/match'
 import { tinted } from '../src/plain-art/plain-art'
 import { weaponOfObject } from '../src/plain-art/weapons'
 import { slotColor } from '../src/slot-colors'
@@ -118,4 +118,18 @@ test('runsUntil keeps the part of a path up to a step', () => {
 
   expect(runsUntil([run, [{ x: 40, y: 0, step: 40 }]], 20)).toEqual([run.slice(0, 3)])
   expect(runsUntil([run], 5)).toEqual([])
+})
+
+test('the follow camera plays at the playback speed, built once per speed', () => {
+  const match = prepareMatch(viewerTimeline(), undefined)
+  const atDouble = cameraFor(match, 2)
+
+  expect(cameraFor(match, 2)).toBe(atDouble)
+  expect(cameraFor(match, 1)).not.toBe(atDouble)
+
+  const expected = cameraTrack(match.timeline, match.bounds, { fps: 60, speed: 2 })
+
+  for (const step of [0, 100, 300, 500]) {
+    expect(atDouble.at(step)).toEqual(expected.at(step))
+  }
 })
