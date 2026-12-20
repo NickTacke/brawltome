@@ -56,9 +56,9 @@ function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
 }
 ```
 
-A step lasts `timeline.stepMs` ms. Every function that takes a step takes a fractional one too:
-positions and the camera ease between samples, everything else reads the step before. Level units are the game's,
-y down; a player's position is their feet.
+A step lasts `timeline.stepMs` ms. Every function that takes a step takes a fractional one too: positions and the camera
+ease between samples, everything else reads the step before. Level units are the game's, y down; a player's position is
+their feet.
 
 ## API
 
@@ -82,12 +82,13 @@ y down; a player's position is their feet.
 
 ### Planned fields
 
-Timelines will carry more than they do now: the stage (platforms, walls, blast zones, camera bounds), positions every
-step, hit and hurt boxes, and launches with their knockback, stun and DI. Each comes as a new timeline field. Their
-shapes are exported as types (`StageGeometry`, `StageSegment`, `BoxFrame`, `BoxShape`, `Launch`) and `Timeline` has
-room for them, so code can be written for them now. They are a plan and may change before the API carries them.
+Timelines will carry more than they do now: the stage (camera bounds, blast zones, platforms and other collision
+lines), hit and hurt boxes, and launches with their knockback, stun and DI, each as a new timeline field, and positions
+every step. Their shapes are exported as types (`StageGeometry`, `StageSegment`, `BoxFrame`, `BoxShape`, `Launch`) and
+`Timeline` has room for them, so code can be written for them now. They are a plan and may change before the API
+carries them.
 
-There is no stage in any timeline yet, so nothing here can tell you where the platforms are.
+There is no stage in any timeline yet.
 
 ## Tints
 
@@ -107,7 +108,7 @@ has no tints. Modes the timelines don't cover (volleyball, horde, the tutorial, 
 ## The camera
 
 The game's camera updates once per drawn frame and eases by a fixed fraction per update, tuned for one step a frame.
-`cameraTrack` plays its rules one step at a time over what the timeline carries, in the level's camera bounds:
+`cameraTrack` plays its rules one step at a time over what the timeline carries, in the camera bounds it is given:
 
 - each player is framed from 80 units above their feet, with 480 units of room to either side and 270 above and below.
   In a match of two players, thrown weapons and crates are framed too (320 by 180 of room), the view growing towards a
@@ -142,7 +143,7 @@ A caller that plays a match at more than one speed passes `cameraTrack` both of 
 
 | Option | What to pass | Left out |
 | --- | --- | --- |
-| `fps` | the frame rate the match is drawn at (a 60 Hz screen: 60) | a frame lasts one step's 16 ms |
+| `fps` | the frame rate the match is drawn at (a 60 Hz screen: 60) | a frame lasts one step (`timeline.stepMs`) |
 | `speed` | how fast the playback clock runs: the speed picked, times any slow-down the page adds | 1 |
 
 - A track plays the match from its first step at one speed. The game carries its camera on across a change of speed
