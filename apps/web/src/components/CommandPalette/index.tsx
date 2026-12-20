@@ -35,7 +35,6 @@ export function CommandPalette() {
 
   const [selectionCommands, setSelectionCommands] = useState(commands)
 
-  // a new command list starts its selection at the top
   if (selectionCommands !== commands) {
     setSelectionCommands(commands)
     setSelectedIndex(0)
@@ -174,7 +173,7 @@ export function CommandPalette() {
         className={`relative w-full max-w-xl mx-4 bg-card border-border shadow-2xl overflow-hidden transition-[opacity,transform] duration-200 ease-out ${
           open ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-3 scale-[0.98] opacity-0'
         }`}
-        // native <dialog> incompatible with the always-mounted opacity transition; migration needs @starting-style/allow-discrete CSS.
+        // a native <dialog> can't keep the always-mounted fade without @starting-style and allow-discrete
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"

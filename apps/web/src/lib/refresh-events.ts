@@ -8,9 +8,9 @@ export type RefreshEventSource = {
 
 export type CreateRefreshEventSource = (url: string) => RefreshEventSource
 
-/** EventSource.CLOSED: the browser gave up (a non-200 answer, such as the API's 429 stream cap). */
+// EventSource.CLOSED: the browser gave up on a non-200 answer, such as the API's 429 stream cap
 const CLOSED = 2
-/** Reconnect failures in a row, without the server confirming the subscription, before falling back to polling. */
+// reconnect failures in a row, without the server confirming the subscription
 const MAX_CONSECUTIVE_ERRORS = 5
 
 export function playerRefreshEventsUrl(apiUrl: string, id: number): string {
@@ -43,11 +43,8 @@ function browserEventSource(): CreateRefreshEventSource | undefined {
   return (url) => new EventSource(url)
 }
 
-/**
- * Subscribes to the API's refresh completion stream. `ready` (sent on every connect and reconnect), `settled`, and
- * `resync` each trigger a refetch; the server ends the stream after a settlement or ~1 minute and the browser
- * reconnects by itself. Without EventSource, or once it fails for good, the run falls back to polling.
- */
+// `ready` comes on every connect and reconnect; the server ends the stream after a settlement or ~1 minute and the
+// browser reconnects by itself
 export function createRefreshEventPush(
   url: string,
   createEventSource: CreateRefreshEventSource | undefined = browserEventSource(),
@@ -105,7 +102,7 @@ export function createRefreshEventPush(
       wake()
       const status = settledStatus(event.data)
 
-      // A dead-lettered refresh will not settle again: stop listening and let polling run out the clock.
+      // a dead-lettered refresh won't settle again, so polling runs out the clock
       if (status === 'dead_letter') {
         close()
         unavailable()

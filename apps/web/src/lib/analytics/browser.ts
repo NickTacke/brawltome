@@ -4,7 +4,6 @@ import type { AnalyticsEventInput } from './schema'
 type BeaconNavigator = { sendBeacon?: (url: string, data: Blob) => boolean }
 type FetchLike = (url: string, init: RequestInit) => Promise<unknown>
 
-/** Sends via sendBeacon, falling back to a keepalive fetch. Never throws. */
 export function sendPayload(body: string, nav: BeaconNavigator, fetchFn: FetchLike | undefined): boolean {
   try {
     if (nav.sendBeacon?.('/api/a', new Blob([body], { type: 'application/json' })) === true) {
@@ -72,7 +71,7 @@ export const track = (event: AnalyticsEventInput): void => {
   try {
     instance()?.track(event)
   } catch {
-    // Analytics must never break the page.
+    // analytics must never break the page
   }
 }
 
@@ -80,6 +79,6 @@ export const flushAnalytics = (): void => {
   try {
     instance()?.flush()
   } catch {
-    // Analytics must never break the page.
+    // analytics must never break the page
   }
 }

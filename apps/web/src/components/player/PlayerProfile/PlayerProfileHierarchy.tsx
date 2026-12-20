@@ -45,7 +45,7 @@ function rankedTeams(profile: PlayerRankedProfileContract | null) {
 function playerSummary(player: PlayerProfileView): PlayerSummaryView {
   const ranked = player.currentSeason?.snapshot
   const career = player.career?.snapshot
-  // Until the first V0 refresh lands, the 1v1 leaderboard standing stands in for the ranked snapshot.
+  // until the first V0 refresh lands, the 1v1 leaderboard standing stands in for the ranked snapshot
   const standing = ranked ? null : (player.leaderboardStanding ?? null)
   const oneVsOne = ranked?.oneVsOne ?? standing
   const oneVsOneUpdated = oneVsOneFreshness(player.currentSeason, player.leaderboardStanding)

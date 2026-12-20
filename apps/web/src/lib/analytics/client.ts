@@ -31,7 +31,7 @@ export function createAnalyticsClient(env: ClientEnv) {
     try {
       env.send(JSON.stringify({ events }))
     } catch {
-      // Analytics must never break the page; the batch is dropped.
+      // analytics must never break the page, so the batch is dropped
     }
   }
 

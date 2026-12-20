@@ -27,7 +27,7 @@ export function RankedCard({ player, rankedTeams }: RankedCardProps) {
   )
 
   const bestRating = knownPeaks.length > 0 ? Math.max(...knownPeaks) : null
-  // The leaderboard fallback only covers 1v1, so a total across modes would understate Glory.
+  // the leaderboard fallback only covers 1v1, so a total across modes would understate Glory
   const totalRankedWins = hasOutcomes && player.rankedSource !== 'leaderboard' ? rankedWins + teamsTotalWins : null
 
   return (
@@ -39,7 +39,7 @@ export function RankedCard({ player, rankedTeams }: RankedCardProps) {
             <FreshnessBadge
               freshness={{
                 at: player.rankedLastUpdated,
-                // The 1v1 numbers can come from the leaderboard crawl even when the rest of the card is a V0 refresh.
+                // the 1v1 numbers can come from the leaderboard crawl even when the rest of the card is a V0 refresh
                 source:
                   player.rankedSource === 'leaderboard' || player.rankedFreshnessSource === 'leaderboard'
                     ? 'leaderboard'

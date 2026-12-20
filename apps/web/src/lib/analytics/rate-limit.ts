@@ -1,4 +1,4 @@
-// Keyed by tab id or client address; the key lives only in this process's memory and is never logged.
+// the key, a tab id or client address, lives only in this process's memory and is never logged
 export function createTabRateLimiter(limitPerMinute: number, now: () => number) {
   const windows = new Map<string, { start: number; count: number }>()
 

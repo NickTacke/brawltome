@@ -1,11 +1,8 @@
 import type { PendingPlayerSections } from './player-refresh'
 import type { RefreshClientOutcome } from './refresh-outcome'
 
-/** Automatic retries per refresh cycle for rate-limited or unavailable responses. */
 export const MAX_AUTO_RETRIES = 3
-/** Retry delay used when the refresh request itself fails (network or server action error). */
 const REQUEST_FAILED_RETRY_SECONDS = 30
-/** Minimum time between visibility-triggered staleness checks. */
 const VISIBILITY_RECHECK_MIN_INTERVAL_MS = 60_000
 
 export type BlockedRefreshReason = 'rateLimited' | 'temporarilyUnavailable'
@@ -22,9 +19,8 @@ export type PlayerRefreshStatus =
 
 export interface PlayerRefreshState {
   status: PlayerRefreshStatus
-  /** Automatic retries already scheduled in the current cycle. */
   autoRetries: number
-  /** Incremented for every accepted refresh so polling restarts from the latest data. */
+  // bumped on every accepted refresh so polling restarts from the latest data
   pollRun: number
   lastRequestAt: number | null
 }
@@ -138,7 +134,7 @@ export interface PlayerRefreshNotice {
 interface NoticeContext {
   hasData: boolean
   secondsLeft: number | null
-  /** Relative age of the cached data, e.g. "3h ago". */
+  // e.g. "3h ago"
   dataAge: string | null
 }
 
@@ -213,7 +209,6 @@ export function getPlayerRefreshNotice(
   }
 }
 
-/** Tags each request so a slower, older response can never overwrite the outcome of a newer one. */
 export function createLatestRequestTracker() {
   let latest = 0
 

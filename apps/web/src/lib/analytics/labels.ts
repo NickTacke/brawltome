@@ -4,7 +4,7 @@ import { isOneOf } from '../is-one-of'
 
 export { scrubError, scrubQuery } from '@brawltome/telemetry/analytics-labels'
 
-// Zod-free helpers shared by the browser bundle and the server.
+// zod-free, since the browser bundle imports it too
 export type AnalyticsRoute = (typeof analyticsRoutes)[number]
 export type AnalyticsDevice = (typeof analyticsDevices)[number]
 

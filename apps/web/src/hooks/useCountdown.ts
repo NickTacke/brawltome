@@ -1,7 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react'
 import { secondsUntil } from '@/lib/player-refresh-status'
 
-/** Whole seconds left until `targetAt`, ticking once a second; null while there is no target. */
+// whole seconds, ticking once a second; null without a target
 export function useCountdown(targetAt: number | null): number | null {
   const subscribe = useCallback(
     (onTick: () => void) => {

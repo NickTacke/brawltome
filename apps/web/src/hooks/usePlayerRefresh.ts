@@ -41,12 +41,7 @@ function baselineFor(data: PlayerProfileView | null): RefreshBaseline {
   return { data, pending: getPendingPlayerSections(data) }
 }
 
-/**
- * Drives a player profile refresh cycle: requests a refresh when data is stale, automatically retries
- * rate-limited/unavailable responses with a countdown, waits for fresh data, and re-checks staleness when the tab
- * becomes visible again. While a refresh is in progress the API's completion stream wakes the page to refetch the
- * moment the refresh settles; polling remains as a slow safety net, and as the fallback when the stream is unavailable.
- */
+// the API's completion stream wakes the page the moment a refresh settles; polling is the safety net and the fallback
 export function usePlayerRefresh({ id, initialData }: { id: string; initialData: PlayerProfileView | null }) {
   const [state, dispatch] = useReducer(playerRefreshReducer, initialPlayerRefreshState)
   const stateRef = useRef(state)
@@ -122,7 +117,6 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       }
 
       const sequence = requestTrackerRef.current.start()
-      // An older in-flight response must not overwrite the outcome of a newer request.
       const isCurrent = () => mountedRef.current && requestTrackerRef.current.isLatest(sequence)
 
       dispatch({ type: 'request', manual, now: Date.now() })
@@ -141,7 +135,6 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     [id],
   )
 
-  /** Starts a new cycle measured against the data currently on screen. */
   const startCycle = useCallback(() => {
     setBaseline(baselineFor(dataRef.current))
     void request(true)

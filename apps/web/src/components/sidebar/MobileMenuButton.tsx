@@ -5,7 +5,6 @@ import { Button } from '@/components/ui'
 
 import { useSidebar } from './SidebarProvider'
 
-/** Shell-owned mobile menu trigger. It stays in content flow rather than floating. */
 export function MobileMenuButton() {
   const { open, isMobileOpen } = useSidebar()
 

@@ -15,10 +15,7 @@ export interface LocalSearchResult {
 
 const MAX_LATENCY_MS = 600_000
 
-/**
- * Searches players and clans while `isActive`. The last result stays visible while a newer query runs; a failed
- * search keeps the previous hits. Going inactive drops the result.
- */
+// the last result stays up while a newer query runs, and a failed search keeps the previous hits
 export function useLocalSearch(query: string, source: SearchSource, isActive: boolean) {
   const [result, setResult] = useState<LocalSearchResult | null>(null)
 

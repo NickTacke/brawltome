@@ -1,6 +1,6 @@
 export const MAX_BODY_BYTES = 64_000
 
-/** Reads a request body as text, giving up (null) as soon as it exceeds the cap instead of buffering it all. */
+// null as soon as the body passes the cap, without buffering the rest
 export async function readBoundedText(request: Request, maxBytes = MAX_BODY_BYTES): Promise<string | null> {
   const declared = Number(request.headers.get('content-length'))
 

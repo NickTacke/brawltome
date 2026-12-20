@@ -65,8 +65,7 @@ export function parseLeaderboardSearchParams(
   }
 }
 
-// Saved preferences only fill in a bracket or region the URL leaves out, so while they load the leaderboard only
-// has to wait when the URL does not already name both.
+// saved preferences only fill a bracket or region the URL leaves out, so only wait when the URL lacks one
 export function shouldWaitForPreferences(params: URLSearchParams, preferencesLoading: boolean): boolean {
   if (!preferencesLoading) {
     return false

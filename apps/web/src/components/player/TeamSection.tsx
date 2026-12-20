@@ -183,7 +183,6 @@ export function TeamSection({ player, rankedTeams, brawlhallaId }: TeamSectionPr
               prefetch={false}
               className="group flex items-stretch rounded-xl bg-card border border-border hover:border-primary transition-colors cursor-pointer min-h-36 relative min-w-0"
             >
-              {/* Rank Banner on Left - Bleeding Out */}
               <div className="absolute -top-0.5 left-2 sm:left-4 w-16 sm:w-24 h-[120%] z-20 pointer-events-none filter drop-shadow-xl">
                 <div
                   className="w-full h-full bg-top bg-no-repeat bg-contain transition-transform duration-300"
@@ -191,10 +190,8 @@ export function TeamSection({ player, rankedTeams, brawlhallaId }: TeamSectionPr
                 />
               </div>
 
-              {/* Content Spacer for Banner */}
               <div className="w-20 sm:w-32 shrink-0" />
 
-              {/* Content */}
               <div className="flex-1 p-3 sm:p-4 flex flex-col justify-between min-w-0 overflow-hidden">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 sm:gap-4">
                   <div className="min-w-0 flex-1 overflow-hidden">

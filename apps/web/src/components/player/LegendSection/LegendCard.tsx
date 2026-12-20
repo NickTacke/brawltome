@@ -28,7 +28,6 @@ export function LegendCard({
   return (
     <div
       className={`transition-all duration-200 cursor-pointer hover:bg-accent/30 ${isExpanded ? 'bg-accent/20' : ''}`}
-      // complex expandable card layout
       role="button"
       tabIndex={0}
       aria-expanded={isExpanded}

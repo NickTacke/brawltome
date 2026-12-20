@@ -9,8 +9,8 @@ const salt = createDailySalt(Date.now, (bytes) => new Uint8Array(randomBytes(byt
 const limiter = createTabRateLimiter(30, Date.now)
 const ipLimiter = createTabRateLimiter(120, Date.now)
 
-// The address is only ever hashed into a daily visitor key, never stored. Route handlers have no peer address, so a
-// spoofed header can only skew approximate unique counts.
+// only hashed into a daily visitor key, never stored; route handlers get no peer address, so a spoofed header only
+// skews approximate unique counts
 function clientIp(request: Request): string {
   return (
     request.headers.get('cf-connecting-ip')?.trim() ||

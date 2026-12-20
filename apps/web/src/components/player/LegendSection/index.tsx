@@ -15,7 +15,7 @@ interface LegendSectionProps {
   allLegends: CareerLegendView[]
   rankedLegends: RankedLegendStanding[]
   rankedAvailable: boolean
-  /** When the career snapshot the legend statistics come from was fetched. */
+  // when the career snapshot behind the legend statistics was fetched
   updatedAt?: string | null
 }
 

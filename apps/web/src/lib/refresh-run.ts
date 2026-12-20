@@ -13,22 +13,17 @@ export class RefreshTimeoutError extends Error {
 
 export type StaleRefreshSettlement = 'done' | 'timeout' | 'error'
 
-/** Signals from a push channel (server-sent events) while a refresh run is active. */
 export type RefreshPushHandlers = {
-  /** Refetch now: the refresh settled, or the channel (re)connected and may have missed a settlement. */
+  // the refresh settled, or the channel (re)connected and may have missed a settlement
   wake: () => void
-  /** The channel is live, so polling can slow to a safety net. */
   connected: () => void
-  /** The channel failed for good; poll at the fallback interval. */
   unavailable: () => void
 }
 
-/** Opens a push channel for one run and returns the function that closes it. */
 export type RefreshPush = (handlers: RefreshPushHandlers) => () => void
 
 export type RefreshRunClock = {
   now: () => number
-  /** Returns the function that cancels the timer. */
   setTimeout: (callback: () => void, ms: number) => () => void
 }
 
@@ -45,9 +40,8 @@ export type RefreshRunOptions<T> = {
   initial: T
   queryFn: () => Promise<T>
   isDone: (previous: T, next: T) => boolean
-  /** Polling schedule without a live push channel. */
   pollMs: PollDelay
-  /** Polling schedule while the push channel is live; defaults to `pollMs`. */
+  // polling while the push channel is live; defaults to `pollMs`
   pushedPollMs?: PollDelay
   maxRefreshMs: number
   push?: RefreshPush
@@ -56,10 +50,6 @@ export type RefreshRunOptions<T> = {
   clock?: RefreshRunClock
 }
 
-/**
- * Polls `queryFn` until `isDone`, the deadline, or an error. A push channel can wake the run for an immediate refetch
- * and, while it is live, stretch polling to a safety net. Returns a function that stops the run and closes the channel.
- */
 export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
   const clock = options.clock ?? systemClock
   const start = clock.now()

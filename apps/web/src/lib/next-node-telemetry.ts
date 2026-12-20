@@ -10,7 +10,7 @@ const methods = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HE
 
 type WebRoute = 'metrics' | 'health_live' | 'health_ready' | 'health_serving' | 'api' | 'web'
 
-// Health probes get their own labels so alerts can leave out readiness 503s answered while starting or draining.
+// probes get their own labels so alerts can leave out readiness 503s answered while starting or draining
 const healthRoutes: Record<string, WebRoute> = {
   '/api/health/live': 'health_live',
   '/api/health/ready': 'health_ready',

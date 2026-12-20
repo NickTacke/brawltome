@@ -9,7 +9,7 @@ const UNAVAILABLE_OUTCOME: RefreshOutcomeContract = {
   retry: { kind: 'after', afterSeconds: 30 },
 }
 
-/** A failed refresh request reads as a temporary outage, so the page shows it as delayed instead of failing. */
+// a failed request reads as a temporary outage, so the page shows it as delayed instead of failed
 export async function requestClanRefresh(
   request: () => Promise<{ refresh: RefreshOutcomeContract }>,
 ): Promise<RefreshOutcomeContract> {

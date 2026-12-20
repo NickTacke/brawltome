@@ -1,12 +1,10 @@
 const RANKED_FRESHNESS_MS = 3_600_000
 const CAREER_FRESHNESS_MS = 43_200_000
 
-/** Upstream worker retries back off up to ~30s, so allow several retry rounds before giving up. */
+// upstream worker retries back off up to ~30s, so this allows several rounds
 export const PLAYER_REFRESH_MAX_WAIT_MS = 90_000
 
-/** Polling interval when the refresh completion stream is unavailable (no EventSource, capped, or failing). */
 export const PLAYER_REFRESH_FALLBACK_POLL_MS = 5_000
-/** Safety-net polling while the completion stream is live; the stream wakes the page as soon as the refresh settles. */
 export const PLAYER_REFRESH_PUSHED_POLL_MS = 15_000
 
 export interface PlayerRefreshTimestamps {
@@ -52,7 +50,7 @@ export function getPendingPlayerSections(
   }
 }
 
-/** The oldest successful section fetch, i.e. how outdated the profile could be. */
+// the oldest successful section fetch, so how outdated the profile could be
 export function getPlayerDataUpdatedAt(player: PlayerRefreshTimestamps | null): Date | null {
   if (!player) {
     return null

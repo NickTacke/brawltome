@@ -75,7 +75,7 @@ describe('web production telemetry registry', () => {
         'http_server_duration_ms_count{method="GET",route="web",runtime="web",status_class="2xx"} 1',
       )
 
-      // Readiness probes are labelled apart so HttpErrorRateHigh can leave out deploy-time 503s.
+      // readiness probes are labelled apart so HttpErrorRateHigh can leave out deploy-time 503s
       expect(output).toContain(
         'http_server_requests_total{method="GET",route="health_serving",runtime="web",status_class="5xx"} 1',
       )

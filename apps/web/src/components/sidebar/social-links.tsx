@@ -6,8 +6,6 @@ export interface SocialLink {
   svg: ReactNode
 }
 
-// Discord / X / GitHub brand icons (inline SVGs).
-// Single source of truth for both the desktop icon rail and the mobile menu.
 export const socialLinks: SocialLink[] = [
   {
     href: 'https://discord.gg/ft5CJyjkkS',

@@ -28,8 +28,7 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
   const shortcutList = primaryShortcut ? [primaryShortcut, ...pinnedShortcuts] : pinnedShortcuts
   const dialogRef = useRef<HTMLDialogElement>(null)
 
-  // Body scroll lock while open. iOS Safari still scrolls the document behind
-  // an inert <dialog>, so we keep the explicit lock as a belt.
+  // iOS Safari still scrolls the page behind a modal <dialog>
   useEffect(() => {
     if (!isMobileOpen) {
       return
@@ -44,7 +43,7 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
     }
   }, [isMobileOpen])
 
-  // isMobileOpen is a trigger, not read; the ref only populates on the render where it's true, so the effect must re-run then to call showModal.
+  // isMobileOpen is a trigger, not read: the ref only fills on the render where it's true
   useLayoutEffect(() => {
     const dialog = dialogRef.current
 
@@ -55,7 +54,7 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
     dialog.showModal()
   }, [isMobileOpen])
 
-  // same trigger pattern as the showModal effect above.
+  // same trigger as the showModal effect
   useEffect(() => {
     const dialog = dialogRef.current
 
@@ -81,7 +80,6 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
       aria-label="Main menu"
       className="animate-in fade-in bg-background fixed inset-0 z-[60] m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 p-0 text-inherit duration-150 md:hidden"
     >
-      {/* Menu surface */}
       <div
         className="animate-in slide-in-from-top-2 fade-in relative flex h-full flex-col duration-200"
         style={{
@@ -91,7 +89,6 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
           paddingRight: 'calc(env(safe-area-inset-right) + 24px)',
         }}
       >
-        {/* Nav section */}
         <nav aria-label="Primary" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="bg-background sticky top-0 z-10 mb-3 flex items-center justify-between">
             <p className="text-muted-foreground text-xs font-semibold uppercase tracking-widest">Navigate</p>
@@ -169,7 +166,6 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
           )}
         </nav>
 
-        {/* Footer: socials + sign-in */}
         <div className="flex shrink-0 items-center justify-between gap-3 pt-3">
           <Link
             href="/account"

@@ -41,13 +41,11 @@ interface UseStaleRefreshOptions<T> {
   shouldStart: (data: T) => boolean
   isDone: (prev: T, next: T) => boolean
   startSignal?: boolean
-  /** Changing this while `startSignal` is true starts a fresh polling run from the current data. */
+  // a change while `startSignal` is true starts a fresh run from the current data
   runKey?: number
-  /** Fixed delay, or a schedule computed from the elapsed time of the current run. */
   pollMs?: PollDelay
-  /** Push channel opened for each run: it wakes the run for an immediate refetch. */
   push?: RefreshPush
-  /** Polling schedule while the push channel is live; defaults to `pollMs`. */
+  // polling while the push channel is live; defaults to `pollMs`
   pushedPollMs?: PollDelay
   maxRefreshMs?: number
   onSettled?: (settlement: StaleRefreshSettlement) => void
@@ -85,7 +83,7 @@ export function useStaleRefresh<T>(opts: UseStaleRefreshOptions<T>): UseStaleRef
     push: opts.push,
   }))
 
-  // runKey intentionally restarts polling.
+  // runKey restarts polling on purpose
   useEffect(() => {
     if (opts.startSignal === false || !shouldStart(dataRef.current)) {
       return

@@ -3,7 +3,7 @@
 import { useEffect } from 'react'
 import { track } from '@/lib/analytics/browser'
 
-// Only definitive dead ends are tracked here; polling timeouts are already counted as refresh.state 'timed_out'.
+// polling timeouts already count as refresh.state 'timed_out', so only definitive dead ends land here
 type DeadEndKind = '404'
 
 export function trackDeadEndOnce(kind: DeadEndKind, trackFn: typeof track): void {

@@ -142,7 +142,7 @@ describe('player refresh completion push', () => {
 
     run.source.emit('ready')
     await flush()
-    // The ready refetch catches a refresh that settled before the subscription opened.
+    // the ready refetch catches a refresh that settled before the subscription opened
     expect(run.queries).toBe(1)
     expect(run.settlements).toEqual([])
 
@@ -310,7 +310,7 @@ describe('player refresh completion push', () => {
 
     run.source.emit('ready')
     await flush()
-    // The deadline is checked on the next poll after 90 s, as before.
+    // the deadline is checked on the next poll after 90 s
     await run.clock.advance(105_000)
     expect(run.settlements).toEqual(['timeout'])
     expect(run.source.closed).toBe(true)
