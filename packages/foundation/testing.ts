@@ -39,6 +39,8 @@ export async function createTestDatabase({ label, modules }: CreateTestDatabaseO
   checkModuleList(modules)
   const migrations = orderMigrations(modules.flatMap((module) => module.migrations))
 
+  await ensureServerRolesOnce()
+
   // the name is checked against [a-z0-9_] above, so quoting it is enough
   await runAsAdmin(serverUrl, `CREATE DATABASE "${databaseName}"`)
   const dropDatabase = () => runAsAdmin(serverUrl, `DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`)
@@ -73,6 +75,14 @@ export async function ensureServerRoles(): Promise<void> {
   for (const role of serverRoles) {
     await ensureServerRole(serverUrl, role)
   }
+}
+
+let serverRolesReady: Promise<void> | undefined
+
+function ensureServerRolesOnce(): Promise<void> {
+  serverRolesReady ??= ensureServerRoles()
+
+  return serverRolesReady
 }
 
 async function ensureServerRole(serverUrl: string, role: string): Promise<void> {

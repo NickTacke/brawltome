@@ -105,6 +105,8 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
       - run: bun run db:migrate
+      # after the migrations above, so they still run the branch where a role is absent
+      - run: bun packages/foundation/tests/ensure-server-roles.ts
       - run: bun test --parallel=2 --shard=${{ matrix.shard }}/6 --timings=.github/test-timings.json
 
   images:

@@ -39,7 +39,7 @@ bun run infra:observability:check   # slow; run when touching infra/observabilit
 
 A Postgres test gets its own migrated database from `createTestDatabase` in `@brawltome/foundation/testing`, which only
 test files may import. Test files run in parallel, so a test never drops something the whole server shares, like a
-role. The preload in `bunfig.toml` creates the production roles once.
+role. `createTestDatabase` creates the production roles once, and CI creates them before the tests start.
 
 Dead-lettered work is inspected and replayed with `bun run operations:dead-letters <list|inspect|replay|discard>`. It
 needs `DEAD_LETTER_DATABASE_URL` plus `DEAD_LETTER_OPERATOR_TOKEN` and `DEAD_LETTER_OPERATOR_TOKENS` (see

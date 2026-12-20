@@ -1,2 +1,0 @@
-[test]
-preload = ["./packages/foundation/test-preload.ts"]
