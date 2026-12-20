@@ -175,7 +175,14 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
   const players = playersKey(props.players)
   const match = useMemo(() => withPlayers(preparedMatch, readPlayers(players)), [preparedMatch, players])
   const preload = usePreload(art, timeline, props.onError)
-  const playback = usePlayback({ ...props, timeline: match.timeline, isLoading: preload === 'loading' })
+
+  const playback = usePlayback({
+    ...props,
+    timeline: match.timeline,
+    resetKey: timeline,
+    isLoading: preload === 'loading',
+  })
+
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const paths = useMemo(() => (overlays.path ? fullPaths(match) : undefined), [match, overlays.path])
 

@@ -400,3 +400,17 @@ test('playback waits for preload, however long it takes', async () => {
 
   expect(stepOf(handle)).toBe(2)
 })
+
+test('a new timeline starts from its first step, paused', () => {
+  const { handle, rerender } = render()
+
+  act(() => handle.current?.play())
+  runFrames(11)
+
+  expect(stepOf(handle)).toBe(10)
+
+  rerender({ timeline: viewerTimeline() })
+
+  expect(stepOf(handle)).toBe(0)
+  expect(button('Play')).toBeDefined()
+})

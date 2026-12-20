@@ -24,6 +24,8 @@ export type PlaybackOptions = {
   defaultSpeed?: number
   onSpeedChange?: (speed: number) => void
   loop?: boolean
+  // what the timeline was made from: a new one starts again from the defaults
+  resetKey?: unknown
   // the art's preload is still running: the clock stands still, however long it takes
   isLoading?: boolean
 }
@@ -88,13 +90,15 @@ function useFrameLoop(isRunning: boolean, onFrame: (elapsedMs: number) => void) 
 }
 
 export function usePlayback(options: PlaybackOptions): Playback {
-  const { timeline, loop = false } = options
-  const [step, setStep] = useControllable(options.step, options.defaultStep ?? timeline.startStep, options.onStepChange)
+  const { timeline, loop = false, resetKey = timeline } = options
+  const defaultStep = options.defaultStep ?? timeline.startStep
+  const [step, setStep] = useControllable(options.step, defaultStep, options.onStepChange, resetKey)
 
   const [playing, setPlaying] = useControllable(
     options.playing,
     options.defaultPlaying ?? false,
     options.onPlayingChange,
+    resetKey,
   )
 
   const [speed, setSpeed] = useControllable(options.speed, options.defaultSpeed ?? 1, options.onSpeedChange)
@@ -105,6 +109,11 @@ export function usePlayback(options: PlaybackOptions): Playback {
   useIsomorphicLayoutEffect(() => {
     stepRef.current = step
   }, [step])
+
+  useIsomorphicLayoutEffect(() => {
+    heldMsRef.current = 0
+    isWaitingRef.current = false
+  }, [resetKey])
 
   useFrameLoop(playing && !options.isLoading, (elapsedMs) => {
     // once the hold runs out, art that is still missing no longer stops the clock until some art arrives

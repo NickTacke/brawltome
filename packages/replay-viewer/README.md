@@ -190,6 +190,9 @@ To change the plain art's colours, pass options: `plainArt({ background: '#000',
 Each value with a `default…` prop can be left to the viewer, or owned by the page: pass the value and its `on…Change`,
 and the viewer only moves when the page passes the new value back.
 
+A new `timeline` starts again from its first step, paused. Speed, camera and overlays stay as they were; to start
+those over too, give the viewer a key per match: `<ReplayViewer key={parseId} timeline={timeline} />`.
+
 A ref gives the handle: `play()`, `pause()`, `toggle()`, `seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `getStep()`
 and `getCanvas()`.
 
