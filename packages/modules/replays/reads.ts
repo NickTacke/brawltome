@@ -11,6 +11,7 @@ import { findMatchRow } from './match-row'
 import { summaryOf } from './match-summary'
 import type { ReplaysDeps } from './model'
 import { playbackPathOf } from './playback'
+import { storedRejection } from './rejection'
 
 // what /v1 serves about matches and uploads; shapes come from @brawltome/contracts
 
@@ -124,7 +125,7 @@ export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Pr
     uploadId: row.uploadId,
     fileName: row.fileName,
     status: myStatus(row.status, row.parsing),
-    rejection: (row.code as MyReplayContract['rejection']) ?? null,
+    rejection: storedRejection(row.code),
     matchId: row.matchId,
     createdAt: row.createdAt.toISOString(),
   }))

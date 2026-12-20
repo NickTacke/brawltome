@@ -4,6 +4,8 @@ import { replayKey } from './keys'
 import { MAX_PENDING_PER_ACCOUNT, MAX_REPLAY_BYTES, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
+import type { ReplayRejection } from './rejection'
+import { storedRejection } from './rejection'
 
 // a File fits; its size is checked before it's read, so an oversized file never lands in memory twice
 export type UploadFile = { name: string; size: number; arrayBuffer(): Promise<ArrayBuffer> }
@@ -17,7 +19,7 @@ export type UploadOutcome = {
   fileName: string
   status: 'queued' | 'done' | 'rejected'
   matchId: string | null
-  rejection: UploadRejectionCode | null
+  rejection: ReplayRejection | null
 }
 
 // an upload never exports art
@@ -75,7 +77,11 @@ async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFil
 
   const recorded = await findUpload(deps.database.sql, input.accountId, digest)
 
-  return { ...(recorded as Omit<UploadOutcome, 'fileName'>), fileName: file.name }
+  if (!recorded) {
+    throw new Error(`upload replay ${digest} for account ${input.accountId}: the recorded upload is gone`)
+  }
+
+  return { ...recorded, fileName: file.name }
 }
 
 // a file that was already parsed needs no job: its new uploader joins the match if they played in it
@@ -142,7 +148,7 @@ async function findUpload(
     uploadId: row.id,
     status: row.status,
     matchId: row.matchId,
-    rejection: row.code as UploadRejectionCode | null,
+    rejection: storedRejection(row.code),
   }
 }
 
