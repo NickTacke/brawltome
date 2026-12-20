@@ -8,12 +8,12 @@ import { checksumSql, deployedOrder, migratePostgres } from '@brawltome/foundati
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
-import { replayAnalysisModule } from '@brawltome/replay-analysis'
 import { replaysModule } from '@brawltome/replays'
 import { requestAdmissionModule } from '@brawltome/request-admission'
 import { statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
 import { orderedMigrations } from '../src/inventories'
+import { replayAnalysisModule } from '../src/replay-analysis'
 import { deployedHistory } from './fixtures/deployed-history'
 
 // what statistics/0005 moves, so that migration has something to act on under a faked history

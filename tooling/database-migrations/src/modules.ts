@@ -7,12 +7,12 @@ import type { BrawltomeModule } from '@brawltome/foundation'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
-import { replayAnalysisModule } from '@brawltome/replay-analysis'
 import { replayApiModule } from '@brawltome/replay-api'
 import { replaysModule } from '@brawltome/replays'
 import { requestAdmissionModule } from '@brawltome/request-admission'
 import { statisticsModule } from '@brawltome/statistics'
 import { legacyV2Module } from './legacy-v2'
+import { replayAnalysisModule } from './replay-analysis'
 
 // every module whose schema the database holds, whichever process loads it
 export const migrationModules: readonly BrawltomeModule[] = [

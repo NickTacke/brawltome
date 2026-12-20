@@ -28,7 +28,6 @@
         "@brawltome/player": "workspace:*",
         "@brawltome/queue": "workspace:*",
         "@brawltome/ranking": "workspace:*",
-        "@brawltome/replay-analysis": "workspace:*",
         "@brawltome/replay-api": "workspace:*",
         "@brawltome/replays": "workspace:*",
         "@brawltome/request-admission": "workspace:*",
@@ -291,18 +290,6 @@
         "typescript": "^5.7.0",
       },
     },
-    "packages/modules/replay-analysis": {
-      "name": "@brawltome/replay-analysis",
-      "dependencies": {
-        "@brawltome/foundation": "workspace:*",
-      },
-      "devDependencies": {
-        "@brawltome/accounts": "workspace:*",
-        "@types/bun": "latest",
-        "postgres": "^3.4.0",
-        "typescript": "^5.7.0",
-      },
-    },
     "packages/modules/replay-api": {
       "name": "@brawltome/replay-api",
       "dependencies": {
@@ -443,7 +430,6 @@
         "@brawltome/player": "workspace:*",
         "@brawltome/queue": "workspace:*",
         "@brawltome/ranking": "workspace:*",
-        "@brawltome/replay-analysis": "workspace:*",
         "@brawltome/replay-api": "workspace:*",
         "@brawltome/replays": "workspace:*",
         "@brawltome/request-admission": "workspace:*",
@@ -464,7 +450,6 @@
         "@brawltome/player": "workspace:*",
         "@brawltome/queue": "workspace:*",
         "@brawltome/ranking": "workspace:*",
-        "@brawltome/replay-analysis": "workspace:*",
         "@brawltome/replay-api": "workspace:*",
         "@brawltome/replays": "workspace:*",
         "@brawltome/request-admission": "workspace:*",
@@ -580,8 +565,6 @@
     "@brawltome/queue": ["@brawltome/queue@workspace:packages/modules/queue"],
 
     "@brawltome/ranking": ["@brawltome/ranking@workspace:packages/modules/ranking"],
-
-    "@brawltome/replay-analysis": ["@brawltome/replay-analysis@workspace:packages/modules/replay-analysis"],
 
     "@brawltome/replay-api": ["@brawltome/replay-api@workspace:packages/modules/replay-api"],
 
