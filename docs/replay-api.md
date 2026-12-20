@@ -23,7 +23,8 @@ leaks, tell us: we revoke it and send you a new one.
 ## How it works
 
 1. Send the file. You get a parse with an `id`, usually `queued`.
-2. Ask for the parse every 10 seconds or so until its status is `done` or `failed`.
+2. Ask for the parse every 10 seconds or so until its status is `done` or `failed`. Every request counts against
+   your budget, so ask only for the parses you are still waiting on.
 3. Once it's `done`, fetch its data and keep what you need.
 
 All paths are under `https://api.brawltome.app/v1`.
@@ -117,7 +118,7 @@ An error comes with an HTTP status and a JSON body like:
 | 401 | `KEY_REVOKED` | This key no longer works. Ask us for a new one. |
 | 413 | `FILE_TOO_LARGE` | Replay files are at most 2 MiB; this one isn't a replay. |
 | 422 | `NOT_A_REPLAY` | The file isn't a Brawlhalla replay. |
-| 429 | `RATE_LIMITED` | More than 100 sends in 15 minutes. Wait `data.retryAfterSeconds`. |
+| 429 | `RATE_LIMITED` | More than 100 requests in 15 minutes, sends and reads together. Wait `data.retryAfterSeconds`. |
 | 429 | `DAILY_LIMIT` | Your files for today are used up. It starts over at midnight UTC, in `data.retryAfterSeconds`. |
 | 429 | `TOO_MANY_PENDING` | 50 of your files are still waiting. Send more once some are done. |
 | 404 | `NOT_FOUND` | You have no parse with this id. |
