@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\nPackages:\n\n- `@brawltome/api-client`: typed client for these endpoints\n- `@brawltome/replay-viewer`: React player for a parse's timeline\n- `@brawltome/replay-core`: the timeline helpers the viewer uses, for building your own player\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code."
+    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\n### Quick start\n\n1. Upload a `.replay` file: `POST /replay-api/parses`. You get a parse, usually `queued`.\n2. Poll `GET /replay-api/parses/{id}` every 10 s until `status` is `done`. A parse takes under a minute when the\n   queue is quiet.\n3. `GET /replay-api/parses/{id}/data`: the match, each player's stats and the events.\n4. `GET /replay-api/parses/{id}/timeline`: every step of the match, for a replay player.\n\nWith the packages, your server holds the key and hands the page the data and the timeline:\n\n```ts\n// server: npm i @brawltome/api-client\nimport { createClient } from '@brawltome/api-client'\n\nconst brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })\nconst uploaded = await brawltome.uploadReplay(file, 'match.replay')\nconst parse = await brawltome.waitForParse(uploaded.id)\nif (parse.status !== 'done') throw new Error(parse.failure ?? parse.status)\nconst data = await brawltome.getData(parse.id)\nconst timeline = await brawltome.getTimeline(parse.id)\n\n// page: npm i @brawltome/replay-viewer\nimport { ReplayViewer } from '@brawltome/replay-viewer'\n\n<ReplayViewer timeline={timeline} players={data.match.players} />\n```\n\nPackages:\n\n- [`@brawltome/api-client`](https://www.npmjs.com/package/@brawltome/api-client): typed client for these\n  endpoints\n- [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer): React player for a parse's\n  timeline\n- [`@brawltome/replay-core`](https://www.npmjs.com/package/@brawltome/replay-core): the timeline helpers the viewer\n  uses, for building your own player\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes."
   },
   "servers": [
     {
@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only.\n\n1. `POST /replay-api/parses` with the file.\n2. Poll `GET /replay-api/parses/{id}` every 10 s until `status` is `done` or `failed`.\n3. `GET /replay-api/parses/{id}/data`, and `GET /replay-api/parses/{id}/timeline` to play the match back.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are steps of `stepMs`. A series is `[step, value]` pairs, recorded when the value\nchanges. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices point at, by\nthe game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | As long as the match |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\nThere is no stage in the timeline yet: no platforms, walls or blast zones. It will come as a new field, and the\nreplay viewer draws it once it does. Until then the viewer shows the players on a grid.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
     }
   ],
   "components": {
@@ -1076,15 +1076,15 @@
                             "stepMs": {
                               "type": "integer",
                               "exclusiveMinimum": 0,
-                              "description": "Length of a step in ms. All times in the timeline are steps"
+                              "description": "Length of a step in ms. Times in the timeline are in steps"
                             },
                             "startStep": {
                               "type": "integer",
-                              "description": "Step of the match, see `timeline.stepMs`"
+                              "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                             },
                             "endStep": {
                               "type": "integer",
-                              "description": "Step of the match, see `timeline.stepMs`"
+                              "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                             },
                             "events": {
                               "type": "array",
@@ -1095,7 +1095,7 @@
                                     "properties": {
                                       "step": {
                                         "type": "integer",
-                                        "description": "Step of the match, see `timeline.stepMs`"
+                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                       },
                                       "type": {
                                         "const": "attack"
@@ -1132,7 +1132,7 @@
                                     "properties": {
                                       "step": {
                                         "type": "integer",
-                                        "description": "Step of the match, see `timeline.stepMs`"
+                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                       },
                                       "type": {
                                         "const": "hit"
@@ -1180,7 +1180,7 @@
                                     "properties": {
                                       "step": {
                                         "type": "integer",
-                                        "description": "Step of the match, see `timeline.stepMs`"
+                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                       },
                                       "type": {
                                         "const": "ko"
@@ -1218,7 +1218,7 @@
                                     "properties": {
                                       "step": {
                                         "type": "integer",
-                                        "description": "Step of the match, see `timeline.stepMs`"
+                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                       },
                                       "type": {
                                         "const": "dodge"
@@ -1249,7 +1249,7 @@
                                     "properties": {
                                       "step": {
                                         "type": "integer",
-                                        "description": "Step of the match, see `timeline.stepMs`"
+                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                       },
                                       "type": {
                                         "enum": [
@@ -1342,7 +1342,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "boolean"
@@ -1357,7 +1357,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "string"
@@ -1372,7 +1372,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "number"
@@ -1387,7 +1387,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "integer"
@@ -1402,7 +1402,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "string"
@@ -1417,7 +1417,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "string"
@@ -1432,7 +1432,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "boolean"
@@ -1447,7 +1447,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "boolean"
@@ -1462,7 +1462,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "boolean"
@@ -1477,7 +1477,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "integer"
@@ -1492,7 +1492,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "boolean"
@@ -1507,7 +1507,7 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "boolean"
@@ -1522,11 +1522,11 @@
                                       "prefixItems": [
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         },
                                         {
                                           "type": "integer",
-                                          "description": "Step of the match, see `timeline.stepMs`"
+                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
                                         }
                                       ]
                                     },
@@ -1922,7 +1922,7 @@
                     "stepMs": {
                       "type": "integer",
                       "exclusiveMinimum": 0,
-                      "description": "Length of a step in ms. All times here are steps"
+                      "description": "Length of a step in ms. Times here are in steps"
                     },
                     "startStep": {
                       "type": "integer",
@@ -1952,7 +1952,7 @@
                             "properties": {
                               "step": {
                                 "type": "integer",
-                                "description": "Step of the match, see `stepMs`"
+                                "description": "Step of the match; a step lasts `stepMs` ms"
                               },
                               "type": {
                                 "const": "attack"
@@ -1989,7 +1989,7 @@
                             "properties": {
                               "step": {
                                 "type": "integer",
-                                "description": "Step of the match, see `stepMs`"
+                                "description": "Step of the match; a step lasts `stepMs` ms"
                               },
                               "type": {
                                 "const": "hit"
@@ -2042,7 +2042,7 @@
                             "properties": {
                               "step": {
                                 "type": "integer",
-                                "description": "Step of the match, see `stepMs`"
+                                "description": "Step of the match; a step lasts `stepMs` ms"
                               },
                               "type": {
                                 "const": "ko"
@@ -2080,7 +2080,7 @@
                             "properties": {
                               "step": {
                                 "type": "integer",
-                                "description": "Step of the match, see `stepMs`"
+                                "description": "Step of the match; a step lasts `stepMs` ms"
                               },
                               "type": {
                                 "const": "dodge"
@@ -2115,7 +2115,7 @@
                             "properties": {
                               "step": {
                                 "type": "integer",
-                                "description": "Step of the match, see `stepMs`"
+                                "description": "Step of the match; a step lasts `stepMs` ms"
                               },
                               "type": {
                                 "const": "jump"
@@ -2141,7 +2141,7 @@
                             "properties": {
                               "step": {
                                 "type": "integer",
-                                "description": "Step of the match, see `stepMs`"
+                                "description": "Step of the match; a step lasts `stepMs` ms"
                               },
                               "type": {
                                 "enum": [
@@ -2166,7 +2166,7 @@
                             "properties": {
                               "step": {
                                 "type": "integer",
-                                "description": "Step of the match, see `stepMs`"
+                                "description": "Step of the match; a step lasts `stepMs` ms"
                               },
                               "type": {
                                 "enum": [
@@ -2261,7 +2261,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "string"
@@ -2277,7 +2277,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "number"
@@ -2293,7 +2293,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "integer"
@@ -2309,7 +2309,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "string"
@@ -2325,7 +2325,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "string"
@@ -2341,7 +2341,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2356,7 +2356,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2371,7 +2371,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2386,7 +2386,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2401,7 +2401,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2416,7 +2416,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2432,7 +2432,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "integer"
@@ -2447,7 +2447,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2463,7 +2463,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "boolean"
@@ -2479,11 +2479,11 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 }
                               ]
                             },
@@ -2496,7 +2496,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "array",
@@ -2515,7 +2515,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "anyOf": [
@@ -2545,7 +2545,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "integer",
@@ -2738,7 +2738,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "anyOf": [
@@ -2768,7 +2768,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "number"
@@ -2799,7 +2799,7 @@
                               "prefixItems": [
                                 {
                                   "type": "integer",
-                                  "description": "Step of the match, see `stepMs`"
+                                  "description": "Step of the match; a step lasts `stepMs` ms"
                                 },
                                 {
                                   "type": "number"

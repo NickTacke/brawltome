@@ -6,7 +6,7 @@ import { z } from './zod'
 
 export const REPLAY_DATA_VERSION = 1
 
-const step = z.number().int().describe('Step of the match, see `timeline.stepMs`')
+const step = z.number().int().describe('Step of the match; a step lasts `timeline.stepMs` ms')
 const slot = z.number().int().min(1)
 
 // a value per step, recorded only when it changes: [step, value] pairs in step order
@@ -140,7 +140,7 @@ const replayStateSchema = z
   .describe('Per player, `[step, value]` pairs recorded when the value changes. Empty when not recorded')
 
 const replayTimelineSchema = z.object({
-  stepMs: z.number().int().positive().describe('Length of a step in ms. All times in the timeline are steps'),
+  stepMs: z.number().int().positive().describe('Length of a step in ms. Times in the timeline are in steps'),
   startStep: step,
   endStep: step,
   events: z.array(replayEventSchema),
