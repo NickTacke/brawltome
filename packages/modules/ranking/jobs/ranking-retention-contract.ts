@@ -5,4 +5,5 @@ export const rankingRetentionContract: JobContract<RankingRetentionPayload> = {
   kind: 'ranking-retention',
   workClasses: ['maintenance'],
   parsePayload: validateRankingRetentionPayload,
+  keepSucceededDays: 7,
 }
