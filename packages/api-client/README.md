@@ -49,7 +49,19 @@ console.log(data.match.mapName, timeline.events.length)
 rejects with a `TimeoutError` after `timeoutMs`, or with the signal's reason when `signal` aborts.
 
 The response types (`ReplayParse`, `ReplayData`, `ReplayTimeline`) are generated from the
-[OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1 only adds fields.
+[OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1 only adds fields. Their parts have names
+too:
+
+| Type | Is |
+| --- | --- |
+| `ReplayMatch` | `data.match`: map, mode, players and result |
+| `ReplayMatchResult` | `data.match.result`: the winning side and slots, and how the match ended |
+| `ReplayPlayer` | one of `data.match.players` |
+| `ReplayPlayerStats` | one of `data.stats`: a player's end-of-match counters |
+| `ReplayWeaponStats` | one of `data.stats[].weaponStats`: a weapon's time held, damage and KOs |
+| `ReplayEvent`, `ReplayEventType` | one of `timeline.events` or `data.timeline.events`, and its `type` |
+| `ReplayEventOf<'ko'>` | one kind of event |
+| `ReplayPlayerState` | one of `timeline.state`: a player's values step by step |
 
 ## Errors
 
