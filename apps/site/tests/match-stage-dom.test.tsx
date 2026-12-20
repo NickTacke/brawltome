@@ -54,6 +54,11 @@ const tools: StageTools = {
       return brokenReplay()
     }
 
+    // art moved to another address, whose load never finishes
+    if (String(options.baseUrl).includes('moved')) {
+      return new Promise<Replay>(() => {})
+    }
+
     if (String(manifestUrl).includes('missing')) {
       options.onMissing?.('2', new Error('load replay file sheets/0000000000000000.webp: HTTP 404'))
 
@@ -338,6 +343,32 @@ describe('the stage in a browser', () => {
 
     expect(container.querySelectorAll('svg image')).toHaveLength(3)
     expect(reports).toEqual([])
+
+    await unmount()
+  })
+
+  test('art at a new address never shows the art loaded from the old one', async () => {
+    const art = artAt('first')
+
+    const replayAt = (baseUrl: string) => (
+      <ReplayWithArt
+        insights={readInsights('duel-a')}
+        art={{ ...art, baseUrl }}
+        playbackPath={matchNamed('first').playbackPath}
+        selectedSlot={1}
+      />
+    )
+
+    await mount(replayAt('https://art.test/'))
+
+    expect(drawnReplays).toContain(firstReplay)
+
+    drawnReplays.length = 0
+
+    await act(async () => root.render(withTools(replayAt('https://art.test/moved/'))))
+    await settle()
+
+    expect(drawnReplays).not.toContain(firstReplay)
 
     await unmount()
   })

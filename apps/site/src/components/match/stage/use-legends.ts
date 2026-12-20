@@ -91,6 +91,11 @@ function loadFor<Value>(answer: Answer<Value> | null, source: string): Load<Valu
   return answer?.source === source ? answer.load : loadingLoad
 }
 
+// art moved to a new base address is new art too, so both addresses tag its answer
+function artSourceOf(manifestUrl: string, baseUrl: string): string {
+  return JSON.stringify([manifestUrl, baseUrl])
+}
+
 function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
   const manifest = manifestOf(art, playbackPath)
   const manifestUrl = manifest?.manifestUrl ?? null
@@ -104,7 +109,8 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
     }
 
     const controller = new AbortController()
-    const answerWith = (load: Load<Replay>) => setAnswer({ source: manifestUrl, load })
+    const source = artSourceOf(manifestUrl, baseUrl)
+    const answerWith = (load: Load<Replay>) => setAnswer({ source, load })
 
     // a player whose art can't load draws as nothing while the others play on
     const onMissing = (slot: string, error: Error) =>
@@ -144,7 +150,7 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
     return idleLoad
   }
 
-  return loadFor(answer, manifestUrl)
+  return loadFor(answer, artSourceOf(manifestUrl, baseUrl))
 }
 
 function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
