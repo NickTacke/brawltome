@@ -399,7 +399,8 @@ function checkDependencyRule(
   }
 
   const allowedRoles = policy.workspaceRoleDependencies[importer.name] ?? allowedRoleDependencies[importerRole]
-  const roleIsForbidden = !allowedRoles.includes(dependencyRole)
+  const isAllowedPackage = policy.workspacePackageDependencies[importer.name]?.includes(dependency.name) ?? false
+  const roleIsForbidden = !allowedRoles.includes(dependencyRole) && !isAllowedPackage
 
   const contractDependencyIsForbidden =
     importerRole === 'contracts' && !policy.contractsDependencies.includes(dependency.name)

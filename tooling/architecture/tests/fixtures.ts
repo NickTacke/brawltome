@@ -36,6 +36,7 @@ export const policy: ArchitecturePolicy = {
     '@fixture/web': ['@/'],
   },
   workspaceRoleDependencies: {},
+  workspacePackageDependencies: {},
   deployedMigrations: [],
   exceptions: [],
 }

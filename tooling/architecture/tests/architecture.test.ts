@@ -185,6 +185,20 @@ describe('dependency architecture', () => {
     expect(checkArchitecture(fixture, restrictedPolicy).violations.map(({ rule }) => rule)).toContain('role-dependency')
   })
 
+  it('allows a single named package outside a workspace-specific role restriction', () => {
+    const allowed = withImport('@fixture/web', '@fixture/game-data', { dependency: '@fixture/game-data' })
+    const other = withImport('@fixture/web', '@fixture/rankings', { dependency: '@fixture/rankings' })
+
+    const restrictedPolicy = {
+      ...policy,
+      workspaceRoleDependencies: { '@fixture/web': ['contracts' as const, 'browser' as const] },
+      workspacePackageDependencies: { '@fixture/web': ['@fixture/game-data'] },
+    }
+
+    expect(checkArchitecture(allowed, restrictedPolicy).violations).toEqual([])
+    expect(checkArchitecture(other, restrictedPolicy).violations.map(({ rule }) => rule)).toContain('role-dependency')
+  })
+
   it('rejects forbidden declared dependencies even when source does not import them', () => {
     const fixture = structuredClone(validFixture)
     const web = fixture.workspaces.find(({ name }) => name === '@fixture/web')
