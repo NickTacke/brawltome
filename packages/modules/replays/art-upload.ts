@@ -39,6 +39,13 @@ export async function storeArtFile(
     return { status: 'rejected', reason: problem }
   }
 
+  // verifyArtFile already found it an art path
+  const contentType = parseArtPath(path)?.contentType
+
+  if (!contentType) {
+    return { status: 'rejected', reason: `${path} is not an art file path` }
+  }
+
   const sql = deps.database.sql
   const job = await findLiveArtJob(sql, jobId, leaseToken)
 
@@ -59,7 +66,7 @@ export async function storeArtFile(
     return heldOutcome(sql, path)
   }
 
-  await deps.artStore.put(path, bytes, parseArtPath(path)?.contentType as string)
+  await deps.artStore.put(path, bytes, contentType)
 
   const isMarked = await markStored(sql, path, uploader)
 
@@ -83,7 +90,12 @@ async function unstoredSheetsProblem(sql: Sql, path: string, bytes: Uint8Array):
   }
 
   // verifyArtFile already found it a json object
-  const file = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>
+  const file: unknown = JSON.parse(new TextDecoder().decode(bytes))
+
+  if (!isRecord(file)) {
+    return `${path} is not a json object`
+  }
+
   const sheets = kind === 'map' ? readMapFileSheets(file) : readArtGroupSheets(file)
 
   if ('reason' in sheets) {
@@ -142,4 +154,8 @@ async function markStored(sql: Sql, path: string, uploader: Uploader): Promise<b
   `
 
   return marked.count === 1
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

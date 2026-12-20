@@ -18,7 +18,7 @@ export function readManifestPaths(manifest: unknown): { paths: string[] } | { re
     return { reason: 'the manifest is not a json object' }
   }
 
-  if (!MANIFEST_FORMATS.includes(manifest.format as number)) {
+  if (typeof manifest.format !== 'number' || !MANIFEST_FORMATS.includes(manifest.format)) {
     return { reason: `the manifest has format ${String(manifest.format)}, not ${MANIFEST_FORMATS.join(' or ')}` }
   }
 
@@ -40,7 +40,9 @@ export function readManifestPaths(manifest: unknown): { paths: string[] } | { re
     return { reason: `the manifest's ${wrong.where} is not a ${wrong.kind} file path` }
   }
 
-  return { paths: [...new Set(named.map(({ value }) => value as string))] }
+  const paths = named.flatMap(({ value }) => (typeof value === 'string' ? [value] : []))
+
+  return { paths: [...new Set(paths)] }
 }
 
 function namedPaths(manifest: Record<string, unknown>): NamedPath[] | null {
@@ -93,10 +95,21 @@ function artPaths(where: string, art: unknown): NamedPath[] | null {
 // the slot of a format 4 player whose looks aren't a list of looks drawn from its own art groups, or null. namedPaths
 // has found each player an object with a list of art
 function playerWithoutLooks(players: unknown): string | null {
-  const entries = Object.entries(players as Record<string, Record<string, unknown>>)
-  const wrong = entries.find(([, player]) => !areLooksAt(player.looks, (player.art as unknown[]).length))
+  if (!isRecord(players)) {
+    return null
+  }
+
+  const wrong = Object.entries(players).find(([, player]) => !hasLooksAtItsArt(player))
 
   return wrong ? wrong[0] : null
+}
+
+function hasLooksAtItsArt(player: unknown): boolean {
+  if (!isRecord(player) || !Array.isArray(player.art)) {
+    return false
+  }
+
+  return areLooksAt(player.looks, player.art.length)
 }
 
 // a look as the page reads it (lookProblem in packages/replay-player/src/read.ts), so a manifest the page would refuse
@@ -147,7 +160,7 @@ function isSwap(swap: unknown): boolean {
 }
 
 function isIndex(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) >= 0
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
 }
 
 function isArtPath(value: unknown, kind: NamedPath['kind']): boolean {

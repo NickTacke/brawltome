@@ -24,7 +24,8 @@ export function readMapFileSheets(mapFile: Record<string, unknown>): { paths: st
     return { reason: `the map file's artAssets.${wrong[0].slice(0, 100)} is not a sheet file path` }
   }
 
-  const paths = [...(background ? [background] : []), ...(Object.values(artAssets) as string[])]
+  const sheets = Object.values(artAssets).filter((value) => typeof value === 'string')
+  const paths = [...(background ? [background] : []), ...sheets]
 
   return { paths: [...new Set(paths)] }
 }

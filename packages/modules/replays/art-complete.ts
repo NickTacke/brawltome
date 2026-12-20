@@ -83,13 +83,13 @@ async function completePredraw(
   job: LiveArtJob & { leaseToken: string },
   result: ArtResult,
 ): Promise<CompleteOutcome> {
-  const index = await readPredrawIndex(stores, job, result)
+  const checked = await readPredrawIndex(stores, job, result)
 
-  if ('reason' in index) {
-    return failResult(stores.sql, job, index.reason)
+  if ('reason' in checked) {
+    return failResult(stores.sql, job, checked.reason)
   }
 
-  return storeSetIndex(stores.sql, job, { path: result.setIndex as string, format: index.format })
+  return storeSetIndex(stores.sql, job, { path: checked.path, format: checked.index.format })
 }
 
 // why the result can't be stored, or null when it can
@@ -129,7 +129,7 @@ async function readPredrawIndex(
   stores: { sql: Sql; artStore: ObjectStore },
   job: LiveArtJob,
   result: ArtResult,
-): Promise<SetIndex | { reason: string }> {
+): Promise<{ path: string; index: SetIndex } | { reason: string }> {
   if (result.manifest !== null || result.maps.length > 0) {
     return { reason: 'a predraw job has no manifest or map files' }
   }
@@ -168,7 +168,7 @@ async function readPredrawIndex(
     return { reason: `the art bucket lacks ${missing.length} sets ${path} names, such as ${missing[0]}` }
   }
 
-  return index
+  return { path, index }
 }
 
 function pathsOf(job: LiveArtJob, manifest: unknown): { paths: string[] } | { reason: string } {
@@ -229,7 +229,12 @@ async function storeManifest(
   result: ArtResult,
 ): Promise<CompleteOutcome> {
   const { sql, artStore } = stores
-  const matchId = job.matchId as string
+  const matchId = job.matchId
+
+  if (matchId === null) {
+    throw new Error(`store the manifest of art job ${job.id}: the job names no match`)
+  }
+
   const line = await lineOf(sql, matchId)
 
   // a re-parse replaced the line this art was drawn from; the job goes back to run again on the new one
