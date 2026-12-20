@@ -116,7 +116,7 @@ export function createStatisticsCollection(createSource: (queue: RequestQueue) =
 
 // anything but a status or a 429 means no usable answer came back: a timeout, a network failure or a maintenance page.
 // a host that stays unreachable would otherwise spend every player's three calls within seconds and sink coverage
-function isV1Outage(error: unknown): boolean {
+function isV1Outage(error: unknown): error is Error {
   if (error instanceof RateLimitError) {
     return false
   }
@@ -137,7 +137,7 @@ async function fetchPlayerPayload(
     return await source.getPlayerStatsV1Payload(brawlhallaId, mode, { caller: 'background' })
   } catch (error) {
     if (isV1Outage(error)) {
-      throw new StatisticsSourceOutageError((error as Error).message, { cause: error })
+      throw new StatisticsSourceOutageError(error.message, { cause: error })
     }
 
     throw error

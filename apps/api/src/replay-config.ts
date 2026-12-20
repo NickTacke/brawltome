@@ -52,10 +52,10 @@ function readStorage(env: Env): S3ObjectStoreOptions | null {
   }
 
   return {
-    endpoint: env.R2_ENDPOINT as string,
-    bucket: env.R2_BUCKET as string,
-    accessKeyId: env.R2_ACCESS_KEY_ID as string,
-    secretAccessKey: env.R2_SECRET_ACCESS_KEY as string,
+    endpoint: requireSetting(env, 'R2_ENDPOINT'),
+    bucket: requireSetting(env, 'R2_BUCKET'),
+    accessKeyId: requireSetting(env, 'R2_ACCESS_KEY_ID'),
+    secretAccessKey: requireSetting(env, 'R2_SECRET_ACCESS_KEY'),
   }
 }
 
@@ -78,12 +78,23 @@ function readArt(env: Env, storage: S3ObjectStoreOptions | null): ReplayConfig['
   return {
     storage: {
       endpoint: storage.endpoint,
-      bucket: env.ART_R2_BUCKET as string,
-      accessKeyId: env.ART_R2_ACCESS_KEY_ID as string,
-      secretAccessKey: env.ART_R2_SECRET_ACCESS_KEY as string,
+      bucket: requireSetting(env, 'ART_R2_BUCKET'),
+      accessKeyId: requireSetting(env, 'ART_R2_ACCESS_KEY_ID'),
+      secretAccessKey: requireSetting(env, 'ART_R2_SECRET_ACCESS_KEY'),
     },
-    baseUrl: readArtBaseUrl(env.ART_BASE_URL as string),
+    baseUrl: readArtBaseUrl(requireSetting(env, 'ART_BASE_URL')),
   }
+}
+
+// readStorage and readArt check their whole group is set before they read it
+function requireSetting(env: Env, name: (typeof storageNames)[number] | (typeof artNames)[number]): string {
+  const value = env[name]
+
+  if (!value) {
+    throw new Error(`${name} must be set`)
+  }
+
+  return value
 }
 
 function readArtBaseUrl(value: string): string {

@@ -17,11 +17,14 @@ export type Lease = { jobId: string; leaseToken: string }
 
 /** The job and lease a request names, or null when either isn't an id. */
 export function leaseOf(jobId: string, leaseToken: string | undefined): Lease | null {
-  if (!idSchema.safeParse(jobId).success || !idSchema.safeParse(leaseToken).success) {
+  const parsedJobId = idSchema.safeParse(jobId)
+  const parsedLeaseToken = idSchema.safeParse(leaseToken)
+
+  if (!parsedJobId.success || !parsedLeaseToken.success) {
     return null
   }
 
-  return { jobId, leaseToken: leaseToken as string }
+  return { jobId: parsedJobId.data, leaseToken: parsedLeaseToken.data }
 }
 
 /** The request's body, or null once it passes limit bytes; it stops reading there. */

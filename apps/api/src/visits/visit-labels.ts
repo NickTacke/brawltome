@@ -11,13 +11,16 @@ const routesWithId: ReadonlyArray<[RegExp, AnalyticsRoute]> = [
   [/^\/clan\/\d+$/, '/clan/[id]'],
 ]
 
+function isAnalyticsRoute(path: string): path is AnalyticsRoute {
+  return analyticsRoutes.some((route) => route === path)
+}
+
 /** The route a path belongs to, so player ids never become metric labels. */
 export function routeOf(path: string): AnalyticsRoute {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path
-  const isFixedRoute = (analyticsRoutes as readonly string[]).includes(trimmed) && !trimmed.includes('[')
 
-  if (isFixedRoute) {
-    return trimmed as AnalyticsRoute
+  if (isAnalyticsRoute(trimmed) && !trimmed.includes('[')) {
+    return trimmed
   }
 
   const match = routesWithId.find(([pattern]) => pattern.test(trimmed))

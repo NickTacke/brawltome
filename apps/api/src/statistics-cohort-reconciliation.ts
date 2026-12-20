@@ -80,7 +80,9 @@ export async function loadFullLaunchCohortCandidates(
 ): Promise<CohortCandidateSnapshot[] | null> {
   const snapshots = await Promise.all(launchCohortRegions.map((region) => loadLaunchCohortCandidates(ranking, region)))
 
-  return snapshots.some((snapshot) => snapshot === null) ? null : (snapshots as CohortCandidateSnapshot[])
+  const loadedSnapshots = snapshots.filter((snapshot) => snapshot !== null)
+
+  return loadedSnapshots.length === snapshots.length ? loadedSnapshots : null
 }
 
 // A full candidate load pages through every launch region's 1v1 leaderboard (~900 queries). Reconciliation runs on
