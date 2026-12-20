@@ -24,16 +24,15 @@ function TierGradient({ id, yPercent, high }: { id: string; yPercent: Scale['yPe
     const end = band.rating === 0 ? 100 : clampPercent(yPercent(band.rating))
 
     return [
-      { offset: start, colour: band.colour },
-      { offset: end, colour: band.colour },
+      { key: `${band.name}-top`, offset: start, colour: band.colour },
+      { key: `${band.name}-bottom`, offset: end, colour: band.colour },
     ]
   })
 
   return (
     <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
-      {stops.map(({ offset, colour }, index) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: stops never reorder
-        <stop key={index} offset={`${offset}%`} stopColor={colour} />
+      {stops.map(({ key, offset, colour }) => (
+        <stop key={key} offset={`${offset}%`} stopColor={colour} />
       ))}
     </linearGradient>
   )
