@@ -125,6 +125,7 @@ const moduleLogger = createModuleLogger(telemetry.logger)
 const moduleRuntime: ModuleRuntime = {
   database,
   logger: moduleLogger,
+  metrics: telemetry.metrics,
   objectStore: replayFiles,
   replayOperatorAccountIds: replayConfig.operatorAccountIds,
   replaysOpen: replayConfig.isOpen,
