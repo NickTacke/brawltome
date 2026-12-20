@@ -1,5 +1,5 @@
 import type { CanonicalRankedEffect, PostgresRankedPlayers, RankedWriteResult } from './postgres'
-import type { V0RankedSnapshot, V1FixedTeamPulse } from './source'
+import type { RankedPulseValues, V0RankedSnapshot, V1FixedTeamPulse } from './source'
 import { decodeV0RankedSnapshot, decodeV1FixedTeamPulses, decodeV1OneVsOnePulse } from './source'
 
 export interface V0RankedSource {
@@ -29,7 +29,7 @@ export async function refreshRankedPlayerPulse(
 ): Promise<Exclude<RankedWriteResult, 'lease-lost'>> {
   let attempted = false
   let oneVsOneAttempted = false
-  let oneVsOne = null
+  let oneVsOne: RankedPulseValues | null
 
   try {
     const payload = await source.getOneVsOne(brawlhallaId, {
@@ -50,7 +50,7 @@ export async function refreshRankedPlayerPulse(
   }
 
   let fixedTeamsAttempted = false
-  let fixedTeams: V1FixedTeamPulse[] = []
+  let fixedTeams: V1FixedTeamPulse[]
 
   try {
     const payload = await source.getFixedTeams(brawlhallaId, {
