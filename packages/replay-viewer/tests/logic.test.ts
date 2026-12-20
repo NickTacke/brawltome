@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { timelineFromReplay } from '@brawltome/replay-core'
 import { actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
-import { prepareMatch, withPlayers } from '../src/match'
+import { prepareMatch, runsUntil, withPlayers } from '../src/match'
 import { tinted } from '../src/plain-art/plain-art'
 import { weaponOfObject } from '../src/plain-art/weapons'
 import { slotColor } from '../src/slot-colors'
@@ -111,4 +111,11 @@ test('speeds stay between 0.25x and 2x, and step to the listed neighbours of any
   expect(nextSpeed(0.25, -1)).toBe(0.25)
   expect(speedOptions(0.75)).toEqual([0.25, 0.5, 0.75, 1, 1.5, 2])
   expect(speedOptions(1)).toEqual([0.25, 0.5, 1, 1.5, 2])
+})
+
+test('runsUntil keeps the part of a path up to a step', () => {
+  const run = [0, 10, 20, 30].map((step) => ({ x: step, y: 0, step }))
+
+  expect(runsUntil([run, [{ x: 40, y: 0, step: 40 }]], 20)).toEqual([run.slice(0, 3)])
+  expect(runsUntil([run], 5)).toEqual([])
 })

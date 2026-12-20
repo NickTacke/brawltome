@@ -17,6 +17,7 @@ import {
 import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
 import { toError } from '../errors'
 import type { Match, StockPath } from '../match'
+import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
 import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
 
@@ -178,7 +179,8 @@ function drawPaths(frame: Frame): void {
 
   for (const slot of match.slots) {
     const color = match.colors.get(slot) ?? '#888888'
-    const path = overlays.path ? stockAt(paths?.get(slot) ?? [], step)?.runs : undefined
+    const stock = overlays.path ? stockAt(paths?.get(slot) ?? [], step) : undefined
+    const path = stock ? runsUntil(stock.runs, step) : undefined
     const trail = overlays.trail ? pathBetween(match.timeline, slot, step - trailSteps, step) : undefined
 
     if (path) {

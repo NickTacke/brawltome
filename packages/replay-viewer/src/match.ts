@@ -68,11 +68,18 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   return { ...match, colors, names }
 }
 
+// runsUntil cuts a path at a step, for the part of it a player has already been along
+export function runsUntil(runs: PathPoint[][], step: number): PathPoint[][] {
+  const cut = runs.map((run) => run.filter((point) => point.step <= step))
+
+  return cut.filter((run) => run.length > 1)
+}
+
 // one life's path, for the path overlay
 export type StockPath = Stock & { runs: PathPoint[][] }
 
-// every player's path, stock by stock: the path overlay shows the stock the shown step is in, since the whole match
-// draws over itself until nothing reads
+// every player's path, stock by stock: the path overlay shows the stock the shown step is in up to that step, since
+// the whole match draws over itself until nothing reads
 export function stockPaths(match: Match): Map<number, StockPath[]> {
   const { timeline } = match
 
