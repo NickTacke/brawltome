@@ -31,21 +31,21 @@ site a new key, revoke the old one and create again.
 
 ## Procedures
 
-All three take the key as a bearer token.
+All three take the key as a bearer token, and each counts against the client's request budget (`admitApiClient`).
 
-- `POST /v1/replay-api/parses` with one `file`: checks the key, then the client's budget (`admitApiClient`), then the
-  file, then the daily limit (files sent per UTC day) and the pending cap (50 files waiting on their parse). The
-  limits are checked again under a lock on the client's row, in the transaction that records the parse and queues
-  the file with replays' `queueExtract`.
+- `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
+  the pending cap (50 files waiting on their parse). The limits are checked again under a lock on the client's row,
+  in the transaction that records the parse and queues the file with replays' `queueExtract`.
 - `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from replays' `readExtract`.
-- `GET /v1/replay-api/parses/{id}/data`: the trimmed result (`replayDataSchema`), gzip-encoded JSON, from replays'
-  `readReplayData`.
+- `GET /v1/replay-api/parses/{id}/data`: the trimmed result (`replayDataSchema`) from replays' `readReplayData`,
+  gzip-encoded when the caller's `Accept-Encoding` takes gzip and plain JSON otherwise, always with
+  `Vary: Accept-Encoding`.
 
 ## What it needs
 
 - `replays`, for storing and queueing files and reading where they stand.
 - The API reads the bearer token into the request context (`apiKey`).
-- `admitApiClient` on the module runtime: request-admission's `api-client` actor, 100 parse requests per client per
+- `admitApiClient` on the module runtime: request-admission's `api-client` actor, 100 requests per client per
   15 minutes.
 
 ## Layout
@@ -53,6 +53,7 @@ All three take the key as a bearer token.
 - `keys.ts`: making, parsing and hashing keys
 - `clients.ts`: creating, revoking and authenticating clients
 - `parses.ts`, `submit.ts`, `limits.ts`: recording what a client sent, within its limits
+- `accept-encoding.ts`: whether the caller's `Accept-Encoding` takes a gzipped body
 - `parse-state.ts`: a parse as its client sees it
 - `api/procedures.ts`: the three procedures
 - `cli.ts` and `scripts/client.ts`: the `replay-api-client` command
