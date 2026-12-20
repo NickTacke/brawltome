@@ -4,21 +4,9 @@ import type { RankedMode } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import type { Context, Span, SpanContext, Tracer } from '@opentelemetry/api'
 import { isSpanContextValid, context as otelContext, trace as otelTrace, SpanStatusCode } from '@opentelemetry/api'
-import {
-  analyticsDevices,
-  analyticsFeatures,
-  analyticsRoutes,
-  analyticsTrpcCode,
-  analyticsTrpcProcedure,
-} from './analytics-labels'
+import { analyticsDevices, analyticsFeatures, analyticsRoutes } from './analytics-labels'
 
-export {
-  analyticsDevices,
-  analyticsFeatures,
-  analyticsRoutes,
-  analyticsTrpcCode,
-  analyticsTrpcProcedure,
-} from './analytics-labels'
+export { analyticsDevices, analyticsFeatures, analyticsRoutes } from './analytics-labels'
 
 import { otlpSignalUrl } from './otlp'
 import type { TelemetryContext, TelemetryIds } from './propagation'
@@ -102,7 +90,6 @@ export type MetricName =
   | 'analytics_refresh_abandoned_total'
   | 'analytics_web_vitals'
   | 'analytics_client_errors_total'
-  | 'analytics_trpc_failures_total'
   | 'analytics_deadends_total'
   | 'analytics_feature_use_total'
   | 'analytics_events_dropped_total'
@@ -141,7 +128,6 @@ const runtime = ['api', 'operations-worker', 'discord'] as const
 const method = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'] as const
 
 const route = [
-  'trpc',
   'orpc',
   'health_live',
   'health_ready',
@@ -510,14 +496,6 @@ const metricsCatalog: Readonly<Record<MetricName, MetricDefinition>> = {
     kind: 'counter',
     help: 'Client-side errors',
     labels: { kind: ['render', 'unhandled', 'rejection'], route: analyticsRoutes },
-  },
-  analytics_trpc_failures_total: {
-    kind: 'counter',
-    help: 'Browser-observed tRPC failures',
-    labels: {
-      procedure: analyticsTrpcProcedure,
-      code: analyticsTrpcCode,
-    },
   },
   analytics_deadends_total: {
     kind: 'counter',
@@ -1408,10 +1386,6 @@ export function normalizeHttpRoute(pathname: string): (typeof route)[number] {
 
   if (pathname === '/metrics' || pathname === '/internal/metrics' || pathname === '/api/metrics') {
     return 'metrics'
-  }
-
-  if (pathname.startsWith('/trpc')) {
-    return 'trpc'
   }
 
   if (pathname.startsWith('/rpc') || pathname.startsWith('/v1/') || pathname === '/openapi.json') {

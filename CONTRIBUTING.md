@@ -9,7 +9,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 
 | Path | What lives there |
 | --- | --- |
-| `apps/api` | Hono + tRPC API **and** the operations worker (`dev:operations-worker`); loads the modules listed in `src/modules.ts` and `src/worker-modules.ts` |
+| `apps/api` | Hono + oRPC API **and** the operations worker (`dev:operations-worker`); loads the modules listed in `src/modules.ts` and `src/worker-modules.ts` |
 | `apps/site` | TanStack Start site that serves brawltome.app |
 | `apps/discord-bot` | discord.js slash-command bot (`/player`, `/clan`, `/status`) |
 | `apps/replay-worker` | Parses uploaded replays with bh-native on the replay VM (deployed from the private `ax42-infra` repo) |

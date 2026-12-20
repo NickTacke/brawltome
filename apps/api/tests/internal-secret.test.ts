@@ -18,6 +18,10 @@ describe('internalSecretValid', () => {
     expect(internalSecretValid('my-secret-value', undefined)).toBe(false)
   })
 
+  it('returns false for an empty secret, even when the caller sends one too', () => {
+    expect(internalSecretValid('', '')).toBe(false)
+  })
+
   it('returns false for different lengths without throwing', () => {
     expect(() => internalSecretValid('short', 'a-much-longer-secret')).not.toThrow()
     expect(internalSecretValid('short', 'a-much-longer-secret')).toBe(false)

@@ -15,7 +15,6 @@
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "9.1.0",
     "@brawltome/game-data": "workspace:*",
-    "@trpc/server": "^11.25.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

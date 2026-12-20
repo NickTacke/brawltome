@@ -62,20 +62,14 @@ const leaderboardIdentitySchema = z.discriminatedUnion('type', [
   threeVsThreeIdentitySchema,
 ])
 
-export const leaderboardInputSchema = z
+export const leaderboardPageSize = 30
+export const leaderboardPageInputSchema = z
   .object({
     mode: leaderboardModeSchema,
     region: leaderboardScopeSchema,
     page: z.int().min(1).max(500),
-    pageSize: z.int().min(1).max(100).optional(),
-    snapshotId: z.uuid().optional(),
   })
   .strict()
-
-export const leaderboardRecentActivityInputSchema = leaderboardInputSchema
-
-export const leaderboardPageSize = 30
-export const leaderboardPageInputSchema = leaderboardInputSchema.pick({ mode: true, region: true, page: true })
 
 const entryMetrics = {
   // place on the whole board by rating; a tie keeps Brawlhalla's order

@@ -7,8 +7,6 @@ import { allowSparseClanMembers } from './migrations/0004-allow-sparse-members'
 import { addClanWeeklySnapshots } from './migrations/0005-add-weekly-snapshots'
 
 export { toClanProfileContract } from './api/clan-profile-contract'
-export { readClanProfile } from './api/read-clan-profile'
-export { readPlayerClanMembership } from './api/read-player-clan-membership'
 export { createPostgresClanDiscoverySource } from './db/postgres-clan-discovery-source'
 export { type ClanQueries, createPostgresClans } from './db/postgres-clans'
 export { createPostgresWeeklySnapshots, type PostgresWeeklySnapshots } from './db/postgres-weekly-snapshots'

@@ -390,7 +390,6 @@ describe('observability deployment contract', () => {
       'analytics_refresh_states_total',
       'analytics_web_vitals',
       'analytics_client_errors_total',
-      'analytics_trpc_failures_total',
       'analytics_deadends_total',
       'analytics_pageviews_total',
       'analytics_feature_use_total',
