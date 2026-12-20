@@ -52,7 +52,7 @@ Everything other packages may import is exported from `index.ts`:
 - `readPayloadObject`, `isPositiveInteger` and the other payload helpers: for a job's `parsePayload`
 - `acceptOperation`, `reserveForAdmission`, `reserveForBinding`, and `activateReserved`, `activateAdmitted`,
   `activateBound`, `rejectReserved`, `rejectExpired`, `rewritePendingOperation`: for writing work
-- `findActiveOperation`, `findActiveOperationDetails`, `listAwaiting`, `countActive`, `readAttemptHistory`,
+- `findActiveOperation`, `findActiveOperationDetails`, `listAwaitingBinding`, `countActive`, `readAttemptHistory`,
   `readEffectLineage`, `operationMatches`: for reading it
 - `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the planners
 - the fences from `lease-fences.ts`
