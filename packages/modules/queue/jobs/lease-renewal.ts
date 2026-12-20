@@ -43,7 +43,10 @@ async function renewOnce({ queue, lease, leaseMs, watchers }: RenewalTarget): Pr
     return false
   }
 
-  for (const watcher of [...watchers]) {
+  // a watcher may subscribe while another one's callback runs, and must not get a renewal checked before it subscribed
+  const subscribedWatchers = [...watchers]
+
+  for (const watcher of subscribedWatchers) {
     await watcher.renewed(authority.leaseExpiresAt)
   }
 
@@ -59,7 +62,9 @@ async function renewUntilStopped(
   const reportLeaseLost = async () => {
     leaseLost.abort()
 
-    for (const watcher of [...target.watchers]) {
+    const subscribedWatchers = [...target.watchers]
+
+    for (const watcher of subscribedWatchers) {
       await watcher.lost().catch(() => undefined)
     }
   }
