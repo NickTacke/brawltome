@@ -33,7 +33,7 @@ function parseTestJobPayload(value: unknown): TestJobPayload {
     throw new Error('test job value must be a string')
   }
 
-  return value as TestJobPayload
+  return { value: value.value }
 }
 
 // a job no module owns, for tests about the queue itself

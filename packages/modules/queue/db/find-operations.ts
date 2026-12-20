@@ -7,6 +7,11 @@ import { operations } from './tables'
 const activeStatuses = ['awaiting_admission', 'pending', 'leased'] as const
 
 type OperationStatus = typeof operations.$inferSelect.status
+type ActiveStatus = (typeof activeStatuses)[number]
+
+function isActiveStatus(status: OperationStatus): status is ActiveStatus {
+  return activeStatuses.some((active) => active === status)
+}
 
 // a drizzle database or a transaction on it
 type Reader = Pick<Database['db'], 'select'>
@@ -55,7 +60,7 @@ export function findActiveOperation(
 
 export type ActiveOperationDetails = ActiveOperation & {
   workClass: WorkClass
-  status: (typeof activeStatuses)[number]
+  status: ActiveStatus
   payload: unknown
 }
 
@@ -86,7 +91,11 @@ export async function findActiveOperationDetails(
     return null
   }
 
-  return { ...active, status: active.status as ActiveOperationDetails['status'] }
+  if (!isActiveStatus(active.status)) {
+    throw new Error(`find active ${input.kind} operation ${active.operationId}: status ${active.status} is not active`)
+  }
+
+  return { ...active, status: active.status }
 }
 
 export type ListAwaitingInput = {

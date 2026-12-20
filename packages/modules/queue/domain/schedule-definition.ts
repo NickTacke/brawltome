@@ -1,4 +1,4 @@
-import type { LeaderboardDeepCrawlPayload, WorkClass } from '../model'
+import type { WorkClass } from '../model'
 import {
   validateLeaderboardDeepCrawlPayload,
   validateLeaderboardOperationPayload,
@@ -63,7 +63,7 @@ export function validateSchedule(input: ScheduleToValidate): Date {
   const { kind } = input
 
   if (isLeaderboardKind(kind)) {
-    const payload = validateLeaderboardOperationPayload(input.payload as { pageDepth: number; intervalMs: number })
+    const payload = validateLeaderboardOperationPayload(input.payload)
 
     if (payload.intervalMs !== input.intervalMs) {
       throw new Error('leaderboard payload intervalMs must match the schedule intervalMs')
@@ -75,7 +75,7 @@ export function validateSchedule(input: ScheduleToValidate): Date {
       throw new Error('ranking retention requires maintenance work class')
     }
 
-    validateRankingRetentionPayload(input.payload as { retentionHours: number; maxGenerations: number })
+    validateRankingRetentionPayload(input.payload)
   }
 
   if (kind === 'leaderboard-deep-crawl') {
@@ -83,7 +83,7 @@ export function validateSchedule(input: ScheduleToValidate): Date {
       throw new Error('leaderboard deep crawl requires leaderboard work class')
     }
 
-    const payload = validateLeaderboardDeepCrawlPayload(input.payload as LeaderboardDeepCrawlPayload)
+    const payload = validateLeaderboardDeepCrawlPayload(input.payload)
 
     if (payload.intervalMs !== input.intervalMs) {
       throw new Error('leaderboard deep crawl payload intervalMs must match the schedule intervalMs')

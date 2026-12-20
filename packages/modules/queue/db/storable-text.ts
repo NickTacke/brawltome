@@ -7,21 +7,26 @@ export function replaceNul(text: string): string {
   return text.replaceAll(nul, replacement)
 }
 
-/** A copy of a JSON-like value with NUL replaced in every string, object keys included. */
-export function replaceNulInJson<T>(value: T): T {
+type StorableJson = string | number | boolean | null | StorableJson[] | { [key: string]: StorableJson }
+
+/** A copy of a JSON value with NUL replaced in every string, object keys included. */
+export function replaceNulInJson(value: StorableJson): StorableJson {
   if (typeof value === 'string') {
-    return replaceNul(value) as T
+    return replaceNul(value)
   }
 
   if (Array.isArray(value)) {
-    return value.map((item) => replaceNulInJson(item)) as T
+    return value.map((item) => replaceNulInJson(item))
   }
 
   if (value === null || typeof value !== 'object') {
     return value
   }
 
-  const entries = Object.entries(value).map(([key, field]) => [replaceNul(key), replaceNulInJson(field)])
+  const entries = Object.entries(value).map(([key, field]): [string, StorableJson] => [
+    replaceNul(key),
+    replaceNulInJson(field),
+  ])
 
-  return Object.fromEntries(entries) as T
+  return Object.fromEntries(entries)
 }

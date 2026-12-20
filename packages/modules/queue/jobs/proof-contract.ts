@@ -10,7 +10,7 @@ export function parseProofEffectPayload(value: unknown): ProofEffectPayload {
     throw new Error('proof value must be a string')
   }
 
-  return value as ProofEffectPayload
+  return { value: payload.value }
 }
 
 // nothing writes this kind any more; old rows and replays of them still run

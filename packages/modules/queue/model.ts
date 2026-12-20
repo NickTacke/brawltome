@@ -1,5 +1,6 @@
 import type { RankedMode } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { isIntegerBetween, isOneOf, isRecord, readPayloadObject } from './domain/payload-fields'
 import type { JobContract, Lease } from './jobs/job-definition'
 
 export const workClasses = [
@@ -67,26 +68,20 @@ export type LeaderboardOperationPayload = {
   intervalMs: number
 }
 
-export function validateLeaderboardOperationPayload(payload: LeaderboardOperationPayload): LeaderboardOperationPayload {
-  if (
-    !Number.isSafeInteger(payload.pageDepth) ||
-    payload.pageDepth < 1 ||
-    payload.pageDepth > maxLeaderboardPageDepth
-  ) {
+export function validateLeaderboardOperationPayload(value: unknown): LeaderboardOperationPayload {
+  const { pageDepth, intervalMs } = readPayloadObject(value, 'leaderboard')
+
+  if (!isIntegerBetween(pageDepth, 1, maxLeaderboardPageDepth)) {
     throw new Error(`leaderboard pageDepth must be an integer between 1 and ${maxLeaderboardPageDepth}`)
   }
 
-  if (
-    !Number.isSafeInteger(payload.intervalMs) ||
-    payload.intervalMs < minLeaderboardIntervalMs ||
-    payload.intervalMs > maxLeaderboardIntervalMs
-  ) {
+  if (!isIntegerBetween(intervalMs, minLeaderboardIntervalMs, maxLeaderboardIntervalMs)) {
     throw new Error(
       `leaderboard intervalMs must be an integer between ${minLeaderboardIntervalMs} and ${maxLeaderboardIntervalMs}`,
     )
   }
 
-  return payload
+  return { pageDepth, intervalMs }
 }
 
 // Reads every page of one region's V1 leaderboards to keep every ranked player's standing current in Players.
@@ -106,30 +101,39 @@ export type LeaderboardDeepCrawlPayload = {
   intervalMs: number
 }
 
-export function validateLeaderboardDeepCrawlPayload(payload: LeaderboardDeepCrawlPayload): LeaderboardDeepCrawlPayload {
-  if (!(leaderboardDeepCrawlRegions as readonly string[]).includes(payload.region)) {
+export function validateLeaderboardDeepCrawlPayload(value: unknown): LeaderboardDeepCrawlPayload {
+  const payload = readPayloadObject(value, 'leaderboard deep crawl')
+  const { mode, region, intervalMs } = payload
+
+  if (!isOneOf(region, leaderboardDeepCrawlRegions)) {
     throw new Error('leaderboard deep crawl region is not a regional leaderboard scope')
   }
 
-  if (
-    !Number.isSafeInteger(payload.intervalMs) ||
-    payload.intervalMs < minLeaderboardDeepCrawlIntervalMs ||
-    payload.intervalMs > maxLeaderboardDeepCrawlIntervalMs
-  ) {
+  if (!isIntegerBetween(intervalMs, minLeaderboardDeepCrawlIntervalMs, maxLeaderboardDeepCrawlIntervalMs)) {
     throw new Error(
       `leaderboard deep crawl intervalMs must be an integer between ${minLeaderboardDeepCrawlIntervalMs} and ${maxLeaderboardDeepCrawlIntervalMs}`,
     )
   }
 
-  if (payload.mode !== undefined && !(leaderboardDeepCrawlModes as readonly string[]).includes(payload.mode)) {
+  if (mode === undefined) {
+    assertFieldCount(payload, 2)
+
+    return { region, intervalMs }
+  }
+
+  if (!isOneOf(mode, leaderboardDeepCrawlModes)) {
     throw new Error('leaderboard deep crawl mode must be 1v1, solo2v2, or 2v2')
   }
 
-  if (Object.keys(payload).length !== (payload.mode === undefined ? 2 : 3)) {
+  assertFieldCount(payload, 3)
+
+  return { mode, region, intervalMs }
+}
+
+function assertFieldCount(payload: Record<string, unknown>, count: number): void {
+  if (Object.keys(payload).length !== count) {
     throw new Error('leaderboard deep crawl payload has unexpected fields')
   }
-
-  return payload
 }
 
 export const rankingRetentionKind = 'ranking-retention'
@@ -142,22 +146,17 @@ export type RankingRetentionPayload = {
   maxGenerations: number
 }
 
-export function validateRankingRetentionPayload(payload: RankingRetentionPayload): RankingRetentionPayload {
-  if (
-    !Number.isSafeInteger(payload.retentionHours) ||
-    payload.retentionHours < minRankingRetentionHours ||
-    payload.retentionHours > maxRankingRetentionHours
-  ) {
+export function validateRankingRetentionPayload(value: unknown): RankingRetentionPayload {
+  const payload = readPayloadObject(value, 'ranking retention')
+  const { retentionHours, maxGenerations } = payload
+
+  if (!isIntegerBetween(retentionHours, minRankingRetentionHours, maxRankingRetentionHours)) {
     throw new Error(
       `ranking retention retentionHours must be an integer between ${minRankingRetentionHours} and ${maxRankingRetentionHours}`,
     )
   }
 
-  if (
-    !Number.isSafeInteger(payload.maxGenerations) ||
-    payload.maxGenerations < 1 ||
-    payload.maxGenerations > maxRankingRetentionBatch
-  ) {
+  if (!isIntegerBetween(maxGenerations, 1, maxRankingRetentionBatch)) {
     throw new Error(`ranking retention maxGenerations must be an integer between 1 and ${maxRankingRetentionBatch}`)
   }
 
@@ -165,7 +164,7 @@ export function validateRankingRetentionPayload(payload: RankingRetentionPayload
     throw new Error('ranking retention payload has unexpected fields')
   }
 
-  return payload
+  return { retentionHours, maxGenerations }
 }
 
 // stores every stored clan's guild points once a week; the week comes from the schedule window, so it has no payload
@@ -292,11 +291,11 @@ export function parsePlayerRefreshSettled(payload: string): PlayerRefreshSettled
     return null
   }
 
-  if (!value || typeof value !== 'object') {
+  if (!isRecord(value)) {
     return null
   }
 
-  const { operationId, brawlhallaId, status } = value as Record<string, unknown>
+  const { operationId, brawlhallaId, status } = value
 
   if (typeof operationId !== 'string' || operationId.length === 0 || operationId.length > 64) {
     return null

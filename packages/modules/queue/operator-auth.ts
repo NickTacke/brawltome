@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { isRecord } from './domain/payload-fields'
 
 export class OperatorAuthenticationError extends Error {
   constructor(readonly code: 'unauthorized' | 'operator_auth_config_invalid') {
@@ -31,12 +32,12 @@ function parseRecords(value: string | undefined): OperatorTokenRecord[] {
   const hashes = new Set<string>()
   const actors = new Set<string>()
 
-  return document.map((record) => {
-    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+  return document.map((record: unknown) => {
+    if (!isRecord(record)) {
       throw new OperatorAuthenticationError('operator_auth_config_invalid')
     }
 
-    const { actorId, tokenSha256 } = record as Record<string, unknown>
+    const { actorId, tokenSha256 } = record
 
     if (
       typeof actorId !== 'string' ||
