@@ -14,17 +14,25 @@ export interface OrpcContext extends RequestContext {
   // the visitor's when the site calls for one
   userAgent: string
   isBot: boolean
+  // an internal caller that also sent the Discord bot's own secret
+  isDiscordBot: boolean
 }
 
 export type OrpcContextOptions = {
   telemetry: Telemetry
   // the INTERNAL_API_SECRET the site and the bot send; without one, no caller counts as internal
   internalSecret: string | undefined
+  // the DISCORD_INTERNAL_API_SECRET only the bot sends; without one, no caller counts as the bot
+  discordInternalSecret?: string | undefined
 }
+
+export const discordSecuritySchemeName = 'discordInternalSecret'
 
 export function createOrpcContext(request: Request, options: OrpcContextOptions): OrpcContext {
   const providedSecret = request.headers.get('x-internal-secret') ?? undefined
   const isInternalCaller = internalSecretValid(providedSecret, options.internalSecret)
+  const providedDiscordSecret = request.headers.get('x-discord-internal-secret') ?? undefined
+  const isDiscordBot = isInternalCaller && internalSecretValid(providedDiscordSecret, options.discordInternalSecret)
   // the site calls for its visitors, so it names their user agent; anyone else is judged by their own
   const visitorUserAgent = isInternalCaller ? request.headers.get('x-visitor-user-agent') : null
   const userAgent = visitorUserAgent ?? request.headers.get('user-agent') ?? ''
@@ -37,6 +45,7 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
     userAgent,
     isBot: isBotUserAgent(userAgent),
     isInternalCaller,
+    isDiscordBot,
   }
 
   if (visitorSessionToken) {
@@ -73,6 +82,22 @@ export const internalApiProcedure = procedure
   })
   .use(({ context, next }) => {
     if (!context.isInternalCaller) {
+      throw new ORPCError('FORBIDDEN')
+    }
+
+    return next()
+  })
+
+// both secrets in one requirement: the caller must send them together
+export const discordBotApiProcedure = procedure
+  .$route({
+    spec: (operation) => ({
+      ...operation,
+      security: [{ [internalSecuritySchemeName]: [], [discordSecuritySchemeName]: [] }],
+    }),
+  })
+  .use(({ context, next }) => {
+    if (!context.isDiscordBot) {
       throw new ORPCError('FORBIDDEN')
     }
 

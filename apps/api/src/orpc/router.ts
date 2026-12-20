@@ -3,6 +3,7 @@ import type { AnyContractRouter } from '@orpc/contract'
 import type { Router } from '@orpc/server'
 import type { apiModules } from '../modules'
 import type { OrpcContext } from './context'
+import type { createDiscordBotProcedures } from './discord-bot'
 import type { createSiteVisitProcedures } from './site-visits'
 import { status } from './status'
 import type { createVisitorRefreshProcedures } from './visitor-refresh'
@@ -19,6 +20,7 @@ type ModuleProcedures<TModules extends readonly BrawltomeModule[]> = {
 type ApiProcedures = Record<string, Router<AnyContractRouter, OrpcContext>>
 
 export type ServedApiProcedures = {
+  discord: ReturnType<typeof createDiscordBotProcedures>
   refresh: ReturnType<typeof createVisitorRefreshProcedures>
   views: ReturnType<typeof createVisitorViewProcedures>
   visits: ReturnType<typeof createSiteVisitProcedures>

@@ -141,7 +141,62 @@ describe('deploy smoke checks and rollback', () => {
     )
 
     expect(calls).toContainEqual(expect.stringMatching(/^exec site-\d+ bun -e .*http:\/\/127\.0\.0\.1:3000\/privacy'/))
-    expect(calls).toContainEqual(expect.stringMatching(/^exec api-\d+ bun -e .*\/trpc\/leaderboard\.get\?input=/))
+
+    // the leaderboard read is internal, so its probe reads the api's own secret file inside the container
+    expect(calls).toContainEqual(
+      expect.stringMatching(
+        /^exec api-\d+ bun -e fetch\('http:\/\/127\.0\.0\.1:3000\/v1\/leaderboards\/1v1\/all\?page=1', \{ headers: secretHeaders\('\/run\/secrets\/internal_api_secret'\)/,
+      ),
+    )
+  })
+
+  test('a probe with a secret file sends that secret, and one without sends none', async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'brawltome-probe-'))
+
+    temporaryDirectories.push(directory)
+    const secretFile = join(directory, 'internal_api_secret')
+
+    writeFileSync(secretFile, 'smoke-internal-secret\n')
+    // the container's runtime stands in for docker exec, so the probe runs exactly as deploy.sh writes it
+    writeFileSync(join(directory, 'docker'), `#!/bin/sh\nshift 2\nexec "$@"\n`)
+    chmodSync(join(directory, 'docker'), 0o755)
+    writeFileSync(join(directory, 'bun'), `#!/bin/sh\nexec '${process.execPath}' "$@"\n`)
+    chmodSync(join(directory, 'bun'), 0o755)
+
+    const probeFunction = readFileSync(deployScript, 'utf8').match(/^probe\(\) \{\n[\s\S]*?\n\}\n/m)?.[0]
+    const received: Array<{ path: string; secret: string | null }> = []
+
+    const server = Bun.serve({
+      port: 0,
+      fetch: (request) => {
+        const url = new URL(request.url)
+
+        received.push({ path: `${url.pathname}${url.search}`, secret: request.headers.get('x-internal-secret') })
+
+        return new Response('{}')
+      },
+    })
+
+    const probe = async (...args: string[]) => {
+      const script = `smoke_request_timeout_seconds=5\n${probeFunction}\nprobe "$@"`
+      const child = Bun.spawn(['sh', '-c', script, 'probe', ...args], { env: { PATH: `${directory}:/usr/bin:/bin` } })
+
+      return child.exited
+    }
+
+    try {
+      const base = `http://127.0.0.1:${server.port}`
+
+      expect(await probe('api-1', 'bun', `${base}/v1/leaderboards/1v1/all?page=1`, secretFile)).toBe(0)
+      expect(await probe('api-1', 'bun', `${base}/health/ready`)).toBe(0)
+    } finally {
+      await server.stop(true)
+    }
+
+    expect(received).toEqual([
+      { path: '/v1/leaderboards/1v1/all?page=1', secret: 'smoke-internal-secret' },
+      { path: '/health/ready', secret: null },
+    ])
   })
 
   test('a deploy pulls the release images instead of building them', () => {

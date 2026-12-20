@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ChatInputCommandInteraction, InteractionEditReplyOptions, StringSelectMenuInteraction } from 'discord.js'
 import { createPlayerCommand, createPlayerSelectHandler } from '../../src/commands/player'
+import { ApiAnswerError } from '../../src/lib/api'
 
 function untilAborted(signal?: AbortSignal): Promise<never> {
   return new Promise((_resolve, reject) => {
@@ -108,31 +109,27 @@ function commandClient(options: {
 
   return {
     value: {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: { query: async () => reference },
-        rankedById: {
-          query: async () => {
-            rankedQueries++
+        referenceById: async () => reference,
+        rankedById: async () => {
+          rankedQueries++
 
-            return rankedQueries > 1 && options.nextRanked !== undefined ? options.nextRanked : (options.ranked ?? null)
-          },
+          return rankedQueries > 1 && options.nextRanked !== undefined ? options.nextRanked : (options.ranked ?? null)
         },
-        careerById: {
-          query: async () => {
-            careerQueries++
+        careerById: async () => {
+          careerQueries++
 
-            return options.career ?? null
-          },
+          return options.career ?? null
         },
-        refreshDiscord: {
-          mutate: async () => {
-            if (options.throwRefresh) {
-              throw new Error('temporary transport failure')
-            }
+      },
+      discord: {
+        refreshPlayer: async () => {
+          if (options.throwRefresh) {
+            throw new Error('temporary transport failure')
+          }
 
-            return { player: reference, refresh: options.refresh }
-          },
+          return { player: reference, refresh: options.refresh }
         },
       },
     },
@@ -153,38 +150,36 @@ describe('/player canonical command', () => {
     const fake = interaction(events)
 
     const client = {
-      search: {
-        local: {
-          query: async () => {
-            events.push('search')
+      discovery: {
+        search: async () => {
+          events.push('search')
 
-            return {
-              players: [
-                {
-                  brawlhallaId: 42,
-                  name: 'Ada',
-                  region: 'US-E',
-                  rating: 0,
-                  viewCount: 10,
-                  bestLegendNameKey: null,
-                  matchedAlias: null,
-                },
-              ],
-              clans: [],
-            }
-          },
+          return {
+            players: [
+              {
+                brawlhallaId: 42,
+                name: 'Ada',
+                region: 'US-E',
+                rating: 0,
+                viewCount: 10,
+                bestLegendNameKey: null,
+                matchedAlias: null,
+              },
+            ],
+            clans: [],
+          }
         },
       },
       player: {
-        referenceById: { query: async () => ({ brawlhallaId: 42, name: 'Ada' }) },
-        rankedById: { query: async () => rankedProfile() },
-        careerById: { query: async () => careerProfile() },
-        refreshDiscord: {
-          mutate: async () => ({
-            player: { brawlhallaId: 42, name: 'Ada' },
-            refresh: { outcome: 'notNeeded', retry: { kind: 'none' } },
-          }),
-        },
+        referenceById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
+        rankedById: async () => rankedProfile(),
+        careerById: async () => careerProfile(),
+      },
+      discord: {
+        refreshPlayer: async () => ({
+          player: { brawlhallaId: 42, name: 'Ada' },
+          refresh: { outcome: 'notNeeded', retry: { kind: 'none' } },
+        }),
       },
     }
 
@@ -247,7 +242,7 @@ describe('/player canonical command', () => {
     const fake = interaction([], '[verify](https://attacker.example) @everyone')
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
     }
 
     await createPlayerCommand({ client: client as never }).execute(fake.value)
@@ -333,19 +328,17 @@ describe('/player canonical command', () => {
     let refreshCalls = 0
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: {
-          query: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
-        },
-        rankedById: { query: async () => rankedProfile() },
-        careerById: { query: async () => careerProfile() },
-        refreshDiscord: {
-          mutate: async () => {
-            refreshCalls++
+        referenceById: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
+        rankedById: async () => rankedProfile(),
+        careerById: async () => careerProfile(),
+      },
+      discord: {
+        refreshPlayer: async () => {
+          refreshCalls++
 
-            return { player: null, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
-          },
+          return { player: null, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
         },
       },
     }
@@ -363,14 +356,14 @@ describe('/player canonical command', () => {
     const fake = interaction([], '42')
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: { query: async () => ({ brawlhallaId: 42, name: 'Ada' }) },
-        rankedById: { query: async () => rankedProfile('stale') },
-        careerById: { query: async () => careerProfile() },
-        refreshDiscord: {
-          mutate: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
-        },
+        referenceById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
+        rankedById: async () => rankedProfile('stale'),
+        careerById: async () => careerProfile(),
+      },
+      discord: {
+        refreshPlayer: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
       },
     }
 
@@ -385,30 +378,28 @@ describe('/player canonical command', () => {
     let rankedQueries = 0
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: { query: async () => ({ brawlhallaId: 42, name: 'Ada' }) },
-        rankedById: {
-          query: async (_input: unknown, options?: { signal?: AbortSignal }) => {
-            rankedQueries++
-            if (rankedQueries === 1) {
-              return rankedProfile('stale')
-            }
+        referenceById: async () => ({ brawlhallaId: 42, name: 'Ada' }),
+        rankedById: async (_input: unknown, options?: { signal?: AbortSignal }) => {
+          rankedQueries++
+          if (rankedQueries === 1) {
+            return rankedProfile('stale')
+          }
 
-            return untilAborted(options?.signal)
+          return untilAborted(options?.signal)
+        },
+        careerById: async () => careerProfile(),
+      },
+      discord: {
+        refreshPlayer: async () => ({
+          player: { brawlhallaId: 42, name: 'Ada' },
+          refresh: {
+            outcome: 'accepted',
+            operationId: crypto.randomUUID(),
+            retry: { kind: 'poll', afterSeconds: 2 },
           },
-        },
-        careerById: { query: async () => careerProfile() },
-        refreshDiscord: {
-          mutate: async () => ({
-            player: { brawlhallaId: 42, name: 'Ada' },
-            refresh: {
-              outcome: 'accepted',
-              operationId: crypto.randomUUID(),
-              retry: { kind: 'poll', afterSeconds: 2 },
-            },
-          }),
-        },
+        }),
       },
     }
 
@@ -437,14 +428,12 @@ describe('/player canonical command', () => {
     } as unknown as ChatInputCommandInteraction
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       player: {
-        referenceById: {
-          query: async () => {
-            networkCalls++
+        referenceById: async () => {
+          networkCalls++
 
-            return null
-          },
+          return null
         },
       },
     }
@@ -532,5 +521,34 @@ describe('/player canonical command', () => {
 
     expect(embedJson(fake)?.title).toBe('❌ Player Unavailable')
     expect(embedJson(fake)?.description).toContain('Try again')
+  })
+
+  test('says the player was not found when the api answers 404', async () => {
+    const fake = interaction([], '42')
+
+    const client = commandClient({ refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } })
+
+    client.value.player.referenceById = async () => {
+      throw new ApiAnswerError('load player 42: api answered 404', 404)
+    }
+
+    await createPlayerCommand({ client: client.value as never }).execute(fake.value)
+
+    expect(embedJson(fake)?.title).toBe('❌ Player Not Found')
+  })
+
+  test('says the api is busy when it answers 429', async () => {
+    const fake = interaction([], 'Ada')
+
+    const client = commandClient({ refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } })
+
+    client.value.discovery.search = async () => {
+      throw new ApiAnswerError('search: api answered 429', 429)
+    }
+
+    await createPlayerCommand({ client: client.value as never }).execute(fake.value)
+
+    expect(embedJson(fake)?.title).toBe('❌ Rate Limited')
+    expect(embedJson(fake)?.description).toContain('try again in a few minutes')
   })
 })

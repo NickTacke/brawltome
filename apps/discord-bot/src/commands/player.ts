@@ -2,8 +2,9 @@ import type { ChatInputCommandInteraction, InteractionResponse, Message, StringS
 import { ComponentType, SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
+import type { ApiClient } from '../lib/api'
+import { ApiAnswerError, api } from '../lib/api'
 import { discordTelemetry } from '../lib/telemetry'
-import { api, isApiClientError } from '../lib/trpc'
 import type { CanonicalPlayerResponse, PlayerRefreshResponse, SearchResponse } from '../lib/types'
 import { buildPlayerSelectMenu } from '../utils/components'
 import { buildCanonicalPlayerEmbed, buildErrorEmbed } from '../utils/embeds'
@@ -17,7 +18,7 @@ const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
 const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
 
 interface PlayerCommandDependencies {
-  client?: typeof api
+  client?: ApiClient
   wait?: (milliseconds: number) => Promise<void>
   now?: () => number
   pollLimit?: number
@@ -28,7 +29,7 @@ interface PlayerCommandDependencies {
 async function pollPlayerUntilSectionsComplete(
   initial: CanonicalPlayerResponse,
   afterSeconds: number,
-  client: typeof api,
+  client: ApiClient,
   wait: (milliseconds: number) => Promise<void>,
   now: () => number,
   deadline: number,
@@ -56,7 +57,7 @@ async function pollPlayerUntilSectionsComplete(
               deadline,
               requestTimeoutMs,
               now,
-              work: (signal) => client.player.rankedById.query({ id: player.reference.brawlhallaId }, { signal }),
+              work: (signal) => client.player.rankedById({ id: player.reference.brawlhallaId }, { signal }),
             })
           : Promise.resolve(player.currentSeason),
         careerPending
@@ -64,7 +65,7 @@ async function pollPlayerUntilSectionsComplete(
               deadline,
               requestTimeoutMs,
               now,
-              work: (signal) => client.player.careerById.query({ id: player.reference.brawlhallaId }, { signal }),
+              work: (signal) => client.player.careerById({ id: player.reference.brawlhallaId }, { signal }),
             })
           : Promise.resolve(player.career),
       ])
@@ -84,7 +85,7 @@ async function pollPlayerUntilSectionsComplete(
 async function loadCanonicalPlayer(
   playerId: number,
   discordUserId: string,
-  client: typeof api,
+  client: ApiClient,
   wait: (milliseconds: number) => Promise<void>,
   now: () => number,
   pollLimit: number,
@@ -95,16 +96,16 @@ async function loadCanonicalPlayer(
     runBeforeInteractionDeadline({ deadline, requestTimeoutMs, now, work })
 
   const [reference, currentSeason, career] = await Promise.all([
-    request((signal) => client.player.referenceById.query({ id: playerId }, { signal })),
-    request((signal) => client.player.rankedById.query({ id: playerId }, { signal })),
-    request((signal) => client.player.careerById.query({ id: playerId }, { signal })),
+    request((signal) => client.player.referenceById({ id: playerId }, { signal })),
+    request((signal) => client.player.rankedById({ id: playerId }, { signal })),
+    request((signal) => client.player.careerById({ id: playerId }, { signal })),
   ])
 
   let refreshResponse: PlayerRefreshResponse
 
   try {
     refreshResponse = await request((signal) =>
-      client.player.refreshDiscord.mutate({ id: playerId, discordUserId }, { signal }),
+      client.discord.refreshPlayer({ id: playerId, discordUserId }, { signal }),
     )
   } catch (error) {
     discordTelemetry.logger.error('discord.player_refresh.failed', error)
@@ -178,7 +179,7 @@ export function createPlayerCommand({
             deadline,
             requestTimeoutMs,
             now,
-            work: (signal) => client.search.local.query({ query }, { signal }),
+            work: (signal) => client.discovery.search({ query }, { signal }),
           })
 
           searchResults = results.players
@@ -260,8 +261,8 @@ export function createPlayerCommand({
 
         discordTelemetry.logger.error('discord.player_command.failed', error)
 
-        if (isApiClientError(error)) {
-          if (error.data?.httpStatus === 404) {
+        if (error instanceof ApiAnswerError) {
+          if (error.status === 404) {
             await runInteractionResponse(
               () =>
                 interaction.editReply({
@@ -278,7 +279,7 @@ export function createPlayerCommand({
             return
           }
 
-          if (error.data?.httpStatus === 429) {
+          if (error.status === 429) {
             await runInteractionResponse(
               () =>
                 interaction.editReply({

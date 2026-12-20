@@ -11,8 +11,9 @@ import type {
 import { ComponentType, SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
+import type { ApiClient } from '../lib/api'
+import { ApiAnswerError, api } from '../lib/api'
 import { discordTelemetry } from '../lib/telemetry'
-import { api, isApiClientError } from '../lib/trpc'
 import type { ClanRefreshResponse, ClanResponse, SearchResponse } from '../lib/types'
 import { buildClanPaginationButtons, buildClanSelectMenu } from '../utils/components'
 import { buildClanEmbed, buildErrorEmbed } from '../utils/embeds'
@@ -30,7 +31,7 @@ const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
 type ClanReplyRow = ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>
 
 interface ClanCommandDependencies {
-  client?: typeof api
+  client?: ApiClient
   wait?: (milliseconds: number) => Promise<void>
   now?: () => number
   pollLimit?: number
@@ -114,10 +115,10 @@ async function fetchClan(
   let response: ClanRefreshResponse
 
   try {
-    response = await request((signal) => client.clan.refreshDiscord.mutate({ id: clanId, discordUserId }, { signal }))
+    response = await request((signal) => client.discord.refreshClan({ id: clanId, discordUserId }, { signal }))
   } catch (error) {
     discordTelemetry.logger.error('discord.clan_refresh.failed', error)
-    const clan = await request((signal) => client.clan.byId.query({ id: clanId }, { signal }))
+    const clan = await request((signal) => client.clan.byId({ id: clanId }, { signal }))
 
     return {
       clan,
@@ -132,7 +133,7 @@ async function fetchClan(
     clan = await pollClanUntilSectionsComplete(
       clan,
       retry.afterSeconds,
-      (signal) => client.clan.byId.query({ id: clanId }, { signal }),
+      (signal) => client.clan.byId({ id: clanId }, { signal }),
       wait,
       pollLimit,
       now,
@@ -142,7 +143,7 @@ async function fetchClan(
   }
 
   return {
-    clan: clan ?? (await request((signal) => client.clan.byId.query({ id: clanId }, { signal }))),
+    clan: clan ?? (await request((signal) => client.clan.byId({ id: clanId }, { signal }))),
     refresh: response.refresh,
   }
 }
@@ -184,7 +185,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
             deadline,
             requestTimeoutMs,
             now,
-            work: (signal) => client.search.local.query({ query }, { signal }),
+            work: (signal) => client.discovery.search({ query }, { signal }),
           })
 
           searchResults = results.clans
@@ -255,8 +256,8 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
         discordTelemetry.logger.error('discord.clan_command.failed', error)
 
-        if (isApiClientError(error)) {
-          if (error.data?.httpStatus === 404) {
+        if (error instanceof ApiAnswerError) {
+          if (error.status === 404) {
             await runInteractionResponse(
               () =>
                 interaction.editReply({
@@ -273,7 +274,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
             return
           }
 
-          if (error.data?.httpStatus === 429) {
+          if (error.status === 429) {
             await runInteractionResponse(
               () =>
                 interaction.editReply({

@@ -35,7 +35,7 @@
 flowchart LR
   Site[Site / TanStack Start] -->|HTTP| API[Hono + tRPC API]
   Desktop[Windows desktop overlay] -->|HTTP| API
-  Discord[Discord bot] -->|tRPC| API
+  Discord[Discord bot] -->|HTTP| API
   Bridge[Replay bridge] <-->|claims and results| API
   API <--> PG[(PostgreSQL)]
   Worker[Operations worker] <--> PG

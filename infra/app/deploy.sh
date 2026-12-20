@@ -237,14 +237,19 @@ converge $app_services
 
 # Requests a URL from inside a container with the runtime its image ships (the images have neither curl nor wget) and
 # succeeds only on HTTP 200. The deploy container cannot rely on public DNS, and bypassing Traefik makes each check
-# hit the new container itself rather than whichever one Traefik picked.
+# hit the new container itself rather than whichever one Traefik picked. With a fourth argument, the request sends the
+# internal secret read from that file inside the container, so the secret never appears on a command line; fetch
+# drops the file's trailing newline from the header.
 probe() {
-  docker exec "$1" "$2" -e "fetch('$3', { signal: AbortSignal.timeout($((smoke_request_timeout_seconds * 1000))) }).then(
+  docker exec "$1" "$2" -e "fetch('$3', { headers: secretHeaders('${4:-}'), signal: AbortSignal.timeout($((smoke_request_timeout_seconds * 1000))) }).then(
     (response) => { if (response.status !== 200) { console.error('HTTP ' + response.status); process.exit(1) } process.exit(0) },
-    (error) => { console.error(String(error)); process.exit(1) })"
+    (error) => { console.error(String(error)); process.exit(1) })
+function secretHeaders(file) {
+  return file ? { 'x-internal-secret': require('node:fs').readFileSync(file, 'utf8') } : {}
+}"
 }
 
-# <service> <runtime> <path>: probes every running container of the service on its port 3000.
+# <service> <runtime> <path> [secret file]: probes every running container of the service on its port 3000.
 probe_service() {
   smoke_containers=$(running_containers "$1")
   [ -n "$smoke_containers" ] || {
@@ -252,7 +257,7 @@ probe_service() {
     return 1
   }
   for smoke_container in $smoke_containers; do
-    probe "$smoke_container" "$2" "http://127.0.0.1:3000$3" || return 1
+    probe "$smoke_container" "$2" "http://127.0.0.1:3000$3" "${4:-}" || return 1
   done
 }
 
@@ -279,9 +284,9 @@ smoke() {
   smoke_failed=0
   smoke_check 'api /health/ready' probe_service api bun /health/ready || smoke_failed=1
   smoke_check 'site renders /privacy' probe_service site bun /privacy || smoke_failed=1
-  # tRPC GET of leaderboard.get with the superjson input {"mode":"1v1","region":"all","page":1,"pageSize":10}.
+  # the first page of the global 1v1 board, an internal read, so it sends the api's own internal secret
   smoke_check 'api leaderboard read' probe_service api bun \
-    '/trpc/leaderboard.get?input=%7B%22json%22%3A%7B%22mode%22%3A%221v1%22%2C%22region%22%3A%22all%22%2C%22page%22%3A1%2C%22pageSize%22%3A10%7D%7D' ||
+    '/v1/leaderboards/1v1/all?page=1' /run/secrets/internal_api_secret ||
     smoke_failed=1
   if [ "$force_smoke_failure" = 1 ]; then
     log 'smoke: failing on purpose (DEPLOY_SMOKE_FORCE_FAILURE=1)'

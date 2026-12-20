@@ -11,6 +11,7 @@ import {
   handleClanPage,
   pollClanUntilSectionsComplete,
 } from '../../src/commands/clan'
+import { ApiAnswerError } from '../../src/lib/api'
 import type { ClanResponse } from '../../src/lib/types'
 
 function clan(profileSuccess: string | null, rosterSuccess: string | null): ClanResponse {
@@ -142,15 +143,15 @@ describe('/clan canonical command', () => {
     const cached = clan(observedAt, observedAt)
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => cached },
-        refreshDiscord: {
-          mutate: async () => {
-            events.push('refresh')
+        byId: async () => cached,
+      },
+      discord: {
+        refreshClan: async () => {
+          events.push('refresh')
 
-            return { clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
-          },
+          return { clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
         },
       },
     }
@@ -179,22 +180,20 @@ describe('/clan canonical command', () => {
     }
 
     const client = {
-      search: {
-        local: {
-          query: async () => ({
-            players: [],
-            clans: [
-              { clanId: 77, clanName: 'Clan', clanXp: '10', memberCount: 8 },
-              { clanId: 88, clanName: 'Clan Two', clanXp: '20', memberCount: 42 },
-            ],
-          }),
-        },
+      discovery: {
+        search: async () => ({
+          players: [],
+          clans: [
+            { clanId: 77, clanName: 'Clan', clanXp: '10', memberCount: 8 },
+            { clanId: 88, clanName: 'Clan Two', clanXp: '20', memberCount: 42 },
+          ],
+        }),
       },
       clan: {
-        byId: { query: async () => cached },
-        refreshDiscord: {
-          mutate: async () => ({ clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }),
-        },
+        byId: async () => cached,
+      },
+      discord: {
+        refreshClan: async () => ({ clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }),
       },
     }
 
@@ -235,12 +234,12 @@ describe('/clan canonical command', () => {
     const cached = { ...clan(observedAt, observedAt), clanName: '[verify](https://attacker.example) @everyone' }
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => cached },
-        refreshDiscord: {
-          mutate: async () => ({ clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }),
-        },
+        byId: async () => cached,
+      },
+      discord: {
+        refreshClan: async () => ({ clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }),
       },
     }
 
@@ -268,12 +267,12 @@ describe('/clan canonical command', () => {
     }
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => cached },
-        refreshDiscord: {
-          mutate: async () => ({ clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }),
-        },
+        byId: async () => cached,
+      },
+      discord: {
+        refreshClan: async () => ({ clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }),
       },
     }
 
@@ -287,15 +286,15 @@ describe('/clan canonical command', () => {
     const cached = clan('2026-08-10T10:00:00.000Z', observedAt)
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => cached },
-        refreshDiscord: {
-          mutate: async () => ({
-            clan: cached,
-            refresh: { outcome: 'rateLimited', retry: { kind: 'after', afterSeconds: 77 } },
-          }),
-        },
+        byId: async () => cached,
+      },
+      discord: {
+        refreshClan: async () => ({
+          clan: cached,
+          refresh: { outcome: 'rateLimited', retry: { kind: 'after', afterSeconds: 77 } },
+        }),
       },
     }
 
@@ -313,25 +312,23 @@ describe('/clan canonical command', () => {
     const alreadyFake = interaction([])
 
     const alreadyClient = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: {
-          query: async () => {
-            queries++
+        byId: async () => {
+          queries++
 
-            return fresh
+          return fresh
+        },
+      },
+      discord: {
+        refreshClan: async () => ({
+          clan: stale,
+          refresh: {
+            outcome: 'alreadyRefreshing',
+            operationId: crypto.randomUUID(),
+            retry: { kind: 'poll', afterSeconds: 2 },
           },
-        },
-        refreshDiscord: {
-          mutate: async () => ({
-            clan: stale,
-            refresh: {
-              outcome: 'alreadyRefreshing',
-              operationId: crypto.randomUUID(),
-              retry: { kind: 'poll', afterSeconds: 2 },
-            },
-          }),
-        },
+        }),
       },
     }
 
@@ -347,13 +344,13 @@ describe('/clan canonical command', () => {
     const failedFake = interaction([])
 
     const failedClient = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => stale },
-        refreshDiscord: {
-          mutate: async () => {
-            throw new Error('temporary failure')
-          },
+        byId: async () => stale,
+      },
+      discord: {
+        refreshClan: async () => {
+          throw new Error('temporary failure')
         },
       },
     }
@@ -372,19 +369,19 @@ describe('/clan canonical command', () => {
     const stale = clan(null, null)
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => stale },
-        refreshDiscord: {
-          mutate: async () => ({
-            clan: stale,
-            refresh: {
-              outcome: 'alreadyRefreshing',
-              operationId: crypto.randomUUID(),
-              retry: { kind: 'poll', afterSeconds: 2 },
-            },
-          }),
-        },
+        byId: async () => stale,
+      },
+      discord: {
+        refreshClan: async () => ({
+          clan: stale,
+          refresh: {
+            outcome: 'alreadyRefreshing',
+            operationId: crypto.randomUUID(),
+            retry: { kind: 'poll', afterSeconds: 2 },
+          },
+        }),
       },
     }
 
@@ -404,15 +401,15 @@ describe('/clan canonical command', () => {
     const cached = clan(observedAt, null)
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => cached },
-        refreshDiscord: {
-          mutate: async () => ({
-            clan: cached,
-            refresh: { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } },
-          }),
-        },
+        byId: async () => cached,
+      },
+      discord: {
+        refreshClan: async () => ({
+          clan: cached,
+          refresh: { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } },
+        }),
       },
     }
 
@@ -446,13 +443,13 @@ describe('/clan canonical command', () => {
 
     const client = {
       clan: {
-        byId: { query: async () => cached },
-        refreshDiscord: {
-          mutate: async () => {
-            events.push('refresh')
+        byId: async () => cached,
+      },
+      discord: {
+        refreshClan: async () => {
+          events.push('refresh')
 
-            return { clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
-          },
+          return { clan: cached, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
         },
       },
     }
@@ -497,13 +494,13 @@ describe('/clan canonical command', () => {
 
     const client = {
       clan: {
-        byId: { query: async () => unavailableRoster },
-        refreshDiscord: {
-          mutate: async () => ({
-            clan: unavailableRoster,
-            refresh: { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } },
-          }),
-        },
+        byId: async () => unavailableRoster,
+      },
+      discord: {
+        refreshClan: async () => ({
+          clan: unavailableRoster,
+          refresh: { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } },
+        }),
       },
     }
 
@@ -532,19 +529,55 @@ describe('/clan canonical command', () => {
     const fake = interaction([])
 
     const client = {
-      search: { local: { query: async () => ({ players: [], clans: [] }) } },
+      discovery: { search: async () => ({ players: [], clans: [] }) },
       clan: {
-        byId: { query: async () => null },
-        refreshDiscord: {
-          mutate: async () => ({
-            clan: null,
-            refresh: { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } },
-          }),
-        },
+        byId: async () => null,
+      },
+      discord: {
+        refreshClan: async () => ({
+          clan: null,
+          refresh: { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } },
+        }),
       },
     }
 
     await createClanCommand({ client: client as never }).execute(fake.value)
     expect(fake.embed()?.title).toBe('❌ Clan Unavailable')
+  })
+
+  test('says the clan was not found when the api answers 404', async () => {
+    const fake = interaction([])
+
+    const client = {
+      clan: {
+        byId: async () => {
+          throw new ApiAnswerError('load clan 77: api answered 404', 404)
+        },
+      },
+      discord: {
+        refreshClan: async () => {
+          throw new ApiAnswerError('refresh clan 77: api answered 404', 404)
+        },
+      },
+    }
+
+    await createClanCommand({ client: client as never }).execute(fake.value)
+    expect(fake.embed()?.title).toBe('❌ Clan Not Found')
+  })
+
+  test('says the api is busy when it answers 429', async () => {
+    const fake = interaction([], 'Valhalla')
+
+    const client = {
+      discovery: {
+        search: async () => {
+          throw new ApiAnswerError('search: api answered 429', 429)
+        },
+      },
+    }
+
+    await createClanCommand({ client: client as never }).execute(fake.value)
+    expect(fake.embed()?.title).toBe('❌ Rate Limited')
+    expect(fake.embed()?.description).toContain('try again in a few minutes')
   })
 })
