@@ -87,7 +87,7 @@ describe('the replay worker', () => {
   })
 
   afterAll(async () => {
-    server?.stop(true)
+    await server?.stop(true)
     pool?.close()
     rmSync(root, { recursive: true, force: true })
   })

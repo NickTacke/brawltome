@@ -86,8 +86,8 @@ describe('the art runner', () => {
     server = Bun.serve({ port: 0, fetch: (request) => answer(request) })
   })
 
-  afterAll(() => {
-    server?.stop(true)
+  afterAll(async () => {
+    await server?.stop(true)
     rmSync(root, { recursive: true, force: true })
   })
 
