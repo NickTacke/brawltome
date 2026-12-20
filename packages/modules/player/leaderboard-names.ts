@@ -16,7 +16,7 @@ function leaderboardNamesById(players: readonly LeaderboardPlayerName[]): Map<nu
       continue
     }
 
-    // Ranking substitutes this placeholder for blank V1 usernames; it is not a name the player chose
+    // ranking substitutes this placeholder for blank V1 usernames; it is not a name the player chose
     if (name === `Name unavailable #${brawlhallaId}` || !isUsablePlayerName(name, brawlhallaId)) {
       continue
     }

@@ -22,7 +22,7 @@
 import { valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'
 
-// Tint is a colour transform: each channel (0 to 1) times multiply, plus add / 255, as the game's shader does it
+// tint is a colour transform: each channel (0 to 1) times multiply, plus add / 255, as the game's shader does it
 export type Tint = { multiply: [number, number, number]; add: [number, number, number] }
 
 export const RESPAWN_BLINK = { periodMs: 300, onMs: 100 } as const

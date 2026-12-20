@@ -4,7 +4,7 @@ export const FORMAT = 3
 
 export type Rect = { x: number; y: number; width: number; height: number }
 
-// Manifest is one per line, and the only file named by the match; every other file is shared by the matches that draw
+// manifest is one per line, and the only file named by the match; every other file is shared by the matches that draw
 // the same thing
 export type Manifest = {
   format: typeof FORMAT

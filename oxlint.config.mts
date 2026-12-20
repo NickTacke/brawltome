@@ -52,6 +52,15 @@ export default defineConfig({
         hexadecimal: { minimumDigits: 0, groupLength: 4 },
       },
     ],
+    // comments start lowercase; acronyms, identifiers and product names may lead
+    'capitalized-comments': [
+      'error',
+      'never',
+      {
+        ignorePattern: String.raw`[A-Z][A-Z0-9_]+\b|[A-Z][a-z0-9]+[A-Z]|[A-Z]\w*[.(\[<']|(?:Alertmanager|Brawlhalla|Brawltools|Bun|Chrome|Cloudflare|Discord|Docker|Dokploy|Elo|Firefox|Grafana|Next|Postgres|Safari|Steam|Tauri|Traefik|Zod)\b`,
+        ignoreConsecutiveComments: true,
+      },
+    ],
     // [...text].length counts code points, the same count as postgres char_length
     'typescript/no-misused-spread': ['error', { allow: ['string'] }],
 

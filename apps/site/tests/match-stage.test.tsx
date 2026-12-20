@@ -194,7 +194,7 @@ describe('the level on the stage', () => {
   })
 })
 
-// Shiganshina District's camera bounds are wider than the game's screen, Twilight Grove's taller
+// the camera bounds of Shiganshina District are wider than the game's screen, Twilight Grove's taller
 const wideBox: StageBox = { minX: -750, minY: -750, width: 4900, height: 2650 }
 const tallBox: StageBox = { minX: -2371, minY: -1300, width: 4742.15, height: 3035 }
 

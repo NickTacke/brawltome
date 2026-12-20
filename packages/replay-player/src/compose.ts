@@ -15,7 +15,7 @@ export const MAX_WEIGHTS = MAX_WEIGHT_SHEETS * WEIGHTS_PER_SHEET
 // the art type a swap of no type is, which applies to a piece of any type
 const ANY_ART = 0
 
-// Swap is a look's colour swap as a manifest has it: [from, to, art type]
+// swap is a look's colour swap as a manifest has it: [from, to, art type]
 export type Swap = [number, number, number]
 
 // firstSwaps is each colour's first swap of a type, as the game keeps one swap per colour and type

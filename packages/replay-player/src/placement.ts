@@ -6,7 +6,7 @@ import { SET_FORMAT } from './format.ts'
 import type { Pack, PackedAnimation } from './pack.ts'
 import { DRAW_FIELDS } from './pack.ts'
 
-// Matrix is [a, b, c, d, e, f], as canvas setTransform takes it: x' = a*x + c*y + e, y' = b*x + d*y + f
+// matrix is [a, b, c, d, e, f], as canvas setTransform takes it: x' = a*x + c*y + e, y' = b*x + d*y + f
 export type Matrix = [number, number, number, number, number, number]
 
 export const multiply = (p: Matrix, q: Matrix): Matrix => [
@@ -72,7 +72,7 @@ function putPieces(table: Int32Array[], id: number, group: number, frames: numbe
 // piece: a set draws each frame of a symbol, and the game shows a symbol's last frame for any frame past it
 type GroupRow = { group: number; frames: number[]; holdsLast: boolean }
 
-// Table is each bone's candidates per sprite frame, and, for a bone a format 4 group draws, the candidates a frame
+// table is each bone's candidates per sprite frame, and, for a bone a format 4 group draws, the candidates a frame
 // past the end of its row shows
 type Table = { rows: Int32Array[]; tails: Array<Int32Array | undefined> }
 
@@ -255,7 +255,7 @@ export class ArtSet {
   }
 }
 
-// Animations are a player's (or the objects') animations from their packs, with each pack's names as the set's ids
+// animations are a player's (or the objects') animations from their packs, with each pack's names as the set's ids
 export class Animations {
   readonly byIndex = new Map<number, { animation: PackedAnimation; ids: Int32Array }>()
 

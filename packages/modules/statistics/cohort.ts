@@ -237,7 +237,7 @@ function readRegionalSnapshots(snapshots: readonly CohortCandidateSnapshot[]): R
 
 type RegionalGeneration = { region: LaunchCohortRegion; generationId: string }
 
-// Ranking publishes each region as its own generation, so the source is new as soon as any region publishes.
+// ranking publishes each region as its own generation, so the source is new as soon as any region publishes.
 // boards that share one generation keep its id, so sources recorded before regions published apart still match
 export function launchSourceGenerationId(regions: readonly RegionalGeneration[]): string {
   const generationIds = new Set(regions.map(({ generationId }) => generationId))

@@ -54,7 +54,7 @@ function pieceColorsOf(json: AnyArtGroup, swaps: Swap[]): number[][] {
 
 const keyOfColors = (colors: number[][]) => colors.map((pieceColors) => pieceColors.join(',')).join(';')
 
-// Groups lists the replay's groups as the players' looks and the objects ask for them
+// groups lists the replay's groups as the players' looks and the objects ask for them
 export class Groups {
   readonly list: Group[] = []
   private readonly jsons: Map<string, AnyArtGroup>

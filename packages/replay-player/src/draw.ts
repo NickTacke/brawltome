@@ -232,7 +232,7 @@ type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 
 type LayerCanvas = { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: Context2D }
 
-// Layer is the part of the layer canvas a frame was drawn into
+// layer is the part of the layer canvas a frame was drawn into
 type Layer = LayerCanvas & { width: number; height: number }
 
 // layer is a canvas a tinted player is drawn into first, kept between draws and grown as needed
@@ -262,7 +262,7 @@ function layerOf(width: number, height: number): LayerCanvas {
   return layer
 }
 
-// Extent is the sides of what's been drawn so far, in canvas pixels
+// extent is the sides of what's been drawn so far, in canvas pixels
 type Extent = { left: number; top: number; right: number; bottom: number }
 
 function extendByPiece(extent: Extent, piece: PieceRow, toCanvas: Matrix) {

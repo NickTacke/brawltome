@@ -288,7 +288,7 @@ describe('PlayerProfileHierarchy', () => {
 
     expect(refreshedRanked).not.toContain('leaderboard')
     expect(refreshedRanked).toContain('dateTime="2026-08-10T10:00:00.000Z"')
-    // Glory still counts the V0 teams: the overlay doesn't make the card leaderboard-only
+    // glory still counts the V0 teams: the overlay doesn't make the card leaderboard-only
     expect(refreshedRanked).not.toMatch(/Total Glory<\/div><div[^>]*>—</)
     expect(ranked).not.toMatch(/Total Glory<\/div><div[^>]*>—</)
   })
