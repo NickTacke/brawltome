@@ -13,10 +13,7 @@ function hostOf(origin: string): string | null {
   }
 }
 
-/**
- * Whether a write came from a page on this site, the check the old site made with the Origin header before signing
- * out. Same-site isn't enough: a page on another subdomain would send the session cookie along.
- */
+// same-site isn't enough, a page on another subdomain would send the session cookie along
 export function isSameOriginRequest({ fetchSite, origin, host }: RequestSource): boolean {
   if (fetchSite !== undefined) {
     return fetchSite === 'same-origin'

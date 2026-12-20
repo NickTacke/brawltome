@@ -62,7 +62,7 @@ function decodeEntities(html: string): string {
   })
 }
 
-/** Splits "Battle Pass Season 14 – Patch 10.11" so the patch number can sit beside the date. */
+// splits "Battle Pass Season 14 – Patch 10.11" so the patch number can sit beside the date
 export function splitPatchTitle(title: string): { headline: string; patch: string | null } {
   const [headline, patch] = title.split(/\s+[–-]\s+(?=Patch\s)/)
 
@@ -104,7 +104,6 @@ function toPatchNote(post: unknown): PatchNote[] {
   ]
 }
 
-/** The latest patch notes from Brawlhalla's news site. Throws when the feed can't be read. */
 export async function readPatchFeed(): Promise<PatchNote[]> {
   const response = await fetch(feedUrl, { signal: AbortSignal.timeout(feedTimeoutMs) })
 

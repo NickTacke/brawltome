@@ -40,7 +40,6 @@ export const getMatch = createServerFn({ method: 'GET' })
 
 const morePageInputSchema = z.object({ list: z.enum(['mine', 'recent']), cursor: z.string() })
 
-/** The next page of one of the matches page's lists. */
 export const getMoreMatches = createServerFn({ method: 'GET' })
   .validator((data: unknown) => {
     const parsed = morePageInputSchema.safeParse(data)

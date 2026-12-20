@@ -12,7 +12,7 @@ async function readGuildRanking(page: number): Promise<RankedPage<RankedGuild>> 
   return { entries: list.entries, totalRows: list.totalRows, pageSize: list.pageSize }
 }
 
-/** One page of guilds ranked by guild points, or null when it couldn't be read, so the page can still show. */
+// null on a failed read, so the page still shows
 export function loadGuildRanking(page: number): Promise<RankedPage<RankedGuild> | null> {
   return readOptional(() => readGuildRanking(page), null)
 }

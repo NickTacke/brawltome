@@ -18,7 +18,7 @@ async function readTopPlayers(mode: BoardMode, region: BoardRegion): Promise<Lea
   return board.entries.slice(0, topPlayerCount)
 }
 
-/** The top of one board, or null when it couldn't be read, so the rest of Home can still show. */
+// null on a failed read, so the rest of Home still shows
 export function loadTopPlayers(mode: BoardMode, region: BoardRegion): Promise<LeaderboardEntry[] | null> {
   return readOptional(() => readTopPlayers(mode, region), null)
 }

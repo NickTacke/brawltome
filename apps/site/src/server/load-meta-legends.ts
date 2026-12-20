@@ -13,7 +13,7 @@ async function readMetaLegends(): Promise<MetaLegend[]> {
   return meta?.legends.slice(0, shownLegendCount) ?? []
 }
 
-/** The legends high rated players play this season, or none when they couldn't be read, so the section hides. */
+// none on a failed read, so the section hides
 export function loadMetaLegends(): Promise<MetaLegend[]> {
   return readOptional(readMetaLegends, [])
 }

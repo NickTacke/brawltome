@@ -30,7 +30,7 @@ function toAnswer(refresh: RefreshOutcomeContract): RefreshAnswer {
   }
 }
 
-/** Asks the api to refresh a stale player or clan for this visitor. Never throws, the page is already on screen. */
+// never throws, the page is already on screen
 export async function requestRefresh(
   target: RefreshTarget,
   { id, turnstileToken }: RefreshRequest,

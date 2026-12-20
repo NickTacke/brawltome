@@ -66,10 +66,7 @@ async function fetchImage(sourceUrl: string): Promise<CachedImage> {
   return { bytes, contentType }
 }
 
-/**
- * Serves the feed's patch art from BrawlTome. Only urls on the cms that the feed currently names are fetched, so a
- * visitor can't make the site ask anything else.
- */
+// only cms urls the feed names right now are fetched, so a visitor can't make the site ask anything else
 export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
   const pendingFetches = new Map<string, Promise<CachedImage | null>>()
 

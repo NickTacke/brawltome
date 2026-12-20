@@ -45,7 +45,7 @@ function withOneVsOneTier(
   return evidence.oneVsOne && isDiamond(oneVsOne.tier) ? { ...oneVsOne, tier: 'Valhallan' } : oneVsOne
 }
 
-/** The game's API stops at Diamond, so Valhallan comes from the official boards. */
+// the game's API stops at Diamond, so Valhallan comes from the official boards
 export function withOfficialValhallanTier(
   profile: PlayerRankedProfileContract | null,
   evidence: PlayerValhallanEvidenceContract | null,

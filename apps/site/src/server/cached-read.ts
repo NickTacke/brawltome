@@ -9,10 +9,7 @@ type CacheTimes = {
 
 type CachedCopy<T> = { value: T | null; nextReadAtMs: number }
 
-/**
- * Wraps a read so callers share one copy for a while. When the source fails, the last good copy is kept, or null
- * when there never was one.
- */
+// when the source fails the last good copy stays, or null when there never was one
 export function cachedRead<T>(read: () => Promise<T>, { freshMs, retryMs }: CacheTimes) {
   let copy: CachedCopy<T> = { value: null, nextReadAtMs: 0 }
   let pendingRead: Promise<T | null> | null = null

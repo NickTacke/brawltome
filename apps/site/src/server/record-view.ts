@@ -5,7 +5,7 @@ import { optionalRead } from './optional-read'
 import { logFailure } from './telemetry'
 import type { Visitor } from './visitor-headers'
 
-/** Counts a visitor's view of a player page, which the api uses as refresh demand. Best effort, never throws. */
+// the api counts views as refresh demand; best effort, never throws
 export async function recordView(playerId: number, visitor: Visitor): Promise<void> {
   const description = `count a view of player ${playerId}`
 

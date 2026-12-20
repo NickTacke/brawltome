@@ -28,10 +28,7 @@ function readApiOrigin(publicApiUrl: string | undefined): string {
   return url.origin
 }
 
-/**
- * Sign-in and steam verification run on the api, which sets the cookies, so these are plain links the browser
- * follows to it, the same routes the old site used.
- */
+// plain links: the api runs sign-in and steam verification and sets the cookies itself
 export function accountLinks(publicApiUrl: string | undefined): AccountLinks {
   const apiOrigin = readApiOrigin(publicApiUrl)
 

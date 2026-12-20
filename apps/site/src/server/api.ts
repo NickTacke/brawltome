@@ -17,7 +17,6 @@ function readSetting(name: 'INTERNAL_API_URL' | 'INTERNAL_API_SECRET', descripti
   return value
 }
 
-/** The api answered, but not with 2xx; the status tells a caller what happened (403, 404, 410). */
 export class ApiAnswerError extends Error {
   constructor(
     message: string,
@@ -113,7 +112,6 @@ async function requestApi<T>(
   return parsedAnswer.data
 }
 
-/** Calls GET /v1{path} on the API as an internal caller. Only for server functions: it reads the internal secret. */
 export function readApi<T>(
   path: string,
   schema: ZodType<T>,
@@ -123,10 +121,6 @@ export function readApi<T>(
   return requestApi(path, { method: 'GET' }, schema, description, options)
 }
 
-/**
- * Calls a writing method on /v1{path} as an internal caller, with the body as json when there is one. Only for server
- * functions: it reads the internal secret.
- */
 export function writeApi<T>(
   method: 'POST' | 'PUT' | 'DELETE',
   path: string,
@@ -148,7 +142,6 @@ export function writeApi<T>(
   return requestApi(path, init, schema, description, options)
 }
 
-/** Calls POST /v1{path} on the API as an internal caller. Only for server functions: it reads the internal secret. */
 export function postApi<T>(
   path: string,
   body: unknown,
@@ -159,7 +152,6 @@ export function postApi<T>(
   return writeApi('POST', path, body, schema, description, options)
 }
 
-/** Calls POST /v1{path} with a multipart body, for file uploads. Only for server functions. */
 export function postApiForm<T>(
   path: string,
   form: FormData,
@@ -170,7 +162,6 @@ export function postApiForm<T>(
   return requestApi(path, { method: 'POST', body: form }, schema, description, options)
 }
 
-/** Calls GET /v1{path} and hands back the answer as it came, for files. Only for server functions. */
 export function readApiFile(path: string, description: string, options: RequestOptions = {}): Promise<Response> {
   return fetchApi(path, { method: 'GET' }, description, options)
 }

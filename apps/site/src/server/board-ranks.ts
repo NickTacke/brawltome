@@ -1,6 +1,6 @@
 import type { PlayerBoardRanksContract, PlayerRankedProfileContract } from '@brawltome/contracts'
 
-/** The game's API gives a player no ranks, so they are the player's places on our own 1v1 boards. */
+// the game's API gives a player no ranks, so these are their places on our own 1v1 boards
 export function withBoardRanks(
   profile: PlayerRankedProfileContract | null,
   boardRanks: PlayerBoardRanksContract | null,

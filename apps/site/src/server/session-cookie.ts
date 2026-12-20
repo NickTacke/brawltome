@@ -14,7 +14,7 @@ type SessionCookieOptions = {
   domain?: string
 }
 
-/** The attributes the api gives the cookie, from the same SESSION_COOKIE_DOMAIN and NODE_ENV settings. */
+// read from the same SESSION_COOKIE_DOMAIN and NODE_ENV settings as the api, so both write the same cookie
 export function sessionCookieOptions({ domain, isProduction }: SessionCookieSettings): SessionCookieOptions {
   const options: SessionCookieOptions = { path: '/', httpOnly: true, sameSite: 'lax', secure: isProduction }
 
@@ -31,7 +31,7 @@ function currentOptions(): SessionCookieOptions {
   return sessionCookieOptions(settings)
 }
 
-/** The visitor's session as the site's server sees it. It never leaves the server: the api gets it in a header. */
+// never leaves the server, the api gets it in a header
 export type VisitorSession = {
   token: string | undefined
   keepUntil: (expiresAt: Date) => void

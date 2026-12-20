@@ -6,7 +6,7 @@ import type { AccountSession } from './load-account'
 import { readSignedInAccount } from './load-account'
 import { logFailure } from './telemetry'
 
-/** The visitor's avatar and pinned players for the rail. Without a session cookie it never asks the api. */
+// never asks the api without a session cookie
 export async function loadRailAccount(session: AccountSession): Promise<RailAccount> {
   try {
     const signedIn = await readSignedInAccount(session)

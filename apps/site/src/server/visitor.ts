@@ -3,12 +3,11 @@ import { getCookie, getRequestHeader, getRequestIP, setCookie } from '@tanstack/
 import type { Visitor } from './visitor-headers'
 import { visitorHeaders } from './visitor-headers'
 
-// the old site's name, so a visitor who passed its challenge stays trusted after the switch
+// the old site's cookie name, so a visitor who passed its challenge stays trusted
 const refreshTrustCookie = 'brawltome_refresh_trust'
 // as long as the api's token is valid
 const refreshTrustMaxAgeSeconds = 24 * 60 * 60
 
-/** The visitor of the request a server function is handling. */
 export function currentVisitor(): Visitor {
   const headers = visitorHeaders({
     realIp: getRequestHeader('x-real-ip'),

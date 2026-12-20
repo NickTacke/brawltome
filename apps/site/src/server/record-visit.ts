@@ -26,12 +26,11 @@ async function passToApi(path: string, counted: unknown, action: string, request
   }
 }
 
-/** Passes a page view to the api, which keys it to the visitor for the day. */
+// the api keys a view to the visitor for the day
 export function recordVisit(visit: SiteVisitInputContract, request: VisitRequest): Promise<void> {
   return passToApi('/visits', visit, 'count a page view', request)
 }
 
-/** Passes something a visitor did on a page, like a search, to the api under the same rules as a page view. */
 export function recordSiteEvent(event: SiteEventInputContract, request: VisitRequest): Promise<void> {
   return passToApi('/visits/events', event, 'count a site event', request)
 }

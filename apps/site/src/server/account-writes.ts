@@ -6,7 +6,6 @@ import { writeApi } from './api'
 import type { VisitorSession } from './session-cookie'
 import { logFailure, siteTelemetry } from './telemetry'
 
-/** A write as the server function sees it: the visitor's session, and whether a page of this site sent it. */
 export type AccountWriteRequest = {
   session: Pick<VisitorSession, 'token' | 'drop'>
   isSameOrigin: boolean
@@ -73,7 +72,7 @@ export function reorderPinsForVisitor(brawlhallaIds: number[], request: AccountW
   )
 }
 
-/** Ends the session on the api, then clears the cookie. When the api fails the cookie stays, like on the old site. */
+// the cookie is cleared only after the api ends the session
 export async function signOutVisitor(request: AccountWriteRequest): Promise<SignOutAnswer> {
   const description = 'sign out'
 

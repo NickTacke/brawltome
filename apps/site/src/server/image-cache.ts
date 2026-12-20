@@ -5,7 +5,6 @@ export type ImageCache = {
   set: (key: string, image: CachedImage) => void
 }
 
-/** Keeps images in memory up to `maxBytes` in total, dropping the least recently used first. */
 export function createImageCache(maxBytes: number): ImageCache {
   // a map iterates in insertion order, so the first entry is always the least recently used
   const images = new Map<string, CachedImage>()

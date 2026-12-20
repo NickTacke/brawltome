@@ -19,7 +19,7 @@ async function readLeaderboardPage({ mode, region, page }: LeaderboardQuery): Pr
   return { entries: board.entries, totalRows: board.totalRows, pageSize: board.pageSize }
 }
 
-/** One page of a board, or null when it couldn't be read, so the page can still show its filters. */
+// null on a failed read, so the page still shows its filters
 export function loadLeaderboardPage(query: LeaderboardQuery): Promise<RankedPage<LeaderboardEntry> | null> {
   return readOptional(() => readLeaderboardPage(query), null)
 }

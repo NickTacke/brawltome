@@ -15,7 +15,6 @@ import { optionalRead, readOptional } from './optional-read'
 import type { VisitorSession } from './session-cookie'
 import { logFailure } from './telemetry'
 
-// as many player reads at once as the old account page made
 const playerReadsAtOnce = 5
 
 export type AccountSession = Pick<VisitorSession, 'token' | 'keepUntil'>
@@ -79,7 +78,7 @@ async function loadSignedInParts(sessionToken: string) {
 
 export type SignedInParts = Omit<Extract<AccountPage, { kind: 'signedIn' }>, 'kind' | 'verifySteamUrl'>
 
-/** The visitor's account with the verified account and pins, or null without a session the api accepts. */
+// null without a session the api accepts
 export async function readSignedInAccount(session: AccountSession): Promise<SignedInParts | null> {
   if (!session.token) {
     return null
@@ -110,7 +109,6 @@ async function loadAccountOrThrow(session: AccountSession): Promise<AccountPage>
   return { kind: 'signedIn', ...signedIn, verifySteamUrl: links.verifySteam }
 }
 
-/** The account page for the visitor's session, which the api checks on every read. */
 export async function loadAccount(session: AccountSession): Promise<AccountPage> {
   try {
     return await loadAccountOrThrow(session)

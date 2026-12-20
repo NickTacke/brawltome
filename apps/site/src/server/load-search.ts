@@ -8,7 +8,7 @@ export type SearchResults = { players: DiscoveryPlayerHitContract[]; guilds: Dis
 // a short limit, the visitor is waiting with the field open
 const searchTimeoutMs = 5_000
 
-/** Players and guilds matching a query, in the api's order, which already puts old names last. */
+// kept in the api's order, which already puts old names last
 export async function loadSearch(query: string): Promise<SearchResults> {
   const path = `/search?query=${encodeURIComponent(query)}`
 

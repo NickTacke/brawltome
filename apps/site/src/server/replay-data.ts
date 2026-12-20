@@ -14,7 +14,6 @@ export type UploadAnswer =
 // files are about 25 KB; a whole batch still goes in one request well within this
 const uploadTimeoutMs = 30_000
 
-/** Sends the visitor's replay files to the api; refuses a request another site made with the visitor's cookie. */
 export async function uploadForVisitor(files: File[], request: AccountWriteRequest): Promise<UploadAnswer> {
   if (!request.isSameOrigin) {
     siteTelemetry.logger.error('site.replays.upload_refused')
@@ -55,7 +54,6 @@ export async function uploadForVisitor(files: File[], request: AccountWriteReque
   }
 }
 
-/** The visitor's own uploads, newest first. */
 export async function loadMyReplays(sessionToken: string): Promise<MyReplayContract[]> {
   const answer = await readApi('/me/replays', myReplaysSchema, 'load your replays', {
     headers: { 'x-visitor-session': sessionToken },
@@ -68,7 +66,7 @@ function visitorHeaders(sessionToken: string | undefined) {
   return sessionToken ? { headers: { 'x-visitor-session': sessionToken } } : {}
 }
 
-/** A match, or null when there is none with that id (or the visitor may not see replays yet). */
+// null also while the visitor may not see replays yet
 export async function loadMatch(matchId: string, sessionToken?: string): Promise<MatchDetailContract | null> {
   try {
     const path = `/matches/${encodeURIComponent(matchId)}`
@@ -83,7 +81,7 @@ export async function loadMatch(matchId: string, sessionToken?: string): Promise
   }
 }
 
-/** The replay file as a download; 410 once its patch is no longer kept, 404 for no such match. */
+// 410 once its patch is no longer kept, 404 for no such match
 export async function serveReplayFile(matchId: string, sessionToken?: string): Promise<Response> {
   try {
     const path = `/matches/${encodeURIComponent(matchId)}/replay`
@@ -118,10 +116,8 @@ function playbackCacheControl(answer: Response): string {
   return isOpen ? 'public, max-age=31536000, immutable' : 'private, no-store'
 }
 
-/**
- * A match's playback timeline for the browser: the api's gzip bytes go through untouched, so the browser unpacks them.
- * The version is part of the address, so a cached answer never goes stale.
- */
+// the api's gzip bytes pass through for the browser to unpack; the version is in the address, so a cached answer
+// never goes stale
 export async function servePlaybackTimeline(
   matchId: string,
   build: string,
