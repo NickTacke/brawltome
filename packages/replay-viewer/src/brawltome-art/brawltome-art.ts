@@ -19,7 +19,12 @@ type LoadedArt = {
   playerAnimations: ArtAnimations
   objectAnimations: ArtAnimations
   objectLooks: Array<number | null>
+  // true once the rest of the art has settled: from then on, art that is missing is art that never arrives
+  isDone: boolean
 }
+
+// leaving a match aborts what it still loads, which is nothing to report
+const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
 // the viewer hands each draw call a canvas already in level units, so the canvas's own transform is the matrix
 // replay-player takes
@@ -62,6 +67,24 @@ function redraws() {
   return { listen, notify }
 }
 
+// the match plays from its first seconds while the rest of the art loads. once that settles the art is as complete as
+// it will ever be, which is what lets a draw call stop waiting; a failure there happens after preload resolved, so
+// the viewer's own onError never hears of it
+function watchTheRest(art: LoadedArt, options: BrawltomeArtOptions, signal: AbortSignal, onChange: () => void): void {
+  const done = () => {
+    art.isDone = true
+    onChange()
+  }
+
+  art.replay.loaded.then(done, (error: unknown) => {
+    done()
+
+    if (!signal.aborted && !isAbort(error)) {
+      options.onError?.(new Error(`load the rest of the art at ${options.manifestUrl}`, { cause: error }))
+    }
+  })
+}
+
 // loadArt resolves once the match's first seconds can be drawn; the rest keeps loading and onChange asks for the
 // frame to be drawn again as it arrives
 async function loadArt(
@@ -80,15 +103,17 @@ async function loadArt(
     },
   })
 
-  // what loads after this is the loader's to report; here it only asks for one more draw, failed or not
-  replay.loaded.then(onChange, onChange)
-
-  return {
+  const art: LoadedArt = {
     replay,
     playerAnimations: artAnimations(replay.manifest.animations),
     objectAnimations: artAnimations(replay.manifest.objectAnimations),
     objectLooks: objectLooksOf(timeline),
+    isDone: false,
   }
+
+  watchTheRest(art, options, signal, onChange)
+
+  return art
 }
 
 // every player draws from a pack of their own, and the viewer asks for one count per animation: the first player
@@ -120,21 +145,35 @@ function frameCountOf(art: LoadedArt, animation: AnimationName, kind: 'player' |
   return index === undefined || !objects?.animations.has(index) ? undefined : objects.animations.frameCount(index)
 }
 
-// a slot the match has no art for, or whose art failed to load, draws as a plain figure. returning false would hold
-// the clock for art that is never coming, and drawing nothing would leave that player out of the match for good
+// the plain figure stands in and counts as drawn, so the clock has nothing left to wait for
+function drawPlain(ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, fallback: ArtAdapter): boolean {
+  fallback.drawPlayer(ctx, drawing)
+
+  return true
+}
+
+// a slot the match has no art for draws as a plain figure, and so does one still missing art once the rest has
+// finished loading: holding the clock would hold it for art that is never coming, and drawing nothing would leave
+// that player out of the match for good
 function drawLegend(
   ctx: CanvasRenderingContext2D,
   art: LoadedArt,
   drawing: PlayerDrawing,
   fallback: ArtAdapter,
-): boolean | void {
+): boolean {
   const player = art.replay.players.get(String(drawing.slot))
 
   if (!player || player.missing) {
-    return fallback.drawPlayer(ctx, drawing)
+    return drawPlain(ctx, drawing, fallback)
   }
 
-  return drawPlayer(ctx, art.replay, player, playerPoseOf(drawing, art.playerAnimations), levelToCanvas(ctx))
+  const isDrawn = drawPlayer(ctx, art.replay, player, playerPoseOf(drawing, art.playerAnimations), levelToCanvas(ctx))
+
+  if (isDrawn) {
+    return true
+  }
+
+  return art.isDone ? drawPlain(ctx, drawing, fallback) : false
 }
 
 function drawGameObject(
@@ -148,8 +187,10 @@ function drawGameObject(
   }
 
   const pose = objectPoseOf(drawing, art.objectAnimations, art.objectLooks)
+  const isDrawn = drawObject(ctx, art.replay, pose, levelToCanvas(ctx))
 
-  return drawObject(ctx, art.replay, pose, levelToCanvas(ctx))
+  // an object whose art never arrives is left out of the match, rather than the match waiting on it
+  return isDrawn || art.isDone
 }
 
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble and draws the
@@ -168,7 +209,11 @@ function drawBubbleArt(
     return
   }
 
-  drawObject(ctx, art.replay, bubblePoseOf(drawing, animationIndex), levelToCanvas(ctx))
+  const isDrawn = drawObject(ctx, art.replay, bubblePoseOf(drawing, animationIndex), levelToCanvas(ctx))
+
+  if (!isDrawn) {
+    fallback.drawBubble?.(ctx, drawing)
+  }
 }
 
 function stageSourceOf(replay: Replay) {
@@ -184,11 +229,15 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
   let art: LoadedArt | undefined
   let stage: StageArt = noStageArt
 
-  // the level loads after the players, so a map file that fails still leaves a match that plays
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
+    // a second match starts from nothing, so one whose art fails plays plain instead of in the last match's art
+    art = undefined
+    stage = noStageArt
+
     art = await loadArt(options, timeline, signal, changes.notify)
     changes.notify()
 
+    // the level loads after the players, so a map file that fails still leaves a match that plays
     stage = await loadStageArt(stageSourceOf(art.replay), options.fetch ?? fetch, signal)
     changes.notify()
   }

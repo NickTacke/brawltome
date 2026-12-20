@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import type { Matrix, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
 import type { PlayerDrawing } from '../src/art-adapter'
 import { arcsOf, fakeContext } from './fake-canvas'
@@ -18,8 +18,29 @@ const packOf = (has: number[]) => ({
 
 type FakeReplay = ReturnType<typeof fakeReplay>
 
+// the rest of a match's art, settled by the test the way the loader settles it
+type Rest = { promise: Promise<void>; finish: () => void; fail: (error: unknown) => void }
+
+function restOfTheArt(): Rest {
+  let finish = () => {}
+  let fail = (_error: unknown) => {}
+
+  const promise = new Promise<void>((resolve, reject) => {
+    finish = resolve
+    fail = reject
+  })
+
+  return { promise, finish, fail }
+}
+
 let replay: FakeReplay
 let loadFails: Error | undefined
+// what the match's art has loaded so far: false is replay-player saying the frame isn't there yet
+let isPlayerDrawn = true
+let isObjectDrawn = true
+let rest: Rest
+let onProgressCalls: number
+let abortOnLoad: AbortController | undefined
 
 function fakeReplay() {
   return {
@@ -38,13 +59,27 @@ function fakeReplay() {
       ['2', { slot: '2', animations: packOf([1]), missing: new Error('no art') }],
     ]),
     objects: { animations: packOf([0]) } as { animations: ReturnType<typeof packOf> } | undefined,
-    loaded: Promise.resolve(),
+    loaded: rest.promise,
     assetUrl: (path: string) => `https://art.example/${path}`,
   }
 }
 
+// mock.module patches the player for the whole run, so the fake answers only while this file's tests do: a file that
+// wants the real one, such as brawltome-stage.test.ts, gets it whichever order the two run in
+// a copy, because mock.module replaces the module's own exports in place
+const realPlayer = { ...(await import('@brawltome/replay-player')) }
+let isFaked = false
+
 await mock.module('@brawltome/replay-player', () => ({
-  loadReplay: async (manifestUrl: string, options: { baseUrl: string; signal?: AbortSignal }) => {
+  ...realPlayer,
+  loadReplay: async (
+    manifestUrl: string,
+    options: { baseUrl: string; signal?: AbortSignal; onProgress?: (progress: unknown) => void },
+  ) => {
+    if (!isFaked) {
+      return realPlayer.loadReplay(manifestUrl, options)
+    }
+
     // the loader refuses before it fetches anything, as the real one does
     options.signal?.throwIfAborted()
     loads.push({ manifestUrl, baseUrl: options.baseUrl, signal: options.signal })
@@ -53,25 +88,38 @@ await mock.module('@brawltome/replay-player', () => ({
       throw loadFails
     }
 
+    for (let call = 0; call < onProgressCalls; call++) {
+      options.onProgress?.({ loaded: call, total: onProgressCalls, started: false })
+    }
+
+    abortOnLoad?.abort()
+
     return replay
   },
   drawPlayer: (
-    _ctx: CanvasRenderingContext2D,
+    ctx: CanvasRenderingContext2D,
     from: FakeReplay,
-    player: { slot: string },
+    drawable: { slot: string },
     pose: PlayerPose,
     levelToCanvas: Matrix,
   ) => {
-    drawnPlayers.push({ slot: player.slot, pose, levelToCanvas, replay: from })
+    if (!isFaked) {
+      return realPlayer.drawPlayer(ctx, from as never, drawable as never, pose, levelToCanvas)
+    }
 
-    return true
+    drawnPlayers.push({ slot: drawable.slot, pose, levelToCanvas, replay: from })
+
+    return isPlayerDrawn
   },
-  drawObject: (_ctx: CanvasRenderingContext2D, from: FakeReplay, pose: ObjectPose, levelToCanvas: Matrix) => {
+  drawObject: (ctx: CanvasRenderingContext2D, from: FakeReplay, pose: ObjectPose, levelToCanvas: Matrix) => {
+    if (!isFaked) {
+      return realPlayer.drawObject(ctx, from as never, pose, levelToCanvas)
+    }
+
     drawnObjects.push({ pose, levelToCanvas, replay: from })
 
-    return true
+    return isObjectDrawn
   },
-  mapArtUrl: () => null,
 }))
 
 const { brawltomeArt } = await import('../src/brawltome-art/brawltome-art')
@@ -124,11 +172,40 @@ function playerDrawing(over: Partial<PlayerDrawing> = {}): PlayerDrawing {
 
 const timeline: ReplayTimelineInput = viewerTimeline()
 
+// the frames the adapter asked for and hasn't had yet
+const waitingFrames: FrameRequestCallback[] = []
+let framesBefore: typeof globalThis.requestAnimationFrame
+
+function runFrame(): void {
+  const frames = waitingFrames.splice(0, waitingFrames.length)
+
+  for (const frame of frames) {
+    frame(0)
+  }
+}
+
+beforeAll(() => {
+  isFaked = true
+  framesBefore = globalThis.requestAnimationFrame
+  globalThis.requestAnimationFrame = (frame: FrameRequestCallback) => waitingFrames.push(frame)
+})
+
+afterAll(() => {
+  isFaked = false
+  globalThis.requestAnimationFrame = framesBefore
+})
+
 beforeEach(() => {
   drawnPlayers.length = 0
   drawnObjects.length = 0
   loads.length = 0
+  waitingFrames.length = 0
   loadFails = undefined
+  isPlayerDrawn = true
+  isObjectDrawn = true
+  onProgressCalls = 0
+  abortOnLoad = undefined
+  rest = restOfTheArt()
   replay = fakeReplay()
 })
 
@@ -138,6 +215,18 @@ async function loadedArt(fetcher = fetchOf(okMapFile)) {
   await art.preload?.(timeline, new AbortController().signal)
 
   return art
+}
+
+// settles the rest of the art and lets the adapter hear about it
+async function finishLoading(failure?: unknown) {
+  if (failure === undefined) {
+    rest.finish()
+  } else {
+    rest.fail(failure)
+  }
+
+  await rest.promise.catch(() => undefined)
+  await Promise.resolve()
 }
 
 describe('preload', () => {
@@ -164,6 +253,17 @@ describe('preload', () => {
     expect(fetcher.calls).toEqual([])
   })
 
+  test('gives up on the level once the signal goes between the two loads', async () => {
+    const controller = new AbortController()
+    const fetcher = fetchOf(okMapFile)
+
+    abortOnLoad = controller
+
+    const art = brawltomeArt({ ...options, fetch: fetcher.get })
+
+    await expect(art.preload?.(timeline, controller.signal)).rejects.toThrow()
+  })
+
   test('fails but still draws the players when only the map file is gone', async () => {
     const fetcher = fetchOf(() => new Response('', { status: 404 }))
     const art = brawltomeArt({ ...options, fetch: fetcher.get })
@@ -173,6 +273,22 @@ describe('preload', () => {
     art.drawPlayer(contextAt([1, 0, 0, 1, 0, 0]), playerDrawing())
 
     expect(drawnPlayers).toHaveLength(1)
+  })
+
+  test('starts a second match from nothing, rather than from the art of the first', async () => {
+    const fetcher = fetchOf(okMapFile)
+    const art = await loadedArt(fetcher)
+
+    loadFails = new Error('the second match has no art')
+
+    await expect(art.preload?.(timeline, new AbortController().signal)).rejects.toThrow('no art')
+
+    const ctx = contextAt([1, 0, 0, 1, 0, 0])
+
+    art.drawPlayer(ctx, playerDrawing())
+
+    expect(drawnPlayers).toHaveLength(0)
+    expect(arcsOf(ctx).length).toBeGreaterThan(0)
   })
 })
 
@@ -242,23 +358,90 @@ describe('drawPlayer', () => {
   })
 })
 
-describe('drawObject', () => {
-  const objectDrawing = {
-    index: 0,
-    animation: { index: 0, class: 'a__AnimationWeaponHammer', name: 'Thrown', frame: 1 },
-    file: 'Gfx_Hammer.swf',
-    className: 'a__AnimationWeaponHammer',
-    look: undefined,
-    matrix: [1, 0, 0, 1, 0, 0] as Matrix,
-    alpha: 1,
-    behind: true,
-    owner: 1,
-    ownerColor: '#ff0000',
-    scale: 0.5,
-    step: 150,
-  }
+// a draw call says false while the art it needs is on its way, which holds the viewer's clock. once the rest of the
+// art has settled nothing more is coming, and the match has to play on
+describe('art that never arrives', () => {
+  test('holds the clock while the rest of the art is still loading', async () => {
+    const art = await loadedArt()
 
-  test('draws with the look the timeline object carries, which the viewer cannot pass on', async () => {
+    isPlayerDrawn = false
+
+    expect(art.drawPlayer(contextAt([1, 0, 0, 1, 0, 0]), playerDrawing())).toBe(false)
+  })
+
+  test('draws the plain figure for good once the rest of the art is in', async () => {
+    const art = await loadedArt()
+
+    isPlayerDrawn = false
+    await finishLoading()
+
+    const ctx = contextAt([1, 0, 0, 1, 0, 0])
+
+    expect(art.drawPlayer(ctx, playerDrawing())).toBe(true)
+    expect(arcsOf(ctx).length).toBeGreaterThan(0)
+  })
+
+  test('draws the plain figure for good once the rest of the art has failed', async () => {
+    const failures: Error[] = []
+    const fetcher = fetchOf(okMapFile)
+    const art = brawltomeArt({ ...options, fetch: fetcher.get, onError: (error) => failures.push(error) })
+
+    await art.preload?.(timeline, new AbortController().signal)
+
+    isPlayerDrawn = false
+    await finishLoading(new Error('sheet 7 is gone'))
+
+    const ctx = contextAt([1, 0, 0, 1, 0, 0])
+
+    expect(art.drawPlayer(ctx, playerDrawing())).toBe(true)
+    expect(arcsOf(ctx).length).toBeGreaterThan(0)
+    expect(failures.map((error) => error.message)).toEqual([`load the rest of the art at ${options.manifestUrl}`])
+    expect(failures[0].cause).toBeInstanceOf(Error)
+  })
+
+  test('says nothing about a load the viewer abandoned', async () => {
+    const failures: Error[] = []
+    const controller = new AbortController()
+    const fetcher = fetchOf(okMapFile)
+    const art = brawltomeArt({ ...options, fetch: fetcher.get, onError: (error) => failures.push(error) })
+
+    await art.preload?.(timeline, controller.signal)
+    controller.abort()
+    await finishLoading(new DOMException('aborted', 'AbortError'))
+
+    expect(failures).toEqual([])
+  })
+
+  test('leaves an object out of the match rather than waiting on it', async () => {
+    const art = await loadedArt()
+
+    isObjectDrawn = false
+
+    expect(art.drawObject?.(contextAt([1, 0, 0, 1, 0, 0]), objectDrawing)).toBe(false)
+
+    await finishLoading()
+
+    expect(art.drawObject?.(contextAt([1, 0, 0, 1, 0, 0]), objectDrawing)).toBe(true)
+  })
+})
+
+const objectDrawing = {
+  index: 0,
+  animation: { index: 0, class: 'a__AnimationWeaponHammer', name: 'Thrown', frame: 1 },
+  file: 'Gfx_Hammer.swf',
+  className: 'a__AnimationWeaponHammer',
+  look: undefined,
+  matrix: [1, 0, 0, 1, 0, 0] as Matrix,
+  alpha: 1,
+  behind: true,
+  owner: 1,
+  ownerColor: '#ff0000',
+  scale: 0.5,
+  step: 150,
+}
+
+describe('drawObject', () => {
+  test('draws with the look the timeline object carries, where the timeline has no objectLooks', async () => {
     const withLook: ReplayTimelineInput = {
       ...timeline,
       objects: [{ ...(timeline.objects ?? [])[0], look: 3 }],
@@ -288,7 +471,7 @@ describe('drawObject', () => {
 describe('drawBubble', () => {
   const bubble = { slot: 1, color: '#ff0000', x: 10, y: 20, radius: 165, angle: 0, alpha: 1, scale: 0.5 }
 
-  test('draws the game’s own bubble art over the players', async () => {
+  test('draws the game’s own bubble art', async () => {
     const art = await loadedArt()
 
     art.drawBubble?.(contextAt([1, 0, 0, 1, 0, 0]), bubble)
@@ -308,5 +491,73 @@ describe('drawBubble', () => {
 
     expect(drawnObjects).toHaveLength(0)
     expect(arcsOf(ctx)).toEqual([[10, 20]])
+  })
+
+  test('draws the plain ring when the bubble’s own art has not arrived', async () => {
+    const art = await loadedArt()
+    const ctx = contextAt([1, 0, 0, 1, 0, 0])
+
+    isObjectDrawn = false
+    art.drawBubble?.(ctx, bubble)
+
+    expect(drawnObjects).toHaveLength(1)
+    expect(arcsOf(ctx)).toEqual([[10, 20]])
+  })
+})
+
+describe('subscribe', () => {
+  test('asks for one redraw a frame, however many files arrive in it', async () => {
+    let redraws = 0
+    const fetcher = fetchOf(okMapFile)
+    const art = brawltomeArt({ ...options, fetch: fetcher.get })
+
+    art.subscribe?.(() => {
+      redraws++
+    })
+
+    onProgressCalls = 6
+    await art.preload?.(timeline, new AbortController().signal)
+
+    expect(waitingFrames).toHaveLength(1)
+
+    runFrame()
+
+    expect(redraws).toBe(1)
+  })
+
+  test('asks again on the next frame, and stops once the viewer unsubscribes', async () => {
+    let redraws = 0
+    const fetcher = fetchOf(okMapFile)
+    const art = brawltomeArt({ ...options, fetch: fetcher.get })
+
+    const stop = art.subscribe?.(() => {
+      redraws++
+    })
+
+    onProgressCalls = 2
+    await art.preload?.(timeline, new AbortController().signal)
+    runFrame()
+
+    await finishLoading()
+    runFrame()
+
+    expect(redraws).toBe(2)
+
+    stop?.()
+    await finishLoading()
+    runFrame()
+
+    expect(redraws).toBe(2)
+  })
+
+  test('reports the loader’s progress to the page as it comes', async () => {
+    const seen: number[] = []
+    const fetcher = fetchOf(okMapFile)
+    const art = brawltomeArt({ ...options, fetch: fetcher.get, onProgress: (step) => seen.push(step.loaded) })
+
+    onProgressCalls = 3
+    await art.preload?.(timeline, new AbortController().signal)
+
+    expect(seen).toEqual([0, 1, 2])
   })
 })

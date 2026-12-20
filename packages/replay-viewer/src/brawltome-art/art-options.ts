@@ -13,4 +13,6 @@ export type BrawltomeArtOptions = {
   // for a page that fetches the art through its own proxy, or with headers of its own
   fetch?: ArtFetch
   onProgress?: (progress: ArtProgress) => void
+  // art that fails after the match has started playing, which the viewer's own onError never sees
+  onError?: (error: Error) => void
 }
