@@ -15,8 +15,9 @@ import type { NamedPublicApiSection } from './reference'
 import { createReferenceRoutes } from './reference'
 
 const RPC_PREFIX = '/rpc' as const
+
 // plain HTTP routes of the same router; /v1 is free of the other mounts in serve.ts
-const REST_PREFIX = '/v1' as const
+export const REST_PREFIX = '/v1' as const
 
 // the largest body an oRPC call needs is a full replay upload, 20 files of up to 2 MiB; bigger ones are refused
 // before the form is parsed into memory

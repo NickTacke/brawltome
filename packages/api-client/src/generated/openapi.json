@@ -1,0 +1,3251 @@
+{
+  "info": {
+    "title": "BrawlTome API",
+    "version": "1.0.0",
+    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\nClient: `npm i @brawltome/api-client`\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code."
+  },
+  "servers": [
+    {
+      "url": "/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "replay-api",
+      "x-displayName": "Replay API",
+      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only.\n\n1. `POST /replay-api/parses` with the file.\n2. Poll `GET /replay-api/parses/{id}` every 10 s until `status` is `done` or `failed`.\n3. `GET /replay-api/parses/{id}/data`, and `GET /replay-api/parses/{id}/timeline` to play the match back.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are steps of `stepMs`. A series is `[step, value]` pairs, recorded when the value\nchanges. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices point at, by\nthe game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | As long as the match |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "openapi": "3.1.1",
+  "paths": {
+    "/replay-api/parses": {
+      "post": {
+        "operationId": "replayApi.submit",
+        "summary": "Upload a replay",
+        "description": "Multipart form, field `file`, at most 2 MiB. Answers with the parse, usually `queued`.",
+        "tags": [
+          "replay-api"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The `.replay` file"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "enum": [
+                        "queued",
+                        "done",
+                        "failed",
+                        "expired"
+                      ],
+                      "type": "string"
+                    },
+                    "patch": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Game patch, set when `done`"
+                    },
+                    "build": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Parser version, set when `done`"
+                    },
+                    "isReliable": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when `done`. False when the parse doesn't match the game's own end-of-match counters"
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "patch-not-supported",
+                            "parse-failed"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when `failed`. Retry `patch-not-supported` after a parser update"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "patch",
+                    "build",
+                    "isReliable",
+                    "failure"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your replay-api key as a bearer token"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "FILE_TOO_LARGE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "FILE_TOO_LARGE"
+                        },
+                        "status": {
+                          "const": 413
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "A replay file is at most 2 MiB"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOT_A_REPLAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_A_REPLAY"
+                        },
+                        "status": {
+                          "const": 422
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This file is not a Brawlhalla replay"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED, DAILY_LIMIT, TOO_MANY_PENDING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "DAILY_LIMIT"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Your daily limit is used up; it starts over at midnight UTC"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "TOO_MANY_PENDING"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many of your files wait on their parse; send more once some are done"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/replay-api/parses/{id}": {
+      "get": {
+        "operationId": "replayApi.parse",
+        "summary": "Get a parse",
+        "description": "`expired`: the data is deleted; upload the file again to parse it again.",
+        "tags": [
+          "replay-api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "enum": [
+                        "queued",
+                        "done",
+                        "failed",
+                        "expired"
+                      ],
+                      "type": "string"
+                    },
+                    "patch": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Game patch, set when `done`"
+                    },
+                    "build": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Parser version, set when `done`"
+                    },
+                    "isReliable": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when `done`. False when the parse doesn't match the game's own end-of-match counters"
+                    },
+                    "failure": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "patch-not-supported",
+                            "parse-failed"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Set when `failed`. Retry `patch-not-supported` after a parser update"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "status",
+                    "patch",
+                    "build",
+                    "isReliable",
+                    "failure"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your replay-api key as a bearer token"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "You have no parse with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/replay-api/parses/{id}/data": {
+      "get": {
+        "operationId": "replayApi.data",
+        "summary": "Get the parsed replay",
+        "description": "Gzipped when the request has `Accept-Encoding: gzip`: about 50 KB for a 1v1 and 100 KB for a 2v2. Version 1 only adds fields, so ignore fields you don't know.",
+        "tags": [
+          "replay-api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReplayData as JSON",
+            "headers": {
+              "content-encoding": {
+                "schema": {
+                  "type": "string",
+                  "const": "gzip"
+                }
+              },
+              "vary": {
+                "schema": {
+                  "type": "string",
+                  "const": "Accept-Encoding"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "build": {
+                      "type": "string",
+                      "description": "Parser version"
+                    },
+                    "patch": {
+                      "type": "string",
+                      "description": "Game patch"
+                    },
+                    "isReliable": {
+                      "type": "boolean",
+                      "description": "False when the parse doesn't match the game's own end-of-match counters"
+                    },
+                    "match": {
+                      "type": "object",
+                      "properties": {
+                        "mapId": {
+                          "type": "integer"
+                        },
+                        "mapName": {
+                          "type": "string"
+                        },
+                        "modeName": {
+                          "type": "string"
+                        },
+                        "queue": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "isRanked": {
+                          "type": "boolean"
+                        },
+                        "isCustom": {
+                          "type": "boolean"
+                        },
+                        "hasTeams": {
+                          "type": "boolean"
+                        },
+                        "stocks": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Null for a timed match"
+                        },
+                        "durationMs": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "players": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "slot": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "team": {
+                                "type": "integer"
+                              },
+                              "brawlhallaId": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "legendId": {
+                                "type": "integer"
+                              },
+                              "legendName": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "slot",
+                              "team",
+                              "brawlhallaId",
+                              "name",
+                              "legendId",
+                              "legendName"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "mapId",
+                        "mapName",
+                        "modeName",
+                        "queue",
+                        "isRanked",
+                        "isCustom",
+                        "hasTeams",
+                        "stocks",
+                        "durationMs",
+                        "players"
+                      ]
+                    },
+                    "stats": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slot": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "damageDealt": {
+                            "type": "number"
+                          },
+                          "damageTaken": {
+                            "type": "number"
+                          },
+                          "kos": {
+                            "type": "integer"
+                          },
+                          "deaths": {
+                            "type": "integer"
+                          },
+                          "suicides": {
+                            "type": "integer"
+                          },
+                          "teamKos": {
+                            "type": "integer"
+                          },
+                          "clashes": {
+                            "type": "integer"
+                          },
+                          "dodges": {
+                            "type": "integer"
+                          },
+                          "airDodges": {
+                            "type": "integer"
+                          },
+                          "jumps": {
+                            "type": "integer"
+                          },
+                          "airJumps": {
+                            "type": "integer"
+                          },
+                          "dashes": {
+                            "type": "integer"
+                          },
+                          "dashJumps": {
+                            "type": "integer"
+                          },
+                          "timeInAirMs": {
+                            "type": "integer"
+                          },
+                          "timeOnGroundMs": {
+                            "type": "integer"
+                          },
+                          "timeOnWallMs": {
+                            "type": "integer"
+                          },
+                          "score": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Null for a stock match"
+                          },
+                          "weapons": {
+                            "type": "object",
+                            "propertyNames": {
+                              "type": "string"
+                            },
+                            "additionalProperties": {
+                              "type": "object",
+                              "propertyNames": {
+                                "type": "string"
+                              },
+                              "additionalProperties": {
+                                "type": "number"
+                              }
+                            },
+                            "description": "Per weapon, the game's own counters under its own names. Game weapons only, no items"
+                          }
+                        },
+                        "required": [
+                          "slot",
+                          "damageDealt",
+                          "damageTaken",
+                          "kos",
+                          "deaths",
+                          "suicides",
+                          "teamKos",
+                          "clashes",
+                          "dodges",
+                          "airDodges",
+                          "jumps",
+                          "airJumps",
+                          "dashes",
+                          "dashJumps",
+                          "timeInAirMs",
+                          "timeOnGroundMs",
+                          "timeOnWallMs",
+                          "score",
+                          "weapons"
+                        ]
+                      }
+                    },
+                    "timeline": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "stepMs": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0,
+                              "description": "Length of a step in ms. All times in the timeline are steps"
+                            },
+                            "startStep": {
+                              "type": "integer",
+                              "description": "Step of the match, see `timeline.stepMs`"
+                            },
+                            "endStep": {
+                              "type": "integer",
+                              "description": "Step of the match, see `timeline.stepMs`"
+                            },
+                            "events": {
+                              "type": "array",
+                              "items": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "step": {
+                                        "type": "integer",
+                                        "description": "Step of the match, see `timeline.stepMs`"
+                                      },
+                                      "type": {
+                                        "const": "attack"
+                                      },
+                                      "player": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "move": {
+                                        "type": "string"
+                                      },
+                                      "weapon": {
+                                        "type": "string"
+                                      },
+                                      "signature": {
+                                        "type": "boolean"
+                                      },
+                                      "air": {
+                                        "type": "boolean"
+                                      }
+                                    },
+                                    "required": [
+                                      "step",
+                                      "type",
+                                      "player",
+                                      "move",
+                                      "weapon",
+                                      "signature",
+                                      "air"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "step": {
+                                        "type": "integer",
+                                        "description": "Step of the match, see `timeline.stepMs`"
+                                      },
+                                      "type": {
+                                        "const": "hit"
+                                      },
+                                      "attacker": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "target": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "move": {
+                                        "type": "string"
+                                      },
+                                      "weapon": {
+                                        "type": "string"
+                                      },
+                                      "damage": {
+                                        "type": "number"
+                                      },
+                                      "x": {
+                                        "type": "number",
+                                        "description": "Where the hit landed"
+                                      },
+                                      "y": {
+                                        "type": "number",
+                                        "description": "Where the hit landed"
+                                      }
+                                    },
+                                    "required": [
+                                      "step",
+                                      "type",
+                                      "attacker",
+                                      "target",
+                                      "move",
+                                      "weapon",
+                                      "damage",
+                                      "x",
+                                      "y"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "step": {
+                                        "type": "integer",
+                                        "description": "Step of the match, see `timeline.stepMs`"
+                                      },
+                                      "type": {
+                                        "const": "ko"
+                                      },
+                                      "player": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "killer": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 1
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "Null when the player went out on their own"
+                                      },
+                                      "damage": {
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "step",
+                                      "type",
+                                      "player",
+                                      "killer",
+                                      "damage"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "step": {
+                                        "type": "integer",
+                                        "description": "Step of the match, see `timeline.stepMs`"
+                                      },
+                                      "type": {
+                                        "const": "dodge"
+                                      },
+                                      "player": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "kind": {
+                                        "type": "string",
+                                        "description": "Starts with `Fast` for the chase dodge after landing a hit"
+                                      },
+                                      "direction": {
+                                        "type": "string",
+                                        "description": "Empty for a dodge on the spot"
+                                      }
+                                    },
+                                    "required": [
+                                      "step",
+                                      "type",
+                                      "player",
+                                      "kind",
+                                      "direction"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "step": {
+                                        "type": "integer",
+                                        "description": "Step of the match, see `timeline.stepMs`"
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "jump",
+                                          "dash",
+                                          "pickup",
+                                          "throw",
+                                          "drop",
+                                          "respawn"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "player": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "step",
+                                      "type",
+                                      "player"
+                                    ]
+                                  }
+                                ]
+                              }
+                            },
+                            "positions": {
+                              "type": "object",
+                              "properties": {
+                                "every": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "description": "Steps between two samples"
+                                },
+                                "slots": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "slot": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "from": {
+                                        "type": "integer",
+                                        "description": "Step of the first sample"
+                                      },
+                                      "x": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "description": "One sample every `positions.every` steps"
+                                      },
+                                      "y": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "description": "One sample every `positions.every` steps"
+                                      }
+                                    },
+                                    "required": [
+                                      "slot",
+                                      "from",
+                                      "x",
+                                      "y"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "every",
+                                "slots"
+                              ]
+                            },
+                            "state": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "slot": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "facingRight": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "status": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "damage": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "stocks": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "integer"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "weapon": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "move": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "string"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "hitstun": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "dodging": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "inAir": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "airJumpsUsed": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "integer"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "invulnerable": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "afterRespawn": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "boolean"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "lastHit": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        },
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match, see `timeline.stepMs`"
+                                        }
+                                      ]
+                                    },
+                                    "description": "Step of the last hit the player took"
+                                  }
+                                },
+                                "required": [
+                                  "slot",
+                                  "facingRight",
+                                  "status",
+                                  "damage",
+                                  "stocks",
+                                  "weapon",
+                                  "move",
+                                  "hitstun",
+                                  "dodging",
+                                  "inAir",
+                                  "airJumpsUsed",
+                                  "invulnerable",
+                                  "afterRespawn",
+                                  "lastHit"
+                                ],
+                                "description": "Per player, `[step, value]` pairs recorded when the value changes. Empty when not recorded"
+                              }
+                            }
+                          },
+                          "required": [
+                            "stepMs",
+                            "startStep",
+                            "endStep",
+                            "events",
+                            "positions",
+                            "state"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null for a custom room"
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "build",
+                    "patch",
+                    "isReliable",
+                    "match",
+                    "stats",
+                    "timeline"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your replay-api key as a bearer token"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "You have no parse with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_DONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_DONE"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This parse is not done; fetch its data once its status is done"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/replay-api/parses/{id}/timeline": {
+      "get": {
+        "operationId": "replayApi.timeline",
+        "summary": "Get the full timeline",
+        "description": "Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 150 KB for a 1v1 and 300 KB for a 2v2. Version 1 only adds fields, so ignore fields you don't know.",
+        "tags": [
+          "replay-api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ReplayTimeline as JSON",
+            "headers": {
+              "content-encoding": {
+                "schema": {
+                  "type": "string",
+                  "const": "gzip"
+                }
+              },
+              "vary": {
+                "schema": {
+                  "type": "string",
+                  "const": "Accept-Encoding"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "const": 1
+                    },
+                    "build": {
+                      "type": "string",
+                      "description": "Parser version"
+                    },
+                    "patch": {
+                      "type": "string",
+                      "description": "Game patch"
+                    },
+                    "stepMs": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "description": "Length of a step in ms. All times here are steps"
+                    },
+                    "startStep": {
+                      "type": "integer",
+                      "description": "Step the match starts"
+                    },
+                    "endStep": {
+                      "type": "integer",
+                      "description": "Step the match ends"
+                    },
+                    "stepZeroTime": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Game clock at step 0 in ms, which times the respawn blink. Null from older parser versions"
+                    },
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the match, see `stepMs`"
+                              },
+                              "type": {
+                                "const": "attack"
+                              },
+                              "player": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "move": {
+                                "type": "string"
+                              },
+                              "weapon": {
+                                "type": "string"
+                              },
+                              "signature": {
+                                "type": "boolean"
+                              },
+                              "air": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "type",
+                              "player",
+                              "move",
+                              "weapon",
+                              "signature",
+                              "air"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the match, see `stepMs`"
+                              },
+                              "type": {
+                                "const": "hit"
+                              },
+                              "attacker": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "target": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "move": {
+                                "type": "string"
+                              },
+                              "weapon": {
+                                "type": "string"
+                              },
+                              "damage": {
+                                "type": "number"
+                              },
+                              "x": {
+                                "type": "number",
+                                "description": "Where the hit landed"
+                              },
+                              "y": {
+                                "type": "number",
+                                "description": "Where the hit landed"
+                              },
+                              "teamDamage": {
+                                "type": "boolean",
+                                "description": "A hit on a teammate"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "type",
+                              "attacker",
+                              "target",
+                              "move",
+                              "weapon",
+                              "damage",
+                              "x",
+                              "y",
+                              "teamDamage"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the match, see `stepMs`"
+                              },
+                              "type": {
+                                "const": "ko"
+                              },
+                              "player": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "killer": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Null when the player went out on their own"
+                              },
+                              "damage": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "type",
+                              "player",
+                              "killer",
+                              "damage"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the match, see `stepMs`"
+                              },
+                              "type": {
+                                "const": "dodge"
+                              },
+                              "player": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "kind": {
+                                "type": "string",
+                                "description": "Starts with `Fast` for the chase dodge after landing a hit"
+                              },
+                              "direction": {
+                                "type": "string",
+                                "description": "Empty for a dodge on the spot"
+                              },
+                              "air": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "type",
+                              "player",
+                              "kind",
+                              "direction",
+                              "air"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the match, see `stepMs`"
+                              },
+                              "type": {
+                                "const": "jump"
+                              },
+                              "player": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "air": {
+                                "type": "boolean",
+                                "description": "An air jump"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "type",
+                              "player",
+                              "air"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the match, see `stepMs`"
+                              },
+                              "type": {
+                                "enum": [
+                                  "dash",
+                                  "respawn"
+                                ],
+                                "type": "string"
+                              },
+                              "player": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "type",
+                              "player"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the match, see `stepMs`"
+                              },
+                              "type": {
+                                "enum": [
+                                  "pickup",
+                                  "throw",
+                                  "drop"
+                                ],
+                                "type": "string"
+                              },
+                              "player": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "weapon": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "type",
+                              "player",
+                              "weapon"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "positions": {
+                      "type": "object",
+                      "properties": {
+                        "every": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "description": "Steps between two samples"
+                        },
+                        "slots": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "slot": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "from": {
+                                "type": "integer",
+                                "description": "Step of the first sample"
+                              },
+                              "x": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "description": "One sample every `positions.every` steps"
+                              },
+                              "y": {
+                                "type": "array",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "description": "One sample every `positions.every` steps"
+                              }
+                            },
+                            "required": [
+                              "slot",
+                              "from",
+                              "x",
+                              "y"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "every",
+                        "slots"
+                      ],
+                      "description": "Each player's feet in level units, y down"
+                    },
+                    "state": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "slot": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "status": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "description": "`spawning`, `live`, `ko`, `respawning` or `eliminated`"
+                          },
+                          "damage": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "description": "Damage taken this stock"
+                          },
+                          "stocks": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "integer"
+                                }
+                              ]
+                            },
+                            "description": "Stocks left"
+                          },
+                          "weapon": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "description": "Held weapon or item, `Unarmed` for none"
+                          },
+                          "move": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "string"
+                                }
+                              ]
+                            },
+                            "description": "Move in progress by its game name, empty for none"
+                          },
+                          "facingRight": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            }
+                          },
+                          "inAir": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            }
+                          },
+                          "onWall": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            }
+                          },
+                          "hitstun": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            }
+                          },
+                          "dodging": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            }
+                          },
+                          "gravityCancel": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            },
+                            "description": "In a gravity cancel"
+                          },
+                          "airJumpsUsed": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "integer"
+                                }
+                              ]
+                            }
+                          },
+                          "invulnerable": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            },
+                            "description": "Can't be hit, as in a dodge"
+                          },
+                          "afterRespawn": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "boolean"
+                                }
+                              ]
+                            },
+                            "description": "Blinking after a respawn, until a move or 2.5 s"
+                          },
+                          "lastHit": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                }
+                              ]
+                            },
+                            "description": "Step of the last hit the player took"
+                          },
+                          "input": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Buttons held: up, down, left, right, jump, lightAttack, heavyAttack, dodge, throw, taunt1 and so on. A bit the parser has no name for is named `bit<value>`"
+                                }
+                              ]
+                            }
+                          },
+                          "animation": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "description": "`[step, animation, firstFrame, framesPerStep]` from `step` on, `animation` an index into `animations` or null while nothing is shown. At step s the frame is `floor(firstFrame + framesPerStep * (s - step))`, held on the animation's last frame"
+                          },
+                          "look": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "integer",
+                                  "minimum": 0
+                                }
+                              ]
+                            },
+                            "description": "Index into `playerLooks` the player is drawn in"
+                          }
+                        },
+                        "required": [
+                          "slot",
+                          "status",
+                          "damage",
+                          "stocks",
+                          "weapon",
+                          "move",
+                          "facingRight",
+                          "inAir",
+                          "onWall",
+                          "hitstun",
+                          "dodging",
+                          "gravityCancel",
+                          "airJumpsUsed",
+                          "invulnerable",
+                          "afterRespawn",
+                          "lastHit",
+                          "input",
+                          "animation",
+                          "look"
+                        ],
+                        "description": "Per player, `[step, value]` pairs recorded when the value changes. Empty when not recorded"
+                      }
+                    },
+                    "animations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "class": {
+                            "type": "string",
+                            "description": "Animation class in the game files"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Animation in that class"
+                          }
+                        },
+                        "required": [
+                          "class",
+                          "name"
+                        ]
+                      },
+                      "description": "Player animations, by the index `state.animation` uses"
+                    },
+                    "playerLooks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "customArt": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "description": "SWF file the art is in"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "A bone takes the symbol `<bone>_<name>` from `file` in place of its own art, when there is one"
+                                },
+                                "artType": {
+                                  "type": "integer",
+                                  "description": "Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them"
+                                },
+                                "right": {
+                                  "type": "boolean",
+                                  "description": "Art for the right-side bones of a skin with different left and right art"
+                                }
+                              },
+                              "required": [
+                                "file",
+                                "name",
+                                "artType",
+                                "right"
+                              ]
+                            }
+                          },
+                          "colorSwaps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "integer",
+                                  "description": "Colour in the art, as 0xRRGGBB"
+                                },
+                                "to": {
+                                  "type": "integer",
+                                  "description": "Colour drawn instead, as 0xRRGGBB. 0 swaps nothing"
+                                },
+                                "artType": {
+                                  "type": "integer",
+                                  "description": "Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them"
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "artType"
+                              ]
+                            },
+                            "description": "In the game's order: a colour takes its first swap of the piece's art type, else its first of type 0"
+                          }
+                        },
+                        "required": [
+                          "customArt",
+                          "colorSwaps"
+                        ]
+                      },
+                      "description": "Skins, colours and weapon skins, by the index `state.look` uses. Empty from older parser versions"
+                    },
+                    "objects": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "from": {
+                            "type": "integer",
+                            "description": "First step it is drawn"
+                          },
+                          "to": {
+                            "type": "integer",
+                            "description": "First step it is no longer drawn"
+                          },
+                          "owner": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Player it belongs to"
+                          },
+                          "follows": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Player it is attached to; `transform` already moves with them"
+                          },
+                          "file": {
+                            "type": "string",
+                            "description": "SWF file its animation is in"
+                          },
+                          "class": {
+                            "type": "string",
+                            "description": "Its animation class"
+                          },
+                          "look": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Index into `objectLooks`, null for none"
+                          },
+                          "behind": {
+                            "type": "boolean",
+                            "description": "Drawn under the players"
+                          },
+                          "animation": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "description": "`[step, animation, firstFrame, framesPerStep]` from `step` on, `animation` an index into `objectAnimations` or null while nothing is shown. At step s the frame is `floor(firstFrame + framesPerStep * (s - step))`, held on the animation's last frame"
+                          },
+                          "transform": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "description": "`[step, a, b, c, d, tx, ty]` keys from its own units to level units: `x' = a*x + c*y + tx`, `y' = b*x + d*y + ty`. Linear between keys"
+                          },
+                          "alpha": {
+                            "type": "array",
+                            "items": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "integer",
+                                  "description": "Step of the match, see `stepMs`"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ]
+                            },
+                            "description": "Opacity from 0 to 1, 1 when empty"
+                          }
+                        },
+                        "required": [
+                          "from",
+                          "to",
+                          "owner",
+                          "follows",
+                          "file",
+                          "class",
+                          "look",
+                          "behind",
+                          "animation",
+                          "transform",
+                          "alpha"
+                        ]
+                      },
+                      "description": "Projectiles, thrown weapons, items, pets and effects, in the order they appeared"
+                    },
+                    "objectAnimations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "class": {
+                            "type": "string",
+                            "description": "Animation class in the game files"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Animation in that class"
+                          }
+                        },
+                        "required": [
+                          "class",
+                          "name"
+                        ]
+                      },
+                      "description": "Object animations, by the index `objects.animation` uses"
+                    },
+                    "objectLooks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "customArt": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "description": "SWF file the art is in"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "A bone takes the symbol `<bone>_<name>` from `file` in place of its own art, when there is one"
+                                },
+                                "artType": {
+                                  "type": "integer",
+                                  "description": "Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them"
+                                },
+                                "right": {
+                                  "type": "boolean",
+                                  "description": "Art for the right-side bones of a skin with different left and right art"
+                                }
+                              },
+                              "required": [
+                                "file",
+                                "name",
+                                "artType",
+                                "right"
+                              ]
+                            }
+                          },
+                          "colorSwaps": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "from": {
+                                  "type": "integer",
+                                  "description": "Colour in the art, as 0xRRGGBB"
+                                },
+                                "to": {
+                                  "type": "integer",
+                                  "description": "Colour drawn instead, as 0xRRGGBB. 0 swaps nothing"
+                                },
+                                "artType": {
+                                  "type": "integer",
+                                  "description": "Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them"
+                                }
+                              },
+                              "required": [
+                                "from",
+                                "to",
+                                "artType"
+                              ]
+                            },
+                            "description": "In the game's order: a colour takes its first swap of the piece's art type, else its first of type 0"
+                          }
+                        },
+                        "required": [
+                          "customArt",
+                          "colorSwaps"
+                        ]
+                      },
+                      "description": "By the index `objects.look` uses"
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "build",
+                    "patch",
+                    "stepMs",
+                    "startStep",
+                    "endStep",
+                    "stepZeroTime",
+                    "events",
+                    "positions",
+                    "state",
+                    "animations",
+                    "playerLooks",
+                    "objects",
+                    "objectAnimations",
+                    "objectLooks"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your replay-api key as a bearer token"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND, NO_TIMELINE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "You have no parse with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NO_TIMELINE"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This replay has no timeline: the game records none for a custom room"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_DONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_DONE"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This parse is not done; fetch its data once its status is done"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    }
+  }
+}

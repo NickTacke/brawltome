@@ -20,6 +20,8 @@ const SCALAR_SCRIPT_INTEGRITY = 'sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRo
 const introduction = [
   'Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.',
   '',
+  'Client: `npm i @brawltome/api-client`',
+  '',
   '### Authentication',
   '',
   '`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and',
@@ -67,7 +69,7 @@ function hasPublicTag(tags: readonly string[] | undefined, sectionNames: Readonl
 }
 
 // only the procedures of a public section, so internal routes stay out of the reference
-async function generatePublicDocument(
+export async function generatePublicDocument(
   router: Router<AnyContractRouter, OrpcContext>,
   sections: readonly NamedPublicApiSection[],
   serverUrl: string,

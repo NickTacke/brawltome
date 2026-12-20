@@ -99,6 +99,12 @@ describe('dependency architecture', () => {
     expect(rulesFor(fixture)).toContain('role-dependency')
   })
 
+  it('keeps published packages from depending on other workspaces', () => {
+    const fixture = withImport('@fixture/api-client', '@fixture/contracts', { dependency: '@fixture/contracts' })
+
+    expect(rulesFor(fixture)).toContain('role-dependency')
+  })
+
   it('rejects unapproved package exports', () => {
     const fixture = structuredClone(validFixture)
     const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')

@@ -9,6 +9,7 @@ export const policy: ArchitecturePolicy = {
     '@fixture/contracts': 'contracts',
     '@fixture/game-data': 'foundation',
     '@fixture/replay-player': 'browser',
+    '@fixture/api-client': 'published',
   },
   moduleSchemas: {
     players: '@fixture/players',
@@ -23,6 +24,7 @@ export const policy: ArchitecturePolicy = {
     '@fixture/contracts': ['.'],
     '@fixture/game-data': ['.', './testing'],
     '@fixture/replay-player': ['.'],
+    '@fixture/api-client': ['.'],
   },
   testOnlyExports: {
     '@fixture/game-data': ['./testing'],
@@ -91,6 +93,13 @@ const base: ArchitectureRepository = {
       dependencies: [],
       exports: ['.'],
       sourceFiles: [{ path: 'packages/replay-player/src/index.ts', imports: [], source: '' }],
+    },
+    {
+      name: '@fixture/api-client',
+      path: 'packages/api-client',
+      dependencies: [],
+      exports: ['.'],
+      sourceFiles: [{ path: 'packages/api-client/src/index.ts', imports: [], source: '' }],
     },
   ],
 }

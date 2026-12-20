@@ -29,6 +29,8 @@ const allowedRoleDependencies: Record<WorkspaceRole, WorkspaceRole[]> = {
   adapter: ['capability', 'contracts', 'foundation'],
   // code that runs in a page, so it can't lean on server packages
   browser: [],
+  // published to npm and installed outside the repo, where no workspace package exists
+  published: [],
   tooling: ['adapter', 'capability', 'contracts', 'foundation'],
 }
 
