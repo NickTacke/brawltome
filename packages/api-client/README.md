@@ -52,13 +52,16 @@ The response types (`ReplayParse`, `ReplayData`, `ReplayTimeline`) are generated
 [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1 only adds fields. Their parts have names
 too:
 
-| Type | One |
+| Type | Is |
 | --- | --- |
 | `ReplayMatch` | `data.match`: map, mode, players and result |
-| `ReplayPlayer` | entry of `data.match.players` |
-| `ReplayPlayerStats` | entry of `data.stats`: a player's end-of-match counters |
-| `ReplayEvent`, `ReplayEventType` | entry of `timeline.events`, and its `type` |
-| `ReplayPlayerState` | entry of `timeline.state`: a player's values step by step |
+| `ReplayMatchResult` | `data.match.result`: the winning side and slots, and how the match ended |
+| `ReplayPlayer` | one of `data.match.players` |
+| `ReplayPlayerStats` | one of `data.stats`: a player's end-of-match counters |
+| `ReplayWeaponStats` | one of `data.stats[].weaponStats`: a weapon's time held, damage and KOs |
+| `ReplayEvent`, `ReplayEventType` | one of `timeline.events` or `data.timeline.events`, and its `type` |
+| `ReplayEventOf<'ko'>` | one kind of event |
+| `ReplayPlayerState` | one of `timeline.state`: a player's values step by step |
 
 ## Errors
 

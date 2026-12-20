@@ -7,12 +7,15 @@ export type {
   ParseStatus,
   ReplayData,
   ReplayEvent,
+  ReplayEventOf,
   ReplayEventType,
   ReplayMatch,
+  ReplayMatchResult,
   ReplayParse,
   ReplayPlayer,
   ReplayPlayerState,
   ReplayPlayerStats,
   ReplayTimeline,
+  ReplayWeaponStats,
 } from './types'
 export type { WaitOptions } from './wait'
