@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { ClanProfileContract } from '@brawltome/contracts'
-import { getPendingClanSections, hasCompletedClanRefresh } from '../../src/lib/clan-refresh'
+import { getPendingClanSections, hasCompletedClanRefresh, requestClanRefresh } from '../../src/lib/clan-refresh'
 
 function clan(profileSuccess: string | null, rosterSuccess: string | null): ClanProfileContract {
   const provenance = { source: 'v1-guild-stats', outcome: 'success' } as const
@@ -53,5 +53,23 @@ describe('clan refresh sections', () => {
     expect(
       hasCompletedClanRefresh(initial, clan('2026-01-01T02:00:00.000Z', '2026-01-01T02:00:00.000Z'), pending),
     ).toBe(true)
+  })
+})
+
+describe('requestClanRefresh', () => {
+  test('returns the outcome of a successful request', async () => {
+    const refresh = await requestClanRefresh(async () => ({
+      refresh: { outcome: 'accepted', retry: { kind: 'none' } },
+    }))
+
+    expect(refresh).toEqual({ outcome: 'accepted', retry: { kind: 'none' } })
+  })
+
+  test('turns a failed request into a temporary outage', async () => {
+    const refresh = await requestClanRefresh(async () => {
+      throw new Error('refresh action failed')
+    })
+
+    expect(refresh).toEqual({ outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } })
   })
 })
