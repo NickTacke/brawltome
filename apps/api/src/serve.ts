@@ -40,6 +40,7 @@ import { createDesktopRefresher } from './desktop/request-refresh'
 import { createHealthRoutes } from './health-routes'
 import { createModuleLogger } from './module-logger'
 import { apiModules } from './modules'
+import { createDiscordBotProcedures } from './orpc/discord-bot'
 import { createOrpcRoutes } from './orpc/mount'
 import { createOrpcRouter } from './orpc/router'
 import { createSiteVisitProcedures } from './orpc/site-visits'
@@ -179,6 +180,7 @@ const sharedCtx = {
   leaderboardStandings,
 }
 
+const discordBot = createDiscordBotProcedures(sharedCtx)
 const visitorRefresh = createVisitorRefreshProcedures({ ...sharedCtx, refreshTrustSecret })
 const visitorViews = createVisitorViewProcedures({ requestAdmission, profileViews })
 
@@ -196,6 +198,7 @@ const siteVisits = createSiteVisitProcedures({
 })
 
 const orpcRouter = createOrpcRouter(apiModules, moduleRuntime, {
+  discord: discordBot,
   refresh: visitorRefresh,
   views: visitorViews,
   visits: siteVisits,
@@ -327,6 +330,7 @@ app.route(
   createOrpcRoutes({
     telemetry,
     internalSecret: process.env.INTERNAL_API_SECRET,
+    discordInternalSecret: process.env.DISCORD_INTERNAL_API_SECRET,
     router: orpcRouter,
     publicSections: listPublicApiSections(apiModules),
   }),

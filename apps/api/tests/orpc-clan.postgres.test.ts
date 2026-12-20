@@ -287,6 +287,7 @@ describe('the OpenAPI document with the clan module loaded', () => {
 
     expect(document.components.securitySchemes).toEqual({
       internalSecret: { type: 'apiKey', in: 'header', name: 'x-internal-secret' },
+      discordInternalSecret: { type: 'apiKey', in: 'header', name: 'x-discord-internal-secret' },
       apiKey: { type: 'http', scheme: 'bearer' },
     })
 

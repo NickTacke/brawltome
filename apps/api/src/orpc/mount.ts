@@ -10,7 +10,7 @@ import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { OrpcContext, OrpcContextOptions } from './context'
-import { createOrpcContext } from './context'
+import { createOrpcContext, discordSecuritySchemeName } from './context'
 import type { NamedPublicApiSection } from './reference'
 import { createReferenceRoutes } from './reference'
 
@@ -41,6 +41,7 @@ function createOpenApiDocumentReader(router: MountableRouter): () => Promise<Ope
         components: {
           securitySchemes: {
             [internalSecuritySchemeName]: { type: 'apiKey', in: 'header', name: 'x-internal-secret' },
+            [discordSecuritySchemeName]: { type: 'apiKey', in: 'header', name: 'x-discord-internal-secret' },
             [apiKeySecuritySchemeName]: { type: 'http', scheme: 'bearer' },
           },
         },
@@ -89,7 +90,7 @@ function mountHandler(
 export function createOrpcRoutes(
   options: OrpcContextOptions & { router: MountableRouter; publicSections?: readonly NamedPublicApiSection[] },
 ): Hono {
-  const { telemetry, internalSecret, router, publicSections = [] } = options
+  const { telemetry, internalSecret, discordInternalSecret, router, publicSections = [] } = options
   const routes = new Hono()
   const readOpenApiDocument = createOpenApiDocumentReader(router)
 
@@ -110,7 +111,7 @@ export function createOrpcRoutes(
     plugins: [new SmartCoercionPlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })],
   })
 
-  const contextOptions = { telemetry, internalSecret }
+  const contextOptions = { telemetry, internalSecret, discordInternalSecret }
 
   routes.use(
     '*',
