@@ -87,7 +87,7 @@ beforeAll(async () => {
 
   await publishOneVsOneBoards()
 
-  const router = createOrpcRouter([rankingModule], { database })
+  const router = createOrpcRouter([rankingModule], { database }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

@@ -53,7 +53,7 @@ describe('module lists', () => {
 
 describe('oRPC router built from a module list', () => {
   test('puts the procedures of each module under its name', () => {
-    const router = createOrpcRouter(apiModules, runtime)
+    const router = createOrpcRouter(apiModules, runtime, {})
 
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
@@ -112,7 +112,7 @@ describe('oRPC router built from a module list', () => {
   })
 
   test("puts the api's own procedures beside the modules", () => {
-    const moduleKeys = Object.keys(createOrpcRouter(apiModules, runtime))
+    const moduleKeys = Object.keys(createOrpcRouter(apiModules, runtime, {}))
     const router = createOrpcRouter(apiModules, runtime, { refresh, views })
 
     expect(Object.keys(router).sort()).toEqual([...moduleKeys, 'refresh', 'views'].sort())
@@ -138,7 +138,7 @@ describe('oRPC router built from a module list', () => {
   })
 
   test('has no clan key without the clan module, and still answers /v1/status', async () => {
-    const router = createOrpcRouter(without(apiModules, clanModule), runtime)
+    const router = createOrpcRouter(without(apiModules, clanModule), runtime, {})
     const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
     const app = new Hono()
 

@@ -18,7 +18,7 @@ beforeAll(async () => {
   database = await createTestDatabase({ label: 'orpc_accounts', modules: [queueModule, accountsModule] })
   accounts = createPostgresAccounts(database).accounts
 
-  const router = createOrpcRouter([queueModule, accountsModule], { database })
+  const router = createOrpcRouter([queueModule, accountsModule], { database }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

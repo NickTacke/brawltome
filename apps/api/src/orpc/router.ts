@@ -39,10 +39,11 @@ function checkNoNameClash(modules: readonly BrawltomeModule[], apiProcedures: Ap
 }
 
 /** The API's own procedures, plus the procedures of every listed module under that module's name. */
-export function createOrpcRouter<
-  TModules extends readonly BrawltomeModule[],
-  TApiProcedures extends ApiProcedures = Record<never, never>,
->(modules: TModules, runtime: ModuleRuntime, apiProcedures = {} as TApiProcedures) {
+export function createOrpcRouter<TModules extends readonly BrawltomeModule[], TApiProcedures extends ApiProcedures>(
+  modules: TModules,
+  runtime: ModuleRuntime,
+  apiProcedures: TApiProcedures,
+) {
   checkNoNameClash(modules, apiProcedures)
 
   const moduleEntries = modules.filter(hasRoutes).map((module) => [module.name, module.routes(runtime)])

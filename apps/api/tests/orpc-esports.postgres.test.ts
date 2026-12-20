@@ -65,7 +65,7 @@ beforeAll(async () => {
 
   await storePlayers()
 
-  const router = createOrpcRouter([esportsModule], { database })
+  const router = createOrpcRouter([esportsModule], { database }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

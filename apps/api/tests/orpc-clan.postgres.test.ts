@@ -53,7 +53,7 @@ beforeAll(async () => {
     await seedClan(database, scenario.clan)
   }
 
-  const router = createOrpcRouter([clanModule], { database })
+  const router = createOrpcRouter([clanModule], { database }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

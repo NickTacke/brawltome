@@ -40,7 +40,7 @@ beforeAll(async () => {
     ],
   })
 
-  const router = createOrpcRouter([discoveryModule], { database })
+  const router = createOrpcRouter([discoveryModule], { database }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()
