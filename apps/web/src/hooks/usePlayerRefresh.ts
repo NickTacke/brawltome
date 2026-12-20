@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { getPlayerAction, refreshPlayerAction } from '@/app/player/[id]/actions'
 import type { PlayerProfileView } from '@/components/player/player-view'
 import { flushAnalytics, track } from '@/lib/analytics/browser'
@@ -26,10 +26,10 @@ import {
   createLatestRequestTracker,
   initialPlayerRefreshState,
   playerRefreshReducer,
-  secondsUntil,
   shouldRecheckOnVisible,
 } from '@/lib/player-refresh-status'
 import { createRefreshEventPush, playerRefreshEventsUrl } from '@/lib/refresh-events'
+import { useCountdown } from './useCountdown'
 import { useStaleRefresh } from './useStaleRefresh'
 
 interface RefreshBaseline {
@@ -49,11 +49,10 @@ function baselineFor(data: PlayerProfileView | null): RefreshBaseline {
  */
 export function usePlayerRefresh({ id, initialData }: { id: string; initialData: PlayerProfileView | null }) {
   const [state, dispatch] = useReducer(playerRefreshReducer, initialPlayerRefreshState)
-  const [now, setNow] = useState(() => Date.now())
   const stateRef = useRef(state)
-  const baselineRef = useRef<RefreshBaseline>(baselineFor(initialData))
+  const [baseline, setBaseline] = useState<RefreshBaseline>(() => baselineFor(initialData))
   const mountedRef = useRef(false)
-  const initialRequestedRef = useRef(false)
+  const initialCheckedRef = useRef(false)
   const tokenInFlightRef = useRef(false)
   const previousStatusRef = useRef(state.status)
   const cycleStartedAtRef = useRef(0)
@@ -62,7 +61,10 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
   const stateDeduperRef = useRef(createStateDeduper())
   const requestTrackerRef = useRef(createLatestRequestTracker())
 
-  stateRef.current = state
+  // listeners and callbacks that outlive a render read the latest committed state through refs
+  useLayoutEffect(() => {
+    stateRef.current = state
+  })
 
   const lastStandingRef = useRef(initialData?.leaderboardStanding)
 
@@ -82,7 +84,7 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     initialData,
     queryFn,
     shouldStart: () => true,
-    isDone: (_previous, next) => hasCompletedPlayerRefresh(baselineRef.current.data, next, baselineRef.current.pending),
+    isDone: (_previous, next) => hasCompletedPlayerRefresh(baseline.data, next, baseline.pending),
     startSignal: state.pollRun > 0,
     runKey: state.pollRun,
     pollMs: PLAYER_REFRESH_FALLBACK_POLL_MS,
@@ -106,7 +108,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
 
   const dataRef = useRef(data)
 
-  dataRef.current = data
+  useLayoutEffect(() => {
+    dataRef.current = data
+  })
 
   const request = useCallback(
     async (manual: boolean, token?: string) => {
@@ -139,7 +143,7 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
 
   /** Starts a new cycle measured against the data currently on screen. */
   const startCycle = useCallback(() => {
-    baselineRef.current = baselineFor(dataRef.current)
+    setBaseline(baselineFor(dataRef.current))
     void request(true)
   }, [request])
 
@@ -168,21 +172,23 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
   }, [])
 
   useEffect(() => {
-    if (initialRequestedRef.current) {
+    if (initialCheckedRef.current) {
       return
     }
 
-    const { pending } = baselineRef.current
+    // only the first baseline decides, later cycles start their own request
+    initialCheckedRef.current = true
+    const { pending } = baseline
 
     if (!pending.ranked && !pending.stats) {
       return
     }
 
-    initialRequestedRef.current = true
     void request(true)
-  }, [request])
+  }, [request, baseline])
 
   const { status } = state
+  const secondsLeft = useCountdown(status.kind === 'waiting' ? status.retryAt : null)
 
   useEffect(() => {
     const event = refreshStateEvent(previousStatusRef.current, status, Boolean(dataRef.current))
@@ -198,9 +204,6 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       return
     }
 
-    setNow(Date.now())
-    const intervalId = setInterval(() => setNow(Date.now()), 1_000)
-
     const timeoutId = setTimeout(
       () => {
         retriesRef.current += 1
@@ -209,10 +212,7 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       Math.max(0, status.retryAt - Date.now()),
     )
 
-    return () => {
-      clearInterval(intervalId)
-      clearTimeout(timeoutId)
-    }
+    return () => clearTimeout(timeoutId)
   }, [status, request])
 
   useEffect(() => {
@@ -259,8 +259,8 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     error,
     status,
     isRefreshing: status.kind === 'requesting' || status.kind === 'polling',
-    careerRefreshing: baselineRef.current.pending.stats,
-    secondsLeft: status.kind === 'waiting' ? secondsUntil(status.retryAt, now) : null,
+    careerRefreshing: baseline.pending.stats,
+    secondsLeft,
     retry: startCycle,
     submitToken,
     failVerification,
