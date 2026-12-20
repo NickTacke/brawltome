@@ -1,13 +1,17 @@
-import { useLayoutEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 export const lanesFoldStorageKey = 'brawltome-replay-lanes'
 
-// storage can be blocked or missing, as in a private window; the lanes then start unfolded on every page
+// storage can be blocked or missing, as in a private window; the choice then lasts until the page reloads
+let unstoredIsFolded = false
+
+const foldListeners = new Set<() => void>()
+
 function readIsFolded(): boolean {
   try {
     return window.localStorage.getItem(lanesFoldStorageKey) === 'folded'
   } catch {
-    return false
+    return unstoredIsFolded
   }
 }
 
@@ -19,8 +23,22 @@ function storeIsFolded(isFolded: boolean) {
       window.localStorage.removeItem(lanesFoldStorageKey)
     }
   } catch {
-    // the choice then lasts as long as the page
+    unstoredIsFolded = isFolded
   }
+
+  for (const listener of foldListeners) {
+    listener()
+  }
+}
+
+function subscribeToFold(listener: () => void): () => void {
+  foldListeners.add(listener)
+
+  return () => foldListeners.delete(listener)
+}
+
+function serverIsFolded(): boolean {
+  return false
 }
 
 /**
@@ -28,15 +46,10 @@ function storeIsFolded(isFolded: boolean) {
  * know, so the page first comes unfolded and folds them as soon as it runs.
  */
 export function useLanesFold() {
-  const [isFolded, setIsFolded] = useState(false)
-
-  useLayoutEffect(() => setIsFolded(readIsFolded()), [])
+  const isFolded = useSyncExternalStore(subscribeToFold, readIsFolded, serverIsFolded)
 
   function toggle() {
-    const next = !isFolded
-
-    setIsFolded(next)
-    storeIsFolded(next)
+    storeIsFolded(!isFolded)
   }
 
   return { isFolded, toggle }
