@@ -135,8 +135,14 @@ function realWeaponsOf(weapons: PlayedLine['players'][number]['weapons']): Recor
 
 function timelineOf(timeline: Timeline): NonNullable<ReplayDataContract['timeline']> {
   const { every, ...tracks } = timeline.positions
-  const slots = Object.entries(tracks).map(([slot, track]) => ({ slot: Number(slot), ...track }))
-  const state = Object.entries(timeline.state).map(([slot, series]) => ({ slot: Number(slot), ...series }))
+
+  const slots = Object.entries(tracks)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, track]) => ({ slot: Number(slot), ...track }))
+
+  const state = Object.entries(timeline.state)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, series]) => ({ slot: Number(slot), ...series }))
 
   return {
     stepMs: timeline.stepMs,
@@ -146,6 +152,13 @@ function timelineOf(timeline: Timeline): NonNullable<ReplayDataContract['timelin
     positions: { every, slots },
     state,
   }
+}
+
+// the line keys state and positions by player slot; a key that is no slot names something else and is left out
+function isPlayerSlot(key: string): boolean {
+  const slot = Number(key)
+
+  return Number.isInteger(slot) && slot >= 1
 }
 
 /**

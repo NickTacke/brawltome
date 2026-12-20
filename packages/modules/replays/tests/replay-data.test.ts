@@ -7,7 +7,11 @@ import { makeLine } from './fixtures/lines'
 
 type RawLine = {
   stats: Record<string, Record<string, unknown>>
-  timeline: { events: Record<string, unknown>[]; state: Record<string, Record<string, unknown>> }
+  timeline: {
+    events: Record<string, unknown>[]
+    state: Record<string, Record<string, unknown>>
+    positions: Record<string, unknown>
+  }
 }
 
 // what the match page draws with, and the players' inputs; none of it goes to another site
@@ -104,6 +108,18 @@ describe('replay data', () => {
     const weapons = trimReplayData(line, 'dev-1').stats[0]?.weapons ?? {}
 
     expect(Object.keys(weapons).sort()).toEqual(['Fists', 'Hammer', 'Unarmed'])
+  })
+
+  test('leaves out a key of state or positions that is no player slot', () => {
+    const line = readFixtureLine('duel-a') as RawLine
+
+    line.timeline.state.total = { ...(line.timeline.state['1'] as Record<string, unknown>) }
+    line.timeline.positions.camera = { from: 0, x: [1], y: [2] }
+
+    const data = trimReplayData(line, 'dev-1')
+
+    expect(data.timeline?.state.map((state) => state.slot)).toEqual([1, 2])
+    expect(data.timeline?.positions.slots.map((track) => track.slot)).toEqual([1, 2])
   })
 
   test('a series an older line does not record comes out empty', () => {
