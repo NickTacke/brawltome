@@ -110,10 +110,29 @@ export function createSiteFetch(
     startServer.fetch(request)
 }
 
+// the site build's server module; its fetch is trusted to be the site's own handler
+function readStartServer(serverModule: unknown): StartServer {
+  if (typeof serverModule !== 'object' || serverModule === null || !('default' in serverModule)) {
+    throw new Error(`load the site server from ${siteRoot}: the module has no default export`)
+  }
+
+  const startServer = serverModule.default
+
+  if (!isStartServer(startServer)) {
+    throw new Error(`load the site server from ${siteRoot}: the default export has no fetch handler`)
+  }
+
+  return startServer
+}
+
+function isStartServer(value: unknown): value is StartServer {
+  return typeof value === 'object' && value !== null && 'fetch' in value && typeof value.fetch === 'function'
+}
+
 async function start(): Promise<void> {
   const port = readPort()
   const staticFiles = listStaticFiles()
-  const startServer: StartServer = (await import(join(siteRoot, 'server/server.js'))).default
+  const startServer = readStartServer(await import(join(siteRoot, 'server/server.js')))
 
   let isDraining = false
 
