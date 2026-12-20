@@ -33,7 +33,7 @@ export async function triggerDeploy(options: TriggerDeployOptions): Promise<'don
 
   const fetchFromNetwork = options.fetch ?? fetch
   const now = options.now ?? Date.now
-  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+  const sleep = options.sleep ?? ((ms: number) => Bun.sleep(ms))
   const timeoutMs = options.timeoutMs ?? defaultTimeoutMs
   const pollIntervalMs = options.pollIntervalMs ?? defaultPollIntervalMs
   const requestTimeoutMs = options.requestTimeoutMs ?? defaultRequestTimeoutMs
