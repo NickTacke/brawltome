@@ -8,13 +8,13 @@ import * as clanTables from '../db/tables'
 import { clanModule } from '../index'
 
 // the v2 import evidence stays in the database for audits, but no clan code reads or writes it
-const unmodelledTables = [
+const unmodelledTables = new Set([
   'import_conflicts',
   'legacy_archive',
   'legacy_import_ledger',
   'legacy_import_progress',
   'legacy_import_rejections',
-]
+])
 
 const tables = Object.values(clanTables).flatMap((value) => (is(value, PgTable) ? [value] : []))
 
@@ -40,7 +40,7 @@ describe('clan drizzle tables', () => {
       ORDER BY table_name
     `
 
-    const usedTables = rows.map(({ name }) => name).filter((name) => !unmodelledTables.includes(name))
+    const usedTables = rows.map(({ name }) => name).filter((name) => !unmodelledTables.has(name))
     const modelledTables = tables.map((table) => getTableConfig(table).name).sort()
 
     expect(modelledTables).toEqual(usedTables)
