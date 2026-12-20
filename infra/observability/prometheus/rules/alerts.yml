@@ -222,6 +222,71 @@ groups:
           description: "The recurring backup checksum is missing, mismatched, stale, or has not been verified within eight hours."
           runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupintegrityfailed"
 
+      # brawltome-pgbackrest-monitor.timer runs pgbackrest check every 15 minutes, so this is three misses in a row.
+      - alert: PostgresWalArchiveFailing
+        expr: |
+          time() - brawltome_pgbackrest_check_last_success_timestamp_seconds > 2700
+          or absent(brawltome_pgbackrest_check_last_success_timestamp_seconds)
+        for: 5m
+        labels:
+          severity: critical
+          service: brawltome
+          signal: wal-archive
+        annotations:
+          summary: "PostgreSQL WAL is not reaching R2"
+          description: "No pgbackrest check has passed for 45 minutes. Without archived WAL, a restore loses everything written since the last full backup."
+          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgreswalarchivefailing"
+
+      - alert: PostgresBackupStale
+        expr: time() - brawltome_pgbackrest_full_backup_last_stop_timestamp_seconds > 108000
+        for: 5m
+        labels:
+          severity: warning
+          service: brawltome
+          signal: postgres-backup
+        annotations:
+          summary: "The latest full PostgreSQL backup is older than 30 hours"
+          description: "The nightly pgBackRest full backup did not finish. Restores still work from the previous backup and archived WAL, but take longer."
+          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupstale"
+
+      - alert: PostgresBackupStale
+        expr: time() - brawltome_pgbackrest_full_backup_last_stop_timestamp_seconds > 194400
+        for: 5m
+        labels:
+          severity: critical
+          service: brawltome
+          signal: postgres-backup
+        annotations:
+          summary: "The latest full PostgreSQL backup is older than 54 hours"
+          description: "Two nightly pgBackRest full backups did not finish. A restore has to replay more than two days of WAL."
+          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupstale"
+
+      - alert: PostgresRestoreTestFailed
+        expr: brawltome_postgres_restore_test_ok == 0
+        for: 5m
+        labels:
+          severity: warning
+          service: brawltome
+          signal: restore-test
+        annotations:
+          summary: 'The weekly PostgreSQL restore test failed (reason: {{ with query "max by (reason) (brawltome_postgres_restore_test_failure_reason == 1)" }}{{ (index . 0).Labels.reason }}{{ else }}not reported{{ end }})'
+          description: "Restoring the latest backup from R2 into a throwaway copy failed. The next test runs in a week."
+          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresrestoretestfailed"
+
+      - alert: PostgresRestoreTestFailed
+        expr: |
+          time() - brawltome_postgres_restore_test_last_success_timestamp_seconds > 1296000
+          or absent(brawltome_postgres_restore_test_last_success_timestamp_seconds)
+        for: 5m
+        labels:
+          severity: critical
+          service: brawltome
+          signal: restore-test
+        annotations:
+          summary: "No PostgreSQL restore test has passed for 15 days"
+          description: "Two weekly restore tests in a row failed or did not run, so nothing proves the backups in R2 can be restored."
+          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresrestoretestfailed"
+
       - alert: TelemetryStorageNearQuota
         expr: 1 - (node_filesystem_avail_bytes{mountpoint=~"/storage/(prometheus|loki|tempo)"} / node_filesystem_size_bytes{mountpoint=~"/storage/(prometheus|loki|tempo)"}) >= 0.8
         for: 5m
