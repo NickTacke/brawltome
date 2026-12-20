@@ -51,7 +51,7 @@ export class DiscordClient {
 
   constructor(private readonly options: DiscordClientOptions) {
     this.fetch = options.fetch ?? fetch
-    this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+    this.sleep = options.sleep ?? ((ms) => Bun.sleep(ms))
     this.log = options.log ?? (() => {})
     this.maxRateLimitRetries = options.maxRateLimitRetries ?? 10
     this.maxFailureRetries = options.maxFailureRetries ?? 4
