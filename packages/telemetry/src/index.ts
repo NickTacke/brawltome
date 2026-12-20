@@ -758,9 +758,11 @@ export function renderPrometheus(snapshot: MetricSnapshot): string {
           )
         }
 
-        lines.push(`${metric.name}_bucket${renderLabels(series.labels, [['le', '+Inf']])} ${series.count ?? 0}`)
-        lines.push(`${metric.name}_sum${renderLabels(series.labels)} ${series.sum ?? 0}`)
-        lines.push(`${metric.name}_count${renderLabels(series.labels)} ${series.count ?? 0}`)
+        lines.push(
+          `${metric.name}_bucket${renderLabels(series.labels, [['le', '+Inf']])} ${series.count ?? 0}`,
+          `${metric.name}_sum${renderLabels(series.labels)} ${series.sum ?? 0}`,
+          `${metric.name}_count${renderLabels(series.labels)} ${series.count ?? 0}`,
+        )
       } else {
         lines.push(`${metric.name}${renderLabels(series.labels)} ${series.value}`)
       }

@@ -45,7 +45,7 @@ async function sourceVersion(sql: Sql): Promise<number> {
 }
 
 async function readFacts(sql: Sql, requestedIds?: number[]): Promise<PlayerDiscoveryFact[]> {
-  if (requestedIds && requestedIds.length === 0) {
+  if (requestedIds?.length === 0) {
     return []
   }
 
@@ -316,7 +316,7 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
           sourceVersion: version,
           pendingEventCount: pending.pending_count,
           oldestPendingAt: pending.oldest_pending_at,
-          facts: async function* () {
+          async *facts() {
             let afterId = 0
 
             while (true) {

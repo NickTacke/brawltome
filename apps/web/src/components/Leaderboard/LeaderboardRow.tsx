@@ -52,7 +52,7 @@ export function SoloLeaderboardRow({ entry }: { entry: SoloLeaderboardEntry }) {
                   loading="lazy"
                 />
                 <AvatarFallback className="text-[10px] uppercase font-bold text-muted-foreground rounded-md">
-                  {player.bestLegendNameKey.substring(0, 2)}
+                  {player.bestLegendNameKey.slice(0, 2)}
                 </AvatarFallback>
               </Avatar>
             )}

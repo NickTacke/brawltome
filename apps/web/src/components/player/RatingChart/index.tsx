@@ -59,8 +59,7 @@ export function RatingChart({ data }: RatingChartProps) {
         const crossed = boundaries.filter((b) => prev.timestamp < b && curr.timestamp >= b).sort((a, b) => a - b)
 
         for (const boundary of crossed) {
-          result.push({ ...prev, timestamp: boundary - 1 })
-          result.push({ ...curr, timestamp: boundary })
+          result.push({ ...prev, timestamp: boundary - 1 }, { ...curr, timestamp: boundary })
         }
       }
 

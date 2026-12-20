@@ -156,11 +156,7 @@ export function PlayerProfile({ initialData, id }: PlayerProfileProps) {
   }
 
   if (!displayPlayer) {
-    return (
-      <>
-        <LookupState id={id} notice={refreshNotice} onAction={retryWithTracking} turnstile={turnstile} />
-      </>
-    )
+    return <LookupState id={id} notice={refreshNotice} onAction={retryWithTracking} turnstile={turnstile} />
   }
 
   return (

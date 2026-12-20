@@ -157,7 +157,7 @@ export function MemberList({
                 className="h-8 w-16 text-center font-mono"
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
-                    const val = Number.parseInt(e.currentTarget.value)
+                    const val = Number.parseInt(e.currentTarget.value, 10)
 
                     if (!Number.isNaN(val) && val >= 1 && val <= totalPages) {
                       onPageChange(val)

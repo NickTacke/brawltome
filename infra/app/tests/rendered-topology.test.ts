@@ -251,7 +251,7 @@ describe('rendered application topology', () => {
     site.depends_on = {}
     site.stop_grace_period = '1s'
     environment.INTERNAL_API_URL = 'https://api.brawltome.app'
-    site.image = 'ghcr.io/nicktacke/brawltome-web:' + '0'.repeat(40)
+    site.image = `ghcr.io/nicktacke/brawltome-web:${'0'.repeat(40)}`
     site.deploy = { replicas: 2 }
 
     expect(verifyAppRenderedTopology(topology)).toEqual(

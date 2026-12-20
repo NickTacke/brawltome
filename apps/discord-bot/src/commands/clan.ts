@@ -426,7 +426,7 @@ export async function handleClanPage(interaction: ButtonInteraction): Promise<vo
       interaction.update({
         embeds: [embed],
         // biome-ignore lint/suspicious/noExplicitAny: mixed component row types from discord.js
-        components: components,
+        components,
       }),
     'discord.clan_page_response.expired',
   )

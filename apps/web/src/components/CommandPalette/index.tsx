@@ -304,7 +304,7 @@ export function CommandPalette() {
                         />
                       )}
                       <AvatarFallback className="text-[10px] uppercase font-bold text-muted-foreground rounded-md">
-                        {cmd.label.substring(0, 2).toUpperCase()}
+                        {cmd.label.slice(0, 2).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">

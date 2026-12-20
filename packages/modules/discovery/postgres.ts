@@ -162,7 +162,7 @@ function eagerSnapshot(
     sourceVersion: snapshot.sourceVersion,
     pendingEventCount: snapshot.pendingEventCount ?? 0,
     oldestPendingAt: snapshot.oldestPendingAt ?? null,
-    facts: async function* () {
+    async *facts() {
       for (const fact of facts) {
         yield fact
       }

@@ -69,7 +69,7 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
   const queryFn = useCallback(async () => {
     const next = keepLastStanding(lastStandingRef.current, await getPlayerAction(Number(id)))
 
-    if (next && next.leaderboardStanding !== undefined) {
+    if (next?.leaderboardStanding !== undefined) {
       lastStandingRef.current = next.leaderboardStanding
     }
 

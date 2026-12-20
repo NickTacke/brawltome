@@ -5,7 +5,7 @@ import type { Transaction } from './transaction'
 
 /** The facts discovery indexes for each stored clan, or for the given clans only, ordered by clan id. */
 export async function readDiscoveryFacts(transaction: Transaction, clanIds?: number[]): Promise<ClanDiscoveryFact[]> {
-  if (clanIds && clanIds.length === 0) {
+  if (clanIds?.length === 0) {
     return []
   }
 

@@ -415,7 +415,9 @@ describe('/player canonical command', () => {
       id: 'expired-interaction',
       user: { id: 'discord-user-42' },
       options: { getString: () => '42' },
-      deferReply: async () => Promise.reject(expired),
+      deferReply: async () => {
+        throw expired
+      },
       editReply: async () => {
         throw new Error('must not edit')
       },

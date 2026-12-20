@@ -131,7 +131,7 @@ describe('Discovery owner reconciliation', () => {
           sourceVersion: 7,
           pendingEventCount: 0,
           oldestPendingAt: null,
-          facts: async function* () {
+          async *facts() {
             for (const player of facts) {
               yield player
             }

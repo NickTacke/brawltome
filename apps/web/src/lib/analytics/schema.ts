@@ -45,7 +45,7 @@ export const analyticsEventSchema = z.discriminatedUnion('name', [
     .object({
       ...common,
       name: z.literal('profile.viewed'),
-      dataAge: dataAge,
+      dataAge,
       rankedAge: dataAge.optional(),
       statsAge: dataAge.optional(),
       rankedSource: z.enum(['v0', 'leaderboard', 'none']).optional(),

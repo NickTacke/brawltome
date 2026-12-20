@@ -189,7 +189,7 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
                                 />
                               )}
                               <AvatarFallback className="text-[10px] uppercase font-bold text-muted-foreground rounded-md">
-                                {fixEncoding(p.name).substring(0, 2).toUpperCase()}
+                                {fixEncoding(p.name).slice(0, 2).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
                             <div className="min-w-0">

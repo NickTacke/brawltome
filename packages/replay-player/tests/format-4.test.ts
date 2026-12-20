@@ -241,7 +241,7 @@ const wrongGroups: GroupChange[] = [
   [
     'nine weight sheets',
     (group) =>
-      Object.assign(group.sheets[0], { weights: Array(9).fill({ src: 'sheets/0000000000000000.webp', bytes: 1 }) }),
+      Object.assign(group.sheets[0], { weights: new Array(9).fill({ src: 'sheets/0000000000000000.webp', bytes: 1 }) }),
     'sheet 0 has 9 weight sheets, more than 8',
   ],
   [

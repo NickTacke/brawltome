@@ -85,7 +85,7 @@ describe('visitor refresh takeover', () => {
     let lease = await operations.claim('worker', 30_000, admission)
 
     // the earlier test's refresh may come first
-    while (lease && lease.payload && (lease.payload as { brawlhallaId: number }).brawlhallaId !== 502) {
+    while (lease?.payload && (lease.payload as { brawlhallaId: number }).brawlhallaId !== 502) {
       lease = await operations.claim('worker', 30_000, admission)
     }
 

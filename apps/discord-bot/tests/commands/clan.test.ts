@@ -347,7 +347,11 @@ describe('/clan canonical command', () => {
       search: { local: { query: async () => ({ players: [], clans: [] }) } },
       clan: {
         byId: { query: async () => stale },
-        refreshDiscord: { mutate: async () => Promise.reject(new Error('temporary failure')) },
+        refreshDiscord: {
+          mutate: async () => {
+            throw new Error('temporary failure')
+          },
+        },
       },
     }
 

@@ -187,7 +187,7 @@ describe('Career Weapon Usage formulas', () => {
     expect(CAREER_WEAPON_MIN_CONTRIBUTORS).toBe(30)
     expect(CAREER_WEAPON_MIN_AGGREGATE_HELD_SECONDS).toBe(108_000)
 
-    expect(hammerEligibility([1_799, ...Array(29).fill(3_600)])).toMatchObject({
+    expect(hammerEligibility([1_799, ...new Array<number>(29).fill(3_600)])).toMatchObject({
       contributorCount: 29,
       comparison: {
         eligible: false,
@@ -197,26 +197,28 @@ describe('Career Weapon Usage formulas', () => {
       medianKosPerHour: null,
     })
 
-    expect(hammerEligibility(Array(29).fill(4_000))).toMatchObject({
+    expect(hammerEligibility(new Array<number>(29).fill(4_000))).toMatchObject({
       contributorCount: 29,
       qualifyingHeldSeconds: '116000',
       comparison: { eligible: false, reasons: ['contributors-below-30'] },
     })
 
-    expect(hammerEligibility([...Array(29).fill(3_600), 3_599])).toMatchObject({
+    expect(hammerEligibility([...new Array<number>(29).fill(3_600), 3_599])).toMatchObject({
       contributorCount: 30,
       qualifyingHeldSeconds: '107999',
       comparison: { eligible: false, reasons: ['aggregate-held-time-below-30-hours'] },
     })
 
-    expect(hammerEligibility(Array(30).fill(3_600))).toMatchObject({
+    expect(hammerEligibility(new Array<number>(30).fill(3_600))).toMatchObject({
       contributorCount: 30,
       qualifyingHeldSeconds: '108000',
       comparison: { eligible: true, reasons: [] },
       medianDamagePerMinute: { numerator: '60', denominator: '1' },
     })
 
-    expect(hammerEligibility([...Array(30).fill(1_800), ...Array(31).fill(1_799)])).toMatchObject({
+    expect(
+      hammerEligibility([...new Array<number>(30).fill(1_800), ...new Array<number>(31).fill(1_799)]),
+    ).toMatchObject({
       contributorCount: 30,
       heldTimeSeconds: '109769',
       qualifyingHeldSeconds: '54000',
