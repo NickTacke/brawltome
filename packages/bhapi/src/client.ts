@@ -12,15 +12,6 @@ export class RateLimitError extends Error {
   }
 }
 
-import type {
-  BhApiPlayerRanked,
-  BhApiPlayerStats,
-  BhApiSearchResult,
-  BhV1Guild,
-  BhV1GuildMembers,
-  V1Mode,
-} from './types'
-
 const BASE_URL = 'https://api.brawlhalla.com'
 
 export class BhApiHttpError extends Error {
@@ -66,6 +57,8 @@ export interface CallOptions {
   onAttempt?: () => void
 }
 
+type V1Mode = 'all' | 'ranked_1v1' | 'ranked_3v3'
+
 export class BhApiClient {
   private readonly apiKey: string
   private readonly baseUrl: string
@@ -87,19 +80,20 @@ export class BhApiClient {
     this.v1Queue = opts.v1Queue ?? createBhApiV1RequestQueue(undefined, opts.onDemandHeadroom)
   }
 
-  async searchBySteamId(steamId: string, opts: CallOptions = {}): Promise<BhApiSearchResult | null> {
+  // every method hands back the body as the api sent it; the module that asked decodes the fields it reads
+  async searchBySteamId(steamId: string, opts: CallOptions = {}): Promise<unknown | null> {
     return this.call(`/search?steamid=${encodeURIComponent(steamId)}`, opts)
   }
 
-  async getPlayerStats(id: number, opts: CallOptions = {}): Promise<BhApiPlayerStats | null> {
+  async getPlayerStats(id: number, opts: CallOptions = {}): Promise<unknown | null> {
     return this.call(`/player/${id}/stats`, opts)
   }
 
-  async getPlayerRanked(id: number, opts: CallOptions = {}): Promise<BhApiPlayerRanked | null> {
+  async getPlayerRanked(id: number, opts: CallOptions = {}): Promise<unknown | null> {
     return this.call(`/player/${id}/ranked`, opts)
   }
 
-  private async call<T>(endpoint: string, opts: CallOptions): Promise<T | null> {
+  private async call(endpoint: string, opts: CallOptions): Promise<unknown | null> {
     const caller: Caller = opts.caller ?? 'background'
     const path = endpoint.split('?')[0]
 
@@ -108,10 +102,10 @@ export class BhApiClient {
     const separator = endpoint.includes('?') ? '&' : '?'
     const url = `${this.baseUrl}${endpoint}${separator}api_key=${this.apiKey}`
 
-    return this.sendRequest<T>(url, path, endpoint, 'brawlhalla-v0', false, opts.onAttempt)
+    return this.sendRequest(url, path, endpoint, 'brawlhalla-v0', false, opts.onAttempt)
   }
 
-  private async callV1<T>(endpoint: string, opts: CallOptions): Promise<T | null> {
+  private async callV1(endpoint: string, opts: CallOptions): Promise<unknown | null> {
     const caller: Caller = opts.caller ?? 'background'
     const path = endpoint.split('?')[0]
 
@@ -119,7 +113,7 @@ export class BhApiClient {
 
     const url = `${this.baseUrl}/v1${endpoint}`
 
-    return this.sendRequest<T>(url, path, endpoint, 'brawlhalla-v1', true, opts.onAttempt)
+    return this.sendRequest(url, path, endpoint, 'brawlhalla-v1', true, opts.onAttempt)
   }
 
   private queueFor(domain: BhApiSourceDomain): RequestQueue {
@@ -139,21 +133,21 @@ export class BhApiClient {
     })
   }
 
-  private async sendRequest<T>(
+  private async sendRequest(
     url: string,
     path: string,
     endpoint: string,
     domain: BhApiSourceDomain,
     rejectNullPayload = false,
     onAttempt?: () => void,
-  ): Promise<T | null> {
+  ): Promise<unknown | null> {
     await this.beforeRequest?.({ domain, path })
     onAttempt?.()
     const started = performance.now()
     let outcome: 'succeeded' | 'not_found' | 'rate_limited' | 'failed' = 'failed'
 
     try {
-      const performRequest = () => this.performRequest<T>(url, path, endpoint, domain, rejectNullPayload)
+      const performRequest = () => this.performRequest(url, path, endpoint, domain, rejectNullPayload)
 
       const result = this.telemetry
         ? await this.telemetry.trace('source.call', { domain }, performRequest)
@@ -181,13 +175,13 @@ export class BhApiClient {
     }
   }
 
-  private async performRequest<T>(
+  private async performRequest(
     url: string,
     path: string,
     endpoint: string,
     domain: BhApiSourceDomain,
     rejectNullPayload: boolean,
-  ): Promise<T | null> {
+  ): Promise<unknown | null> {
     const logResponse = (
       level: 'info' | 'warn',
       status: number,
@@ -276,24 +270,24 @@ export class BhApiClient {
       throw new Error(`Invalid payload from Brawlhalla API for ${endpoint}: expected an object`)
     }
 
-    return payload as T
+    return payload
   }
 
   getPlayerStatsV1Payload(id: number, mode: V1Mode = 'all', opts: CallOptions = {}): Promise<unknown | null> {
     const modeQuery = mode === 'all' ? '' : `&mode=${mode}`
 
-    return this.callV1<unknown>(`/player/stats?brawlhalla_id=${id}${modeQuery}`, opts)
+    return this.callV1(`/player/stats?brawlhalla_id=${id}${modeQuery}`, opts)
   }
 
   getPlayerTeamsV1Payload(id: number, opts: CallOptions = {}): Promise<unknown | null> {
-    return this.callV1<unknown>(`/player/teams?brawlhalla_id=${id}`, opts)
+    return this.callV1(`/player/teams?brawlhalla_id=${id}`, opts)
   }
 
-  async getGuildStatsV1(guildId: number, opts: CallOptions = {}): Promise<BhV1Guild | null> {
-    return this.callV1<BhV1Guild>(`/guild/stats?guild_id=${guildId}`, opts)
+  async getGuildStatsV1(guildId: number, opts: CallOptions = {}): Promise<unknown | null> {
+    return this.callV1(`/guild/stats?guild_id=${guildId}`, opts)
   }
 
-  async getGuildMembersV1(guildId: number, opts: CallOptions = {}): Promise<BhV1GuildMembers | null> {
-    return this.callV1<BhV1GuildMembers>(`/guild/members?guild_id=${guildId}`, opts)
+  async getGuildMembersV1(guildId: number, opts: CallOptions = {}): Promise<unknown | null> {
+    return this.callV1(`/guild/members?guild_id=${guildId}`, opts)
   }
 }

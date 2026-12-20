@@ -246,11 +246,6 @@ export default defineConfig({
       rules: { 'react/no-array-index-key': 'off' },
     },
     {
-      // responses are taken as typed until the clients parse them, see #609
-      files: ['packages/bhapi/src/client.ts'],
-      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
-    },
-    {
       // format 3 files are taken as they come; a full parser could refuse files the player loads today
       files: ['packages/replay-player/src/read.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },

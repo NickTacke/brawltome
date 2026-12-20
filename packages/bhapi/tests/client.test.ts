@@ -269,7 +269,7 @@ describe('v1 client', () => {
       const client = new BhApiClient({ apiKey: 'test', baseUrl: `http://localhost:${v1.port}` })
       const result = await client.getGuildStatsV1(GUILD_ID)
 
-      expect(result?.legacy_xp).toBe(4620759)
+      expect(result).toMatchObject({ legacy_xp: 4620759 })
     } finally {
       await v1.stop()
     }
@@ -300,7 +300,7 @@ describe('v1 client', () => {
       const client = new BhApiClient({ apiKey: 'test', baseUrl: `http://localhost:${v1.port}` })
       const result = await client.getGuildMembersV1(GUILD_ID)
 
-      expect(result?.guild_members[0].brawlhalla_id).toBe(PLAYER_ID)
+      expect(result).toMatchObject({ guild_members: [{ brawlhalla_id: PLAYER_ID }] })
     } finally {
       await v1.stop()
     }

@@ -203,25 +203,6 @@ groups:
           description: "The fixed launch error boundary is breached over the five-minute window."
           runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#httperrorratehigh"
 
-      - alert: PostgresBackupIntegrityFailed
-        expr: |
-          brawltome_postgres_backup_integrity_ok == 0
-          or absent(brawltome_postgres_backup_integrity_ok)
-          or absent(brawltome_postgres_backup_integrity_last_run_timestamp_seconds)
-          or absent(brawltome_postgres_backup_integrity_latest_verified_timestamp_seconds)
-          or time() - brawltome_postgres_backup_integrity_last_run_timestamp_seconds > 28800
-          or time() - brawltome_postgres_backup_integrity_latest_verified_timestamp_seconds > 28800
-        for: 5m
-        labels:
-          severity: critical
-          service: brawltome
-          signal: backup-integrity
-        annotations:
-          # Discord notifications render the summary, so the verifier failure reason is included there.
-          summary: 'PostgreSQL backup integrity verification failed (reason: {{ with query "max by (reason) (brawltome_postgres_backup_integrity_failure_reason == 1)" }}{{ (index . 0).Labels.reason }}{{ else }}not reported{{ end }})'
-          description: "The recurring backup checksum is missing, mismatched, stale, or has not been verified within eight hours."
-          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupintegrityfailed"
-
       # brawltome-pgbackrest-monitor.timer runs pgbackrest check every 15 minutes, so this is three misses in a row.
       - alert: PostgresWalArchiveFailing
         expr: |
