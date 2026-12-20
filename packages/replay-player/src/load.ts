@@ -571,13 +571,15 @@ async function loadGroups(store: Store, manifest: AnyManifest): Promise<GroupFil
 function playersOf(manifest: AnyManifest, groups: Groups, failed: Map<string, unknown>): Map<string, PlayerAssets> {
   const players = new Map<string, PlayerAssets>()
 
-  for (const [slot, info] of Object.entries(manifest.players)) {
-    if (manifest.format === SET_FORMAT) {
-      players.set(slot, playerByLooks(slot, info as ManifestPlayerFormat4, groups, failed))
-
-      continue
+  if (manifest.format === SET_FORMAT) {
+    for (const [slot, info] of Object.entries(manifest.players)) {
+      players.set(slot, playerByLooks(slot, info, groups, failed))
     }
 
+    return players
+  }
+
+  for (const [slot, info] of Object.entries(manifest.players)) {
     const set = new ArtSet(
       info.art.map((url) => groups.indexOf(url)),
       groups.jsonOf,

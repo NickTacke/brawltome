@@ -1,22 +1,20 @@
 // Checks the manifest and art groups src/load.ts fetches before anything is drawn with them: that their format is one
 // this reads, and, in format 4, the shape it adds. A format 3 file is taken as it comes, as it always was
 import { MAX_WEIGHT_SHEETS, WEIGHTS_PER_SHEET } from './compose.ts'
-import type { AnyArtGroup, AnyManifest, ArtGroupFormat4, SetKind } from './format.ts'
+import type { AnyArtGroup, AnyManifest, SetKind } from './format.ts'
 import { FORMATS, SET_FORMAT } from './format.ts'
 
-const SET_KINDS: readonly SetKind[] = ['skin', 'weaponSkin', 'class']
+const SET_KINDS = new Set<unknown>(['skin', 'weaponSkin', 'class'] satisfies SetKind[])
 
 const LARGEST_COLOR = 0xffffff
 
 // readManifest is a fetched manifest, or an error naming what's wrong with it
 export function readManifest(json: unknown, url: string): AnyManifest {
-  const format = formatOf(json)
-
-  if (!FORMATS.includes(format as number)) {
-    throw new Error(`load replay ${url}: manifest format ${String(format)}, expected ${FORMATS.join(' or ')}`)
+  if (!isRecord(json) || !isKnownFormat(json.format)) {
+    throw new Error(`load replay ${url}: manifest format ${String(formatOf(json))}, expected ${FORMATS.join(' or ')}`)
   }
 
-  const problem = format === SET_FORMAT ? manifestProblem(json as Record<string, unknown>) : null
+  const problem = json.format === SET_FORMAT ? manifestProblem(json) : null
 
   if (problem) {
     throw new Error(`load replay ${url}: manifest ${problem}`)
@@ -27,13 +25,13 @@ export function readManifest(json: unknown, url: string): AnyManifest {
 
 // readArtGroup is a fetched art group, or an error naming what's wrong with it
 export function readArtGroup(json: unknown, url: string): AnyArtGroup {
-  const format = formatOf(json)
-
-  if (!FORMATS.includes(format as number)) {
-    throw new Error(`load replay file ${url}: art group format ${String(format)}, expected ${FORMATS.join(' or ')}`)
+  if (!isRecord(json) || !isKnownFormat(json.format)) {
+    throw new Error(
+      `load replay file ${url}: art group format ${String(formatOf(json))}, expected ${FORMATS.join(' or ')}`,
+    )
   }
 
-  const problem = format === SET_FORMAT ? groupProblem(json as Record<string, unknown>) : null
+  const problem = json.format === SET_FORMAT ? groupProblem(json) : null
 
   if (problem) {
     throw new Error(`load replay file ${url}: art group ${problem}`)
@@ -44,6 +42,10 @@ export function readArtGroup(json: unknown, url: string): AnyArtGroup {
 
 function formatOf(json: unknown): unknown {
   return isRecord(json) ? json.format : undefined
+}
+
+function isKnownFormat(format: unknown): boolean {
+  return typeof format === 'number' && FORMATS.includes(format)
 }
 
 // manifestProblem is what a format 4 manifest gets wrong beyond format 3's shape, or null
@@ -102,7 +104,8 @@ function lookProblem(look: unknown, groupCount: number): string | null {
     return 'has no art'
   }
 
-  const outside = look.art.find((group) => !isIndex(group) || group >= groupCount)
+  const groups: unknown[] = look.art
+  const outside = groups.find((group) => !isIndex(group) || group >= groupCount)
 
   if (outside !== undefined) {
     return `draws from art ${String(outside)}, but the player has ${groupCount} groups`
@@ -151,7 +154,7 @@ function groupProblem(group: Record<string, unknown>): string | null {
     return null
   }
 
-  return swappableProblem(group as ArtGroupFormat4, group.swappable)
+  return swappableProblem(group.sheets, group.pieces, group.swappable)
 }
 
 function sheetProblem(sheet: unknown): string | null {
@@ -185,21 +188,21 @@ function isWeightSheet(weight: unknown): boolean {
 }
 
 function isSetHeader(set: unknown): boolean {
-  return isRecord(set) && SET_KINDS.includes(set.kind as SetKind) && Number.isInteger(set.drawing)
+  return isRecord(set) && SET_KINDS.has(set.kind) && Number.isInteger(set.drawing)
 }
 
 // swappableProblem checks each piece's entry: none, or its art type and the colours its sheet keeps weights for
-function swappableProblem(group: ArtGroupFormat4, swappable: unknown): string | null {
+function swappableProblem(sheets: unknown[], pieces: unknown[], swappable: unknown): string | null {
   if (!Array.isArray(swappable)) {
     return 'has swappable colours that are not a list'
   }
 
-  if (swappable.length !== group.pieces.length) {
-    return `has swappable colours for ${swappable.length} pieces, but ${group.pieces.length} pieces`
+  if (swappable.length !== pieces.length) {
+    return `has swappable colours for ${swappable.length} pieces, but ${pieces.length} pieces`
   }
 
   for (const [piece, entry] of swappable.entries()) {
-    const problem = entryProblem(entry, weightSheetsOf(group, piece))
+    const problem = entryProblem(entry, weightSheetsOf(sheets, pieces, piece))
 
     if (problem) {
       return `piece ${piece} ${problem}`
@@ -209,10 +212,16 @@ function swappableProblem(group: ArtGroupFormat4, swappable: unknown): string | 
   return null
 }
 
-function weightSheetsOf(group: ArtGroupFormat4, piece: number): number {
-  const sheet = group.sheets[group.pieces[piece]?.[0] ?? -1]
+function weightSheetsOf(sheets: unknown[], pieces: unknown[], piece: number): number {
+  const row = pieces[piece]
+  const sheetIndex: unknown = Array.isArray(row) ? row[0] : undefined
+  const sheet = isIndex(sheetIndex) ? sheets[sheetIndex] : undefined
 
-  return sheet?.weights?.length ?? 0
+  if (!isRecord(sheet) || !Array.isArray(sheet.weights)) {
+    return 0
+  }
+
+  return sheet.weights.length
 }
 
 function entryProblem(entry: unknown, weightSheets: number): string | null {
@@ -224,7 +233,8 @@ function entryProblem(entry: unknown, weightSheets: number): string | null {
     return null
   }
 
-  const [artType, ...colors] = entry
+  const values: unknown[] = entry
+  const [artType, ...colors] = values
 
   if (!isIndex(artType)) {
     return `has art type ${String(artType)}, not a number`
@@ -250,7 +260,7 @@ function entryProblem(entry: unknown, weightSheets: number): string | null {
 }
 
 function isIndex(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) >= 0
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
