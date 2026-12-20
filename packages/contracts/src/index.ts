@@ -233,6 +233,13 @@ export {
   replayParseSchema,
 } from './replay-api'
 export {
+  REPLAY_TIMELINE_VERSION,
+  type ReplayTimelineContract,
+  type ReplayTimelineEventContract,
+  replayTimelineEventSchema,
+  replayTimelineSchema,
+} from './replay-timeline'
+export {
   MAX_REPLAYS_PER_UPLOAD,
   type MatchDetailContract,
   type MatchSummaryContract,
