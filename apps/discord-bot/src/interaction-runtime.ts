@@ -77,7 +77,7 @@ export function createInteractionRuntime(telemetry: Telemetry) {
       timer = setTimeout(() => resolve(false), Math.max(0, deadlineMs))
     })
 
-    const drained = Promise.allSettled([...active]).then(() => true as const)
+    const drained = Promise.allSettled(active).then(() => true as const)
     const result = await Promise.race([drained, timedOut])
 
     if (timer) {
