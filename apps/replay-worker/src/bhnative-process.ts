@@ -176,7 +176,7 @@ async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: stri
   })()
 }
 
-async function* lines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+async function* lines(stream: ReadableStream<Uint8Array>): AsyncGenerator<string, void> {
   const decoder = new TextDecoder()
   let buffered = ''
 
