@@ -65,7 +65,7 @@ export function trimPlaybackTimeline(line: unknown): PlaybackTimeline {
   }
 
   const { stepZeroTime, state, ...timeline } = parsed.data.timeline
-  const slots = Object.entries(state).map(([slot, slotState]) => [slot, drawnStateOf(slotState)])
+  const slots = Object.entries(state).map(([slot, slotState]): [string, DrawnState] => [slot, drawnStateOf(slotState)])
 
   return { ...timeline, stepZeroTime: stepZeroTime ?? null, state: Object.fromEntries(slots) }
 }

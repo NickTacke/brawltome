@@ -1,5 +1,5 @@
 import type { LevelLayout, MatchInsights } from '@brawltome/contracts'
-import { levelLayoutSchema } from '@brawltome/contracts'
+import { levelLayoutSchema, matchInsightsSchema } from '@brawltome/contracts'
 import type { ObjectStore } from '@brawltome/foundation'
 import { INSIGHTS_VERSION, readMatchInsights } from '@brawltome/match-insights'
 import { z } from 'zod'
@@ -87,7 +87,10 @@ async function storedInsights(
     return 'missing'
   }
 
-  return gunzipJson(bytes) as MatchInsights | null
+  // a stored file that no longer reads as insights is worked out again
+  const stored = matchInsightsSchema.nullable().safeParse(gunzipJson(bytes))
+
+  return stored.success ? stored.data : 'missing'
 }
 
 async function readLayout(artStore: ObjectStore | null, path: string): Promise<MapLayout | null> {

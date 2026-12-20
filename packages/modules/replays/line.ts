@@ -145,7 +145,7 @@ export function parseReplayLine(json: string): ParsedLine {
     return { played: false, exit: failed.data.exit }
   }
 
-  const format = (raw as { format?: unknown }).format
+  const format = typeof raw === 'object' && raw !== null && 'format' in raw ? raw.format : undefined
 
   if (format !== SUPPORTED_FORMAT) {
     throw new UnknownFormatError(`replay line format ${String(format)} isn't supported`)
