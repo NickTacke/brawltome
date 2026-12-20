@@ -3,6 +3,7 @@ import type { FreshnessAttempt, RefreshRequestDemand } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { SourceUsage } from './player-name-verification'
 import { sourceBudgetOpen } from './player-name-verification'
+import { requirePlayerRefreshHistory } from './player-refresh-history'
 
 const hourMs = 60 * 60 * 1000
 const dayMs = 24 * hourMs
@@ -155,6 +156,8 @@ export function createFreshnessPlanner(deps: {
     Math.ceil(failedBackoffMs / dayMs),
     Math.ceil(deps.config.refreshIntervalMs / dayMs),
   )
+
+  requirePlayerRefreshHistory('freshness planner', attemptHistoryDays)
 
   let nextRunAt = 0
   let nextTrimAt = 0
