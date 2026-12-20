@@ -6,8 +6,6 @@ import { createRoot } from 'react-dom/client'
 import type { Camera } from '../src/components/match/stage/play-camera'
 import { mixCameras, useCameraBlend } from '../src/components/match/stage/use-camera-blend'
 
-// the camera's glide in a browser-like dom, on a clock and frames the test runs by hand
-
 const blendMs = 450
 
 const waitingFrames = new Map<number, FrameRequestCallback>()
@@ -28,7 +26,6 @@ function runFrame(elapsedMs: number): void {
   })
 }
 
-// the hook's latest result, as the component last rendered it
 let shown: Camera
 let root: Root
 

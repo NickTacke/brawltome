@@ -16,7 +16,7 @@ const queuedArt: Art = { state: 'queued', manifestUrl: null, baseUrl: null }
 const playbackPath = '/match/6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f/playback/main-1/1'
 const ignore = () => undefined
 
-// what a reader sees of some markup: its words, one space apart
+// words only, one space apart
 function textOf(markup: string): string {
   return markup
     .replaceAll(/<[^>]*>/g, ' ')
@@ -35,7 +35,6 @@ function momentOf(name: InsightsFixture, key: string): Moment {
   return moment
 }
 
-// the opening tag of every element carrying an attribute
 function tagsWith(markup: string, attribute: string): string[] {
   return [...markup.matchAll(new RegExp(`<[^>]*${attribute}[^>]*>`, 'g'))].map((match) => match[0])
 }

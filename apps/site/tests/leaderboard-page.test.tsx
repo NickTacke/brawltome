@@ -27,7 +27,7 @@ function boardPage(page: number, entryCount: number, totalRows: number): RankedP
   return { entries: body.entries as LeaderboardEntry[], totalRows, pageSize: 30 }
 }
 
-// the opening tag of the tab link with this text
+// the link's opening tag only
 function tabLink(html: string, label: string): string {
   return html.match(new RegExp(`<a[^>]*>${label}</a>`))?.[0] ?? ''
 }

@@ -18,7 +18,7 @@ function restoreSetting(name: string, value: string | undefined) {
   }
 }
 
-/** Points the api client at a fake api for each test in the file, and puts everything back afterwards. */
+// points the api client at a fake api for each test in the file and restores it afterwards
 export function useApiSettings() {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
@@ -34,7 +34,7 @@ export function useApiSettings() {
   })
 }
 
-/** Answers every fetch with `answer` and returns the urls asked for, with the api's base taken off. */
+// returns the paths asked for, without the api's base
 export function stubFetch(answer: (url: string) => StubAnswer): string[] {
   const urls: string[] = []
 

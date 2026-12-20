@@ -17,7 +17,7 @@ function leaderboardEntry(standing: number) {
 
 type PageShape = { page: number; entryCount: number; totalRows: number }
 
-/** One page of a 1v1 board as the api answers it, ranked from where the page starts. */
+// ranks count on from the page's first row
 export function leaderboardBody({ page, entryCount, totalRows }: PageShape) {
   const firstStanding = (page - 1) * 30 + 1
 
@@ -50,7 +50,7 @@ function rankedGuild(rank: number) {
   }
 }
 
-/** One page of the guild ranking as the api answers it, ranked from where the page starts. */
+// ranks count on from the page's first row
 export function guildRankingBody({ page, entryCount, totalRows }: PageShape) {
   const firstRank = (page - 1) * 30 + 1
 

@@ -5,11 +5,8 @@ import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { useHeldFor } from '../src/components/match/stage/use-held-for'
 
-// a held condition in a browser-like dom, on the test's own clock
-
 const delayMs = 100
 
-// the hook's latest result, as the component last rendered it
 let isHeld = false
 let root: Root
 

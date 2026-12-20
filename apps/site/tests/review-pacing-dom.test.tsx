@@ -10,8 +10,6 @@ import type { Playback } from '../src/components/match/stage/use-playback'
 import { usePlayback } from '../src/components/match/stage/use-playback'
 import { readInsights } from './match-fixtures'
 
-// a review stepping through stops on the match clock, in a browser-like dom, run frame by frame by the test
-
 const durationMs = 10_000
 const frameMs = 100
 // two stops far enough apart that the review heads for the second only after playing past the first
@@ -39,7 +37,6 @@ function runFrame(): void {
 
 type Reviewed = { playback: Playback; review: Review }
 
-// the hooks' latest results, as the component last rendered them
 let latest: Reviewed
 let root: Root
 

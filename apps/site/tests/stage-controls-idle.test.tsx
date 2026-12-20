@@ -65,7 +65,6 @@ const shownControls = {
 
 type ProbeProps = { isPlaying: boolean; isPhone?: boolean; isFullscreen?: boolean; isAtStop?: boolean }
 
-// a stage with only its picture and a bar of controls, which says whether the controls show
 function ControlsProbe({ isPlaying, isPhone = false, isFullscreen = false, isAtStop = false }: ProbeProps) {
   const controls = useStageControls({ isPlaying, onToggle: ignore, isPhone, isFullscreen, isAtStop })
 

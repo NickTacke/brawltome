@@ -5,8 +5,6 @@ import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { SearchResults } from '../src/server/search'
 
-// the search box's answer in a browser-like dom, with the search and the reporter stubbed out
-
 const foundResults: SearchResults = {
   players: [],
   guilds: [{ clanId: 7, clanName: 'Found', clanXp: '1000', memberCount: 3 }],
@@ -31,7 +29,6 @@ type Answer = ReturnType<typeof useSearchResults>
 // longer than the search waits after the last key
 const pastDebounceMs = 300
 
-// the hook's latest result, as the component last rendered it
 let answer: Answer
 let root: Root
 

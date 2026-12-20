@@ -79,7 +79,7 @@ function stubApi(answers: Answers): string[] {
   return paths
 }
 
-// answers every path but one, which only gives up when the caller stops waiting
+// answers every path but silentPath, which hangs until the caller stops waiting
 function stubApiSilentAt(silentPath: string) {
   const answers = healthyAnswers()
 

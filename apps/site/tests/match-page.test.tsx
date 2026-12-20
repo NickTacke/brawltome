@@ -10,8 +10,8 @@ import { moveCode } from '../src/components/match/review/move-notation'
 import type { InsightsFixture } from './match-fixtures'
 import { matchDetailOf, readInsights } from './match-fixtures'
 
-// the numbers the page shows, each as it is written next to its neighbours: these tests read the markup as the run of
-// texts between its tags and look for each figure's run, so a number lands under the right name and in the right row
+// these tests read the markup as runs of text between tags and look for each figure's run, so a number lands under the
+// right name and in the right row
 
 const fixtures: InsightsFixture[] = ['duel-a', 'duel-b', 'doubles-a', 'doubles-b']
 const noArt = { state: 'none', manifestUrl: null, baseUrl: null } as const
@@ -37,7 +37,7 @@ function expectRun(texts: string[], run: string[]) {
   expect({ run, isShown: hasRun(texts, run) }).toEqual({ run, isShown: true })
 }
 
-// the page's order of players: the winners first, then by side and slot
+// winners first, then by side and slot
 function playersInOrder(insights: MatchInsights): SummaryPlayer[] {
   const rank = (player: SummaryPlayer) => [Number(!player.isWinner), player.side, player.slot]
 
@@ -261,7 +261,7 @@ describe.each(fixtures)('the match page of %s', (name) => {
   })
 })
 
-// a habit opened up: its header and a row per option picked, read as the run of texts like the page above
+// the header and a row per picked option, read as runs of text like the page above
 function detailTextsOf(insights: MatchInsights, habit: Habit, slot: number): string[] {
   const markup = renderToStaticMarkup(
     <HabitDetail

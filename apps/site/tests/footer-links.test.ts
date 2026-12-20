@@ -30,8 +30,8 @@ function collectLinks(node: ReactNode, links: LinkProps[] = []): LinkProps[] {
 
 const ownPaths = Object.keys(getRouter().routesByPath)
 
-// a plain anchor to a page of this app loads the whole page again, which starts the rail over without the visitor's
-// avatar and pins and makes the back button do the same
+// a plain anchor reloads the page, which restarts the rail without the visitor's avatar and pins, and so does the back
+// button after it
 describe('links in the footer', () => {
   const links = collectLinks(SiteFooter())
 

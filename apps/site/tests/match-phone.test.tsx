@@ -27,7 +27,6 @@ import { matchDetailOf, readInsights } from './match-fixtures'
 const ignore = () => undefined
 const queuedArt = { state: 'queued', manifestUrl: null, baseUrl: null } as const
 
-// the opening tag of the first element carrying an attribute
 function tagWith(markup: string, attribute: string): string {
   const tag = new RegExp(`<[^>]*${attribute}[^>]*>`).exec(markup)?.[0]
 
@@ -42,7 +41,7 @@ function tagsWith(markup: string, attribute: string): string[] {
   return [...markup.matchAll(new RegExp(`<[^>]*${attribute}[^>]*>`, 'g'))].map((match) => match[0])
 }
 
-// what a reader sees of some markup: its words, one space apart
+// words only, one space apart
 function textOf(markup: string): string {
   return markup
     .replaceAll(/<[^>]*>/g, ' ')
@@ -55,7 +54,7 @@ function classOf(tag: string): string[] {
   return /class="([^"]*)"/.exec(tag)?.[1]?.split(/\s+/) ?? []
 }
 
-// where a piece of the page goes on a phone: its order there, or the order it has once the columns come apart
+// its order on a phone, or its order once the columns come apart
 function phoneOrderOf(tag: string): number {
   const classes = classOf(tag)
 
@@ -191,7 +190,6 @@ describe('the match page on a phone', () => {
 })
 
 describe('long names on a phone', () => {
-  // the name's own cell, with the classes that let it wrap instead of cutting it short
   const wraps = ['phone:whitespace-normal', 'phone:leading-tight']
 
   test('a row of the players’ numbers wraps its name', () => {
@@ -300,7 +298,6 @@ describe('tap targets on a phone', () => {
   })
 })
 
-// a stage that plays, with only its picture and the hook that decides what a tap on it does
 function PlayingStage({ isPhone, onToggle }: { isPhone: boolean; onToggle: () => void }) {
   const controls = useStageControls({ isPlaying: true, onToggle, isPhone, isFullscreen: false, isAtStop: false })
 
@@ -371,7 +368,7 @@ describe('under a finger', () => {
     await press(target, type, { buttons })
   }
 
-  // a scrubber 300 px wide over a match of 100 s, which writes down every time it seeks
+  // 300 px wide over a 100 s match, recording every seek
   async function mountScrubber(seeks: number[]): Promise<Element> {
     container = document.createElement('div')
     document.body.append(container)
@@ -485,7 +482,7 @@ describe('under a finger', () => {
     expect(await tapPlayingStage(false)).toBe(0)
   })
 
-  // where an opened kind's detail lies among the two lists, as the dom orders them
+  // the openings list heading the opened detail follows, in dom order
   function detailAfter(): string | undefined {
     const lists = [...container.querySelectorAll('section[aria-labelledby="openings"] h3')]
     const detail = container.querySelector('.tile-detail-opening')

@@ -9,13 +9,10 @@ import type { Playback } from '../src/components/match/stage/use-playback'
 import { usePlayback } from '../src/components/match/stage/use-playback'
 import { useWatch, WatchProvider } from '../src/components/match/watch-moment'
 
-// another part of the page asking the replay to play from a moment, in a browser-like dom
-
 const durationMs = 60_000
 
 type Watched = { playback: Playback; watch: ((timeMs: number) => void) | null }
 
-// the hooks' latest results, as the components last rendered them, and every seek made by hand
 let latest: Watched
 let root: Root
 const seeks: number[] = []

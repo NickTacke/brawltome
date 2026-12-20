@@ -67,7 +67,6 @@ const shownControls = {
   bar: { onPointerEnter: ignore, onPointerLeave: ignore },
 }
 
-// the deck with the fold the page keeps, and a timeline that says which one it is
 function FoldingDeck() {
   const fold = useLanesFold()
 
@@ -149,7 +148,6 @@ describe('folding the lanes', () => {
   })
 })
 
-// a playing stage that fills the screen, with the deck on it and the controls deciding for themselves when they show
 function FoldingStage() {
   const fold = useLanesFold()
 

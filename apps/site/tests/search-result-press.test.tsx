@@ -38,7 +38,7 @@ const view: ResultView = {
   toggleGuilds: ignore,
 }
 
-// true when the press was cancelled, which keeps the cursor in the search field
+// a cancelled press keeps the cursor in the search field
 function pressKeepsFieldFocus(element: Element): boolean {
   const press = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
 

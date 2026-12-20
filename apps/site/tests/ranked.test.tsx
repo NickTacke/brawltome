@@ -14,7 +14,7 @@ const unplaced: OneVsOne = {
   regionRank: null,
 }
 
-// the text of the page without its tags, so a rank and its board read as one phrase
+// tags stripped, so a rank and its board read as one phrase
 function textOf(standing?: OneVsOne): string {
   const html = renderToStaticMarkup(<Ranked standing={standing} />)
 

@@ -4,8 +4,6 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { PageControls } from '../src/components/Pager'
 
-// the page box in a browser-like dom
-
 function ignore(): void {}
 
 beforeAll(() => {

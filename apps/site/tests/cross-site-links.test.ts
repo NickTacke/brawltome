@@ -8,8 +8,7 @@ type Element = { props: { to: string; reloadDocument?: boolean } }
 
 const ownPaths = Object.keys(getRouter().routesByPath)
 
-// a page load starts the rail over without the visitor's avatar and pins until the account is read again, so a link
-// to a page of this app must not ask for one
+// a full page load restarts the rail without the visitor's avatar and pins, so links within this app must not reload
 describe('links in the rail', () => {
   test.each(railItems.map((item) => [item.to, item]))('the link to %s goes to a page of this app', (path) => {
     expect(ownPaths).toContain(path)

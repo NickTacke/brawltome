@@ -7,14 +7,11 @@ import { themePresets, themeVariables, tokensFromColours } from '../src/componen
 import { activeThemeStorageKey, savedThemesStorageKey } from '../src/components/theme/theme-storage'
 import { useThemes } from '../src/components/theme/use-themes'
 
-// the picker's themes in a browser-like dom, read from and written to local storage
-
 type Themes = ReturnType<typeof useThemes>
 
 const savedTheme = { id: 'mine', name: 'Mine', colours: { page: '#101010', accent: '#ffc799' } }
 const defaultTokens = themePresets[0].tokens
 
-// the hook's latest result, as the component last rendered it
 let themes: Themes
 let root: Root
 

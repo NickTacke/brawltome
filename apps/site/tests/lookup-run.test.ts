@@ -129,7 +129,6 @@ describe('runLookup', () => {
     const fake = fakeLookup({ answers: [refreshing], foundAfterLoads: neverFound })
     let isCancelled = false
 
-    // the visitor leaves while the lookup waits for the first look
     const leaveWhileWaiting = async () => {
       isCancelled = true
     }

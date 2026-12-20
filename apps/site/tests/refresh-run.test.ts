@@ -172,7 +172,6 @@ describe('runRefresh', () => {
     const fake = fakeRun({ answers: [refreshing], refreshedAfterReloads: Number.POSITIVE_INFINITY })
     let isCancelled = false
 
-    // the visitor leaves while the run waits for the first look
     const leaveWhileWaiting = async () => {
       isCancelled = true
     }

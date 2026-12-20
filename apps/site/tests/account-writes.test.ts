@@ -168,7 +168,7 @@ describe('signOutVisitor', () => {
     expect(drops).toEqual([1])
   })
 
-  // like the old sign out: when the api can't end the session, the cookie stays so the visitor can try again
+  // the cookie stays so the visitor can try again
   test('keeps the cookie when the api fails', async () => {
     stubApi(500, {})
     const { request, drops } = writeRequest()

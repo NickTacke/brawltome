@@ -70,7 +70,7 @@ function finish(name: string, placement: number, daysAgo: number, mode: EsportsR
   return result({ id: `${mode}-${name}`, tournamentId: name, mode, placement, heading: name, title: name, startTime })
 }
 
-// the profile lists results newest first, as the server sends them
+// the server sends results newest first
 function newestFirst(results: EsportsResult[]): EsportsResult[] {
   return results.toSorted((left, right) => right.startTime - left.startTime)
 }

@@ -111,7 +111,7 @@ describe('poses', () => {
   })
 })
 
-// the same rectangle, give or take the last bits of a float
+// equal up to float rounding
 function expectCamera(camera: Rect, wanted: Rect) {
   expect(camera.x).toBeCloseTo(wanted.x, 6)
   expect(camera.y).toBeCloseTo(wanted.y, 6)

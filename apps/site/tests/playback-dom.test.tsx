@@ -6,8 +6,6 @@ import { createRoot } from 'react-dom/client'
 import type { Playback } from '../src/components/match/stage/use-playback'
 import { usePlayback } from '../src/components/match/stage/use-playback'
 
-// the match clock in a browser-like dom, run frame by frame by the test
-
 const durationMs = 1000
 
 // the frames the clock asked for and hasn't had yet, run when the test says a frame has come
@@ -29,7 +27,6 @@ function runFrame(elapsedMs: number): void {
   })
 }
 
-// the hook's latest result, as the component last rendered it
 let playback: Playback
 
 function Clock({ onRender }: { onRender: (latest: Playback) => void }) {

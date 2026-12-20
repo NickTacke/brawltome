@@ -43,7 +43,7 @@ function renderStagePlay(art: Art, isPlaying = false): string {
   )
 }
 
-// the markup of the first element carrying an attribute, up to its own closing tag
+// up to the element's own closing tag
 function elementWith(markup: string, attribute: string): string {
   const at = markup.indexOf(attribute)
 
@@ -375,8 +375,8 @@ describe('the marker of a KO', () => {
 })
 
 describe('the rings on the stage', () => {
-  // a legend's ring is 216 level units across and 80 above the feet: 5% of this box's width, 5% of its height up.
-  // on a stage too small for that to show, it stays 32 pixels
+  // a legend's ring is 216 level units across and 80 above the feet, 5% of this box's width and height; on a stage too
+  // small to show that it stays 32 pixels
   const box: StageBox = { minX: -500, minY: 200, width: 4320, height: 1600 }
   const legends = { box, areLegends: true }
   const tokens = { box, areLegends: false }
@@ -406,7 +406,6 @@ describe('the rings on the stage', () => {
 
   const poses = [standingAt(moment.victim, 0.5), standingAt(moment.attacker ?? 0, 0.25)]
 
-  // the stop's rings as the stage hands them how its players are drawn
   const renderMarkers = (bodies: typeof legends) =>
     renderToStaticMarkup(
       <StageViewContext.Provider value={{ bodies, camera: fixedCamera(box) }}>

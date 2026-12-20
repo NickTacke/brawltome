@@ -13,8 +13,6 @@ import { StageToolsContext } from '../src/components/match/stage/stage-tools'
 import { matchDetailOf, readInsights, readPlayback } from './match-fixtures'
 import { ReplayWithArt } from './replay-with-art'
 
-// these render the stage in a browser-like dom, so its effects run: loading the art and the timeline, drawing, keys
-
 type Art = MatchDetailContract['art']
 type Drawn = { replay: Replay }
 
@@ -529,7 +527,6 @@ describe('the review in a browser', () => {
   })
 })
 
-// the text of the page's section under a heading
 function sectionText(heading: string): string {
   const sections = [...container.querySelectorAll('section')]
   const section = sections.find((entry) => entry.querySelector('h2')?.textContent === heading)

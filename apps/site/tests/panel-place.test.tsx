@@ -29,7 +29,6 @@ function laidOut(panel: HTMLDivElement) {
   Object.defineProperty(panel, 'offsetHeight', { configurable: true, get: () => 66 })
 }
 
-// the lanes at a review's stop, which say the edge they lie along
 function LanesAtStop({ isBottomOnly }: { isBottomOnly: boolean }) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const place = usePanelPlace(panelRef, { key: 'punish-1', players, isBottomOnly }, false)
@@ -47,7 +46,6 @@ function LanesAtStop({ isBottomOnly }: { isBottomOnly: boolean }) {
 
 type LanesProps = { stopKey: string | null; standing: Pose[]; isHeld: boolean }
 
-// the lanes on a frame the test names, or while it plays, with the pointer resting on them or not
 function Lanes({ stopKey, standing, isHeld }: LanesProps) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const place = usePanelPlace(panelRef, { key: stopKey, players: standing, isBottomOnly: false }, isHeld)

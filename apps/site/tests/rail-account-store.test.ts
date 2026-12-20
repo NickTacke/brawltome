@@ -19,7 +19,7 @@ function pinIdsOf(account: RailAccount): number[] {
   return account.kind === 'signedIn' ? account.pins.map(({ brawlhallaId }) => brawlhallaId) : []
 }
 
-// a read the test answers by hand, to control the order reads finish in
+// resolved by hand, to control the order reads finish in
 function deferredRead() {
   const answers: Array<(account: RailAccount) => void> = []
 
