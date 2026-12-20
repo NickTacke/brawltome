@@ -10,7 +10,7 @@ const calls: string[] = []
 const listeners = new Map<string, Listener>()
 let answerCurrentView: (envelope: OverlayEnvelope | null) => void = () => {}
 
-mock.module('@tauri-apps/api/event', () => ({
+await mock.module('@tauri-apps/api/event', () => ({
   listen: async (name: string, listener: Listener) => {
     calls.push(`listen ${name}`)
     listeners.set(name, listener)
@@ -22,7 +22,7 @@ mock.module('@tauri-apps/api/event', () => ({
   },
 }))
 
-mock.module('@tauri-apps/api/core', () => ({
+await mock.module('@tauri-apps/api/core', () => ({
   invoke: (command: string) => {
     calls.push(`invoke ${command}`)
 
