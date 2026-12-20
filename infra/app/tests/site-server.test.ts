@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createSiteFetch } from '../site-server'
+import { createSiteFetch, flushTelemetry } from '../site-server'
 
 const temporaryDirectories: string[] = []
 
@@ -118,5 +118,22 @@ describe('site server', () => {
     const response = await siteFetch(new Request('http://localhost:3000/images/%E0%A4%A'))
 
     expect(await response.text()).toBe('rendered /images/%E0%A4%A')
+  })
+
+  test('flushes the telemetry with the time it has', async () => {
+    const deadlines: number[] = []
+
+    await flushTelemetry({ shutdown: async (deadlineMs) => void deadlines.push(deadlineMs) }, 2_000)
+
+    expect(deadlines).toEqual([2_000])
+  })
+
+  test('stops waiting on a telemetry flush that hangs', async () => {
+    const hanging = { shutdown: () => Bun.sleep(5_000) }
+    const started = performance.now()
+
+    await flushTelemetry(hanging, 20)
+
+    expect(performance.now() - started).toBeLessThan(1_000)
   })
 })

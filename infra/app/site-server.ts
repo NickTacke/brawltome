@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path'
 type SiteFetch = (request: Request) => Response | Promise<Response>
 type StartServer = { fetch: SiteFetch }
 type IsDraining = () => boolean
+type FlushableTelemetry = { shutdown(deadlineMs: number): Promise<void> }
 
 const siteRoot = resolve(import.meta.dir, '../../apps/site/dist')
 const clientRoot = join(siteRoot, 'client')
@@ -18,8 +19,9 @@ const livenessPath = '/health/live'
 const servingPath = '/health/serving'
 // long enough for a load balancer that checks /health/serving every 2 seconds to drop this container first
 const shutdownAnnounceMs = 5_000
-// the announce and the drain together must stay under the 20 second stop_grace_period in compose.yml
+// the announce, the drain and the flush together must stay under the 20 second stop_grace_period in compose.yml
 const shutdownDrainMs = 5_000
+const telemetryFlushMs = 2_000
 
 function readPort(): number {
   const port = Number(process.env.PORT)
@@ -129,6 +131,29 @@ function isStartServer(value: unknown): value is StartServer {
   return typeof value === 'object' && value !== null && 'fetch' in value && typeof value.fetch === 'function'
 }
 
+// apps/site/src/server/telemetry.ts keeps the site's telemetry here; absent until the site has loaded it
+function readSiteTelemetry(): FlushableTelemetry | undefined {
+  const siteGlobal: typeof globalThis & { __brawltomeSiteTelemetry?: unknown } = globalThis
+  const telemetry = siteGlobal.__brawltomeSiteTelemetry
+
+  return isFlushableTelemetry(telemetry) ? telemetry : undefined
+}
+
+function isFlushableTelemetry(value: unknown): value is FlushableTelemetry {
+  return typeof value === 'object' && value !== null && 'shutdown' in value && typeof value.shutdown === 'function'
+}
+
+// sends the last logs; bounded, so an export that hangs can't hold the exit past the grace period
+export async function flushTelemetry(telemetry: FlushableTelemetry | undefined, timeoutMs: number): Promise<void> {
+  if (!telemetry) {
+    return
+  }
+
+  const flushed = telemetry.shutdown(timeoutMs).catch(() => undefined)
+
+  await Promise.race([flushed, Bun.sleep(timeoutMs)])
+}
+
 async function start(): Promise<void> {
   const port = readPort()
   const staticFiles = listStaticFiles()
@@ -145,11 +170,23 @@ async function start(): Promise<void> {
 
   console.log(`site listening on port ${server.port}`)
 
+  let isExiting = false
+
+  const exit = async () => {
+    if (isExiting) {
+      return
+    }
+
+    isExiting = true
+    await flushTelemetry(readSiteTelemetry(), telemetryFlushMs)
+    process.exit(0)
+  }
+
   const closeAfterAnnounce = () => {
     // a request that outlives the drain is cut off, so the container never waits for docker's kill
-    setTimeout(() => process.exit(0), shutdownDrainMs)
+    setTimeout(() => void exit(), shutdownDrainMs)
 
-    void server.stop().then(() => process.exit(0))
+    void server.stop().then(exit)
   }
 
   const stop = () => {
