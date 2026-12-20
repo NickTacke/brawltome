@@ -59,7 +59,7 @@ export function parseText(value: unknown, field: string, rules: TextRules = {}):
 
 // blank text is stored as missing, so a member shows no name rather than an invisible one
 export function parseOptionalText(value: unknown, field: string, maximumLength: number): string | null {
-  if (value == null) {
+  if (value === null || value === undefined) {
     return null
   }
 
@@ -80,7 +80,7 @@ export function parseSourceDate(value: unknown, field: string): Date {
 }
 
 export function parseOptionalSourceDate(value: unknown, field: string): Date | null {
-  if (value == null) {
+  if (value === null || value === undefined) {
     return null
   }
 
@@ -101,7 +101,7 @@ export function parseDecimal(value: unknown, field: string): string {
 }
 
 export function parseOptionalDecimal(value: unknown, field: string): string | null {
-  if (value == null) {
+  if (value === null || value === undefined) {
     return null
   }
 
