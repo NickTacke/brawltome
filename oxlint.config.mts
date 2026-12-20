@@ -246,8 +246,8 @@ export default defineConfig({
       rules: { 'react/no-array-index-key': 'off' },
     },
     {
-      // responses are taken as typed until the clients parse them, see #609
-      files: ['packages/bhapi/src/client.ts', 'packages/modules/esports/source/brawltools-client.ts'],
+      // responses are taken as typed until the client parses them, see #609
+      files: ['packages/modules/esports/source/brawltools-client.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
     {
