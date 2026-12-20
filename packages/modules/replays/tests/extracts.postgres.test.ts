@@ -9,7 +9,7 @@ import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
 import { readReplayData } from '../replay-data'
-import { readReplayFile, storeReplayFile, type UploadFile } from '../replay-files'
+import { readReplayFile, storeReplayFile, trackReplayFile, type UploadFile } from '../replay-files'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
 import { makeLine } from './fixtures/lines'
@@ -65,7 +65,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     if ('rejection' in read) return read
 
     await storeReplayFile(deps, read.file)
-    await database.sql.begin((transaction) => queueExtract(transaction, read.file))
+    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, read.file))
 
     return { digest: read.file.digest }
   }
@@ -343,6 +343,71 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     const digests = [queued.digest, extracted.digest, failed.digest, match.digest, fakeReplay().digest]
 
     expect(await listPendingExtracts(database.sql, digests)).toEqual([queued.digest])
+  })
+
+  test('a site parse nobody owned takes the file with it, and a new request puts it back', async () => {
+    const replay = fakeReplay()
+
+    await uploadAs(7777, replay.bytes)
+
+    expect(await completeNext()).toBe('failed')
+    expect(deps.objectStore.keys()).toEqual([])
+
+    await requested(replay)
+
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+    expect((await claimJob(deps, report))?.digest).toBe(replay.digest)
+  })
+
+  test('a file whose bytes went while a request was on its way gets them back under the lock', async () => {
+    const replay = await requested()
+
+    // what a cleanup leaves behind when it runs after a request has already seen the file alive
+    await database.sql`UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${replay.digest}`
+    await deps.objectStore.delete(`replays/${replay.hex}.replay`)
+
+    await database.sql.begin((transaction) =>
+      trackReplayFile(deps.objectStore, transaction, { digest: replay.digest, bytes: replay.bytes }),
+    )
+
+    const [file] = await database.sql<{ deleted: boolean }[]>`
+      SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${replay.digest}
+    `
+
+    expect(file?.deleted).toBe(false)
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
+  })
+
+  test('a request that commits while the cleanup waits for the file keeps it', async () => {
+    const replay = await requested()
+
+    await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '30 days'`
+    await database.sql`DELETE FROM replays.jobs`
+    await database.sql`DELETE FROM replays.extracts`
+
+    const holding = Promise.withResolvers<void>()
+    const committing = Promise.withResolvers<void>()
+
+    const request = database.sql.begin(async (transaction) => {
+      await trackReplayFile(deps.objectStore, transaction, { digest: replay.digest, bytes: replay.bytes })
+      await transaction`INSERT INTO replays.extracts (digest) VALUES (${replay.digest})`
+
+      holding.resolve()
+
+      await committing.promise
+    })
+
+    await Promise.race([holding.promise, request])
+
+    const cleanup = cleanupReplayFiles(deps, new Date())
+
+    // long enough for the cleanup to reach the file's row and wait on the lock the request holds
+    await Bun.sleep(100)
+    committing.resolve()
+    await request
+
+    expect(await cleanup).toBe(0)
+    expect(deps.objectStore.keys()).toEqual([`replays/${replay.hex}.replay`])
   })
 
   test('a new build re-parses matches only, never extracts', async () => {

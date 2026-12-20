@@ -43,6 +43,10 @@ async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
 
   // the file is made before the client, so no key is ever made that can't be written down
   const file = await open(path, 'wx', 0o600).catch((error: unknown) => {
+    if (isAlreadyThere(error)) {
+      throw new ClientCommandError(`${path} holds the key of an earlier ${name}; delete it and run this again`)
+    }
+
     throw new ClientCommandError(`write the key to ${path}: ${String(error)}`)
   })
 
@@ -58,6 +62,10 @@ async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
   } finally {
     await file.close()
   }
+}
+
+function isAlreadyThere(error: unknown): boolean {
+  return error instanceof Error && (error as NodeJS.ErrnoException).code === 'EEXIST'
 }
 
 async function revoke(args: string[], deps: ClientCommandDeps): Promise<void> {

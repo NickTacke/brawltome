@@ -2,7 +2,7 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
-import { type ReplayFile, readReplayFile, storeReplayFile, type UploadFile } from './replay-files'
+import { type ReplayFile, readReplayFile, storeReplayFile, trackReplayFile, type UploadFile } from './replay-files'
 
 export type { UploadFile } from './replay-files'
 
@@ -51,7 +51,7 @@ async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFil
 
   await storeReplayFile(deps, file)
 
-  const recordLimit = await recordUpload(deps.database.sql, input, file)
+  const recordLimit = await recordUpload(deps, input, file)
 
   if (recordLimit) return rejected(file.name, recordLimit)
 
@@ -130,10 +130,14 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
 
 // one account's uploads are recorded one at a time, so two requests at once can't both pass the limits or both
 // insert the same file; a file already recorded by the other request is simply kept
-async function recordUpload(sql: Sql, input: UploadInput, file: NamedFile): Promise<UploadRejectionCode | null> {
+async function recordUpload(
+  deps: UploadDeps,
+  input: UploadInput,
+  file: NamedFile,
+): Promise<UploadRejectionCode | null> {
   const { digest } = file
 
-  return sql.begin(async (transaction) => {
+  return deps.database.sql.begin(async (transaction) => {
     await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${`replay-uploads:${input.accountId}`}, 0))`
 
     if (await findUpload(transaction, input.accountId, digest)) return null
@@ -142,10 +146,7 @@ async function recordUpload(sql: Sql, input: UploadInput, file: NamedFile): Prom
 
     if (limit) return limit
 
-    await transaction`
-      INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, ${file.bytes.byteLength})
-      ON CONFLICT (digest) DO UPDATE SET deleted_at = NULL
-    `
+    await trackReplayFile(deps.objectStore, transaction, file)
 
     await transaction`
       INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator)

@@ -45,14 +45,14 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
 
     if (refusal) {
       // the file is in the bucket already; its row lets the cleanup delete it
-      await trackReplayFile(transaction, file)
+      await trackReplayFile(deps.objectStore, transaction, file)
 
       return { refusal }
     }
 
     const parseId = await recordParse(transaction, client.id, file.digest)
 
-    await queueExtract(transaction, file)
+    await queueExtract(deps.objectStore, transaction, file)
 
     return { parseId, digest: file.digest }
   })
