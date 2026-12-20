@@ -1,7 +1,6 @@
 // what bh-native will record later and the replay api will then carry: the level's geometry, positions every step,
-// hit and hurt boxes, and launches. none of it is in version 1 of the timeline yet. these shapes are the plan, so a
-// viewer can be built for them now; they may still change before the api ships them, and the timeline's version says
-// when they do
+// hit and hurt boxes, and launches. none of it is in the timeline yet. these shapes are the plan, so a viewer can be
+// built for them now; they may still change before the api ships them, each as a new timeline field
 import type { Rect } from './geometry.ts'
 
 // a collision line of the level, in level units, y down. a soft one is a platform a player can drop through
