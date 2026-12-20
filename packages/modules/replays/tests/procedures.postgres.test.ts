@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call, ORPCError } from '@orpc/server'
 import { createReplayProcedures } from '../api/procedures'
 import { replaysModule } from '../index'
@@ -43,6 +43,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     procedures = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operatorAccountId],
       replaysOpen: true,
@@ -169,6 +170,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     procedures = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operator.account.id],
       replaysOpen: true,
@@ -355,6 +357,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const closed = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operator.account.id],
       replaysOpen: false,
@@ -398,6 +401,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const open = createReplayProcedures({
       database,
+      logger: silentLogger,
       objectStore,
       replayOperatorAccountIds: [operator.account.id],
       replaysOpen: true,
