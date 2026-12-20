@@ -14,6 +14,7 @@ const requiredAlerts = [
   'WorkerHeartbeatStale',
   'OldestRunnableJobDelayed',
   'ReplayQueueStuck',
+  'ReplayArtQueueBackedUp',
   'ScheduleMaterializationLate',
   'WorkerPlannerFailing',
   'NewDeadLetters',
