@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { playerEsportsSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { acceptOperation, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
@@ -501,7 +501,7 @@ describe('esports.byPlayerId', () => {
     await storeLinked(brawlhallaId, { checkedAt: new Date() })
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
-    const { byPlayerId } = createEsportsProcedures({ database })
+    const { byPlayerId } = createEsportsProcedures({ database, logger: silentLogger })
     const esports = await call(byPlayerId, { id: brawlhallaId }, internalCaller)
 
     expect(esports.freshness).toBe('fresh')
@@ -511,7 +511,7 @@ describe('esports.byPlayerId', () => {
 
   test('queues a refresh for a player never fetched', async () => {
     const brawlhallaId = newPlayerId()
-    const { byPlayerId } = createEsportsProcedures({ database })
+    const { byPlayerId } = createEsportsProcedures({ database, logger: silentLogger })
 
     await storeRankedAccount(brawlhallaId, 'Ember', 'EU')
 
@@ -522,7 +522,7 @@ describe('esports.byPlayerId', () => {
   })
 
   test('rejects callers from outside', async () => {
-    const { byPlayerId } = createEsportsProcedures({ database })
+    const { byPlayerId } = createEsportsProcedures({ database, logger: silentLogger })
 
     await expect(call(byPlayerId, { id: 1 }, outsideCaller)).rejects.toThrow()
   })
