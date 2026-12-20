@@ -67,11 +67,11 @@ export function TeamSection({ player, rankedTeams, brawlhallaId }: TeamSectionPr
           <div className={`flex ${soloQueueRows.length > 0 ? 'flex-col md:flex-row' : ''} gap-4 md:gap-6`}>
             {soloQueueRows.length > 0 && (
               <div className="flex-1 min-w-0 space-y-6">
-                {soloQueueRows.map((soloQueue, index) => {
+                {soloQueueRows.map((soloQueue) => {
                   const winRate = soloQueue.games > 0 ? (soloQueue.wins / soloQueue.games) * 100 : null
 
                   return (
-                    <div key={`${soloQueue.teamName}:${soloQueue.region}:${index}`} className="flex gap-4">
+                    <div key={`${soloQueue.teamName}:${soloQueue.region}`} className="flex gap-4">
                       <div className="w-16 sm:w-20 shrink-0">
                         <img
                           src={getRankBanner(soloQueue.tier)}
