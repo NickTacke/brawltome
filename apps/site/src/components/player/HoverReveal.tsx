@@ -19,7 +19,9 @@ export function HoverReveal({ label, triggerClassName = '', trigger, children }:
     }
 
     function closeIfOutside(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) {
+      const isInside = event.target instanceof Node && rootRef.current?.contains(event.target)
+
+      if (!isInside) {
         setIsOpen(false)
       }
     }

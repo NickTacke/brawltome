@@ -15,7 +15,9 @@ function useDismiss(
     }
 
     function closeIfOutside(event: Event) {
-      if (!rootRef.current?.contains(event.target as Node)) {
+      const isInside = event.target instanceof Node && rootRef.current?.contains(event.target)
+
+      if (!isInside) {
         close()
       }
     }
@@ -105,7 +107,8 @@ function useOptionKeys(
 
   function moveOptionFocus(event: KeyboardEvent) {
     const buttons = Array.from(panelRef.current?.querySelectorAll('button') ?? [])
-    const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    const focused = document.activeElement
+    const currentIndex = focused instanceof HTMLButtonElement ? buttons.indexOf(focused) : -1
     const nextIndex = nextOptionIndex(event.key, currentIndex, buttons.length, columns)
 
     if (nextIndex === null) {

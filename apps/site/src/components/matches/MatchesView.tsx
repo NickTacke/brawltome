@@ -147,7 +147,9 @@ function DropZone({ upload, children }: { upload: ReplayUpload; children: ReactN
 
   // moving between the page's own elements fires a leave too; only leaving the page ends the drag
   function onDragLeave(event: DragEvent) {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+    const enteredNode = event.relatedTarget instanceof Node ? event.relatedTarget : null
+
+    if (!event.currentTarget.contains(enteredNode)) {
       setIsDragging(false)
     }
   }
