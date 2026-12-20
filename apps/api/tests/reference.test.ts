@@ -64,6 +64,7 @@ describe('public API reference', () => {
     expect(document.tags.map((tag) => [tag.name, tag['x-displayName']])).toEqual([['replay-api', 'Replay API']])
     expect(Object.keys(document.components.securitySchemes)).toEqual(['apiKey'])
     expect(document.info.description).toContain('Authorization: Bearer')
+    expect(document.info.description).toContain('@brawltome/replay-viewer')
   })
 
   test('reads well: form upload, no safe-integer bounds, error codes as descriptions', async () => {

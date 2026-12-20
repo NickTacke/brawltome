@@ -20,7 +20,11 @@ const SCALAR_SCRIPT_INTEGRITY = 'sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRo
 const introduction = [
   'Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.',
   '',
-  'Client: `npm i @brawltome/api-client`',
+  'Packages:',
+  '',
+  '- `@brawltome/api-client`: typed client for these endpoints',
+  "- `@brawltome/replay-viewer`: React player for a parse's timeline",
+  '- `@brawltome/replay-core`: the timeline helpers the viewer uses, for building your own player',
   '',
   '### Authentication',
   '',
