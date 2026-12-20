@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import type { ThemeColours, ThemeTokens } from './theme-palettes'
 import { defaultThemeId, themeVariables, tokensFromColours } from './theme-palettes'
 import type { SavedTheme } from './theme-storage'
@@ -19,42 +19,59 @@ function storedActiveVariables(): Record<string, string> | null {
   return readActiveTheme(localStorage.getItem(activeThemeStorageKey), savedThemes)?.variables ?? null
 }
 
+// the storage event only fires in other tabs, so this tab's own writes tell the open pickers themselves
+const storageListeners = new Set<() => void>()
+
+function subscribeToStorage(listener: () => void): () => void {
+  storageListeners.add(listener)
+
+  return () => storageListeners.delete(listener)
+}
+
+function writeStorage(key: string, value: string | null) {
+  if (value === null) {
+    localStorage.removeItem(key)
+  } else {
+    localStorage.setItem(key, value)
+  }
+
+  for (const listener of storageListeners) {
+    listener()
+  }
+}
+
+// storage only exists in the browser, so the server and the first render read nothing and show the default
+function useStoredText(key: string): string | null {
+  return useSyncExternalStore(
+    subscribeToStorage,
+    () => localStorage.getItem(key),
+    () => null,
+  )
+}
+
+function activate(id: string, tokens: ThemeTokens) {
+  if (id === defaultThemeId) {
+    applyVariables(null)
+    writeStorage(activeThemeStorageKey, null)
+
+    return
+  }
+
+  const variables = themeVariables(tokens)
+
+  applyVariables(variables)
+  writeStorage(activeThemeStorageKey, JSON.stringify({ id, variables }))
+}
+
+function storeSaved(themes: SavedTheme[]) {
+  writeStorage(savedThemesStorageKey, JSON.stringify(themes))
+}
+
 export function useThemes() {
-  const [activeId, setActiveId] = useState(defaultThemeId)
-  const [savedThemes, setSavedThemes] = useState<SavedTheme[]>([])
-
-  // storage only exists in the browser, so the first render shows the default like the server did
-  useEffect(() => {
-    const saved = readSavedThemes(localStorage.getItem(savedThemesStorageKey))
-    const active = readActiveTheme(localStorage.getItem(activeThemeStorageKey), saved)
-
-    setSavedThemes(saved)
-
-    if (active) {
-      setActiveId(active.id)
-    }
-  }, [])
-
-  function activate(id: string, tokens: ThemeTokens) {
-    setActiveId(id)
-
-    if (id === defaultThemeId) {
-      applyVariables(null)
-      localStorage.removeItem(activeThemeStorageKey)
-
-      return
-    }
-
-    const variables = themeVariables(tokens)
-
-    applyVariables(variables)
-    localStorage.setItem(activeThemeStorageKey, JSON.stringify({ id, variables }))
-  }
-
-  function storeSaved(themes: SavedTheme[]) {
-    setSavedThemes(themes)
-    localStorage.setItem(savedThemesStorageKey, JSON.stringify(themes))
-  }
+  const savedText = useStoredText(savedThemesStorageKey)
+  const activeText = useStoredText(activeThemeStorageKey)
+  const savedThemes = useMemo(() => readSavedThemes(savedText), [savedText])
+  const activeId = readActiveTheme(activeText, savedThemes)?.id ?? defaultThemeId
 
   function createTheme() {
     const theme = { id: crypto.randomUUID(), name: `Theme ${savedThemes.length + 1}`, colours: startingColours }
