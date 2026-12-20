@@ -9,6 +9,8 @@ export type ReplayParse = JsonContent<Responses<'replayApi.parse'>[200]>
 export type ParseStatus = ReplayParse['status']
 export type ReplayData = JsonContent<Responses<'replayApi.data'>[200]>
 export type ReplayTimeline = JsonContent<Responses<'replayApi.timeline'>[200]>
+export type ReplayArt = JsonContent<Responses<'replayApi.art'>[200]>
+export type ArtState = ReplayArt['state']
 
 export type ReplayMatch = ReplayData['match']
 export type ReplayMatchResult = ReplayMatch['result']

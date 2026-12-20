@@ -81,6 +81,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/replay-api/parses/{id}/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the art of a parse
+         * @description Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers `none`. The first call for a match nothing has drawn yet starts the export, so poll while the state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the file again starts no new export.
+         */
+        get: operations["replayApi.art"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -787,7 +807,7 @@ export interface operations {
                         code: "NOT_DONE";
                         /** @constant */
                         status: 409;
-                        /** @default This parse is not done; fetch its data once its status is done */
+                        /** @default This parse is not done; ask again once its status is done */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1252,7 +1272,181 @@ export interface operations {
                         code: "NOT_DONE";
                         /** @constant */
                         status: 409;
-                        /** @default This parse is not done; fetch its data once its status is done */
+                        /** @default This parse is not done; ask again once its status is done */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "RATE_LIMITED";
+                        /** @constant */
+                        status: 429;
+                        /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    "replayApi.art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /**
+                         * @description Poll while this is `queued`: the art is being drawn, so ask again in a minute. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
+                         * @enum {string}
+                         */
+                        state: "none" | "queued" | "ready" | "failed";
+                        /** @description The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none` */
+                        manifestUrl: string | null;
+                        /** @description Where the files the manifest names are served. Always null when the state is `none` */
+                        baseUrl: string | null;
+                    };
+                };
+            };
+            /** @description INVALID_ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_ID";
+                        /** @constant */
+                        status: 400;
+                        /** @default This isn't a parse id; a parse id is a UUID */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED, KEY_REVOKED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "UNAUTHORIZED";
+                        /** @constant */
+                        status: 401;
+                        /** @default Send your key in the header Authorization: Bearer <key> */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "KEY_REVOKED";
+                        /** @constant */
+                        status: 401;
+                        /** @default This key was revoked */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "NOT_FOUND";
+                        /** @constant */
+                        status: 404;
+                        /** @default You have no parse with this id */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description NOT_DONE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "NOT_DONE";
+                        /** @constant */
+                        status: 409;
+                        /** @default This parse is not done; ask again once its status is done */
                         message: string;
                         data?: unknown;
                     } | {

@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\n### Quick start\n\n1. Upload a `.replay` file: `POST /replay-api/parses`. You get a parse, usually `queued`.\n2. Poll `GET /replay-api/parses/{id}` every 10 s until `status` is no longer `queued`: `done`, `failed` or\n   `expired`. A parse takes under a minute when the queue is quiet.\n3. `GET /replay-api/parses/{id}/data`: the match, each player's stats and the events.\n4. `GET /replay-api/parses/{id}/timeline`: every step of the match, for a replay player.\n\nWith the packages, the key stays on your server and the page gets the timeline and the players:\n\n```ts\n// server: npm i @brawltome/api-client\nimport { createClient } from '@brawltome/api-client'\n\nconst brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })\nconst uploaded = await brawltome.uploadReplay(file, 'match.replay')\nconst parse = await brawltome.waitForParse(uploaded.id, { timeoutMs: 120_000 })\nif (parse.status !== 'done') throw new Error(parse.failure ?? parse.status)\nconst data = await brawltome.getData(parse.id)\nconst timeline = await brawltome.getTimeline(parse.id)\n```\n\n```tsx\n// page: npm i @brawltome/replay-viewer\nimport { ReplayViewer } from '@brawltome/replay-viewer'\n\n<ReplayViewer timeline={timeline} players={data.match.players} />\n```\n\nEvery call throws a `BrawltomeApiError` with a `code` from the endpoint's list, such as `NO_TIMELINE` for a custom\nroom.\n\nPackages:\n\n- [`@brawltome/api-client`](https://www.npmjs.com/package/@brawltome/api-client): typed client for these\n  endpoints\n- [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer): React player for a parse's\n  timeline\n- [`@brawltome/replay-core`](https://www.npmjs.com/package/@brawltome/replay-core): the timeline helpers the viewer\n  uses, for building your own player\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes."
+    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\n### Quick start\n\n1. Upload a `.replay` file: `POST /replay-api/parses`. You get a parse, usually `queued`.\n2. Poll `GET /replay-api/parses/{id}` every 10 s until `status` is no longer `queued`: `done`, `failed` or\n   `expired`. A parse takes under a minute when the queue is quiet.\n3. `GET /replay-api/parses/{id}/data`: the match, each player's stats and the events.\n4. `GET /replay-api/parses/{id}/timeline`: every step of the match, for a replay player.\n5. `GET /replay-api/parses/{id}/art`: where the match art is served, once the file is a BrawlTome match.\n\nWith the packages, the key stays on your server and the page gets the timeline and the players:\n\n```ts\n// server: npm i @brawltome/api-client\nimport { createClient } from '@brawltome/api-client'\n\nconst brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })\nconst uploaded = await brawltome.uploadReplay(file, 'match.replay')\nconst parse = await brawltome.waitForParse(uploaded.id, { timeoutMs: 120_000 })\nif (parse.status !== 'done') throw new Error(parse.failure ?? parse.status)\nconst data = await brawltome.getData(parse.id)\nconst timeline = await brawltome.getTimeline(parse.id)\n```\n\n```tsx\n// page: npm i @brawltome/replay-viewer\nimport { ReplayViewer } from '@brawltome/replay-viewer'\n\n<ReplayViewer timeline={timeline} players={data.match.players} />\n```\n\nEvery call throws a `BrawltomeApiError` with a `code` from the endpoint's list, such as `NO_TIMELINE` for a custom\nroom.\n\nPackages:\n\n- [`@brawltome/api-client`](https://www.npmjs.com/package/@brawltome/api-client): typed client for these\n  endpoints\n- [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer): React player for a parse's\n  timeline\n- [`@brawltome/replay-core`](https://www.npmjs.com/package/@brawltome/replay-core): the timeline helpers the viewer\n  uses, for building your own player\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes."
   },
   "servers": [
     {
@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\nThere is no stage in the timeline yet: no platforms, walls or blast zones. It will come as a new field, and the\nreplay viewer draws it once it does. Until then the viewer's default art draws the players on a grid.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\nThere is no stage in the timeline yet: no platforms, walls or blast zones. It will come as a new field, and the\nreplay viewer draws it once it does. Until then the viewer's default art draws the players on a grid.\n\n### Art\n\n`GET /replay-api/parses/{id}/art` says where BrawlTome serves this match's legend and map art: a manifest\nnaming the files, and the base address they sit under. A parse has art once its file is a BrawlTome match,\nwhich every ranked game is. The first call for a match nothing has drawn yet starts the export.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll, about once a minute, until the state changes |\n| `ready` | `manifestUrl` points at the manifest, under `baseUrl` |\n| `none` | Nothing is drawn for this parse and nothing will be; both addresses are null |\n| `failed` | The last export failed. It is drawn again the next time BrawlTome rebuilds its art |\n\nOnly `queued` is worth polling. Sending the file again starts no new export, so `none` and `failed` stay as\nthey are until BrawlTome itself redraws.\n\nThe viewer takes the art through its `ArtAdapter`, which you write. There is no ready-made adapter for these\nfiles yet, so until there is, the viewer's own art draws the players.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
     }
   ],
   "components": {
@@ -2029,7 +2029,7 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This parse is not done; fetch its data once its status is done"
+                          "default": "This parse is not done; ask again once its status is done"
                         },
                         "data": {}
                       },
@@ -3477,7 +3477,423 @@
                         },
                         "message": {
                           "type": "string",
-                          "default": "This parse is not done; fetch its data once its status is done"
+                          "default": "This parse is not done; ask again once its status is done"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      }
+    },
+    "/replay-api/parses/{id}/art": {
+      "get": {
+        "operationId": "replayApi.art",
+        "summary": "Get the art of a parse",
+        "description": "Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers `none`. The first call for a match nothing has drawn yet starts the export, so poll while the state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the file again starts no new export.",
+        "tags": [
+          "replay-api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "none",
+                        "queued",
+                        "ready",
+                        "failed"
+                      ],
+                      "type": "string",
+                      "description": "Poll while this is `queued`: the art is being drawn, so ask again in a minute. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art"
+                    },
+                    "manifestUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none`"
+                    },
+                    "baseUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where the files the manifest names are served. Always null when the state is `none`"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "manifestUrl",
+                    "baseUrl"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_ID"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This isn't a parse id; a parse id is a UUID"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "You have no parse with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "NOT_DONE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_DONE"
+                        },
+                        "status": {
+                          "const": 409
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This parse is not done; ask again once its status is done"
                         },
                         "data": {}
                       },
