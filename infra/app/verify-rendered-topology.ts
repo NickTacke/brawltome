@@ -428,7 +428,7 @@ function checkRuntimeHardening(violations: string[], name: string, service: Reco
     violations.push(`${name} must retain no-new-privileges`)
   }
 
-  if (service.command != null || service.entrypoint != null) {
+  if (isPresent(service.command) || isPresent(service.entrypoint)) {
     violations.push(`${name} must not override the image command or entrypoint`)
   }
 
@@ -547,6 +547,10 @@ function readPath(value: Record<string, unknown>, ...path: string[]): unknown {
   }
 
   return current
+}
+
+function isPresent(value: unknown): boolean {
+  return value !== undefined && value !== null
 }
 
 function sameSecretAttachments(value: unknown, expected: string[]): boolean {
