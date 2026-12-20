@@ -87,7 +87,7 @@ export function readStoreMaps(store: string): ArtMap[] {
 }
 
 // the index's words for a row that needs no set of its own
-const NOT_A_SET = ['nothing to draw', 'draw per look']
+const NOT_A_SET: ReadonlySet<unknown> = new Set(['nothing to draw', 'draw per look'])
 
 /**
  * Every set a patch's set index names, once each (SetIndex in the export's src/format.ts: by skin, by weapon skin, and
@@ -107,7 +107,7 @@ export function readIndexSets(indexFile: string): string[] | null {
   }
 
   const names = [...Object.values(index.skins), ...Object.values(index.weaponSkins), ...classSetNames(index.classes)]
-  const sets = names.filter((name) => !NOT_A_SET.includes(name as string))
+  const sets = names.filter((name) => !NOT_A_SET.has(name))
 
   if (!sets.every(isSetPath)) {
     return null
