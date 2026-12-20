@@ -177,6 +177,21 @@ export default defineConfig({
       rules: { 'typescript/only-throw-error': 'off' },
     },
     {
+      // browser code reports failures to the devtools console; there is no server log to send them to
+      files: [
+        'apps/site/src/components/**',
+        'apps/web/src/app/**/error.tsx',
+        'apps/web/src/components/**',
+        'apps/desktop/ui/**',
+      ],
+      rules: { 'no-console': ['error', { allow: ['error', 'warn'] }] },
+    },
+    {
+      // the replay worker runs alone on its vm and logs to journald through stdout and stderr
+      files: ['apps/replay-worker/src/**'],
+      rules: { 'no-console': 'off' },
+    },
+    {
       // command-line tools and entry points print to the terminal
       files: [
         '**/scripts/**',
@@ -190,6 +205,50 @@ export default defineConfig({
         'apps/desktop/ui/preview/**',
       ],
       rules: { 'no-console': 'off' },
+    },
+    {
+      // errors thrown here reach the browser through seroval, which would send the cause with its internal details
+      files: ['apps/site/src/server/**'],
+      rules: { 'preserve-caught-error': 'off' },
+    },
+    {
+      // fixed slots and repeated hits with no identity but their position
+      files: [
+        'apps/site/src/components/match/review/ReviewFacts.tsx',
+        'apps/site/src/components/player/ActivityBars.tsx',
+        'apps/web/src/components/Leaderboard/LeaderboardSkeleton.tsx',
+      ],
+      rules: { 'react/no-array-index-key': 'off' },
+    },
+    {
+      // responses are taken as typed until the clients parse them, see #609
+      files: ['packages/bhapi/src/client.ts', 'packages/modules/esports/source/brawltools-client.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+    {
+      // format 3 files are taken as they come; a full parser could refuse files the player loads today
+      files: ['packages/replay-player/src/read.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+    {
+      // claim has already run the row through its job's parsePayload, which ties the kind to its payload
+      files: ['packages/modules/queue/db/operation-row.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+    {
+      // maps the runtime module list onto the type-level procedure map, which typescript can't express
+      files: ['apps/api/src/orpc/router.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+    {
+      // Object.create returns any, and the client view must inherit from the shared client
+      files: ['packages/foundation/database.ts'],
+      rules: { 'typescript/no-unsafe-return': 'off' },
+    },
+    {
+      // forgetLostSheets is called through a WeakRef<this>, which the rule doesn't follow
+      files: ['packages/replay-player/src/load.ts'],
+      rules: { 'no-unused-private-class-members': 'off' },
     },
     // a .cjs file can only require
     { files: ['**/*.cjs'], rules: { 'typescript/no-require-imports': 'off' } },
