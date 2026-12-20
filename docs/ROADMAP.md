@@ -23,7 +23,7 @@ replay analysis). Don't chase parity with other stat sites unless it serves one 
 | #337 Deploy smoke test and rollback (PR #359) | Every push to `master` deploys, and a bad release should undo itself |
 | #336 Push refresh results (PR #360) | Refreshed data shows up the moment it is ready, with fewer polling requests |
 | #335 Search misses | About 11% of searches find nothing. "Can't find myself" is the first impression for new users |
-| #338 Restore drill | Backups are verified but a restore has only been run once. The next run must use the IO-capped script |
+| #338 Restore drill | pgBackRest restores the latest backup every week and alerts when that fails. It starts with the maintenance restart in [operations/restore.md](operations/restore.md) |
 
 ## Next
 
