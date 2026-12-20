@@ -19,7 +19,7 @@ export async function readParseCounts(
   clientId: string,
   digest: string,
 ): Promise<ParseCounts> {
-  const recent = await sql<{ digest: string; isToday: boolean }[]>`
+  const recent = await sql<Array<{ digest: string; isToday: boolean }>>`
     SELECT digest,
       requested_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS "isToday"
     FROM replay_api.parses
@@ -34,20 +34,22 @@ export async function readParseCounts(
 
 /** Records that the client sent the file and returns the parse's id; a file sent before keeps its id. */
 export async function recordParse(transaction: TransactionSql, clientId: string, digest: string): Promise<string> {
-  const [parse] = await transaction<{ id: string }[]>`
+  const [parse] = await transaction<Array<{ id: string }>>`
     INSERT INTO replay_api.parses (client_id, digest) VALUES (${clientId}, ${digest})
     ON CONFLICT (client_id, digest) DO UPDATE SET requested_at = clock_timestamp()
     RETURNING id
   `
 
-  if (!parse) throw new Error(`record the parse of ${digest} for replay-api client ${clientId}: no row came back`)
+  if (!parse) {
+    throw new Error(`record the parse of ${digest} for replay-api client ${clientId}: no row came back`)
+  }
 
   return parse.id
 }
 
 /** The file of one of the client's parses; null when the client has no parse with this id. */
 export async function findParseDigest(sql: Sql, clientId: string, parseId: string): Promise<string | null> {
-  const [parse] = await sql<{ digest: string }[]>`
+  const [parse] = await sql<Array<{ digest: string }>>`
     SELECT digest FROM replay_api.parses WHERE id = ${parseId} AND client_id = ${clientId}
   `
 

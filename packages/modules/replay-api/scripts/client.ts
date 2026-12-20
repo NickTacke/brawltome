@@ -23,7 +23,9 @@ try {
     print: (line) => console.log(line),
   })
 } catch (error) {
-  if (!(error instanceof ClientCommandError || error instanceof ClientNameTakenError)) throw error
+  if (!(error instanceof ClientCommandError || error instanceof ClientNameTakenError)) {
+    throw error
+  }
 
   console.error(`replay-api-client: ${error.message}`)
   process.exitCode = 1

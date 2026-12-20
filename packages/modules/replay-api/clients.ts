@@ -1,5 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
-import { type ApiKey, generateApiKey, hashApiKey, keyPrefixOf, parseApiKey } from './keys'
+import type { ApiKey } from './keys'
+import { generateApiKey, hashApiKey, keyPrefixOf, parseApiKey } from './keys'
 
 // the sites invited to the replay api. a key is made once, handed over, and only its hash is kept
 
@@ -39,7 +40,9 @@ export async function createClient(
       request_limit_per_window AS "requestLimitPerWindow"
   `
 
-  if (!client) throw new ClientNameTakenError(`create replay-api client ${input.name}: it has a live key already`)
+  if (!client) {
+    throw new ClientNameTakenError(`create replay-api client ${input.name}: it has a live key already`)
+  }
 
   return { client, key }
 }
@@ -71,17 +74,23 @@ export async function revokeClient(sql: Sql, name: string): Promise<boolean> {
 export async function authenticateClient(sql: Sql, rawKey: string | undefined): Promise<ClientAuthentication> {
   const key = parseApiKey(rawKey)
 
-  if (!key) return { status: 'unknown' }
+  if (!key) {
+    return { status: 'unknown' }
+  }
 
-  const [row] = await sql<(ApiClient & { status: 'active' | 'revoked' })[]>`
+  const [row] = await sql<Array<ApiClient & { status: 'active' | 'revoked' }>>`
     SELECT id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit",
       request_limit_per_window AS "requestLimitPerWindow", status
     FROM replay_api.clients WHERE key_hash = ${hashApiKey(key)}
   `
 
-  if (!row) return { status: 'unknown' }
+  if (!row) {
+    return { status: 'unknown' }
+  }
 
-  if (row.status === 'revoked') return { status: 'revoked' }
+  if (row.status === 'revoked') {
+    return { status: 'revoked' }
+  }
 
   const client = {
     id: row.id,

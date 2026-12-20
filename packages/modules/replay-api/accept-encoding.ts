@@ -3,7 +3,9 @@
 
 /** Whether the caller's Accept-Encoding allows a gzipped body. */
 export function acceptsGzip(acceptEncoding: string | undefined): boolean {
-  if (acceptEncoding === undefined) return true
+  if (acceptEncoding === undefined) {
+    return true
+  }
 
   const qualities = new Map(acceptEncoding.split(',').map(codingQuality))
   const gzip = qualities.get('gzip') ?? qualities.get('*')
@@ -16,7 +18,9 @@ function codingQuality(coding: string): [string, number] {
   const [name = '', ...parameters] = coding.trim().split(';')
   const quality = parameters.map((parameter) => parameter.trim()).find((parameter) => parameter.startsWith('q='))
 
-  if (quality === undefined) return [name.toLowerCase(), 1]
+  if (quality === undefined) {
+    return [name.toLowerCase(), 1]
+  }
 
   const weight = Number(quality.slice('q='.length))
 

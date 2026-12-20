@@ -1,5 +1,6 @@
 import { replayDataSchema, replayParseIdSchema, replayParseInputSchema, replayParseSchema } from '@brawltome/contracts'
-import { apiKeySecuritySchemeName, type ModuleRuntime, type ObjectStore, publicProcedure } from '@brawltome/foundation'
+import type { ModuleRuntime, ObjectStore } from '@brawltome/foundation'
+import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import { readExtract, readReplayData } from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
@@ -10,7 +11,8 @@ import { authenticateClient } from '../clients'
 import { secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
 import { findParseDigest } from '../parses'
-import { type SubmitRefusal, submitParse } from '../submit'
+import type { SubmitRefusal } from '../submit'
+import { submitParse } from '../submit'
 
 const tags = ['replay-api']
 const keySecurity = [{ [apiKeySecuritySchemeName]: [] }]
@@ -59,10 +61,14 @@ const replayDataHeaders = z.object({
 export function createReplayApiProcedures(runtime: ModuleRuntime) {
   const { database, admitApiClient } = runtime
 
-  if (!admitApiClient) throw new Error('replay-api needs admitApiClient on the module runtime')
+  if (!admitApiClient) {
+    throw new Error('replay-api needs admitApiClient on the module runtime')
+  }
 
   function objectStore(): ObjectStore {
-    if (!runtime.objectStore) throw new Error('replay-api needs an object store, and this process has none')
+    if (!runtime.objectStore) {
+      throw new Error('replay-api needs an object store, and this process has none')
+    }
 
     return runtime.objectStore
   }
@@ -74,9 +80,13 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     .use(async ({ context, next, errors }) => {
       const authentication = await authenticateClient(database.sql, context.apiKey)
 
-      if (authentication.status === 'revoked') throw errors.KEY_REVOKED()
+      if (authentication.status === 'revoked') {
+        throw errors.KEY_REVOKED()
+      }
 
-      if (authentication.status === 'unknown') throw errors.UNAUTHORIZED()
+      if (authentication.status === 'unknown') {
+        throw errors.UNAUTHORIZED()
+      }
 
       const { id, requestLimitPerWindow } = authentication.client
       const admission = await admitApiClient({ clientId: id, requestLimitPerWindow })
@@ -102,7 +112,9 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     .handler(async ({ context, input, errors }) => {
       const outcome = await submitParse({ database, objectStore: objectStore() }, context.client, input.file)
 
-      if ('refusal' in outcome) throw refusalError(errors, outcome.refusal)
+      if ('refusal' in outcome) {
+        throw refusalError(errors, outcome.refusal)
+      }
 
       return describeParse(outcome.parseId, await readExtract(database.sql, outcome.digest))
     })
@@ -115,7 +127,9 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     .handler(async ({ context, input, errors }) => {
       const digest = await findParseDigest(database.sql, context.client.id, input.id)
 
-      if (!digest) throw errors.NOT_FOUND()
+      if (!digest) {
+        throw errors.NOT_FOUND()
+      }
 
       return describeParse(input.id, await readExtract(database.sql, digest))
     })
@@ -143,17 +157,23 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     .handler(async ({ context, input, errors }) => {
       const digest = await findParseDigest(database.sql, context.client.id, input.id)
 
-      if (!digest) throw errors.NOT_FOUND()
+      if (!digest) {
+        throw errors.NOT_FOUND()
+      }
 
       const gzipped = await readReplayData({ database, objectStore: objectStore() }, digest)
 
-      if (!gzipped) throw errors.NOT_DONE()
+      if (!gzipped) {
+        throw errors.NOT_DONE()
+      }
 
       const isGzipped = acceptsGzip(context.acceptEncoding)
       const bytes = isGzipped ? gzipped : Bun.gunzipSync(new Uint8Array(gzipped))
       const body = new File([new Uint8Array(bytes)], `${input.id}.json`, { type: 'application/json' })
 
-      if (!isGzipped) return { headers: { vary: 'Accept-Encoding' }, body } as const
+      if (!isGzipped) {
+        return { headers: { vary: 'Accept-Encoding' }, body } as const
+      }
 
       return { headers: { vary: 'Accept-Encoding', 'content-encoding': 'gzip' }, body } as const
     })
