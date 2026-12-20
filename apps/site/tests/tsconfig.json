@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["bun", "vite/client"]
   },
-  "include": [".", "../src/routeTree.gen.ts"]
+  "include": [".", "../src/routeTree.gen.ts", "../src/css-custom-properties.d.ts"]
 }

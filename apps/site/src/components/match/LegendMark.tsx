@@ -16,7 +16,7 @@ type LegendMarkProps = {
  * the timeline and in every table.
  */
 export function LegendMark({ player, slot, className = 'size-6 rounded-md', isDecorative = false }: LegendMarkProps) {
-  const ring = { '--tw-ring-color': slotColour(slot) } as CSSProperties
+  const ring: CSSProperties = { '--tw-ring-color': slotColour(slot) }
 
   return (
     <img

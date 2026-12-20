@@ -1,5 +1,4 @@
 import type { Moment, StageHit } from '@brawltome/contracts'
-import type { CSSProperties } from 'react'
 import { slotColour } from '../match-styles'
 import { bodyRingStyle } from '../stage/body-ring'
 import { useStageView } from '../stage/play-camera'
@@ -40,13 +39,11 @@ export function ReviewMarkers({ moment, poses, hits }: ReviewMarkersProps) {
         <span
           key={hit.timeMs}
           className={hitNumber}
-          style={
-            {
-              left: `${hit.x * 100}%`,
-              top: `${hit.y * 100}%`,
-              '--tw-ring-color': slotColour(hit.attacker),
-            } as CSSProperties
-          }
+          style={{
+            left: `${hit.x * 100}%`,
+            top: `${hit.y * 100}%`,
+            '--tw-ring-color': slotColour(hit.attacker),
+          }}
         >
           {index + 1}
         </span>

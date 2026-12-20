@@ -151,11 +151,16 @@ type TileRowsProps<Item> = Pick<
   onClose: () => void
 }
 
-function gridStyles(columnsClass: string | undefined, minimumTileRem: number, itemCount: number, clampRows?: number) {
-  const columnStyle =
+function gridStyles(
+  columnsClass: string | undefined,
+  minimumTileRem: number,
+  itemCount: number,
+  clampRows?: number,
+): CSSProperties {
+  const columnStyle: CSSProperties =
     columnsClass === undefined
       ? { gridTemplateColumns: `repeat(auto-fill, minmax(${minimumTileRem}rem, 1fr))` }
-      : ({ '--tile-count': itemCount } as CSSProperties)
+      : { '--tile-count': itemCount }
 
   // the server can't know the column count, so css limits the rows until the grid has been measured
   const clampStyle =
