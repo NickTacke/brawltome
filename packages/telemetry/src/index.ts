@@ -137,7 +137,7 @@ export type MetricSnapshot = ReadonlyArray<{
   series: readonly MetricSeries[]
 }>
 
-const runtime = ['api', 'operations-worker', 'web', 'discord'] as const
+const runtime = ['api', 'operations-worker', 'discord'] as const
 const method = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD'] as const
 
 const route = [
@@ -152,8 +152,6 @@ const route = [
   'overlay',
   'desktop',
   'events',
-  'web',
-  'api',
   'other',
 ] as const
 
@@ -1451,7 +1449,7 @@ export function statusClassOf(status: number): (typeof statusClass)[number] {
 
 export function instrumentHttpHandler(
   telemetry: Telemetry,
-  runtimeName: 'api' | 'operations-worker' | 'web' | 'discord',
+  runtimeName: 'api' | 'operations-worker' | 'discord',
   handler: (request: Request) => Response | Promise<Response>,
   options: { acceptIncoming?: (request: Request) => boolean } = {},
 ): (request: Request) => Promise<Response> {

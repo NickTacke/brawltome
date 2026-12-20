@@ -64,7 +64,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/api-client': ['.'],
     '@brawltome/replay-core': ['.'],
     '@brawltome/replay-viewer': ['.'],
-    '@brawltome/telemetry': ['.', './analytics-labels', './node', './propagation'],
+    '@brawltome/telemetry': ['.', './analytics-labels', './node'],
     '@brawltome/architecture': [],
     '@brawltome/analytics-review': [],
     '@brawltome/accounts': ['.', './dead-letter-hooks', './testing'],

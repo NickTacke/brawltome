@@ -51,18 +51,3 @@ export function requestContextFromHeaders(
     sampled: incoming?.sampled ?? true,
   }
 }
-
-function randomHex(bytes: number): string {
-  const values = crypto.getRandomValues(new Uint8Array(bytes))
-
-  return Array.from(values, (value) => value.toString(16).padStart(2, '0')).join('')
-}
-
-export function createEdgeRequestContext(): TelemetryContext {
-  return {
-    requestId: crypto.randomUUID(),
-    traceId: randomHex(16),
-    spanId: randomHex(8),
-    sampled: false,
-  }
-}
