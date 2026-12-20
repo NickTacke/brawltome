@@ -20,11 +20,46 @@ const SCALAR_SCRIPT_INTEGRITY = 'sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRo
 const introduction = [
   'Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.',
   '',
+  '### Quick start',
+  '',
+  '1. Upload a `.replay` file: `POST /replay-api/parses`. You get a parse, usually `queued`.',
+  '2. Poll `GET /replay-api/parses/{id}` every 10 s until `status` is no longer `queued`: `done`, `failed` or',
+  '   `expired`. A parse takes under a minute when the queue is quiet.',
+  "3. `GET /replay-api/parses/{id}/data`: the match, each player's stats and the events.",
+  '4. `GET /replay-api/parses/{id}/timeline`: every step of the match, for a replay player.',
+  '',
+  'With the packages, the key stays on your server and the page gets the timeline and the players:',
+  '',
+  '```ts',
+  '// server: npm i @brawltome/api-client',
+  "import { createClient } from '@brawltome/api-client'",
+  '',
+  'const brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })',
+  "const uploaded = await brawltome.uploadReplay(file, 'match.replay')",
+  'const parse = await brawltome.waitForParse(uploaded.id, { timeoutMs: 120_000 })',
+  "if (parse.status !== 'done') throw new Error(parse.failure ?? parse.status)",
+  'const data = await brawltome.getData(parse.id)',
+  'const timeline = await brawltome.getTimeline(parse.id)',
+  '```',
+  '',
+  '```tsx',
+  '// page: npm i @brawltome/replay-viewer',
+  "import { ReplayViewer } from '@brawltome/replay-viewer'",
+  '',
+  '<ReplayViewer timeline={timeline} players={data.match.players} />',
+  '```',
+  '',
+  "Every call throws a `BrawltomeApiError` with a `code` from the endpoint's list, such as `NO_TIMELINE` for a custom",
+  'room.',
+  '',
   'Packages:',
   '',
-  '- `@brawltome/api-client`: typed client for these endpoints',
-  "- `@brawltome/replay-viewer`: React player for a parse's timeline",
-  '- `@brawltome/replay-core`: the timeline helpers the viewer uses, for building your own player',
+  '- [`@brawltome/api-client`](https://www.npmjs.com/package/@brawltome/api-client): typed client for these',
+  '  endpoints',
+  "- [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer): React player for a parse's",
+  '  timeline',
+  '- [`@brawltome/replay-core`](https://www.npmjs.com/package/@brawltome/replay-core): the timeline helpers the viewer',
+  '  uses, for building your own player',
   '',
   '### Authentication',
   '',
@@ -37,7 +72,7 @@ const introduction = [
   '{ "defined": true, "code": "DAILY_LIMIT", "status": 429, "message": "...", "data": { "retryAfterSeconds": 3600 } }',
   '```',
   '',
-  '`code` is stable, `message` is for people, `data` depends on the code.',
+  '`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.',
 ].join('\n')
 
 // the client and test-request buttons are off: a key never belongs in a browser
@@ -62,6 +97,7 @@ const referencePage = `<!doctype html>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>This page needs JavaScript. The API is described in <a href="${DOCUMENT_PATH}">openapi.json</a>.</noscript>
     <script src="${SCALAR_SCRIPT_URL}" integrity="${SCALAR_SCRIPT_INTEGRITY}" crossorigin="anonymous"></script>
     <script>Scalar.createApiReference('#app', ${JSON.stringify(scalarConfiguration)})</script>
   </body>

@@ -65,6 +65,7 @@ describe('public API reference', () => {
     expect(Object.keys(document.components.securitySchemes)).toEqual(['apiKey'])
     expect(document.info.description).toContain('Authorization: Bearer')
     expect(document.info.description).toContain('@brawltome/replay-viewer')
+    expect(document.info.description).toContain('### Quick start')
   })
 
   test('reads well: form upload, no safe-integer bounds, error codes as descriptions', async () => {
@@ -86,5 +87,8 @@ describe('public API reference', () => {
     expect(page).toContain('@scalar/api-reference@1.89.0')
     expect(page).toContain('integrity="sha384-')
     expect(page).toContain('"url":"/docs/openapi.json"')
+    // a reader without scripts still finds the document
+    expect(page).toContain('<noscript>')
+    expect(page).toContain('<a href="/docs/openapi.json">')
   })
 })

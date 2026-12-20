@@ -15,7 +15,7 @@ import { z } from './zod'
 
 export const REPLAY_TIMELINE_VERSION = 1
 
-const step = z.number().int().describe('Step of the match, see `stepMs`')
+const step = z.number().int().describe('Step of the match; a step lasts `stepMs` ms')
 const slot = z.number().int().min(1)
 const animationIndex = z.number().int().nonnegative()
 
@@ -143,7 +143,7 @@ export const replayTimelineSchema = z
     version: z.literal(REPLAY_TIMELINE_VERSION),
     build: z.string().describe('Parser version'),
     patch: z.string().describe('Game patch'),
-    stepMs: z.number().int().positive().describe('Length of a step in ms. All times here are steps'),
+    stepMs: z.number().int().positive().describe('Length of a step in ms. Times here are in steps'),
     startStep: step.describe('Step the match starts'),
     endStep: step.describe('Step the match ends'),
     stepZeroTime: z

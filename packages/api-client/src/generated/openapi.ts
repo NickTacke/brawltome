@@ -534,14 +534,14 @@ export interface operations {
                         }[];
                         /** @description Null for a custom room */
                         timeline: {
-                            /** @description Length of a step in ms. All times in the timeline are steps */
+                            /** @description Length of a step in ms. Times in the timeline are in steps */
                             stepMs: number;
-                            /** @description Step of the match, see `timeline.stepMs` */
+                            /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                             startStep: number;
-                            /** @description Step of the match, see `timeline.stepMs` */
+                            /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                             endStep: number;
                             events: ({
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "attack";
@@ -551,7 +551,7 @@ export interface operations {
                                 signature: boolean;
                                 air: boolean;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "hit";
@@ -567,7 +567,7 @@ export interface operations {
                                 /** @description A hit on a teammate */
                                 teamDamage: boolean;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "ko";
@@ -579,7 +579,7 @@ export interface operations {
                                 /** @description KO'd by a teammate */
                                 teamKo: boolean;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "dodge";
@@ -591,7 +591,7 @@ export interface operations {
                                 /** @description A dodge in the air */
                                 air: boolean;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "jump";
@@ -599,13 +599,13 @@ export interface operations {
                                 /** @description An air jump */
                                 air: boolean;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @enum {string} */
                                 type: "dash" | "respawn";
                                 player: number;
                             } | {
-                                /** @description Step of the match, see `timeline.stepMs` */
+                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @enum {string} */
                                 type: "pickup" | "throw" | "drop";
@@ -856,7 +856,7 @@ export interface operations {
                         build: string;
                         /** @description Game patch */
                         patch: string;
-                        /** @description Length of a step in ms. All times here are steps */
+                        /** @description Length of a step in ms. Times here are in steps */
                         stepMs: number;
                         /** @description Step the match starts */
                         startStep: number;
@@ -865,7 +865,7 @@ export interface operations {
                         /** @description Game clock at step 0 in ms, which times the respawn blink. Null from older parser versions */
                         stepZeroTime: number | null;
                         events: ({
-                            /** @description Step of the match, see `stepMs` */
+                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "attack";
@@ -875,7 +875,7 @@ export interface operations {
                             signature: boolean;
                             air: boolean;
                         } | {
-                            /** @description Step of the match, see `stepMs` */
+                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "hit";
@@ -891,7 +891,7 @@ export interface operations {
                             /** @description A hit on a teammate */
                             teamDamage: boolean;
                         } | {
-                            /** @description Step of the match, see `stepMs` */
+                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "ko";
@@ -903,7 +903,7 @@ export interface operations {
                             /** @description KO'd by a teammate */
                             teamKo: boolean;
                         } | {
-                            /** @description Step of the match, see `stepMs` */
+                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "dodge";
@@ -915,7 +915,7 @@ export interface operations {
                             /** @description A dodge in the air */
                             air: boolean;
                         } | {
-                            /** @description Step of the match, see `stepMs` */
+                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "jump";
@@ -923,13 +923,13 @@ export interface operations {
                             /** @description An air jump */
                             air: boolean;
                         } | {
-                            /** @description Step of the match, see `stepMs` */
+                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @enum {string} */
                             type: "dash" | "respawn";
                             player: number;
                         } | {
-                            /** @description Step of the match, see `stepMs` */
+                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @enum {string} */
                             type: "pickup" | "throw" | "drop";
