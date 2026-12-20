@@ -1,8 +1,7 @@
 import type { Timeline } from '@brawltome/replay-player'
 import { z } from 'zod'
 
-// the timeline the site serves for playing a match back (the replays module's trimmed timeline), read into the shape
-// @brawltome/replay-player draws from. a timeline of another shape is refused, and the page plays without legends
+// a timeline of another shape is refused, and the page plays without legends
 
 type PlayerTracks = Timeline['state'][string]
 type Position = Timeline['positions'][string]
@@ -12,8 +11,7 @@ function isObject(value: unknown): value is object {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-// a long match has thousands of samples per track, so the tracks, positions and objects are checked for their shape
-// only, not sample by sample
+// a long match has thousands of samples per track, so only the outer shape is checked
 const playerTracksSchema = z.custom<PlayerTracks>(isObject)
 const positionSchema = z.custom<Position>((value) => typeof value === 'number' || isObject(value))
 const lineObjectSchema = z.custom<LineObject>(isObject)
@@ -30,7 +28,6 @@ const playbackSchema = z.object({
   state: z.record(z.string(), playerTracksSchema),
 })
 
-/** Reads a fetched playback timeline; throws when it isn't one. */
 export function readPlaybackTimeline(value: unknown): Timeline {
   const parsed = playbackSchema.safeParse(value)
 
@@ -40,11 +37,11 @@ export function readPlaybackTimeline(value: unknown): Timeline {
 
   const { stepZeroTime, ...timeline } = parsed.data
 
-  // the player tints players only in a line whose clock at step 0 is known, and tells that by the field being there
+  // the replay player tints players only when stepZeroTime is present at all
   return stepZeroTime === null ? timeline : { ...timeline, stepZeroTime }
 }
 
-/** Fetches and reads a match's playback timeline from the site; the browser unpacks the gzip itself. */
+// the browser unpacks the gzip itself
 export async function fetchPlaybackTimeline(path: string, signal: AbortSignal): Promise<Timeline> {
   const response = await fetch(path, { signal })
 
@@ -55,7 +52,7 @@ export async function fetchPlaybackTimeline(path: string, signal: AbortSignal): 
   return readPlaybackTimeline(await response.json())
 }
 
-/** The timeline's step at a time of the page's clock, which counts from the match's first step; fractional between steps. */
+// the page's clock counts from the match's first step; fractional between steps
 export function stepAt(timeline: Timeline, timeMs: number): number {
   return timeline.startStep + timeMs / (timeline.stepMs ?? 16)
 }

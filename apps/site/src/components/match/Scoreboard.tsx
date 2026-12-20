@@ -4,7 +4,6 @@ import { PlayerNumbers } from './PlayerNumbers'
 import { PlayerPick } from './PlayerPick'
 import { scoreboardRows } from './scoreboard-rows'
 
-// the players of one side of the match: a team, or a player on their own
 type Side = { key: number; isWinner: boolean; players: MatchPlayer[] }
 
 function sidesOf(players: MatchPlayer[]): Side[] {
@@ -24,10 +23,6 @@ type ScoreboardProps = {
   onSelect: (slot: number) => void
 }
 
-/**
- * Who played, side by side under how it ended for them, and their numbers next to each other. Picking a player,
- * by their row or by their legend over the numbers, turns the page to their side of the match.
- */
 export function Scoreboard({ players, selectedSlot, stocks, onSelect }: ScoreboardProps) {
   return (
     <section>

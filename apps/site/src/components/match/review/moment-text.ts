@@ -3,8 +3,6 @@ import { formatDamage } from '../match-format'
 import { knockoutMove, zoneNames } from './knockout-text'
 import { weaponMoveCode } from './move-notation'
 
-// a moment in words: only what the line records, kept as short as players would say it
-
 const afterMovement: Record<string, string> = {
   jumped: 'after a jump',
   dashed: 'after a dash',
@@ -15,7 +13,7 @@ function seconds(ms: number): string {
   return `${(ms / 1000).toFixed(2)} s`
 }
 
-/** True for the first hit and for every hit with another weapon than the one before, where the weapon is shown. */
+// the first hit counts too, as these are the hits that show their weapon
 export function changesWeapon(hits: MomentHit[], index: number): boolean {
   return index === 0 || hits[index]?.weapon !== hits[index - 1]?.weapon
 }
@@ -34,7 +32,6 @@ function freeLine(lead: Lead): string {
   return movement ? `${place} ${movement}` : place
 }
 
-/** What the player who got hit was doing when the first hit landed, as a player would put it. */
 export function leadEvidence(lead: Lead | null): string {
   if (!lead) {
     return ''
@@ -67,10 +64,8 @@ export function leadEvidence(lead: Lead | null): string {
   return freeLine(lead)
 }
 
-/**
- * How a KO went: where they went out and at what. A KO the game credits with no punish behind it has no hits on the
- * card, so its move comes first; an SD's or a team KO's class already says what happened.
- */
+// a KO the game credits with no punish has no hits on the card, so its move comes first; an SD's or a team KO's
+// class already says what happened
 export function knockoutFacts(moment: Moment): string {
   const { knockout } = moment
 
@@ -84,7 +79,6 @@ export function knockoutFacts(moment: Moment): string {
   return hasOwnMove ? `${knockoutMove(knockout)} · ${out}` : out
 }
 
-/** How the moment began and how a KO went, as the line records them. */
 export function momentBeginning(moment: Moment): string {
   return [leadEvidence(moment.lead), knockoutFacts(moment)].filter(Boolean).join(' · ')
 }

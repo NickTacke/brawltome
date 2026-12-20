@@ -22,22 +22,17 @@ import { useWatchRequests } from './use-watch-requests'
 
 const noPoses: Pose[] = []
 
-// the lead stands beside the stage from this width of the replay on; under it on anything narrower
 const besideStage = 'shrink-0 @max-[40rem]:hidden'
 const underStage = '@[40rem]:hidden'
 
 type ReviewReplayProps = {
   insights: MatchInsights
-  // the match's art and playback timeline, loaded by the page, which shows the map's picture from them too
+  // loaded by the page, which draws the map's picture from them too
   legends: Legends
-  // the player the review is about; picking another restarts a running review but keeps the replay
+  // picking another restarts a running review but keeps the replay
   selectedSlot: number
 }
 
-/**
- * The match's replay, with its controls and lanes on the stage like a video player's. Watching, it plays; reviewing,
- * it stops on each of the picked player's key moments and explains them on the stage.
- */
 export function ReviewReplay({ insights, legends, selectedSlot }: ReviewReplayProps) {
   const { stage } = insights.insights
   const playback = usePlayback(stage.durationMs)
@@ -80,7 +75,6 @@ export function ReviewReplay({ insights, legends, selectedSlot }: ReviewReplayPr
       choices={mode.choices}
       scope={mode.scope}
       onScope={mode.pickScope}
-      // a line without animations always shows the whole stage, so it has no camera to pick
       cameraMode={stage.hasAnimations ? cameraMode : null}
       onCameraMode={setCameraMode}
     />
@@ -121,7 +115,6 @@ export function ReviewReplay({ insights, legends, selectedSlot }: ReviewReplayPr
   )
 }
 
-/** The stage with the lead panel standing beside it, or lying under it when the replay is narrow. */
 function StageBesideLead({ stage, lead }: { stage: ReactNode; lead: (isUpright: boolean) => ReactNode }) {
   return (
     <>

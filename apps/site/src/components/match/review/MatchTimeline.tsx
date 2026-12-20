@@ -8,7 +8,7 @@ import { TimelineHover } from './TimelineHover'
 import { TimelineScrubber } from './TimelineScrubber'
 import { usePlotHover } from './use-plot-hover'
 
-// a line through every lane, with a knob on top to show it can be dragged
+// the knob on top shows it can be dragged
 function Playhead({ share }: { share: number }) {
   return (
     <span
@@ -20,23 +20,17 @@ function Playhead({ share }: { share: number }) {
 
 type MatchTimelineProps = {
   insights: MatchInsights
-  // the playback timeline, for what each player holds in the readout; null until it loads
   timeline: Timeline | null
   selectedSlot: number
   timeMs: number
   onSeek: (timeMs: number) => void
-  // the stops of a review, none while watching
   stops: Moment[]
   stopIndex: number
   onGoTo: (position: number) => void
-  // the readout opens under the timeline when it lies along the stage's top edge
+  // true when the timeline lies along the stage's top edge
   opensBelow: boolean
 }
 
-/**
- * The replay's timeline and its scrubber: a lane per player with their stocks reddening with damage. A review puts
- * its stops on the stocks of whoever got hit.
- */
 export function MatchTimeline(props: MatchTimelineProps) {
   const { insights, timeMs, stops } = props
   const { durationMs } = insights.insights.stage
@@ -44,8 +38,8 @@ export function MatchTimeline(props: MatchTimelineProps) {
   const { plotRef, hover, track, clear } = usePlotHover()
   const placed = stops.map((stop, position) => ({ stop, position }))
 
-  // a mouse reads out where it rests, and not while it scrubs, as the stage then shows the moment itself. a finger
-  // can't rest without pressing, so it reads out while it presses and scrubs, and lifting it puts the readout away
+  // a mouse reads out where it rests, not while it scrubs, as the stage then shows the moment itself. a finger can't
+  // rest without pressing, so it reads out while pressed
   function readOut(event: PointerEvent) {
     const isPressed = event.buttons !== 0
     const isReading = event.pointerType === 'mouse' ? !isPressed : isPressed
@@ -58,9 +52,9 @@ export function MatchTimeline(props: MatchTimelineProps) {
   }
 
   return (
-    // a gutter before the lanes for who each one is
+    // ml-9 is the gutter for who each lane is
     <div className="relative mr-1 ml-9">
-      {/* a pointer-only readout: the slider and the stops are controls of their own */}
+      {/* pointer-only readout, the slider and the stops are controls of their own */}
       <div
         ref={plotRef}
         className="relative grid gap-0.5"

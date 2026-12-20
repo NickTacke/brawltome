@@ -5,13 +5,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { fetchPlaybackTimeline } from './playback-timeline'
 import { useStageTools } from './stage-tools'
 
-// what drawing the match's legends needs: the art the replay worker exported for it, and the playback timeline the
-// legends, the tokens and the game's camera are drawn from. the timeline loads whatever the art's state, as the
-// tokens that stand in for the legends play from it too
+// the timeline loads whatever the art's state, as the stand-in tokens play from it too
 
 type Art = MatchDetailContract['art']
 
-// drawing: the replay worker hasn't exported the match's art yet
+// drawing means the replay worker hasn't exported the match's art yet
 export type LegendsState = 'drawing' | 'loading' | 'ready' | 'unavailable'
 
 export type Legends = {
@@ -19,7 +17,7 @@ export type Legends = {
   timeline: Timeline | null
   track: CameraTrack | null
   state: LegendsState
-  // true while the art downloads; a match whose art is still being exported waits without it
+  // false while the art is still being exported
   isDownloading: boolean
 }
 
@@ -29,13 +27,11 @@ type Load<Value> =
   | { status: 'loaded'; value: Value }
   | { status: 'failed' }
 
-// the page draws a frame per display refresh, which is 60 a second on most screens; the game's camera updates once per
-// drawn frame, so it is played at that rate
+// one frame per display refresh on most screens, and the game's camera updates once per drawn frame
 const framesPerSecond = 60
 
-// a queued or failed export keeps the last good manifest, so art shows whenever there is one; without one, only a
-// match whose art is queued is still waiting for its legends. without a timeline nothing could play the art, so none
-// is downloaded
+// a queued or failed export keeps the last good manifest; without a timeline nothing could play the art, so none is
+// downloaded
 function manifestOf(art: Art, playbackPath: string | null): { manifestUrl: string; baseUrl: string } | null {
   if (!playbackPath || !art.manifestUrl || !art.baseUrl) {
     return null
@@ -44,7 +40,6 @@ function manifestOf(art: Art, playbackPath: string | null): { manifestUrl: strin
   return { manifestUrl: art.manifestUrl, baseUrl: art.baseUrl }
 }
 
-/** Whether the legends are on the way, drawn, or not coming, from how far the art and the timeline have loaded. */
 export function legendsStateOf(art: Art, replay: Load<Replay>, timeline: Load<Timeline>): LegendsState {
   if (replay.status === 'failed' || timeline.status === 'failed') {
     return 'unavailable'
@@ -61,7 +56,7 @@ export function legendsStateOf(art: Art, replay: Load<Replay>, timeline: Load<Ti
   return 'loading'
 }
 
-/** The legends before anything has loaded, as the server renders them. */
+// as the server renders them
 export function initialLegends(art: Art, playbackPath: string | null): Legends {
   const replay: Load<Replay> = manifestOf(art, playbackPath) ? { status: 'loading' } : { status: 'idle' }
   const timeline: Load<Timeline> = playbackPath ? { status: 'loading' } : { status: 'failed' }
@@ -70,7 +65,6 @@ export function initialLegends(art: Art, playbackPath: string | null): Legends {
   return { replay: null, timeline: null, track: null, state, isDownloading: replay.status === 'loading' }
 }
 
-/** Whether the players are drawn as their legends: the art and the timeline are in. Until then tokens stand in. */
 export function areLegendsDrawn(legends: Legends): boolean {
   return legends.state === 'ready' && legends.replay !== null && legends.timeline !== null
 }
@@ -86,7 +80,7 @@ function reportUnlessAborted(what: string, error: unknown): void {
   }
 }
 
-// a load's answer with the address it was for, so a new address reads as loading until its own answer is in
+// tagged with its address, so a new address reads as loading until its own answer is in
 type Answer<Value> = { source: string; load: Load<Value> }
 
 const idleLoad: Load<never> = { status: 'idle' }
@@ -112,7 +106,7 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
     const controller = new AbortController()
     const answerWith = (load: Load<Replay>) => setAnswer({ source: manifestUrl, load })
 
-    // a player whose art can't load draws as nothing while the others play on, so it's only reported
+    // a player whose art can't load draws as nothing while the others play on
     const onMissing = (slot: string, error: Error) =>
       reportUnlessAborted(`load the art of player ${slot} at ${manifestUrl}`, error)
 
@@ -122,7 +116,7 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
           return
         }
 
-        // art that fails after the first seconds could never be drawn, so the portraits play instead of waiting on it
+        // art that fails after the first seconds could never be drawn, so the portraits play instead
         replay.loaded.catch((error: unknown) => {
           if (controller.signal.aborted) {
             return
@@ -190,7 +184,7 @@ function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
   return loadFor(answer, playbackPath)
 }
 
-// the game's camera over the whole match, played once per match; an export without the level's bounds has none
+// an export without the level's bounds has no camera track
 function trackOf(replay: Replay | null, timeline: Timeline | null): CameraTrack | null {
   const bounds = replay?.manifest.cameraBounds
 
@@ -201,7 +195,7 @@ function trackOf(replay: Replay | null, timeline: Timeline | null): CameraTrack 
   return cameraTrack(timeline, bounds, { ...cameraOptions(replay.manifest), fps: framesPerSecond })
 }
 
-/** The match's legends and timeline, once the first seconds of the art can be drawn; the rest goes on loading after. */
+// ready once the first seconds of the art can be drawn; the rest keeps loading after
 export function useLegends(art: Art, playbackPath: string | null): Legends {
   const replayLoad = useReplayArt(art, playbackPath)
   const timelineLoad = usePlaybackTimeline(playbackPath)

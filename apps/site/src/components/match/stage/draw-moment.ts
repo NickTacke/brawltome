@@ -2,20 +2,16 @@ import type { Matrix, Rect, Replay, Timeline } from '@brawltome/replay-player'
 import { drawObject, drawPlayer, objectsAt, poseAt } from '@brawltome/replay-player'
 import { bubblesBySlot, drawBubbles, intoBubble } from './offscreen-bubbles'
 
-// while a frame can't be drawn whole, the last one that could stays on screen, unless the clock has jumped away from it
+// a jump further than this from the last whole frame stops holding it
 const heldFrameSteps = 30
 
-// what drawing a moment reads: the match's art and its timeline
 export type DrawnMatch = { replay: Replay; timeline: Timeline }
 
-// how the frame shows the level: the matrix to the canvas's pixels, and the part of the level in view
+// transform maps to the canvas's pixels
 export type Framing = { transform: Matrix; view: Rect }
 
-/**
- * Draws the players and objects at a step, objects marked as behind under the players and the rest over them, then
- * the bubbles of the players out of view, who are drawn in them. Each is drawn whole or not at all; false when one
- * couldn't be, as its art hasn't loaded yet.
- */
+// objects marked behind go under the players, the rest over them, then the bubbles of players out of view; false when
+// some art hasn't loaded yet
 function drawStep(context: CanvasRenderingContext2D, match: DrawnMatch, step: number, framing: Framing): boolean {
   const { replay, timeline } = match
   const { transform } = framing
@@ -47,10 +43,7 @@ function drawStep(context: CanvasRenderingContext2D, match: DrawnMatch, step: nu
   return drawBubbles(context, replay, bubbles.values(), transform) && isWhole
 }
 
-/**
- * Draws one moment of playback; false when it couldn't be drawn whole. The last whole frame then stays on screen while
- * the art loads, so a legend never blinks out; after a jump there is no such frame, and what could be drawn shows.
- */
+// holds the last whole frame while art loads, so a legend never blinks out; after a jump there is none to hold
 export function drawMoment(
   canvas: HTMLCanvasElement,
   match: DrawnMatch,

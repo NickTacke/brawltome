@@ -21,10 +21,6 @@ const widePage =
 
 type MatchPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
-/**
- * The review page of a stock 1v1 or 2v2: who played down the side, the replay first, the numbers behind it underneath.
- * Picking a player turns the whole page to them without reloading the replay.
- */
 export function MatchPage({ match, insights }: MatchPageProps) {
   const { players, picked, pick } = usePickedPlayer(insights)
   const art = useMatchArt(match.id, match.art)

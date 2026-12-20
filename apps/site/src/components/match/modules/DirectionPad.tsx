@@ -3,7 +3,7 @@ import { statLabel } from '../../player/player-styles'
 
 const faintestShare = 0.08
 
-/** Nine cells for the nine ways to dodge: towards the enemy on the left, away on the right, spot in the middle. */
+// towards the enemy on the left, away on the right, spot dodge in the middle
 export function DirectionPad({ habit, accent }: { habit: Habit; accent: string }) {
   const most = Math.max(1, ...habit.options.map((option) => option.count))
 

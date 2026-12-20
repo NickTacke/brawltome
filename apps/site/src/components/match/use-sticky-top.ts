@@ -5,10 +5,7 @@ import { useEffect, useState } from 'react'
 const gapPx = 40
 const bottomGapPx = 24
 
-/**
- * Where a side column sticks. One that fits the screen sticks under the top; a taller one scrolls along until its
- * end is in view and sticks there, so it never leaves a hole next to a longer column.
- */
+// a column taller than the screen scrolls until its end is in view and sticks there, so it never leaves a hole
 export function useStickyTop(columnRef: RefObject<HTMLElement | null>): number {
   const [topPx, setTopPx] = useState(gapPx)
 

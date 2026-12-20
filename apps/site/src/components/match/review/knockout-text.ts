@@ -8,7 +8,6 @@ function isCredited(knockout: Knockout): boolean {
   return knockout.killer !== null && knockout.killer !== knockout.victim
 }
 
-/** What sent a player out, in the community's terms: `greatsword dsig`, or `SD` when nobody did. */
 export function knockoutMove(knockout: Knockout): string {
   if (knockout.isByTeammate) {
     return 'team KO'

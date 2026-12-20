@@ -2,11 +2,8 @@ import { useEffect, useRef } from 'react'
 
 const notSeen = Symbol('not seen')
 
-/**
- * Runs an action after the first render and after each render where the value changed, not on renders that only
- * changed what the action reads. Compare with `Object.is`, so pass a primitive or an object that is new only when it
- * means a change.
- */
+// runs when value changes, not when only what the action reads changes; compared with Object.is, so pass a primitive
+// or an object that is new only on a real change
 export function useOnChange<Value>(value: Value, action: (value: Value) => void) {
   const seen = useRef<Value | typeof notSeen>(notSeen)
 

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 
 export const lanesFoldStorageKey = 'brawltome-replay-lanes'
 
-// storage can be blocked or missing, as in a private window; the choice then lasts until the page reloads
+// storage can be blocked, as in a private window; the choice then lasts until a reload
 let isFoldedWithoutStorage = false
 
 const foldListeners = new Set<() => void>()
@@ -41,10 +41,7 @@ function serverIsFolded(): boolean {
   return false
 }
 
-/**
- * Whether the viewer folded the lanes down to a thin bar, as they last left them on any match. The server can't
- * know, so the page first comes unfolded and folds them as soon as it runs.
- */
+// the server can't know, so the page renders unfolded and folds once it runs
 export function useLanesFold() {
   const isFolded = useSyncExternalStore(subscribeToFold, readIsFolded, serverIsFolded)
 

@@ -34,7 +34,6 @@ type OpeningKindListProps = {
   onSelect: (kind: LeadKind) => void
 }
 
-/** One way round of the neutral game: every way an opening began, by the damage it led to. */
 export function OpeningKindList({ way, records, selected, onSelect }: OpeningKindListProps) {
   const { title, bar, count, damage } = ways[way]
   const shown = records.filter((record) => count(record) > 0).sort((left, right) => damage(right) - damage(left))

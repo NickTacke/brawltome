@@ -2,45 +2,37 @@ import type { BodyPx } from '../stage/body-ring'
 import type { Pose } from '../stage/pose'
 import { tagWidthPx } from '../stage/tag-stack'
 
-// where a review's card sits on the stage, measured in pixels of the stage
+// every measure here is in stage pixels
 
 type Size = { width: number; height: number }
 export type Rect = { left: number; top: number; right: number; bottom: number }
 export type Point = { x: number; y: number }
 
-// what the card has to share the stage with: the panel of lanes along one edge, and what else lies on the stage,
-// like the fullscreen button in its corner
 export type CardSpace = {
   card: Size
   stage: Size
-  // how big the players are drawn on the stage: the ring around each and the tag over them
   body: BodyPx
   panel: { edge: 'top' | 'bottom'; bandPx: number }
   obstacles: Rect[]
 }
 
-// the two players a stop is about
 export type StopPlayers = { victim: number | null; attacker: number | null }
 
 export type CardPlace = Point & {
-  // true when a card of this shape has no place beside the lanes that is clear of the stop's players
+  // no place for a card of this shape stays clear of the stop's players
   isOnStopPlayers: boolean
 }
 
-// between the card and the stage's edges, as the panel of lanes keeps
+// the same gap to the stage's edges as the lanes panel keeps
 const gapPx = 8
-// the air the card leaves around the ring of a review's stop
 const ringAirPx = 4
-// where the card is tried across the stage in each of its rows, as shares of the way from left to right: the corners
-// first, then the middle, then between
+// shares of the stage width tried in each row, in order: the corners, the middle, then between
 const acrossShares = [0, 1, 0.5, 0.25, 0.75, 0.125, 0.875, 0.375, 0.625]
 
-// the middle of the ring around a player: the middle of their body, over the feet their pose is at
 function ringMiddle(pose: Pose, { stage, body }: CardSpace): Point {
   return { x: pose.x * stage.width, y: pose.y * stage.height - body.ringMiddlePx }
 }
 
-// what a player takes up around their feet: the ring of a review's stop around the body, and the tag over them
 function bodyRect(pose: Pose, space: CardSpace): Rect {
   const middle = ringMiddle(pose, space)
   const ringReach = space.body.ringRadiusPx + ringAirPx
@@ -66,7 +58,6 @@ function rectAt(place: Point, card: Size): Rect {
   return { left: place.x, top: place.y, right: place.x + card.width, bottom: place.y + card.height }
 }
 
-// the top and bottom rows the card can take between the stage's edges and the lanes' band
 function rowBounds({ card, stage, panel }: CardSpace): { top: number; bottom: number } {
   const top = gapPx + (panel.edge === 'top' ? panel.bandPx : 0)
   const bottom = stage.height - gapPx - card.height - (panel.edge === 'bottom' ? panel.bandPx : 0)
@@ -74,19 +65,15 @@ function rowBounds({ card, stage, panel }: CardSpace): { top: number; bottom: nu
   return { top, bottom }
 }
 
-/**
- * Every place the card can take: along the top, along the bottom and across the middle, inside the stage, off the
- * lanes' band and clear of everything else that lies on the stage. The order is the order of preference: the top
- * first, as it is sky on every stage, and a corner before the places between.
- */
+// in order of preference: the top first, as it is sky on every stage, and corners before the places between
 function placesIn(space: CardSpace): Point[] {
   const { card, stage, obstacles } = space
   const { top, bottom } = rowBounds(space)
   const reach = Math.max(stage.width - 2 * gapPx - card.width, 0)
-  // a row under whatever lies along the top, for when the top row itself is taken by it
+  // for when something lying along the top takes the top row
   const alongTop = obstacles.filter((obstacle) => obstacle.top === 0)
   const underObstacles = Math.max(top, ...alongTop.map((obstacle) => obstacle.bottom + gapPx))
-  // a card too high for the room between the stage's edge and the band has no row at all
+  // a card too tall for the room between the stage's edge and the band gets no row
   const rows = [top, underObstacles, bottom, (top + bottom) / 2].filter((y) => y >= top && y <= bottom)
   const places = rows.flatMap((y) => acrossShares.map((share) => ({ x: gapPx + reach * share, y })))
   const isFree = (place: Point) => obstacles.every((obstacle) => sharedArea(rectAt(place, card), obstacle) === 0)
@@ -94,7 +81,7 @@ function placesIn(space: CardSpace): Point[] {
   return places.filter(isFree)
 }
 
-// for a stage too small to hold the card beside the lanes: its top left corner, kept inside the stage
+// for a stage too small to hold the card beside the lanes
 function cornerInside({ card, stage }: CardSpace): Point {
   return {
     x: Math.max(Math.min(gapPx, stage.width - card.width), 0),
@@ -102,11 +89,7 @@ function cornerInside({ card, stage }: CardSpace): Point {
   }
 }
 
-/**
- * The place for the card: inside the stage and never on the lanes, never on a player of the stop, and on as little of
- * the other players as can be. When the stop's players leave a card of this shape no such place, it says so, and lies
- * where it covers the least of them; the page then tries the low, wide card.
- */
+// when no place stays clear of the stop's players it says so, and the page then tries the low, wide card
 export function placeCard(poses: Pose[], space: CardSpace, stop: StopPlayers): CardPlace {
   const shown = poses.filter((pose) => pose.isInPlay)
   const ofStop = shown.filter((pose) => pose.slot === stop.victim || pose.slot === stop.attacker)
@@ -127,7 +110,7 @@ export function placeCard(poses: Pose[], space: CardSpace, stop: StopPlayers): C
   return { ...(leastOnStop ?? cornerInside(space)), isOnStopPlayers: true }
 }
 
-/** The line from the card's corner that faces a player to the edge of the ring around them; none when they touch. */
+// null when the card already reaches the ring
 export function lineToRing(place: Point, space: CardSpace, pose: Pose): { from: Point; to: Point } | null {
   const card = rectAt(place, space.card)
   const ring = ringMiddle(pose, space)

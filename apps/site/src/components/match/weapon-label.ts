@@ -8,7 +8,6 @@ const weaponLabels: Record<string, string> = {
   Unarmed: 'Unarmed',
 }
 
-/** A weapon as players name it: `Pistol` is `Blasters`, `RocketLance` is `Rocket Lance`. */
 export function weaponLabel(weapon: string): string {
   return weaponLabels[weapon] ?? weapon.replaceAll(/([a-z])([A-Z])/g, '$1 $2')
 }

@@ -1,7 +1,7 @@
 import type { Habit } from '@brawltome/contracts'
 import type { MatchPlayer } from '../match-players'
 
-// one habit for every player of the match: the picked player first, then their teammate, then the opponents
+// the picked player first, then their teammate, then the opponents
 
 export type HabitLine = { matchPlayer: MatchPlayer; habit: Habit }
 
@@ -49,7 +49,6 @@ const scores: Record<VersusSortKey, (versus: HabitVersus) => number> = {
   times: ({ own }) => (own.unit === 'times' ? own.total : 0),
 }
 
-/** Each of the picked player's habits with everyone's own pick in the same situation. */
 export function readHabitVersus(picked: MatchPlayer, players: MatchPlayer[], sort: VersusSortKey): HabitVersus[] {
   const ordered = orderFor(picked, players)
 

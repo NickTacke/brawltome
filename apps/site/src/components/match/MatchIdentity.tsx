@@ -2,7 +2,6 @@ import type { MatchInsights } from '@brawltome/contracts'
 import { formatClock } from './match-format'
 import { queueName } from './queue-name'
 
-// the map's background from the match's art: its address once loaded, held open while it downloads, or none
 export type MapImage = { url: string | null; isComing: boolean }
 
 function MapPicture({ image }: { image: MapImage }) {
@@ -14,7 +13,6 @@ function MapPicture({ image }: { image: MapImage }) {
   return <div className="size-20 shrink-0 rounded-xl bg-raised" />
 }
 
-/** What was played and where, at the top of the side column like a player's name on their page. */
 export function MatchIdentity({ insights, mapImage }: { insights: MatchInsights; mapImage: MapImage }) {
   const { summary, extras } = insights
   const rules = extras.stocks ? `${extras.stocks} stocks` : summary.modeName

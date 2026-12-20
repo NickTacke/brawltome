@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
 
-/** True once a condition has held for a while; false again as soon as it stops. */
 export function useHeldFor(isOn: boolean, delayMs: number): boolean {
   const [isHeld, setIsHeld] = useState(false)
 
-  // a condition that stopped starts its wait over the next time it holds
+  // so the wait starts over the next time it holds
   if (!isOn && isHeld) {
     setIsHeld(false)
   }

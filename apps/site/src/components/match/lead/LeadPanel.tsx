@@ -12,7 +12,6 @@ const leadMeaning = 'Stocks ahead, counting damage as part of a stock'
 // beside the stage the panel is at the page's right edge, under it at the left, and its tooltips open inwards
 type Side = { isUpright: boolean }
 
-// the lead at the playhead, as a figure with its name over it and what it means under it
 function LeadNow({ lead, finalLead, isUpright }: { lead: number; finalLead: number } & Side) {
   return (
     <div className={iconTooltipParent}>
@@ -29,7 +28,6 @@ function LeadNow({ lead, finalLead, isUpright }: { lead: number; finalLead: numb
   )
 }
 
-/** Which way along the graph is ahead, named at its two ends. */
 function SideNames({ isUpright }: Side) {
   const meaning = isUpright ? 'Right of the line, the picked side is ahead' : 'Above the line, the picked side is ahead'
 
@@ -56,10 +54,6 @@ function SideNames({ isUpright }: Side) {
   )
 }
 
-/**
- * The lead beside the replay: how far ahead the picked player is right now, and under that the whole match as a
- * graph, with both of its sides named. Under a stage too narrow to stand beside, the same lies flat.
- */
 export function LeadPanel(graph: LeadGraphProps) {
   const lead = leadAt(graph.samples, graph.timeMs)
   const finalLead = graph.samples.at(-1) ?? 0

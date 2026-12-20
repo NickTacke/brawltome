@@ -3,9 +3,6 @@ import type { Timeline } from '@brawltome/replay-player'
 import { positionAt } from '@brawltome/replay-player'
 import { stepAt } from './playback-timeline'
 
-// a pose is what the stage shows of one player at one moment besides their legend: where they are, which way they
-// face, what they hold, and their damage and stocks. tokens draw it whole; the legends' tags read it
-
 export type Pose = {
   slot: number
   // shares of the stage box; outside 0 to 1 when the player is off screen
@@ -23,7 +20,7 @@ export type Pose = {
 
 type Changes<Value> = Array<[number, Value]>
 
-// the state the trimmed timeline keeps for each player, besides what the replay player itself reads
+// the trimmed timeline's tracks beyond what the replay player itself reads
 type PlayerState = {
   status?: Changes<string>
   facingRight?: Changes<boolean>
@@ -34,7 +31,7 @@ type PlayerState = {
   dodging?: Changes<boolean>
 }
 
-/** The value a list of changes holds at a step: the last change at or before it. */
+// the last change at or before the step
 export function valueAt<Value>(changes: Changes<Value> | undefined, step: number, fallback: Value): Value {
   if (!changes) {
     return fallback
@@ -60,7 +57,7 @@ export function valueAt<Value>(changes: Changes<Value> | undefined, step: number
   return found
 }
 
-// the game holds a player in place for a moment at times; they are still in play then
+// the game sometimes holds a player in place for a moment; they are still in play then
 function isInPlayAt(state: PlayerState, step: number): boolean {
   const status = valueAt(state.status, step, '')
 
@@ -91,7 +88,6 @@ function poseOf(timeline: Timeline, slot: string, box: StageBox, step: number): 
   }
 }
 
-/** Every player's pose at a time of the page's clock, in the order of their slots. */
 export function posesAt(timeline: Timeline, box: StageBox, timeMs: number): Pose[] {
   const step = stepAt(timeline, timeMs)
   const slots = Object.keys(timeline.state).sort((left, right) => Number(left) - Number(right))

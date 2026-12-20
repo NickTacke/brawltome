@@ -6,14 +6,13 @@ type TimelineScrubberProps = {
   timeMs: number
   durationMs: number
   onSeek: (timeMs: number) => void
-  // true when the match runs from top to bottom instead of from left to right
+  // the match runs from top to bottom
   isUpright?: boolean
   title?: string
 }
 
 type Point = { x: number; y: number }
 
-// how far a finger has moved along the scrubber and across it since it pressed
 function movedFrom(start: Point, event: PointerEvent, isUpright: boolean): { along: number; across: number } {
   const movedX = Math.abs(event.clientX - start.x)
   const movedY = Math.abs(event.clientY - start.y)
@@ -21,11 +20,8 @@ function movedFrom(start: Point, event: PointerEvent, isUpright: boolean): { alo
   return isUpright ? { along: movedY, across: movedX } : { along: movedX, across: movedY }
 }
 
-/**
- * A plot of the whole match as one slider: click or drag anywhere on it to go there. A mouse goes there as it
- * presses. A finger may be starting to scroll the page, which the browser is left to do across the scrubber, so it
- * goes there once it moves along the scrubber, or where it lifts.
- */
+// a finger may be starting to scroll the page, which the browser is left to do across the scrubber, so a touch seeks
+// once it moves along the scrubber, or where it lifts
 export function TimelineScrubber({
   label,
   timeMs,
@@ -34,7 +30,7 @@ export function TimelineScrubber({
   isUpright = false,
   title,
 }: TimelineScrubberProps) {
-  // where a finger pressed, until it moves along the scrubber; null once it scrubs
+  // null once the finger scrubs
   const fingerStart = useRef<Point | null>(null)
 
   function seekAt(event: PointerEvent<HTMLDivElement>) {
@@ -64,7 +60,7 @@ export function TimelineScrubber({
     seekAt(event)
   }
 
-  // the drag keeps hold of the pointer, so it goes on when the pointer leaves the plot
+  // the capture keeps the drag going when the pointer leaves the plot
   function grab(event: PointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId)
 
@@ -85,7 +81,7 @@ export function TimelineScrubber({
     fingerStart.current = null
   }
 
-  // the browser took the press over as a scroll of the page
+  // the browser took the press over as a page scroll
   function cancel() {
     fingerStart.current = null
   }

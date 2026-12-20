@@ -1,10 +1,8 @@
 import type { MatchInsights, Moment, ReviewScope } from '@brawltome/contracts'
 
-// what a review of one player's match can step through. the insights list every stop; this only puts them in order
-// under the names a review picks them by
-
 export type ReviewChoice = { key: ReviewScope; label: string; stops: Moment[] }
 
+// key moments are the KOs and heavy punishes on either side
 const scopeLabels: Array<[ReviewScope, string]> = [
   ['key', 'Key moments'],
   ['taken', 'Hits taken'],
@@ -12,7 +10,6 @@ const scopeLabels: Array<[ReviewScope, string]> = [
   ['kos', 'KOs'],
 ]
 
-/** The short review first: the KOs and heavy punishes on either side. Then everything taken, everything landed, the KOs. */
 export function reviewChoicesOf(insights: MatchInsights, slot: number): ReviewChoice[] {
   const momentsByKey = new Map(insights.insights.moments.map((moment) => [moment.key, moment]))
 

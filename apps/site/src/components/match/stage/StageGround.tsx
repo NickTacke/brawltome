@@ -2,7 +2,7 @@ import type { Stage } from '@brawltome/contracts'
 import { artBoxOf } from './art-box'
 import type { PlacedArt } from './map-art'
 
-// the drawing is this wide and as tall as the stage box makes it; a share of the box times these gives a spot on it
+// in drawing units; the height follows the stage box's aspect
 export const stageWidth = 160
 
 function PlatformArt({ piece, height }: { piece: PlacedArt; height: number }) {
@@ -21,8 +21,8 @@ function PlatformArt({ piece, height }: { piece: PlacedArt; height: number }) {
   )
 }
 
-// a mirrored twin shares its file and corner with its piece, and moving platforms that start in one place repeat a
-// piece exactly, so a key is all a piece is drawn by and how many like it came before
+// a mirrored twin shares its file and corner, and moving platforms that start in one place repeat a piece exactly, so
+// a key counts the identical pieces before it
 function artKeysOf(art: PlacedArt[]): string[] {
   const seen = new Map<string, number>()
 
@@ -38,7 +38,6 @@ function artKeysOf(art: PlacedArt[]): string[] {
 
 type StageGroundProps = { stage: Stage; art: PlacedArt[]; height: number }
 
-/** The stage itself: its platforms' art where the art store has it, and its ground and walls as lines over it. */
 export function StageGround({ stage, art, height }: StageGroundProps) {
   const artKeys = artKeysOf(art)
 

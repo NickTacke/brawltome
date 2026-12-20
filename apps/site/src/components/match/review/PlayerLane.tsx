@@ -6,7 +6,7 @@ import { StockLane } from './StockLane'
 
 type PlayerLaneProps = {
   lane: LanePlayer
-  // a little air above the first player of a team
+  // above the first player of a team
   hasAirBefore: boolean
   durationMs: number
   stops: LaneStop[]
@@ -14,11 +14,7 @@ type PlayerLaneProps = {
   onGoTo: (position: number) => void
 }
 
-/**
- * One player's row of the timeline: their legend in their colour, their stocks, and the stops where they got hit.
- * The row is as high as the legend, which has to be told apart at a glance; the stocks lie along its bottom. It is
- * this high whatever the replay is doing: the lanes never shrink or go away.
- */
+// as high as the legend, which has to be told apart at a glance, whatever the replay is doing
 export function PlayerLane({ lane, hasAirBefore, durationMs, stops, stopIndex, onGoTo }: PlayerLaneProps) {
   const { player } = lane
 

@@ -30,7 +30,6 @@ function ToWatch({ count }: { count: number }) {
 
 type PlayerHabitsProps = { matchPlayer: MatchPlayer; players: MatchPlayer[]; durationMs: number }
 
-/** Every player's own habit in each situation, the picked player first, so a different pick stands out. */
 export function PlayerHabits({ matchPlayer, players, durationMs }: PlayerHabitsProps) {
   const [sort, setSort] = useState<VersusSortKey>('watch')
   const habits = readHabitVersus(matchPlayer, players, sort)

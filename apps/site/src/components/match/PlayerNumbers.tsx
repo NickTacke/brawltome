@@ -8,7 +8,6 @@ type Picking = { players: MatchPlayer[]; selectedSlot: number; onSelect: (slot: 
 
 type PlayerNumbersProps = Picking & { rows: NumberRow[] }
 
-// a column per player, wider when there are only two; the first player of a team stands a little apart
 function columnsOf(players: MatchPlayer[]): string {
   const isTeamMatch = players.length > 2
   const widthRem = isTeamMatch ? 3.25 : 5
@@ -22,7 +21,6 @@ function columnsOf(players: MatchPlayer[]): string {
   return `minmax(0,1fr) ${widths.join(' ')}`
 }
 
-// the picked player's column is lit from its head to its last number
 function columnLook(isPicked: boolean, isFirst: boolean, isLast: boolean): string {
   if (!isPicked) {
     return ''
@@ -51,8 +49,7 @@ function LegendHeads({ players, selectedSlot, onSelect }: Picking) {
 type RowProps = { row: NumberRow; players: MatchPlayer[]; selectedSlot: number; isLast: boolean }
 
 function NumbersRow({ row, players, selectedSlot, isLast }: RowProps) {
-  // a match of four gets lower rows, so the column still fits a laptop's screen. on a phone four columns leave a
-  // long name too little room, so it wraps and its row grows
+  // four players get lower rows to fit a laptop screen; on a phone a long name wraps and its row grows
   const rowHeight = players.length > 2 ? 'min-h-[1.625rem]' : 'min-h-7'
   const leaders = leadersOf(row, players)
   // whoever shows the leader's number leads with them, though theirs is a hair lower before rounding
@@ -83,10 +80,6 @@ function NumbersRow({ row, players, selectedSlot, isLast }: RowProps) {
   )
 }
 
-/**
- * The players' numbers side by side: a row per number with its name before it, a column per player under their
- * legend. Whoever leads a row is written brightest. A legend picks its player, as their row above does.
- */
 export function PlayerNumbers({ rows, players, selectedSlot, onSelect }: PlayerNumbersProps) {
   const columns = { gridTemplateColumns: columnsOf(players) }
 

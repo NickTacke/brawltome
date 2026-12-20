@@ -8,7 +8,6 @@ type Watching = { request: WatchRequest | null; watch: (timeMs: number) => void 
 
 const WatchContext = createContext<Watching | null>(null)
 
-/** Lets any part of the page ask the replay to play the match from a moment. */
 export function WatchProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<WatchRequest | null>(null)
 
@@ -21,12 +20,11 @@ export function WatchProvider({ children }: { children: ReactNode }) {
   return <WatchContext value={watching}>{children}</WatchContext>
 }
 
-/** The latest request to play from a moment, for the replay. */
 export function useWatchRequest(): WatchRequest | null {
   return useContext(WatchContext)?.request ?? null
 }
 
-/** Asks the replay to play from a moment; null on a page without a replay. */
+// null on a page without a replay
 export function useWatch(): ((timeMs: number) => void) | null {
   return useContext(WatchContext)?.watch ?? null
 }

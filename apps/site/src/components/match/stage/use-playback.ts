@@ -2,11 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 
 export const playbackSpeeds = [0.5, 1, 2, 4]
 
-// a hidden tab gets no animation frames, so the first one back can come minutes later; the clock moves no further
-// than this in one frame, as if it had waited too
+// a hidden tab gets no animation frames, so the first one back can come minutes later
 const longestFrameMs = 100
 
-/** How far the clock moves in a frame: the time since the last one, none on the first, and never a jump. */
 export function frameElapsedMs(nowMs: number, lastFrameMs: number | null): number {
   if (lastFrameMs === null) {
     return 0
@@ -15,22 +13,19 @@ export function frameElapsedMs(nowMs: number, lastFrameMs: number | null): numbe
   return Math.min(nowMs - lastFrameMs, longestFrameMs)
 }
 
-// the speed the viewer picked, and how much the page slows it for a moment, as a review does just before a stop
+// scale is the page slowing the picked speed for a moment, as a review does just before a stop
 type Pace = { speed: number; scale: number }
 
-/** Where the clock is a frame later: moved by the frame's time at its pace, and never past the end. */
 export function advanceClockMs(currentMs: number, elapsedMs: number, pace: Pace, durationMs: number): number {
   return Math.min(currentMs + elapsedMs * pace.speed * pace.scale, durationMs)
 }
 
-/** A match clock: it runs on animation frames while playing, at the chosen speed, and stops at the end. */
 export function usePlayback(durationMs: number) {
   const [timeMs, setTimeMs] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
   const [speed, setSpeed] = useState(1)
-  // slows the clock for a moment without touching the speed the viewer picked
   const [scale, setScale] = useState(1)
-  // holds the clock while the frame it would show can't be drawn yet, as a video holds while it buffers
+  // holds the clock while its frame can't be drawn yet, as a video does while it buffers
   const [isBuffering, setIsBuffering] = useState(false)
   const lastFrameMs = useRef<number | null>(null)
 
@@ -59,12 +54,11 @@ export function usePlayback(durationMs: number) {
 
   const isAtEnd = timeMs >= durationMs
 
-  // the match is over: it stops playing, so its frames stop and one press plays it again
+  // stopping at the end ends the frame loop and lets one press play it again
   if (isPlaying && isAtEnd) {
     setIsPlaying(false)
   }
 
-  // playing on from the end starts over
   function toggle() {
     if (!isPlaying && isAtEnd) {
       setTimeMs(0)

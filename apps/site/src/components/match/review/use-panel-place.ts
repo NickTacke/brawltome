@@ -3,11 +3,11 @@ import { useLayoutEffect, useState } from 'react'
 import type { Pose } from '../stage/pose'
 import { useStageBox } from '../stage/use-stage-box'
 
-// bottom-2 on the panel: its band of the stage runs from the stage's edge
+// the panel's bottom-2, as its band runs from the stage's edge
 const panelGapPx = 8
-// the stage width the players' sizes below were taken at; on a narrower stage they shrink with it
+// the players' sizes below were measured on a stage this wide, a narrower stage shrinks them
 const measuredStageWidthPx = 780
-// what a player takes up above and below their feet: the body with its tag, and the ring of a review's stop
+// above the feet the body with its tag, below them the ring of a review's stop
 const bodyAbovePx = 72
 const bodyBelowPx = 20
 
@@ -16,16 +16,13 @@ type Size = { width: number; height: number }
 type Placed = { key: string; edge: Edge }
 
 export type PanelStudy = {
-  // names the frame the replay is standing on: a review's stop, or a pause. null while it plays
+  // the frame the replay stands on, a stop or a pause; null while it plays
   key: string | null
-  // the players to keep clear of, where the camera shows them
   players: Pose[]
-  // true when the top edge is taken by something else, as it is when the stage fills the screen, or when the lanes
-  // lie under the stage on a phone, where the bottom keeps the timeline's readout over them, clear of the finger
+  // fullscreen takes the top; on a phone the bottom keeps the timeline's readout over the lanes, clear of the finger
   isBottomOnly: boolean
 }
 
-// true when a band this high along an edge of the stage would lie on one of the players
 function isOnPlayers(edge: Edge, poses: Pose[], stage: Size, bandPx: number): boolean {
   const scale = Math.min(1, stage.width / measuredStageWidthPx)
 
@@ -40,10 +37,6 @@ function isOnPlayers(edge: Edge, poses: Pose[], stage: Size, bandPx: number): bo
 
 type EdgeChoice = { study: PanelStudy; stage: Size; bandPx: number; heldEdge: Edge | null; isHeld: boolean }
 
-/**
- * The edge for the lanes at a frame: the bottom, unless players stand there and not along the top. Under a resting
- * pointer the lanes keep their edge, and only move when they would lie on players and the other edge is free.
- */
 export function edgeFor({ study, stage, bandPx, heldEdge, isHeld }: EdgeChoice): Edge {
   if (study.isBottomOnly) {
     return 'bottom'
@@ -64,25 +57,18 @@ export function edgeFor({ study, stage, bandPx, heldEdge, isHeld }: EdgeChoice):
   return taken[kept] && !taken[other] ? other : kept
 }
 
-/**
- * The edge the lanes lie along while the replay stands on a frame, decided once for that frame so they don't jump
- * about under a scrub. Where players stand along both edges, the lanes stay along the bottom and lie on them; they
- * never go away or shrink. While the pointer rests on the lanes they keep their edge where they can, also while the
- * replay plays on to the next stop.
- */
+// decided once per frame so the lanes don't jump about under a scrub
 export function usePanelPlace(panelRef: RefObject<HTMLElement | null>, study: PanelStudy, isHeld: boolean) {
   const [placed, setPlaced] = useState<Placed | null>(null)
   const box = useStageBox(panelRef, `${study.key}`)
   const bandPx = box ? box.element.height + panelGapPx : 0
 
-  // while it plays the panel is back along the bottom, unless the pointer rests on it: then it stays where it is
   if (study.key === null && !isHeld && placed !== null) {
     setPlaced(null)
   }
 
-  // decided once per frame, when it is first measured, and not while the bottom is the only edge: unfolding the lanes
-  // or leaving fullscreen at a stop decides it then. the band is measured now, as it may have just grown from a thin
-  // bar back to the lanes before the box heard of it
+  // skipped while the bottom is the only edge, so unfolding the lanes or leaving fullscreen at a stop decides it. the
+  // band is read here, as it may have just grown from a thin bar back to the lanes before the box heard of it
   useLayoutEffect(() => {
     if (study.key === null || study.isBottomOnly || !box || placed?.key === study.key) {
       return

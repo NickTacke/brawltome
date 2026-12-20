@@ -4,7 +4,6 @@ import { bodyRingStyle } from '../stage/body-ring'
 import { useStageView } from '../stage/play-camera'
 import type { Pose } from '../stage/pose'
 
-// a pose is at the player's feet; the ring sits around the body, as big as the body is drawn
 const ring = 'pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full'
 
 const hitNumber =
@@ -13,13 +12,10 @@ const hitNumber =
 type ReviewMarkersProps = {
   moment: Moment
   poses: Pose[]
-  // where each hit of the stop landed, in order; shown once the replay has stopped on it
   hits: StageHit[]
 }
 
-/** Rings that follow the two players of a stop, and the stop's hits numbered where they landed. */
 export function ReviewMarkers({ moment, poses, hits }: ReviewMarkersProps) {
-  // how the stage draws the players, which is how big the ring around one is
   const { bodies } = useStageView()
 
   const involved = poses.filter(

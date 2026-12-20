@@ -1,5 +1,4 @@
-// one colour per player slot, checked for colour blindness against the page background; a colour follows its player
-// wherever they appear on the page
+// one colour per slot, checked for colour blindness against the page background
 const slotColours = ['#3987e5', '#d95926', '#199e70', '#c98500']
 
 export function slotColour(slot: number): string {
@@ -15,7 +14,6 @@ const damageStops: Array<[number, [number, number, number]]> = [
   [260, [112, 18, 34]],
 ]
 
-/** The colour a damage reads in: the game's own climb from white to dark red, in a straight line between its stops. */
 export function damageColour(damage: number): string {
   const upperIndex = damageStops.findIndex(([at]) => at >= damage)
 

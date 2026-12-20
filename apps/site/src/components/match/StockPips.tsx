@@ -1,4 +1,3 @@
-/** A player's stocks as dots: the ones they still had when the match ended are lit. */
 export function StockPips({ left, total }: { left: number; total: number }) {
   const stockNumbers = Array.from({ length: total }, (_, index) => index + 1)
 

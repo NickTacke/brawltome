@@ -4,15 +4,12 @@ import { useEffect, useMemo, useState } from 'react'
 import type { MapArtAssets, PlacedArt } from './map-art'
 import { fetchMapFile, placedArtFor } from './map-art'
 
-// one list, so the still stage isn't handed a new one every frame
+// a stable empty list, so the memoized still stage isn't handed a new one every frame
 const noArt: PlacedArt[] = []
 
-/**
- * The stage's platform art, once the replay's art and its map file have loaded. Without them, or for a map file the
- * export wrote before it carried platform art, there is none and the stage keeps its collision lines alone.
- */
+// a map file written before exports carried platform art gives none, and the stage keeps its collision lines alone
 export function useMapArt(replay: Replay | null, art: StageArt[]): PlacedArt[] {
-  // kept with the replay it was read for, so another replay has no map file until its own is in
+  // tagged with its replay, so another replay has no map file until its own is in
   const [loaded, setLoaded] = useState<{ replay: Replay; mapFile: MapArtAssets } | null>(null)
   const mapFile = loaded?.replay === replay ? loaded.mapFile : null
 

@@ -4,17 +4,14 @@ import type { LanePlayer } from './lane-players'
 import { ReviewCard } from './ReviewCard'
 
 type ReviewCardSlotProps = {
-  // the stop the replay stands on; none while it plays on to the next one
+  // null while it plays on to the next stop
   moment: Moment | null
   lanes: LanePlayer[]
   count: StopCount
 }
 
-/**
- * A review's card on a phone, where a stage this small has no room for it: under the lanes, the upright card. The
- * slot keeps a card's height while the replay plays between stops, so what follows on the page stays where it is.
- * px-6 is the page's gutter, as the stage and its controls run to the screen's edges.
- */
+// the slot keeps a card's height between stops, so the page below stays put. px-6 is the page's gutter, as the stage
+// runs to the screen's edges
 export function ReviewCardSlot({ moment, lanes, count }: ReviewCardSlotProps) {
   return (
     <div className="min-h-[8.5rem] px-6 pt-2">

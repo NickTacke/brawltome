@@ -1,15 +1,12 @@
 import type { RefObject } from 'react'
 import { useEffect, useState } from 'react'
 
-/**
- * Fills the screen with an element. Where the browser can't do that for an element, as Safari on an iPhone can't,
- * the element is laid over the whole page instead; the caller styles it for that, and for the real thing.
- */
+// where the browser can't fullscreen an element, as Safari on an iPhone can't, it is laid over the page instead
 export function useFullscreen(elementRef: RefObject<HTMLElement | null>) {
   const [isNative, setIsNative] = useState(false)
   const [isOverlay, setIsOverlay] = useState(false)
 
-  // the browser leaves fullscreen on its own too, on Escape, so the state follows its event
+  // the browser also leaves fullscreen on its own, on Escape
   useEffect(() => {
     const read = () =>
       setIsNative(document.fullscreenElement !== null && document.fullscreenElement === elementRef.current)
@@ -19,7 +16,6 @@ export function useFullscreen(elementRef: RefObject<HTMLElement | null>) {
     return () => document.removeEventListener('fullscreenchange', read)
   }, [elementRef])
 
-  // the page behind an overlay must not scroll
   useEffect(() => {
     if (!isOverlay) {
       return
@@ -57,7 +53,7 @@ export function useFullscreen(elementRef: RefObject<HTMLElement | null>) {
       return
     }
 
-    // a refused exit leaves the page in fullscreen, and the fullscreenchange listener already shows that state
+    // a refused exit stays in fullscreen, which the fullscreenchange listener already shows
     document.exitFullscreen().catch(() => undefined)
   }
 

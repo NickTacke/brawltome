@@ -8,10 +8,9 @@ import { useReview } from './use-review'
 
 const stepMs = 2000
 const longStepMs = 10_000
-// watching has no stops; one list, so the timeline isn't handed a new one every frame
+// one shared list, so the timeline isn't handed a new one every frame
 const noStops: Moment[] = []
 
-// the same two buttons step through time while watching and through the stops in a review, as the arrow keys do
 function steppingOf(isReview: boolean, review: Review, playback: Playback, onStep: Stepping['onStep']): Stepping {
   if (isReview) {
     const { canStepBack, canStepOn } = review
@@ -28,7 +27,6 @@ function steppingOf(isReview: boolean, review: Review, playback: Playback, onSte
   }
 }
 
-// picking another player keeps the clock and the loaded legends; a running review heads for their next stop
 function useRestartOnPlayer(selectedSlot: number, restart: () => void) {
   const reviewedSlot = useRef(selectedSlot)
 
@@ -42,10 +40,6 @@ function useRestartOnPlayer(selectedSlot: number, restart: () => void) {
   }, [selectedSlot, restart])
 }
 
-/**
- * Watching or reviewing the replay for the picked player. Watching, the clock runs and steps in seconds; reviewing,
- * it stops on each of the player's stops, and steps from stop to stop.
- */
 export function useReviewMode(insights: MatchInsights, selectedSlot: number, playback: Playback) {
   const [isReview, setIsReview] = useState(false)
   const [scope, setScope] = useState<ReviewScope>('key')
@@ -80,7 +74,6 @@ export function useReviewMode(insights: MatchInsights, selectedSlot: number, pla
     playback.seek(playback.timeMs + direction * (isLong ? longStepMs : stepMs))
   }
 
-  // the clock moved by hand, on the timeline; a review then carries on from there
   function seekByHand(timeMs: number) {
     playback.seek(timeMs)
 
@@ -95,10 +88,8 @@ export function useReviewMode(insights: MatchInsights, selectedSlot: number, pla
     isReview,
     choices,
     scope,
-    // the stops shown along the lanes: none while watching
     stops: isReview ? stops : noStops,
     review,
-    // the stop the replay stands on, which the card explains
     explained: isReview && review.isStopped ? review.stop : null,
     count: isReview ? count : null,
     stepping: steppingOf(isReview, review, playback, step),

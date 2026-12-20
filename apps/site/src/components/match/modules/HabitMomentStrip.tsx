@@ -10,7 +10,6 @@ function momentStyle(moment: HabitMoment, topKey: string | undefined): string {
   return moment.option === topKey ? 'h-3/5 bg-primary/80' : 'h-3/5 bg-white/[0.22]'
 }
 
-/** Every time the situation came up, along the match: tall and red when it was punished. A press plays it. */
 export function HabitMomentStrip({ habit, durationMs }: { habit: Habit; durationMs: number }) {
   const watch = useWatch()
 

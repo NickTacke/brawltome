@@ -5,10 +5,7 @@ import { sampleText } from './habit-text'
 
 type OtherPlayersHabitProps = { habitKey: string; players: MatchPlayer[]; selectedSlot: number }
 
-/**
- * The same habit for everyone else: who, over how much, and under it their pick and its share, each on its own line
- * so nothing is cut short.
- */
+// each pick gets its own line so nothing is cut short
 export function OtherPlayersHabit({ habitKey, players, selectedSlot }: OtherPlayersHabitProps) {
   const others = players.filter((matchPlayer) => matchPlayer.slot !== selectedSlot)
 

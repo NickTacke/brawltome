@@ -1,7 +1,6 @@
 import { Play } from 'lucide-react'
 import { useWatch } from './watch-moment'
 
-/** Plays the match on the replay from a moment. Draws nothing on a page without a replay to play it on. */
 export function WatchButton({ timeMs }: { timeMs: number }) {
   const watch = useWatch()
 

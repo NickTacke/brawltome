@@ -8,7 +8,6 @@ import { PlayerMoves } from './PlayerMoves'
 
 type MoveLeadersProps = { players: MatchPlayer[]; selectedSlot: number; onPick: (slot: number) => void }
 
-/** Which weapons and moves did the work for every player: damage, and how many uses landed, best first. */
 export function MoveLeaders({ players, selectedSlot, onPick }: MoveLeadersProps) {
   const [sort, setSort] = useState<MoveSortKey>('damage')
   const columns = players.length > 2 ? 'sm:grid-cols-2 2xl:grid-cols-4' : 'sm:grid-cols-2'

@@ -10,7 +10,6 @@ const movesShown = 5
 
 type PlayerMovesProps = { matchPlayer: MatchPlayer; sort: MoveSortKey; isPicked: boolean; onPick: () => void }
 
-/** One player's weapons with what they did with each, and their best moves, the rest behind a button. */
 export function PlayerMoves({ matchPlayer, sort, isPicked, onPick }: PlayerMovesProps) {
   const [isExpanded, setIsExpanded] = useState(false)
   const { player, slot } = matchPlayer

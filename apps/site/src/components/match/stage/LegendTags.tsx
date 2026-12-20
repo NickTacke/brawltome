@@ -11,15 +11,13 @@ type LegendTagsProps = {
   selectedSlot: number
   box: StageBox
   camera: Camera
-  // the frame as laid out, once it is; tags that would lie on each other are told apart in its pixels
+  // overlapping tags are told apart in its pixels
   frame: { width: number; height: number } | null
 }
 
-/** The weapon, damage and stocks of each player on screen, above their legend's head. */
 export function LegendTags({ poses, selectedSlot, box, camera, frame }: LegendTagsProps) {
   const tagShare = tagLift / camera.height
   const shown = poses.map((pose) => inFrame(pose, box, camera)).filter(isOnScreen)
-  // players on the same spot get their tags one over the other
   const lifts = tagLifts(shown, frame)
 
   return shown.map((pose) => (

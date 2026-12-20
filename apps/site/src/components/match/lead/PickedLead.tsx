@@ -12,12 +12,10 @@ type PickedLeadProps = {
   isUpright: boolean
 }
 
-/** The lead panel for the picked player: their side's lead in their colour, with every KO along it. */
 export function PickedLead({ insights, selectedSlot, timeMs, onSeek, isUpright }: PickedLeadProps) {
   const samples = useMemo(() => leadSamplesFor(insights, selectedSlot), [insights, selectedSlot])
   const { knockouts } = insights.insights
 
-  // each KO in the colour of who went out
   const marks = useMemo(
     () => knockouts.map((knockout) => ({ timeMs: knockout.timeMs, colour: slotColour(knockout.victim) })),
     [knockouts],

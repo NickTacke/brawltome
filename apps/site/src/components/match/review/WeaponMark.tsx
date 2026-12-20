@@ -1,7 +1,7 @@
 import { weaponIconName } from '../weapon-icon'
 import { weaponLabel } from '../weapon-label'
 
-/** A weapon as the game draws it, or its name for the ones without a picture, like items and gadgets. */
+// items and gadgets have no picture, so they show their name
 export function WeaponMark({ weapon }: { weapon: string }) {
   const icon = weaponIconName(weapon)
 

@@ -5,12 +5,10 @@ import { damageColour, slotColour } from '../match-styles'
 import { weaponIconName } from '../weapon-icon'
 import type { Pose } from './pose'
 
-// who stands on the stage: what a token shows of a player besides their pose
 export type StagePlayer = Pick<SummaryPlayer, 'slot' | 'name' | 'legendKey'>
 
 export type TokenPosesProps = { poses: Pose[]; players: StagePlayer[]; selectedSlot: number }
 
-// which way the player faces, as a small wedge on that side of the portrait
 function FacingWedge({ facingRight, colour }: { facingRight: boolean; colour: string }) {
   const side = facingRight ? 'left-full border-l-[0.375rem]' : 'right-full border-r-[0.375rem]'
 
@@ -22,7 +20,6 @@ function FacingWedge({ facingRight, colour }: { facingRight: boolean; colour: st
   )
 }
 
-/** The weapon, damage and stocks left of a player, shown above them during playback. */
 export function PoseTag({ pose }: { pose: Pose }) {
   const icon = weaponIconName(pose.weapon) ?? 'Unarmed'
   const stockNumbers = Array.from({ length: pose.stocksLeft }, (_, index) => index + 1)
@@ -69,12 +66,11 @@ function Token({ pose, player, isPicked }: { pose: Pose; player: StagePlayer; is
   )
 }
 
-/** Whether a player stands in the frame: in play, and within it give or take the size of a token. */
+// give or take a token's size
 export function isOnScreen(pose: Pose): boolean {
   return pose.isInPlay && pose.x > -0.02 && pose.x < 1.02 && pose.y > -0.02 && pose.y < 1.08
 }
 
-/** Draws each player as a token: their legend's portrait in their colour, with weapon, damage and stocks above it. */
 export function TokenPoses({ poses, players, selectedSlot }: TokenPosesProps) {
   return poses.filter(isOnScreen).map((pose) => {
     const player = players.find((entry) => entry.slot === pose.slot)
