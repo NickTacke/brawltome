@@ -213,6 +213,17 @@ async function bounded(work: Promise<unknown>, timeoutMs: number): Promise<boole
   return result
 }
 
+// a hung gateway teardown gets this long, so the drain and the telemetry flush keep their time
+const clientDestroyTimeoutMs = 5_000
+
+async function destroyClient(): Promise<void> {
+  try {
+    await client.destroy()
+  } catch (error) {
+    discordTelemetry.logger.error('discord.client.destroy_failed', error)
+  }
+}
+
 let shutdownPromise: Promise<void> | undefined
 
 function shutdown(): Promise<void> {
@@ -225,10 +236,11 @@ function shutdown(): Promise<void> {
     interactions.stopAccepting()
     gatewayReady = false
     apiReadiness.stop()
-    try {
-      await client.destroy()
-    } catch (error) {
-      discordTelemetry.logger.error('discord.client.destroy_failed', error)
+
+    const clientDestroyed = await bounded(destroyClient(), Math.min(clientDestroyTimeoutMs, deadline - Date.now()))
+
+    if (!clientDestroyed) {
+      discordTelemetry.logger.warn('discord.client.destroy_timed_out')
     }
 
     const drained = await interactions.drain(Math.max(0, deadline - Date.now() - 1_000))
