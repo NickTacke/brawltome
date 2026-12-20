@@ -44,6 +44,24 @@ const statisticsEffectTableStubs = [
    RETURNS text LANGUAGE sql AS $$ SELECT 'stub'::text $$`,
 ]
 
+// what statistics/0007 truncates and fills again, with the key and trigger it drops and restores
+const statisticsCohortStubs = [
+  'CREATE TABLE statistics.cohort_generations (id uuid PRIMARY KEY, evidence_state text NOT NULL)',
+  'CREATE TABLE statistics.cohorts (id uuid PRIMARY KEY, generation_id uuid REFERENCES statistics.cohort_generations)',
+  `CREATE TABLE statistics.cohort_members (
+     cohort_id uuid NOT NULL REFERENCES statistics.cohorts, brawlhalla_id bigint NOT NULL,
+     PRIMARY KEY (cohort_id, brawlhalla_id)
+   )`,
+  `CREATE TABLE statistics.collection_operations (
+     cohort_id uuid NOT NULL, brawlhalla_id bigint NOT NULL,
+     FOREIGN KEY (cohort_id, brawlhalla_id) REFERENCES statistics.cohort_members (cohort_id, brawlhalla_id)
+   )`,
+  `CREATE FUNCTION statistics.reject_immutable_change() RETURNS trigger
+   LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'stub'; END $$`,
+  `CREATE TRIGGER cohort_members_truncate_immutable BEFORE TRUNCATE ON statistics.cohort_members
+   FOR EACH STATEMENT EXECUTE FUNCTION statistics.reject_immutable_change()`,
+]
+
 const connectionString = process.env.DATABASE_URL
 
 type PlanNode = { 'Node Type': string; 'Relation Name'?: string; 'Index Name'?: string; Plans?: PlanNode[] }
@@ -820,6 +838,8 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         for (const statement of statisticsEffectTableStubs) {
           await client.unsafe(statement)
         }
+
+        for (const statement of statisticsCohortStubs) await client.unsafe(statement)
 
         await client`
           CREATE TABLE refresh_operations.leaderboard_effects (
