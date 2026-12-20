@@ -44,7 +44,9 @@ function fakeClock() {
 
 async function flush() {
   for (let index = 0; index < 5; index++) {
-    await new Promise((resolve) => setImmediate(resolve))
+    await new Promise((resolve) => {
+      setImmediate(resolve)
+    })
   }
 }
 
@@ -260,7 +262,10 @@ describe('player refresh completion push', () => {
 
     const stop = startRefreshRun<Profile>({
       initial: { version: 0 },
-      queryFn: () => new Promise<Profile>((resolve) => resolvers.push(resolve)),
+      queryFn: () =>
+        new Promise<Profile>((resolve) => {
+          resolvers.push(resolve)
+        }),
       isDone: () => false,
       pollMs: 5_000,
       pushedPollMs: 15_000,
