@@ -11,7 +11,7 @@ import { interactivePlayerRefreshContract } from './interactive-player-refresh-c
 
 const playerRefreshKind = 'interactive-player-refresh'
 const sectionOrder: readonly PlayerRefreshSection[] = ['ranked', 'stats']
-const backgroundCohorts: readonly unknown[] = [recentlyViewedCohort, rankedCoverageCohort]
+const backgroundCohorts: ReadonlySet<string> = new Set([recentlyViewedCohort, rankedCoverageCohort])
 // a takeover can race a worker's claim or another visitor's takeover; after this many misses they ask again
 const takeoverAttempts = 3
 
@@ -30,30 +30,29 @@ export type ActiveRefreshForVisitor = ActiveOperation & { fit: VisitorFit['actio
 
 export type VisitorTakeover = { outcome: 'attached'; operationId: string } | { outcome: 'busy' } | { outcome: 'none' }
 
-function readPayload(payload: unknown): Record<string, unknown> {
-  return typeof payload === 'object' && payload !== null ? (payload as Record<string, unknown>) : {}
-}
-
-function readSections(payload: Record<string, unknown>): readonly string[] {
-  return Array.isArray(payload.staleSections) ? payload.staleSections : []
-}
-
 // a union: a section someone else asked for is never dropped
-function joinSections(held: readonly string[], wanted: readonly PlayerRefreshSection[]): PlayerRefreshSection[] {
+function joinSections(
+  held: readonly PlayerRefreshSection[],
+  wanted: readonly PlayerRefreshSection[],
+): PlayerRefreshSection[] {
   return sectionOrder.filter((section) => held.includes(section) || wanted.includes(section))
 }
 
 // a visitor's refresh belongs to no cohort, so its dead letters page like any other visitor's
 function takenOverPayload(
-  payload: Record<string, unknown>,
+  payload: InteractivePlayerRefreshPayload,
   isBackgroundCohort: boolean,
   staleSections: PlayerRefreshSection[],
 ): InteractivePlayerRefreshPayload {
   if (!isBackgroundCohort) {
-    return { ...(payload as InteractivePlayerRefreshPayload), staleSections }
+    return { ...payload, staleSections }
   }
 
-  return { brawlhallaId: payload.brawlhallaId as number, staleSections }
+  return { brawlhallaId: payload.brawlhallaId, staleSections }
+}
+
+function isBackgroundRefresh(workClass: WorkClass, payload: InteractivePlayerRefreshPayload): boolean {
+  return workClass === 'primary-monitoring' && payload.cohort !== undefined && backgroundCohorts.has(payload.cohort)
 }
 
 /** Decides how a visitor needing these sections deals with the refresh already holding their player. */
@@ -61,8 +60,9 @@ export function fitForVisitor(
   active: Pick<ActiveOperationDetails, 'workClass' | 'status' | 'payload'>,
   staleSections: readonly PlayerRefreshSection[],
 ): VisitorFit {
-  const payload = readPayload(active.payload)
-  const heldSections = readSections(payload)
+  // every write path checked this payload against the contract, so a stored one parses
+  const payload = interactivePlayerRefreshContract.parsePayload(active.payload, active.workClass)
+  const heldSections = payload.staleSections
 
   if (staleSections.every((section) => heldSections.includes(section))) {
     return { action: 'attach' }
@@ -72,7 +72,7 @@ export function fitForVisitor(
     return { action: 'ask-again' }
   }
 
-  const isBackgroundCohort = active.workClass === 'primary-monitoring' && backgroundCohorts.includes(payload.cohort)
+  const isBackgroundCohort = isBackgroundRefresh(active.workClass, payload)
 
   return {
     action: 'take-over',

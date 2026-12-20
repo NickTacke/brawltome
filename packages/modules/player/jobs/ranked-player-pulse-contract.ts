@@ -5,8 +5,9 @@ export type RankedPlayerPulsePayload = { brawlhallaId: number }
 
 function parseRankedPlayerPulsePayload(value: unknown): RankedPlayerPulsePayload {
   const payload = readPayloadObject(value, 'ranked player pulse')
+  const { brawlhallaId } = payload
 
-  if (!isPositive32BitInteger(payload.brawlhallaId)) {
+  if (!isPositive32BitInteger(brawlhallaId)) {
     throw new Error('ranked player pulse brawlhallaId must be a positive 32-bit integer')
   }
 
@@ -15,7 +16,7 @@ function parseRankedPlayerPulsePayload(value: unknown): RankedPlayerPulsePayload
     throw new Error('ranked player pulse payload has unexpected fields')
   }
 
-  return value as RankedPlayerPulsePayload
+  return { brawlhallaId }
 }
 
 export const rankedPlayerPulseContract: JobContract<RankedPlayerPulsePayload> = {

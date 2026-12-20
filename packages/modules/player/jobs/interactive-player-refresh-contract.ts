@@ -20,9 +20,7 @@ export type InteractivePlayerRefreshPayload = {
 const playerRefreshSections: readonly PlayerRefreshSection[] = ['ranked', 'stats']
 
 // coverage keeps leaderboard players' ranked data fresh, so it fetches the ranked section alone: one V0 call, not two
-function assertCoveragePayload(payload: Record<string, unknown>): void {
-  const sections = payload.staleSections as string[]
-
+function assertCoveragePayload(payload: Record<string, unknown>, sections: readonly PlayerRefreshSection[]): void {
   if (sections.length !== 1 || sections[0] !== 'ranked') {
     throw new Error('ranked coverage refresh must cover the ranked section only')
   }
@@ -32,14 +30,14 @@ function assertCoveragePayload(payload: Record<string, unknown>): void {
   }
 }
 
-function assertMonitoringPayload(payload: Record<string, unknown>): void {
+function assertMonitoringPayload(payload: Record<string, unknown>, sections: readonly PlayerRefreshSection[]): void {
   if (payload.cohort === rankedCoverageCohort) {
-    assertCoveragePayload(payload)
+    assertCoveragePayload(payload, sections)
 
     return
   }
 
-  const [firstSection, secondSection] = payload.staleSections as string[]
+  const [firstSection, secondSection] = sections
 
   if (firstSection !== 'ranked' || secondSection !== 'stats') {
     throw new Error('primary monitoring refresh must cover ranked and stats, in that order')
@@ -56,22 +54,45 @@ function assertMonitoringPayload(payload: Record<string, unknown>): void {
   throw new Error('primary monitoring refresh needs an assignmentId or the recently viewed cohort')
 }
 
+function readOptionalText(payload: Record<string, unknown>, field: 'assignmentId' | 'cohort'): string | undefined {
+  const value = payload[field]
+
+  if (value !== undefined && typeof value !== 'string') {
+    throw new Error(`player refresh ${field} must be a string`)
+  }
+
+  return value
+}
+
 function parseInteractivePlayerRefreshPayload(value: unknown, workClass: WorkClass): InteractivePlayerRefreshPayload {
   const payload = readPayloadObject(value, 'player refresh')
+  const { brawlhallaId, staleSections } = payload
 
-  if (!isPositiveInteger(payload.brawlhallaId)) {
+  if (!isPositiveInteger(brawlhallaId)) {
     throw new Error('player refresh brawlhallaId must be a positive integer')
   }
 
-  if (!isSectionList(payload.staleSections, playerRefreshSections)) {
+  if (!isSectionList(staleSections, playerRefreshSections)) {
     throw new Error('player refresh staleSections must list ranked or stats')
   }
 
   if (workClass === 'primary-monitoring') {
-    assertMonitoringPayload(payload)
+    assertMonitoringPayload(payload, staleSections)
   }
 
-  return value as InteractivePlayerRefreshPayload
+  const refresh: InteractivePlayerRefreshPayload = { brawlhallaId, staleSections }
+  const assignmentId = readOptionalText(payload, 'assignmentId')
+  const cohort = readOptionalText(payload, 'cohort')
+
+  if (assignmentId !== undefined) {
+    refresh.assignmentId = assignmentId
+  }
+
+  if (cohort !== undefined) {
+    refresh.cohort = cohort
+  }
+
+  return refresh
 }
 
 export const interactivePlayerRefreshContract: JobContract<InteractivePlayerRefreshPayload> = {
