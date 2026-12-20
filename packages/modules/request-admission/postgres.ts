@@ -31,9 +31,21 @@ type DatabaseTime = { now: Date }
 type SourceReservation = { admitted_at: Date; units: number }
 type SourceState = { last_admitted_at: Date | null; paused_until: Date }
 
-function actorDimensions(actor: AdmissionActor, authenticatedIpLimit: number) {
-  const hash = (value: string) => createHash('sha256').update(value).digest('hex')
+const knownSourceDomains: Record<SourceDomain, true> = {
+  'brawlhalla-v0': true,
+  'brawlhalla-v1': true,
+  brawltools: true,
+}
 
+function isSourceDomain(value: string): value is SourceDomain {
+  return Object.hasOwn(knownSourceDomains, value)
+}
+
+function hash(value: string) {
+  return createHash('sha256').update(value).digest('hex')
+}
+
+function actorDimensions(actor: AdmissionActor, authenticatedIpLimit: number) {
   switch (actor.kind) {
     case 'verified-anonymous':
       return [{ domain: 'anonymous-refresh', key: hash(actor.ip), limit: 20 }]
@@ -435,7 +447,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
     async inspectCurrentUsage(): Promise<SourceQuotaUsage> {
       const window = await captureWindow(client)
-      const domains = (Object.keys(sourceLimits) as SourceDomain[]).sort()
+      const domains = Object.keys(sourceLimits).filter(isSourceDomain).sort()
       const maximumWindow = Math.max(...domains.map((domain) => sourceWindowSeconds[domain] ?? windowSeconds))
       const rollingStartedAt = new Date(window.now.getTime() - maximumWindow * 1_000)
 
