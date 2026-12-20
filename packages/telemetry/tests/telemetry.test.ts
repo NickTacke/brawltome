@@ -766,7 +766,7 @@ describe('telemetry foundation', () => {
   })
 
   test('accepts analytics metrics with allow-listed labels and drops unknown values', () => {
-    const telemetry = createTelemetry({ service: 'web', sink: createMemorySink(), capacity: 10 })
+    const telemetry = createTelemetry({ service: 'api', sink: createMemorySink(), capacity: 10 })
 
     telemetry.metrics.add('analytics_pageviews_total', 1, { route: '/player/[id]', device: 'mobile' })
     telemetry.metrics.add('analytics_pageviews_total', 1, { route: '/player/123', device: 'mobile' })
@@ -781,7 +781,7 @@ describe('telemetry foundation', () => {
   })
 
   test('web vitals buckets resolve CLS above 0.25 and keep millisecond buckets', () => {
-    const telemetry = createTelemetry({ service: 'web', sink: createMemorySink(), capacity: 10 })
+    const telemetry = createTelemetry({ service: 'api', sink: createMemorySink(), capacity: 10 })
 
     telemetry.metrics.observe('analytics_web_vitals', 0.8, { name: 'CLS', route: '/', device: 'desktop' })
     const output = renderPrometheus(telemetry.metrics.snapshot())

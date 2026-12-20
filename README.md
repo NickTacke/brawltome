@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/web/public/images/logo.png" alt="BrawlTome" width="400" />
+  <img src="apps/site/public/images/logo.png" alt="BrawlTome" width="400" />
 </p>
 
 <p align="center">
@@ -33,7 +33,7 @@
 
 ```mermaid
 flowchart LR
-  Web[Web / Next.js] -->|tRPC + HTTP| API[Hono + tRPC API]
+  Site[Site / TanStack Start] -->|HTTP| API[Hono + tRPC API]
   Desktop[Windows desktop overlay] -->|HTTP| API
   Discord[Discord bot] -->|tRPC| API
   Bridge[Replay bridge] <-->|claims and results| API
@@ -54,11 +54,11 @@ flowchart LR
 | --- | --- |
 | Runtime | Bun 1.4.4 |
 | API | Hono 4 + tRPC 11 |
-| Web | Next.js 16 + React 19 |
+| Site | TanStack Start + React 19 |
 | Desktop | Tauri 2 |
 | Discord | discord.js 14 |
 | Data | PostgreSQL 16 + Drizzle ORM |
-| UI | Tailwind CSS 4 + Radix UI |
+| UI | Tailwind CSS 4 |
 | Telemetry | OpenTelemetry |
 | Tooling | oxlint, Biome |
 
@@ -66,7 +66,7 @@ flowchart LR
 
 | Path | Purpose |
 | --- | --- |
-| `apps/` | API and worker, web app, Discord bot, Windows desktop overlay, and replay bridge |
+| `apps/` | API and worker, site, Discord bot, Windows desktop overlay, and replay bridge |
 | `packages/modules/` | Accounts, players, clans, rankings, discovery, refresh operations, replay analysis, and statistics capabilities |
 | `packages/` | Database and Brawlhalla adapters, contracts, game data, and telemetry |
 | `infra/` | Application, observability, backup, storage, and host-service infrastructure with its checks |
@@ -97,16 +97,16 @@ Set `BRAWLHALLA_API_KEY` in `.env`. Generate independent values for `INTERNAL_AP
 openssl rand -hex 32
 ```
 
-Run migrations, then start the API, operations worker, and web app in separate terminals. The explicit ports keep the web app, worker health endpoint, and optional Discord metrics endpoint from colliding:
+Run migrations, then start the API, operations worker, and site in separate terminals. The explicit ports keep the API, worker health endpoint, and optional Discord metrics endpoint from colliding:
 
 ```bash
 bun run db:migrate
 PORT=3000 bun run dev:api
 HEALTH_PORT=3003 bun run dev:operations-worker
-PORT=3001 bun run dev:web
+bun run dev:site
 ```
 
-The API listens on <http://localhost:3000> and the web app on <http://localhost:3001>.
+The API listens on <http://localhost:3000> and the site on <http://localhost:3200>.
 
 ### Database commands
 

@@ -58,18 +58,10 @@ internal name in `HeroTypes`, not the display name), so find the frame by its la
 brawlhalla-anims and at 1 in JPEXS. The newest avatar is the square tile rendered at 964 px; the older ones are
 smaller and match neither sprite exactly.
 
-## 4. Route the avatar to the site
-
-`web` still answers `/images/legends/avatars/` and only has the avatars it was built with. A new avatar needs its own
-`Path(...)` in the site's Traefik rule, in three places that have to match: `infra/app/compose.yml`,
-`infra/app/verify-rendered-topology.ts` and `infra/app/tests/rendered-topology.test.ts`. See "Adding a route to the
-site" in [deploys.md](deploys.md#changes-that-need-care) for what that deploy does.
-
-## 5. Check it
+## 4. Check it
 
 ```bash
 bun run lint && bun run typecheck && bun test packages/game-data apps/site/tests/legend-avatar-url.test.ts
-bun run infra:app:check
 ```
 
 After the deploy, open a profile of someone who plays the legend and confirm the row and the avatar are there.

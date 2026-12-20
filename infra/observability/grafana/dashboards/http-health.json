@@ -102,7 +102,7 @@
       },
       "targets": [
         {
-          "expr": "{service_name=~\"api|operations-worker|web|discord\"} | json | event=~\"http.request.failed|web.request.failed\"",
+          "expr": "{service_name=~\"api|operations-worker|discord\"} | json | event=\"http.request.failed\"",
           "refId": "A"
         }
       ],

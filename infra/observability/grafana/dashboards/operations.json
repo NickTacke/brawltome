@@ -173,7 +173,7 @@
         "wrapLogMessage": true
       },
       "targets": [
-        { "expr": "{service_name=~\"api|operations-worker|web|discord\"} | json | level=~\"warn|error\"", "refId": "A" }
+        { "expr": "{service_name=~\"api|operations-worker|discord\"} | json | level=~\"warn|error\"", "refId": "A" }
       ],
       "title": "Operational warning and error logs",
       "type": "logs"
@@ -204,7 +204,7 @@
       },
       "targets": [
         {
-          "expr": "min by (runtime) (up{job=~\"api|operations-worker|web|discord\"})",
+          "expr": "min by (runtime) (up{job=~\"api|operations-worker|discord\"})",
           "legendFormat": "{{runtime}}",
           "refId": "A"
         }

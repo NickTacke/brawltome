@@ -52,7 +52,6 @@ COPY apps/desktop/package.json apps/desktop/
 COPY apps/discord-bot/package.json apps/discord-bot/
 COPY apps/replay-worker/package.json apps/replay-worker/
 COPY apps/site/package.json apps/site/
-COPY apps/web/package.json apps/web/
 COPY packages/bhapi/package.json packages/bhapi/
 COPY packages/telemetry/package.json packages/telemetry/
 COPY packages/modules/accounts/package.json packages/modules/accounts/
@@ -79,7 +78,7 @@ COPY packages/contracts/package.json packages/contracts/
 COPY tooling/analytics-review/package.json tooling/analytics-review/
 COPY tooling/architecture/package.json tooling/architecture/
 COPY tooling/database-migrations/package.json tooling/database-migrations/
-# bun has intermittently failed extracting large tarballs (e.g. next) at the default network concurrency.
+# bun has intermittently failed extracting large tarballs at the default network concurrency.
 RUN bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
 
 FROM base AS build
@@ -123,35 +122,6 @@ COPY --from=build /app/apps/replay-worker/src apps/replay-worker/src
 USER nobody
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["bun", "run", "apps/replay-worker/src/index.ts"]
-
-FROM build AS web-build
-ARG NEXT_PUBLIC_API_URL
-ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY=""
-ARG NEXT_PUBLIC_ANALYTICS_ENABLED=false
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_TURNSTILE_SITE_KEY=$NEXT_PUBLIC_TURNSTILE_SITE_KEY
-ENV NEXT_PUBLIC_ANALYTICS_ENABLED=$NEXT_PUBLIC_ANALYTICS_ENABLED
-RUN test -n "$NEXT_PUBLIC_API_URL" && bun run --filter @brawltome/web build
-
-FROM node:22.14.0-bookworm-slim@sha256:1c18d9ab3af4585870b92e4dbc5cac5a0dc77dd13df1a5905cea89fc720eb05b AS web
-LABEL org.opencontainers.image.description="Brawlhalla player tracking" \
-      org.opencontainers.image.licenses="GPL-3.0-only" \
-      org.opencontainers.image.source="https://github.com/NickTacke/brawltome" \
-      org.opencontainers.image.title="BrawlTome" \
-      org.opencontainers.image.url="https://brawltome.app"
-WORKDIR /app
-ENV HOSTNAME=0.0.0.0
-ENV NODE_ENV=production
-ENV PORT=3000
-COPY --from=web-build --chown=node:node /app/apps/web/.next/standalone ./
-COPY --from=web-build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
-COPY --from=web-build --chown=node:node /app/apps/web/public ./apps/web/public
-COPY --from=web-build --chown=node:node /app/infra/app/run-with-secrets.sh ./infra/app/run-with-secrets.sh
-COPY --from=web-build --chown=node:node /app/infra/app/web-server.cjs ./infra/app/web-server.cjs
-USER node
-STOPSIGNAL SIGTERM
-ENTRYPOINT ["/bin/sh", "infra/app/run-with-secrets.sh"]
-CMD ["web"]
 
 FROM build AS site-build
 RUN bun run --filter @brawltome/site build

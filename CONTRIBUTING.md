@@ -10,7 +10,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | Path | What lives there |
 | --- | --- |
 | `apps/api` | Hono + tRPC API **and** the operations worker (`dev:operations-worker`); loads the modules listed in `src/modules.ts` and `src/worker-modules.ts` |
-| `apps/web` | Next.js 16 site |
+| `apps/site` | TanStack Start site that serves brawltome.app |
 | `apps/discord-bot` | discord.js slash-command bot (`/player`, `/clan`, `/status`) |
 | `apps/replay-worker` | Parses uploaded replays with bh-native on the replay VM (deployed from the private `ax42-infra` repo) |
 | `apps/desktop` | Tauri Windows overlay; `detection/` is a private submodule, Windows only |
@@ -90,7 +90,7 @@ and the viewer's demo never need a build.
 - **Every push to `master` deploys the app once CI passes.** CI builds each image as `<sha>-candidate` while the
   checks run, promotes them to `ghcr.io/nicktacke/brawltome-<target>:<sha>` when every check is green, then asks
   Dokploy to deploy (autodeploy is off). `infra/app/deploy.sh` pulls those images, migrates while the old release
-  still serves, then swaps api/web when healthy. A failed check means no deploy.
+  still serves, then swaps api/site when healthy. A failed check means no deploy.
 - Dokploy always deploys the current `master` head. To retry a failed deploy, rerun the `deploy` job of the latest
   `master` run; rerunning an older run still deploys the head. To go back to an older commit, revert on `master`.
   Never deploy from the Dokploy panel while a CI deploy is running. How to check a deploy and which changes need
@@ -158,7 +158,7 @@ and the viewer's demo never need a build.
 
 ## Working conventions
 
-- Branch from `master`, one PR per change, conventional commit titles (`fix(worker): …`, `feat(web): …`).
+- Branch from `master`, one PR per change, conventional commit titles (`fix(worker): …`, `feat(site): …`).
 - Prefer differentiators (overlay, replays, freshness) over copying competitor features.
 - A new legend needs regenerated game data, an avatar and a route: see
   [`docs/operations/new-legend.md`](docs/operations/new-legend.md).

@@ -79,7 +79,7 @@ describe('HTTP telemetry adapters', () => {
   })
 
   test('outbound propagation and observers are fail-open', async () => {
-    const telemetry = createTelemetry({ service: 'web', capacity: 1, drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'site', capacity: 1, drainIntervalMs: 0 })
     const context = telemetry.childContext()
     let headers: Headers | undefined
 

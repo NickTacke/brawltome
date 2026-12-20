@@ -16,7 +16,7 @@ groups:
           runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#watchdog"
 
       - alert: RuntimeMetricsTargetDown
-        expr: up{job=~"api|operations-worker|web|discord"} == 0
+        expr: up{job=~"api|operations-worker|discord"} == 0
         for: 2m
         labels:
           severity: critical

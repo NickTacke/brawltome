@@ -3,7 +3,7 @@ import type { ArchitecturePolicy, ArchitectureRepository } from '../src/types'
 export const policy: ArchitecturePolicy = {
   roles: {
     '@fixture/api': 'application',
-    '@fixture/web': 'application',
+    '@fixture/site': 'application',
     '@fixture/players': 'capability',
     '@fixture/rankings': 'capability',
     '@fixture/contracts': 'contracts',
@@ -19,7 +19,7 @@ export const policy: ArchitecturePolicy = {
   },
   allowedExports: {
     '@fixture/api': ['.'],
-    '@fixture/web': [],
+    '@fixture/site': [],
     '@fixture/players': ['.'],
     '@fixture/rankings': ['.'],
     '@fixture/contracts': ['.'],
@@ -37,7 +37,7 @@ export const policy: ArchitecturePolicy = {
   },
   contractsDependencies: ['@fixture/game-data'],
   localImportAliases: {
-    '@fixture/web': ['@/'],
+    '@fixture/site': ['@/'],
   },
   workspaceRoleDependencies: {},
   workspacePackageDependencies: {},
@@ -55,11 +55,11 @@ const base: ArchitectureRepository = {
       sourceFiles: [{ path: 'apps/api/src/index.ts', imports: ['@fixture/players'], source: '' }],
     },
     {
-      name: '@fixture/web',
-      path: 'apps/web',
+      name: '@fixture/site',
+      path: 'apps/site',
       dependencies: ['@fixture/contracts'],
       exports: [],
-      sourceFiles: [{ path: 'apps/web/src/index.ts', imports: ['@fixture/contracts'], source: '' }],
+      sourceFiles: [{ path: 'apps/site/src/index.ts', imports: ['@fixture/contracts'], source: '' }],
     },
     {
       name: '@fixture/players',

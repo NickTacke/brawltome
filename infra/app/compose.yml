@@ -219,71 +219,6 @@ services:
         reservations:
           memory: 256M
 
-  web:
-    image: ghcr.io/nicktacke/brawltome-web:${BRAWLTOME_IMAGE_TAG:?Set the release commit}
-    environment:
-      HOSTNAME: 0.0.0.0
-      INTERNAL_API_URL: http://api:3000
-      NODE_ENV: production
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
-      PORT: "3000"
-      TELEMETRY_TRACE_SAMPLE_RATE: "0.1"
-    secrets:
-      - internal_api_secret
-      - matches_preview_token
-      - metrics_scrape_secret
-      - otel_authorization
-    networks:
-      - application
-      - observability
-    depends_on:
-      api:
-        condition: service_healthy
-    healthcheck:
-      test:
-        - CMD
-        - node
-        - -e
-        - fetch('http://localhost:3000/api/health/live').then(r => { if (!r.ok) process.exit(1) })
-      interval: 10s
-      timeout: 3s
-      retries: 12
-      start_period: 15s
-      start_interval: 2s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    stop_grace_period: 20s
-    # See the api labels; these names must match the brawltome.app domain in Dokploy.
-    labels:
-      - traefik.http.middlewares.brawltome-web-retry.retry.attempts=3
-      - traefik.http.routers.compose-program-virtual-microchip-uqxbrw-10-websecure.middlewares=brawltome-web-retry
-      - traefik.http.services.compose-program-virtual-microchip-uqxbrw-10-websecure.loadbalancer.healthcheck.path=/api/health/serving
-      - traefik.http.services.compose-program-virtual-microchip-uqxbrw-10-websecure.loadbalancer.healthcheck.interval=2s
-      - traefik.http.services.compose-program-virtual-microchip-uqxbrw-10-websecure.loadbalancer.healthcheck.timeout=1s
-    restart: unless-stopped
-    read_only: true
-    init: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    tmpfs:
-      - /tmp:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0750,size=64m
-      # next/image writes optimized images here. On the read-only root filesystem the directory couldn't be created,
-      # so every request re-optimized and concurrent requests for the same image (the header logo) hung until the
-      # browser gave up (up to 125 s, 2026-10-18).
-      - /app/apps/web/.next/cache:rw,noexec,nosuid,nodev,uid=1000,gid=1000,mode=0750,size=256m
-    deploy:
-      replicas: 1
-      resources:
-        limits:
-          cpus: "1.0"
-          memory: 512M
-          pids: 192
-        reservations:
-          memory: 192M
-
   site:
     image: ghcr.io/nicktacke/brawltome-site:${BRAWLTOME_IMAGE_TAG:?Set the release commit}
     environment:
@@ -293,7 +228,6 @@ services:
       # sign in, steam verification and the cookie stay on the api, the site only links to them
       PUBLIC_API_URL: https://api.brawltome.app
       SESSION_COOKIE_DOMAIN: brawltome.app
-      # the public turnstile site key, the same one the web image is built with from the TURNSTILE_SITE_KEY variable
       TURNSTILE_SITE_KEY: 0x4AAAAAACx60GKE7imjvcOh
     secrets:
       - internal_api_secret
@@ -322,7 +256,7 @@ services:
         max-size: "10m"
         max-file: "3"
     stop_grace_period: 20s
-    # the priority puts this above Dokploy's Host rule for web, whose default priority is its length.
+    # the priorities keep these above a Host rule Dokploy generates, whose default priority is its length.
     # verify-rendered-topology.ts pins these labels exactly
     labels:
       - traefik.enable=true
@@ -334,6 +268,14 @@ services:
       - traefik.http.routers.brawltome-site.service=brawltome-site
       - traefik.http.routers.brawltome-site.middlewares=brawltome-site-retry
       - traefik.http.middlewares.brawltome-site-retry.retry.attempts=3
+      # plain http only redirects to https
+      - traefik.http.routers.brawltome-site-http.rule=Host(`brawltome.app`)
+      - traefik.http.routers.brawltome-site-http.priority=1000
+      - traefik.http.routers.brawltome-site-http.entrypoints=web
+      - traefik.http.routers.brawltome-site-http.service=brawltome-site
+      - traefik.http.routers.brawltome-site-http.middlewares=brawltome-site-https
+      - traefik.http.middlewares.brawltome-site-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.brawltome-site-https.redirectscheme.permanent=true
       - traefik.http.services.brawltome-site.loadbalancer.server.port=3000
       # zero-downtime deploys, see the api labels and infra/app/deploy.sh
       - traefik.http.services.brawltome-site.loadbalancer.healthcheck.path=/health/serving
@@ -514,9 +456,6 @@ secrets:
   internal_api_secret:
     name: brawltome_internal_api_secret
     file: /var/lib/brawltome-secrets/internal-api-secret
-  matches_preview_token:
-    name: brawltome_matches_preview_token
-    file: /var/lib/brawltome-secrets/matches-preview-token
   metrics_scrape_secret:
     name: brawltome_metrics_scrape_secret
     file: /var/lib/brawltome-secrets/metrics-scrape-secret

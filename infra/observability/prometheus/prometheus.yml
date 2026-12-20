@@ -33,16 +33,6 @@ scrape_configs:
         labels:
           runtime: operations-worker
 
-  - job_name: web
-    metrics_path: /api/metrics
-    http_headers:
-      X-Metrics-Secret:
-        files: [/run/secrets/metrics_scrape_secret]
-    static_configs:
-      - targets: ["web:3000"]
-        labels:
-          runtime: web
-
   - job_name: readiness
     metrics_path: /probe
     params:

@@ -47,13 +47,6 @@ case "$role" in
     read_secret OTEL_EXPORTER_OTLP_AUTHORIZATION "$secrets_root/otel_authorization"
     exec bun run apps/api/src/operations-worker.ts
     ;;
-  web)
-    read_secret INTERNAL_API_SECRET "$secrets_root/internal_api_secret"
-    read_secret MATCHES_PREVIEW_TOKEN "$secrets_root/matches_preview_token"
-    read_secret METRICS_SCRAPE_SECRET "$secrets_root/metrics_scrape_secret"
-    read_secret OTEL_EXPORTER_OTLP_AUTHORIZATION "$secrets_root/otel_authorization"
-    exec node infra/app/web-server.cjs
-    ;;
   site)
     read_secret INTERNAL_API_SECRET "$secrets_root/internal_api_secret"
     exec bun run infra/app/site-server.ts
@@ -72,7 +65,7 @@ case "$role" in
     exec bun run apps/api/src/dead-letter-cli.ts "$@"
     ;;
   *)
-    printf '%s\n' 'Usage: run-with-secrets.sh migration|api|operations-worker|web|site|discord-bot|dead-letter-cli' >&2
+    printf '%s\n' 'Usage: run-with-secrets.sh migration|api|operations-worker|site|discord-bot|dead-letter-cli' >&2
     exit 64
     ;;
 esac
