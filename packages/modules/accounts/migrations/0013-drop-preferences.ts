@@ -1,4 +1,5 @@
-// nothing has read or written these rows since the old web app was retired, the site keeps themes in the browser
+// nothing has read or written these rows since the old web app was retired, the site keeps themes in the browser.
+// dropping the foreign key briefly locks accounts.users too, hence the short lock timeout
 const sql = `SET LOCAL lock_timeout = '5s';
 
 DROP TABLE accounts.preferences;`

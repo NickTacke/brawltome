@@ -6,8 +6,6 @@ import { createTestDatabase, openTestClient } from '@brawltome/foundation/testin
 import postgres from 'postgres'
 import { standaloneAccountsMigrations } from './fixtures/accounts-migrations'
 
-const accountsMigrations = standaloneAccountsMigrations
-
 // the migrations up to 0007, before 0008 consolidates saved and pinned players
 const migrationsBeforeConsolidation = 7
 
@@ -40,7 +38,7 @@ describe('Pinned Players PostgreSQL', () => {
       const seed = postgres(databaseUrl, { max: 1 })
 
       try {
-        await migratePostgres(databaseUrl, accountsMigrations.slice(0, migrationsBeforeConsolidation))
+        await migratePostgres(databaseUrl, standaloneAccountsMigrations.slice(0, migrationsBeforeConsolidation))
 
         await seed`
           INSERT INTO accounts.users (id) VALUES (${accountId}), (${legacyAccountId})
@@ -71,9 +69,9 @@ describe('Pinned Players PostgreSQL', () => {
         await seed.end()
       }
 
-      const pendingCount = accountsMigrations.length - migrationsBeforeConsolidation
+      const pendingCount = standaloneAccountsMigrations.length - migrationsBeforeConsolidation
 
-      expect(await migratePostgres(databaseUrl, accountsMigrations)).toBe(pendingCount)
+      expect(await migratePostgres(databaseUrl, standaloneAccountsMigrations)).toBe(pendingCount)
       const runtimeDatabase = openTestClient(databaseUrl)
       const runtime = createPostgresAccounts(runtimeDatabase)
       const inspect = postgres(databaseUrl, { max: 1 })
@@ -121,7 +119,7 @@ describe('Pinned Players PostgreSQL', () => {
 
   test('does not count a retained Primary Player toward the managed pin cap', async () => {
     await withDatabase(async (databaseUrl) => {
-      await migratePostgres(databaseUrl, accountsMigrations)
+      await migratePostgres(databaseUrl, standaloneAccountsMigrations)
       const runtimeDatabase = openTestClient(databaseUrl)
       const runtime = createPostgresAccounts(runtimeDatabase)
       const inspect = postgres(databaseUrl, { max: 1 })
@@ -196,7 +194,7 @@ describe('Pinned Players PostgreSQL', () => {
 
   test('allows idempotent existing pins and legacy-over-cap reorder while capping new additions', async () => {
     await withDatabase(async (databaseUrl) => {
-      await migratePostgres(databaseUrl, accountsMigrations)
+      await migratePostgres(databaseUrl, standaloneAccountsMigrations)
       const runtimeDatabase = openTestClient(databaseUrl)
       const runtime = createPostgresAccounts(runtimeDatabase)
 
@@ -229,7 +227,7 @@ describe('Pinned Players PostgreSQL', () => {
 
   test('compacts positions after idempotent unpinning and isolates accounts', async () => {
     await withDatabase(async (databaseUrl) => {
-      await migratePostgres(databaseUrl, accountsMigrations)
+      await migratePostgres(databaseUrl, standaloneAccountsMigrations)
       const runtimeDatabase = openTestClient(databaseUrl)
       const runtime = createPostgresAccounts(runtimeDatabase)
 

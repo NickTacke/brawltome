@@ -6,8 +6,6 @@ import { openTestClient } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { standaloneAccountsMigrations } from './fixtures/accounts-migrations'
 
-const accountsMigrations = standaloneAccountsMigrations
-
 const connectionString = process.env.DATABASE_URL
 
 // the first test seeds legacy V2 tables before the accounts migrations run; the second reuses this setup
@@ -66,7 +64,7 @@ describe.skipIf(!connectionString)('Primary Player PostgreSQL', () => {
             ('e72d7508-25e8-41b5-aee4-a67033fc9d8a', 99, 'steam-duplicate-b', 'steam', 'linked', '2026-08-10');
         `)
 
-        await migratePostgres(databaseUrl, accountsMigrations)
+        await migratePostgres(databaseUrl, standaloneAccountsMigrations)
 
         const ownership = await sql`SELECT account_id::text, brawlhalla_id::int FROM accounts.primary_players`
 
@@ -97,7 +95,7 @@ describe.skipIf(!connectionString)('Primary Player PostgreSQL', () => {
 
   test('atomically allows only one account to own a player and keeps both attempts', async () => {
     await withDatabase(async (databaseUrl) => {
-      await migratePostgres(databaseUrl, accountsMigrations)
+      await migratePostgres(databaseUrl, standaloneAccountsMigrations)
       const runtimeDatabase = openTestClient(databaseUrl)
       const runtime = createPostgresAccounts(runtimeDatabase)
       const sql = postgres(databaseUrl, { max: 2 })
