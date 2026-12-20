@@ -3,7 +3,7 @@ import { silentLogger } from '@brawltome/foundation/testing'
 import { backgroundIn, createMapPictures } from '../map-picture'
 import { recordOf } from '../match-lists'
 import type { ResultLine } from '../match-result'
-import { winningSlots } from '../match-result'
+import { resultOf, winningSlots } from '../match-result'
 
 function line(slot: number, deaths: number, team = 0, score: number | null = null): ResultLine {
   return { slot, team, deaths, score }
@@ -33,6 +33,34 @@ describe('who won', () => {
 
   test('a draw leaves both sides winning', () => {
     expect(winningSlots([line(1, 2), line(2, 2)], false)).toEqual(new Set([1, 2]))
+  })
+})
+
+describe('the result the replay api sends', () => {
+  test('a draw has no winning side and no winning slots', () => {
+    expect(resultOf([line(1, 2), line(2, 2)], false, 3)).toEqual({
+      winningSide: null,
+      winningSlots: [],
+      endedBy: 'cut-short',
+    })
+  })
+
+  test('a 2v2 ends on stocks when both players of one team are out', () => {
+    const lines = [line(1, 3, 1), line(2, 3, 1), line(3, 1, 2), line(4, 2, 2)]
+
+    expect(resultOf(lines, true, 3)).toEqual({ winningSide: 2, winningSlots: [3, 4], endedBy: 'stocks' })
+  })
+
+  test('a 2v2 where one player of each team is out was cut short', () => {
+    const lines = [line(1, 3, 1), line(2, 1, 1), line(3, 3, 2), line(4, 2, 2)]
+
+    expect(resultOf(lines, true, 3)).toEqual({ winningSide: 1, winningSlots: [1, 2], endedBy: 'cut-short' })
+  })
+
+  test('a timed free for all ends on time and goes to the highest score', () => {
+    const lines = [line(1, 4, 0, 38), line(2, 2, 0, 58), line(3, 3, 0, 52), line(4, 1, 0, 85)]
+
+    expect(resultOf(lines, false, null)).toEqual({ winningSide: 4, winningSlots: [4], endedBy: 'time' })
   })
 })
 

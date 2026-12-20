@@ -13,7 +13,7 @@ export function replayTimeline(): ReplayTimeline {
     startStep: 10,
     endStep: 100,
     stepZeroTime: 2000,
-    events: [{ step: 60, type: 'ko', player: 1, killer: 2, damage: 120 }],
+    events: [{ step: 60, type: 'ko', player: 1, killer: 2, damage: 120, teamKo: false }],
     positions: {
       every: 10,
       slots: [
