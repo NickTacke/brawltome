@@ -5,10 +5,15 @@ import { useReportWebVitals } from 'next/web-vitals'
 import { useEffect, useRef } from 'react'
 import { flushAnalytics, referrerDomain, track } from '@/lib/analytics/browser'
 import { scrubError } from '@/lib/analytics/labels'
+import { isOneOf } from '@/lib/is-one-of'
 
 const vitalNames = ['LCP', 'INP', 'CLS', 'TTFB'] as const
 
-type VitalName = (typeof vitalNames)[number]
+// next ships no types for its compiled web-vitals module, so the fields read here are declared
+interface ReportedMetric {
+  name: string
+  value: number
+}
 
 export function AnalyticsProvider() {
   const pathname = usePathname()
@@ -22,9 +27,9 @@ export function AnalyticsProvider() {
     track(referrer ? { name: 'pageview', referrerDomain: referrer } : { name: 'pageview' })
   }, [pathname])
 
-  useReportWebVitals((metric) => {
-    if ((vitalNames as readonly string[]).includes(metric.name)) {
-      track({ name: 'vitals', metric: metric.name as VitalName, value: metric.value })
+  useReportWebVitals((metric: ReportedMetric) => {
+    if (isOneOf(vitalNames, metric.name)) {
+      track({ name: 'vitals', metric: metric.name, value: metric.value })
     }
   })
 

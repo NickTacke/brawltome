@@ -16,10 +16,7 @@ function fakeClock() {
 
       timers.set(id, { at: now + ms, callback })
 
-      return id
-    },
-    clearTimeout: (handle) => {
-      timers.delete(handle as number)
+      return () => timers.delete(id)
     },
     async advance(ms) {
       const target = now + ms

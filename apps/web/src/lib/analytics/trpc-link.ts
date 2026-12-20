@@ -7,6 +7,22 @@ import { track } from './browser'
 
 const knownCodes: readonly string[] = analyticsTrpcCode
 
+function readCode(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null || !('code' in data)) {
+    return undefined
+  }
+
+  return data.code
+}
+
+function readData(shape: unknown): unknown {
+  if (typeof shape !== 'object' || shape === null || !('data' in shape)) {
+    return undefined
+  }
+
+  return shape.data
+}
+
 export function trpcFailureEvent(
   path: string,
   error: unknown,
@@ -14,7 +30,7 @@ export function trpcFailureEvent(
   let code = 'NETWORK'
 
   if (error instanceof TRPCClientError) {
-    const raw = (error.data as { code?: unknown } | null | undefined)?.code ?? error.shape?.data?.code
+    const raw = readCode(error.data) ?? readCode(readData(error.shape))
 
     code = typeof raw === 'string' ? (knownCodes.includes(raw) ? raw : 'OTHER') : 'NETWORK'
   } else if (!(error instanceof TypeError)) {

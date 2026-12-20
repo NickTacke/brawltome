@@ -17,6 +17,24 @@ export function playerRefreshEventsUrl(apiUrl: string, id: number): string {
   return `${apiUrl}/events/player/${encodeURIComponent(String(id))}/refresh`
 }
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+function settledStatus(data: string): unknown {
+  const message = parseJson(data)
+
+  if (typeof message !== 'object' || message === null || !('status' in message)) {
+    return undefined
+  }
+
+  return message.status
+}
+
 function browserEventSource(): CreateRefreshEventSource | undefined {
   if (typeof EventSource !== 'function') {
     return undefined
@@ -85,13 +103,7 @@ export function createRefreshEventPush(
       }
 
       wake()
-      let status: unknown
-
-      try {
-        status = (JSON.parse(event.data) as { status?: unknown }).status
-      } catch {
-        status = undefined
-      }
+      const status = settledStatus(event.data)
 
       // A dead-lettered refresh will not settle again: stop listening and let polling run out the clock.
       if (status === 'dead_letter') {

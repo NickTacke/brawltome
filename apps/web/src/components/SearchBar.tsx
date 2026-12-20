@@ -43,7 +43,9 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const isInside = event.target instanceof Node && containerRef.current?.contains(event.target)
+
+      if (containerRef.current && !isInside) {
         setQuery('')
         setError(null)
         if (onBlur) {

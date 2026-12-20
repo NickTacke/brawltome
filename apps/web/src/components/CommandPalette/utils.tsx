@@ -1,4 +1,5 @@
 import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
+import type { IconWeight } from '@solar-icons/react'
 import type React from 'react'
 import { fixEncoding } from '../../lib/utils'
 
@@ -22,8 +23,8 @@ export type ClanSearchResult = DiscoveryClanHitContract
 export interface NavItem {
   label: string
   href: string
-  icon: React.ComponentType<{ className?: string; weight?: string }>
-  iconWeight?: string
+  icon: React.ComponentType<{ className?: string; weight?: IconWeight }>
+  iconWeight?: IconWeight
 }
 
 export function buildCommands(deps: {

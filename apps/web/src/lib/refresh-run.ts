@@ -28,14 +28,17 @@ export type RefreshPush = (handlers: RefreshPushHandlers) => () => void
 
 export type RefreshRunClock = {
   now: () => number
-  setTimeout: (callback: () => void, ms: number) => unknown
-  clearTimeout: (handle: unknown) => void
+  /** Returns the function that cancels the timer. */
+  setTimeout: (callback: () => void, ms: number) => () => void
 }
 
 const systemClock: RefreshRunClock = {
   now: () => Date.now(),
-  setTimeout: (callback, ms) => setTimeout(callback, ms),
-  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  setTimeout: (callback, ms) => {
+    const handle = setTimeout(callback, ms)
+
+    return () => clearTimeout(handle)
+  },
 }
 
 export type RefreshRunOptions<T> = {
@@ -62,18 +65,15 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
   const start = clock.now()
   let previous = options.initial
   let stopped = false
-  let timer: unknown = null
+  let cancelTimer: (() => void) | null = null
   let inFlight = false
   let wakeQueued = false
   let pushed = false
   let closePush: (() => void) | undefined
 
   const clearTimer = () => {
-    if (timer !== null) {
-      clock.clearTimeout(timer)
-    }
-
-    timer = null
+    cancelTimer?.()
+    cancelTimer = null
   }
 
   const stop = () => {
@@ -98,7 +98,7 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
     clearTimer()
     const schedulePollMs = pushed && options.pushedPollMs !== undefined ? options.pushedPollMs : options.pollMs
 
-    timer = clock.setTimeout(() => void tick(), resolvePollDelay(schedulePollMs, clock.now() - start))
+    cancelTimer = clock.setTimeout(() => void tick(), resolvePollDelay(schedulePollMs, clock.now() - start))
   }
 
   const tick = async () => {
@@ -106,7 +106,7 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
       return
     }
 
-    timer = null
+    cancelTimer = null
     if (clock.now() - start > options.maxRefreshMs) {
       settle('timeout', new RefreshTimeoutError())
 
@@ -171,7 +171,7 @@ export function startRefreshRun<T>(options: RefreshRunOptions<T>): () => void {
       }
 
       pushed = true
-      if (!inFlight && timer !== null) {
+      if (!inFlight && cancelTimer !== null) {
         schedule()
       }
     },

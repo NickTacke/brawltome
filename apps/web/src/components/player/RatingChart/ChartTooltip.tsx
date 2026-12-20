@@ -1,14 +1,38 @@
 import type { TooltipContentProps } from 'recharts'
 import type { ChartPoint } from './utils'
 
+type TooltipPoint = Pick<ChartPoint, 'date' | 'rating' | 'peakRating' | 'tier' | 'games' | 'wins'>
+
+// recharts hands the hovered data point back untyped
+function isTooltipPoint(value: unknown): value is TooltipPoint {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  return (
+    'date' in value &&
+    typeof value.date === 'string' &&
+    'rating' in value &&
+    typeof value.rating === 'number' &&
+    'peakRating' in value &&
+    typeof value.peakRating === 'number' &&
+    'tier' in value &&
+    (typeof value.tier === 'string' || value.tier === null) &&
+    'games' in value &&
+    typeof value.games === 'number' &&
+    'wins' in value &&
+    typeof value.wins === 'number'
+  )
+}
+
 export function ChartTooltip({ active, payload }: Partial<TooltipContentProps<number, string>>) {
   if (!active || !payload?.length) {
     return null
   }
 
-  const entry = payload[0]?.payload as ChartPoint | undefined
+  const entry: unknown = payload[0]?.payload
 
-  if (!entry) {
+  if (!isTooltipPoint(entry)) {
     return null
   }
 
