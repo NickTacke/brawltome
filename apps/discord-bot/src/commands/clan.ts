@@ -42,8 +42,7 @@ export async function pollClanUntilSectionsComplete(
   initialClan: ClanResponse | null,
   afterSeconds: number,
   query: (signal?: AbortSignal) => Promise<ClanResponse | null>,
-  wait: (milliseconds: number) => Promise<void> = (milliseconds) =>
-    new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  wait: (milliseconds: number) => Promise<void> = (milliseconds) => Bun.sleep(milliseconds),
   limit = DISCORD_POLL_LIMIT,
   now: () => number = Date.now,
   deadline = now() + INTERACTION_WORK_BUDGET_MS,
@@ -97,7 +96,7 @@ async function fetchClan(
   discordUserId: string,
   {
     client = api,
-    wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    wait = (milliseconds) => Bun.sleep(milliseconds),
     now = Date.now,
     pollLimit = DISCORD_POLL_LIMIT,
     requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,

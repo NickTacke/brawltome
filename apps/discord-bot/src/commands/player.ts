@@ -141,7 +141,7 @@ async function loadCanonicalPlayer(
 
 export function createPlayerCommand({
   client = api,
-  wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  wait = (milliseconds) => Bun.sleep(milliseconds),
   now = Date.now,
   pollLimit = DEFAULT_POLL_LIMIT,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
@@ -317,7 +317,7 @@ export const playerCommand = createPlayerCommand()
 
 export function createPlayerSelectHandler({
   client = api,
-  wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  wait = (milliseconds) => Bun.sleep(milliseconds),
   now = Date.now,
   pollLimit = DEFAULT_POLL_LIMIT,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
