@@ -549,7 +549,7 @@ describe('Discord client', () => {
 
     const failure = client(503)
       .post({ allowed_mentions: { parse: [] } })
-      .catch((error: Error) => error)
+      .catch((error: unknown) => error)
 
     const error = await failure
 

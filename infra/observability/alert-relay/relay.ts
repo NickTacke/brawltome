@@ -148,7 +148,10 @@ export class AlertRelay {
         }
       }
 
-      await this.refreshBoard().catch((error) => this.log('error', 'board refresh failed', { error: String(error) }))
+      await this.refreshBoard().catch((error: unknown) =>
+        this.log('error', 'board refresh failed', { error: String(error) }),
+      )
+
       if (failures.length > 0) {
         throw new Error(`${failures.length} critical notification(s) failed`)
       }
@@ -180,7 +183,7 @@ export class AlertRelay {
           alertname: alert.labels.alertname,
         })
 
-        await this.page(alert).catch((error) =>
+        await this.page(alert).catch((error: unknown) =>
           this.log('error', 'critical page failed; retrying next poll', {
             alertname: alert.labels.alertname,
             error: String(error),
@@ -201,7 +204,7 @@ export class AlertRelay {
           continue
         }
 
-        await this.resolve(fingerprint, record.alert, since).catch((error) =>
+        await this.resolve(fingerprint, record.alert, since).catch((error: unknown) =>
           this.log('error', 'critical resolve failed; retrying next poll', {
             alertname: record.alert.labels.alertname,
             error: String(error),
@@ -216,7 +219,9 @@ export class AlertRelay {
         return
       }
 
-      await this.deps.heartbeat().catch((error) => this.log('warn', 'heartbeat ping failed', { error: String(error) }))
+      await this.deps
+        .heartbeat()
+        .catch((error: unknown) => this.log('warn', 'heartbeat ping failed', { error: String(error) }))
     })
   }
 
