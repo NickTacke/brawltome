@@ -28,6 +28,7 @@
         "@brawltome/queue": "workspace:*",
         "@brawltome/ranking": "workspace:*",
         "@brawltome/replay-analysis": "workspace:*",
+        "@brawltome/replay-api": "workspace:*",
         "@brawltome/replays": "workspace:*",
         "@brawltome/request-admission": "workspace:*",
         "@brawltome/statistics": "workspace:*",
@@ -335,6 +336,16 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/modules/replay-api": {
+      "name": "@brawltome/replay-api",
+      "dependencies": {
+        "@brawltome/foundation": "workspace:*",
+        "drizzle-orm": "0.45.4",
+      },
+      "devDependencies": {
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/modules/replays": {
       "name": "@brawltome/replays",
       "dependencies": {
@@ -423,6 +434,7 @@
         "@brawltome/queue": "workspace:*",
         "@brawltome/ranking": "workspace:*",
         "@brawltome/replay-analysis": "workspace:*",
+        "@brawltome/replay-api": "workspace:*",
         "@brawltome/replays": "workspace:*",
         "@brawltome/request-admission": "workspace:*",
         "@brawltome/statistics": "workspace:*",
@@ -443,6 +455,7 @@
         "@brawltome/queue": "workspace:*",
         "@brawltome/ranking": "workspace:*",
         "@brawltome/replay-analysis": "workspace:*",
+        "@brawltome/replay-api": "workspace:*",
         "@brawltome/replays": "workspace:*",
         "@brawltome/request-admission": "workspace:*",
         "@brawltome/statistics": "workspace:*",
@@ -559,6 +572,8 @@
     "@brawltome/ranking": ["@brawltome/ranking@workspace:packages/modules/ranking"],
 
     "@brawltome/replay-analysis": ["@brawltome/replay-analysis@workspace:packages/modules/replay-analysis"],
+
+    "@brawltome/replay-api": ["@brawltome/replay-api@workspace:packages/modules/replay-api"],
 
     "@brawltome/replay-player": ["@brawltome/replay-player@workspace:packages/replay-player"],
 

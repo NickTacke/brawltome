@@ -1,0 +1,71 @@
+import type { Sql } from '@brawltome/foundation'
+import { type ApiKey, generateApiKey, hashApiKey, keyPrefixOf, parseApiKey } from './keys'
+
+// the sites invited to the replay api. a key is made once, handed over, and only its hash is kept
+
+export type ApiClient = { id: string; name: string; keyPrefix: string; dailyParseLimit: number }
+
+export type ClientAuthentication =
+  | { status: 'active'; client: ApiClient }
+  | { status: 'revoked' }
+  // no key, a malformed one, or one never made
+  | { status: 'unknown' }
+
+export type ClientListing = ApiClient & { status: 'active' | 'revoked'; createdAt: Date }
+
+export class ClientNameTakenError extends Error {}
+
+/** Makes a client with a new key; the key is returned once and never stored. */
+export async function createClient(
+  sql: Sql,
+  input: { name: string; dailyParseLimit: number },
+): Promise<{ client: ApiClient; key: ApiKey }> {
+  const key = generateApiKey()
+
+  const [client] = await sql<ApiClient[]>`
+    INSERT INTO replay_api.clients (name, key_hash, key_prefix, daily_parse_limit)
+    VALUES (${input.name}, ${hashApiKey(key)}, ${keyPrefixOf(key)}, ${input.dailyParseLimit})
+    ON CONFLICT (name) WHERE status = 'active' DO NOTHING
+    RETURNING id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit"
+  `
+
+  if (!client) throw new ClientNameTakenError(`create replay-api client ${input.name}: it has a live key already`)
+
+  return { client, key }
+}
+
+/** Ends the live key of the named client; false when it has none. */
+export async function revokeClient(sql: Sql, name: string): Promise<boolean> {
+  const revoked = await sql`
+    UPDATE replay_api.clients SET status = 'revoked' WHERE name = ${name} AND status = 'active'
+  `
+
+  return revoked.count === 1
+}
+
+/** The client a request's key belongs to. */
+export async function authenticateClient(sql: Sql, rawKey: string | undefined): Promise<ClientAuthentication> {
+  const key = parseApiKey(rawKey)
+
+  if (!key) return { status: 'unknown' }
+
+  const [row] = await sql<(ApiClient & { status: 'active' | 'revoked' })[]>`
+    SELECT id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit", status
+    FROM replay_api.clients WHERE key_hash = ${hashApiKey(key)}
+  `
+
+  if (!row) return { status: 'unknown' }
+
+  if (row.status === 'revoked') return { status: 'revoked' }
+
+  const client = { id: row.id, name: row.name, keyPrefix: row.keyPrefix, dailyParseLimit: row.dailyParseLimit }
+
+  return { status: 'active', client }
+}
+
+export async function listClients(sql: Sql): Promise<ClientListing[]> {
+  return sql<ClientListing[]>`
+    SELECT id, name, key_prefix AS "keyPrefix", daily_parse_limit AS "dailyParseLimit", status, created_at AS "createdAt"
+    FROM replay_api.clients ORDER BY created_at
+  `
+}

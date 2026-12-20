@@ -1,0 +1,19 @@
+{
+  "name": "@brawltome/replay-api",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "scripts": {
+    "client": "bun run scripts/client.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@brawltome/foundation": "workspace:*",
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

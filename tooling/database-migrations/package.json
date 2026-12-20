@@ -19,6 +19,7 @@
     "@brawltome/ranking": "workspace:*",
     "@brawltome/request-admission": "workspace:*",
     "@brawltome/replay-analysis": "workspace:*",
+    "@brawltome/replay-api": "workspace:*",
     "@brawltome/replays": "workspace:*",
     "@brawltome/statistics": "workspace:*",
     "postgres": "^3.4.0"
