@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import type { OperationFailure } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-import type { StatisticsTracer } from '../../index'
 import type { StatisticsCollectionJobDependencies } from '../../jobs/statistics-collection-job'
 import {
   createStatisticsLifetimeCollectionJob,

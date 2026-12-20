@@ -1,5 +1,4 @@
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 import type { NextConfig } from 'next'
 
 const repositoryRoot = resolve(import.meta.dirname, '../..')

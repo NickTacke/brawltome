@@ -1467,7 +1467,6 @@ describe('Ranking snapshot retention', () => {
 
   test('rejects ranking retention payloads outside the safe bounds', async () => {
     const { sql, database } = await migratedDatabase()
-    const operations = createTestQueue({ database })
 
     try {
       const definition = rankingRetentionScheduleDefinition(readOperationsWorkerConfig({}).rankingRetention)

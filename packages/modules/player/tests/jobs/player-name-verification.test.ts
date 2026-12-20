@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import type { PlayerNameVerificationPayload } from '../../jobs/player-name-verification-job'
 import { createPlayerNameVerificationJob } from '../../jobs/player-name-verification-job'
 
 function verificationLease(): Lease<unknown> {

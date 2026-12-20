@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { AnyArtGroup, ArtGroup, ArtGroupFormat4 } from '../src/format.ts'
+import type { AnyArtGroup, ArtGroupFormat4 } from '../src/format.ts'
 import { readPack } from '../src/pack.ts'
 import type { Matrix } from '../src/placement.ts'
 import { Animations, ArtSet, eachDraw, groupOf } from '../src/placement.ts'
