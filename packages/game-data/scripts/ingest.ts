@@ -436,6 +436,12 @@ const assertUnique = (name: string, values: ReadonlyArray<string | number>): voi
   }
 }
 
+const requiredRow = (dataset: string, id: number, name: string): void => {
+  if (!Number.isSafeInteger(id) || id < 0 || name.trim() === '') {
+    throw new Error(`${dataset} contains invalid id/name ${id}/${JSON.stringify(name)}`)
+  }
+}
+
 export function validateGeneratedData(data: GeneratedData): void {
   assertRows('legends', data.legends)
   assertRows('levels', data.levels)
@@ -477,12 +483,6 @@ export function validateGeneratedData(data: GeneratedData): void {
     'skin skinId',
     data.skins.map(({ skinId }) => skinId),
   )
-
-  const requiredRow = (dataset: string, id: number, name: string): void => {
-    if (!Number.isSafeInteger(id) || id < 0 || name.trim() === '') {
-      throw new Error(`${dataset} contains invalid id/name ${id}/${JSON.stringify(name)}`)
-    }
-  }
 
   for (const row of data.legends) {
     requiredRow('legends', row.heroId, row.heroName)
