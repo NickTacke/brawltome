@@ -44,12 +44,25 @@ const submitErrors = {
 const [, replayDataJsonSchema] = new ZodToJsonSchemaConverter().convert(replayDataSchema, { strategy: 'output' })
 
 const replayDataResponse = {
-  description: 'The parsed replay as JSON, gzip-encoded for a caller whose Accept-Encoding takes gzip',
+  description: 'ReplayData as JSON',
   headers: {
     'content-encoding': { schema: { type: 'string' as const, const: 'gzip' } },
     vary: { schema: { type: 'string' as const, const: 'Accept-Encoding' } },
   },
   content: { 'application/json': { schema: toOpenAPISchema(replayDataJsonSchema) } },
+}
+
+const replayUploadBody = {
+  required: true,
+  content: {
+    'multipart/form-data': {
+      schema: {
+        type: 'object' as const,
+        properties: { file: { type: 'string' as const, format: 'binary', description: 'The `.replay` file' } },
+        required: ['file'],
+      },
+    },
+  },
 }
 
 const replayDataHeaders = z.object({
@@ -103,8 +116,11 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       method: 'POST',
       path: '/replay-api/parses',
       operationId: 'replayApi.submit',
-      summary: 'Send a replay',
+      summary: 'Upload a replay',
+      description: 'Multipart form, field `file`, at most 2 MiB. Answers with the parse, usually `queued`.',
       tags,
+      // the file only arrives as a form; the generated document would offer JSON too
+      spec: (operation) => ({ ...operation, security: keySecurity, requestBody: replayUploadBody }),
     })
     .errors(submitErrors)
     .input(replayParseInputSchema)
@@ -120,7 +136,14 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     })
 
   const parse = keyedProcedure
-    .route({ method: 'GET', path: '/replay-api/parses/{id}', operationId: 'replayApi.parse', summary: 'A parse', tags })
+    .route({
+      method: 'GET',
+      path: '/replay-api/parses/{id}',
+      operationId: 'replayApi.parse',
+      summary: 'Get a parse',
+      description: '`expired`: the data is deleted; upload the file again to parse it again.',
+      tags,
+    })
     .errors({ NOT_FOUND: notFound })
     .input(replayParseIdSchema)
     .output(replayParseSchema)
@@ -139,7 +162,10 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       method: 'GET',
       path: '/replay-api/parses/{id}/data',
       operationId: 'replayApi.data',
-      summary: 'A parsed replay',
+      summary: 'Get the parsed replay',
+      description:
+        'Gzipped when the request has `Accept-Encoding: gzip`: about 50 KB for a 1v1 and 100 KB for a 2v2. ' +
+        "Version 1 only adds fields, so ignore fields you don't know.",
       tags,
       outputStructure: 'detailed',
       spec: (operation) => ({
