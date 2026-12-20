@@ -194,11 +194,7 @@ function checkNodeExporter(violations: string[], nodeExporter: Record<string, un
     '--collector.textfile.directory=/textfile',
   ]
 
-  if (
-    !Array.isArray(nodeExporter.command) ||
-    nodeExporter.command.some((value) => typeof value !== 'string') ||
-    !sameValues(nodeExporter.command, expectedCommand)
-  ) {
+  if (!isStringArray(nodeExporter.command) || !sameValues(nodeExporter.command, expectedCommand)) {
     violations.push('node-exporter command must match the approved collector set exactly')
   }
 
@@ -321,16 +317,18 @@ function checkSecretMountShadowing(
       continue
     }
 
-    if (!Array.isArray(mounts) || mounts.some((mount) => !isRecord(mount) || typeof mount.target !== 'string')) {
+    const targets = Array.isArray(mounts) ? mountTargetsOf(mounts) : null
+
+    if (!isStringArray(targets)) {
       violations.push(`${serviceName} ${field} must be rendered mount objects`)
       continue
     }
 
-    mountTargets.push(...mounts.map((mount) => String(mount.target)))
+    mountTargets.push(...targets)
   }
 
   if (service.tmpfs !== undefined) {
-    if (!Array.isArray(service.tmpfs) || service.tmpfs.some((mount) => typeof mount !== 'string')) {
+    if (!isStringArray(service.tmpfs)) {
       violations.push(`${serviceName} tmpfs must be rendered strings`)
     } else {
       mountTargets.push(...service.tmpfs.map((mount) => mount.split(':', 1)[0] ?? ''))
@@ -407,6 +405,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+// each mount's target, or undefined for a mount that isn't an object
+function mountTargetsOf(mounts: unknown[]): unknown[] {
+  return mounts.map((mount) => (isRecord(mount) ? mount.target : undefined))
+}
+
 function isStringRecord(value: unknown): value is Record<string, string> {
   return isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string')
 }
@@ -430,7 +437,7 @@ function traefikEntries(labels: Record<string, string>): Array<[string, string]>
 
 if (import.meta.main) {
   try {
-    const document = JSON.parse(await Bun.stdin.text())
+    const document: unknown = JSON.parse(await Bun.stdin.text())
     const violations = verifyRenderedTopology(document, process.env.BRAWLTOME_NETWORK_NAME)
 
     for (const violation of violations) {
