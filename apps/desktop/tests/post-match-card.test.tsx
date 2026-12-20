@@ -20,7 +20,7 @@ function render(match: PostMatchView): string {
 }
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]*>/g, '')
+  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 describe('post-match card', () => {

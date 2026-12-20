@@ -79,11 +79,11 @@ function findCsvByLabel(extractRoot: string, dir: string, label: string): string
 // `&amp;` must decode last so `&amp;lt;` becomes `&lt;`, not `<`.
 function decodeEntities(s: string): string {
   return s
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    .replace(/&amp;/g, '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&amp;', '&')
 }
 
 function extractRecords(xml: string, tag: string): Array<Map<string, string>> {

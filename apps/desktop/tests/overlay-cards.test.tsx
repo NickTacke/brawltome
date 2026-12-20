@@ -90,7 +90,7 @@ function elementWithClass(node: ReactNode, className: string): ElementProps | nu
 }
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]*>/g, '')
+  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 function withSoloData(view: OverlayView, data: CardData): OverlayView {

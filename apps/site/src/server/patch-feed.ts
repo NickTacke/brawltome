@@ -49,7 +49,7 @@ const namedEntities: Record<string, string> = { amp: '&', quot: '"', apos: "'", 
 
 // wordpress sends titles as html, react would show the entities as typed
 function decodeEntities(html: string): string {
-  return html.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (entity, name: string) => {
+  return html.replaceAll(/&(#x?[0-9a-f]+|[a-z]+);/gi, (entity, name: string) => {
     if (name.startsWith('#x') || name.startsWith('#X')) {
       return String.fromCodePoint(Number.parseInt(name.slice(2), 16))
     }

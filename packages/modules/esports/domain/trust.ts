@@ -40,8 +40,8 @@ export function nameKey(name: string): string {
   const letters = withoutTag
     .replace(/#\d+$/, '')
     .toLowerCase()
-    .replace(/[0134578]/g, (digit) => leet[digit] ?? digit)
-    .replace(/[^a-z]/g, '')
+    .replaceAll(/[0134578]/g, (digit) => leet[digit] ?? digit)
+    .replaceAll(/[^a-z]/g, '')
 
   return letters.replace(/(brawlhalla|bhl|bh)$/, '') || letters
 }

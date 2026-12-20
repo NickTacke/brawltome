@@ -127,7 +127,7 @@ function ChartGuides({ yPercent, low, high }: { yPercent: Scale['yPercent']; low
 }
 
 function ChartLine({ line, yPercent, high }: { line: string; yPercent: Scale['yPercent']; high: number }) {
-  const gradientId = `tier-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const gradientId = `tier-${useId().replaceAll(/[^a-zA-Z0-9]/g, '')}`
 
   return (
     <svg

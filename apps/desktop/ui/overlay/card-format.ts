@@ -69,7 +69,7 @@ export function legendPortraitPath(legend: string | null): string | null {
 
 // the game writes names like BÖDVAR; the art files are plain lowercase, like bodvar
 function legendFileName(legend: string): string {
-  const withoutAccents = legend.normalize('NFD').replace(/\p{Mark}/gu, '')
+  const withoutAccents = legend.normalize('NFD').replaceAll(/\p{Mark}/gu, '')
 
   return withoutAccents.toLowerCase()
 }

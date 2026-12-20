@@ -18,7 +18,7 @@ type PlayerRow = Omit<MatchDetailContract['players'][number], 'isWinner' | 'lege
 
 /** The game's own replay file names: `[11.00] BigCrystalTemple.replay`. */
 export function replayFileName(patch: string, mapName: string): string {
-  return `[${patch}] ${mapName.replace(/\s+/g, '')}.replay`
+  return `[${patch}] ${mapName.replaceAll(/\s+/g, '')}.replay`
 }
 
 async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {

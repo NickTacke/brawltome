@@ -34,7 +34,7 @@ function getEmojiForSelect(legendNameKey: string): ComponentEmojiResolvable | un
     return undefined
   }
 
-  const key = `avatar_${legendNameKey?.toLowerCase().replace(/\s+/g, '_')}`
+  const key = `avatar_${legendNameKey?.toLowerCase().replaceAll(/\s+/g, '_')}`
   const emoji = emojiCache.get(key)
 
   if (emoji) {

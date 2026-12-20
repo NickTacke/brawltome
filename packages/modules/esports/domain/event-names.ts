@@ -32,7 +32,7 @@ function regionOf(fullName: string): string | null {
 }
 
 function stripRegions(text: string): string {
-  return regionNames.reduce((rest, [pattern]) => rest.replace(new RegExp(pattern.source, 'gi'), ' '), text)
+  return regionNames.reduce((rest, [pattern]) => rest.replaceAll(new RegExp(pattern.source, 'gi'), ' '), text)
 }
 
 const seasonal = /\b(Winter|Spring|Summer|Autumn|Midseason)\b(?: Doubles)? Championships?\b/i
@@ -144,8 +144,8 @@ function cleanSegments(fullName: string): string[] {
     .split(/\s+[|\-–]\s+|:\s+|,\s+|\s+x\s+/i)
     .map((segment) =>
       segment
-        .replace(/[|:,\-–]/g, ' ')
-        .replace(/\s+/g, ' ')
+        .replaceAll(/[|:,\-–]/g, ' ')
+        .replaceAll(/\s+/g, ' ')
         .trim(),
     )
     .filter((segment) => segment.length > 0)
@@ -164,7 +164,7 @@ function fitTitle(title: string): string {
 
   const number = title.match(/#\d+/)?.[0]
   const withoutNumber = title.replace(/#\d+/, ' ')
-  const meaningfulWords = splitWords(withoutNumber.replace(fillerWords, ' '))
+  const meaningfulWords = splitWords(withoutNumber.replaceAll(fillerWords, ' '))
 
   // a name made only of filler words keeps them, an empty title is worse than a generic one
   const words = meaningfulWords.length > 0 ? meaningfulWords : splitWords(withoutNumber)

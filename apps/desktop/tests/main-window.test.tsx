@@ -43,7 +43,7 @@ function render(status: AppStatus, overrides: Partial<MainWindowProps> = {}): st
 }
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]*>/g, '')
+  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 // the markup of the first element carrying the class, so a test can read one part of the window

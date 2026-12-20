@@ -18,7 +18,7 @@ const unplaced: OneVsOne = {
 function textOf(standing?: OneVsOne): string {
   const html = renderToStaticMarkup(<Ranked standing={standing} />)
 
-  return html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  return html.replaceAll(/<[^>]+>/g, ' ').replaceAll(/\s+/g, ' ')
 }
 
 describe('Ranked 1v1 placement', () => {

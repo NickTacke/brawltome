@@ -32,8 +32,8 @@ export const OFFICIAL_CROSSOVER_QUERY = `{
 const normalizedName = (value: string): string =>
   value
     .normalize('NFKD')
-    .replace(/\p{Diacritic}/gu, '')
-    .replace(/[^a-zA-Z0-9]/g, '')
+    .replaceAll(/\p{Diacritic}/gu, '')
+    .replaceAll(/[^a-zA-Z0-9]/g, '')
     .toLowerCase()
 
 const requiredText = (value: unknown, message: string): string => {

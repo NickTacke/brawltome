@@ -45,9 +45,9 @@ function tagsWith(markup: string, attribute: string): string[] {
 // what a reader sees of some markup: its words, one space apart
 function textOf(markup: string): string {
   return markup
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\u00a0|&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll(/\u00a0|&nbsp;/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim()
 }
 

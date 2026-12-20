@@ -61,7 +61,7 @@ function templateSql(template: ts.TemplateExpression, source: string, sourceFile
     const previousLiteral = index === 0 ? template.head : template.templateSpans[index - 1].literal
     const substitutionStart = previousLiteral.end - 2 - textStart
     const substitutionEnd = span.literal.getStart(sourceFile) + 1 - textStart
-    const blanked = sql.slice(substitutionStart, substitutionEnd).replace(/[^\n]/g, ' ')
+    const blanked = sql.slice(substitutionStart, substitutionEnd).replaceAll(/[^\n]/g, ' ')
 
     sql = sql.slice(0, substitutionStart) + blanked + sql.slice(substitutionEnd)
   }
@@ -124,7 +124,7 @@ function blankSqlComments(sql: string): string {
   while (index < sql.length) {
     const token = readSqlToken(sql, index)
 
-    result += token.isComment ? token.text.replace(/[^\n]/g, ' ') : token.text
+    result += token.isComment ? token.text.replaceAll(/[^\n]/g, ' ') : token.text
     index += token.text.length
   }
 

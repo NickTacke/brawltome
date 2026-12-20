@@ -115,11 +115,11 @@ export interface DiscoveryQueries {
 export function normalizeDiscoveryTerm(value: string): string {
   return value
     .normalize('NFKD')
-    .replace(/(?<=\p{Script=Latin})\p{M}+/gu, '')
+    .replaceAll(/(?<=\p{Script=Latin})\p{M}+/gu, '')
     .normalize('NFC')
-    .replace(/[%\\_]/g, '')
+    .replaceAll(/[%\\_]/g, '')
     .trim()
-    .replace(/\s*\|\s*/g, ' | ')
+    .replaceAll(/\s*\|\s*/g, ' | ')
     .toLowerCase()
 }
 

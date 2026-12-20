@@ -568,7 +568,7 @@ const defaultIds: TelemetryIds = {
 }
 
 function redact(value: string): string {
-  return value.replace(secretValue, '[REDACTED]').slice(0, 512)
+  return value.replaceAll(secretValue, '[REDACTED]').slice(0, 512)
 }
 
 function normalizeAttributes(attributes?: TelemetryAttributes): Readonly<Record<string, TelemetryScalar>> | undefined {

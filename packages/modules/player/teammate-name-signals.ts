@@ -13,7 +13,7 @@ export const maxTeammateNamesPerRefresh = 50
 // plain spaces only, the same as btrim in the query below. trim() also removes U+00A0, which is the second half of
 // a letter in a mojibake name ("à" arrives as "Ã" and U+00A0)
 function trimSpaces(value: string): string {
-  return value.replace(/^ +| +$/g, '')
+  return value.replaceAll(/^ +| +$/g, '')
 }
 
 // V0 names a team "One+Two", in the order of brawlhalla_id_one and brawlhalla_id_two

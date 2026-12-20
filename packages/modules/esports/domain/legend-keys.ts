@@ -28,9 +28,9 @@ export function buildKnownLegendKeys(): ReadonlySet<string> {
 function lettersOf(name: string): string {
   return name
     .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
+    .replaceAll(/\p{Diacritic}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z]/g, '')
+    .replaceAll(/[^a-z]/g, '')
 }
 
 export function legendLookupFrom(siteKeys: Iterable<string>): LegendLookup {

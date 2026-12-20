@@ -19,9 +19,9 @@ const ignore = () => undefined
 // what a reader sees of some markup: its words, one space apart
 function textOf(markup: string): string {
   return markup
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim()
 }
 

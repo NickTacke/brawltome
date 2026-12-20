@@ -38,7 +38,7 @@ export function legendSlug(legendId: number, legendName: string): string {
     LEGEND_SLUG_OVERRIDES[legendId] ??
     legendName
       .normalize('NFD')
-      .replace(/\p{Diacritic}/gu, '')
+      .replaceAll(/\p{Diacritic}/gu, '')
       .toLowerCase()
   )
 }
