@@ -55,6 +55,7 @@ Everything other packages may import is exported from `index.ts`:
 - `findActiveOperation`, `findActiveOperationDetails`, `listAwaitingBinding`, `countActive`, `readAttemptHistory`,
   `readEffectLineage`, `operationMatches`: for reading it
 - `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the planners
+- `succeededRetention`: the retention windows of the worker's jobs, for the retention planner
 - the fences from `lease-fences.ts`
 - `model.ts`, re-exported whole
 
@@ -68,6 +69,16 @@ Everything other packages may import is exported from `index.ts`:
    `decideFailure` or the default rules choose between retry, defer and dead letter.
 4. If a lease expires, the next claim asks the job's `effectState`. `acknowledged` finishes the job without running it.
    Anything else runs it again, so `run` has to cope with work that's already partly saved.
+
+## Retention
+
+A succeeded operation is kept for its job's `keepSucceededDays`. A job without it keeps them forever. The worker's
+`operation-retention` planner deletes at most `OPERATION_RETENTION_ROWS_PER_MINUTE` a minute (2,000 by default), oldest
+first, and counts them in `operations_pruned_total`. Attempts, schedule occurrences and leaderboard effects go with them.
+Dead letters stay, and so does an operation that a replay or a dead letter action points at.
+
+Before giving a job a window, check every key that points at `queue.operations` from its rows. Each needs
+`ON DELETE CASCADE`, or the delete fails and the planner fails on every tick.
 
 ## How to add a job
 
