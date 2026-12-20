@@ -5,7 +5,6 @@ import type { BrawltomeModule, Database, ModuleRuntime } from '@brawltome/founda
 import { checkModuleList } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { replayAnalysisModule } from '@brawltome/replay-analysis'
 import { replayApiModule } from '@brawltome/replay-api'
 import { replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
@@ -45,7 +44,6 @@ describe('module lists', () => {
   })
 
   test('leaving out a module nothing depends on still passes', () => {
-    expect(() => checkModuleList(without(apiModules, replayAnalysisModule))).not.toThrow()
     expect(() => checkModuleList(without(apiModules, replayApiModule))).not.toThrow()
   })
 
@@ -55,7 +53,7 @@ describe('module lists', () => {
     )
 
     expect(() => checkModuleList(without(apiModules, accountsModule))).toThrow(
-      'module replay-analysis depends on accounts, which is not loaded',
+      'module replays depends on accounts, which is not loaded',
     )
 
     expect(() => checkModuleList(without(apiModules, replaysModule))).toThrow(

@@ -76,7 +76,7 @@ describe('dead letter hooks', () => {
 
     expect(appFiles).toEqual(['apps/api/src/dead-letter-cli.ts', 'apps/api/src/dead-letter-hooks.ts'])
 
-    const owners = ['accounts', 'clan', 'discovery', 'player', 'ranking', 'replay-analysis', 'statistics']
+    const owners = ['accounts', 'clan', 'discovery', 'player', 'ranking', 'statistics']
     const ownerRoots = new Set(owners.map((owner) => `packages/modules/${owner}/index.ts`))
 
     expect(reached.filter((file) => ownerRoots.has(file))).toEqual([])
