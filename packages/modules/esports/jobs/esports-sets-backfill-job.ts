@@ -20,7 +20,7 @@ type EventToFetch = { brawlhallaId: number; brawltoolsPlayerId: number; tourname
 // this many events in a row finding brawltools down or not answering means it is down, not that one event is broken
 const maxOutagesInARow = 3
 
-type EventFetch = { sets: RawMatch[]; outage: null } | { sets: null; outage: unknown }
+type EventFetch = { sets: RawMatch[]; outage: null } | { sets: null; outage: Error | null }
 
 // an outage is returned, not thrown, so the events after it are still tried; a rate limit still stops the run. an
 // event brawltools answers for but that won't fetch is logged and skipped: it is no outage, and counting it as a
@@ -36,7 +36,10 @@ async function fetchEvent(client: BrawltoolsClient, event: EventToFetch): Promis
     }
 
     if (isBrawltoolsUnavailable(error)) {
-      return { sets: null, outage: error }
+      const outage =
+        error instanceof Error ? error : new Error(`fetch the sets of event ${event.tournamentId}`, { cause: error })
+
+      return { sets: null, outage }
     }
 
     console.error(`fetch the sets of event ${event.tournamentId} for player ${event.brawlhallaId}:`, error)
@@ -50,7 +53,7 @@ async function backfillEvent(
   dependencies: EsportsSetsBackfillJobDependencies,
   client: BrawltoolsClient,
   event: EventToFetch,
-): Promise<unknown> {
+): Promise<Error | null> {
   const { sets, outage } = await fetchEvent(client, event)
 
   if (sets) {
@@ -82,7 +85,7 @@ async function backfillSets(
     return
   }
 
-  let lastOutage: unknown = null
+  let lastOutage: Error | null = null
   let outagesInARow = 0
 
   for (const { tournamentId } of await listEventsToFetch(dependencies.database, brawlhallaId)) {
