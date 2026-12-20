@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
-import type { Migration } from '@brawltome/foundation'
+import { createPostgresAccounts } from '@brawltome/accounts'
 import { migratePostgres } from '@brawltome/foundation'
 import { openTestClient } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
+import { standaloneAccountsMigrations } from './fixtures/accounts-migrations'
 
-// the accounts migration that moves the proof effects needs the queue's migrations; these tests load only accounts
-const accountsMigrations = accountsModule.migrations.filter((migration: Migration) => !migration.requires?.length)
+const accountsMigrations = standaloneAccountsMigrations
 
 const connectionString = process.env.DATABASE_URL
 

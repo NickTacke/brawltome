@@ -805,6 +805,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         await client`CREATE SCHEMA clans`
         await client`CREATE TABLE clans.clans (clan_id integer PRIMARY KEY)`
         await client`CREATE TABLE accounts.users (id uuid PRIMARY KEY)`
+        await client`CREATE TABLE accounts.preferences (account_id uuid PRIMARY KEY)`
 
         await client`
           CREATE TABLE refresh_operations.operations (

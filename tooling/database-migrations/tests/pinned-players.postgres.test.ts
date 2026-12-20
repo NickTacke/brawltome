@@ -1,13 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsModule, createPostgresAccounts, MAX_PINNED_PLAYERS } from '@brawltome/accounts'
-import type { Migration } from '@brawltome/foundation'
+import { createPostgresAccounts, MAX_PINNED_PLAYERS } from '@brawltome/accounts'
 import { migratePostgres } from '@brawltome/foundation'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
+import { standaloneAccountsMigrations } from './fixtures/accounts-migrations'
 
-// the accounts migration that moves the proof effects needs the queue's migrations; these tests load only accounts
-const accountsMigrations = accountsModule.migrations.filter((migration: Migration) => !migration.requires?.length)
+const accountsMigrations = standaloneAccountsMigrations
 
 // the migrations up to 0007, before 0008 consolidates saved and pinned players
 const migrationsBeforeConsolidation = 7

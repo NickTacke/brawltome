@@ -12,6 +12,7 @@ import { addAccountTheme } from './migrations/0009-add-account-theme'
 import { dropV2AuthState } from './migrations/0010-drop-v2-auth-state'
 import { moveProofEffects } from './migrations/0011-move-proof-effects'
 import { dropProofEffectsView } from './migrations/0012-drop-proof-effects-view'
+import { dropAccountPreferences } from './migrations/0013-drop-preferences'
 import { createAccounts } from './src/accounts'
 import { createPostgresAccountsStore } from './src/postgres-store'
 
@@ -64,6 +65,7 @@ const migrations = [
   dropV2AuthState,
   moveProofEffects,
   dropProofEffectsView,
+  dropAccountPreferences,
 ] as const
 
 export const accountsModule = {
