@@ -5,7 +5,14 @@ import { trimReplayData } from '../replay-data'
 import { type InsightFixtureName, insightFixtureNames, insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
 
-type RawLine = { timeline: { events: Record<string, unknown>[]; state: Record<string, Record<string, unknown>> } }
+type RawLine = {
+  stats: Record<string, Record<string, unknown>>
+  timeline: {
+    events: Record<string, unknown>[]
+    state: Record<string, Record<string, unknown>>
+    positions: Record<string, unknown>
+  }
+}
 
 // what the match page draws with, and the players' inputs; none of it goes to another site
 const leftOutKeys = [
@@ -89,6 +96,43 @@ describe('replay data', () => {
     ]
 
     expect(trimReplayData(line, 'dev-1').timeline?.events).toEqual([{ step: 401, type: 'jump', player: 1 }])
+  })
+
+  test('keeps the weapons the game has and drops any other block of the stats dump', () => {
+    const line = readFixtureLine('duel-a') as RawLine
+    const player = line.stats.Player1 as Record<string, unknown>
+
+    player.Cosmetics = { SkinId: 42, ColourId: 7 }
+    player.ProxMine = { Hits: 2 }
+
+    const weapons = trimReplayData(line, 'dev-1').stats[0]?.weapons ?? {}
+
+    expect(Object.keys(weapons).sort()).toEqual(['Fists', 'Hammer', 'Unarmed'])
+  })
+
+  test('leaves out a key of state or positions that is no player slot', () => {
+    const line = readFixtureLine('duel-a') as RawLine
+
+    line.timeline.state.total = { ...(line.timeline.state['1'] as Record<string, unknown>) }
+    line.timeline.positions.camera = { from: 0, x: [1], y: [2] }
+
+    const data = trimReplayData(line, 'dev-1')
+
+    expect(data.timeline?.state.map((state) => state.slot)).toEqual([1, 2])
+    expect(data.timeline?.positions.slots.map((track) => track.slot)).toEqual([1, 2])
+  })
+
+  test('leaves out an event of a known type that is missing a field, and keeps the rest', () => {
+    const line = readFixtureLine('duel-a') as RawLine
+
+    line.timeline.events = [
+      { step: 400, type: 'dodge', player: 1, kind: 'Dodge' },
+      { step: 401, type: 'dodge', player: 1, kind: 'Dodge', direction: 'Left' },
+    ]
+
+    expect(trimReplayData(line, 'dev-1').timeline?.events).toEqual([
+      { step: 401, type: 'dodge', player: 1, kind: 'Dodge', direction: 'Left' },
+    ])
   })
 
   test('a series an older line does not record comes out empty', () => {

@@ -1,4 +1,5 @@
-import { REPLAY_DATA_VERSION, type ReplayDataContract, replayEventSchema, replayEventTypes } from '@brawltome/contracts'
+import { REPLAY_DATA_VERSION, type ReplayDataContract, replayDataSchema, replayEventSchema } from '@brawltome/contracts'
+import { isRealWeapon } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { findStoredLine } from './extracts'
 import { replayDataKey } from './keys'
@@ -32,16 +33,15 @@ const stateSchema = z.object({
   lastHit: seriesOf(step),
 })
 
-const knownEventTypes = new Set<string>(replayEventTypes)
-
-// events of a type the schema doesn't know are left out, so a newer bh-native adding one changes nothing
+// an event the schema can't read is left out, whether its type is one a newer bh-native added or a field is
+// missing, so one odd event never costs the whole replay its data
 const eventsSchema = z.preprocess(
-  (events) => (Array.isArray(events) ? events.filter(isKnownEvent) : events),
+  (events) => (Array.isArray(events) ? events.filter(isReadableEvent) : events),
   z.array(replayEventSchema),
 )
 
-function isKnownEvent(event: unknown): boolean {
-  return typeof event === 'object' && event !== null && knownEventTypes.has(String((event as { type?: unknown }).type))
+function isReadableEvent(event: unknown): boolean {
+  return replayEventSchema.safeParse(event).success
 }
 
 const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
@@ -65,7 +65,7 @@ export function trimReplayData(raw: unknown, build: string): ReplayDataContract 
 
   const { timeline } = z.object({ timeline: timelineSchema.optional() }).parse(raw)
 
-  return {
+  const data = {
     version: REPLAY_DATA_VERSION,
     build,
     patch: line.patch,
@@ -74,6 +74,9 @@ export function trimReplayData(raw: unknown, build: string): ReplayDataContract 
     stats: line.players.map(statsOf),
     timeline: timeline ? timelineOf(timeline) : null,
   }
+
+  // the contract is what leaves BrawlTome, so it says what the data is, not the shapes above
+  return replayDataSchema.parse(data)
 }
 
 function matchOf(line: PlayedLine): ReplayDataContract['match'] {
@@ -122,14 +125,26 @@ function statsOf(player: PlayedLine['players'][number]): ReplayDataContract['sta
     timeOnGroundMs: player.timeOnGroundMs,
     timeOnWallMs: player.timeOnWallMs,
     score: player.score,
-    weapons: player.weapons,
+    weapons: realWeaponsOf(player.weapons),
   }
+}
+
+// the player's dump holds a block per thing they held, weapon or not, and bh-native hands them all over. only the
+// game's own weapons go out, so an item or a block a later build adds stays here
+function realWeaponsOf(weapons: PlayedLine['players'][number]['weapons']): Record<string, Record<string, number>> {
+  return Object.fromEntries(Object.entries(weapons).filter(([weapon]) => isRealWeapon(weapon)))
 }
 
 function timelineOf(timeline: Timeline): NonNullable<ReplayDataContract['timeline']> {
   const { every, ...tracks } = timeline.positions
-  const slots = Object.entries(tracks).map(([slot, track]) => ({ slot: Number(slot), ...track }))
-  const state = Object.entries(timeline.state).map(([slot, series]) => ({ slot: Number(slot), ...series }))
+
+  const slots = Object.entries(tracks)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, track]) => ({ slot: Number(slot), ...track }))
+
+  const state = Object.entries(timeline.state)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, series]) => ({ slot: Number(slot), ...series }))
 
   return {
     stepMs: timeline.stepMs,
@@ -139,6 +154,13 @@ function timelineOf(timeline: Timeline): NonNullable<ReplayDataContract['timelin
     positions: { every, slots },
     state,
   }
+}
+
+// the line keys state and positions by player slot; a key that is no slot names something else and is left out
+function isPlayerSlot(key: string): boolean {
+  const slot = Number(key)
+
+  return Number.isInteger(slot) && slot >= 1
 }
 
 /**

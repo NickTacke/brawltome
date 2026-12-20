@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import type { ObjectStore, TransactionSql } from '@brawltome/foundation'
 import { replayKey } from './keys'
 import { MAX_REPLAY_BYTES } from './limits'
 import type { ReplaysDeps } from './model'
@@ -38,4 +39,27 @@ export async function storeFile(
   if (file && !file.deleted) return
 
   await deps.objectStore.put(replayKey(digest), bytes, 'application/octet-stream')
+}
+
+/**
+ * Gives a stored file its row, so the cleanup can find it, and counts a row deleted earlier again. Every request
+ * that keeps a file goes through here, and everything that deletes a file's bytes holds the same row, so a file
+ * whose bytes went while the request was on its way gets them back before the row says they are there.
+ */
+export async function trackReplayFile(
+  objectStore: ObjectStore,
+  transaction: TransactionSql,
+  digest: string,
+  bytes: Uint8Array,
+): Promise<void> {
+  const [file] = await transaction<{ deleted: boolean }[]>`
+    SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE
+  `
+
+  if (file?.deleted) await objectStore.put(replayKey(digest), bytes, 'application/octet-stream')
+
+  await transaction`
+    INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, ${bytes.byteLength})
+    ON CONFLICT (digest) DO UPDATE SET deleted_at = NULL
+  `
 }
