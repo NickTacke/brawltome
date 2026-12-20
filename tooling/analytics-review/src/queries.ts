@@ -84,7 +84,7 @@ export async function collectReview(api: GrafanaApi, days: number, end: Date): P
   const prom = (query: string) => api.promInstant(query, end)
   const loki = (query: string) => api.lokiInstant(query, end)
 
-  // Complete UTC days only: each is evaluated at the end of that day (the next UTC midnight) over a [1d] window.
+  // complete UTC days only: each is evaluated at the end of that day (the next UTC midnight) over a [1d] window
   const todayStart = Math.floor(end.getTime() / DAY_MS) * DAY_MS
   const dayEnds = Array.from({ length: days }, (_, i) => new Date(todayStart - i * DAY_MS)).reverse()
 
