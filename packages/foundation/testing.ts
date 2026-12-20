@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import postgres from 'postgres'
 import type { Database } from './database'
 import { createDatabase } from './database'
+import { asError } from './errors'
 import type { Migration } from './migration'
 import { orderMigrations } from './migrations/order'
 import { migratePostgres } from './migrations/postgres'
@@ -141,13 +142,13 @@ async function closeAndDrop(
   }
 }
 
-async function failureOf(run: () => Promise<unknown>): Promise<unknown> {
+async function failureOf(run: () => Promise<unknown>): Promise<Error | undefined> {
   try {
     await run()
 
     return undefined
   } catch (error) {
-    return error
+    return asError(error, 'test database cleanup failed')
   }
 }
 

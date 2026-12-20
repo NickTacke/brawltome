@@ -1,4 +1,5 @@
 import postgres from 'postgres'
+import { asError } from '../errors'
 import type { Migration } from '../migration'
 import type { AppliedMigration } from './plan'
 import { buildMigrationPlan } from './plan'
@@ -15,8 +16,8 @@ export async function migratePostgres(connectionString: string, migrations: read
   const client = postgres(connectionString, { max: migrationRunnerConnections })
   let lockAcquired = false
   let appliedCount = 0
-  let primaryFailure: unknown
-  let cleanupFailure: unknown
+  let primaryFailure: Error | undefined
+  let cleanupFailure: Error | undefined
 
   try {
     await client.unsafe('SET statement_timeout = 30000')
@@ -60,20 +61,20 @@ export async function migratePostgres(connectionString: string, migrations: read
       },
     })
   } catch (error) {
-    primaryFailure = error
+    primaryFailure = asError(error, 'run migrations')
   } finally {
     if (lockAcquired) {
       try {
         await client`SELECT pg_advisory_unlock(${advisoryLockKey})`
       } catch (error) {
-        cleanupFailure = error
+        cleanupFailure = asError(error, 'release the migration lock')
       }
     }
 
     try {
       await client.end()
     } catch (error) {
-      cleanupFailure ??= error
+      cleanupFailure ??= asError(error, 'close the migration client')
     }
   }
 
