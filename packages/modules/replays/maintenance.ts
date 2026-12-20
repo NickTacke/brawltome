@@ -1,6 +1,7 @@
+import { REPLAY_DATA_VERSION } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
-import { replayKey } from './keys'
+import { replayDataKey, replayKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
 import type { ReplaysDeps, WorkerReport } from './model'
 import { comparePatchesNewestFirst } from './patches'
@@ -149,18 +150,22 @@ function isExpired(sql: Sql | TransactionSql, cutoff: Date, keptPatches: string[
   `
 }
 
-// an extract nobody asked for since the cutoff, and that no job still works on. the row goes before its line, so a
-// request arriving meanwhile starts a new extract instead of finding one whose line is gone
+// an extract nobody asked for since the cutoff, and that no job still works on, with its line and the data trimmed
+// from it. the row goes first, so a request arriving meanwhile starts a new extract instead of finding one whose
+// line is gone
 async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
-  const expired = await deps.database.sql<{ lineKey: string | null }[]>`
+  const expired = await deps.database.sql<{ digest: string; build: string | null; lineKey: string | null }[]>`
     DELETE FROM replays.extracts AS extract
     WHERE extract.requested_at < ${cutoff}
       AND NOT EXISTS (SELECT 1 FROM replays.jobs WHERE digest = extract.digest AND status IN ('pending', 'processing'))
-    RETURNING extract.line_key AS "lineKey"
+    RETURNING extract.digest, extract.build, extract.line_key AS "lineKey"
   `
 
-  for (const { lineKey } of expired) {
-    if (lineKey) await deps.objectStore.delete(lineKey)
+  for (const { digest, build, lineKey } of expired) {
+    if (!build || !lineKey) continue
+
+    await deps.objectStore.delete(lineKey)
+    await deps.objectStore.delete(replayDataKey(digest, build, REPLAY_DATA_VERSION))
   }
 }
 

@@ -2,7 +2,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
-// a real anonymised ranked 1v1, shared with the match-insights module's tests
+// real anonymised ranked matches, two 1v1s and two 2v2s, shared with the match-insights module's tests
+
+export const insightFixtureNames = ['duel-a', 'duel-b', 'doubles-a', 'doubles-b'] as const
+
+export type InsightFixtureName = (typeof insightFixtureNames)[number]
 
 type Line = {
   match: { rules: { mode: { id: number; name: string } } }
@@ -11,9 +15,9 @@ type Line = {
 
 const fixtureFolder = resolve(import.meta.dir, '../../../match-insights/tests/fixtures')
 
-/** The line as text, the way the worker sends it. */
-export function insightLine(): string {
-  return gunzipSync(readFileSync(resolve(fixtureFolder, 'duel-a.line.gz'))).toString('utf8')
+/** A fixture's line as text, the way the worker sends it; the 1v1 duel-a unless named. */
+export function insightLine(name: InsightFixtureName = 'duel-a'): string {
+  return gunzipSync(readFileSync(resolve(fixtureFolder, `${name}.line.gz`))).toString('utf8')
 }
 
 function readLine(): Line {

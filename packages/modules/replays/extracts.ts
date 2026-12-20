@@ -77,17 +77,26 @@ async function hasMatchLine(sql: Sql | TransactionSql, digest: string): Promise<
   return match !== undefined
 }
 
-/** Where a requested file's parse stands. A file that is a match is done, read from the match's line. */
-export async function readExtract(sql: Sql, digest: string): Promise<ExtractState> {
-  const [done] = await sql<{ build: string; patch: string; isReliable: boolean }[]>`
-    SELECT build, patch, is_reliable AS "isReliable" FROM replays.matches
+export type StoredLine = { lineKey: string; build: string; patch: string; isReliable: boolean }
+
+/** The line a requested file's data comes from: its match's when it is one, else its extract's; null when none. */
+export async function findStoredLine(sql: Sql, digest: string): Promise<StoredLine | null> {
+  const [stored] = await sql<StoredLine[]>`
+    SELECT timeline_key AS "lineKey", build, patch, is_reliable AS "isReliable" FROM replays.matches
     WHERE digest = ${digest} AND timeline_key IS NOT NULL
     UNION ALL
-    SELECT build, patch, is_reliable FROM replays.extracts WHERE digest = ${digest} AND completed_at IS NOT NULL
+    SELECT line_key, build, patch, is_reliable FROM replays.extracts WHERE digest = ${digest} AND completed_at IS NOT NULL
     LIMIT 1
   `
 
-  if (done) return { status: 'done', ...done }
+  return stored ?? null
+}
+
+/** Where a requested file's parse stands. A file that is a match is done, read from the match's line. */
+export async function readExtract(sql: Sql, digest: string): Promise<ExtractState> {
+  const stored = await findStoredLine(sql, digest)
+
+  if (stored) return { status: 'done', build: stored.build, patch: stored.patch, isReliable: stored.isReliable }
 
   // a job only speaks for a request the cleanup hasn't expired yet
   const [job] = await sql<{ status: string; code: JobFailureCode | null }[]>`

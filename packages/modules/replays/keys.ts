@@ -41,3 +41,11 @@ export function insightsKey(matchId: string, build: string, version: number, lay
 export function playbackKey(matchId: string, build: string, version: number): string {
   return `playback/${matchId}/${build}/${version}.json.gz`
 }
+
+/**
+ * A requested file's replay data for the replay api, trimmed from the line of one build by one version of the trim.
+ * A new version gives a new key, so data trimmed the old way is never read again.
+ */
+export function replayDataKey(digest: string, build: string, version: number): string {
+  return `replay-data/${digest.replace(/^sha256:/, '')}/${build}/${version}.json.gz`
+}

@@ -8,7 +8,9 @@ import { replaysModule } from '../index'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
+import { readReplayData } from '../replay-data'
 import { trackReplayFile } from '../replay-files'
+import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
@@ -391,6 +393,53 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await cleanupReplayFiles(deps, new Date(Date.now() + 2 * dayMs))).toBe(1)
     expect(deps.objectStore.keys()).toEqual([])
     expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
+  })
+
+  test('the data of a queued file is not there yet', async () => {
+    const replay = await requested()
+
+    expect(await readReplayData(deps, replay.digest)).toBeNull()
+  })
+
+  test('the data of an extract is trimmed from its line once and kept', async () => {
+    const replay = await requested()
+
+    await completeNext()
+
+    const first = await readReplayData(deps, replay.digest)
+
+    expect(gunzipJson(first as Uint8Array)).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00' })
+
+    // the kept data answers even once the line it came from is gone
+    for (const key of deps.objectStore.keys().filter((key) => key.startsWith('lines/'))) {
+      await deps.objectStore.delete(key)
+    }
+
+    expect(await readReplayData(deps, replay.digest)).toEqual(first as Uint8Array)
+  })
+
+  test('the data of a file that is a match comes from the match', async () => {
+    const replay = fakeReplay()
+
+    await uploadAs(1001, replay.bytes)
+    await completeNext()
+
+    const data = gunzipJson((await readReplayData(deps, replay.digest)) as Uint8Array)
+
+    expect(data).toMatchObject({ build: 'dev-1', match: { players: [{ brawlhallaId: 1001 }, { brawlhallaId: 1002 }] } })
+  })
+
+  test('an expired extract takes its kept data with it', async () => {
+    const replay = await requested()
+
+    await completeNext()
+    await readReplayData(deps, replay.digest)
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
+    await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '8 days'`
+    await cleanupReplayFiles(deps, new Date())
+
+    expect(deps.objectStore.keys()).toEqual([])
+    expect(await readReplayData(deps, replay.digest)).toBeNull()
   })
 
   test('the queue inspection ages waiting extracts like uploads', async () => {
