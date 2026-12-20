@@ -99,7 +99,7 @@ const wantMissing = (replay: Replay) => (ref: number) => {
 
 // drawFrame draws a frame whole, or nothing; what it couldn't draw goes to the front of what's left to load
 function drawFrame(
-  ctx: CanvasRenderingContext2D,
+  ctx: Context2D,
   replay: Replay,
   set: ArtSet,
   weapon: string,
@@ -228,7 +228,10 @@ export function drawObject(
 // PlacedFrame is a frame of a set, held with a weapon, and the matrix taking its animation's units to the canvas
 type PlacedFrame = { set: ArtSet; weapon: string; frame: Frame; place: Matrix }
 
-type LayerCanvas = { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: CanvasRenderingContext2D }
+// the page's canvas, or the layer, which is an OffscreenCanvas where there is one
+type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+
+type LayerCanvas = { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: Context2D }
 
 // Layer is the part of the layer canvas a frame was drawn into
 type Layer = LayerCanvas & { width: number; height: number }
@@ -249,7 +252,13 @@ function layerOf(width: number, height: number): LayerCanvas {
       ? new OffscreenCanvas(grownWidth, grownHeight)
       : Object.assign(document.createElement('canvas'), { width: grownWidth, height: grownHeight })
 
-  layer = { canvas, ctx: canvas.getContext('2d') as unknown as CanvasRenderingContext2D }
+  const ctx = canvas.getContext('2d')
+
+  if (!ctx) {
+    throw new Error('draw replay: no 2D canvas for the tint layer')
+  }
+
+  layer = { canvas, ctx }
 
   return layer
 }

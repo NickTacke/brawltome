@@ -93,14 +93,14 @@ function bitmapOf(canvas: Canvas): Promise<ImageBitmap> {
 
 // context2dOf is a canvas's 2D context. One that's read from is kept in memory rather than on the GPU, so reading it
 // back doesn't wait on the GPU
-function context2dOf(canvas: Canvas, isRead: boolean): OffscreenCanvasRenderingContext2D {
+function context2dOf(canvas: Canvas, isRead: boolean): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D {
   const context = canvas.getContext('2d', { willReadFrequently: isRead })
 
   if (!context) {
     throw new Error('compose sheet: no 2D canvas')
   }
 
-  return context as OffscreenCanvasRenderingContext2D
+  return context
 }
 
 function pixelsOf(bitmap: ImageBitmap): SheetPixels {
@@ -382,7 +382,10 @@ class ShaderSheet {
     this.height = gl.getUniformLocation(program, 'height')
     // a weight sheet a sheet doesn't have reads as nothing, and its colours are 0
     this.none = this.texture(null)
-    this.largest = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
+    // not a number only on a broken context, where every sheet is then too large and goes to the 2D path
+    const largest: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE)
+
+    this.largest = typeof largest === 'number' ? largest : 0
   }
 
   // compose is the composed sheet, or null when this context can't compose it

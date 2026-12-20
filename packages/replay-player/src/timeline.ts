@@ -147,12 +147,12 @@ export function poseAt(
 
 // keyAt interpolates [step, ...values] keys in a straight line between the two around a step (steps may be
 // fractional); before the first and after the last it holds
-function keyAt(keys: ReadonlyArray<readonly number[]>, step: number, into: number[]): boolean {
+function keyAt(keys: ReadonlyArray<readonly [number, ...number[]]>, step: number, into: number[]): boolean {
   if (keys.length === 0) {
     return false
   }
 
-  const i = lastAt(keys as unknown as Array<[number]>, step)
+  const i = lastAt(keys, step)
   const a = keys[Math.max(0, i)]
   const b = keys[Math.min(keys.length - 1, i + 1)]
   const t = i < 0 || b[0] === a[0] ? 0 : Math.min(1, (step - a[0]) / (b[0] - a[0]))
