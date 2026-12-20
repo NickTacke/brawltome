@@ -36,7 +36,7 @@ for await (const chunk of Bun.stdin.stream()) {
 
     // never answers, like a game stuck in a loop
     if (content === 'hang') {
-      await new Promise(() => undefined)
+      await new Promise<never>(() => {})
     }
 
     if (content === 'old' && gameVersion !== 270) {

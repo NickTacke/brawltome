@@ -132,7 +132,7 @@ async function main(): Promise<void> {
   }
 
   if (line.fake === 'hang-render') {
-    await new Promise(() => undefined)
+    await new Promise<never>(() => {})
   }
 
   render(store, values.have ?? '', values.manifest ?? '', sets)
@@ -218,7 +218,7 @@ async function warm(store: string, values: { have?: string; patch?: string; list
 
   // a warm that never ends, for the tests of its timeout
   if (values.patch === '11.01') {
-    await new Promise(() => undefined)
+    await new Promise<never>(() => {})
   }
 
   // the export's progress goes to stderr, a line a legend and then the totals
@@ -268,7 +268,7 @@ async function predraw(args: string[], values: { patch?: string; index?: string;
 
     // a draw that never ends, once it drew one set whole
     if (patch === '11.01') {
-      await new Promise(() => undefined)
+      await new Promise<never>(() => {})
     }
   }
 
