@@ -5,8 +5,8 @@ import { verifyAppRenderedTopology } from '../verify-rendered-topology'
 
 const root = resolve(import.meta.dir, '../../..')
 
-// `docker compose config` cold-starts in ~6 s on CI runners, past bun's 5 s test timeout. Render once (warmed in
-// beforeAll with a generous deadline) and hand every test its own parsed copy to mutate.
+// docker compose config cold-starts in ~6 s on CI runners, past bun's 5 s test timeout, so it renders once in beforeAll
+// and each test gets its own parsed copy to mutate
 let renderedJson: string | undefined
 
 function renderedTopology(): Record<string, unknown> {

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
-// Stand-in for the docker CLI that deploy.sh drives. It keeps containers and image tags in a JSON state file, records
-// every call, and answers just enough of compose, ps, inspect, tag, exec and friends for the deploy flow to run.
+// stand-in for the docker CLI that deploy.sh drives: keeps containers and image tags in a JSON state file, records
+// every call, and answers just enough of compose, ps, inspect, tag, exec and friends for the deploy flow to run
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 
 type Container = { id: string; service: string; image: string }
@@ -11,9 +11,9 @@ type State = {
   tags: Record<string, string>
   counter: number
   execCalls: number
-  /** Public services that have had a healthy container; once one has, it must never be left without. */
+  // public services that have had a healthy container; once one has, it must never be left without
   served?: string[]
-  /** Calls after which a served public service had no healthy container. */
+  // calls after which a served public service had no healthy container
   outages?: string[]
 }
 
@@ -40,11 +40,11 @@ function tagKey(name: string) {
 }
 
 function resolveImage(reference: string) {
-  // Image IDs resolve to themselves, as with docker, even once no tag points at them.
+  // image IDs resolve to themselves, as with docker, even once no tag points at them
   return reference.startsWith('sha256:') ? reference : state.tags[tagKey(reference)]
 }
 
-// The image reference compose resolves for a service, which deploy.sh builds from the release commit it exports.
+// deploy.sh builds this from the release commit it exports
 function configuredImage(service: string) {
   return `ghcr.io/nicktacke/brawltome-${service}:${process.env.BRAWLTOME_IMAGE_TAG}`
 }
@@ -60,7 +60,7 @@ function start(service: string) {
   state.containers.push({ id: `${service}-${state.counter}`, service, image })
 }
 
-// Containers whose image matches one of the comma-separated DOCKER_STUB_UNHEALTHY_IMAGE never pass their health check.
+// a container whose image matches one of the comma-separated DOCKER_STUB_UNHEALTHY_IMAGE never passes its health check
 function health(container: Container) {
   const unhealthy = (process.env.DOCKER_STUB_UNHEALTHY_IMAGE ?? '').split(',').filter(Boolean)
 
@@ -72,7 +72,7 @@ function remove(id: string) {
 }
 
 function compose(rest: string[]) {
-  // Skip `--parallel 1 -p <project> -f <file>`.
+  // skips --parallel 1 -p <project> -f <file>
   const command = rest.slice(6)
   const [verb, ...options] = command
 
@@ -82,7 +82,7 @@ function compose(rest: string[]) {
   }
 
   if (verb === 'pull') {
-    // DOCKER_STUB_FAIL_PULL=1 behaves like a release whose images were never pushed.
+    // DOCKER_STUB_FAIL_PULL=1 behaves like a release whose images were never pushed
     const pulled = options.filter((option) => !option.startsWith('-'))
 
     if (process.env.DOCKER_STUB_FAIL_PULL === '1') {
@@ -215,7 +215,7 @@ function main(): number {
   }
 
   if (command === 'tag') {
-    // Tagging from a source listed in the comma-separated DOCKER_STUB_FAIL_TAG fails, as when the daemon errors.
+    // tagging from a source listed in the comma-separated DOCKER_STUB_FAIL_TAG fails, as when the daemon errors
     const failing = (process.env.DOCKER_STUB_FAIL_TAG ?? '').split(',').filter(Boolean)
 
     if (failing.includes(rest[0])) {
@@ -262,8 +262,8 @@ function main(): number {
   }
 
   if (command === 'exec') {
-    // Smoke probes fail when the container runs an image matching DOCKER_STUB_FAIL_IMAGE, or for the first
-    // DOCKER_STUB_FAIL_PROBES probes.
+    // smoke probes fail when the container runs an image matching DOCKER_STUB_FAIL_IMAGE, or for the first
+    // DOCKER_STUB_FAIL_PROBES probes
     state.execCalls += 1
     const container = state.containers.find((item) => item.id === rest[0])
     const failImage = process.env.DOCKER_STUB_FAIL_IMAGE

@@ -1,8 +1,8 @@
-// Serves the built site. The TanStack Start build only exports a fetch handler, so something has to listen on the port
-// and answer for the files in dist/client.
+// the TanStack Start build only exports a fetch handler, so something has to listen on the port and answer for the
+// files in dist/client
 //
-// On SIGTERM it drains for zero-downtime deploys (see infra/app/deploy.sh): /health/serving reports draining while
-// pages are still answered, so a load balancer that checks it moves traffic to the replacement before the port closes.
+// on SIGTERM it drains for zero-downtime deploys (see infra/app/deploy.sh): /health/serving reports draining while
+// pages are still answered, so a load balancer that checks it moves traffic to the replacement before the port closes
 import { join, resolve } from 'node:path'
 
 type SiteFetch = (request: Request) => Response | Promise<Response>

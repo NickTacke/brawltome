@@ -21,11 +21,8 @@ export type TriggerDeployOptions = {
   readBranchHead?: () => Promise<string>
 }
 
-/**
- * Starts a Dokploy compose deployment and waits until it is done, failed, or out of time. Skips it when a newer
- * commit is already on the branch: Dokploy deploys the branch head, whose images that commit's own run has not
- * promoted yet, and that run deploys it next.
- */
+// skips the deploy when a newer commit is already on the branch: Dokploy deploys the branch head, whose images that
+// commit's own run hasn't promoted yet, and that run deploys it next
 export async function triggerDeploy(options: TriggerDeployOptions): Promise<'done' | 'superseded'> {
   if (await isSuperseded(options)) {
     return 'superseded'
@@ -184,7 +181,7 @@ async function runCommand(command: string[]): Promise<CommandResult> {
   return { exitCode: await child.exited, stdout }
 }
 
-/** Reads a branch's head commit from the remote, not the checkout, which is pinned to the commit this run built. */
+// from the remote, since the checkout is pinned to the commit this run built
 export function readRemoteBranchHead(repository: string, branch: string, run: RunCommand = runCommand) {
   return async (): Promise<string> => {
     const result = await run(['git', 'ls-remote', `https://github.com/${repository}.git`, `refs/heads/${branch}`])

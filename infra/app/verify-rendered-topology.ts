@@ -29,8 +29,8 @@ const expectedHealthPaths: Record<string, string> = {
   api: '/health/ready',
   postgres: 'pg_isready',
   'operations-worker': '/health/ready',
-  // Liveness only: web readiness depends on the API and PostgreSQL, and an unhealthy container is dropped by the
-  // proxy, which would take the whole site offline instead of rendering its error state during a database outage.
+  // liveness only: web readiness depends on the API and PostgreSQL, and the proxy drops an unhealthy container, which
+  // would take the whole site offline instead of rendering its error state during a database outage
   site: '/health/live',
   web: '/api/health/live',
 }
@@ -87,9 +87,10 @@ const expectedServiceSecrets: Record<string, string[]> = {
   web: ['internal_api_secret', 'matches_preview_token', 'metrics_scrape_secret', 'otel_authorization'],
 }
 
-// the pages site has taken over from web. everything else on brawltome.app, including banners, legend portraits and
-// the favicon, falls through to Dokploy's plain Host rule for web. only the .svg weapon icons move, web serves its own
-// .png ones from the same directory. the silhouette and one renamed portrait only exist on site. `compose config` keeps the $$ escape, the container label gets a single $
+// the pages site has taken over from web. everything else on brawltome.app, including banners, legend portraits and the
+// favicon, falls through to Dokploy's plain Host rule for web. only the .svg weapon icons move, web serves its own .png
+// ones from the same directory. the silhouette and one renamed portrait only exist on site. compose config keeps the $$
+// escape, the container label gets a single $
 const siteRouterRule =
   'Host(`brawltome.app`) && (PathPrefix(`/player/`) || PathPrefix(`/guild/`) || PathPrefix(`/clan/`) || PathPrefix(`/match/`) || ' +
   'Path(`/`) || Path(`/matches`) || Path(`/leaderboard`) || Path(`/leaderboard/guilds`) || Path(`/guilds`) || Path(`/queue`) || Path(`/account`) || Path(`/privacy`) || Path(`/terms`) || Path(`/sitemap.xml`) || PathPrefix(`/assets/`) || PathPrefix(`/_serverFn/`) || ' +
@@ -313,7 +314,7 @@ function checkExactKeys(
   }
 }
 
-// Postgres is built from the repository; every other service runs the image CI pushed for the release commit.
+// Postgres is built from the repository; every other service runs the image CI pushed for the release commit
 function checkImageSource(violations: string[], name: string, service: Record<string, unknown>): void {
   if (name === 'postgres') {
     if (readPath(service, 'build', 'target') !== 'postgres') {
@@ -519,8 +520,9 @@ function hasBind(value: unknown, source: string, target: string): boolean {
   )
 }
 
-// Dokploy owns routing for every service but site. Compose may only tune the routes Dokploy creates (retries and load balancer health checks for
-// zero-downtime deploys); without traefik.enable or a rule these labels cannot expose anything.
+// Dokploy owns routing for every service but site. compose may only tune the routes Dokploy creates (retries and load
+// balancer health checks for zero-downtime deploys); without traefik.enable or a rule these labels can't expose
+// anything
 const approvedTraefikLabel =
   /^traefik\.http\.(?:middlewares\.[a-z0-9-]+\.retry\.[a-z]+|routers\.[a-z0-9-]+\.middlewares|services\.[a-z0-9-]+\.loadbalancer\.healthcheck\.[a-z]+)$/
 
