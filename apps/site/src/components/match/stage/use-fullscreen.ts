@@ -53,9 +53,12 @@ export function useFullscreen(elementRef: RefObject<HTMLElement | null>) {
       return setIsOverlay(false)
     }
 
-    if (document.fullscreenElement) {
-      document.exitFullscreen()
+    if (!document.fullscreenElement) {
+      return
     }
+
+    // a refused exit leaves the page in fullscreen, and the fullscreenchange listener already shows that state
+    document.exitFullscreen().catch(() => undefined)
   }
 
   const isOn = isNative || isOverlay
