@@ -10,6 +10,7 @@ import {
 import type { Telemetry } from '@brawltome/telemetry'
 import type { SourceUsage } from './player-name-verification'
 import { sourceBudgetOpen } from './player-name-verification'
+import { requirePlayerRefreshHistory } from './player-refresh-history'
 
 const dayMs = 24 * 60 * 60 * 1000
 // how long one read of the boards is worked through before the next; each pick is re-checked against the database
@@ -83,6 +84,8 @@ type Wait = { reason: SkipReason; untilMs: number }
 // one ranked-only V0 refresh at a time and at most one per call spacing. it waits whenever the V0 source is paused, the
 // budget is past its share, a visitor's refresh is in flight or another background player refresh still holds the slot
 export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependencies) {
+  requirePlayerRefreshHistory('ranked coverage planner', attemptHistoryDays)
+
   const now = deps.now ?? Date.now
   let due: DueCoverageRefresh[] = []
   let nextReloadAt = 0

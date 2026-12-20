@@ -238,6 +238,23 @@ describe('freshness planner', () => {
     expect(enqueued).toEqual([[2]])
   })
 
+  test('refuses to start when it would read further back than player refreshes are kept', () => {
+    expect(() =>
+      createFreshnessPlanner({
+        config: { ...config, windowDays: 31 },
+        readSourceUsage: async () => ({ used: 0, limit: 180 }),
+        operations: {
+          refreshRequestDemand: async () => [],
+          recentFreshnessAttempts: async () => [],
+          activeBackgroundPlayerRefreshes: async () => 0,
+          enqueueRecentlyViewedRefreshes: async () => [],
+        },
+        profileViews: { viewDemand: async () => [], trim: async () => 0 },
+        freshness: { lastRefreshedById: async () => new Map() },
+      }),
+    ).toThrow('freshness planner reads 31 days of player refreshes, but succeeded ones are kept for 30')
+  })
+
   test('never throws from a failed plan', async () => {
     const { instance } = planner({
       enqueue: async () => {
