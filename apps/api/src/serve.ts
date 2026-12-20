@@ -291,6 +291,7 @@ app.get('/metrics', async (c) => {
     }
 
     telemetry.metrics.set('replay_oldest_pending_age_ms', replays.oldestPendingAgeMs, {})
+    telemetry.metrics.set('replay_art_oldest_pending_age_ms', replays.oldestArtPendingAgeMs, {})
 
     for (const item of operations.oldestPending) {
       telemetry.metrics.set('operation_oldest_pending_age_ms', item.ageMs, { work_class: item.workClass })
