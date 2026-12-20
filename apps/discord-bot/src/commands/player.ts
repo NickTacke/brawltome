@@ -1,10 +1,9 @@
-import { TRPCClientError } from '@trpc/client'
 import type { ChatInputCommandInteraction, InteractionResponse, Message, StringSelectMenuInteraction } from 'discord.js'
 import { SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
 import { discordTelemetry } from '../lib/telemetry'
-import { api } from '../lib/trpc'
+import { api, isApiClientError } from '../lib/trpc'
 import type { CanonicalPlayerResponse, PlayerRefreshResponse, SearchResponse } from '../lib/types'
 import { buildPlayerSelectMenu } from '../utils/components'
 import { buildCanonicalPlayerEmbed, buildErrorEmbed } from '../utils/embeds'
@@ -267,7 +266,7 @@ export function createPlayerCommand({
 
         discordTelemetry.logger.error('discord.player_command.failed', error)
 
-        if (error instanceof TRPCClientError) {
+        if (isApiClientError(error)) {
           if (error.data?.httpStatus === 404) {
             await runInteractionResponse(
               () =>
