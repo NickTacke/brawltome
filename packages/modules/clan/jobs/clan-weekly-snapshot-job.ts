@@ -39,13 +39,13 @@ export const clanWeeklySnapshotIntervalMs = 7 * 24 * 60 * 60 * 1000
 export type ClanWeeklySnapshotJobDependencies = {
   snapshots: PostgresWeeklySnapshots
   // the Brawlhalla client, with every call going through this attempt's admission
-  createAdmittedSource(admitSource: SourceAdmitter): Pick<ClanSource, 'getGuildStatsV1'>
+  createAdmittedSource: (admitSource: SourceAdmitter) => Pick<ClanSource, 'getGuildStatsV1'>
   sliceGuilds: number
   guildDelayMs: number
-  waitBetweenGuilds(delayMs: number, signal: AbortSignal): Promise<void>
-  waitBeforeGuildRetry(delayMs: number, signal: AbortSignal): Promise<void>
+  waitBetweenGuilds: (delayMs: number, signal: AbortSignal) => Promise<void>
+  waitBeforeGuildRetry: (delayMs: number, signal: AbortSignal) => Promise<void>
   retryTimings: RetryTimings
-  now(): Date
+  now: () => Date
   telemetry: Telemetry
 }
 
