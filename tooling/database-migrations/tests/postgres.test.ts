@@ -62,6 +62,10 @@ const statisticsCohortStubs = [
    FOR EACH STATEMENT EXECUTE FUNCTION statistics.reject_immutable_change()`,
 ]
 
+// what statistics/0008 indexes besides the seals above
+const statisticsCollectionAttemptsStub =
+  'CREATE TABLE statistics.collection_attempts (effect_operation_id uuid NOT NULL)'
+
 const connectionString = process.env.DATABASE_URL
 
 type PlanNode = { 'Node Type': string; 'Relation Name'?: string; 'Index Name'?: string; Plans?: PlanNode[] }
@@ -809,7 +813,17 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
             work_class text NOT NULL,
             payload jsonb NOT NULL CONSTRAINT operations_payload_by_kind CHECK (true),
             status text NOT NULL,
-            created_at timestamptz NOT NULL
+            created_at timestamptz NOT NULL,
+            completed_at timestamptz,
+            effect_operation_id uuid NOT NULL,
+            origin_schedule_occurrence_id uuid
+          )
+        `
+
+        await client`
+          CREATE TABLE refresh_operations.schedule_occurrences (
+            id uuid PRIMARY KEY,
+            deduplicated_to_operation_id uuid
           )
         `
 
@@ -842,6 +856,8 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         for (const statement of statisticsCohortStubs) {
           await client.unsafe(statement)
         }
+
+        await client.unsafe(statisticsCollectionAttemptsStub)
 
         await client`
           CREATE TABLE refresh_operations.leaderboard_effects (

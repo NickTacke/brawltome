@@ -8,7 +8,6 @@ import { orderedMigrations } from '../src/inventories'
 
 const movingIdentities = new Set(['accounts/0011', 'players/0021', 'rankings/0013', 'statistics/0005'])
 const droppingIdentities = new Set(['accounts/0012', 'players/0022', 'rankings/0014', 'statistics/0006'])
-const renameIdentity = 'refresh-operations/0032'
 
 const compatibilityViews = [
   'proof_effects',
@@ -422,7 +421,11 @@ describeWithDatabase('queue effect tables at their owners', () => {
     const lockUrl = urlForDatabase(lockDatabaseName)
 
     const beforeDrops = migrationsWithout(droppingIdentities)
-    const withDrops = migrationsWithout(new Set([renameIdentity]))
+
+    // later migrations of the same modules may index those tables, and an index build waits for the workers' locks
+    const withDrops = orderedMigrations.filter(
+      (migration) => beforeDrops.includes(migration) || droppingIdentities.has(migration.identity),
+    )
 
     await migratePostgres(lockUrl, beforeDrops)
 
@@ -449,8 +452,7 @@ describeWithDatabase('queue effect tables at their owners', () => {
       await Promise.race([locked, holding])
 
       try {
-        // the drops, and the later migrations that are built on them
-        expect(await migratePostgres(lockUrl, withDrops)).toBe(withDrops.length - beforeDrops.length)
+        expect(await migratePostgres(lockUrl, withDrops)).toBe(droppingIdentities.size)
       } finally {
         release()
       }
