@@ -11,8 +11,8 @@ export class SourceAdmissionLimitedError extends Error {
 
 export class JobLeaseLostError extends Error {}
 
-// Brawlhalla answers 502/503/504 during maintenance and outages. Find such an error anywhere in the cause chain so
-// the attempt can wait for the source instead of spending retries in seconds and dead-lettering.
+// Brawlhalla answers 502, 503 and 504 during maintenance and outages, so the attempt waits for the source instead
+// of spending its retries in seconds and dead-lettering
 export function unavailableSourceDomain(error: unknown): SourceDomain | null {
   for (let current = error, depth = 0; current && depth < 5; depth++) {
     if (

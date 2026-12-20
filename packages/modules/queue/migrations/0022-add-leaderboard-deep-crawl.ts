@@ -1,5 +1,5 @@
-// Adds the deep 1v1 leaderboard crawl kind. Checks are widened NOT VALID (no table scan under ACCESS EXCLUSIVE) and
-// validated by refresh-operations/0023; existing rows satisfy them because they only add an alternative.
+// adds the deep 1v1 leaderboard crawl kind. checks are widened NOT VALID (no table scan under ACCESS EXCLUSIVE) and
+// validated by refresh-operations/0023; existing rows satisfy them because they only add an alternative
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations

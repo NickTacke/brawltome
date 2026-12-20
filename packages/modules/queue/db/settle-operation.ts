@@ -3,7 +3,7 @@ import type { Lease } from '../jobs/job-definition'
 import type { OperationFailure, TransitionResult } from '../model'
 import { replaceNulInJson } from './storable-text'
 
-/** Puts an operation whose effect landed back in the queue, to wait for its owner to acknowledge the effect. */
+// waits for the effect's owner to acknowledge it
 export function retryAppliedEffect(
   database: Database,
   lease: Lease<unknown>,
@@ -43,7 +43,7 @@ export function retryAppliedEffect(
   })
 }
 
-/** Gives the attempt back: the operation waits for its delay and the deferred attempt does not count. */
+// the deferred attempt does not count
 export async function deferOperation(
   database: Database,
   lease: Lease<unknown>,
@@ -120,7 +120,7 @@ export function completeOperation(database: Database, lease: Lease<unknown>): Pr
   })
 }
 
-/** Ends the attempt with a failure: retried while attempts remain and the failure allows it, otherwise dead letter. */
+// retried while attempts remain and the failure allows it, otherwise dead letter
 export function failOperation(
   database: Database,
   lease: Lease<unknown>,

@@ -30,7 +30,6 @@ export async function acquireActiveLease(transaction: Queryable, lease: HeldLeas
   return result?.active === true
 }
 
-/** acquireActiveLease for a module that writes through drizzle, in the caller's drizzle transaction. */
 export async function acquireActiveLeaseInTransaction(transaction: Transaction, lease: HeldLease): Promise<boolean> {
   const [result] = await transaction.execute<{ active: boolean }>(sql`
     SELECT queue.acquire_active_lease(

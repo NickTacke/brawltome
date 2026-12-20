@@ -128,10 +128,7 @@ async function applyDesiredSchedules(
   return { created: desiredByResource.size, retired }
 }
 
-/**
- * Makes the enabled schedules of one provenance source match a desired set, keyed by resource: anything that changed
- * is retired and started again, rather than rewritten.
- */
+// anything that changed is retired and started again, rather than rewritten
 export async function reconcileResourceSchedules(
   database: Database,
   input: ReconcileResourceSchedulesInput,

@@ -2,7 +2,7 @@ import type { Database } from '@brawltome/foundation'
 import type { Lease } from '../jobs/job-definition'
 import type { LeaseAuthorityResult, RenewResult } from '../model'
 
-/** Extends a lease the worker still holds. Run on the renewals pool, so a busy main pool cannot let it expire. */
+// runs on the renewals pool, so a busy main pool cannot let the lease expire
 export async function renewLease(renewals: Database, lease: Lease<unknown>, leaseMs: number): Promise<RenewResult> {
   const renewed = await renewals.sql<Array<{ id: string }>>`
     UPDATE queue.operations
@@ -17,7 +17,6 @@ export async function renewLease(renewals: Database, lease: Lease<unknown>, leas
   return renewed[0] ? 'renewed' : 'lease-lost'
 }
 
-/** Same fence as renewLease, and also tells the caller when the renewed lease expires. */
 export async function renewLeaseWithAuthority(
   renewals: Database,
   lease: Lease<unknown>,

@@ -64,7 +64,6 @@ export type ActiveOperationDetails = ActiveOperation & {
   payload: unknown
 }
 
-/** The active operation of a kind on a resource, or under a dedupe key, with its class, status and payload too. */
 export async function findActiveOperationDetails(
   database: Database,
   input: { kind: string; resourceKey: string; dedupeKey?: string },
@@ -104,7 +103,7 @@ export type ListAwaitingInput = {
   limit: number
 }
 
-/** Operation ids of these kinds in this status, oldest first. */
+// oldest first
 export async function listAwaiting(database: Database, input: ListAwaitingInput): Promise<string[]> {
   const rows = await database.db
     .select({ id: operations.id })
@@ -128,7 +127,6 @@ export type CountActiveInput = {
 const isLiveReservation = sql`(${operations.status} <> 'awaiting_admission'
   OR ${operations.reservationExpiresAt} > clock_timestamp())`
 
-/** How many operations of this kind and class are waiting for admission, pending or leased; expired reservations aside. */
 export async function countActive(database: Database, input: CountActiveInput): Promise<number> {
   const [row] = await database.db
     .select({ count: sql<number>`count(*)::integer` })

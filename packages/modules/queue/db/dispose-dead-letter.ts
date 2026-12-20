@@ -96,7 +96,7 @@ async function disposeLockedDeadLetter(
   return { outcome: 'replayed', disposition: 'replayed', actionId, replayOperationId }
 }
 
-/** Records that an operator replayed or discarded a dead letter; a replay queues a fresh copy of the operation. */
+// a replay queues a fresh copy of the operation
 export async function disposeDeadLetter(
   database: Database,
   input: DeadLetterDisposalInput,

@@ -64,10 +64,7 @@ async function insertSchedule(
   return scheduleId
 }
 
-/**
- * Fixed schedules are owned by worker configuration: a changed definition retires the old schedule and starts a new
- * one under the same key instead of rewriting history.
- */
+// a changed definition retires the old schedule and starts a new one under the same key instead of rewriting history
 export async function reconcileFixedSchedule(
   database: Database,
   { job, schedule, reenable = false }: ReconcileFixedScheduleInput,

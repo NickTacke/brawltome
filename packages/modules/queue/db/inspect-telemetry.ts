@@ -77,7 +77,6 @@ async function readScheduleLateness(database: Database, observedAt: Date) {
   return rows.map((row) => ({ kind: row.kind, latenessMs: Number(row.latenessMs) }))
 }
 
-/** How long work has waited, how many dead letters are open and how late each kind of schedule runs. */
 export async function inspectTelemetry(database: Database): Promise<OperationsTelemetrySnapshot> {
   const observedAt = await readDatabaseTime(database)
   const oldestPending = await readOldestPending(database, observedAt)

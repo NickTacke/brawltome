@@ -14,7 +14,7 @@ export type ScheduleDefinition = {
   maxAttempts: number
 }
 
-/** Whether a stored schedule was defined exactly like this; json is compared as jsonb, so key order does not matter. */
+// json is compared as jsonb, so key order does not matter
 export function scheduleDefinitionMatches(definition: ScheduleDefinition): SQL | undefined {
   return and(
     eq(schedules.kind, definition.kind),

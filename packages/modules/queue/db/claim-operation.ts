@@ -388,10 +388,7 @@ async function claimOnce(
   return { kind: 'leased', lease }
 }
 
-/**
- * Leases the next due operation, or returns null when nothing can be admitted right now.
- * A pass that only cleaned up an expired lease, dead-lettered a row or lost a race starts over in a new transaction.
- */
+// a pass that only cleaned up an expired lease, dead-lettered a row or lost a race starts over in a new transaction
 export async function claimOperation(database: Database, input: ClaimOperationInput): Promise<OperationLease | null> {
   validateAdmissionConfig(input.admission)
 

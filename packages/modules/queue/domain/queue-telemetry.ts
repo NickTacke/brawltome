@@ -50,7 +50,6 @@ const scheduledKinds: OperationKind[] = [
 const cohortKind: OperationKind = 'interactive-player-refresh'
 const cohortWorkClasses: ReadonlySet<WorkClass> = new Set(['interactive', 'primary-monitoring'])
 
-/** The cohort a payload names, or none when it names no cohort telemetry knows. */
 export function cohortOf(payload: unknown): OperationCohort {
   if (typeof payload !== 'object' || payload === null || !('cohort' in payload)) {
     return 'none'
@@ -118,7 +117,7 @@ function deadLetterSeries(readings: TelemetryReadings): OperationsTelemetrySnaps
   )
 }
 
-/** The telemetry gauges with a zero for every series that has no rows, so alerts always see the series. */
+// a zero for every series without rows, so alerts always see the series
 export function buildTelemetrySnapshot(readings: TelemetryReadings): OperationsTelemetrySnapshot {
   const pendingAgeByClass = new Map(readings.oldestPending.map((row) => [row.workClass, row.ageMs]))
   const latenessByKind = new Map(readings.scheduleLateness.map((row) => [row.kind, row.latenessMs]))

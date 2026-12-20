@@ -10,7 +10,6 @@ import { schedules } from './tables'
 
 const defaultMaxAttempts = 3
 
-/** Adds a schedule, or reports the existing one when the same key already holds the same definition. */
 export async function createSchedule(database: Database, input: CreateSchedule): Promise<CreateScheduleResult> {
   assertValidJobInput(input.job, input.workClass, input.payload)
 

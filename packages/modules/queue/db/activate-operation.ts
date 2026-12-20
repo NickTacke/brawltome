@@ -27,7 +27,6 @@ export type ActivateReservedInput = {
   kinds: readonly string[]
 }
 
-/** Queues a reservation the caller still holds: the token matches and it has not expired. */
 export function activateReserved(database: Database, input: ActivateReservedInput): Promise<TransitionResult> {
   return database.db.transaction(async (transaction) => {
     const activated = await makePending(transaction, input.operationId, [
@@ -49,7 +48,7 @@ export function activateReserved(database: Database, input: ActivateReservedInpu
 
 export type ActivateAdmittedInput = { operationId: string; kinds: readonly string[] }
 
-/** Queues an awaiting_admission operation without checking its token, for a caller that admitted it itself. */
+// skips the token check, for a caller that admitted the operation itself
 export function activateAdmitted(database: Database, input: ActivateAdmittedInput): Promise<TransitionResult> {
   return database.db.transaction(async (transaction) => {
     const activated = await makePending(transaction, input.operationId, [
@@ -75,7 +74,6 @@ export type RejectReservedInput = {
   kinds: readonly string[]
 }
 
-/** Sends a reservation the caller holds to dead letter, with the reason as its error code. */
 export async function rejectReserved(database: Database, input: RejectReservedInput): Promise<TransitionResult> {
   const [rejected] = await database.db
     .update(operations)
@@ -95,7 +93,6 @@ export async function rejectReserved(database: Database, input: RejectReservedIn
 
 export type RejectExpiredInput = { operationId: string; kinds: readonly string[] }
 
-/** Sends a reservation whose time ran out to dead letter. */
 export async function rejectExpired(database: Database, input: RejectExpiredInput): Promise<TransitionResult> {
   const [rejected] = await database.db
     .update(operations)
@@ -117,7 +114,7 @@ const boundStatuses = new Set(['pending', 'leased', 'succeeded'])
 
 export type ActivateBoundOptions = { kinds: readonly string[] }
 
-/** Queues an awaiting_binding operation; one already queued, running or done counts as activated. */
+// an operation already queued, running or done counts as activated
 export function activateBound(
   database: Database,
   operationId: string,

@@ -327,10 +327,6 @@ async function materializeSchedule(
   }
 }
 
-/**
- * Turns every schedule whose window has come due into an operation, up to the limit. A schedule that is several
- * windows behind gets one operation for the first and counts the rest as missed.
- */
 export async function materializeDueSchedules(
   database: Database,
   {

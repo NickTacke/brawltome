@@ -136,8 +136,8 @@ export function createPostgresRefreshOperations(
       return client.listen(wakeupChannel, onWakeup)
     },
 
-    // Shares the client's single LISTEN connection. onListen runs on the first LISTEN and after every reconnect, when
-    // notifications sent while the connection was down are lost.
+    // shares the client's single LISTEN connection. onListen runs on the first LISTEN and after every reconnect, when
+    // notifications sent while the connection was down are lost
     listenPlayerRefreshSettled(onSettled: (event: PlayerRefreshSettled) => void, onListen?: () => void) {
       return client.listen(
         playerRefreshSettledChannel,

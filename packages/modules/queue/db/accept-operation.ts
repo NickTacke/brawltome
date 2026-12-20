@@ -64,7 +64,6 @@ export type AcceptOperationInput<Payload> = {
   maxAttempts?: number
 }
 
-/** Queues an operation as pending, or reports the active one that already holds this dedupe or resource key. */
 export async function acceptOperation<Payload>(
   database: Database,
   input: AcceptOperationInput<Payload>,

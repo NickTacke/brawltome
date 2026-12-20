@@ -1,7 +1,6 @@
 import type { DeadLetterListItem } from '../model'
 import { deadLetterActions, operations } from './tables'
 
-/** The columns of an operation in the dead letter list, with the disposition if someone acted on it. */
 export const deadLetterListColumns = {
   operationId: operations.id,
   kind: operations.kind,

@@ -6,10 +6,8 @@ export type DueWindows = {
   latenessMs: number
 }
 
-/**
- * The windows a schedule owes at materializedAt. All of them become one occurrence: the schedule runs the first
- * window and counts the rest as missed, so a worker that was down does not replay every window.
- */
+// all due windows become one occurrence: the schedule runs the first and counts the rest as missed, so a worker
+// that was down does not replay every window
 export function describeDueWindows(schedule: {
   nextWindowNumber: number
   nextDueAt: Date

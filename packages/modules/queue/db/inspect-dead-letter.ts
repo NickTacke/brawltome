@@ -104,7 +104,6 @@ async function readDeadLetterOperation(transaction: Transaction, operationId: st
   return row
 }
 
-/** A dead letter with its attempts, the effects it left behind, the schedule window it came from and its audit trail. */
 export async function inspectDeadLetter(
   database: Database,
   operationId: string,

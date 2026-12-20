@@ -24,7 +24,6 @@ export type ReserveForAdmissionInput<Payload> = {
   reservationTtlSeconds: number
 }
 
-/** Holds a place in the queue as awaiting_admission until the caller activates or rejects it with the token. */
 export async function reserveForAdmission<Payload>(
   database: Database,
   input: ReserveForAdmissionInput<Payload>,
@@ -131,7 +130,6 @@ export type ReserveForBindingInput<Payload> = {
   mismatchMessage: string
 }
 
-/** Reserves an operation as awaiting_binding, one per stable operation key, until its owner activates it. */
 export async function reserveForBinding<Payload>(
   database: Database,
   input: ReserveForBindingInput<Payload>,

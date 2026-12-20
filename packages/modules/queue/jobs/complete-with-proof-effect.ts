@@ -21,7 +21,6 @@ export type ProofEffectStore = {
   readRows(database: Database, operationId: string): Promise<postgres.Row[]>
 }
 
-/** Records the effect of a proof-style operation and settles the lease on what the write found. */
 export async function completeWithProofEffect(
   lease: Lease<ProofEffectPayload>,
   tools: Pick<JobTools, 'queue'>,

@@ -27,8 +27,8 @@ export type BackgroundWorkClass = (typeof backgroundWorkClasses)[number]
 export const minLeaderboardIntervalMs = 60_000
 export const maxLeaderboardIntervalMs = 24 * 60 * 60 * 1000
 export const maxLeaderboardPageDepth = 20
-// Four attempts with the worker's exponential retry backoff span roughly 2s + 6s + 15s, so a brief upstream
-// outage is ridden out while the profile page is still waiting for the refresh.
+// four attempts with the worker's exponential retry backoff span roughly 2s + 6s + 15s, so a brief upstream
+// outage is ridden out while the profile page is still waiting for the refresh
 export const interactiveRefreshMaxAttempts = 4
 
 export type OperationProvenance = {
@@ -84,7 +84,7 @@ export function validateLeaderboardOperationPayload(value: unknown): Leaderboard
   return { pageDepth, intervalMs }
 }
 
-// Reads every page of one region's V1 leaderboards to keep every ranked player's standing current in Players.
+// reads every page of one region's V1 leaderboards to keep every ranked player's standing current
 export const leaderboardDeepCrawlKind = 'leaderboard-deep-crawl'
 export const leaderboardDeepCrawlRegions = rankedRegions
 export const minLeaderboardDeepCrawlIntervalMs = 60 * 60 * 1000
@@ -94,7 +94,7 @@ export type LeaderboardDeepCrawlRegion = (typeof leaderboardDeepCrawlRegions)[nu
 // only the modes whose standings feed player profiles, 3v3 is not crawled
 export const leaderboardDeepCrawlModes = ['1v1', 'solo2v2', '2v2'] as const satisfies readonly RankedMode[]
 export type LeaderboardDeepCrawlMode = (typeof leaderboardDeepCrawlModes)[number]
-// A payload without a mode is a 1v1 crawl (the original schedules).
+// a payload without a mode is a 1v1 crawl, as the original schedules were
 export type LeaderboardDeepCrawlPayload = {
   mode?: LeaderboardDeepCrawlMode
   region: LeaderboardDeepCrawlRegion
@@ -256,7 +256,7 @@ export type MaterializeSchedulesResult = {
   }>
 }
 
-// Admission rejections reuse the dead_letter status but are expected user-facing outcomes, not failed work.
+// admission rejections reuse the dead_letter status but are expected outcomes, not failed work
 export const admissionRejectionCodes = ['actor_rate_limited', 'admission_reservation_expired'] as const
 export type DeadLetterReason = 'execution' | 'admission_rejected'
 
@@ -273,7 +273,7 @@ export type OperationsTelemetrySnapshot = {
   scheduleLateness: Array<{ kind: OperationLease['kind']; latenessMs: number }>
 }
 
-// Published by refresh-operations/0026 whenever a player refresh reaches a terminal status.
+// published by refresh-operations/0026 whenever a player refresh reaches a terminal status
 export const playerRefreshSettledChannel = 'refresh_operations_player_refresh_settled'
 
 export type PlayerRefreshSettled = {
@@ -329,12 +329,12 @@ type LeaseFields = {
   scheduleWindowAt: string | null
 }
 
-// Background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
-// belong to no account assignment.
+// background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
+// belong to no account assignment
 export const recentlyViewedCohort = 'recently-viewed' as const
 
-// Background refreshes that keep the ranked profiles of high-rated leaderboard players fresh. They fetch the ranked
-// section only, one V0 call each, and share the primary-monitoring work class like the recently viewed cohort.
+// background refreshes that keep the ranked profiles of high-rated leaderboard players fresh. they fetch the ranked
+// section only, one V0 call each, and share the primary-monitoring work class like the recently viewed cohort
 export const rankedCoverageCohort = 'ranked-coverage' as const
 
 // the background group an operation's payload names, as telemetry labels it; work outside a cohort is 'none'

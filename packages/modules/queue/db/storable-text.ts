@@ -9,7 +9,7 @@ export function replaceNul(text: string): string {
 
 type StorableJson = string | number | boolean | null | StorableJson[] | { [key: string]: StorableJson }
 
-/** A copy of a JSON value with NUL replaced in every string, object keys included. */
+// object keys included
 export function replaceNulInJson(value: StorableJson): StorableJson {
   if (typeof value === 'string') {
     return replaceNul(value)
