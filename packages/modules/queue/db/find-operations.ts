@@ -6,8 +6,6 @@ import { operations } from './tables'
 
 const activeStatuses = ['awaiting_admission', 'pending', 'leased'] as const
 
-type OperationStatus = typeof operations.$inferSelect.status
-
 // a drizzle database or a transaction on it
 type Reader = Pick<Database['db'], 'select'>
 
@@ -87,18 +85,19 @@ export async function findActiveOperationDetails(
   return { ...active, status: active.status as ActiveOperationDetails['status'] }
 }
 
-export type ListAwaitingInput = {
-  kinds: readonly string[]
-  status: OperationStatus
-  limit: number
-}
+/** Ids of the operations of these kinds still awaiting binding, oldest first. */
+export async function listAwaitingBinding(
+  database: Database,
+  input: { kinds: readonly string[]; limit: number },
+): Promise<string[]> {
+  // written into the statement rather than bound, so a cached generic plan still sees it and can use the partial
+  // index of refresh-operations/0033
+  const isAwaitingBinding = sql`${operations.status} = 'awaiting_binding'`
 
-/** Operation ids of these kinds in this status, oldest first. */
-export async function listAwaiting(database: Database, input: ListAwaitingInput): Promise<string[]> {
   const rows = await database.db
     .select({ id: operations.id })
     .from(operations)
-    .where(and(inArray(operations.kind, input.kinds), eq(operations.status, input.status)))
+    .where(and(inArray(operations.kind, input.kinds), isAwaitingBinding))
     .orderBy(asc(operations.createdAt), asc(operations.id))
     .limit(input.limit)
 
