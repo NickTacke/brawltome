@@ -470,9 +470,9 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
         }
 
         processedEventIds.add(change.eventId)
-        // Events carry the source version their fact was read at. A bulk write enqueues many events under one version
+        // events carry the source version their fact was read at. a bulk write enqueues many events under one version
         // and delivery splits them into batches, so an event at the version the generation already reached still holds
-        // a current fact; only strictly older facts are stale.
+        // a current fact; only strictly older facts are stale
         if (change.sourceVersion >= snapshotVersion && change.sourceVersion >= projectedVersion) {
           await change.replace(sql, generation.generation_id)
 

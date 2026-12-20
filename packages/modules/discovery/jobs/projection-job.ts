@@ -38,8 +38,7 @@ async function decideAppliedEffectFailure(
   return null
 }
 
-// delivers a bounded batch of pending events to the discovery projection; an effect that landed before a failure must
-// not be dead-lettered or retried from scratch
+// an effect that landed before a failure must not be dead-lettered or retried from scratch
 export function createProjectionJob(
   identity: { contract: JobContract<ProjectionPayload>; failureCode: string },
   dependencies: ProjectionJobDependencies,

@@ -1,5 +1,5 @@
-// Player names are also indexed by the start of each word, so a search finds "ó ¡pefura" by "pefura". Widened NOT VALID;
-// discovery/0005 validates.
+// player names are also indexed by the start of each word, so a search finds "ó ¡pefura" by "pefura". widened NOT
+// VALID, discovery/0005 validates
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE discovery.terms DROP CONSTRAINT terms_term_kind_check;

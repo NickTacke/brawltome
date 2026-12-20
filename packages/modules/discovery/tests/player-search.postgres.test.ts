@@ -280,7 +280,7 @@ describe('Discovery player search', () => {
 
     const ids = async (query: string) => (await playerResults(discovery, query)).map(({ brawlhallaId }) => brawlhallaId)
 
-    // decoration around a word no longer hides the player
+    // decoration around a word doesn't hide the player
     expect(await ids('pefura')).toEqual([700])
     expect(await ids('mira')).toEqual([703])
     // an exact name comes first, then a word match, however their ratings compare
