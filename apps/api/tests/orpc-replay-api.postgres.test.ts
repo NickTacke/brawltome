@@ -180,15 +180,18 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect(((await tooLarge.json()) as ErrorBody).code).toBe('FILE_TOO_LARGE')
   })
 
-  test('a client over its request budget is told when to try again', async () => {
+  test('a client over its request budget is told when to try again, on reads as well as sends', async () => {
     const key = await clientWithKey()
+    const parse = await sent(key)
 
     admission = { outcome: 'rate-limited', retryAfterSeconds: 42 }
 
-    const response = await send(key)
+    const responses = [await send(key), await read(key, parse.id), await read(key, `${parse.id}/data`)]
+    const bodies = await Promise.all(responses.map((response) => response.json() as Promise<ErrorBody>))
 
-    expect(response.status).toBe(429)
-    expect(await response.json()).toMatchObject({ code: 'RATE_LIMITED', data: { retryAfterSeconds: 42 } })
+    expect(responses.map((response) => response.status)).toEqual([429, 429, 429])
+
+    for (const body of bodies) expect(body).toMatchObject({ code: 'RATE_LIMITED', data: { retryAfterSeconds: 42 } })
   })
 
   test('the daily limit counts files sent today, and sending one of them again is free', async () => {

@@ -17,10 +17,15 @@ const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 
 const notFound = { status: 404, message: 'You have no parse with this id' }
 
+const keyErrors = {
+  UNAUTHORIZED: { status: 401, message: 'Send your replay-api key as a bearer token' },
+  KEY_REVOKED: { status: 401, message: 'This key was revoked' },
+  RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
+}
+
 const submitErrors = {
   FILE_TOO_LARGE: { status: 413, message: 'A replay file is at most 2 MiB' },
   NOT_A_REPLAY: { status: 422, message: 'This file is not a Brawlhalla replay' },
-  RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
   DAILY_LIMIT: {
     status: 429,
     message: 'Your daily limit is used up; it starts over at midnight UTC',
@@ -53,18 +58,22 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     return runtime.objectStore
   }
 
+  // every request of a client counts against the same burst budget, reads included
   const keyedProcedure = publicProcedure
     .$route({ spec: (operation) => ({ ...operation, security: keySecurity }) })
-    .errors({
-      UNAUTHORIZED: { status: 401, message: 'Send your replay-api key as a bearer token' },
-      KEY_REVOKED: { status: 401, message: 'This key was revoked' },
-    })
+    .errors(keyErrors)
     .use(async ({ context, next, errors }) => {
       const authentication = await authenticateClient(database.sql, context.apiKey)
 
       if (authentication.status === 'revoked') throw errors.KEY_REVOKED()
 
       if (authentication.status === 'unknown') throw errors.UNAUTHORIZED()
+
+      const admission = await admitApiClient(authentication.client.id)
+
+      if (admission.outcome === 'rate-limited') {
+        throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
+      }
 
       return next({ context: { client: authentication.client } })
     })
@@ -81,12 +90,6 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     .input(replayParseInputSchema)
     .output(replayParseSchema)
     .handler(async ({ context, input, errors }) => {
-      const admission = await admitApiClient(context.client.id)
-
-      if (admission.outcome === 'rate-limited') {
-        throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
-      }
-
       const outcome = await submitParse({ database, objectStore: objectStore() }, context.client, input.file)
 
       if ('refusal' in outcome) throw refusalError(errors, outcome.refusal)
