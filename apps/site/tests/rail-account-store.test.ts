@@ -22,7 +22,13 @@ function pinIdsOf(account: RailAccount): number[] {
 // a read the test answers by hand, to control the order reads finish in
 function deferredRead() {
   const answers: Array<(account: RailAccount) => void> = []
-  const read = mock(() => new Promise<RailAccount>((resolve) => answers.push(resolve)))
+
+  const read = mock(
+    () =>
+      new Promise<RailAccount>((resolve) => {
+        answers.push(resolve)
+      }),
+  )
 
   return { read, answer: (index: number, account: RailAccount) => answers[index]?.(account) }
 }

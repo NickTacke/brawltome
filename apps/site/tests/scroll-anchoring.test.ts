@@ -5,10 +5,6 @@ function fakeRoot() {
   return { style: { overflowAnchor: '' } }
 }
 
-function wait(durationMs: number) {
-  return new Promise((resolve) => setTimeout(resolve, durationMs))
-}
-
 describe('pauseScrollAnchoring', () => {
   test('turns scroll anchoring off until the panel has finished animating', async () => {
     const root = fakeRoot()
@@ -17,7 +13,7 @@ describe('pauseScrollAnchoring', () => {
 
     expect(root.style.overflowAnchor).toBe('none')
 
-    await wait(40)
+    await Bun.sleep(40)
 
     expect(root.style.overflowAnchor).toBe('')
   })
@@ -26,13 +22,13 @@ describe('pauseScrollAnchoring', () => {
     const root = fakeRoot()
 
     pauseScrollAnchoring(root, 40)
-    await wait(25)
+    await Bun.sleep(25)
     pauseScrollAnchoring(root, 40)
-    await wait(25)
+    await Bun.sleep(25)
 
     expect(root.style.overflowAnchor).toBe('none')
 
-    await wait(30)
+    await Bun.sleep(30)
 
     expect(root.style.overflowAnchor).toBe('')
   })

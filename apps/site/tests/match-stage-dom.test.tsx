@@ -44,7 +44,10 @@ const artChecks: Array<(art: Art) => void> = []
 
 // the stage loads and draws through these instead of the real ones, so the test sees which art it loaded and drew
 const tools: StageTools = {
-  readMatchArt: () => new Promise<Art>((resolve) => artChecks.push(resolve)),
+  readMatchArt: () =>
+    new Promise<Art>((resolve) => {
+      artChecks.push(resolve)
+    }),
   artCheckEveryMs: 1,
   loadReplay: async (manifestUrl, options) => {
     loadedManifests.push(String(manifestUrl))
@@ -59,7 +62,7 @@ const tools: StageTools = {
       return firstReplay
     }
 
-    return String(manifestUrl).includes('first') ? firstReplay : new Promise<Replay>(() => undefined)
+    return String(manifestUrl).includes('first') ? firstReplay : new Promise<Replay>(() => {})
   },
   drawMoment: (_canvas, match: Drawn) => {
     drawnReplays.push(match.replay)
@@ -89,7 +92,7 @@ function matchNamed(name: string): MatchDetailContract {
 // lets the loads that have resolved land, and react render what they bring
 async function settle(): Promise<void> {
   for (let round = 0; round < 5; round++) {
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    await act(() => Bun.sleep(0))
   }
 }
 
@@ -609,7 +612,7 @@ const failedArt: Art = { state: 'failed', manifestUrl: null, baseUrl: null }
 // lets time pass until the page has checked on its art again, or a while, when it no longer does
 async function waitForArtCheck(): Promise<boolean> {
   for (let round = 0; round < 20 && artChecks.length === 0; round++) {
-    await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
+    await act(() => Bun.sleep(5))
   }
 
   return artChecks.length > 0

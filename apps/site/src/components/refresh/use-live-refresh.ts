@@ -28,7 +28,9 @@ type RunSetup<T> = {
 }
 
 export function waitFor(milliseconds: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds))
+  return new Promise((resolve) => {
+    setTimeout(resolve, milliseconds)
+  })
 }
 
 // the invisible challenge answers in seconds, a script that never loads must not leave the page on "updating"

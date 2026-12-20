@@ -109,7 +109,7 @@ describe('client error reporter', () => {
     }
 
     // a rejection left unhandled would surface after the calls return
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await Bun.sleep(0)
   })
 
   test('something thrown that cannot be put into words is dropped without an error', () => {

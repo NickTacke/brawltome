@@ -92,7 +92,7 @@ describe('tile grid', () => {
   async function hover(element: HTMLElement) {
     await act(async () => {
       element.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-      await new Promise((resolve) => setTimeout(resolve, hoverWaitMs))
+      await Bun.sleep(hoverWaitMs)
     })
   }
 

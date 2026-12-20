@@ -97,6 +97,6 @@ describe('web vitals reporter', () => {
     expect(() => throws({ name: 'LCP', value: 1834.5, navigationType: 'navigate' })).not.toThrow()
 
     // a rejection left unhandled would surface after the calls return
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await Bun.sleep(0)
   })
 })
