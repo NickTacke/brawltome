@@ -76,7 +76,16 @@ function frameCounter(frame: Frame, kind: 'player' | 'object') {
     return undefined
   }
 
-  return (index: number) => art.frameCount?.({ class: names[index][0], name: names[index][1] }, kind) ?? Infinity
+  // an index the timeline has no name for plays on, as a missing animation does
+  return (index: number) => {
+    const named = names[index]
+
+    if (!named) {
+      return Infinity
+    }
+
+    return art.frameCount?.({ class: named[0], name: named[1] }, kind) ?? Infinity
+  }
 }
 
 function drawStage(frame: Frame): void {

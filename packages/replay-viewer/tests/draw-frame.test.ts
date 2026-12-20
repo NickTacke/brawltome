@@ -171,4 +171,20 @@ describe('drawFrame', () => {
     expect(pathStarts(300)).toEqual([0, 800])
     expect(pathStarts(500)).toEqual([380, 800])
   })
+
+  test('an animation index the timeline has no name for draws like a missing animation', () => {
+    const calls: Call[] = []
+    const source = viewerTimeline()
+
+    const broken = {
+      ...source,
+      state: source.state.map((state) => (state.slot === 1 ? { ...state, animation: [[0, 99, 0, 1]] } : state)),
+    } satisfies typeof source
+
+    const art = { ...recordingArt(calls), frameCount: () => 10 }
+
+    drawFrame({ ...frameAt(10, art), match: prepareMatch(broken, undefined) })
+
+    expect(calls.find((call) => call.kind === 'player')?.drawing?.animation).toMatchObject({ index: 99, name: '' })
+  })
 })
