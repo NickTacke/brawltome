@@ -87,7 +87,7 @@
         "sortOrder": "Descending",
         "wrapLogMessage": true
       },
-      "targets": [{ "expr": "{service_name=~\"api|operations-worker|web|discord\"} | json", "refId": "A" }],
+      "targets": [{ "expr": "{service_name=~\"api|operations-worker|discord\"} | json", "refId": "A" }],
       "title": "Structured application logs",
       "type": "logs"
     },

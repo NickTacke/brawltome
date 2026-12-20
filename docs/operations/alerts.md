@@ -167,7 +167,7 @@ docker logs --since 30m brawltome-observability-bc1eng-alert-relay-1 | grep -i h
 
 **Severity:** critical.
 
-**Meaning:** Prometheus has failed to scrape `/metrics` on a runtime (`api`, `operations-worker`, `web`) for two
+**Meaning:** Prometheus has failed to scrape `/metrics` on a runtime (`api`, `operations-worker`) for two
 minutes. Usually the runtime itself is down or restarting.
 
 **Likely causes:** container crashed or is crash-looping; a deploy left it unhealthy; the metrics scrape secret differs

@@ -249,7 +249,6 @@ describe('observability deployment contract', () => {
       },
     ])
 
-    expect(job('web')).toEqual([{ targets: ['web:3000'], labels: { runtime: 'web' } }])
     expect(job('discord')).toBeUndefined()
     expect(job('availability')).toBeUndefined()
 
