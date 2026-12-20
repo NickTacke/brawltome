@@ -17,6 +17,8 @@ export {
   type Bubble,
   bubbleMatrix,
   bubblesAt,
+  bubblesBySlot,
+  intoBubble,
   OFFSCREEN,
   type OffscreenPlayer,
   offscreenPlayersAt,

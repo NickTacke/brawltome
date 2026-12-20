@@ -7,7 +7,7 @@
 // their weapon and tint, while objects (thrown weapons, effects) stay where they are, out of view
 
 import type { Rect } from './geometry.ts'
-import type { Timeline } from './timeline.ts'
+import type { PlayerPose, Timeline } from './timeline.ts'
 import { positionAt } from './timeline.ts'
 
 export const OFFSCREEN = {
@@ -243,4 +243,20 @@ export function bubbleMatrix(bubble: Bubble): [number, number, number, number, n
   const sin = Math.sin(radians)
 
   return [cos, sin, -sin, cos, bubble.x, bubble.y]
+}
+
+// bubblesBySlot is the bubbles for a view at a step, by the slot of the player each is for
+export function bubblesBySlot(timeline: Timeline, view: Rect, step: number): Map<string, Bubble> {
+  const bubbles = bubblesAt(view, offscreenPlayersAt(timeline, step))
+
+  return new Map(bubbles.map((bubble) => [bubble.slot, bubble]))
+}
+
+// intoBubble moves a pose to where the game draws the player while they're in a bubble
+export function intoBubble(pose: PlayerPose, bubble: Bubble | undefined): PlayerPose {
+  if (!bubble) {
+    return pose
+  }
+
+  return { ...pose, x: bubble.player.x, y: bubble.player.y }
 }
