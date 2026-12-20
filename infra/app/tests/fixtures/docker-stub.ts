@@ -147,11 +147,12 @@ function compose(rest: string[]) {
     if (running.length === 0) {
       start(service)
     } else if (!options.includes('--no-recreate')) {
-      for (const container of running)
+      for (const container of running) {
         if (container.image !== image) {
           remove(container.id)
           start(service)
         }
+      }
     }
   }
 
