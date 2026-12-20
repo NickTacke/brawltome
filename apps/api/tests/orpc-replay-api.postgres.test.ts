@@ -21,7 +21,7 @@ const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
 const modules = [...accountsTestModules, replaysModule, replayApiModule]
 
 type Parse = { id: string; status: string; patch: string | null; build: string | null; failure: string | null }
-type ErrorBody = { code: string; data?: { retryAfterSeconds: number } }
+type ErrorBody = { code: string; message: string; defined: boolean; data?: { retryAfterSeconds: number } }
 
 describe.skipIf(!connectionString)('replay-api over /v1', () => {
   let database: TestDatabase
@@ -156,6 +156,35 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     expect(responses.map((response) => response.status)).toEqual([401, 401, 401])
     expect(codes).toEqual(['UNAUTHORIZED', 'UNAUTHORIZED', 'KEY_REVOKED'])
+  })
+
+  test('a missing key is asked for, and a key that was sent but is unknown is called wrong', async () => {
+    const missing = (await (await send(null)).json()) as ErrorBody
+    const wrong = (await (await send('bt_unknownunknownunknownunknown00')).json()) as ErrorBody
+
+    expect(missing.message).toContain('Bearer')
+    expect(wrong.message).toBe('This key is wrong or was revoked')
+  })
+
+  test('an id that is no UUID is refused with its own documented code, on every read', async () => {
+    const key = await clientWithKey()
+    const responses = [await read(key, 'abc'), await read(key, 'abc/data'), await read(key, 'abc/timeline')]
+    const bodies = await Promise.all(responses.map(async (response) => (await response.json()) as ErrorBody))
+
+    expect(responses.map((response) => response.status)).toEqual([400, 400, 400])
+
+    expect(bodies.map((body) => [body.code, body.defined])).toEqual([
+      ['INVALID_ID', true],
+      ['INVALID_ID', true],
+      ['INVALID_ID', true],
+    ])
+  })
+
+  test('a bad id with a wrong key hears about the key first', async () => {
+    const response = await read('bt_unknownunknownunknownunknown00', 'abc')
+
+    expect(response.status).toBe(401)
+    expect(((await response.json()) as ErrorBody).code).toBe('UNAUTHORIZED')
   })
 
   test('a sent ranked replay is parsed into a match, and its data comes gzipped', async () => {

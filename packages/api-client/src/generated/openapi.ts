@@ -147,7 +147,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your replay-api key as a bearer token */
+                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
                         message: string;
                         data?: unknown;
                     } | {
@@ -307,6 +307,32 @@ export interface operations {
                     };
                 };
             };
+            /** @description INVALID_ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_ID";
+                        /** @constant */
+                        status: 400;
+                        /** @default This is no parse id; a parse id is a UUID */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
             /** @description UNAUTHORIZED, KEY_REVOKED */
             401: {
                 headers: {
@@ -320,7 +346,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your replay-api key as a bearer token */
+                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
                         message: string;
                         data?: unknown;
                     } | {
@@ -605,6 +631,32 @@ export interface operations {
                     };
                 };
             };
+            /** @description INVALID_ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_ID";
+                        /** @constant */
+                        status: 400;
+                        /** @default This is no parse id; a parse id is a UUID */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
             /** @description UNAUTHORIZED, KEY_REVOKED */
             401: {
                 headers: {
@@ -618,7 +670,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your replay-api key as a bearer token */
+                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
                         message: string;
                         data?: unknown;
                     } | {
@@ -1029,6 +1081,32 @@ export interface operations {
                     };
                 };
             };
+            /** @description INVALID_ID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_ID";
+                        /** @constant */
+                        status: 400;
+                        /** @default This is no parse id; a parse id is a UUID */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
             /** @description UNAUTHORIZED, KEY_REVOKED */
             401: {
                 headers: {
@@ -1042,7 +1120,7 @@ export interface operations {
                         code: "UNAUTHORIZED";
                         /** @constant */
                         status: 401;
-                        /** @default Send your replay-api key as a bearer token */
+                        /** @default Send your key as a bearer token: `Authorization: Bearer <key>` */
                         message: string;
                         data?: unknown;
                     } | {
