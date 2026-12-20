@@ -5,11 +5,11 @@ on a canvas, drawn with your own art. It plays at game speed with a follow camer
 0.25x to 2x, keyboard shortcuts and overlays for inputs, paths and damage.
 
 It comes with plain art (slot-coloured figures that show facing and the held weapon), so it works before you write
-any art of your own.
+any art of your own, and with `brawltomeArt` for the real game art of a match BrawlTome has drawn.
 
 There is no stage yet: timelines don't carry the platforms, walls or blast zones, so the plain art draws the players
 over a grid. The stage will come as a new timeline field. The plain art draws it then with no change on your side; your
-own art gets it in `drawStage`.
+own art gets it in `drawStage`. `brawltomeArt` draws the level from the art store already.
 
 ## Install
 
@@ -72,6 +72,37 @@ export function MatchReplay({ parseId, players }: Props) {
 `players` is `data.match.players` from `getData`, as it is, for names in the HUD and the inputs.
 
 A timeline is a few hundred kilobytes to a few megabytes of JSON. It never changes once parsed, so cache it.
+
+## BrawlTome's art
+
+`brawltomeArt` draws the match with the art BrawlTome drew for it: the legends in their skins, the game's objects and
+effects, and the level.
+
+```tsx
+import { brawltomeArt, ReplayViewer } from '@brawltome/replay-viewer'
+import { useMemo } from 'react'
+
+export function MatchArt({ timeline, manifestUrl, baseUrl }: Props) {
+  const art = useMemo(() => brawltomeArt({ manifestUrl, baseUrl }), [manifestUrl, baseUrl])
+
+  return <ReplayViewer timeline={timeline} art={art} />
+}
+```
+
+`manifestUrl` and `baseUrl` come from the parse's art, `GET /v1/replay-api/parses/{id}/art`. Art is drawn after a
+replay is parsed, so a parse that has just come in answers `queued` with no `manifestUrl`: ask again every few seconds
+until the state is `ready`, and show the plain art until it is.
+
+| Option | |
+| --- | --- |
+| `manifestUrl` | the match's manifest, from the art endpoint |
+| `baseUrl` | the art store's root, which every path inside the manifest resolves against |
+| `fetch` | your own fetch, for a page that reads the art through a proxy of its own |
+| `onProgress` | `{ loaded, total, started }`: bytes in so far, bytes in all, and whether the first seconds can be drawn |
+
+The first seconds load before the viewer draws the match; the rest arrives while it plays and the viewer draws the
+frame again as it does. A player the match has no art for is drawn as a plain figure, so playback never waits for art
+that isn't coming. A load that fails goes to `onError` and the match plays with the plain art.
 
 ## Your own art
 
