@@ -22,7 +22,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
 | `tooling/database-migrations` | `migrate` command and the list of modules it migrates |
 | `tooling/analytics-review` | Weekly product analytics review from Loki |
-| `infra/app` | Production compose, zero-downtime `deploy.sh`, Postgres storage, pgBackRest backups, backup verifier |
+| `infra/app` | Production compose, zero-downtime `deploy.sh`, Postgres storage, pgBackRest backups |
 | `infra/observability` | Prometheus, Alertmanager, Loki, Tempo, Grafana, OTel collector |
 | `docker-compose.yml` | Local development Postgres only (production is `infra/app/compose.yml`) |
 
@@ -75,8 +75,8 @@ the failed job before looking for a cause in the change.
   care is in [`docs/operations/deploys.md`](docs/operations/deploys.md).
 - The observability stack deploys separately from an immutable `observability-<sha>` tag:
   `bun run infra:observability:deploy` (see `infra/observability/deploy-via-dokploy.sh` for the required env).
-- Backup timers, the backup verifier and storage helpers are host installs (`infra/app/backups/install-pgbackrest.sh`,
-  `infra/app/backups/install.sh`), not part of a deploy. Restores and the backup setup are in
+- The pgBackRest timers and storage helpers are host installs (`infra/app/backups/install-pgbackrest.sh`,
+  `infra/app/storage/`), not part of a deploy. Restores and the backup setup are in
   [`docs/operations/restore.md`](docs/operations/restore.md).
 - Alerting: see [`docs/operations/alerts.md`](docs/operations/alerts.md).
 - Database connections: the API shares one client between its modules and the worker opens three by role (main, lease

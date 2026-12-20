@@ -22,7 +22,6 @@ const requiredAlerts = [
   'BrawlhallaSourceUnavailable',
   'HttpLatencyHigh',
   'HttpErrorRateHigh',
-  'PostgresBackupIntegrityFailed',
   'PostgresWalArchiveFailing',
   'PostgresBackupStale',
   'PostgresRestoreTestFailed',

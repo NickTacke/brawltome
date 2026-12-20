@@ -293,7 +293,6 @@
     "apps/web/tests/lib/weapon-aggregation.test.ts": 0,
     "apps/web/tests/lib/web-readiness.test.ts": 0,
     "apps/web/tests/proxy.test.ts": 0,
-    "infra/app/tests/backup-integrity.test.ts": 3700,
     "infra/app/tests/deploy-smoke-rollback.test.ts": 34300,
     "infra/app/tests/postgres-storage.test.ts": 100,
     "infra/app/tests/profile-topology.test.ts": 200,

@@ -437,31 +437,6 @@ docker logs --since 15m compose-program-virtual-microchip-uqxbrw-<runtime>-<n> |
 
 The HTTP health dashboard shows which routes fail. If it started with a deploy, roll back in Dokploy.
 
-### PostgresBackupIntegrityFailed
-
-**Severity:** critical. Data at risk: without a verified backup, a disk or database failure could lose data.
-
-**Meaning:** the backup integrity verifier (systemd timer `brawltome-backup-integrity.timer`, every six hours) reported
-a failure, has not run, or has not verified a backup within eight hours. The summary includes the verifier's reason.
-
-**Likely causes by reason:** `stale` (no recent backup was taken: check Dokploy's scheduled PostgreSQL backups);
-`missing` (the expected backup or its checksum sidecar is absent); `hash_invalid` or `sidecar_mismatch` (a backup
-does not match its recorded checksum); `config` (the verifier's environment or credentials are wrong); `not reported`
-(the timer is not running, or node-exporter cannot read its textfile directory).
-
-**First steps:**
-
-```sh
-ssh dokploy
-systemctl status brawltome-backup-integrity.service brawltome-backup-integrity.timer --no-pager
-journalctl -u brawltome-backup-integrity.service --since -12h --no-pager | tail -50
-cat /srv/brawltome-observability/backup-integrity/*.prom
-# Run the verifier now, after fixing the cause:
-systemctl start brawltome-backup-integrity.service
-```
-
-The verifier and its installer live in `infra/app/backups/`.
-
 ### PostgresWalArchiveFailing
 
 **Severity:** critical. Data at risk: WAL that has not reached R2 is lost with the server, and a restore stops at the

@@ -222,17 +222,11 @@ The release notes of 16.9 to 16.16 list these steps after updating. Checked agai
 The base image also moves from Alpine 3.21 to 3.25. The database uses the libc collation `en_US.utf8`, and musl
 compares strings byte by byte in every version, so existing indexes keep their order.
 
-## Switch off the old backups
+## The old pg_dump backups
 
-Do this once the first full backup and a restore test have passed.
-
-1. In Dokploy, turn off the scheduled PostgreSQL backups of the compose.
-2. Stop the old verifier: `systemctl disable --now brawltome-backup-integrity.timer`.
-3. In Cloudflare, revoke the R2 key Dokploy used for its backups. Dokploy passed it to rclone on the command line, so
-   treat it as leaked.
-4. Delete the old dumps under `compose-program-virtual-microchip-uqxbrw_postgres/` in the old backup bucket, or add a
-   lifecycle rule that expires them.
-5. Remove PostgresBackupIntegrityFailed and the verifier in `infra/app/backups/` in a follow-up pull request.
+Dokploy's 6-hourly `pg_dump` backups were switched off on 2026-12-20, after the first full backup and restore test
+passed. The last dumps stay in the R2 bucket `backups` under `compose-program-virtual-microchip-uqxbrw_postgres/brawltome/`
+until they are deleted. They restore with `pg_restore` into any PostgreSQL 16.
 
 ## Try a change locally
 
