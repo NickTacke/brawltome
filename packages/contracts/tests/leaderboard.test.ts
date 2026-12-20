@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import {
-  leaderboardInputSchema,
   leaderboardOutputSchema,
   leaderboardPageInputSchema,
   leaderboardPageSize,
@@ -106,12 +105,16 @@ describe('leaderboard page input', () => {
 describe('leaderboard contract', () => {
   test('accepts every canonical mode input and rejects legacy or unknown fields', () => {
     for (const mode of ['1v1', '2v2', 'solo2v2', '3v3'] as const) {
-      expect(leaderboardInputSchema.parse({ mode, region: 'all', page: 1 })).toEqual({ mode, region: 'all', page: 1 })
+      expect(leaderboardPageInputSchema.parse({ mode, region: 'all', page: 1 })).toEqual({
+        mode,
+        region: 'all',
+        page: 1,
+      })
     }
 
-    expect(() => leaderboardInputSchema.parse({ bracket: '1v1', region: 'all', page: 1 })).toThrow()
-    expect(() => leaderboardInputSchema.parse({ mode: 'solo_2v2', region: 'all', page: 1 })).toThrow()
-    expect(() => leaderboardInputSchema.parse({ mode: '1v1', region: 'all', page: 1, extra: true })).toThrow()
+    expect(() => leaderboardPageInputSchema.parse({ bracket: '1v1', region: 'all', page: 1 })).toThrow()
+    expect(() => leaderboardPageInputSchema.parse({ mode: 'solo_2v2', region: 'all', page: 1 })).toThrow()
+    expect(() => leaderboardPageInputSchema.parse({ mode: '1v1', region: 'all', page: 1, extra: true })).toThrow()
   })
 
   test('round-trips official same-account couch teams as distinct slots', () => {
