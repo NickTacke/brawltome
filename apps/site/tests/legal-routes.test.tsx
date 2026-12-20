@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { privacySections } from '../src/components/legal/privacy-sections'
 import { discordInviteUrl } from '../src/components/social-links'
 import { Route as PrivacyRoute } from '../src/routes/privacy'
@@ -28,6 +29,15 @@ describe('legal pages', () => {
       'What we never do',
       'Your rights',
     ])
+  })
+
+  // the theme lives in the browser, the account keeps only pins
+  test('signing in lists only what the account keeps', () => {
+    const signingIn = privacySections.find(({ title }) => title === 'Signing in')
+    const text = renderToStaticMarkup(<>{signingIn?.body}</>)
+
+    expect(text).toContain('the players you pin')
+    expect(text).not.toContain('theme')
   })
 
   test('the contact link is the community discord', () => {
