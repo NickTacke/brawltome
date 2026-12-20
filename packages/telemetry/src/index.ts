@@ -1309,7 +1309,7 @@ export function createTelemetry(options: {
       }
 
       if (!span) {
-        return invoke()
+        return await invoke()
       }
 
       let activeContext: Context
@@ -1317,7 +1317,7 @@ export function createTelemetry(options: {
       try {
         activeContext = (options.openTelemetry?.active ?? (() => otelContext.active()))()
       } catch {
-        return invoke()
+        return await invoke()
       }
 
       try {
@@ -1325,7 +1325,7 @@ export function createTelemetry(options: {
           options.openTelemetry?.setSpan ?? ((context, activeSpan) => otelTrace.setSpan(context, activeSpan))
         )(activeContext, span)
       } catch {
-        return invoke()
+        return await invoke()
       }
 
       try {
@@ -1334,7 +1334,7 @@ export function createTelemetry(options: {
           invoke,
         )
       } catch {
-        return invocation ?? invoke()
+        return await (invocation ?? invoke())
       }
     } catch {
       return productInvocation ?? invokeProduct()
