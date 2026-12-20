@@ -17,6 +17,17 @@ async function settle(): Promise<void> {
   }
 }
 
+// headers arrive, then the body stalls until the signal aborts, and fails the read with an error of its own
+function stalledBody(signal: AbortSignal): Response {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      signal.addEventListener('abort', () => controller.error(new TypeError('body stream aborted')), { once: true })
+    },
+  })
+
+  return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } })
+}
+
 afterEach(() => {
   jest.useRealTimers()
 })
@@ -101,6 +112,27 @@ describe('waitForParse', () => {
     const error = await client
       .waitForParse(parseId, { intervalMs: 5, timeoutMs: 30 })
       .catch((error_: unknown) => error_)
+
+    expect((error as Error).name).toBe('TimeoutError')
+  })
+
+  test('throws the abort reason when the signal aborts while the body is read', async () => {
+    const controller = new AbortController()
+    const mock = createFetchMock([stalledBody(controller.signal)])
+    const client = createClient({ key, fetch: mock.fetch })
+    const waiting = client.waitForParse(parseId, { signal: controller.signal }).catch((error_: unknown) => error_)
+
+    await settle()
+    controller.abort(new Error('caller gave up'))
+
+    expect(await waiting).toEqual(new Error('caller gave up'))
+  })
+
+  test('throws a TimeoutError when timeoutMs runs out while the body is read', async () => {
+    const mock = createFetchMock([(init) => stalledBody(init.signal as AbortSignal)])
+    const client = createClient({ key, fetch: mock.fetch })
+
+    const error = await client.waitForParse(parseId, { timeoutMs: 20 }).catch((error_: unknown) => error_)
 
     expect((error as Error).name).toBe('TimeoutError')
   })
