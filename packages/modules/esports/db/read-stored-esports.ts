@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import { eq } from 'drizzle-orm'
 import type { StoredEsports, StoredPlacement } from '../domain'
-import type { RawMatch } from '../source/raw-types'
+import type { RawMatch } from '../source/response-schemas'
 import { eventSets, placements, players } from './tables'
 import type { Transaction } from './transaction'
 

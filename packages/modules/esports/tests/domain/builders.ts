@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import type { StoredEsports, StoredPlacement } from '../../domain/stored-esports'
-import type { RawMatch, RawPlacement, RawPr } from '../../source/raw-types'
+import type { RawMatch, RawPlacement, RawPr } from '../../source/response-schemas'
 
 const emptyPr: RawPr = {
   earnings: 0,

@@ -1,6 +1,11 @@
 import type { FailureDecision } from '@brawltome/queue'
 import { failureDetails, SourceAdmissionLimitedError } from '@brawltome/queue'
-import { BrawltoolsHttpError, BrawltoolsNetworkError, BrawltoolsRateLimitError } from '../source/brawltools-client'
+import {
+  BrawltoolsHttpError,
+  BrawltoolsNetworkError,
+  BrawltoolsRateLimitError,
+  BrawltoolsResponseError,
+} from '../source/brawltools-client'
 
 // a Retry-After of hours would stall every esports job that long; ten minutes is the most the worker waits on one
 const maxRateLimitPauseSeconds = 10 * 60
@@ -25,6 +30,11 @@ export function isBrawltoolsRejected(error: unknown): boolean {
   }
 
   return error instanceof BrawltoolsHttpError && error.status >= 400 && error.status < 500
+}
+
+// an answer a retry would get again: a 4xx other than 429, or a 200 in a shape the jobs can't read
+export function isBrawltoolsAnswerFinal(error: unknown): boolean {
+  return isBrawltoolsRejected(error) || error instanceof BrawltoolsResponseError
 }
 
 // a 429 pauses the brawltools source, so the other esports jobs wait too, and puts this job back without spending

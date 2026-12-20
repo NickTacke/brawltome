@@ -1,0 +1,61 @@
+{
+  "playerPlacements": [
+    {
+      "placement": 17,
+      "tournament": {
+        "id": "1387cdba-8a88-475c-7286-08dec44a907c",
+        "tournamentName": "Brawlhalla World Championship Expo 2026 - 1v1",
+        "eventName": null,
+        "year": 2026,
+        "isOfficial": true,
+        "isTwos": false,
+        "isOnline": false,
+        "startTime": 1794622872,
+        "host": "CM"
+      }
+    },
+    {
+      "placement": 3,
+      "tournament": {
+        "id": "67d5ece2-e6d1-4174-b8a6-08def5e527fc",
+        "tournamentName": "Galaxy Cup: Titan - EU 1v1",
+        "eventName": null,
+        "year": 2026,
+        "isOfficial": false,
+        "isTwos": false,
+        "isOnline": true,
+        "startTime": 1794146956,
+        "host": "CM"
+      }
+    },
+    {
+      "placement": 5,
+      "tournament": {
+        "id": "tournament/ceo-2025-6/event/brawlhalla-singles",
+        "tournamentName": "CEO 2025",
+        "eventName": "Brawlhalla Singles",
+        "year": 2025,
+        "isOfficial": true,
+        "isTwos": false,
+        "isOnline": false,
+        "startTime": 1749913200,
+        "host": "SGG"
+      }
+    },
+    {
+      "placement": 8,
+      "tournament": {
+        "id": "tournament/max-mode-2025/event/brawlhalla-1v1",
+        "tournamentName": "MAX MODE 2025",
+        "eventName": "Brawlhalla 1v1",
+        "year": 2025,
+        "isOfficial": true,
+        "isTwos": false,
+        "isOnline": false,
+        "startTime": 1745676000,
+        "host": "SGG"
+      }
+    }
+  ],
+  "nextToken": "1704384000"
+}

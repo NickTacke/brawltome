@@ -8,8 +8,8 @@ import { saveRefresh } from '../db/save-refresh'
 import type { LegendLookup, StoredPlacement } from '../domain'
 import { buildLegendLookup, highlightTournamentIds, shapeEsportsProfile } from '../domain'
 import type { BrawltoolsClient, GameMode } from '../source/brawltools-client'
-import type { RawMatch, RawPlacement, RawPlayer } from '../source/raw-types'
-import { decideBrawltoolsFailure, isBrawltoolsRejected } from './brawltools-failures'
+import type { RawMatch, RawPlacement, RawPlayer } from '../source/response-schemas'
+import { decideBrawltoolsFailure, isBrawltoolsAnswerFinal } from './brawltools-failures'
 import type { EsportsRefreshPayload } from './esports-refresh-contract'
 import { esportsRefreshContract } from './esports-refresh-contract'
 import type { EsportsJobDependencies } from './run-esports-job'
@@ -104,8 +104,9 @@ async function fetchHighlightSets(
   }
 }
 
-// null when brawltools turns the event down: it would answer the same on every retry, so the event is logged and
-// left to the backfill, as the backfill does with an event that won't fetch, and the rest of the refresh goes on
+// null when brawltools turns the event down or answers in a shape the job can't read: it would answer the same on
+// every retry, so the event is logged and left to the backfill, as the backfill does with an event that won't fetch,
+// and the rest of the refresh goes on
 async function fetchEventSets(
   logger: ModuleLogger,
   client: BrawltoolsClient,
@@ -115,7 +116,7 @@ async function fetchEventSets(
   try {
     return await client.matches(refresh.player.playerId, tournamentId)
   } catch (error) {
-    if (!isBrawltoolsRejected(error)) {
+    if (!isBrawltoolsAnswerFinal(error)) {
       throw error
     }
 

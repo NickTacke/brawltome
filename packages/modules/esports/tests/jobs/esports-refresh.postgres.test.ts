@@ -11,7 +11,12 @@ import { saveRefresh } from '../../db/save-refresh'
 import { enqueueEsportsSetsBackfill, esportsModule } from '../../index'
 import { esportsRefreshContract } from '../../jobs/esports-refresh-contract'
 import { createEsportsRefreshJob } from '../../jobs/esports-refresh-job'
-import { BrawltoolsHttpError, BrawltoolsNetworkError, BrawltoolsRateLimitError } from '../../source/brawltools-client'
+import {
+  BrawltoolsHttpError,
+  BrawltoolsNetworkError,
+  BrawltoolsRateLimitError,
+  BrawltoolsResponseError,
+} from '../../source/brawltools-client'
 import { match, placement, powerRanking } from '../domain/builders'
 import type { BrawltoolsAnswers } from './job-harness'
 import {
@@ -436,6 +441,59 @@ describe('esports refresh job', () => {
     expect(outcome).toBe('retry')
     expect(operation.errorCode).toBe('esports_refresh_failed')
     expect(row).toMatchObject({ link: 'none', failureCount: 1 })
+  })
+
+  test('an answer in the wrong shape goes to the dead letters at once and keeps the stored data', async () => {
+    await saveRefresh(database, {
+      brawlhallaId,
+      link: 'linked',
+      player,
+      pr1v1: null,
+      pr2v2: null,
+      placements: [placement({ tournamentId: 'kept/1v1' })],
+      eventLegends: [],
+      checkedAt: daysAgo(8),
+    })
+
+    const wrongShape = new BrawltoolsResponseError('/player/pr', ['pr.region: Invalid input: expected string'])
+    const { outcome, backfills } = await runRefresh(answers({ player, failures: new Map([['pr 1', wrongShape]]) }))
+
+    const operation = await readOperation(database, 'esports-refresh')
+    const { row, stored } = await readStoredEsports(database, brawlhallaId)
+
+    // a retry would get the same answer, so the attempts are not spent on it
+    expect(outcome).toBe('dead_letter')
+    expect(operation).toMatchObject({ status: 'dead_letter', attemptCount: 1, errorCode: 'source_contract_invalid' })
+    expect(await readLastError('esports-refresh')).toContain('/player/pr with an unexpected shape: pr.region')
+    expect(row).toMatchObject({ link: 'linked', failureCount: 1 })
+    expect(stored.placements.map((stored) => stored.tournamentId)).toEqual(['kept/1v1'])
+    expect(backfills).toEqual([])
+  })
+
+  test('a highlight event answered in the wrong shape is skipped, and the refresh still succeeds', async () => {
+    const logger = { error: mock(() => undefined) }
+    const wrongShape = new BrawltoolsResponseError('/player/match', ['playerMatches[0].scores: Invalid input'])
+
+    const stub = answers({
+      player,
+      placements: { 1: [rawPlacement('odd', 1, daysAgo(3)), rawPlacement('fine', 2, daysAgo(4))], 2: [] },
+      matches: new Map([['fine', [match({ matchId: 'won' })]]]),
+      failures: new Map([['matches odd', wrongShape]]),
+    })
+
+    const { outcome, backfills } = await runRefresh(stub, logger)
+    const { row, stored } = await readStoredEsports(database, brawlhallaId)
+
+    expect(outcome).toBe('succeeded')
+    expect(row).toMatchObject({ link: 'linked', failureCount: 0 })
+    expect(stored.setsByTournament.get('fine')?.map((set) => set.matchId)).toEqual(['won'])
+    expect(stored.setsByTournament.has('odd')).toBe(false)
+    expect(backfills).toEqual([brawlhallaId])
+
+    expect(logger.error).toHaveBeenCalledWith('esports.event_sets.rejected', wrongShape, {
+      brawlhallaId,
+      tournamentId: 'odd',
+    })
   })
 
   test('a spent brawltools budget defers without counting a failure', async () => {

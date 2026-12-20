@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import { eq } from 'drizzle-orm'
 import type { StoredPlacement } from '../domain'
-import type { RawLegendCount, RawPlayer, RawPr } from '../source/raw-types'
+import type { RawLegendCount, RawPlayer, RawPr } from '../source/response-schemas'
 import type { EsportsLink } from './tables'
 import { placements, players } from './tables'
 

@@ -1,0 +1,100 @@
+{
+  "playerMatches": [
+    {
+      "matchId": "20106dfd-65da-4de3-0be1-08df42653305",
+      "scores": [1, 3],
+      "legends": [[""], [""]],
+      "maps": [""],
+      "opponent": [
+        {
+          "playerId": 71736,
+          "sggPlayerId": null,
+          "cmPlayerId": null,
+          "brawlhallaId": 78140092,
+          "name": "V3M_T4NQUIL0"
+        }
+      ],
+      "startTime": 1794698461
+    },
+    {
+      "matchId": "343a4b92-2a6e-44f9-a73b-08df3e4bce92",
+      "scores": [2, 3],
+      "legends": [["DUSK", "DUSK", "DUSK", "DUSK", "PETRA"], ["DIANA", "DIANA", "DIANA", "DIANA", "DIANA"]],
+      "maps": ["FortressoftheLions", "FortressoftheLions", "FortressoftheLions", "ShadowscarLanding", "DemonIsland"],
+      "opponent": [
+        {
+          "playerId": 149305,
+          "sggPlayerId": null,
+          "cmPlayerId": null,
+          "brawlhallaId": 95906862,
+          "name": "BBBalloonBoy"
+        }
+      ],
+      "startTime": 1794696208
+    },
+    {
+      "matchId": "6b55421b-cb36-43e6-a423-08df3e4bce92",
+      "scores": [3, 0],
+      "legends": [["PETRA", "PETRA", "PETRA"], ["PETRA", "PETRA", "PETRA"]],
+      "maps": ["DemonIsland", "DemonIsland", "WorldsEnd"],
+      "opponent": [
+        {
+          "playerId": 71736,
+          "sggPlayerId": null,
+          "cmPlayerId": null,
+          "brawlhallaId": 78140092,
+          "name": "V3M_T4NQUIL0"
+        }
+      ],
+      "startTime": 1794682452
+    },
+    {
+      "matchId": "a8082dfc-7b11-469a-05db-08df42653305",
+      "scores": [3, 0],
+      "legends": [[""], [""]],
+      "maps": [""],
+      "opponent": [
+        {
+          "playerId": 682327,
+          "sggPlayerId": null,
+          "cmPlayerId": null,
+          "brawlhallaId": null,
+          "name": "SiB Royalty"
+        }
+      ],
+      "startTime": 1794677823
+    },
+    {
+      "matchId": "6f0e6580-692e-4b0c-a031-08df3e4bce92",
+      "scores": [3, 1],
+      "legends": [[""], [""]],
+      "maps": [""],
+      "opponent": [
+        {
+          "playerId": 683804,
+          "sggPlayerId": null,
+          "cmPlayerId": null,
+          "brawlhallaId": null,
+          "name": "ZenithBH"
+        }
+      ],
+      "startTime": 1794671299
+    },
+    {
+      "matchId": "8ff390d2-d3a1-40c7-9fdd-08df3e4bce92",
+      "scores": [3, 0],
+      "legends": [[""], [""]],
+      "maps": [""],
+      "opponent": [
+        {
+          "playerId": 167936,
+          "sggPlayerId": null,
+          "cmPlayerId": null,
+          "brawlhallaId": null,
+          "name": "sasha waybright"
+        }
+      ],
+      "startTime": 1794670289
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import type { RawMatch, RawOpponent, RawPr } from '../source/raw-types'
+import type { RawMatch, RawOpponent, RawPr } from '../source/response-schemas'
 import { eventHeading, isSideModeEvent } from './event-names'
 import { importance } from './importance'
 import type { LegendLookup } from './legend-keys'

@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test'
+import type { BrawltoolsClient } from '../source/brawltools-client'
 import {
   BrawltoolsHttpError,
   BrawltoolsNetworkError,
   BrawltoolsRateLimitError,
+  BrawltoolsResponseError,
   createBrawltoolsClient,
 } from '../source/brawltools-client'
-import type { RawMatch } from '../source/raw-types'
+import type { RawMatch } from '../source/response-schemas'
 
 type FetchCall = { url: URL; init: RequestInit | undefined }
 
@@ -236,5 +238,159 @@ describe('brawltools client', () => {
     expect((error as BrawltoolsNetworkError).cause).toBeUndefined()
     expect(JSON.stringify(error)).not.toContain('95906862')
     expect(String(error)).not.toContain('95906862')
+  })
+})
+
+// public Brawltools answers for a public player, recorded on 2026-12-20; the placements are cut to four rows
+function recorded(name: string): Promise<any> {
+  return Bun.file(new URL(`./fixtures/responses/${name}.json`, import.meta.url)).json()
+}
+
+function clientAnswering(body: unknown): BrawltoolsClient {
+  const { stub } = stubFetch(() => json(body))
+
+  return createBrawltoolsClient({ fetch: stub, admit: admitNothing })
+}
+
+async function responseError(call: Promise<unknown>): Promise<BrawltoolsResponseError> {
+  const thrown = await call.catch((error: unknown) => error)
+
+  expect(thrown).toBeInstanceOf(BrawltoolsResponseError)
+
+  return thrown as BrawltoolsResponseError
+}
+
+describe('brawltools responses', () => {
+  test('a recorded player comes back whole, with the fields the jobs do not read', async () => {
+    const body = await recorded('player')
+
+    expect(await clientAnswering(body).playerByBrawlhallaId(31675679)).toEqual(body.player)
+    expect(body.player.cmPlayerId).toBeString()
+  })
+
+  test('a recorded power ranking comes back whole', async () => {
+    const body = await recorded('power-ranking')
+
+    expect(await clientAnswering(body).powerRanking(79853, 1)).toEqual(body)
+  })
+
+  test('recorded placements come back whole', async () => {
+    const body = await recorded('placements')
+    const placements = await clientAnswering(body).placements(79853, 1)
+
+    expect(placements).toEqual(body.playerPlacements)
+    expect(placements).toHaveLength(4)
+  })
+
+  test('recorded sets come back whole, with empty legend names and an opponent without a brawlhalla id', async () => {
+    const body = await recorded('matches')
+    const sets = await clientAnswering(body).matches(79853, '1387cdba-8a88-475c-7286-08dec44a907c')
+
+    expect(sets).toEqual(body.playerMatches)
+    expect(sets.some((set) => set.legends[0]?.[0] === '')).toBe(true)
+    expect(sets.some((set) => set.opponent[0]?.brawlhallaId === null)).toBe(true)
+  })
+
+  test('a recorded event without sets is an empty list', async () => {
+    const body = await recorded('matches-empty-event')
+
+    expect(await clientAnswering(body).matches(156780, 'some-event')).toEqual([])
+  })
+
+  test('recorded event legends come back whole', async () => {
+    const body = await recorded('event-legends')
+
+    expect(await clientAnswering(body).eventLegends(79853)).toEqual(body.legends)
+  })
+
+  test('takes a mode without a ranking, and earnings with cents', async () => {
+    const unranked = { top8: 0, top32: 0, gold: 0, silver: 0, bronze: 0, powerRanking: 0, region: '' }
+    const body = { earnings: 1234.5, pr: unranked }
+
+    expect(await clientAnswering(body).powerRanking(7, 1)).toEqual(body)
+  })
+
+  test('takes a no-show, a set without a start time and a finish below 1', async () => {
+    const opponent = { brawlhallaId: null, name: 'Someone' }
+
+    const noShow: RawMatch = {
+      matchId: 'm1',
+      scores: [-1, 0],
+      legends: [[], ['']],
+      opponent: [opponent],
+      startTime: null,
+    }
+
+    const untimed: RawMatch = { matchId: 'm2', scores: [0, 3], legends: [[], []], opponent: [opponent] }
+    const tournament = { id: 't1', tournamentName: 'Cup', isOfficial: false, isOnline: true, startTime: 1 }
+    const unplaced = { placement: 0, tournament }
+
+    expect(await clientAnswering({ playerMatches: [noShow, untimed] }).matches(7, 't1')).toEqual([noShow, untimed])
+    expect(await clientAnswering({ playerPlacements: [unplaced] }).placements(7, 1)).toEqual([unplaced])
+  })
+
+  test('a field of the wrong type names the endpoint and the field', async () => {
+    const good = { matchId: 'm1', scores: [3, 1], legends: [[], []], opponent: [] }
+    const bad = { ...good, matchId: 'm2', scores: [3, null] }
+    const error = await responseError(clientAnswering({ playerMatches: [good, bad] }).matches(7, 't1'))
+
+    expect(error.path).toBe('/player/match')
+    expect(error.issues).toHaveLength(1)
+    expect(error.issues[0]).toStartWith('playerMatches[1].scores[1]: ')
+    expect(error.message).toStartWith('brawltools answered /player/match with an unexpected shape: playerMatches[1]')
+  })
+
+  test('a missing field is named', async () => {
+    const pr = { top8: 1, gold: 0, silver: 0, bronze: 1, powerRanking: 4 }
+    const error = await responseError(clientAnswering({ earnings: 10, pr }).powerRanking(7, 1))
+
+    expect(error.path).toBe('/player/pr')
+    expect(error.issues[0]).toStartWith('pr.region: ')
+  })
+
+  test('a missing list is an error, not an empty list', async () => {
+    const placements = await responseError(clientAnswering({ nextToken: 'x' }).placements(7, 1))
+    const sets = await responseError(clientAnswering({}).matches(7, 't1'))
+    const legends = await responseError(clientAnswering({ legend: [] }).eventLegends(7))
+
+    expect(placements.issues[0]).toStartWith('playerPlacements: ')
+    expect(sets.issues[0]).toStartWith('playerMatches: ')
+    expect(legends.issues[0]).toStartWith('legends: ')
+  })
+
+  test('a body that is no object is named as the body', async () => {
+    const error = await responseError(clientAnswering([]).eventLegends(7))
+
+    expect(error.issues[0]).toStartWith('body: ')
+  })
+
+  test('tells the queue not to ask again', async () => {
+    const error = await responseError(
+      clientAnswering({ player: { playerId: 0, name: 'Someone' } }).playerByBrawlhallaId(9),
+    )
+
+    expect(error.code).toBe('source_contract_invalid')
+    expect(error.retryable).toBe(false)
+    expect(error.issues[0]).toStartWith('player.playerId: ')
+  })
+
+  test('keeps ids and values from the body out of the error', async () => {
+    const body = { player: { playerId: 'player-95906862', name: 95906862 } }
+    const error = await responseError(clientAnswering(body).playerByBrawlhallaId(95906862))
+
+    expect(error.path).toBe('/player/bhId/:id')
+    expect(error.issues).toHaveLength(2)
+    expect(JSON.stringify(error)).not.toContain('95906862')
+    expect(String(error)).not.toContain('95906862')
+  })
+
+  test('shows the first three problems and counts the rest', async () => {
+    const legends = [{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }, { name: 'E' }]
+    const error = await responseError(clientAnswering({ legends }).eventLegends(7))
+
+    expect(error.issues).toHaveLength(5)
+    expect(error.message).toContain('legends[2].count')
+    expect(error.message).not.toContain('legends[3].count')
+    expect(error.message).toEndWith('; and 2 more')
   })
 })

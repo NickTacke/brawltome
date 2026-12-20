@@ -23,7 +23,8 @@ export function isFailedRefresh(error: unknown, leaseLost: AbortSignal): boolean
 
 // every failed refresh is counted, so the read waits a day before asking again instead of asking on every view.
 // when brawltools is down the job then completes all the same, where a retry would ask within minutes; any other
-// error still fails the job, so it shows up in the dead letters
+// error still fails the job, so it shows up in the dead letters. an answer in the wrong shape goes there on the
+// first attempt, since BrawltoolsResponseError is not retryable
 export async function runEsportsJob(
   dependencies: EsportsJobDependencies,
   lease: Lease<EsportsPlayerPayload>,

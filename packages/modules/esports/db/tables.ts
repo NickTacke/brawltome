@@ -1,6 +1,6 @@
 import { jsonb } from '@brawltome/foundation'
 import { bigint, boolean, integer, pgSchema, primaryKey, smallint, text, timestamp } from 'drizzle-orm/pg-core'
-import type { RawLegendCount, RawMatch, RawPr } from '../source/raw-types'
+import type { RawLegendCount, RawMatch, RawPr } from '../source/response-schemas'
 
 // every column of each table the code uses, since tests/tables.test.ts compares them all with the database;
 // defaults, checks, indexes and triggers stay in the migrations
