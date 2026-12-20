@@ -1,11 +1,15 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
+import type { Sql } from '@brawltome/foundation'
 import { queueMatchArt } from './art-queue'
 import type { ArtState, StoredMatchRow } from './match-row'
+import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
 
 // what the match page and the replay api both need to answer where a match's art is. artBaseUrl is null when this
 // process has no art bucket
 export type ArtReadDeps = Pick<ReplaysDeps, 'database' | 'artStore'> & { artBaseUrl: string | null }
+
+const noArt: MatchDetailContract['art'] = { state: 'none', manifestUrl: null, baseUrl: null }
 
 // a queued or failed export keeps the last good manifest, so its address is given whatever the state
 function artOf(row: StoredMatchRow, state: ArtState, artBaseUrl: string | null): MatchDetailContract['art'] {
@@ -14,8 +18,8 @@ function artOf(row: StoredMatchRow, state: ArtState, artBaseUrl: string | null):
   return { state, manifestUrl, baseUrl: artBaseUrl }
 }
 
-// nothing drew the art of a match the replay api brought in, so the visitor opening it asks for it; the page shows
-// the legends once the worker is through
+// nothing drew the art of a match the replay api brought in, so whoever reaches it first asks for it: the visitor
+// opening the page, or the first art read of its parse. the legends show once the worker is through
 export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
   if (!deps.artStore || row.artState !== 'none' || !row.hasTimeline) {
     return artOf(row, row.artState, deps.artBaseUrl)
@@ -33,4 +37,30 @@ export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<Ma
   `
 
   return artOf(row, current?.artState ?? row.artState, deps.artBaseUrl)
+}
+
+// a parse has art once its file is a BrawlTome match, which every ranked game is. nothing is drawn for the rest,
+// nor for a match the game recorded no timeline for, and nothing is served from nowhere, so none carries no
+// addresses: a caller can read the state alone
+export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art']> {
+  const row = await matchOfFile(deps.database.sql, digest)
+
+  if (!row) {
+    return noArt
+  }
+
+  const art = await artFor(deps, row)
+
+  return art.state === 'none' ? noArt : art
+}
+
+async function matchOfFile(sql: Sql, digest: string): Promise<StoredMatchRow | null> {
+  const [match] = await sql<Array<{ id: string }>>`SELECT id FROM replays.matches WHERE digest = ${digest}`
+
+  if (!match) {
+    return null
+  }
+
+  // the file's own match may since have been merged into another, and that one holds the art
+  return findMatchRow(sql, match.id)
 }

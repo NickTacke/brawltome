@@ -8,6 +8,7 @@ import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob } from '../art-complete'
 import { queueArtJob, queueWarmJob } from '../art-queue'
+import { readParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
@@ -29,6 +30,8 @@ type MemoryStore = ReturnType<typeof createMemoryObjectStore>
 
 // these tests are about art, so no map has a picture
 const noPictures = async () => new Map<string, string>()
+
+const artBaseUrl = 'https://art.brawltome.app'
 
 describe.skipIf(!connectionString)('art jobs', () => {
   let database: TestDatabase
@@ -136,6 +139,18 @@ describe.skipIf(!connectionString)('art jobs', () => {
     return match
   }
 
+  function artReadDeps() {
+    return { database, artStore: deps.artStore, artBaseUrl }
+  }
+
+  async function digestOf(matchId: string): Promise<string> {
+    const [match] = await database.sql<Array<{ digest: string }>>`
+      SELECT digest FROM replays.matches WHERE id = ${matchId}
+    `
+
+    return match?.digest
+  }
+
   async function artJobs() {
     const jobs = await database.sql<Array<{ kind: string; matchId: string | null; patch: string; status: string }>>`
       SELECT kind, match_id AS "matchId", patch, status FROM replays.art_jobs WHERE id <> ${earlierWarmJobId}
@@ -214,6 +229,158 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(visits.map((visit) => visit?.art.state)).toEqual(['queued', 'queued'])
     expect((await artJobs()).length).toBe(1)
+  })
+
+  test('the first read of a parse queues the art of the match its file became, the next does not', async () => {
+    const matchId = await apiMatch()
+    const digest = await digestOf(matchId)
+
+    const first = await readParseArt(artReadDeps(), digest)
+    const second = await readParseArt(artReadDeps(), digest)
+
+    expect(first).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
+    expect(second).toEqual(first)
+    expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
+  })
+
+  test('a parse points at the manifest once the worker has drawn the match', async () => {
+    const matchId = await apiMatch()
+    const digest = await digestOf(matchId)
+
+    await readParseArt(artReadDeps(), digest)
+
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    expect(await exportArt(claimed)).toBe('completed')
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual({
+      state: 'ready',
+      manifestUrl: `${artBaseUrl}/matches/${matchId}/dev-1-${claimed.leaseToken}/manifest.json`,
+      baseUrl: artBaseUrl,
+    })
+  })
+
+  test('two reads of one parse at once queue the art once and both see it queued', async () => {
+    const digest = await digestOf(await apiMatch())
+
+    const reads = await Promise.all([readParseArt(artReadDeps(), digest), readParseArt(artReadDeps(), digest)])
+
+    expect(reads.map((art) => art.state)).toEqual(['queued', 'queued'])
+    expect((await artJobs()).length).toBe(1)
+  })
+
+  test('a parse whose match has no timeline reads as none with no addresses', async () => {
+    const digest = await digestOf(await parsedMatch(report, makeLine({ queue: 'custom' })))
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual({
+      state: 'none',
+      manifestUrl: null,
+      baseUrl: null,
+    })
+
+    expect(await artJobs()).toEqual([])
+  })
+
+  test('a parse whose export failed reads as failed', async () => {
+    const digest = await digestOf(await apiMatch())
+
+    await readParseArt(artReadDeps(), digest)
+
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    await failArtJob(deps, claimed.jobId, claimed.leaseToken, {
+      code: 'no-animations',
+      message: 'the line has no timeline.animations',
+    })
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual({
+      state: 'failed',
+      manifestUrl: null,
+      baseUrl: artBaseUrl,
+    })
+  })
+
+  test('a parse queued again still points at the manifest of the export before it', async () => {
+    const matchId = await apiMatch()
+    const digest = await digestOf(matchId)
+
+    await readParseArt(artReadDeps(), digest)
+
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    expect(await exportArt(claimed)).toBe('completed')
+
+    const manifestUrl = `${artBaseUrl}/matches/${matchId}/dev-1-${claimed.leaseToken}/manifest.json`
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual({ state: 'ready', manifestUrl, baseUrl: artBaseUrl })
+
+    await queueArtJob(deps, matchId)
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual({ state: 'queued', manifestUrl, baseUrl: artBaseUrl })
+  })
+
+  // the reference tells partners that a resend starts no new export, so a failed match stays failed
+  test('sending a file again starts no new export for the match it already became', async () => {
+    const replay = fakeReplay()
+
+    await storeReplayFile(deps, replay)
+    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, replay))
+
+    const claimed = await claimJob(deps, report)
+
+    await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    await readParseArt(artReadDeps(), replay.digest)
+
+    const artJob = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    await failArtJob(deps, artJob.jobId, artJob.leaseToken, { code: 'no-animations', message: 'no animations' })
+
+    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, replay))
+
+    expect(await readParseArt(artReadDeps(), replay.digest)).toMatchObject({ state: 'failed' })
+    expect((await artJobs()).filter((job) => job.status === 'pending')).toEqual([])
+  })
+
+  test('a parse whose file became no match has no art and no addresses', async () => {
+    expect(await readParseArt(artReadDeps(), fakeReplay().digest)).toEqual({
+      state: 'none',
+      manifestUrl: null,
+      baseUrl: null,
+    })
+  })
+
+  test('a parse whose match was merged answers the art of the match it was merged into', async () => {
+    const mergedId = await apiMatch()
+    const digest = await digestOf(mergedId)
+    const survivorId = await parsedMatch()
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    await database.sql`UPDATE replays.matches SET merged_into = ${survivorId} WHERE id = ${mergedId}`
+
+    expect(await exportArt(claimed)).toBe('completed')
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual({
+      state: 'ready',
+      manifestUrl: `${artBaseUrl}/matches/${survivorId}/dev-1-${claimed.leaseToken}/manifest.json`,
+      baseUrl: artBaseUrl,
+    })
+  })
+
+  test('a process without an art bucket reads a parse as none and queues nothing', async () => {
+    const digest = await digestOf(await apiMatch())
+
+    expect(await readParseArt({ database, artStore: null, artBaseUrl: null }, digest)).toEqual({
+      state: 'none',
+      manifestUrl: null,
+      baseUrl: null,
+    })
+
+    expect(await artJobs()).toEqual([])
   })
 
   test('a re-parse of a match nobody waits on queues no art', async () => {

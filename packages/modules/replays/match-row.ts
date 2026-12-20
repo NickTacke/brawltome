@@ -1,3 +1,4 @@
+import type { ReplayArtState } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { MAX_MERGE_HOPS } from './limits'
 
@@ -21,7 +22,8 @@ export type MatchRow = {
   fileDeleted: boolean
 }
 
-export type ArtState = 'none' | 'queued' | 'ready' | 'failed'
+// the art_state column holds exactly what the page and the api report, so a new state has to be named there first
+export type ArtState = ReplayArtState
 
 export type StoredMatchRow = MatchRow & {
   build: string
