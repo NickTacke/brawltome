@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { AccountsStore, PrimaryPlayerVerificationAttempt, PrimaryPlayerVerificationState } from '../src/accounts'
-import { createAccounts, DEFAULT_ACCOUNT_PREFERENCES } from '../src/accounts'
+import { createAccounts } from '../src/accounts'
 
 const accountId = '2f1b5ca7-0c73-4ac8-93ea-a22a663cb295'
 const startedAt = new Date('2026-08-10T10:00:00.000Z')
@@ -21,12 +21,6 @@ function createStore(): AccountsStore {
     },
     async extendSession() {},
     async deleteSession() {},
-    async findPreferences() {
-      return null
-    },
-    async upsertPreferences(_accountId, preferences) {
-      return { ...DEFAULT_ACCOUNT_PREFERENCES, ...preferences }
-    },
     async beginPrimaryPlayerVerification(input) {
       const existing = idempotency.get(input.idempotencyKey)
 
@@ -115,9 +109,6 @@ function createStore(): AccountsStore {
     async unpinPlayer() {},
     async reorderPinnedPlayers() {
       return []
-    },
-    async getPlayerShortcuts() {
-      return { primaryPlayer: state.primaryPlayer, pinnedPlayers: [] }
     },
   }
 }

@@ -3,12 +3,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { AdmissionConfig } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
-import type {
-  CohortCandidateSnapshot,
-  LaunchCohortRegion,
-  LegendMetaFilterBracket,
-  LegendMetaFilterRegion,
-} from '@brawltome/statistics'
+import type { CohortCandidateSnapshot, LaunchCohortRegion } from '@brawltome/statistics'
 import {
   createPostgresStatistics,
   createStatisticsReservations,
@@ -17,7 +12,7 @@ import {
 } from '@brawltome/statistics'
 import { reconcileStatisticsCohort } from '../src/statistics-cohort-reconciliation'
 import { createStatisticsTestJobs, createTestQueue, runOneWithJobs } from './fixtures/queue'
-import { seedTerminalProduct } from './fixtures/statistics-cohort'
+import { legendMetaSlice, readPublishedLegendMeta, seedTerminalProduct } from './fixtures/statistics-cohort'
 
 let database: TestDatabase
 
@@ -157,17 +152,13 @@ describe('Statistics publication with a left-out cell', () => {
 
     expect(ranked?.latestDecision).toMatchObject({ outcome: 'accepted', reasons: [] })
 
-    const pooled = await statistics.getLegendMeta({ region: 'all', bracket: 'all' })
+    const legendMeta = await readPublishedLegendMeta(connectionString, generation.generationId)
 
-    if (pooled.status === 'unavailable') {
-      throw new Error('Legend Meta was not published')
-    }
-
-    expect(pooled.cohortCells.filter(({ status }) => status === 'left-out')).toEqual([
+    expect(legendMeta.cohortCells.filter(({ status }) => status === 'left-out')).toEqual([
       { region: 'EU', bracket: 'Platinum', status: 'left-out', eligiblePlayers: 1, selectedPlayers: 0 },
     ])
 
-    expect(pooled.slice).toMatchObject({
+    expect(legendMetaSlice(legendMeta, 'all', 'all')).toMatchObject({
       selectedPlayers: 17 * 125,
       observedPlayers: 17 * 120,
       sliceCoverage: {
@@ -178,102 +169,13 @@ describe('Statistics publication with a left-out cell', () => {
       },
     })
 
-    const leftOutCell = await statistics.getLegendMeta({ region: 'EU', bracket: 'Platinum' })
-
-    expect(leftOutCell).toMatchObject({
-      status: 'fresh',
-      slice: { selectedPlayers: 0, sliceCoverage: { coveredCells: 0, leftOutCells: [{ region: 'EU' }] } },
+    expect(legendMetaSlice(legendMeta, 'EU', 'Platinum')).toMatchObject({
+      selectedPlayers: 0,
+      sliceCoverage: { coveredCells: 0, leftOutCells: [{ region: 'EU' }] },
     })
 
-    const diamondEverywhere = await statistics.getLegendMeta({ region: 'all', bracket: 'Diamond+' })
-
-    expect(diamondEverywhere).toMatchObject({
-      status: 'fresh',
-      slice: { sliceCoverage: { filterCells: 9, coveredCells: 9, leftOutCells: [], includesPlatinumBoardTop: false } },
+    expect(legendMetaSlice(legendMeta, 'all', 'Diamond+')).toMatchObject({
+      sliceCoverage: { filterCells: 9, coveredCells: 9, leftOutCells: [], includesPlatinumBoardTop: false },
     })
   })
-})
-
-describe('Statistics history when the covered cells change', () => {
-  const dayMs = 24 * 60 * 60 * 1_000
-  let historyDatabase: TestDatabase
-
-  beforeAll(async () => {
-    historyDatabase = await createTestDatabase({
-      label: 'statistics_coverage_history',
-      modules: [queueModule, statisticsModule],
-    })
-  })
-
-  afterAll(async () => {
-    await historyDatabase?.drop()
-  }, 30_000)
-
-  async function publishGeneration(number: number, thinRegion: LaunchCohortRegion | null, daysLater: number) {
-    const statistics = createPostgresStatistics(historyDatabase, {
-      now: () => new Date(Date.now() + daysLater * dayMs),
-    })
-
-    const reservations = createStatisticsReservations(historyDatabase)
-    const operations = createTestQueue({ database: historyDatabase })
-    const generation = await statistics.reconcileLaunchCohort(snapshots(number, thinRegion))
-
-    await seedTerminalProduct(historyDatabase.connectionString, generation, 'ranked', 120)
-    await seedTerminalProduct(historyDatabase.connectionString, generation, 'lifetime', 120)
-
-    const jobs = createStatisticsTestJobs(statistics)
-    const options = { leaseMs: 5_000, retryDelayMs: 0, admission, jobs }
-
-    for (let round = 0; round < 2; round++) {
-      await reconcileStatisticsCohort(statistics, reservations, noLeaderboard)
-      await runUntilIdle(() => runOneWithJobs(operations, 'history-worker', options))
-    }
-
-    return statistics
-  }
-
-  function reasonCodes(comparison: { status: string; reasons?: Array<{ code: string }> } | null | undefined) {
-    if (!comparison) {
-      throw new Error('history comparison missing')
-    }
-
-    return comparison.reasons?.map(({ code }) => code) ?? []
-  }
-
-  test('breaks a series only when a covered cell inside its own scope changed', async () => {
-    type LegendMetaInput = { region: LegendMetaFilterRegion; bracket: LegendMetaFilterBracket }
-
-    await publishGeneration(1, 'EU', 0)
-    const statistics = await publishGeneration(2, null, 7)
-
-    const legendHistory = async (scope: LegendMetaInput) => {
-      const history = await statistics.getLegendMetaHistory(scope)
-
-      if (history.status === 'unavailable') {
-        throw new Error('Legend Meta history missing')
-      }
-
-      return reasonCodes(history.entries[0]?.comparisonToPrevious)
-    }
-
-    const careerHistory = async (filters: LegendMetaInput) => {
-      const history = await statistics.getCareerWeaponUsageHistory(filters)
-
-      if (history.status === 'unavailable') {
-        throw new Error('Career history missing')
-      }
-
-      return reasonCodes(history.entries[0]?.comparisonToPrevious)
-    }
-
-    expect(await legendHistory({ region: 'EU', bracket: 'all' })).toContain('cohort_coverage_mismatch')
-    expect(await legendHistory({ region: 'all', bracket: 'all' })).toContain('cohort_coverage_mismatch')
-    expect(await legendHistory({ region: 'all', bracket: 'Diamond+' })).not.toContain('cohort_coverage_mismatch')
-    expect(await legendHistory({ region: 'AUS', bracket: 'all' })).not.toContain('cohort_coverage_mismatch')
-
-    expect(await careerHistory({ region: 'EU', bracket: 'all' })).toContain('cohort_coverage_mismatch')
-    expect(await careerHistory({ region: 'all', bracket: 'all' })).toContain('cohort_coverage_mismatch')
-    expect(await careerHistory({ region: 'all', bracket: 'Diamond+' })).not.toContain('cohort_coverage_mismatch')
-    expect(await careerHistory({ region: 'AUS', bracket: 'all' })).not.toContain('cohort_coverage_mismatch')
-  }, 60_000)
 })

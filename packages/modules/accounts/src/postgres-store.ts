@@ -1,19 +1,12 @@
 import type { Database, Sql, TransactionSql } from '@brawltome/foundation'
 import type {
   Account,
-  AccountPreferences,
   AccountsStore,
   PinnedPlayer,
   PrimaryPlayerVerificationAttempt,
   PrimaryPlayerVerificationState,
 } from './accounts'
-import {
-  InvalidPinnedPlayerError,
-  isAccountTheme,
-  isLeaderboardBracket,
-  isLeaderboardRegion,
-  MAX_PINNED_PLAYERS,
-} from './accounts'
+import { InvalidPinnedPlayerError, MAX_PINNED_PLAYERS } from './accounts'
 
 interface AccountRow {
   id: string
@@ -26,13 +19,6 @@ interface AccountRow {
 
 interface SessionAccountRow extends AccountRow {
   expires_at: Date
-}
-
-interface PreferencesRow {
-  schema_version: number
-  leaderboard_bracket: string
-  leaderboard_region: string
-  theme: string
 }
 
 interface VerificationAttemptRow {
@@ -214,63 +200,6 @@ function postgresAccountsStore(client: Sql): AccountsStore {
     async deleteSession(id) {
       await client.begin(async (transaction) => {
         await transaction.unsafe('DELETE FROM accounts.sessions WHERE id = $1', [id])
-      })
-    },
-
-    async findPreferences(accountId) {
-      const [row] = await client.unsafe<PreferencesRow[]>(
-        `SELECT schema_version, leaderboard_bracket, leaderboard_region, theme
-         FROM accounts.preferences
-         WHERE account_id = $1`,
-        [accountId],
-      )
-
-      return row ? mapPreferences(row) : null
-    },
-
-    async upsertPreferences(accountId, preferences) {
-      return client.begin(async (transaction) => {
-        const values = [
-          accountId,
-          preferences.leaderboardBracket ?? null,
-          preferences.leaderboardRegion ?? null,
-          preferences.theme ?? null,
-        ]
-
-        const [row] = await transaction.unsafe<PreferencesRow[]>(
-          `INSERT INTO accounts.preferences AS existing_preferences (
-             account_id,
-             schema_version,
-             leaderboard_bracket,
-             leaderboard_region,
-             theme
-           ) VALUES ($1, 2, COALESCE($2, '1v1'), COALESCE($3, 'all'), COALESCE($4, 'neutral'))
-           ON CONFLICT (account_id) DO UPDATE
-           SET schema_version = 2,
-               leaderboard_bracket = CASE
-                 WHEN $2 IS NULL THEN existing_preferences.leaderboard_bracket
-                 ELSE EXCLUDED.leaderboard_bracket
-               END,
-               leaderboard_region = CASE
-                 WHEN $3 IS NULL THEN existing_preferences.leaderboard_region
-                 ELSE EXCLUDED.leaderboard_region
-               END,
-               theme = CASE
-                 WHEN $4 IS NULL THEN existing_preferences.theme
-                 ELSE EXCLUDED.theme
-               END,
-               updated_at = now()
-           RETURNING schema_version, leaderboard_bracket, leaderboard_region, theme`,
-          values,
-        )
-
-        const stored = mapPreferences(row)
-
-        if (!stored) {
-          throw new Error('Accounts stored an unsupported preference version')
-        }
-
-        return stored
       })
     },
 
@@ -559,28 +488,6 @@ function postgresAccountsStore(client: Sql): AccountsStore {
         return readPinnedPlayers(transaction, accountId)
       })
     },
-
-    async getPlayerShortcuts(accountId) {
-      return client.begin('ISOLATION LEVEL REPEATABLE READ READ ONLY', async (transaction) => {
-        const [primary] = await transaction.unsafe<PrimaryPlayerRow[]>(
-          `SELECT account_id, brawlhalla_id::int, player_name, verified_at, verification_attempt_id
-           FROM accounts.primary_players
-           WHERE account_id = $1`,
-          [accountId],
-        )
-
-        return {
-          primaryPlayer: primary
-            ? {
-                brawlhallaId: primary.brawlhalla_id,
-                name: primary.player_name,
-                verifiedAt: primary.verified_at,
-              }
-            : null,
-          pinnedPlayers: await readPinnedPlayers(transaction, accountId),
-        }
-      })
-    },
   }
 }
 
@@ -605,26 +512,6 @@ function mapPinnedPlayer({ brawlhalla_id, position, pinned_at }: PinnedPlayerRow
     brawlhallaId: brawlhalla_id,
     order: position,
     pinnedAt: pinned_at,
-  }
-}
-
-function mapPreferences(row: PreferencesRow): AccountPreferences | null {
-  const { leaderboard_bracket, leaderboard_region, theme } = row
-
-  if (
-    row.schema_version !== 2 ||
-    !isLeaderboardBracket(leaderboard_bracket) ||
-    !isLeaderboardRegion(leaderboard_region) ||
-    !isAccountTheme(theme)
-  ) {
-    return null
-  }
-
-  return {
-    version: 2,
-    leaderboardBracket: leaderboard_bracket,
-    leaderboardRegion: leaderboard_region,
-    theme,
   }
 }
 

@@ -16,7 +16,7 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 
 | Module | Schema | Owns |
 | --- | --- | --- |
-| `accounts` | `accounts` | Discord sign-in, preferences, pinned players, primary player verification |
+| `accounts` | `accounts` | Discord sign-in, pinned players, primary player verification |
 | `analytics` | `analytics` | The daily secret behind the visitor keys |
 | `clan` | `clans` | Clan profiles and refreshes |
 | `discovery` | `discovery` | Finding players and clans worth tracking |
@@ -27,7 +27,7 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | `replay-api` | `replay_api` | Keys of the sites we invite to the replay API, and the files they sent ([reference](https://api.brawltome.app/docs)) |
 | `replays` | `replays` | Replay files, parse jobs, matches, extracts for the replay API, and the art the match page draws |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
-| `statistics` | `statistics` | Cohorts, legend meta, weapon usage, history |
+| `statistics` | `statistics` | Cohorts, legend meta, weapon usage |
 
 Every `index.ts` exports a `<name>Module` object:
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { AccountsStore } from '../src/accounts'
-import { createAccounts, DEFAULT_ACCOUNT_PREFERENCES, InvalidAccountPreferencesError } from '../src/accounts'
+import { createAccounts } from '../src/accounts'
 
 const ACCOUNT_ID = '2f1b5ca7-0c73-4ac8-93ea-a22a663cb295'
 const now = new Date('2026-08-09T18:00:00.000Z')
@@ -8,7 +8,6 @@ const now = new Date('2026-08-09T18:00:00.000Z')
 function makeStore() {
   const accounts = new Map<string, { id: string; displayName: string; avatarUrl: string | null; createdAt: Date }>()
   const sessions = new Map<string, { accountId: string; expiresAt: Date }>()
-  const preferences = new Map<string, typeof DEFAULT_ACCOUNT_PREFERENCES>()
 
   const store: AccountsStore = {
     async upsertDiscordIdentity(profile) {
@@ -61,16 +60,6 @@ function makeStore() {
     async deleteSession(id) {
       sessions.delete(id)
     },
-    async findPreferences(accountId) {
-      return preferences.get(accountId) ?? null
-    },
-    async upsertPreferences(accountId, nextPreferences) {
-      const updated = { ...(preferences.get(accountId) ?? DEFAULT_ACCOUNT_PREFERENCES), ...nextPreferences }
-
-      preferences.set(accountId, updated)
-
-      return updated
-    },
     async beginPrimaryPlayerVerification() {
       throw new Error('not used')
     },
@@ -96,12 +85,9 @@ function makeStore() {
     async reorderPinnedPlayers() {
       return []
     },
-    async getPlayerShortcuts() {
-      return { primaryPlayer: null, pinnedPlayers: [] }
-    },
   }
 
-  return { store, accounts, sessions, preferences }
+  return { store, accounts, sessions }
 }
 
 function makeAccounts(store: AccountsStore, token = 'raw-session-token') {
@@ -263,47 +249,6 @@ describe('Accounts', () => {
     const result = await accounts.authenticate('raw-session-token')
 
     expect(result).toMatchObject({ status: 'signedIn', extended: false })
-  })
-
-  test('returns anonymous defaults without storing tracking state', async () => {
-    const state = makeStore()
-    const accounts = makeAccounts(state.store)
-
-    expect(await accounts.getPreferences(null)).toEqual(DEFAULT_ACCOUNT_PREFERENCES)
-    expect(state.preferences.size).toBe(0)
-  })
-
-  test('applies partial preference updates without resetting other fields', async () => {
-    const state = makeStore()
-    const accounts = makeAccounts(state.store)
-    const withTheme = { ...DEFAULT_ACCOUNT_PREFERENCES, theme: 'purple' as const }
-    const withRegion = { ...withTheme, leaderboardRegion: 'EU' as const }
-
-    expect(await accounts.getPreferences(ACCOUNT_ID)).toEqual(DEFAULT_ACCOUNT_PREFERENCES)
-    expect(await accounts.updatePreferences(ACCOUNT_ID, { theme: 'purple' })).toEqual(withTheme)
-    expect(await accounts.updatePreferences(ACCOUNT_ID, { leaderboardRegion: 'EU' })).toEqual(withRegion)
-    expect(await accounts.getPreferences(ACCOUNT_ID)).toEqual(withRegion)
-  })
-
-  test('rejects unsupported values at the Accounts boundary without changing stored preferences', async () => {
-    const state = makeStore()
-    const accounts = makeAccounts(state.store)
-
-    await expect(
-      accounts.updatePreferences(ACCOUNT_ID, {
-        leaderboardBracket: 'ranked' as '1v1',
-        leaderboardRegion: 'EU',
-      }),
-    ).rejects.toBeInstanceOf(InvalidAccountPreferencesError)
-
-    await expect(
-      accounts.updatePreferences(ACCOUNT_ID, {
-        ...DEFAULT_ACCOUNT_PREFERENCES,
-        theme: 'dark',
-      } as never),
-    ).rejects.toBeInstanceOf(InvalidAccountPreferencesError)
-
-    expect(await accounts.getPreferences(ACCOUNT_ID)).toEqual(DEFAULT_ACCOUNT_PREFERENCES)
   })
 
   test('sign-out revokes known sessions and is idempotent for unknown tokens', async () => {

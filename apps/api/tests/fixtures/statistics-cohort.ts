@@ -1,4 +1,11 @@
-import type { LaunchCohortAudit } from '@brawltome/statistics'
+import type {
+  CareerWeaponUsageFilters,
+  LaunchCohortAudit,
+  LegendMetaArtifact,
+  LegendMetaArtifactSlice,
+  LegendMetaFilterBracket,
+  LegendMetaFilterRegion,
+} from '@brawltome/statistics'
 import postgres from 'postgres'
 
 // writes every collection of a generation as already finished, with an observation for the first players of each cell
@@ -124,6 +131,102 @@ export async function seedTerminalProduct(
       WHERE cohort.generation_id = ${generation.generationId} AND collection.product = ${product}
         AND member.ordinal <= ${successesPerCell}
     `
+  } finally {
+    await sql.end()
+  }
+}
+
+export async function readPublishedLegendMeta(
+  connectionString: string,
+  generationId: string,
+): Promise<LegendMetaArtifact> {
+  const sql = postgres(connectionString, { max: 1 })
+
+  try {
+    const [decision] = await sql<Array<{ artifact: LegendMetaArtifact }>>`
+      SELECT artifact FROM statistics.legend_meta_publication_decisions
+      WHERE generation_id = ${generationId} AND decision = 'accepted'
+    `
+
+    if (!decision) {
+      throw new Error(`no accepted Legend Meta publication for generation ${generationId}`)
+    }
+
+    return decision.artifact
+  } finally {
+    await sql.end()
+  }
+}
+
+export function legendMetaSlice(
+  artifact: LegendMetaArtifact,
+  region: LegendMetaFilterRegion,
+  bracket: LegendMetaFilterBracket,
+): LegendMetaArtifactSlice {
+  const slice = artifact.slices.find((candidate) => candidate.region === region && candidate.bracket === bracket)
+
+  if (!slice) {
+    throw new Error(`Legend Meta artifact is missing ${region}/${bracket}`)
+  }
+
+  return slice
+}
+
+export async function readPublishedCareerWeaponUsage(
+  connectionString: string,
+  generationId: string,
+  { region, bracket }: CareerWeaponUsageFilters,
+) {
+  const sql = postgres(connectionString, { max: 1 })
+
+  try {
+    const [scope] = await sql<
+      Array<{
+        snapshot_id: string
+        cohort_methodology_version: string
+        methodology_version: string
+        selected_players: number
+        successful_observations: number
+        total_held_seconds: string
+      }>
+    >`
+      SELECT snapshot.id AS snapshot_id, snapshot.cohort_methodology_version, snapshot.methodology_version,
+             scope.selected_players, scope.successful_observations, scope.total_held_seconds::text
+      FROM statistics.career_weapon_usage_snapshots snapshot
+      JOIN statistics.career_weapon_usage_scopes scope ON scope.snapshot_id = snapshot.id
+      WHERE snapshot.generation_id = ${generationId} AND snapshot.sealed_at IS NOT NULL
+        AND scope.region = ${region} AND scope.bracket = ${bracket}
+    `
+
+    if (!scope) {
+      return null
+    }
+
+    const rows = await sql<
+      Array<{
+        weapon: string
+        observed_players: number
+        held_time_seconds: string
+        contributor_count: number
+        qualifying_held_seconds: string
+        median_damage_numerator: string | null
+        median_damage_denominator: string | null
+        median_kos_numerator: string | null
+        median_kos_denominator: string | null
+        comparison_eligible: boolean
+        comparison_reasons: string[]
+      }>
+    >`
+      SELECT weapon, observed_players, held_time_seconds::text, contributor_count, qualifying_held_seconds::text,
+             median_damage_numerator::text, median_damage_denominator::text,
+             median_kos_numerator::text, median_kos_denominator::text,
+             comparison_eligible, comparison_reasons
+      FROM statistics.career_weapon_usage_rows
+      WHERE snapshot_id = ${scope.snapshot_id} AND region = ${region} AND bracket = ${bracket}
+      ORDER BY weapon
+    `
+
+    return { ...scope, rows }
   } finally {
     await sql.end()
   }
