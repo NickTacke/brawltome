@@ -1,8 +1,8 @@
 # Replay API
 
 Lets the sites we invite send a replay with a key and fetch the parsed match. It owns the keys and who sent which
-file; parsing is the `replays` module's. A parse sent here is private to its sender and never becomes a BrawlTome
-match. The guide for the sites is `docs/replay-api.md`.
+file; parsing is the `replays` module's. A ranked game sent here becomes a public BrawlTome match with no uploader;
+anything else stays private to its sender. The guide for the sites is `docs/replay-api.md`.
 
 ## What it owns
 

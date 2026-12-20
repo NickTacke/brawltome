@@ -33,8 +33,9 @@ export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStor
   await queueWarmArt(deps.database.sql, patch)
 }
 
-export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string): Promise<void> {
-  await sql`
+/** Queues a stored match's art export; false when one is active already or the match has nothing to draw. */
+export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string): Promise<boolean> {
+  const queued = await sql`
     WITH queued AS (
       INSERT INTO replays.art_jobs (kind, match_id, patch)
       SELECT 'match', id, patch FROM replays.matches WHERE id = ${matchId} AND has_timeline
@@ -43,6 +44,8 @@ export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string):
     )
     UPDATE replays.matches SET art_state = 'queued', art_failure = NULL WHERE id IN (SELECT match_id FROM queued)
   `
+
+  return queued.count === 1
 }
 
 export async function queueWarmArt(sql: Sql, patch: string): Promise<void> {
@@ -65,10 +68,11 @@ export async function queueFirstWarmArt(sql: Sql, patch: string): Promise<void> 
 /** Queues an art export for every match with a line whose art was drawn in another format, or never. */
 export async function queueArtForFormat(transaction: TransactionSql, format: number): Promise<void> {
   // the matches first, in id order: a re-parse locks its match before it queues art, so taking the job rows first
-  // could leave each waiting on the other
+  // could leave each waiting on the other. a match nobody uploaded or opened is drawn when it is first opened instead
   await transaction`
-    SELECT id FROM replays.matches
+    SELECT id FROM replays.matches AS match
     WHERE art_format IS DISTINCT FROM ${format} AND timeline_key IS NOT NULL AND has_timeline AND merged_into IS NULL
+      AND ${isWaitedOn(transaction)}
     ORDER BY id
     FOR UPDATE
   `
@@ -76,11 +80,16 @@ export async function queueArtForFormat(transaction: TransactionSql, format: num
   await transaction`
     WITH queued AS (
       INSERT INTO replays.art_jobs (kind, match_id, patch)
-      SELECT 'match', id, patch FROM replays.matches
+      SELECT 'match', id, patch FROM replays.matches AS match
       WHERE art_format IS DISTINCT FROM ${format} AND timeline_key IS NOT NULL AND has_timeline AND merged_into IS NULL
+        AND ${isWaitedOn(transaction)}
       ON CONFLICT (kind, (coalesce(match_id::text, patch))) WHERE status IN ('pending', 'processing') DO NOTHING
       RETURNING match_id
     )
     UPDATE replays.matches SET art_state = 'queued', art_failure = NULL WHERE id IN (SELECT match_id FROM queued)
   `
+}
+
+function isWaitedOn(sql: TransactionSql) {
+  return sql`(match.art_state <> 'none' OR EXISTS (SELECT 1 FROM replays.match_uploads WHERE match_id = match.id))`
 }
