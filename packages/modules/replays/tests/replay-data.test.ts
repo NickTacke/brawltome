@@ -144,7 +144,7 @@ describe('replay data', () => {
   })
 
   test('a custom room, which has no timeline, keeps its match and counters', () => {
-    const data = trimReplayData(JSON.parse(makeLine({ custom: true })), 'dev-1')
+    const data = trimReplayData(JSON.parse(makeLine({ queue: 'custom' })), 'dev-1')
 
     expect(data.timeline).toBeNull()
     expect(data.match.isCustom).toBe(true)

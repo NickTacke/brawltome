@@ -1,11 +1,12 @@
 import type { MatchDetailContract, MyReplayContract } from '@brawltome/contracts'
 import type { ObjectStore, Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
+import { queueMatchArt } from './art-queue'
 import { insightsOf, logInsightsFailure } from './insights'
 import { replayKey } from './keys'
 import { type MapPictures, mapKey } from './map-picture'
 import { winningSlots } from './match-result'
-import { findMatchRow, type StoredMatchRow } from './match-row'
+import { type ArtState, findMatchRow, type StoredMatchRow } from './match-row'
 import { summaryOf } from './match-summary'
 import type { ReplaysDeps } from './model'
 import { playbackPathOf } from './playback'
@@ -43,10 +44,27 @@ export type MatchReadDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artS
 }
 
 // a queued or failed export keeps the last good manifest, so its address is given whatever the state
-function artOf(row: StoredMatchRow, artBaseUrl: string | null): MatchDetailContract['art'] {
+function artOf(row: StoredMatchRow, state: ArtState, artBaseUrl: string | null): MatchDetailContract['art'] {
   const manifestUrl = artBaseUrl && row.artManifestKey ? `${artBaseUrl}/${row.artManifestKey}` : null
 
-  return { state: row.artState, manifestUrl, baseUrl: artBaseUrl }
+  return { state, manifestUrl, baseUrl: artBaseUrl }
+}
+
+// nothing drew the art of a match the replay api brought in, so the visitor opening it asks for it; the page shows
+// the legends once the worker is through
+async function artFor(deps: MatchReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
+  if (!deps.artStore || row.artState !== 'none' || !row.hasTimeline) return artOf(row, row.artState, deps.artBaseUrl)
+
+  const isQueued = await queueMatchArt(deps.database.sql, row.id)
+
+  if (isQueued) return artOf(row, 'queued', deps.artBaseUrl)
+
+  // another visit queued it first, or its art finished since the row was read
+  const [current] = await deps.database.sql<{ artState: ArtState }[]>`
+    SELECT art_state AS "artState" FROM replays.matches WHERE id = ${row.id}
+  `
+
+  return artOf(row, current?.artState ?? row.artState, deps.artBaseUrl)
 }
 
 // a match whose insights fail still has its page, without them
@@ -86,7 +104,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
     })),
     replay: { available: !row.fileDeleted, patch: row.patch, fileName: replayFileName(row.patch, row.mapName) },
     insights,
-    art: artOf(row, deps.artBaseUrl),
+    art: await artFor(deps, row),
     playbackPath,
   }
 }
