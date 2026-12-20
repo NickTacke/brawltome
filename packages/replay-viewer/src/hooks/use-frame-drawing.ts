@@ -66,8 +66,10 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     })
   }, [art])
 
-  // a broken draw call throws again every frame; each error is reported once per match and art
+  // a new match or art gets its own retries, and a broken draw call that throws again every frame is reported once
+  // per match and art
   useIsomorphicLayoutEffect(() => {
+    waitingSinceRef.current = null
     reportedRef.current = new Set()
   }, [match, art])
 

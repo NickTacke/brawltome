@@ -494,3 +494,31 @@ test('art that arrives later draws the paused frame again when the adapter asks'
 
   expect(players.length).toBeGreaterThan(drawsBefore)
 })
+
+test('a new match gets its own 3 seconds of retries for art that is still loading', () => {
+  const realNow = performance.now.bind(performance)
+  let nowMs = 0
+
+  performance.now = () => nowMs
+
+  try {
+    const first = recordingArt({ isReady: () => false })
+    const { rerender } = render({ art: first.art })
+
+    runFrames(2)
+    nowMs += 4000
+    runFrames(2)
+
+    let isReady = false
+    const second = recordingArt({ isReady: () => isReady })
+
+    rerender({ art: second.art, timeline: viewerTimeline() })
+    isReady = true
+    runFrames(1)
+
+    expect(second.players.at(-1)?.step).toBe(0)
+    expect(second.players.length).toBeGreaterThan(2)
+  } finally {
+    performance.now = realNow
+  }
+})
