@@ -89,6 +89,10 @@ type ActivityIntervalInput = { mode: LeaderboardMode; region: LeaderboardScope; 
 
 type ActivityStandingRow = ActivityRow & { total_count: number }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function boundedPagination(page: number, pageSize = 20) {
   return {
     page: Math.max(1, Math.min(Number.isSafeInteger(page) ? page : 1, 500)),
@@ -127,17 +131,17 @@ function publishedProvenance(
     const scopePageDepths = snapshot.provenance.scopePageDepths
 
     if (scopePageDepths !== undefined) {
-      if (typeof scopePageDepths !== 'object' || scopePageDepths === null || Array.isArray(scopePageDepths)) {
+      if (!isRecord(scopePageDepths)) {
         throw new Error('stored V1 leaderboard scope depths are invalid')
       }
 
-      const scopePageDepth = (scopePageDepths as Record<string, unknown>)[snapshot.scope]
+      const scopePageDepth = scopePageDepths[snapshot.scope]
 
-      if (!Number.isSafeInteger(scopePageDepth) || (scopePageDepth as number) < 1) {
+      if (typeof scopePageDepth !== 'number' || !Number.isSafeInteger(scopePageDepth) || scopePageDepth < 1) {
         throw new Error('stored V1 leaderboard scope depth is invalid')
       }
 
-      pageDepth = scopePageDepth as number
+      pageDepth = scopePageDepth
     }
 
     return {

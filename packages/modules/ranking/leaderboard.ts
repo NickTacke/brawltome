@@ -4,6 +4,7 @@ import type {
   RegionalLeaderboardScope,
   SourceLeaderboardIdentity,
   SourceLeaderboardPage,
+  SourcePlayer,
 } from './v1-leaderboard-source'
 import { LeaderboardSourceError, leaderboardSourcePageSize, regionalLeaderboardScopes } from './v1-leaderboard-source'
 
@@ -264,12 +265,15 @@ export class LeaderboardEffectConflictError extends Error {
   }
 }
 
-export function leaderboardModeFromOperationKind(kind: LeaderboardOperationKind): LeaderboardMode {
-  if (kind === 'leaderboard-solo-2v2') {
-    return 'solo2v2'
-  }
+const leaderboardModeByOperationKind: Record<LeaderboardOperationKind, LeaderboardMode> = {
+  'leaderboard-1v1': '1v1',
+  'leaderboard-2v2': '2v2',
+  'leaderboard-solo-2v2': 'solo2v2',
+  'leaderboard-3v3': '3v3',
+}
 
-  return kind.slice('leaderboard-'.length) as LeaderboardMode
+export function leaderboardModeFromOperationKind(kind: LeaderboardOperationKind): LeaderboardMode {
+  return leaderboardModeByOperationKind[kind]
 }
 
 /** The key of one region's publication within a scan, next to the scan's own key on the global board. */
@@ -363,19 +367,19 @@ export function leaderboardDeepCrawlTeams(page: SourceLeaderboardPage): Leaderbo
 
 function publishedIdentity(identity: SourceLeaderboardIdentity): PublishedLeaderboardIdentity {
   if (identity.type === 'fixed-two-vs-two-team') {
-    return {
-      type: identity.type,
-      players: identity.players.map(({ id, username }) => ({ brawlhallaId: id, name: username })) as [
-        PublishedLeaderboardContestant,
-        PublishedLeaderboardContestant,
-      ],
-    }
+    const [first, second] = identity.players
+
+    return { type: identity.type, players: [publishedContestant(first), publishedContestant(second)] }
   }
 
   return {
     type: identity.type,
     player: { brawlhallaId: identity.player.id, name: identity.player.username },
   }
+}
+
+function publishedContestant({ id, username }: SourcePlayer): PublishedLeaderboardContestant {
+  return { brawlhallaId: id, name: username }
 }
 
 function identityKey(mode: LeaderboardMode, identity: PublishedLeaderboardIdentity): string {

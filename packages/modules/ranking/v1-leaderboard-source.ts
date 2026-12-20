@@ -63,11 +63,15 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 function requiredInteger(value: unknown, field: string, minimum: number): number {
-  if (!Number.isSafeInteger(value) || (value as number) < minimum || (value as number) > 2_147_483_647) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum || value > 2_147_483_647) {
     invalid(`${field} must be an integer between ${minimum} and 2147483647`)
   }
 
-  return value as number
+  return value
+}
+
+function isRegionalScope(value: unknown): value is RegionalLeaderboardScope {
+  return regionalLeaderboardScopes.some((scope) => scope === value)
 }
 
 function requiredName(value: unknown, field: string, playerId: number): string {
@@ -121,12 +125,12 @@ function decodeIdentity(value: unknown, mode: LeaderboardMode, index: number): S
       )
     }
 
-    const canonical =
+    const canonical: [SourcePlayer, SourcePlayer] =
       first.id < second.id || (first.id === second.id && first.username.localeCompare(second.username) < 0)
         ? [first, second]
         : [second, first]
 
-    return { type: 'fixed-two-vs-two-team', players: canonical as [SourcePlayer, SourcePlayer] }
+    return { type: 'fixed-two-vs-two-team', players: canonical }
   }
 
   const player = players[0]
@@ -153,7 +157,7 @@ function decodeRow(value: unknown, mode: LeaderboardMode, index: number): Source
 
   const region = typeof value.region === 'string' ? normalizeRegion(value.region) : value.region
 
-  if (!regionalLeaderboardScopes.includes(region as RegionalLeaderboardScope)) {
+  if (!isRegionalScope(region)) {
     invalid(`rankings[${index}].region must be a supported region`)
   }
 
@@ -182,7 +186,7 @@ function decodeRow(value: unknown, mode: LeaderboardMode, index: number): Source
     rank: requiredInteger(value.rank, `rankings[${index}].rank`, 1),
     wins,
     losses,
-    region: region as RegionalLeaderboardScope,
+    region,
     tier: typeof tier === 'string' ? tier : null,
   }
 }
