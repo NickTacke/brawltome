@@ -8,7 +8,7 @@ import type {
   StringSelectMenuBuilder,
   StringSelectMenuInteraction,
 } from 'discord.js'
-import { SlashCommandBuilder } from 'discord.js'
+import { ComponentType, SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
 import { discordTelemetry } from '../lib/telemetry'
@@ -448,33 +448,21 @@ function getClansFromMessage(
       return []
     }
 
-    type SelectOption = { label: string; value: string; description?: string }
-    type OptionLike = SelectOption | { data: SelectOption }
-    type ComponentLike = {
-      type?: number
-      options?: OptionLike[]
-      data?: { type?: number; options?: OptionLike[] }
-      components?: ComponentLike[]
-    }
-    const rows = message.components as unknown as ComponentLike[]
+    // toJSON reads the same from a sent message's rows and from the builders a reply was made with
+    const rows = message.components.map((row) => row.toJSON())
+    const rowComponents = rows.flatMap((row) => (row.type === ComponentType.ActionRow ? row.components : []))
+    const select = rowComponents.find((component) => component.type === ComponentType.StringSelect)
 
-    const select = rows
-      .flatMap((row) => row.components ?? [])
-      .find((component) => component.type === 3 || component.data?.type === 3)
-
-    if (!select) {
+    if (select?.type !== ComponentType.StringSelect) {
       return []
     }
 
-    const options = select.options ?? select.data?.options ?? []
-
-    return options.map((option) => {
-      const opt = 'data' in option ? option.data : option
-      const memberCount = Number.parseInt(opt.description?.split(' ')[0] ?? '', 10)
+    return select.options.map((option) => {
+      const memberCount = Number.parseInt(option.description?.split(' ')[0] ?? '', 10)
 
       return {
-        clanId: Number.parseInt(opt.value, 10),
-        clanName: opt.label,
+        clanId: Number.parseInt(option.value, 10),
+        clanName: option.label,
         memberCount: Number.isFinite(memberCount) ? memberCount : null,
       }
     })

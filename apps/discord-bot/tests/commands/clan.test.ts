@@ -224,7 +224,10 @@ describe('/clan canonical command', () => {
 
     await createClanSelectHandler({ client: client as never, now: () => Date.parse(observedAt) })(select)
 
-    expect(JSON.stringify((selectedReply as InteractionEditReplyOptions).components)).toContain('clan_select')
+    const selectedJson = JSON.stringify((selectedReply as InteractionEditReplyOptions).components)
+
+    expect(selectedJson).toContain('clan_select')
+    expect(selectedJson).toContain('"description":"42 members"')
   })
 
   test('escapes canonical clan names in embed titles', async () => {
