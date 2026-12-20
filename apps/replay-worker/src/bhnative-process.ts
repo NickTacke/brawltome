@@ -95,7 +95,9 @@ export class BhnativeProcess {
       throw new Error('bhnative is no longer running')
     }
 
-    const line = new Promise<string>((resolve, reject) => this.waiters.push({ resolve, reject }))
+    const line = new Promise<string>((resolve, reject) => {
+      this.waiters.push({ resolve, reject })
+    })
 
     await this.child.stdin.write(`${replayPath}\n`)
     await this.child.stdin.flush()
