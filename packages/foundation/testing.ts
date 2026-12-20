@@ -39,6 +39,8 @@ export async function createTestDatabase({ label, modules }: CreateTestDatabaseO
   checkModuleList(modules)
   const migrations = orderMigrations(modules.flatMap((module) => module.migrations))
 
+  await ensureServerRolesOnce()
+
   // the name is checked against [a-z0-9_] above, so quoting it is enough
   await runAsAdmin(serverUrl, `CREATE DATABASE "${databaseName}"`)
   const dropDatabase = () => runAsAdmin(serverUrl, `DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`)
@@ -52,6 +54,58 @@ export async function createTestDatabase({ label, modules }: CreateTestDatabaseO
     ...database,
     connectionString,
     drop: () => closeAndDrop(database, dropDatabase, databaseName),
+  }
+}
+
+// the roles production creates before any migration runs, which some migrations grant to
+const serverRoles = ['brawltome_runtime', 'brawltome_dead_letter'] as const
+
+// roles belong to the whole server, so test files running in parallel share them: they are created once and never
+// dropped, because a drop races the grants another file's migrations make
+export async function ensureServerRoles(): Promise<void> {
+  const serverUrl = process.env.DATABASE_URL
+
+  if (!serverUrl) {
+    throw new Error('DATABASE_URL is required to create the production roles')
+  }
+
+  for (const role of serverRoles) {
+    await ensureServerRole(serverUrl, role)
+  }
+}
+
+let serverRolesReady: Promise<void> | undefined
+
+function ensureServerRolesOnce(): Promise<void> {
+  serverRolesReady ??= ensureServerRoles()
+
+  return serverRolesReady
+}
+
+// one lock for every file, so two files never create or alter a role at the same moment
+const serverRolesLock = 'brawltome_test_server_roles'
+
+async function ensureServerRole(serverUrl: string, role: string): Promise<void> {
+  const attributes = 'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS'
+
+  // a role left by an older run can lack the login production gives it
+  const statement = `
+    DO $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(hashtext('${serverRolesLock}'));
+
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+        CREATE ROLE ${role} ${attributes};
+      ELSIF NOT (SELECT rolcanlogin FROM pg_roles WHERE rolname = '${role}') THEN
+        ALTER ROLE ${role} ${attributes};
+      END IF;
+    END
+    $$`
+
+  try {
+    await runAsAdmin(serverUrl, statement)
+  } catch (error) {
+    throw new Error(`create the ${role} role: ${errorMessage(error)}`, { cause: error })
   }
 }
 

@@ -69,34 +69,29 @@ FROM base AS build
 COPY --from=install /app .
 COPY . .
 
-FROM base AS migration
+# one layer of app files that every Bun service image shares, so a server pulls it once
+FROM base AS runtime
 COPY --from=build /app .
 USER bun
+
+FROM runtime AS migration
 ENTRYPOINT ["/bin/sh", "infra/app/run-with-secrets.sh"]
 CMD ["migration"]
 
-FROM base AS dead-letter-cli
-COPY --from=build /app .
-USER bun
+FROM runtime AS dead-letter-cli
 ENTRYPOINT ["/bin/sh", "infra/app/run-with-secrets.sh", "dead-letter-cli"]
 
-FROM base AS api
-COPY --from=build /app .
-USER bun
+FROM runtime AS api
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/bin/sh", "infra/app/run-with-secrets.sh"]
 CMD ["api"]
 
-FROM base AS operations-worker
-COPY --from=build /app .
-USER bun
+FROM runtime AS operations-worker
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/bin/sh", "infra/app/run-with-secrets.sh"]
 CMD ["operations-worker"]
 
-FROM base AS discord-bot
-COPY --from=build /app .
-USER bun
+FROM runtime AS discord-bot
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/bin/sh", "infra/app/run-with-secrets.sh"]
 CMD ["discord-bot"]

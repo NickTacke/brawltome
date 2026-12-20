@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, ensureServerRoles, type TestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
@@ -47,7 +47,6 @@ const admission = {
 } as const
 
 let admin: ReturnType<typeof postgres>
-let createdRuntimeRole = false
 const databases: string[] = []
 const testDatabases: TestDatabase[] = []
 
@@ -59,15 +58,8 @@ beforeAll(async () => {
   adminUrl.pathname = '/postgres'
   admin = postgres(adminUrl.toString(), { max: 1 })
 
-  // Production creates the runtime role before migrations run; mirror that so the migration's grant is exercised.
-  const [existing] = await admin<{ exists: boolean }[]>`
-    SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = ${runtimeRole}) AS exists
-  `
-
-  if (!existing?.exists) {
-    await admin.unsafe(`CREATE ROLE ${runtimeRole} NOLOGIN`)
-    createdRuntimeRole = true
-  }
+  // production creates the runtime role before migrations run, so the migration's grant is exercised
+  await ensureServerRoles()
 })
 
 afterAll(async () => {
@@ -75,7 +67,6 @@ afterAll(async () => {
   if (!admin) return
 
   for (const name of databases) await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`)
-  if (createdRuntimeRole) await admin.unsafe(`DROP ROLE IF EXISTS ${runtimeRole}`)
 
   await admin.end()
 }, 60_000)
