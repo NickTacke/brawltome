@@ -60,7 +60,10 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   beforeEach(async () => {
     admission = { outcome: 'admitted' }
 
-    await database.sql`TRUNCATE replay_api.parses, replay_api.clients, replays.jobs, replays.extracts CASCADE`
+    await database.sql`
+      TRUNCATE replay_api.parses, replay_api.clients, replays.jobs, replays.extracts, replays.match_players,
+        replays.matches, replays.replay_files CASCADE
+    `
   })
 
   // a client as the key command leaves it: only the key's sha256 is stored
@@ -135,7 +138,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect(codes).toEqual(['UNAUTHORIZED', 'UNAUTHORIZED', 'KEY_REVOKED'])
   })
 
-  test('a sent replay is parsed without becoming a match, and its data comes gzipped', async () => {
+  test('a sent ranked replay is parsed into a match, and its data comes gzipped', async () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
@@ -147,12 +150,27 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const done = (await (await read(key, parse.id)).json()) as Parse
     const response = await read(key, `${parse.id}/data`)
     const data = replayDataSchema.parse(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await response.bytes()))))
-    const [matches] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.matches`
+    const [match] = await database.sql<{ isRanked: boolean }[]>`
+      SELECT is_ranked AS "isRanked" FROM replays.matches
+    `
 
     expect(done).toMatchObject({ id: parse.id, status: 'done', patch: '11.00', build: 'dev-1', failure: null })
     expect(response.headers.get('content-encoding')).toBe('gzip')
     expect(response.headers.get('content-type')).toStartWith('application/json')
     expect(data).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00' })
+    expect(match?.isRanked).toBe(true)
+  })
+
+  test('a sent custom room is kept private and becomes no match', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: customRoomLine() })
+
+    const done = (await (await read(key, parse.id)).json()) as Parse
+    const [matches] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.matches`
+
+    expect(done).toMatchObject({ id: parse.id, status: 'done', patch: '11.00' })
     expect(matches?.count).toBe(0)
   })
 
@@ -299,7 +317,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
-    await finishNext({ line: realLine() })
+    await finishNext({ line: customRoomLine() })
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch'`
     // a claim runs the daily cleanup
@@ -336,9 +354,19 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   })
 })
 
-// a real anonymised 1v1, shared with the match-insights module's tests
+// a real anonymised ranked 1v1, shared with the match-insights module's tests
 function realLine(): string {
   const path = resolve(import.meta.dir, '../../../packages/modules/match-insights/tests/fixtures/duel-a.line.gz')
 
   return new TextDecoder().decode(Bun.gunzipSync(readFileSync(path)))
+}
+
+// the same duel as a custom room, which the game marks custom and records no timeline for
+function customRoomLine(): string {
+  const line = JSON.parse(realLine()) as { match: { rules: Record<string, unknown> }; timeline?: unknown }
+
+  line.match.rules = { ...line.match.rules, queue: 'custom', isRanked: false, isCustom: true }
+  delete line.timeline
+
+  return JSON.stringify(line)
 }

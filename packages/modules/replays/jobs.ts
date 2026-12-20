@@ -40,8 +40,8 @@ export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found
 
 type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
 
-// what a played line became: a match when it was one already or an uploader played in it, an extract when a
-// replay-api parse waits on it, nothing when neither
+// what a played line became: a match when it was one already, an uploader played in it, or the replay api asked
+// for a ranked game, an extract when a replay-api parse waits on a game outside ranked, nothing when neither
 type Kept = 'match' | 'extract' | 'nothing' | 'lease-lost'
 
 // bh-native's exit codes for a replay it couldn't play
@@ -220,8 +220,11 @@ async function keepLine(
   const playerIds = line.players.map((player) => player.brawlhallaId)
   const uploads = await waitingUploads(transaction, job.digest)
   const owners = await owningUploads(deps, uploads, playerIds)
+  const isRequested = job.kind === 'extract' || (await isExtractPending(transaction, job.digest))
 
-  if (stored.isMatch || owners.size > 0) {
+  // a ranked game the replay api sent is public, so it becomes a match with nobody as its uploader; settling the
+  // uploads turns away anyone who didn't play in it, as the extract below would
+  if (stored.isMatch || owners.size > 0 || (isRequested && line.match.isRanked)) {
     await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
     await markCompleted(transaction, job.id)
 
@@ -229,7 +232,7 @@ async function keepLine(
   }
 
   // an extract job keeps its line whatever became of its request, so it never ends as not-your-match
-  if (job.kind === 'extract' || (await isExtractPending(transaction, job.digest))) {
+  if (isRequested) {
     await rejectWaitingUploads(transaction, job.digest, 'not-your-match')
     await storeExtract(transaction, { digest: job.digest, build: job.build, lineKey: stored.lineKey }, line)
     await markCompleted(transaction, job.id)

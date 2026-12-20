@@ -156,14 +156,14 @@ describe.skipIf(!connectionString)('art jobs', () => {
   })
 
   test('a parse of a line without a timeline queues no art job and leaves its art none', async () => {
-    const matchId = await parsedMatch(report, makeLine({ custom: true }))
+    const matchId = await parsedMatch(report, makeLine({ queue: 'custom' }))
 
     expect(await artJobs()).toEqual([])
     expect((await artOf(matchId))?.state).toBe('none')
   })
 
   test('queueing art for a match without a timeline does nothing', async () => {
-    const matchId = await parsedMatch(report, makeLine({ custom: true }))
+    const matchId = await parsedMatch(report, makeLine({ queue: 'custom' }))
 
     await queueArtJob(deps, matchId)
 
@@ -897,7 +897,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
   test('a report with a new art format queues no art for a match without a timeline', async () => {
     const withTimeline = await parsedMatch()
-    const withoutTimeline = await parsedMatch(report, makeLine({ custom: true }))
+    const withoutTimeline = await parsedMatch(report, makeLine({ queue: 'custom' }))
 
     await database.sql`UPDATE replays.art_jobs SET status = 'completed'`
 

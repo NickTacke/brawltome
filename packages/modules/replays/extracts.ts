@@ -3,9 +3,9 @@ import type { JobFailureCode } from './jobs'
 import type { PlayedLine } from './line'
 import { type ReplayFile, trackReplayFile } from './replay-files'
 
-// a replay-api client's parse. the file is stored like an upload and played by the same worker, but it only becomes
-// a match when a BrawlTome player uploads it too. until then its line is kept as an extract, which nobody but a
-// holder of the file can ask for, for 7 days after the last request
+// a replay-api client's parse. the file is stored like an upload and played by the same worker. a ranked game
+// becomes a BrawlTome match, and so does any game a player uploads too; the rest is kept as an extract, which
+// nobody but a holder of the file can ask for, for 7 days after the last request
 
 export type ExtractState =
   | { status: 'queued' }
