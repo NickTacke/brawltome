@@ -40,9 +40,13 @@ export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<Ma
 }
 
 // a parse has art once its file is a BrawlTome match, which every ranked game is. nothing is drawn for the rest,
-// nor for a match the game recorded no timeline for, and nothing is served from nowhere, so none carries no
-// addresses: a caller can read the state alone
+// nor for a match the game recorded no timeline for, and a process without an art bucket serves nothing, whatever
+// the match row says. none carries no addresses, so a caller can read the state alone
 export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art']> {
+  if (!deps.artBaseUrl) {
+    return noArt
+  }
+
   const row = await matchOfFile(deps.database.sql, digest)
 
   if (!row) {

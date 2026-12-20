@@ -54,8 +54,8 @@ key is checked.
 - `GET /v1/replay-api/parses/{id}/art`: where the match's art is served (`replayArtSchema`), from replays'
   `readParseArt`, which is the read the match page does. A parse has art once its file is a BrawlTome match, which
   every ranked game is; a file that is no match answers `none` with no addresses. The first ask for a match nothing
-  has drawn yet queues the export, bounded by the key's daily parse limit: a client can only ask for the art of the
-  files it was allowed to send.
+  has drawn yet queues the export. A match is exported once, so a client can queue at most one export for each
+  ranked file it sent, though it can ask for the art of files sent on earlier days all at once.
 
 ## What it needs
 

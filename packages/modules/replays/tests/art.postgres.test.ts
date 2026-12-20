@@ -383,6 +383,20 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(await artJobs()).toEqual([])
   })
 
+  test('a process without an art bucket reads a parse with exported art as none', async () => {
+    const digest = await digestOf(await parsedMatch())
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    expect(await exportArt(claimed)).toBe('completed')
+    expect(await readParseArt(artReadDeps(), digest)).toMatchObject({ state: 'ready' })
+
+    expect(await readParseArt({ database, artStore: null, artBaseUrl: null }, digest)).toEqual({
+      state: 'none',
+      manifestUrl: null,
+      baseUrl: null,
+    })
+  })
+
   test('a re-parse of a match nobody waits on queues no art', async () => {
     const matchId = await apiMatch()
 

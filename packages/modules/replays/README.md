@@ -25,9 +25,9 @@ A match somebody waits on has its art queued as it is stored. A match the replay
 first visitor who opens it or the first art read of its parse, so a partner's files don't fill the worker's queue
 with art nobody looks at.
 
-That means a partner can queue exports too, by reading the art of each parse. The key's daily parse limit bounds
-it: a client can only ever ask for the art of the files it was allowed to send, so the queue it can add to the
-worker is at most that many matches a day.
+That means a partner can queue exports too, by reading the art of each parse. A match is exported once, so a
+client queues at most one export for each ranked file it sent, but it can hold its reads and ask for many days of
+files at once.
 
 ## What it exposes
 
