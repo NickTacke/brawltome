@@ -34,6 +34,8 @@ import { renameSchemaToQueue } from './migrations/0032-rename-schema-to-queue'
 import { indexAwaitingBinding } from './migrations/0033-index-awaiting-binding'
 import { indexDeadLetters } from './migrations/0034-index-dead-letters'
 import { indexOperationKeys } from './migrations/0035-index-operation-keys'
+import { cascadeOccurrences } from './migrations/0036-cascade-occurrences'
+import { indexSucceededOperations } from './migrations/0037-index-succeeded-operations'
 
 export { type AcceptOperationInput, acceptOperation } from './db/accept-operation'
 export {
@@ -132,6 +134,7 @@ export {
   isSectionList,
   readPayloadObject,
 } from './domain/payload-fields'
+export { type SucceededRetention, succeededRetention } from './domain/succeeded-retention'
 export {
   completeWithProofEffect,
   type ProofEffectPayload,
@@ -209,6 +212,8 @@ const migrations = [
   indexAwaitingBinding,
   indexDeadLetters,
   indexOperationKeys,
+  cascadeOccurrences,
+  indexSucceededOperations,
 ] as const
 
 export type { InvalidRow } from './db/claim-operation'

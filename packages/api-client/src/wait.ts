@@ -63,6 +63,9 @@ export async function waitUntilFinished<T>(
         return value
       }
     } catch (error) {
+      // a fetch may fail its own way when cancelled; the caller asked for the abort reason or the TimeoutError
+      signal.throwIfAborted()
+
       if (!isRateLimited(error)) {
         throw error
       }

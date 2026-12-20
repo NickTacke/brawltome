@@ -7,7 +7,7 @@ export function jsonResponse(body: unknown, status = 200, headers: Record<string
 }
 
 // answers each request with the next response in the list, and records what was asked
-export function createFetchMock(responses: Array<Response | (() => Response)>) {
+export function createFetchMock(responses: Array<Response | ((init: RequestInit) => Response)>) {
   const requests: RecordedRequest[] = []
 
   const fetch: FetchFunction = async (url, init) => {
@@ -19,7 +19,7 @@ export function createFetchMock(responses: Array<Response | (() => Response)>) {
       throw new Error(`unexpected request to ${url}`)
     }
 
-    return typeof next === 'function' ? next() : next
+    return typeof next === 'function' ? next(init) : next
   }
 
   return { fetch, requests }

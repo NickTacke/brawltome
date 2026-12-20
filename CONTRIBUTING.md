@@ -72,7 +72,8 @@ the failed job before looking for a cause in the change.
 `packages/api-client` types its answers from the public OpenAPI document, which `bun run api-client:generate` writes
 from the local router into `src/generated/`. Run it after changing a public procedure or its schemas; CI fails while
 the generated files are out of date. To publish, bump `version` in its `package.json`, merge, then push the tag
-`api-client-v<version>` on that commit: `.github/workflows/api-client-publish.yml` publishes it to npm with provenance.
+`api-client-v<version>` on that commit: `.github/workflows/api-client-publish.yml` stages it on npm with provenance.
+It goes live once a maintainer approves it under Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA.
 
 ### The published replay packages
 

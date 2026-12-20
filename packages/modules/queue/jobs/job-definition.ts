@@ -84,6 +84,8 @@ export type JobContract<Payload> = {
   workClasses: readonly WorkClass[]
   // throws when the value can't be this job's payload; given the work class for jobs whose payload shape depends on it
   parsePayload(value: unknown, workClass: WorkClass): Payload
+  // days a succeeded operation of this kind is kept before the retention planner deletes it; absent keeps it forever
+  keepSucceededDays?: number
 }
 
 export type JobDefinition<Payload> = JobContract<Payload> & {

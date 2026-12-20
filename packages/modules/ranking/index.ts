@@ -15,6 +15,7 @@ import { statementLevelRowImmutability } from './migrations/0012-statement-level
 import { moveEffectTables } from './migrations/0013-move-effect-tables'
 import { dropEffectTableCompatibility } from './migrations/0014-drop-effect-table-compatibility'
 import { publishRegionsApart } from './migrations/0015-publish-regions-apart'
+import { cascadeLeaderboardEffects } from './migrations/0016-cascade-leaderboard-effects'
 
 export { enrichLeaderboardEntries } from './api/enrich-leaderboard-entries'
 export { readNamedLeaderboard } from './api/read-named-leaderboard'
@@ -104,6 +105,7 @@ const migrations = [
   moveEffectTables,
   dropEffectTableCompatibility,
   publishRegionsApart,
+  cascadeLeaderboardEffects,
 ] as const
 
 export const rankingModule = {

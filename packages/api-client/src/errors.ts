@@ -34,7 +34,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 async function readErrorBody(response: Response): Promise<ErrorBody | undefined> {
-  const text = await response.text().catch(() => '')
+  const text = await response.text()
 
   try {
     const body: unknown = JSON.parse(text)
