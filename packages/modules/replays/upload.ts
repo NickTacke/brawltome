@@ -2,7 +2,7 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { MAX_PENDING_PER_ACCOUNT, MAX_REPLAY_BYTES, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
-import { checkReplayBytes, digestOf, storeFile, type UploadFile } from './replay-files'
+import { checkReplayBytes, digestOf, storeFile, trackReplayFile, type UploadFile } from './replay-files'
 
 export type { UploadFile } from './replay-files'
 
@@ -53,7 +53,7 @@ async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFil
 
   await storeFile(deps, digest, file.bytes)
 
-  const recordLimit = await recordUpload(deps.database.sql, input, file, digest)
+  const recordLimit = await recordUpload(deps, input, file, digest)
 
   if (recordLimit) return rejected(file.name, recordLimit)
 
@@ -133,12 +133,12 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
 // one account's uploads are recorded one at a time, so two requests at once can't both pass the limits or both
 // insert the same file; a file already recorded by the other request is simply kept
 async function recordUpload(
-  sql: Sql,
+  deps: UploadDeps,
   input: UploadInput,
   file: ReadFile,
   digest: string,
 ): Promise<UploadRejectionCode | null> {
-  return sql.begin(async (transaction) => {
+  return deps.database.sql.begin(async (transaction) => {
     await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${`replay-uploads:${input.accountId}`}, 0))`
 
     if (await findUpload(transaction, input.accountId, digest)) return null
@@ -147,10 +147,7 @@ async function recordUpload(
 
     if (limit) return limit
 
-    await transaction`
-      INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, ${file.bytes.byteLength})
-      ON CONFLICT (digest) DO UPDATE SET deleted_at = NULL
-    `
+    await trackReplayFile(deps.objectStore, transaction, digest, file.bytes)
 
     await transaction`
       INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator)

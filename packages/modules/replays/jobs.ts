@@ -181,7 +181,6 @@ async function storeLine(
 
   if (kept === 'nothing') {
     await deps.objectStore.delete(stored.lineKey)
-    await deps.objectStore.delete(replayKey(job.digest))
 
     return 'failed'
   }
@@ -240,6 +239,9 @@ async function keepLine(
 
   await finishWithFailure(transaction, job, 'not-your-match', 'no uploader played in this match', true)
   await transaction`UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${job.digest}`
+
+  // last, still under the row's lock above: a request reviving this file waits for the commit and puts the bytes back
+  await deps.objectStore.delete(replayKey(job.digest))
 
   return 'nothing'
 }
