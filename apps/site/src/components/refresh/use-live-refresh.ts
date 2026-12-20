@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefreshAnswer } from './refresh-answer'
 import type { RefreshRun, RefreshStatus } from './refresh-run'
 import { runRefresh } from './refresh-run'
@@ -109,7 +109,10 @@ export function useLiveRefresh<T>(options: LiveRefreshOptions<T>) {
   const optionsRef = useRef(options)
   const dataRef = useRef(data)
 
-  optionsRef.current = options
+  // the newest options, for a run that answers after this render; set before the effects below read them
+  useLayoutEffect(() => {
+    optionsRef.current = options
+  }, [options])
 
   const { loadKey } = options
 

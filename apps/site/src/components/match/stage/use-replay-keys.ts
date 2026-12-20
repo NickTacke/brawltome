@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 // how much of the replay has to be in view before the page's keys belong to it
 const visibleShare = 0.4
@@ -25,7 +25,10 @@ function isBusyElsewhere(event: KeyboardEvent): boolean {
 export function useReplayKeys(frameRef: RefObject<HTMLElement | null>, onKey: (event: KeyboardEvent) => boolean) {
   const handlerRef = useRef(onKey)
 
-  handlerRef.current = onKey
+  // the newest handler, for keys pressed after this render
+  useLayoutEffect(() => {
+    handlerRef.current = onKey
+  }, [onKey])
 
   useEffect(() => {
     const frame = frameRef.current

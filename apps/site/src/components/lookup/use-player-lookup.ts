@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefreshAnswer } from '../refresh/refresh-answer'
 import type { Challenge } from '../refresh/use-live-refresh'
 import { askForChallenge, waitFor } from '../refresh/use-live-refresh'
@@ -22,7 +22,10 @@ export function usePlayerLookup(options: PlayerLookupOptions) {
   const [attempt, setAttempt] = useState(0)
   const optionsRef = useRef(options)
 
-  optionsRef.current = options
+  // the newest options, for a lookup that answers after this render
+  useLayoutEffect(() => {
+    optionsRef.current = options
+  }, [options])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a retry bumps the attempt to start a new lookup
   useEffect(() => {
