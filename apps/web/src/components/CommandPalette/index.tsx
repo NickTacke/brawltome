@@ -1,5 +1,4 @@
 'use client'
-import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { legendAvatarUrl } from '@brawltome/game-data'
 import { Shield } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -7,8 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 import { navItems } from '@/components/sidebar/nav-items'
 import { Avatar, AvatarFallback, AvatarImage, Card } from '@/components/ui'
+import { useLocalSearch } from '@/hooks/useLocalSearch'
 import { track } from '@/lib/analytics/browser'
-import { trpc } from '@/lib/trpc'
 import { CommandFooter } from './CommandFooter'
 import { CommandRow } from './CommandRow'
 import { SearchInput } from './SearchInput'
@@ -20,20 +19,27 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 200)
-  const [playerResults, setPlayerResults] = useState<DiscoveryPlayerHitContract[]>([])
-  const [clanResults, setClanResults] = useState<DiscoveryClanHitContract[]>([])
-  const [isSearching, setIsSearching] = useState(false)
+  // the query is cleared after the palette closes, which ends the search without a flash during the fade
+  const { result, isSearching } = useLocalSearch(debouncedQuery, 'palette', debouncedQuery.trim().length >= 2)
   const [selectedIndex, setSelectedIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const lastCommandsRef = useRef<Command[] | null>(null)
 
   const isSearchMode = query.trim().length >= 2
 
   const commands = useMemo<Command[]>(
-    () => buildCommands({ isSearchMode, navItems, playerResults, clanResults }),
-    [isSearchMode, playerResults, clanResults],
+    () =>
+      buildCommands({ isSearchMode, navItems, playerResults: result?.players ?? [], clanResults: result?.clans ?? [] }),
+    [isSearchMode, result],
   )
+
+  const [selectionCommands, setSelectionCommands] = useState(commands)
+
+  // a new command list starts its selection at the top
+  if (selectionCommands !== commands) {
+    setSelectionCommands(commands)
+    setSelectedIndex(0)
+  }
 
   const close = useCallback(() => {
     setOpen(false)
@@ -85,77 +91,11 @@ export function CommandPalette() {
 
     const t = setTimeout(() => {
       setQuery('')
-      setPlayerResults([])
-      setClanResults([])
       setSelectedIndex(0)
     }, 200)
 
     return () => clearTimeout(t)
   }, [open])
-
-  if (lastCommandsRef.current !== commands) {
-    lastCommandsRef.current = commands
-    if (selectedIndex !== 0) {
-      setSelectedIndex(0)
-    }
-  }
-
-  useEffect(() => {
-    if (!open) {
-      return
-    }
-
-    let cancelled = false
-
-    if (debouncedQuery.trim().length < 2) {
-      setPlayerResults([])
-      setClanResults([])
-      setIsSearching(false)
-
-      return
-    }
-
-    setIsSearching(true)
-    const started = performance.now()
-
-    trpc.search.local
-      .query({ query: debouncedQuery })
-      .then((data) => {
-        if (cancelled) {
-          return
-        }
-
-        track({
-          name: 'search.performed',
-          source: 'palette',
-          query: debouncedQuery,
-          results: Math.min(data.players.length + data.clans.length, 100),
-          aliasResults: Math.min(data.players.filter((p) => p.matchedAlias).length, 100),
-          latencyMs: Math.min(Math.round(performance.now() - started), 600000),
-        })
-
-        setPlayerResults(data.players)
-        setClanResults(data.clans)
-        setIsSearching(false)
-      })
-      .catch(() => {
-        if (cancelled) {
-          return
-        }
-
-        track({
-          name: 'search.failed',
-          source: 'palette',
-          latencyMs: Math.min(Math.round(performance.now() - started), 600000),
-        })
-
-        setIsSearching(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [open, debouncedQuery])
 
   useEffect(() => {
     if (!open) {
