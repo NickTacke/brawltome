@@ -22,8 +22,11 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
   beforeEach(async () => {
     await database.sql`TRUNCATE replay_api.parses, replay_api.clients`
 
-    siteA = (await createClient(database.sql, { name: 'site-a', dailyParseLimit: 500 })).client.id
-    siteB = (await createClient(database.sql, { name: 'site-b', dailyParseLimit: 500 })).client.id
+    siteA = (await createClient(database.sql, { name: 'site-a', dailyParseLimit: 500, requestLimitPerWindow: 100 }))
+      .client.id
+
+    siteB = (await createClient(database.sql, { name: 'site-b', dailyParseLimit: 500, requestLimitPerWindow: 100 }))
+      .client.id
   })
 
   function record(clientId: string, digest: string): Promise<string> {

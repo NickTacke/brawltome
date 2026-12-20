@@ -26,6 +26,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   let app: Hono
   let jobs: ReplayJobs
   let admission: ApiClientAdmission
+  let admitted: { clientId: string; requestLimitPerWindow: number }[]
   const objectStore = createMemoryObjectStore()
 
   beforeAll(async () => {
@@ -38,7 +39,16 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       accounts: createPostgresAccounts(database).accounts,
     })
 
-    const runtime = { database, objectStore, admitApiClient: async () => admission }
+    const runtime = {
+      database,
+      objectStore,
+      admitApiClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
+        admitted.push(client)
+
+        return admission
+      },
+    }
+
     const router = createOrpcRouter(modules, runtime)
 
     app = new Hono()
@@ -59,6 +69,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
   beforeEach(async () => {
     admission = { outcome: 'admitted' }
+    admitted = []
 
     // the files stay: their rows are what a later test reads back, and every test sends bytes of its own
     await database.sql`
@@ -68,14 +79,16 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   })
 
   // a client as the key command leaves it: only the key's sha256 is stored
-  async function clientWithKey(options: { dailyParseLimit?: number; status?: 'active' | 'revoked' } = {}) {
+  async function clientWithKey(
+    options: { dailyParseLimit?: number; requestLimitPerWindow?: number; status?: 'active' | 'revoked' } = {},
+  ) {
     const key = `bt_${randomUUID().replaceAll('-', '')}`
     const keyHash = createHash('sha256').update(key).digest('hex')
 
     await database.sql`
-      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit)
+      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window)
       VALUES (${`site-${keyHash.slice(0, 8)}`}, ${keyHash}, ${key.slice(0, 8)}, ${options.status ?? 'active'},
-        ${options.dailyParseLimit ?? 500})
+        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100})
     `
 
     return key
@@ -200,6 +213,14 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect([notReplay.status, tooLarge.status]).toEqual([422, 413])
     expect(((await notReplay.json()) as ErrorBody).code).toBe('NOT_A_REPLAY')
     expect(((await tooLarge.json()) as ErrorBody).code).toBe('FILE_TOO_LARGE')
+  })
+
+  test('admission gets the budget the key carries, not one shared by every key', async () => {
+    const key = await clientWithKey({ requestLimitPerWindow: 400 })
+
+    await send(key)
+
+    expect(admitted.at(-1)).toMatchObject({ requestLimitPerWindow: 400 })
   })
 
   test('a client over its request budget is told when to try again, on reads as well as sends', async () => {

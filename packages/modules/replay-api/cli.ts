@@ -1,9 +1,12 @@
 import { mkdir, open, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Sql } from '@brawltome/foundation'
-import { createClient, listClients, revokeClient } from './clients'
+import { type ApiClient, createClient, listClients, revokeClient, setClientLimits } from './clients'
+import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_REQUEST_LIMIT_PER_WINDOW } from './limits'
 
-// bun run replay-api-client create --name <site> --daily-limit <parses> [--folder <dir>]
+// bun run replay-api-client create --name <site> [--daily-limit <parses>] [--request-limit <requests>]
+//   [--folder <dir>]
+// bun run replay-api-client set-limits --name <site> [--daily-limit <parses>] [--request-limit <requests>]
 // bun run replay-api-client revoke --name <site>
 // bun run replay-api-client list
 //
@@ -21,20 +24,19 @@ export async function runClientCommand(args: string[], deps: ClientCommandDeps):
 
   if (command === 'create') return create(args, deps)
 
+  if (command === 'set-limits') return changeLimits(args, deps)
+
   if (command === 'revoke') return revoke(args, deps)
 
   if (command === 'list') return list(deps)
 
-  throw new ClientCommandError(`unknown command ${command ?? '(none)'}: use create, revoke or list`)
+  throw new ClientCommandError(`unknown command ${command ?? '(none)'}: use create, set-limits, revoke or list`)
 }
 
 async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
   const name = nameOf(args)
-  const dailyParseLimit = Number(option(args, '--daily-limit'))
-
-  if (!Number.isInteger(dailyParseLimit) || dailyParseLimit < 1) {
-    throw new ClientCommandError('--daily-limit must be a whole number above 0')
-  }
+  const dailyParseLimit = limitOf(args, '--daily-limit') ?? DEFAULT_DAILY_PARSE_LIMIT
+  const requestLimitPerWindow = limitOf(args, '--request-limit') ?? DEFAULT_REQUEST_LIMIT_PER_WINDOW
 
   const folder = option(args, '--folder') ?? deps.keyFolder
   const path = join(folder, `${name}.key`)
@@ -51,10 +53,10 @@ async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
   })
 
   try {
-    const { client, key } = await createClient(deps.sql, { name, dailyParseLimit })
+    const { client, key } = await createClient(deps.sql, { name, dailyParseLimit, requestLimitPerWindow })
 
     await file.writeFile(key)
-    deps.print(`created ${client.name} (${client.keyPrefix}), ${dailyParseLimit} parses a day`)
+    deps.print(`created ${client.name} (${client.keyPrefix}), ${describeLimits(client)}`)
     deps.print(`its key is in ${path}`)
   } catch (error) {
     await unlink(path)
@@ -68,6 +70,25 @@ function isAlreadyThere(error: unknown): boolean {
   return error instanceof Error && (error as NodeJS.ErrnoException).code === 'EEXIST'
 }
 
+async function changeLimits(args: string[], deps: ClientCommandDeps): Promise<void> {
+  const name = nameOf(args)
+
+  const limits = {
+    dailyParseLimit: limitOf(args, '--daily-limit'),
+    requestLimitPerWindow: limitOf(args, '--request-limit'),
+  }
+
+  if (limits.dailyParseLimit === undefined && limits.requestLimitPerWindow === undefined) {
+    throw new ClientCommandError('set-limits needs --daily-limit, --request-limit or both')
+  }
+
+  const client = await setClientLimits(deps.sql, name, limits)
+
+  if (!client) throw new ClientCommandError(`${name} has no live key`)
+
+  deps.print(`${client.name} now has ${describeLimits(client)}`)
+}
+
 async function revoke(args: string[], deps: ClientCommandDeps): Promise<void> {
   const name = nameOf(args)
 
@@ -79,9 +100,14 @@ async function revoke(args: string[], deps: ClientCommandDeps): Promise<void> {
 async function list(deps: ClientCommandDeps): Promise<void> {
   for (const client of await listClients(deps.sql)) {
     const created = client.createdAt.toISOString().slice(0, 10)
+    const limits = `${client.dailyParseLimit} parses/day  ${client.requestLimitPerWindow} requests/window`
 
-    deps.print(`${client.name}  ${client.keyPrefix}  ${client.status}  ${client.dailyParseLimit}/day  since ${created}`)
+    deps.print(`${client.name}  ${client.keyPrefix}  ${client.status}  ${limits}  since ${created}`)
   }
+}
+
+function describeLimits(client: ApiClient): string {
+  return `${client.dailyParseLimit} parses a day and ${client.requestLimitPerWindow} requests a window`
 }
 
 function nameOf(args: string[]): string {
@@ -92,6 +118,18 @@ function nameOf(args: string[]): string {
   }
 
   return name
+}
+
+function limitOf(args: string[], flag: string): number | undefined {
+  const raw = option(args, flag)
+
+  if (raw === undefined) return undefined
+
+  const limit = Number(raw)
+
+  if (!Number.isInteger(limit) || limit < 1) throw new ClientCommandError(`${flag} must be a whole number above 0`)
+
+  return limit
 }
 
 function option(args: string[], flag: string): string | undefined {

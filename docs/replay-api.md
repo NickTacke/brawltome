@@ -118,11 +118,12 @@ An error comes with an HTTP status and a JSON body like:
 | 401 | `KEY_REVOKED` | This key no longer works. Ask us for a new one. |
 | 413 | `FILE_TOO_LARGE` | Replay files are at most 2 MiB; this one isn't a replay. |
 | 422 | `NOT_A_REPLAY` | The file isn't a Brawlhalla replay. |
-| 429 | `RATE_LIMITED` | More than 100 requests in 15 minutes, sends and reads together. Wait `data.retryAfterSeconds`. |
+| 429 | `RATE_LIMITED` | More requests in 15 minutes than your key allows, sends and reads together. Wait `data.retryAfterSeconds`. |
 | 429 | `DAILY_LIMIT` | Your files for today are used up. It starts over at midnight UTC, in `data.retryAfterSeconds`. |
 | 429 | `TOO_MANY_PENDING` | 50 of your files are still waiting. Send more once some are done. |
 | 404 | `NOT_FOUND` | You have no parse with this id. |
 | 409 | `NOT_DONE` | The data isn't there: the parse isn't `done`. |
 | 400 | `BAD_REQUEST` | No `file` in the form, or an id that isn't one. |
 
-Your daily limit is set with your key. If you need more, ask.
+Both limits are set with your key: how many files you may send a day, and how many requests you may make in 15
+minutes. If you need more, ask.
