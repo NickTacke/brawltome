@@ -193,9 +193,11 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
       // A leaderboard observation newer than the last V0 refresh carries the current rating and region.
       const observed = leaderboardRankedById.get(brawlhallaId)
 
+      const canonicalSuccessAt = canonical?.last_success_at ?? null
+
       const observedIsNewest =
         observed !== undefined &&
-        (!canonicalAvailable || observed.observed_at.getTime() > (canonical.last_success_at as Date).getTime())
+        (canonicalSuccessAt === null || observed.observed_at.getTime() > canonicalSuccessAt.getTime())
 
       const rawRating = observedIsNewest ? observed.rating : canonicalAvailable ? canonical.rating : fallback?.rating
 
@@ -300,7 +302,8 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
     },
 
     async withSnapshot<T>(consume: (snapshot: PlayerDiscoverySnapshotStream) => Promise<T>) {
-      return (await client.begin('isolation level repeatable read read only', async (sql) => {
+      // boxed, as postgres.js would resolve each element of an array result on its own
+      const consumed = await client.begin('isolation level repeatable read read only', async (sql) => {
         const [pending] = await sql<Array<{ pending_count: number; oldest_pending_at: Date | null }>>`
           SELECT count(*)::integer AS pending_count, min(created_at) AS oldest_pending_at
           FROM players.discovery_outbox WHERE delivered_at IS NULL
@@ -308,7 +311,7 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
 
         const version = await sourceVersion(sql)
 
-        return consume({
+        const value = await consume({
           sourceVersion: version,
           pendingEventCount: pending.pending_count,
           oldestPendingAt: pending.oldest_pending_at,
@@ -347,7 +350,11 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
             }
           },
         })
-      })) as T
+
+        return { value }
+      })
+
+      return consumed.value
     },
 
     snapshot() {

@@ -22,16 +22,18 @@ type FencedResult = 'applied' | 'already-applied' | 'lease-lost'
 type CanonicalWriteResult = FencedResult | 'stale'
 type CareerMainLegendResolver = (brawlhallaId: number) => Promise<Omit<MainLegend, 'source'> | null>
 
-type ProfileRow = {
+type ProfileSnapshotRow = {
+  region: string
+  rating: number
+  peak_rating: number
+  tier: string
+  wins: number
+  games: number
+}
+
+type ProfileStateRow = {
   brawlhalla_id: number
   checked_at: Date
-  last_success_at: Date | null
-  region: string | null
-  rating: number | null
-  peak_rating: number | null
-  tier: string | null
-  wins: number | null
-  games: number | null
   global_rank: number | null
   region_rank: number | null
   ranked_main_legend_id: number | null
@@ -54,6 +56,13 @@ type ProfileRow = {
   observation_observed_at: Date | null
   pulse_last_success_at: Date | null
 }
+
+// the table's check keeps the snapshot columns null until the first successful refresh, and all of them set after
+type ProfileRow = ProfileStateRow &
+  (
+    | ({ last_success_at: null } & { [Column in keyof ProfileSnapshotRow]: null })
+    | ({ last_success_at: Date } & ProfileSnapshotRow)
+  )
 
 type ValuesRow = {
   rating: number
@@ -525,8 +534,8 @@ export function createPostgresRankedPlayers(
         const oneVsOne = withLeaderboardObservation(
           profile,
           {
-            ...effectiveValues(profile as ProfileRow & ValuesRow, canonicalOrder),
-            region: profile.region as string,
+            ...effectiveValues(profile, canonicalOrder),
+            region: profile.region,
           },
           effectiveValuesAt(profile, canonicalOrder, v0RefreshedAt, profile.pulse_last_success_at),
         )

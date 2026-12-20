@@ -15,30 +15,37 @@ export type CanonicalCareerEffect = {
 
 type FencedResult = 'applied' | 'already-applied' | 'lease-lost'
 
-type ProfileRow = {
+type ProfileIdentityRow = {
   brawlhalla_id: number
   guild_id: number | null
   guild_name: string | null
   checked_at: Date
-  last_success_at: Date | null
   snapshot_source: CareerSnapshotSource
-  xp: number | null
-  level: number | null
-  xp_percentage: number | null
-  games: number | null
-  wins: number | null
-  match_time: number | null
-  damage_bomb: string | null
-  damage_mine: string | null
-  damage_spikeball: string | null
-  damage_sidekick: string | null
-  snowball_hits: number | null
-  bomb_kos: number | null
-  mine_kos: number | null
-  spikeball_kos: number | null
-  sidekick_kos: number | null
-  snowball_kos: number | null
 }
+
+type ProfileSnapshotRow = {
+  xp: number
+  level: number
+  xp_percentage: number
+  games: number
+  wins: number
+  match_time: number
+  damage_bomb: string
+  damage_mine: string
+  damage_spikeball: string
+  damage_sidekick: string
+  snowball_hits: number
+  bomb_kos: number
+  mine_kos: number
+  spikeball_kos: number
+  sidekick_kos: number
+  snowball_kos: number
+}
+
+// the table's check keeps every snapshot column null until the first successful refresh, and all of them set after
+type ProfileRow =
+  | (ProfileIdentityRow & { last_success_at: null } & { [Column in keyof ProfileSnapshotRow]: null })
+  | (ProfileIdentityRow & { last_success_at: Date } & ProfileSnapshotRow)
 
 type LegendRow = {
   legend_id: number
@@ -206,24 +213,24 @@ export function createPostgresCareerPlayers(
                 ? { guildId: profile.guild_id, guildName: profile.guild_name }
                 : null,
             account: {
-              xp: profile.xp as number,
-              level: profile.level as number,
-              xpPercentage: profile.xp_percentage as number,
+              xp: profile.xp,
+              level: profile.level,
+              xpPercentage: profile.xp_percentage,
             },
             combat: {
-              games: profile.games as number,
-              wins: profile.wins as number,
-              matchTime: profile.match_time as number,
-              damageBomb: profile.damage_bomb as string,
-              damageMine: profile.damage_mine as string,
-              damageSpikeball: profile.damage_spikeball as string,
-              damageSidekick: profile.damage_sidekick as string,
-              snowballHits: profile.snowball_hits as number,
-              bombKos: profile.bomb_kos as number,
-              mineKos: profile.mine_kos as number,
-              spikeballKos: profile.spikeball_kos as number,
-              sidekickKos: profile.sidekick_kos as number,
-              snowballKos: profile.snowball_kos as number,
+              games: profile.games,
+              wins: profile.wins,
+              matchTime: profile.match_time,
+              damageBomb: profile.damage_bomb,
+              damageMine: profile.damage_mine,
+              damageSpikeball: profile.damage_spikeball,
+              damageSidekick: profile.damage_sidekick,
+              snowballHits: profile.snowball_hits,
+              bombKos: profile.bomb_kos,
+              mineKos: profile.mine_kos,
+              spikeballKos: profile.spikeball_kos,
+              sidekickKos: profile.sidekick_kos,
+              snowballKos: profile.snowball_kos,
             },
             legends: legends.map((legend) => ({
               legendId: legend.legend_id,

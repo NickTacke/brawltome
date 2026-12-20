@@ -45,8 +45,9 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
         return { changed: 0 }
       }
 
-      const brawlhallaIds = [...names.keys()].sort((left, right) => left - right)
-      const playerNames = brawlhallaIds.map((brawlhallaId) => names.get(brawlhallaId) as string)
+      const sortedNames = [...names].sort(([left], [right]) => left - right)
+      const brawlhallaIds = sortedNames.map(([brawlhallaId]) => brawlhallaId)
+      const playerNames = sortedNames.map(([, playerName]) => playerName)
       const repairedNames = playerNames.map((name) => decodeV0CareerNameCandidate(name) ?? '')
 
       return client.begin(async (sql) => {
@@ -151,12 +152,12 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
         }
 
         const aliases = changed.filter(
-          ({ brawlhalla_id, player_name, previous_name }): boolean =>
-            !!previous_name &&
-            previous_name !== player_name &&
-            decodeV0CareerNameCandidate(previous_name) !== player_name &&
-            isUsablePlayerName(previous_name, brawlhalla_id),
-        ) as Array<ChangedRow & { previous_name: string }>
+          (row): row is ChangedRow & { previous_name: string } =>
+            !!row.previous_name &&
+            row.previous_name !== row.player_name &&
+            decodeV0CareerNameCandidate(row.previous_name) !== row.player_name &&
+            isUsablePlayerName(row.previous_name, row.brawlhalla_id),
+        )
 
         if (aliases.length > 0) {
           // The outbox insert below already covers these identities; skip the per-row alias trigger.
