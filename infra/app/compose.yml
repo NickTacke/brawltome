@@ -15,6 +15,9 @@ services:
     secrets:
       - postgres_owner_password
       - postgres_runtime_password
+      # the R2 keys and encryption passphrase for pgBackRest, read next to its baked infra/app/postgres/pgbackrest.conf
+      - source: pgbackrest_repo
+        target: /etc/pgbackrest/conf.d/repo-secrets.conf
     volumes:
       - type: bind
         source: ${POSTGRES_DATA_ROOT:?Set the dedicated PostgreSQL data root}
@@ -524,6 +527,9 @@ secrets:
   otel_authorization:
     name: brawltome_otel_authorization
     file: /var/lib/brawltome-secrets/otel-authorization
+  pgbackrest_repo:
+    name: brawltome_pgbackrest_repo
+    file: /var/lib/brawltome-secrets/pgbackrest-repo.conf
   postgres_dead_letter_password:
     name: brawltome_postgres_dead_letter_password
     file: /var/lib/brawltome-secrets/postgres-dead-letter-password

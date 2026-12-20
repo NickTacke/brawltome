@@ -1,13 +1,20 @@
-FROM postgres:16.8-alpine@sha256:3b057e1c2c6dfee60a30950096f3fab33be141dbb0fdd7af3d477083de94166c AS postgres
+FROM postgres:16.16-alpine3.25@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93 AS postgres
 LABEL org.opencontainers.image.description="Brawlhalla player tracking" \
       org.opencontainers.image.licenses="GPL-3.0-only" \
       org.opencontainers.image.source="https://github.com/NickTacke/brawltome" \
       org.opencontainers.image.title="BrawlTome" \
       org.opencontainers.image.url="https://brawltome.app"
+# The package pulls in Alpine's PostgreSQL 19 as a dependency. It goes unused: this image's PostgreSQL 16 in
+# /usr/local/bin comes first on PATH, and pgBackRest runs no PostgreSQL binaries.
+RUN apk add --no-cache pgbackrest=2.60.1-r0
+COPY --chmod=0444 infra/app/postgres/pgbackrest.conf /etc/pgbackrest/pgbackrest.conf
 COPY --chmod=0555 infra/app/postgres/10-runtime-role.sh /docker-entrypoint-initdb.d/10-runtime-role.sh
 COPY --chmod=0444 infra/app/postgres/20-pg-stat-statements.sql /docker-entrypoint-initdb.d/20-pg-stat-statements.sql
 # Defaults (128 MB shared_buffers) left a 112 GB database at a ~60% cache hit ratio with 475 GB of temp spills.
 # Sized for the 6 GB container limit in infra/app/compose.yml.
+# WAL goes to R2 through pgBackRest (docs/operations/restore.md). With 5-minute checkpoints, full-page images were 92%
+# of the 26 GB of WAL a day (pg_waldump, 2026-12-20); longer checkpoints and lz4 cut that. archive_timeout caps how
+# much a restore can lose when little is written.
 CMD ["postgres", \
      "-c", "shared_buffers=1536MB", \
      "-c", "effective_cache_size=4GB", \
@@ -16,7 +23,14 @@ CMD ["postgres", \
      "-c", "random_page_cost=1.1", \
      "-c", "effective_io_concurrency=200", \
      "-c", "track_io_timing=on", \
-     "-c", "shared_preload_libraries=pg_stat_statements"]
+     "-c", "shared_preload_libraries=pg_stat_statements", \
+     "-c", "wal_compression=lz4", \
+     "-c", "checkpoint_timeout=30min", \
+     "-c", "max_wal_size=4GB", \
+     "-c", "min_wal_size=1GB", \
+     "-c", "archive_mode=on", \
+     "-c", "archive_command=pgbackrest --stanza=brawltome archive-push %p", \
+     "-c", "archive_timeout=5min"]
 
 FROM postgres AS dead-letter-role
 COPY --chmod=0555 infra/app/postgres/configure-dead-letter-role.sh /usr/local/bin/configure-dead-letter-role

@@ -173,7 +173,7 @@ describe('application profile topology', () => {
 
     expect(dockerfile).toContain('oven/bun:1.4.4@sha256:')
     expect(dockerfile).toContain('node:22.14.0-bookworm-slim@sha256:')
-    expect(dockerfile).toContain('postgres:16.8-alpine@sha256:')
+    expect(dockerfile).toContain('postgres:16.16-alpine3.25@sha256:')
     expect(dockerfile).toContain('AS postgres')
     expect(dockerfile).toContain('AS web')
     expect(dockerfile).toContain('COPY --from=install /app .')
