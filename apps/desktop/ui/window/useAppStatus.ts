@@ -40,27 +40,27 @@ export function useAppStatus(): AppStatusState {
   useEffect(() => readTheClockOnFocus(setNowMs), [])
 
   useEffect(() => {
-    ask<Settings>('get_settings').then(keepSettings)
+    void ask<Settings>('get_settings').then(keepSettings)
   }, [keepSettings])
 
   const openProfile = useCallback((brawlhallaId: number) => {
-    ask('open_player_profile', { brawlhallaId })
+    void ask('open_player_profile', { brawlhallaId })
   }, [])
 
   const resumeOverlay = useCallback(() => {
-    ask('set_overlay_paused', { isPaused: false })
+    void ask('set_overlay_paused', { isPaused: false })
   }, [])
 
   const changeOverlayPosition = useCallback(
     (position: OverlayPosition) => {
-      ask<Settings>('set_overlay_position', { position }).then(keepSettings)
+      void ask<Settings>('set_overlay_position', { position }).then(keepSettings)
     },
     [keepSettings],
   )
 
   const changeStartsWithWindows = useCallback(
     (isEnabled: boolean) => {
-      ask<Settings>('set_starts_with_windows', { isEnabled }).then(keepSettings)
+      void ask<Settings>('set_starts_with_windows', { isEnabled }).then(keepSettings)
     },
     [keepSettings],
   )
@@ -72,7 +72,7 @@ export function useAppStatus(): AppStatusState {
   }, [])
 
   const close = useCallback(() => {
-    ask('close_main_window')
+    void ask('close_main_window')
   }, [])
 
   return {
