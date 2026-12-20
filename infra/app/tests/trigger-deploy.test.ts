@@ -27,9 +27,9 @@ function createFakeDokploy(options: { deployStatus?: number; hang?: boolean; com
 
     calls.push({ url, init })
     if (options.hang) {
-      return new Promise<Response>((_resolve, reject) =>
-        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)),
-      )
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      })
     }
 
     if (url.includes('compose.deploy')) {
