@@ -191,14 +191,18 @@ export class ProcessPool {
   }
 
   private async playOn(group: Slot[], replayPath: string): Promise<RawAnswer> {
-    const running = group.filter((slot) => slot.live !== null && !slot.isParked)
+    const running = group.flatMap((slot) =>
+      slot.live !== null && !slot.isParked ? [{ slot, process: slot.live }] : [],
+    )
 
     if (running.length === 0) {
       return { kind: 'failure', code: 'worker-error', message: 'no bh-native process is running' }
     }
 
-    const slot = running.reduce((least, candidate) => (candidate.inFlight < least.inFlight ? candidate : least))
-    const process = slot.live as BhnativeProcess
+    // the running process with the fewest replays in flight
+    const { slot, process } = running.reduce((fewest, candidate) =>
+      candidate.slot.inFlight < fewest.slot.inFlight ? candidate : fewest,
+    )
 
     slot.inFlight += 1
 
