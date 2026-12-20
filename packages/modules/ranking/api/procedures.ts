@@ -5,15 +5,16 @@ import {
   leaderboardRecentActivityOutputSchema,
   leaderboardRecentMoversInputSchema,
   leaderboardRecentMoversOutputSchema,
-  nullablePlayerValhallanEvidenceSchema,
+  nullablePlayerRankedProfileSchema,
   playerBoardRanksInputSchema,
   playerBoardRanksSchema,
   playerReferenceByIdInputSchema,
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
-import { createPostgresPlayerReferences } from '@brawltome/player'
+import { createPostgresPlayerReferences, readPlayerRankedProfile } from '@brawltome/player'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
+import { withOfficialValhallanTier } from '../domain/official-tier'
 import { createPostgresRanking } from '../postgres'
 import { readNamedLeaderboard } from './read-named-leaderboard'
 import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-recent-activity'
@@ -22,17 +23,31 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
   const { queries } = createPostgresRanking(runtime.database)
   const references = createPostgresPlayerReferences(runtime.database)
 
-  const valhallanEvidenceById = internalProcedure
+  const rankedById = internalProcedure
     .route({
       method: 'GET',
-      path: '/players/{id}/valhallan-evidence',
-      operationId: 'ranking.valhallanEvidenceById',
-      summary: 'Valhallan boards a player is on',
+      path: '/players/{id}/ranked',
+      operationId: 'ranking.rankedById',
+      summary: 'Ranked profile of a player, with Valhallan tiers from the official boards',
       tags: ['ranking'],
     })
     .input(playerReferenceByIdInputSchema)
-    .output(nullablePlayerValhallanEvidenceSchema)
-    .handler(({ input }) => queries.playerValhallanEvidenceById(input.id))
+    .output(nullablePlayerRankedProfileSchema)
+    .handler(async ({ input }) => {
+      // the stored tier is still a correct answer, so a failed board read must not fail the profile
+      const evidence = queries.playerValhallanEvidenceById(input.id).catch((error: unknown) => {
+        runtime.logger.error('ranking.valhallan_evidence.read_failed', error, { brawlhallaId: input.id })
+
+        return null
+      })
+
+      const [profile, officialEvidence] = await Promise.all([
+        readPlayerRankedProfile(runtime.database, input.id),
+        evidence,
+      ])
+
+      return withOfficialValhallanTier(profile, officialEvidence)
+    })
 
   const boardRanksById = internalProcedure
     .route({
@@ -84,5 +99,5 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     .output(leaderboardRecentMoversOutputSchema)
     .handler(({ input }) => readNamedRecentMovers(queries, references, input))
 
-  return { valhallanEvidenceById, boardRanksById, leaderboardPage, recentActivityPage, recentActivityMovers }
+  return { rankedById, boardRanksById, leaderboardPage, recentActivityPage, recentActivityMovers }
 }

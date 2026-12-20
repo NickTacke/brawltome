@@ -2,7 +2,6 @@ import {
   metaLegendsSchema,
   mostPlayedLegendsSchema,
   nullablePlayerCareerProfileSchema,
-  nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
   playerRankedSummariesInputSchema,
   playerRankedSummariesSchema,
@@ -15,11 +14,9 @@ import { createPostgresCareerPlayers } from '../career/postgres'
 import { readRankedSummaries } from '../db/read-ranked-summaries'
 import { readSeasonStarts } from '../db/read-season-starts'
 import { createPostgresPlayerReferences } from '../player-references'
-import { createPostgresRankedPlayers } from '../ranked/postgres'
 import { createSeasonStartsCache } from '../ranked/season-starts-cache'
 import { createReadCache } from '../read-cache'
 import { mapPlayerCareerProfile } from './map-career-profile'
-import { mapPlayerRankedProfile } from './map-ranked-profile'
 import { readMetaLegends } from './read-meta-legends'
 import { readMostPlayedLegends } from './read-most-played-legends'
 
@@ -30,11 +27,6 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
   const { database } = runtime
   const references = createPostgresPlayerReferences(database)
   const career = createPostgresCareerPlayers(database)
-
-  const ranked = createPostgresRankedPlayers(database, {
-    resolveCareerMainLegend: (brawlhallaId) => career.mainLegendById(brawlhallaId),
-  })
-
   const cachedSeasonStarts = createSeasonStartsCache(() => readSeasonStarts(database))
 
   const cachedMostPlayedLegends = createReadCache(
@@ -71,18 +63,6 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
     .input(playerReferenceByIdInputSchema)
     .output(nullablePlayerReferenceSchema)
     .handler(({ input }) => references.byId(input.id))
-
-  const rankedById = internalProcedure
-    .route({
-      method: 'GET',
-      path: '/players/{id}/ranked',
-      operationId: 'player.rankedById',
-      summary: 'Ranked profile of a player',
-      tags: ['player'],
-    })
-    .input(playerReferenceByIdInputSchema)
-    .output(nullablePlayerRankedProfileSchema)
-    .handler(async ({ input }) => mapPlayerRankedProfile(await ranked.byId(input.id)))
 
   const careerById = internalProcedure
     .route({
@@ -129,5 +109,5 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
     .output(metaLegendsSchema)
     .handler(() => cachedMetaLegends())
 
-  return { rankedSummaries, referenceById, rankedById, careerById, seasonStarts, mostPlayedLegends, metaLegends }
+  return { rankedSummaries, referenceById, careerById, seasonStarts, mostPlayedLegends, metaLegends }
 }

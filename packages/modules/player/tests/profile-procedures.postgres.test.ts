@@ -4,13 +4,12 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
 import { mapPlayerCareerProfile } from '../api/map-career-profile'
-import { mapPlayerRankedProfile } from '../api/map-ranked-profile'
 import { createPlayerProcedures } from '../api/procedures'
 import {
   createPostgresCareerPlayers,
   createPostgresPlayerReferences,
-  createPostgresRankedPlayers,
   playerModule,
+  readPlayerRankedProfile,
 } from '../index'
 
 const internalCaller = { context: { isInternalCaller: true } }
@@ -57,11 +56,10 @@ afterAll(async () => {
 
 describe('player profile procedures', () => {
   test('return null for a player nothing is stored about', async () => {
-    const { referenceById, rankedById, careerById } = procedures()
+    const { referenceById, careerById } = procedures()
     const input = { id: unknownPlayerId }
 
     expect(await call(referenceById, input, internalCaller)).toBeNull()
-    expect(await call(rankedById, input, internalCaller)).toBeNull()
     expect(await call(careerById, input, internalCaller)).toBeNull()
   })
 
@@ -72,17 +70,15 @@ describe('player profile procedures', () => {
     expect(await call(procedures().referenceById, { id: storedPlayerId }, internalCaller)).toEqual(expected)
   })
 
-  test('rankedById returns the mapped ranked profile', async () => {
-    const career = createPostgresCareerPlayers(database)
+  test('readPlayerRankedProfile returns the stored ranked profile', async () => {
+    const profile = await readPlayerRankedProfile(database, storedPlayerId)
 
-    const ranked = createPostgresRankedPlayers(database, {
-      resolveCareerMainLegend: (brawlhallaId) => career.mainLegendById(brawlhallaId),
-    })
+    expect(profile).toMatchObject({ brawlhallaId: storedPlayerId, lastSuccessAt: observedAt })
+    expect(profile?.snapshot?.oneVsOne).toMatchObject({ region: 'EU', rating: 2000, peakRating: 2100, tier: 'Diamond' })
+  })
 
-    const expected = mapPlayerRankedProfile(await ranked.byId(storedPlayerId))
-
-    expect(expected?.brawlhallaId).toBe(storedPlayerId)
-    expect(await call(procedures().rankedById, { id: storedPlayerId }, internalCaller)).toEqual(expected)
+  test('readPlayerRankedProfile returns null for a player nothing ranked is stored about', async () => {
+    expect(await readPlayerRankedProfile(database, unknownPlayerId)).toBeNull()
   })
 
   test('careerById returns the mapped career profile', async () => {
@@ -93,11 +89,10 @@ describe('player profile procedures', () => {
   })
 
   test('reject callers from outside', async () => {
-    const { referenceById, rankedById, careerById } = procedures()
+    const { referenceById, careerById } = procedures()
     const input = { id: storedPlayerId }
 
     expect(call(referenceById, input, outsideCaller)).rejects.toThrow()
-    expect(call(rankedById, input, outsideCaller)).rejects.toThrow()
     expect(call(careerById, input, outsideCaller)).rejects.toThrow()
   })
 })

@@ -26,6 +26,7 @@ import { addTeammateNameSignals } from './migrations/0023-add-teammate-name-sign
 
 export { mapPlayerCareerProfile } from './api/map-career-profile'
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
+export { readPlayerRankedProfile } from './api/read-ranked-profile'
 export {
   CAREER_FRESHNESS_SECONDS,
   type CareerPlayerProfile,

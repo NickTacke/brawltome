@@ -41,7 +41,6 @@ const ranked = {
   },
 }
 
-const valhallanEvidence = { oneVsOne: true, fixedTwoVsTwoTeams: [], soloTwoVsTwo: false }
 const boardRanksPath = '/players/7/board-ranks?region=EU'
 const boardRanks = { globalRank: 184, regionRank: 61 }
 const esportsPath = '/players/7/esports'
@@ -55,7 +54,6 @@ function healthyAnswers(): Answers {
     '/players/7/ranked': { status: 200, body: ranked },
     '/players/7/career': { status: 200, body: null },
     '/players/7/clan': { status: 200, body: clan },
-    '/players/7/valhallan-evidence': { status: 200, body: null },
     [boardRanksPath]: { status: 200, body: { globalRank: null, regionRank: null } },
     '/seasons': { status: 200, body: seasons },
     [esportsPath]: { status: 200, body: { profile: null, freshness: 'fresh' } },
@@ -165,12 +163,6 @@ describe('loadPlayer', () => {
     expect((await loadPlayer(7))?.player.clan).toBeNull()
   })
 
-  test('a failed evidence read keeps the stored tier', async () => {
-    stubApi(failing('/players/7/valhallan-evidence'))
-
-    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne.tier).toBe('Diamond')
-  })
-
   test('a failed season read leaves no seasons', async () => {
     stubApi(failing('/seasons'))
 
@@ -213,12 +205,6 @@ describe('loadPlayer', () => {
     await loadPlayer(7)
 
     expect(paths.filter((path) => path.includes('board-ranks'))).toEqual([])
-  })
-
-  test('applies valhallan evidence', async () => {
-    stubApi({ ...healthyAnswers(), '/players/7/valhallan-evidence': { status: 200, body: valhallanEvidence } })
-
-    expect((await loadPlayer(7))?.player.currentSeason?.snapshot?.oneVsOne.tier).toBe('Valhallan')
   })
 
   test("returns the player's esports profile", async () => {

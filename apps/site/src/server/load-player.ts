@@ -9,7 +9,6 @@ import {
   nullablePlayerCareerProfileSchema,
   nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
-  nullablePlayerValhallanEvidenceSchema,
   playerBoardRanksSchema,
   playerClanMembershipSchema,
   playerEsportsSchema,
@@ -18,7 +17,6 @@ import {
 import type { z } from 'zod'
 import { readApi } from './api'
 import { withBoardRanks } from './board-ranks'
-import { withOfficialValhallanTier } from './official-tier'
 import { optionalRead, readOptional } from './optional-read'
 import { logFailure } from './telemetry'
 
@@ -101,13 +99,6 @@ function readClan(playerId: number) {
   return readOptional(read, null)
 }
 
-function readValhallanEvidence(playerId: number) {
-  const description = `load valhallan evidence for player ${playerId}`
-  const path = `/players/${playerId}/valhallan-evidence`
-
-  return readOptional(() => readApi(path, nullablePlayerValhallanEvidenceSchema, description, optionalRead), null)
-}
-
 async function readEsports(playerId: number): Promise<EsportsProfile | null> {
   const description = `load esports for player ${playerId}`
   const read = () => readApi(`/players/${playerId}/esports`, playerEsportsSchema, description, optionalRead)
@@ -121,10 +112,9 @@ function readSeasonStarts() {
 }
 
 export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
-  const [[reference, ranked, career], clan, evidence, seasonStarts, esports] = await Promise.all([
+  const [[reference, ranked, career], clan, seasonStarts, esports] = await Promise.all([
     readRequiredParts(playerId),
     readClan(playerId),
-    readValhallanEvidence(playerId),
     readSeasonStarts(),
     readEsports(playerId),
   ])
@@ -139,7 +129,7 @@ export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
     aliases: reference.aliases,
     clan,
     bestLegendNameKey: reference.bestLegendNameKey ?? null,
-    currentSeason: withOfficialValhallanTier(ranked, evidence),
+    currentSeason: ranked,
     career,
     esports,
   }

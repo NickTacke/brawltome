@@ -1,4 +1,5 @@
-import type { PlayerRankedProfileContract, PlayerValhallanEvidenceContract } from '@brawltome/contracts'
+import type { PlayerRankedProfileContract } from '@brawltome/contracts'
+import type { PlayerValhallanEvidence } from '../leaderboard'
 
 type RankedSnapshot = NonNullable<PlayerRankedProfileContract['snapshot']>
 
@@ -12,7 +13,7 @@ function isDiamond(tier: string): boolean {
 
 function withFixedTeamTiers(
   teams: RankedSnapshot['fixedTeams'],
-  evidence: PlayerValhallanEvidenceContract,
+  evidence: PlayerValhallanEvidence,
 ): RankedSnapshot['fixedTeams'] {
   const valhallanTeams = new Set(
     evidence.fixedTwoVsTwoTeams.map(({ brawlhallaIdOne, brawlhallaIdTwo }) =>
@@ -29,7 +30,7 @@ function withFixedTeamTiers(
 
 function withSoloQueueTiers(
   teams: RankedSnapshot['soloQueue'],
-  evidence: PlayerValhallanEvidenceContract,
+  evidence: PlayerValhallanEvidence,
 ): RankedSnapshot['soloQueue'] {
   if (!evidence.soloTwoVsTwo) {
     return teams
@@ -40,7 +41,7 @@ function withSoloQueueTiers(
 
 function withOneVsOneTier(
   oneVsOne: RankedSnapshot['oneVsOne'],
-  evidence: PlayerValhallanEvidenceContract,
+  evidence: PlayerValhallanEvidence,
 ): RankedSnapshot['oneVsOne'] {
   return evidence.oneVsOne && isDiamond(oneVsOne.tier) ? { ...oneVsOne, tier: 'Valhallan' } : oneVsOne
 }
@@ -48,7 +49,7 @@ function withOneVsOneTier(
 // the game's API stops at Diamond, so Valhallan comes from the official boards
 export function withOfficialValhallanTier(
   profile: PlayerRankedProfileContract | null,
-  evidence: PlayerValhallanEvidenceContract | null,
+  evidence: PlayerValhallanEvidence | null,
 ): PlayerRankedProfileContract | null {
   if (!profile?.snapshot || !evidence) {
     return profile

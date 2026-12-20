@@ -111,7 +111,6 @@ describe('oRPC router built from a module list', () => {
     expect(Object.keys(router.player)).toEqual([
       'rankedSummaries',
       'referenceById',
-      'rankedById',
       'careerById',
       'seasonStarts',
       'mostPlayedLegends',
@@ -119,7 +118,7 @@ describe('oRPC router built from a module list', () => {
     ])
 
     expect(Object.keys(router.ranking)).toEqual([
-      'valhallanEvidenceById',
+      'rankedById',
       'boardRanksById',
       'leaderboardPage',
       'recentActivityPage',
