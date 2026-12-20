@@ -1,5 +1,5 @@
 import { REPLAY_DATA_VERSION } from '@brawltome/contracts'
-import type { Sql } from '@brawltome/foundation'
+import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
 import { replayDataKey, replayKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
@@ -96,23 +96,55 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
 
   const expired = await deps.database.sql<{ digest: string }[]>`
     SELECT file.digest FROM replays.replay_files AS file
-    WHERE file.deleted_at IS NULL
-      AND (
-        (file.patch IN (SELECT patch FROM replays.worker_reports WHERE last_reported_at < ${cutoff})
-          AND NOT file.patch = ANY(${keptPatches}::text[]))
-        OR (file.created_at < ${cutoff}
-          AND NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = file.digest)
-          AND NOT EXISTS (SELECT 1 FROM replays.extracts WHERE digest = file.digest)
-          AND NOT EXISTS (SELECT 1 FROM replays.jobs WHERE digest = file.digest AND status IN ('pending', 'processing')))
-      )
+    WHERE ${isExpired(deps.database.sql, cutoff, keptPatches)}
   `
 
+  let deleted = 0
+
   for (const { digest } of expired) {
-    await deps.objectStore.delete(replayKey(digest))
-    await deps.database.sql`UPDATE replays.replay_files SET deleted_at = ${now} WHERE digest = ${digest}`
+    if (await deleteExpiredFile(deps, digest, { cutoff, keptPatches, now })) deleted += 1
   }
 
-  return expired.length
+  return deleted
+}
+
+type ExpiryRun = { cutoff: Date; keptPatches: string[]; now: Date }
+
+// the file is read again under its row's lock, because a request may have arrived since the list above: such a
+// request either shows up here, and the file stays, or waits for this commit and then puts the bytes back itself
+async function deleteExpiredFile(deps: ReplaysDeps, digest: string, run: ExpiryRun): Promise<boolean> {
+  return deps.database.sql.begin(async (transaction) => {
+    const [file] = await transaction<{ digest: string }[]>`
+      SELECT file.digest FROM replays.replay_files AS file
+      WHERE file.digest = ${digest} AND ${isExpired(transaction, run.cutoff, run.keptPatches)}
+      FOR UPDATE
+    `
+
+    if (!file) return false
+
+    await transaction`UPDATE replays.replay_files SET deleted_at = ${run.now} WHERE digest = ${digest}`
+
+    // last, so nothing between the bytes going and the row saying so can fail and leave a live row without its file
+    await deps.objectStore.delete(replayKey(digest))
+
+    return true
+  })
+}
+
+// a live file whose patch the worker stopped running before the cutoff, or one as old that became neither a match
+// nor an extract and has no job left
+function isExpired(sql: Sql | TransactionSql, cutoff: Date, keptPatches: string[]) {
+  return sql`
+    file.deleted_at IS NULL
+    AND (
+      (file.patch IN (SELECT patch FROM replays.worker_reports WHERE last_reported_at < ${cutoff})
+        AND NOT file.patch = ANY(${keptPatches}::text[]))
+      OR (file.created_at < ${cutoff}
+        AND NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = file.digest)
+        AND NOT EXISTS (SELECT 1 FROM replays.extracts WHERE digest = file.digest)
+        AND NOT EXISTS (SELECT 1 FROM replays.jobs WHERE digest = file.digest AND status IN ('pending', 'processing')))
+    )
+  `
 }
 
 // an extract nobody asked for since the cutoff, and that no job still works on, with its line and the data trimmed

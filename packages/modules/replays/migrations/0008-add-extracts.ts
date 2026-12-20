@@ -1,7 +1,9 @@
 // extracts: a replay parsed for a replay-api client that no BrawlTome player owns, so it never becomes a match. a new
 // table and the kind check widened to the new job kind, so the release still serving during a deploy keeps working:
 // it never queues an extract job
-const sql = `ALTER TABLE replays.jobs
+const sql = `SET LOCAL lock_timeout = '5s';
+
+ALTER TABLE replays.jobs
   DROP CONSTRAINT jobs_kind_check,
   ADD CONSTRAINT jobs_kind_check CHECK (kind IN ('parse', 'extract', 'reparse'));
 
@@ -25,7 +27,7 @@ CREATE TABLE replays.extracts (
 export const addExtracts = {
   identity: 'replays/0008',
   predecessor: 'replays/0007',
-  checksum: '59b5b0c9cd103073ac2e07d83a89c0904bf6cbf41c3315fc398099fe669924a7',
+  checksum: '44257d2a685c99b575c603142df391e29564186c7d8493ead00073e576fa8167',
   requires: [],
   sql,
 } as const

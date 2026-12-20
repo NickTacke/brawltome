@@ -1,9 +1,16 @@
-import type { Sql, TransactionSql } from '@brawltome/foundation'
+import type { ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
 import type { JobFailureCode } from './jobs'
 import { MAX_REPLAY_BYTES } from './limits'
 import type { PlayedLine } from './line'
 import type { ReplaysDeps } from './model'
-import { checkReplayBytes, digestOf, type FileRejection, storeFile, type UploadFile } from './replay-files'
+import {
+  checkReplayBytes,
+  digestOf,
+  type FileRejection,
+  storeFile,
+  trackReplayFile,
+  type UploadFile,
+} from './replay-files'
 
 // a replay-api client's parse. the file is stored like an upload and played by the same worker, but it only becomes
 // a match when a BrawlTome player uploads it too. until then its line is kept as an extract, which nobody but a
@@ -33,17 +40,19 @@ export async function requestExtract(
   const digest = digestOf(bytes)
 
   await storeFile(deps, digest, bytes)
-  await deps.database.sql.begin((transaction) => queueExtract(transaction, digest, bytes.byteLength))
+  await deps.database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, digest, bytes))
 
   return { digest }
 }
 
-async function queueExtract(transaction: TransactionSql, digest: string, byteSize: number): Promise<void> {
+async function queueExtract(
+  objectStore: ObjectStore,
+  transaction: TransactionSql,
+  digest: string,
+  bytes: Uint8Array,
+): Promise<void> {
   // the row a completing job locks, so a job finishing now either sees this request or is seen by it
-  await transaction`
-    INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, ${byteSize})
-    ON CONFLICT (digest) DO UPDATE SET deleted_at = NULL
-  `
+  await trackReplayFile(objectStore, transaction, digest, bytes)
 
   if (await hasMatchLine(transaction, digest)) return
 
