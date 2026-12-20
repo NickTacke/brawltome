@@ -32,7 +32,6 @@ function steppingOf(isReview: boolean, review: Review, playback: Playback, onSte
 function useRestartOnPlayer(selectedSlot: number, restart: () => void) {
   const reviewedSlot = useRef(selectedSlot)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of player restarts the review
   useEffect(() => {
     if (reviewedSlot.current === selectedSlot) {
       return
@@ -40,7 +39,7 @@ function useRestartOnPlayer(selectedSlot: number, restart: () => void) {
 
     reviewedSlot.current = selectedSlot
     restart()
-  }, [selectedSlot])
+  }, [selectedSlot, restart])
 }
 
 /**
