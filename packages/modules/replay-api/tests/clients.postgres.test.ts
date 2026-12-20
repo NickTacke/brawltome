@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
 import { ClientCommandError, runClientCommand } from '../cli'
 import { authenticateClient, ClientNameTakenError, createClient } from '../clients'
-import { replayApiModule } from '../index'
+import { replayApiTablesOnly } from './own-tables'
 
 const connectionString = process.env.DATABASE_URL
 
@@ -15,7 +15,7 @@ describe.skipIf(!connectionString)('replay-api clients', () => {
   let printed: string[]
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replay_api_clients', modules: [replayApiModule] })
+    database = await createTestDatabase({ label: 'replay_api_clients', modules: [replayApiTablesOnly] })
   }, 20_000)
 
   afterAll(async () => {
@@ -23,7 +23,7 @@ describe.skipIf(!connectionString)('replay-api clients', () => {
   }, 20_000)
 
   beforeEach(async () => {
-    await database.sql`TRUNCATE replay_api.clients`
+    await database.sql`TRUNCATE replay_api.parses, replay_api.clients`
     keyFolder = await mkdtemp(join(tmpdir(), 'replay-api-keys-'))
     printed = []
   })

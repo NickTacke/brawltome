@@ -3,7 +3,7 @@ import { createTestDatabase, expectTablesMatchDatabase, type TestDatabase } from
 import { is } from 'drizzle-orm'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import * as replayApiTables from '../db/tables'
-import { replayApiModule } from '../index'
+import { replayApiTablesOnly } from './own-tables'
 
 const tables = Object.values(replayApiTables).flatMap((value) => (is(value, PgTable) ? [value] : []))
 const connectionString = process.env.DATABASE_URL
@@ -12,7 +12,7 @@ describe.skipIf(!connectionString)('replay-api drizzle tables', () => {
   let database: TestDatabase
 
   beforeAll(async () => {
-    database = await createTestDatabase({ label: 'replay_api_tables', modules: [replayApiModule] })
+    database = await createTestDatabase({ label: 'replay_api_tables', modules: [replayApiTablesOnly] })
   }, 20_000)
 
   afterAll(async () => {

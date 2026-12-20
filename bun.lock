@@ -340,6 +340,7 @@
       "name": "@brawltome/replay-api",
       "dependencies": {
         "@brawltome/foundation": "workspace:*",
+        "@brawltome/replays": "workspace:*",
         "drizzle-orm": "0.45.4",
       },
       "devDependencies": {

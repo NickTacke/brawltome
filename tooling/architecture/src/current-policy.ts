@@ -96,7 +96,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/ranking': ['@brawltome/player', '@brawltome/queue'],
     '@brawltome/request-admission': [],
     '@brawltome/replay-analysis': ['@brawltome/accounts'],
-    '@brawltome/replay-api': [],
+    '@brawltome/replay-api': ['@brawltome/replays'],
     '@brawltome/replays': ['@brawltome/accounts', '@brawltome/match-insights'],
     '@brawltome/statistics': ['@brawltome/queue'],
   },
