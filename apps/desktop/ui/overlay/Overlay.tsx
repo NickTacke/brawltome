@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import '../shared/tokens.css'
 import './overlay.css'
 import { cardScale } from './card-format'
@@ -94,7 +94,10 @@ function useCardsSize(scale: number, onResize: OverlayProps['onResize']) {
   const cardsRef = useRef<HTMLDivElement>(null)
   const onResizeRef = useRef(onResize)
 
-  onResizeRef.current = onResize
+  // the newest callback, for a resize after this render
+  useLayoutEffect(() => {
+    onResizeRef.current = onResize
+  }, [onResize])
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new zoom resizes the cards on screen but not the box the observer watches, so it observes again
   useEffect(() => {
