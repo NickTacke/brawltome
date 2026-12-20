@@ -4,9 +4,14 @@ import { useEffect, useState } from 'react'
 export function useHeldFor(isOn: boolean, delayMs: number): boolean {
   const [isHeld, setIsHeld] = useState(false)
 
+  // a condition that stopped starts its wait over the next time it holds
+  if (!isOn && isHeld) {
+    setIsHeld(false)
+  }
+
   useEffect(() => {
     if (!isOn) {
-      return setIsHeld(false)
+      return
     }
 
     const timer = setTimeout(() => setIsHeld(true), delayMs)
@@ -14,5 +19,5 @@ export function useHeldFor(isOn: boolean, delayMs: number): boolean {
     return () => clearTimeout(timer)
   }, [isOn, delayMs])
 
-  return isHeld
+  return isOn && isHeld
 }
