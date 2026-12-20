@@ -133,7 +133,7 @@ export function createOperationsTelemetryObserver(options: {
           record((active) => active.logger.warn('worker.measurements.timed_out'))
         }
       })
-      .catch((error) => record((active) => active.logger.error('worker.measurements.failed', error)))
+      .catch((error: unknown) => record((active) => active.logger.error('worker.measurements.failed', error)))
   }
 
   return { trigger }

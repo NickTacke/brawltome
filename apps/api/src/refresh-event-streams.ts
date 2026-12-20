@@ -126,7 +126,7 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
 
       listening = current
 
-      current.catch((error) => {
+      current.catch((error: unknown) => {
         if (listening === current) {
           listening = undefined
         }
