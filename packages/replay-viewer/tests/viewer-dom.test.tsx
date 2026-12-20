@@ -365,6 +365,21 @@ test('overlay toggles change what the viewer shows', () => {
   expect(container.textContent).toContain('Jump')
 })
 
+test('the inputs sit under the stage, not over it', () => {
+  render({ defaultOverlays: { inputs: true } })
+
+  expect(container.querySelector('.btv-stage .btv-inputs')).toBeNull()
+  expect(container.querySelector('.btv-stage + .btv-inputs')).not.toBeNull()
+})
+
+test('the hud toggle says what it shows', () => {
+  render()
+
+  const labels = [...container.querySelectorAll('label')].map((label) => label.textContent)
+
+  expect(labels).toContain('Damage and stocks')
+})
+
 test('a draw call that throws every frame is reported once', () => {
   const errors: Error[] = []
 

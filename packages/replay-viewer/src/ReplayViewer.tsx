@@ -28,7 +28,7 @@ export type ReplayViewerProps = {
   timeline: ReplayTimelineInput
   // draws the players, objects and stage; plainArt() when left out. keep it the same object between renders
   art?: ArtAdapter
-  // the level's camera bounds, platforms and blast zones, until the timeline carries them
+  // the level's camera bounds, platforms and blast zones, if the page has them. timelines carry no stage yet
   stage?: StageGeometry
   // names and colours by slot, for the HUD, the inputs and plainArt
   players?: PlayerInfo[]
@@ -229,8 +229,9 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
         <canvas ref={canvasRef} className="btv-canvas" aria-label="Match replay" />
         {preload === 'loading' ? <div className="btv-status">Loading art</div> : null}
         {overlays.hud ? <Hud match={match} step={playback.step} /> : null}
-        {overlays.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
       </div>
+      {/* under the stage, so the panels never cover the bottom of the level */}
+      {overlays.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
       {controls ? (
         <Controls
           match={match}
