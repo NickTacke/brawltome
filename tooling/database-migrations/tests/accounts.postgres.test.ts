@@ -129,7 +129,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
             (SELECT count(*)::int FROM public."user" WHERE id = ${accountId}) AS legacy_user_count
         `
 
-        // new accounts no longer get a V2 user row
+        // new accounts get no V2 user row
         expect({ user_count, identity_count, session_count, legacy_user_count }).toEqual({
           user_count: 1,
           identity_count: 1,
@@ -378,7 +378,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
           avatarUrl: null,
         })
 
-        // V2 sessions created after the migration are no longer imported
+        // V2 sessions created after the migration aren't imported
         expect(await runtime.accounts.authenticate(lateRawToken)).toEqual({ status: 'anonymous' })
       } finally {
         await runtimeDatabase.close()
