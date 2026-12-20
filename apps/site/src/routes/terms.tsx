@@ -11,7 +11,7 @@ function TermsPage() {
   return (
     <LegalPage
       title="Terms"
-      updated="9 Nov 2026"
+      updated="20 Dec 2026"
       intro={
         <p>
           The short version: BrawlTome is free, unofficial and offered as it is. Be fair to it and to other players.
