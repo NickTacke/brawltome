@@ -14,6 +14,7 @@ import {
   viewToCanvas,
 } from '@brawltome/replay-core'
 import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
+import { toError } from '../errors'
 import type { Match } from '../match'
 import type { Overlays } from '../overlays'
 import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
@@ -34,22 +35,30 @@ export type FrameInput = {
   trailSteps: number
   paths: Map<number, PathPoint[][]> | undefined
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
+  // a draw call that threw; the rest of the frame is still drawn
+  onError: (error: Error) => void
 }
 
 type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
 
-// every draw call starts in level units and leaves the canvas as it found it
-function inLevel(frame: Frame, draw: () => boolean | void): boolean {
+// every draw call starts in level units and leaves the canvas as it found it. a call that throws skips only itself
+// and counts as drawn, so a broken adapter never holds the clock
+function inLevel(frame: Frame, what: string, draw: () => boolean | void): boolean {
   const { ctx } = frame
 
   ctx.save()
-  ctx.setTransform(...frame.levelToCanvas)
 
-  const result = draw()
+  try {
+    ctx.setTransform(...frame.levelToCanvas)
 
-  ctx.restore()
+    return draw() !== false
+  } catch (error) {
+    frame.onError(toError(error, `draw ${what}`))
 
-  return result !== false
+    return true
+  } finally {
+    ctx.restore()
+  }
 }
 
 function lookOf(looks: ReplayLook[] | undefined, index: number | undefined) {
@@ -73,7 +82,7 @@ function drawStage(frame: Frame): void {
   const { art, match, view, width, height, levelToCanvas, scale } = frame
   const stage = { view, bounds: match.bounds, stage: match.timeline.stage, scale, width, height, levelToCanvas }
 
-  inLevel(frame, () => art.drawStage?.(frame.ctx, stage))
+  inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
 }
 
 function drawObject(frame: Frame, pose: ObjectPose): boolean {
@@ -104,7 +113,7 @@ function drawObject(frame: Frame, pose: ObjectPose): boolean {
     step,
   }
 
-  return inLevel(frame, () => art.drawObject?.(frame.ctx, drawing))
+  return inLevel(frame, `object ${pose.index}`, () => art.drawObject?.(frame.ctx, drawing))
 }
 
 function playerDrawing(frame: Frame, slot: number, pose: PlayerPose, inBubble: boolean): PlayerDrawing | undefined {
@@ -140,7 +149,7 @@ function drawPlayer(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble
     return true
   }
 
-  return inLevel(frame, () => frame.art.drawPlayer(frame.ctx, drawing))
+  return inLevel(frame, `player ${slot}`, () => frame.art.drawPlayer(frame.ctx, drawing))
 }
 
 function drawBubble(frame: Frame, bubble: Bubble): void {
@@ -148,7 +157,7 @@ function drawBubble(frame: Frame, bubble: Bubble): void {
   const color = frame.match.colors.get(slot) ?? '#888888'
   const drawing = { ...bubble, slot, color, scale: frame.scale }
 
-  inLevel(frame, () => frame.art.drawBubble?.(frame.ctx, drawing))
+  inLevel(frame, `the bubble of player ${slot}`, () => frame.art.drawBubble?.(frame.ctx, drawing))
 }
 
 function drawPaths(frame: Frame): void {
@@ -160,11 +169,11 @@ function drawPaths(frame: Frame): void {
     const trail = overlays.trail ? pathBetween(match.timeline, slot, step - trailSteps, step) : undefined
 
     if (path) {
-      inLevel(frame, () => drawPath(frame.ctx, path, color, scale))
+      inLevel(frame, 'a path', () => drawPath(frame.ctx, path, color, scale))
     }
 
     if (trail) {
-      inLevel(frame, () => drawTrail(frame.ctx, trail, color, scale))
+      inLevel(frame, 'a trail', () => drawTrail(frame.ctx, trail, color, scale))
     }
   }
 }
@@ -177,11 +186,11 @@ function drawLaunches(frame: Frame): void {
     const color = match.colors.get(launch.target) ?? '#888888'
 
     if (overlays.launches) {
-      inLevel(frame, () => drawLaunch(frame.ctx, launch, color, scale))
+      inLevel(frame, 'a launch', () => drawLaunch(frame.ctx, launch, color, scale))
     }
 
     if (overlays.stun) {
-      inLevel(frame, () => drawStun(frame.ctx, launch, progress, color, scale))
+      inLevel(frame, 'stun', () => drawStun(frame.ctx, launch, progress, color, scale))
     }
   }
 }
@@ -195,7 +204,7 @@ function drawHitstun(frame: Frame, poses: Map<number, PlayerPose>): void {
     const isStunned = playerStateAt(match.timeline, slot, step)?.hitstun ?? false
 
     if (isStunned && !launched.has(slot)) {
-      inLevel(frame, () => drawStun(frame.ctx, pose, undefined, match.colors.get(slot) ?? '#888888', scale))
+      inLevel(frame, 'stun', () => drawStun(frame.ctx, pose, undefined, match.colors.get(slot) ?? '#888888', scale))
     }
   }
 }
@@ -260,11 +269,11 @@ function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void
   const { overlays, match, step, scale } = frame
 
   if (overlays.hurtboxes) {
-    inLevel(frame, () => drawBoxes(frame.ctx, hurtboxesAt(match.timeline, step), HURTBOX_STYLE, scale))
+    inLevel(frame, 'hurtboxes', () => drawBoxes(frame.ctx, hurtboxesAt(match.timeline, step), HURTBOX_STYLE, scale))
   }
 
   if (overlays.hitboxes) {
-    inLevel(frame, () => drawBoxes(frame.ctx, hitboxesAt(match.timeline, step), HITBOX_STYLE, scale))
+    inLevel(frame, 'hitboxes', () => drawBoxes(frame.ctx, hitboxesAt(match.timeline, step), HITBOX_STYLE, scale))
   }
 
   drawLaunches(frame)
@@ -297,7 +306,7 @@ export function drawFrame(input: FrameInput): boolean {
   const areBubblesWhole = drawBubbles(frame, poses, bubbles)
   const overlayFrame = { step: frame.step, view: frame.view, scale: frame.scale, levelToCanvas, match: frame.match }
 
-  inLevel(frame, () => input.drawOverlay?.(frame.ctx, overlayFrame))
+  inLevel(frame, 'the overlay', () => input.drawOverlay?.(frame.ctx, overlayFrame))
 
   return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole
 }

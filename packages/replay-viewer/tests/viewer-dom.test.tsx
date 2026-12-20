@@ -364,3 +364,18 @@ test('overlay toggles change what the viewer shows', () => {
   expect(changes.at(-1)).toContain('inputs')
   expect(container.textContent).toContain('Jump')
 })
+
+test('a draw call that throws every frame is reported once', () => {
+  const errors: Error[] = []
+
+  const art: ArtAdapter = {
+    drawPlayer: () => {
+      throw new Error('no sprite for Run')
+    },
+  }
+
+  render({ art, defaultPlaying: true, onError: (error) => errors.push(error) })
+  runFrames(30)
+
+  expect(errors.map((error) => error.message)).toEqual(['no sprite for Run'])
+})

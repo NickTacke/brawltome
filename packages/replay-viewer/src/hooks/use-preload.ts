@@ -1,24 +1,10 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { useEffect, useState } from 'react'
 import type { ArtAdapter } from '../art-adapter'
+import { reportError, toError } from '../errors'
 import { useLatest } from './use-latest'
 
 export type PreloadState = 'loading' | 'ready'
-
-export function toError(error: unknown, what: string): Error {
-  return error instanceof Error ? error : new Error(`${what}: ${String(error)}`)
-}
-
-// reports through onError, or as an uncaught error when the page passes none, so a broken adapter is never silent
-export function reportError(onError: ((error: Error) => void) | undefined, error: Error): void {
-  if (onError) {
-    onError(error)
-
-    return
-  }
-
-  globalThis.reportError(error)
-}
 
 // runs the adapter's preload for a timeline. a failed preload still ends in ready: the viewer plays without the art
 export function usePreload(

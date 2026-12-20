@@ -4,13 +4,13 @@ import { useRef, useState } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import { drawFrame } from '../draw/draw-frame'
+import { reportError, toError } from '../errors'
 import type { Match } from '../match'
 import type { Overlays } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import type { CanvasSize } from './use-canvas-size'
 import { useIsomorphicLayoutEffect, useLatest } from './use-latest'
 import { longestHoldMs } from './use-playback'
-import { reportError, toError } from './use-preload'
 
 export type FrameDrawingOptions = {
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -52,7 +52,13 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
   const waitingSinceRef = useRef<number | null>(null)
   const { canvasRef, size, match, art, step, camera, overlays, paths, trailSteps, drawOverlay, isReady } = options
   const onErrorRef = useLatest(options.onError)
+  const reportedRef = useRef(new Set<string>())
   const { onWaitingChange } = options
+
+  // a broken draw call throws again every frame; each error is reported once per match and art
+  useIsomorphicLayoutEffect(() => {
+    reportedRef.current = new Set()
+  }, [match, art])
 
   useIsomorphicLayoutEffect(() => {
     const canvas = canvasRef.current
@@ -65,12 +71,21 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     const view = camera === 'follow' ? (match.camera.at(step) ?? match.bounds) : match.bounds
     let isWhole = true
 
+    const onError = (error: Error) => {
+      const key = `${error.name}: ${error.message}`
+
+      if (!reportedRef.current.has(key)) {
+        reportedRef.current.add(key)
+        reportError(onErrorRef.current, error)
+      }
+    }
+
     try {
-      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay }
+      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay, onError }
 
       isWhole = drawFrame({ ...frame, width: canvas.width, height: canvas.height })
     } catch (error) {
-      reportError(onErrorRef.current, toError(error, `draw step ${step}`))
+      onError(toError(error, `draw step ${step}`))
     }
 
     onWaitingChange(!isWhole)

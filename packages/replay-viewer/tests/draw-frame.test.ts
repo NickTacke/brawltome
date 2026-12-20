@@ -4,7 +4,7 @@ import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { prepareMatch } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
-import { fakeContext } from './fake-canvas'
+import { fakeContext, saveDepthOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
@@ -43,6 +43,7 @@ function frameAt(step: number, art: ArtAdapter, view = { x: -1000, y: -700, widt
     trailSteps: 60,
     paths: undefined,
     drawOverlay: undefined,
+    onError: () => {},
   }
 }
 
@@ -124,5 +125,33 @@ describe('drawFrame', () => {
     drawFrame(frame)
 
     expect(calls.at(-1)?.kind).toBe('overlay')
+  })
+
+  test('a draw call that throws skips only itself and leaves the canvas as it found it', () => {
+    const calls: Call[] = []
+    const errors: Error[] = []
+    const art = recordingArt(calls)
+    const drawPlayer = art.drawPlayer
+
+    art.drawPlayer = (ctx, player) => {
+      if (player.slot === 1) {
+        ctx.globalAlpha = 0
+        throw new Error('no sprite for Run')
+      }
+
+      return drawPlayer(ctx, player)
+    }
+
+    const frame = {
+      ...frameAt(150, art),
+      drawOverlay: () => calls.push({ kind: 'overlay' }),
+      onError: (error: Error) => errors.push(error),
+    }
+
+    expect(drawFrame(frame)).toBe(true)
+    expect(calls.map((call) => call.kind)).toEqual(['stage', 'object', 'player', 'overlay'])
+    expect(calls[2]?.drawing).toMatchObject({ slot: 2 })
+    expect(errors.map((error) => error.message)).toEqual(['no sprite for Run'])
+    expect(saveDepthOf(frame.ctx)).toBe(0)
   })
 })
