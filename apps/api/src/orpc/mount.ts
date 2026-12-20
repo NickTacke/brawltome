@@ -11,6 +11,8 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { OrpcContext, OrpcContextOptions } from './context'
 import { createOrpcContext } from './context'
+import type { NamedPublicApiSection } from './reference'
+import { createReferenceRoutes } from './reference'
 
 const RPC_PREFIX = '/rpc' as const
 // plain HTTP routes of the same router; /v1 is free of the other mounts in serve.ts
@@ -83,8 +85,10 @@ function mountHandler(
 }
 
 // the serve.ts wrapper already covers admission, telemetry and shutdown; this adds the routes behind it
-export function createOrpcRoutes(options: OrpcContextOptions & { router: MountableRouter }): Hono {
-  const { telemetry, internalSecret, router } = options
+export function createOrpcRoutes(
+  options: OrpcContextOptions & { router: MountableRouter; publicSections?: readonly NamedPublicApiSection[] },
+): Hono {
+  const { telemetry, internalSecret, router, publicSections = [] } = options
   const routes = new Hono()
   const readOpenApiDocument = createOpenApiDocumentReader(router)
 
@@ -119,6 +123,7 @@ export function createOrpcRoutes(options: OrpcContextOptions & { router: Mountab
   mountHandler(routes, REST_PREFIX, restHandler, contextOptions)
 
   routes.get('/openapi.json', async (c) => c.json(await readOpenApiDocument()))
+  routes.route('/', createReferenceRoutes({ router, sections: publicSections, serverUrl: REST_PREFIX }))
 
   return routes
 }

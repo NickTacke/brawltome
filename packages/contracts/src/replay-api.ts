@@ -6,7 +6,7 @@ import { z } from './zod'
 
 export const REPLAY_DATA_VERSION = 1
 
-const step = z.number().int()
+const step = z.number().int().describe('Step of the match, see `timeline.stepMs`')
 const slot = z.number().int().min(1)
 
 // a value per step, recorded only when it changes: [step, value] pairs in step order
@@ -31,8 +31,7 @@ const replayMatchSchema = z.object({
   isRanked: z.boolean(),
   isCustom: z.boolean(),
   hasTeams: z.boolean(),
-  // null for a timed match
-  stocks: z.number().int().nullable(),
+  stocks: z.number().int().nullable().describe('Null for a timed match'),
   durationMs: z.number().int().nonnegative(),
   players: z.array(replayPlayerSchema),
 })
@@ -56,10 +55,10 @@ const replayStatsSchema = z.object({
   timeInAirMs: z.number().int(),
   timeOnGroundMs: z.number().int(),
   timeOnWallMs: z.number().int(),
-  // null for a stock match, which the game doesn't score
-  score: z.number().int().nullable(),
-  // per weapon, the counters the game keeps for it, under its own names
-  weapons: z.record(z.string(), z.record(z.string(), z.number())),
+  score: z.number().int().nullable().describe('Null for a stock match'),
+  weapons: z
+    .record(z.string(), z.record(z.string(), z.number()))
+    .describe("Per weapon, the game's own counters under its own names. Game weapons only, no items"),
 })
 
 const attackEventSchema = z.object({
@@ -72,7 +71,6 @@ const attackEventSchema = z.object({
   air: z.boolean(),
 })
 
-// x and y are where the hit landed
 const hitEventSchema = z.object({
   step,
   type: z.literal('hit'),
@@ -81,26 +79,24 @@ const hitEventSchema = z.object({
   move: z.string(),
   weapon: z.string(),
   damage: z.number(),
-  x: z.number(),
-  y: z.number(),
+  x: z.number().describe('Where the hit landed'),
+  y: z.number().describe('Where the hit landed'),
 })
 
-// no killer when the player went out on their own
 const koEventSchema = z.object({
   step,
   type: z.literal('ko'),
   player: slot,
-  killer: slot.nullable(),
+  killer: slot.nullable().describe('Null when the player went out on their own'),
   damage: z.number(),
 })
 
-// the direction is empty for a dodge on the spot; a kind starting with Fast is the chase dodge after landing a hit
 const dodgeEventSchema = z.object({
   step,
   type: z.literal('dodge'),
   player: slot,
-  kind: z.string(),
-  direction: z.string(),
+  kind: z.string().describe('Starts with `Fast` for the chase dodge after landing a hit'),
+  direction: z.string().describe('Empty for a dodge on the spot'),
 })
 
 const movementEventSchema = z.object({
@@ -117,47 +113,53 @@ export const replayEventSchema = z.union([
   movementEventSchema,
 ])
 
-// one position sample every `every` steps, from step `from`
-const replayTrackSchema = z.object({ slot, from: step, x: z.array(z.number()), y: z.array(z.number()) })
-
-// each player's state as series; an empty series is one the line didn't record
-const replayStateSchema = z.object({
+const replayTrackSchema = z.object({
   slot,
-  facingRight: seriesOf(z.boolean()),
-  status: seriesOf(z.string()),
-  damage: seriesOf(z.number()),
-  stocks: seriesOf(z.number().int()),
-  weapon: seriesOf(z.string()),
-  move: seriesOf(z.string()),
-  hitstun: seriesOf(z.boolean()),
-  dodging: seriesOf(z.boolean()),
-  inAir: seriesOf(z.boolean()),
-  airJumpsUsed: seriesOf(z.number().int()),
-  invulnerable: seriesOf(z.boolean()),
-  afterRespawn: seriesOf(z.boolean()),
-  // the step of the last hit the player took
-  lastHit: seriesOf(step),
+  from: step.describe('Step of the first sample'),
+  x: z.array(z.number()).describe('One sample every `positions.every` steps'),
+  y: z.array(z.number()).describe('One sample every `positions.every` steps'),
 })
 
+const replayStateSchema = z
+  .object({
+    slot,
+    facingRight: seriesOf(z.boolean()),
+    status: seriesOf(z.string()),
+    damage: seriesOf(z.number()),
+    stocks: seriesOf(z.number().int()),
+    weapon: seriesOf(z.string()),
+    move: seriesOf(z.string()),
+    hitstun: seriesOf(z.boolean()),
+    dodging: seriesOf(z.boolean()),
+    inAir: seriesOf(z.boolean()),
+    airJumpsUsed: seriesOf(z.number().int()),
+    invulnerable: seriesOf(z.boolean()),
+    afterRespawn: seriesOf(z.boolean()),
+    lastHit: seriesOf(step).describe('Step of the last hit the player took'),
+  })
+  .describe('Per player, `[step, value]` pairs recorded when the value changes. Empty when not recorded')
+
 const replayTimelineSchema = z.object({
-  stepMs: z.number().int().positive(),
+  stepMs: z.number().int().positive().describe('Length of a step in ms. All times in the timeline are steps'),
   startStep: step,
   endStep: step,
   events: z.array(replayEventSchema),
-  positions: z.object({ every: z.number().int().positive(), slots: z.array(replayTrackSchema) }),
+  positions: z.object({
+    every: z.number().int().positive().describe('Steps between two samples'),
+    slots: z.array(replayTrackSchema),
+  }),
   state: z.array(replayStateSchema),
 })
 
 export const replayDataSchema = z
   .object({
     version: z.literal(REPLAY_DATA_VERSION),
-    build: z.string(),
-    patch: z.string(),
-    isReliable: z.boolean(),
+    build: z.string().describe('Parser version'),
+    patch: z.string().describe('Game patch'),
+    isReliable: z.boolean().describe("False when the parse doesn't match the game's own end-of-match counters"),
     match: replayMatchSchema,
     stats: z.array(replayStatsSchema),
-    // null for a custom room, which bh-native records no timeline for
-    timeline: replayTimelineSchema.nullable(),
+    timeline: replayTimelineSchema.nullable().describe('Null for a custom room'),
   })
   .meta({ id: 'ReplayData' })
 
@@ -174,10 +176,16 @@ export const replayParseSchema = z
   .object({
     id: z.uuid(),
     status: z.enum(['queued', 'done', 'failed', 'expired']),
-    patch: z.string().nullable(),
-    build: z.string().nullable(),
-    isReliable: z.boolean().nullable(),
-    failure: z.enum(replayParseFailures).nullable(),
+    patch: z.string().nullable().describe('Game patch, set when `done`'),
+    build: z.string().nullable().describe('Parser version, set when `done`'),
+    isReliable: z
+      .boolean()
+      .nullable()
+      .describe("Set when `done`. False when the parse doesn't match the game's own end-of-match counters"),
+    failure: z
+      .enum(replayParseFailures)
+      .nullable()
+      .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
   })
   .meta({ id: 'ReplayParse' })
 

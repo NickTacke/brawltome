@@ -4,7 +4,7 @@ import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
 import { createPostgresDiscovery } from '@brawltome/discovery'
 import type { Migration, ModuleRuntime } from '@brawltome/foundation'
-import { checkModuleList, createS3ObjectStore } from '@brawltome/foundation'
+import { checkModuleList, createS3ObjectStore, listPublicApiSections } from '@brawltome/foundation'
 import {
   createPlayerRefreshReservations,
   createPostgresCareerPlayers,
@@ -321,8 +321,16 @@ app.use(
   }),
 )
 
-// oRPC is served next to tRPC while the modules move over one by one: /rpc/*, /v1/* and /openapi.json
-app.route('/', createOrpcRoutes({ telemetry, internalSecret: process.env.INTERNAL_API_SECRET, router: orpcRouter }))
+// oRPC is served next to tRPC while the modules move over one by one: /rpc/*, /v1/*, /openapi.json and /docs
+app.route(
+  '/',
+  createOrpcRoutes({
+    telemetry,
+    internalSecret: process.env.INTERNAL_API_SECRET,
+    router: orpcRouter,
+    publicSections: listPublicApiSections(apiModules),
+  }),
+)
 
 app.route('/health', createHealthRoutes(lifecycle))
 

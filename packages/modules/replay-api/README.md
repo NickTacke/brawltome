@@ -2,7 +2,8 @@
 
 Lets the sites we invite send a replay with a key and fetch the parsed match. It owns the keys and who sent which
 file; parsing is the `replays` module's. A ranked game sent here becomes a public BrawlTome match with no uploader;
-anything else stays private to its sender. The guide for the sites is `docs/replay-api.md`.
+anything else stays private to its sender. The sites read the reference at <https://api.brawltome.app/docs>: its
+section text is `api/reference.ts`, the rest comes from the procedures and `replayDataSchema`.
 
 ## What it owns
 
@@ -63,6 +64,7 @@ All three take the key as a bearer token, and each counts against the request bu
 - `accept-encoding.ts`: whether the caller's `Accept-Encoding` takes a gzipped body
 - `parse-state.ts`: a parse as its client sees it
 - `api/procedures.ts`: the three procedures
+- `api/reference.ts`: the module's section of the public API reference
 - `cli.ts` and `scripts/client.ts`: the `replay-api-client` command
 - `migrations/`, `db/tables.ts`, `tests/`
 

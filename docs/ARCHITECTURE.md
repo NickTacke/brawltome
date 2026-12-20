@@ -25,7 +25,7 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | `queue` | `queue` | The job queue: leases, scheduling, dead letters |
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
 | `replay-analysis` | `replay_analysis` | None left: keeps the deployed prototype migration and the one that dropped its schema |
-| `replay-api` | `replay_api` | Keys of the sites we invite to the replay API, and the files they sent ([guide](replay-api.md)) |
+| `replay-api` | `replay_api` | Keys of the sites we invite to the replay API, and the files they sent ([reference](https://api.brawltome.app/docs)) |
 | `replays` | `replays` | Replay files, parse jobs, matches, extracts for the replay API, and the art the match page draws |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
 | `statistics` | `statistics` | Cohorts, legend meta, weapon usage, history |
@@ -40,8 +40,8 @@ export const rankingModule = {
 } satisfies BrawltomeModule
 ```
 
-`dependsOn` lists the modules that must be loaded beside it. At run time that, plus the optional `routes` described
-under API, is all a module registers: the rest of `index.ts` is plain exports, mostly `createPostgres<Thing>(database)`
+`dependsOn` lists the modules that must be loaded beside it. At run time that, plus the optional `routes` and
+`publicApi` described under API, is all a module registers: the rest of `index.ts` is plain exports, mostly `createPostgres<Thing>(database)`
 factories. Adding a module to the build checks is a separate step, listed under Checks.
 
 Modules are rebuilt one at a time. Until then a module keeps its old layout; see
@@ -144,6 +144,11 @@ The API is Hono. tRPC (`apps/api/src/router`, `apps/api/src/trpc`) serves the si
 plain routes live in `apps/api/src/routes`. oRPC (`apps/api/src/orpc`) runs beside it while the modules move over one
 at a time: `/rpc/*` speaks the oRPC protocol, `/v1/*` is the same router as plain HTTP, and `/openapi.json` is the
 generated OpenAPI document, which lists only what `/v1` serves. tRPC stays until each module's routes have moved.
+
+`/docs` is the public API reference (Scalar, pinned in `apps/api/src/orpc/reference.ts`), read from
+`/docs/openapi.json`. That document holds only the procedures tagged with the name of a module that sets
+`publicApi` (a section title and text); every other route stays out of it. Field descriptions come from the
+contract schemas' `.describe()`.
 
 The desktop app has its own routes under `/desktop/v1` (`apps/api/src/routes/desktop-v1.routes.ts`, logic in
 `apps/api/src/desktop`). They are public, answer from stored data only and never wait on Brawlhalla. Every request
