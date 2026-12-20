@@ -1,7 +1,7 @@
 import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { discoverySearchOutputSchema } from '@brawltome/contracts'
 import { readApi } from './api'
-import { failureText } from './optional-read'
+import { logFailure } from './telemetry'
 
 export type SearchResults = { players: DiscoveryPlayerHitContract[]; guilds: DiscoveryClanHitContract[] }
 
@@ -20,7 +20,7 @@ export async function loadSearch(query: string): Promise<SearchResults> {
     return { players, guilds: clans }
   } catch (error) {
     // the message reaches the browser, so the detail only goes to the server log
-    console.error(failureText(error))
+    logFailure('site.search.load_failed', error)
 
     throw new Error('search failed')
   }

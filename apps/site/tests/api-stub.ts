@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, mock, spyOn } from 'bun:test'
+import { siteTelemetry } from '../src/server/telemetry'
 
 export const apiUrl = 'http://api.test'
 
@@ -22,7 +23,7 @@ export function useApiSettings() {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
     process.env.INTERNAL_API_SECRET = 'test-internal-secret'
-    spyOn(console, 'error').mockImplementation(() => undefined)
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {

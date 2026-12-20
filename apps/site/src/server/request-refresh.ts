@@ -3,7 +3,7 @@ import type { RefreshOutcomeContract } from '@brawltome/contracts'
 import { visitorRefreshResponseSchema } from '@brawltome/contracts'
 import type { RefreshAnswer } from '../components/refresh/refresh-answer'
 import { postApi } from './api'
-import { failureText } from './optional-read'
+import { logFailure } from './telemetry'
 import type { Visitor } from './visitor-headers'
 
 export type RefreshTarget = 'players' | 'clans'
@@ -50,7 +50,7 @@ export async function requestRefresh(
 
     return toAnswer(answer.refresh)
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.refresh.request_failed', error)
 
     return unavailable
   }

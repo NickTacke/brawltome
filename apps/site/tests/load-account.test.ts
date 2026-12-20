@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { loadAccount } from '../src/server/load-account'
 import { loadRailAccount } from '../src/server/load-rail-account'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const apiUrl = 'http://api.test'
 const publicApiUrl = 'https://api.brawltome.app'
@@ -114,7 +115,7 @@ beforeEach(() => {
   process.env.INTERNAL_API_URL = apiUrl
   process.env.INTERNAL_API_SECRET = 'test-secret'
   process.env.PUBLIC_API_URL = publicApiUrl
-  spyOn(console, 'error').mockImplementation(() => undefined)
+  spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
 })
 
 afterEach(() => {

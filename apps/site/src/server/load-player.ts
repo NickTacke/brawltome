@@ -19,7 +19,8 @@ import type { z } from 'zod'
 import { readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import { withOfficialValhallanTier } from './official-tier'
-import { failureText, optionalRead, readOptional } from './optional-read'
+import { optionalRead, readOptional } from './optional-read'
+import { logFailure } from './telemetry'
 
 type PlayerClanMembership = z.infer<typeof playerClanMembershipSchema>
 
@@ -82,7 +83,7 @@ async function readRequiredParts(playerId: number): Promise<RequiredParts> {
       readApi(`/players/${playerId}/career`, nullablePlayerCareerProfileSchema, description),
     ])
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.player.load_failed', error)
 
     throw new Error(`load player ${playerId}: the player could not be read`)
   }

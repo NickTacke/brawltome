@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { cachedRead } from '../src/server/cached-read'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const freshMs = 60_000
 const retryMs = 5_000
@@ -22,7 +23,7 @@ function failing() {
 
 describe('cachedRead', () => {
   beforeEach(() => {
-    spyOn(console, 'error').mockImplementation(() => undefined)
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
   })
 
   test('reads once while the copy is fresh', async () => {

@@ -11,8 +11,9 @@ import type { AccountPage, PlayerFacts } from '../components/account/account-mod
 import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
-import { failureText, optionalRead, readOptional } from './optional-read'
+import { optionalRead, readOptional } from './optional-read'
 import type { VisitorSession } from './session-cookie'
+import { logFailure } from './telemetry'
 
 // as many player reads at once as the old account page made
 const playerReadsAtOnce = 5
@@ -114,7 +115,7 @@ export async function loadAccount(session: AccountSession): Promise<AccountPage>
   try {
     return await loadAccountOrThrow(session)
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.account.load_failed', error)
 
     // thrown messages reach the page's html, so the detail only goes to the server log
     throw new Error('load account: the account could not be read')

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { pinForVisitor, reorderPinsForVisitor, signOutVisitor, unpinForVisitor } from '../src/server/account-writes'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const apiUrl = 'http://api.test'
 const token = 'raw-session-token'
@@ -42,7 +43,7 @@ const pins = [
 beforeEach(() => {
   process.env.INTERNAL_API_URL = apiUrl
   process.env.INTERNAL_API_SECRET = 'test-secret'
-  spyOn(console, 'error').mockImplementation(() => undefined)
+  spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
 })
 
 afterEach(() => {

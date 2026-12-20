@@ -1,4 +1,4 @@
-import { failureText } from './optional-read'
+import { logFailure } from './telemetry'
 
 type CacheTimes = {
   // how long a good copy is served before the source is asked again
@@ -21,7 +21,7 @@ export function cachedRead<T>(read: () => Promise<T>, { freshMs, retryMs }: Cach
     try {
       copy = { value: await read(), nextReadAtMs: nowMs + freshMs }
     } catch (error) {
-      console.error(failureText(error))
+      logFailure('site.cached_read.failed', error)
 
       copy = { value: copy.value, nextReadAtMs: nowMs + retryMs }
     }

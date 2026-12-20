@@ -3,8 +3,8 @@ import type { AccountPinnedPlayersContract } from '@brawltome/contracts'
 import { accountPinnedPlayersSchema, accountSignOutSchema } from '@brawltome/contracts'
 import type { PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
 import { writeApi } from './api'
-import { failureText } from './optional-read'
 import type { VisitorSession } from './session-cookie'
+import { logFailure, siteTelemetry } from './telemetry'
 
 /** A write as the server function sees it: the visitor's session, and whether a page of this site sent it. */
 export type AccountWriteRequest = {
@@ -20,7 +20,7 @@ function refusesRequest(request: AccountWriteRequest, description: string): bool
     return false
   }
 
-  console.error(`${description}: refused a request from another site`)
+  siteTelemetry.logger.error('site.account.write_refused', undefined, { action: description })
 
   return true
 }
@@ -39,7 +39,7 @@ async function writePins(request: AccountWriteRequest, description: string, writ
 
     return { kind: 'saved', pinOrder: pins.map(({ brawlhallaId }) => brawlhallaId) }
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.account.pins_write_failed', error)
 
     return { kind: 'failed' }
   }
@@ -90,7 +90,7 @@ export async function signOutVisitor(request: AccountWriteRequest): Promise<Sign
 
     await writeApi('POST', '/account/sign-out', {}, accountSignOutSchema, description, options)
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.account.sign_out_failed', error)
 
     return { kind: 'failed' }
   }

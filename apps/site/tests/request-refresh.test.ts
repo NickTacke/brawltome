@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { requestRefresh } from '../src/server/request-refresh'
+import { siteTelemetry } from '../src/server/telemetry'
 import type { Visitor } from '../src/server/visitor-headers'
 
 const apiUrl = 'http://api.test'
@@ -57,7 +58,7 @@ describe('requestRefresh', () => {
     process.env.INTERNAL_API_URL = apiUrl
     process.env.INTERNAL_API_SECRET = 'test-secret'
     process.env.TURNSTILE_SITE_KEY = 'site-key'
-    spyOn(console, 'error').mockImplementation(() => {})
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {

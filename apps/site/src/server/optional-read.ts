@@ -1,6 +1,4 @@
-export function failureText(error: unknown): string {
-  return error instanceof Error ? error.message : 'unknown failure'
-}
+import { logFailure } from './telemetry'
 
 // a short limit, so a slow optional read can't double how long the visitor waits for numbers that only decorate the page
 export const optionalRead = { timeoutMs: 3_000 }
@@ -10,7 +8,7 @@ export async function readOptional<T>(read: () => Promise<T>, fallback: T): Prom
   try {
     return await read()
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.optional_read.failed', error)
 
     return fallback
   }

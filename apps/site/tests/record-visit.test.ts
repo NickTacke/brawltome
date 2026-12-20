@@ -1,5 +1,6 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 import { recordSiteEvent, recordVisit } from '../src/server/record-visit'
+import { siteTelemetry } from '../src/server/telemetry'
 import type { VisitSignals } from '../src/server/visit-signals'
 import { stubFetch, useApiSettings } from './api-stub'
 
@@ -45,7 +46,7 @@ describe('recordVisit', () => {
   })
 
   test('a failed send never fails the page, and the log never names the visitor', async () => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
 
     stubFetch(() => ({ status: 500, body: {} }))
 
@@ -93,7 +94,7 @@ describe('recordSiteEvent', () => {
   )
 
   test('a failed send never fails the search, and the log names neither the visitor nor the query', async () => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const errors = spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
 
     stubFetch(() => ({ status: 500, body: {} }))
 

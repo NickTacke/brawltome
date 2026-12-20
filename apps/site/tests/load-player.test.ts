@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { loadPlayer } from '../src/server/load-player'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const apiUrl = 'http://api.test'
 const observedAt = '2026-11-01T12:00:00.000Z'
@@ -106,7 +107,7 @@ describe('loadPlayer', () => {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
     process.env.INTERNAL_API_SECRET = 'test-secret'
-    spyOn(console, 'error').mockImplementation(() => {})
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {

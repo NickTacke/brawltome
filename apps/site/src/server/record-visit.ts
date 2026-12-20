@@ -2,7 +2,8 @@ import '@tanstack/react-start/server-only'
 import type { SiteEventInputContract, SiteVisitInputContract } from '@brawltome/contracts'
 import { siteVisitResponseSchema } from '@brawltome/contracts'
 import { postApi } from './api'
-import { failureText, optionalRead } from './optional-read'
+import { optionalRead } from './optional-read'
+import { logFailure } from './telemetry'
 import type { VisitSignals } from './visit-signals'
 import { isCountableVisit } from './visit-signals'
 import type { Visitor } from './visitor-headers'
@@ -21,7 +22,7 @@ async function passToApi(path: string, counted: unknown, action: string, request
   try {
     await postApi(path, counted, siteVisitResponseSchema, action, { ...optionalRead, headers: visitor.headers })
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.visits.send_failed', error)
   }
 }
 

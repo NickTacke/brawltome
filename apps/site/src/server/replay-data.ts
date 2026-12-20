@@ -3,7 +3,7 @@ import type { MatchDetailContract, MyReplayContract, ReplayUploadResultContract 
 import { matchDetailSchema, myReplaysSchema, replayUploadResultSchema } from '@brawltome/contracts'
 import type { AccountWriteRequest } from './account-writes'
 import { ApiAnswerError, postApiForm, readApi, readApiFile } from './api'
-import { failureText } from './optional-read'
+import { logFailure, siteTelemetry } from './telemetry'
 
 export type UploadAnswer =
   | { kind: 'uploaded'; outcomes: ReplayUploadResultContract['outcomes'] }
@@ -17,7 +17,7 @@ const uploadTimeoutMs = 30_000
 /** Sends the visitor's replay files to the api; refuses a request another site made with the visitor's cookie. */
 export async function uploadForVisitor(files: File[], request: AccountWriteRequest): Promise<UploadAnswer> {
   if (!request.isSameOrigin) {
-    console.error('upload replays: refused a request from another site')
+    siteTelemetry.logger.error('site.replays.upload_refused')
 
     return { kind: 'failed' }
   }
@@ -49,7 +49,7 @@ export async function uploadForVisitor(files: File[], request: AccountWriteReque
       return { kind: 'signedOut' }
     }
 
-    console.error(failureText(error))
+    logFailure('site.replays.upload_failed', error)
 
     return { kind: 'failed' }
   }
@@ -105,7 +105,7 @@ export async function serveReplayFile(matchId: string, sessionToken?: string): P
       return new Response('No such match.', { status: 404 })
     }
 
-    console.error(failureText(error))
+    logFailure('site.replays.replay_file_failed', error)
 
     return new Response('The replay could not be loaded.', { status: 502 })
   }
@@ -145,7 +145,7 @@ export async function servePlaybackTimeline(
       return new Response('No such timeline.', { status: 404 })
     }
 
-    console.error(failureText(error))
+    logFailure('site.replays.playback_timeline_failed', error)
 
     return new Response('The timeline could not be loaded.', { status: 502 })
   }

@@ -1,9 +1,9 @@
 import type { CachedImage, ImageCache } from './image-cache'
 import { createImageCache } from './image-cache'
 import { loadPatches } from './load-patches'
-import { failureText } from './optional-read'
 import type { PatchNote } from './patch-feed'
 import { findPatchImageSource } from './patch-image-names'
+import { logFailure } from './telemetry'
 
 type ProxyOptions = {
   loadNotes: () => Promise<PatchNote[] | null>
@@ -81,7 +81,7 @@ export function createPatchImageProxy({ loadNotes, cache }: ProxyOptions) {
 
       return image
     } catch (error) {
-      console.error(failureText(error))
+      logFailure('site.patch_image.load_failed', error)
 
       return null
     }

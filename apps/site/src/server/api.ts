@@ -1,5 +1,6 @@
 import '@tanstack/react-start/server-only'
 import type { ZodType } from 'zod'
+import { siteTelemetry } from './telemetry'
 
 const defaultTimeoutMs = 10_000
 
@@ -30,14 +31,6 @@ function isTimeout(error: unknown): boolean {
   return error instanceof Error && error.name === 'TimeoutError'
 }
 
-function describeError(error: unknown): { name: string; code?: string } {
-  if (!(error instanceof Error)) {
-    return { name: 'unknown' }
-  }
-
-  return { name: error.name, code: (error as NodeJS.ErrnoException).code }
-}
-
 // errors from fetch and json parsing can quote the url or the body, and these messages can reach the browser
 async function withFailureMessage<T>(
   work: () => Promise<T>,
@@ -52,8 +45,8 @@ async function withFailureMessage<T>(
       throw new Error(`${description}: api gave no answer within ${timeoutMs} ms`)
     }
 
-    // only the kind of failure, the message can quote the url
-    console.error(`${description}: ${failure}`, describeError(error))
+    // only the kind of failure, the message can quote the url; the logger keeps the error's name and code
+    siteTelemetry.logger.error('site.api.request_failed', error, { action: description, failure })
 
     throw new Error(`${description}: ${failure}`)
   }

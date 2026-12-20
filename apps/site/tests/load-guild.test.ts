@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { ClanProfileContract } from '@brawltome/contracts'
 import { batchIds, loadGuild } from '../src/server/load-guild'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const apiUrl = 'http://api.test'
 const provenance = { source: 'v1-guild-stats', outcome: 'success' } as const
@@ -109,7 +110,7 @@ describe('loadGuild', () => {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
     process.env.INTERNAL_API_SECRET = 'test-internal-secret'
-    spyOn(console, 'error').mockImplementation(() => undefined)
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
