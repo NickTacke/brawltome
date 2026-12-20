@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Database, JsonValue, Sql } from '@brawltome/foundation'
+import type { Database, JsonValue, Queryable, Sql } from '@brawltome/foundation'
 import type { LegendReference } from '@brawltome/game-data'
 import { legendSlug, legends as referenceLegends } from '@brawltome/game-data'
 import type { EffectLineage } from '@brawltome/queue'
@@ -406,7 +406,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     weaponTwo: legend.weaponTwo,
   }))
 
-  async function members(sql: typeof client, cohortIds: readonly string[]): Promise<MemberRow[]> {
+  async function members(sql: Queryable, cohortIds: readonly string[]): Promise<MemberRow[]> {
     if (cohortIds.length === 0) {
       return []
     }
@@ -435,7 +435,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     `
   }
 
-  async function auditLegacy(sql: typeof client): Promise<CohortAudit | null> {
+  async function auditLegacy(sql: Queryable): Promise<CohortAudit | null> {
     const [cohort] = await sql<CohortRow[]>`
       SELECT id, methodology_version, source_snapshot_id, source_generation_id, source_observed_at,
              region, bracket, sample_cap, minimum_evidence_players, eligible_players,
@@ -466,7 +466,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     }
   }
 
-  async function auditLaunch(sql: typeof client, generationId?: string): Promise<LaunchCohortAudit | null> {
+  async function auditLaunch(sql: Queryable, generationId?: string): Promise<LaunchCohortAudit | null> {
     const [generation] = await sql<GenerationRow[]>`
       SELECT * FROM statistics.cohort_generations
       WHERE (${generationId ?? null}::uuid IS NULL OR id = ${generationId ?? null})
@@ -547,7 +547,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
   // a replay shares its effect with the original, so the last completion is taken across every operation of that effect
   async function lastCompletedByCohort(
-    sql: typeof client,
+    sql: Queryable,
     generationId: string,
     product: CollectionProduct,
   ): Promise<Map<string, Date>> {
@@ -578,7 +578,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
   }
 
   async function collectionProgress(
-    sql: typeof client,
+    sql: Queryable,
     generationId: string,
     product: CollectionProduct,
   ): Promise<CellCollectionProgress[]> {
@@ -637,7 +637,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     }))
   }
 
-  async function careerScopeAggregates(sql: typeof client, generationId: string): Promise<CareerScopeAggregate[]> {
+  async function careerScopeAggregates(sql: Queryable, generationId: string): Promise<CareerScopeAggregate[]> {
     const [duplicatePlayer] = await sql<Array<{ brawlhalla_id: string }>>`
       SELECT member.brawlhalla_id
       FROM statistics.cohort_members member
@@ -697,7 +697,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
   }
 
   async function materializeCareerWeaponUsage(
-    sql: typeof client,
+    sql: Queryable,
     generationId: string,
     decision: DecisionRow,
     scopes: readonly CareerScopeAggregate[],
@@ -795,7 +795,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
   }
 
   async function inspectCollectionAttempt(
-    sql: typeof client,
+    sql: Queryable,
     authorization: CollectionAttemptAuthorization,
   ): Promise<CollectionAttemptPreflightResult | 'already-recorded'> {
     if (!Number.isSafeInteger(authorization.attemptNumber) || authorization.attemptNumber < 1) {
@@ -847,7 +847,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
   }
 
   // the newest generation keeps its place until it is due, or until a stalled one runs out of observation window
-  async function readBlockingGenerationId(sql: typeof client): Promise<string | null> {
+  async function readBlockingGenerationId(sql: Queryable): Promise<string | null> {
     const [latest] = await sql<LaunchGenerationPaceRow[]>`
       SELECT generation.id, generation.methodology_version, generation.evidence_state,
              generation.observation_window_starts_at, generation.observation_window_ends_at,
@@ -868,9 +868,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     async reconcileCohort(snapshot): Promise<CohortAudit> {
       const selected = selectLaunchCohort(snapshot)
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtext('statistics:eu-diamond-plus'))`
         const existing = await auditLegacy(sql)
 
@@ -919,9 +917,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     async reconcileLaunchCohort(snapshots): Promise<LaunchCohortAudit> {
       const selected = selectFullLaunchCohort(snapshots)
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${selected.methodologyVersion}, 210))`
 
         const [existing] = await sql<Array<{ id: string }>>`
@@ -1150,7 +1146,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
     async preflightCollectionAttempt(authorization): Promise<CollectionAttemptPreflightResult> {
       return client.begin(async (transaction) => {
-        const result = await inspectCollectionAttempt(transaction as unknown as typeof client, authorization)
+        const result = await inspectCollectionAttempt(transaction, authorization)
 
         return result === 'already-recorded' ? 'allowed' : result
       })
@@ -1159,8 +1155,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     async recordCollectionAttempt(authorization): Promise<CollectionAttemptResult> {
       const product = productFromKind(authorization.kind)
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
+      return client.begin(async (sql) => {
         const inspected = await inspectCollectionAttempt(sql, authorization)
 
         if (inspected !== 'allowed') {
@@ -1243,9 +1238,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       const product = productFromKind(authorization.kind)
       const observedAt = observation.observedAt ?? new Date()
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         const [bound] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.collection_operations
           WHERE cohort_id = ${authorization.cohortId} AND brawlhalla_id = ${authorization.brawlhallaId}
@@ -1372,9 +1365,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         throw new Error('publication intent does not match the fixed operation identity')
       }
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         const [existingBinding] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.publication_operations
           WHERE generation_id = ${intent.generationId} AND product = ${intent.product}
@@ -1473,9 +1464,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       result: PublicationCommitResult
       decision: PublicationDecisionAudit | null
     }> {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         const [bound] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.publication_operations
           WHERE generation_id = ${authorization.generationId} AND product = ${authorization.product} FOR SHARE
@@ -1695,9 +1684,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       result: LegendMetaPublicationCommitResult
       decision: LegendMetaPublicationDecisionAudit | null
     }> {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         const [bound] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.legend_meta_publication_operations
           WHERE generation_id = ${authorization.generationId} FOR SHARE
