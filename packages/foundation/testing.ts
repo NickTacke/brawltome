@@ -76,16 +76,17 @@ export async function ensureServerRoles(): Promise<void> {
 }
 
 async function ensureServerRole(serverUrl: string, role: string): Promise<void> {
-  const statement = `CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`
+  const attributes = 'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS'
 
   try {
-    await runAsAdmin(serverUrl, statement)
+    await runAsAdmin(serverUrl, `CREATE ROLE ${role} ${attributes}`)
   } catch (error) {
-    if (isCreatedByAnotherFile(error)) {
-      return
+    if (!isCreatedByAnotherFile(error)) {
+      throw new Error(`create the ${role} role: ${errorMessage(error)}`, { cause: error })
     }
 
-    throw new Error(`create the ${role} role: ${errorMessage(error)}`, { cause: error })
+    // a role left by an older run can lack what production gives it
+    await runAsAdmin(serverUrl, `ALTER ROLE ${role} ${attributes}`)
   }
 }
 

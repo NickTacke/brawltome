@@ -7,7 +7,7 @@ variable "NEXT_PUBLIC_TURNSTILE_SITE_KEY" {
 }
 
 variable "NEXT_PUBLIC_ANALYTICS_ENABLED" {
-  default = ""
+  default = "false"
 }
 
 # set on master to push every release image as ghcr.io/nicktacke/brawltome-<target>:<IMAGE_TAG>
