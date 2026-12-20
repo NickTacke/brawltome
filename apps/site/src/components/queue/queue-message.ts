@@ -2,7 +2,6 @@ import type { LeaderboardRecentActivityOutput } from '@brawltome/contracts'
 
 export type QueueMessage = { title: string; body: string }
 
-/** What to show in place of the table, or null when there are players to list. */
 export function queueMessage(view: LeaderboardRecentActivityOutput): QueueMessage | null {
   if (view.status === 'unavailable' && view.reason === 'not_enough_history') {
     return {

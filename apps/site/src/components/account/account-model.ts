@@ -5,7 +5,7 @@ import type {
 } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
 
-/** A pinned player as a row shows it. Every fact but the id is missing when the site has never stored the player. */
+// every fact but the id is missing when the site has never stored the player
 export type PinnedPlayerRow = {
   brawlhallaId: number
   name: string | null
@@ -18,7 +18,6 @@ export type PinnedPlayerRow = {
   games: number
 }
 
-/** A player's name as the site shows it, or the id when the site has never stored the player. */
 export function playerLabel(player: Pick<PinnedPlayerRow, 'brawlhallaId' | 'name'>): string {
   return player.name ? fixEncoding(player.name) : `Player ${player.brawlhallaId}`
 }
@@ -75,7 +74,7 @@ export function toPinnedPlayerRow(brawlhallaId: number, facts: PlayerFacts | und
 // a check finishes within a few minutes, so one still pending after this is stuck and the visitor should try again
 const stalledAfterMs = 15 * 60 * 1000
 
-/** The verified account wins over any later attempt; without one, the latest attempt says where verification is. */
+// the verified account wins over any later attempt; without one, the latest attempt counts
 export function toVerification(
   state: PrimaryPlayerVerificationStateContract,
   factsById: ReadonlyMap<number, PlayerFacts>,

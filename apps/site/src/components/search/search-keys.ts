@@ -4,14 +4,14 @@ export type SearchTarget = { kind: 'player' | 'guild'; id: number }
 
 const shortestQueryLength = 2
 
-/** The text worth sending to search, or null while it is too short to match anything useful. */
+// null while it is too short to match anything useful
 export function searchTerm(query: string): string | null {
   const term = query.trim()
 
   return term.length >= shortestQueryLength ? term : null
 }
 
-/** What Enter opens: the highlighted result, else the player whose Brawlhalla id was typed. */
+// the highlighted result, else the player whose Brawlhalla id was typed
 export function enterTarget(query: string, highlighted: SearchTarget | undefined): SearchTarget | null {
   if (highlighted) {
     return highlighted
@@ -26,7 +26,7 @@ export function enterTarget(query: string, highlighted: SearchTarget | undefined
   return { kind: 'player', id: playerId }
 }
 
-/** The result an arrow key moves to, wrapping past either end. -1 means nothing is highlighted. */
+// wraps past either end; -1 means nothing is highlighted
 export function movedIndex(currentIndex: number, step: 1 | -1, resultCount: number): number {
   if (resultCount === 0) {
     return -1

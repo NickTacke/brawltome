@@ -9,7 +9,7 @@ function isTypingIn(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && target.isContentEditable
 }
 
-/** Moves the cursor to the field on `/`, unless the visitor is already typing somewhere. */
+// unless the visitor is already typing somewhere
 export function useSlashFocus(inputRef: RefObject<HTMLInputElement | null>) {
   useEffect(() => {
     function focusOnSlash(event: KeyboardEvent) {

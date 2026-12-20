@@ -19,7 +19,6 @@ export function hasHeadline(esports: EsportsProfile): boolean {
   return esports.rankings.length > 0 || esports.earnings !== null
 }
 
-/** The headline facts beside the section title: power ranking per mode and earnings, where they exist. */
 export function EsportsHeadline({ esports }: { esports: EsportsProfile }) {
   return (
     <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">

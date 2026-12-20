@@ -40,7 +40,6 @@ function nameSizeStyle(name: string): string {
 
 type NameDetailsProps = { aliases: string[]; region: string | null; playerId: number }
 
-/** The row under the name: aliases, region and the pin button, whichever apply, with a dot between each. */
 export function NameDetails({ aliases, region, playerId }: NameDetailsProps) {
   const account = useRailAccount()
   const parts: Array<{ key: string; content: ReactNode }> = []

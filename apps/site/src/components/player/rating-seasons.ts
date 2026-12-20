@@ -7,7 +7,7 @@ export type Season = { id: number; points: ChartPoint[] }
 const minimumSeasonPoints = 2
 const seasonTileCount = 4
 
-/** The seasons a player has a line for, newest first. */
+// newest first
 export function seasonsWithPoints(history: HistoryPoint[], seasonStarts: SeasonStartContract[]): Season[] {
   const points = history
     .map((point) => ({ ...point, time: Date.parse(point.recordedAt) }))
@@ -24,7 +24,7 @@ export function seasonsWithPoints(history: HistoryPoint[], seasonStarts: SeasonS
   return seasons.filter((season) => season.points.length >= minimumSeasonPoints).reverse()
 }
 
-// the newest seasons stay as tiles and the rest live in one menu, so the row never grows or scrolls.
+// the newest seasons stay as tiles and the rest live in one menu, so the row never grows or scrolls;
 // an older pick takes the last tile, so its numbers are still on show
 export function shownSeasons(seasons: Season[], selectedId: string): Season[] {
   const newest = seasons.slice(0, seasonTileCount)

@@ -1,7 +1,4 @@
-/**
- * The whole stored order after moving one pin a step among the pins other than the verified account, or null when it
- * can't move. The verified account keeps its stored place, because the api refuses an order that moves it.
- */
+// null when the pin can't move; the verified account keeps its stored place, the api refuses an order that moves it
 export function movePin(pinOrder: number[], verifiedId: number | null, movedId: number, step: -1 | 1): number[] | null {
   if (movedId === verifiedId) {
     return null
@@ -27,14 +24,13 @@ export function movePin(pinOrder: number[], verifiedId: number | null, movedId: 
   return otherPins
 }
 
-/** The rows in the order the api answered, leaving out any id without a row. */
 export function orderRows<T extends { brawlhallaId: number }>(rows: T[], pinOrder: number[]): T[] {
   const rowsById = new Map(rows.map((row) => [row.brawlhallaId, row]))
 
   return pinOrder.flatMap((brawlhallaId) => rowsById.get(brawlhallaId) ?? [])
 }
 
-/** Whether a page load predates the last save: it still shows another order than the one the api took. */
+// the page still shows another order than the one the api took
 export function isStaleSnapshot(savedOrder: number[] | null, pageOrder: number[]): boolean {
   if (savedOrder === null) {
     return false

@@ -12,10 +12,7 @@ type PlayerLookupOptions = {
   onFound: () => void
 }
 
-/**
- * Looks up a player the site has never stored, once the page is on screen. The first html never asks, so crawlers
- * reading random ids cost no lookups, and every lookup goes through the api's refresh admission.
- */
+// the first html never asks, so crawlers reading random ids cost no lookups; every lookup goes through the api's refresh admission
 export function usePlayerLookup(options: PlayerLookupOptions) {
   const [status, setStatus] = useState<LookupStatus>('looking')
   const [challenge, setChallenge] = useState<Challenge | null>(null)

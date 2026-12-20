@@ -5,7 +5,7 @@ import { uploadReplays } from '../../server/replays'
 
 export type ReplayUpload = { isUploading: boolean; message: string | null; upload: (files: File[]) => Promise<void> }
 
-/** Sends dropped or picked .replay files in batches the api takes, then reloads the page to show them. */
+// sends in batches the api takes, then reloads the page to show them
 export function useReplayUpload(): ReplayUpload {
   const router = useRouter()
   const [isUploading, setIsUploading] = useState(false)

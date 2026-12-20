@@ -4,7 +4,7 @@ import { askUntilSettled, pollUntilRefreshed, reload } from '../refresh/refresh-
 
 export type LookupStatus = 'looking' | 'found' | 'missing' | 'refused' | 'unverified' | 'failed'
 
-/** A refresh run for a player the site has never stored; isRefreshed says whether a read finds the player now. */
+// isRefreshed says whether a read finds the player now
 export type LookupRun = Omit<RefreshRun, 'setStatus'> & { setStatus: (status: LookupStatus) => void }
 
 function failedStatus(answer: RefreshAnswer): LookupStatus {
@@ -38,7 +38,6 @@ async function isFoundAfter(run: LookupRun, answer: RefreshAnswer): Promise<bool
   return pollUntilRefreshed(run, answer.pollAfterSeconds)
 }
 
-/** Asks the api to look a player up, then reads until the player appears or the wait runs out. */
 export async function runLookup(run: LookupRun): Promise<void> {
   run.setStatus('looking')
 

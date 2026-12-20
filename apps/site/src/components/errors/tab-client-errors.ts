@@ -9,7 +9,7 @@ const reporter = createClientErrorReporter({
   countSiteEvent: (event) => countSiteEvent({ data: event }),
 })
 
-/** For react's root: an error one of the page's error boundaries caught. The boundary shows what it showed before. */
+// for react's root; the boundary keeps showing what it showed before
 export function reportCaughtError(error: unknown): void {
   // what react does itself when it is given no handler
   console.error(error)
@@ -17,7 +17,7 @@ export function reportCaughtError(error: unknown): void {
   reporter.render(error)
 }
 
-/** Reports the tab's script errors and unhandled rejections from now on. Never throws, the page starts after it. */
+// never throws, the page starts after it
 export function watchTabErrors(): void {
   try {
     window.addEventListener('error', reporter.unhandled)

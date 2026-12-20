@@ -3,8 +3,7 @@ import { StrictMode, startTransition } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { reportCaughtError, watchTabErrors } from './components/errors/tab-client-errors'
 
-// the framework's own client entry, with the two hooks that tell us about errors in the browser. neither changes
-// what a visitor sees: the error boundaries render as before
+// the framework's client entry plus two error hooks; neither changes what a visitor sees
 watchTabErrors()
 
 startTransition(() => {

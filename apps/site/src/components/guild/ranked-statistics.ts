@@ -109,7 +109,7 @@ function isWithinRecordWindow(updatedAt: string | null, now: Date): boolean {
   return now.getTime() - new Date(updatedAt).getTime() <= recordWindowMs
 }
 
-/** The summed record of members with games and a row updated in the last 30 days. */
+// members with games and a row updated in the last 30 days
 export function rankedRecord(summaries: PlayerRankedSummaryContract[], now: Date): RankedRecord {
   const counted = summaries.filter(({ games, updatedAt }) => games > 0 && isWithinRecordWindow(updatedAt, now))
 

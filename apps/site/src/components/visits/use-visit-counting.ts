@@ -47,7 +47,7 @@ function tabCounterOrNull(): PageViewCounter | null {
   return tabCounter
 }
 
-/** Counts one page view for each page the tab shows. Effects never run in the server render. */
+// effects never run in the server render
 export function useVisitCounting(): void {
   const router = useRouter()
 

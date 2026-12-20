@@ -68,7 +68,6 @@ function shortcutsOf(account: RailAccount) {
   return railPlayers(account).map((player) => ({ player, isVerified: player.brawlhallaId === verifiedId }))
 }
 
-/** The visitor's verified account and pinned players as shortcuts in the rail, like on the old site. */
 export function RailPlayers({ account }: { account: RailAccount }) {
   const shortcuts = shortcutsOf(account)
 
@@ -95,7 +94,6 @@ export function RailPlayers({ account }: { account: RailAccount }) {
   )
 }
 
-/** The same shortcuts in the mobile menu, with the names written out. */
 export function MenuPlayers({ account, onClose }: { account: RailAccount; onClose: () => void }) {
   const shortcuts = shortcutsOf(account)
 

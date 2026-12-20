@@ -16,7 +16,6 @@ type MatchListProps = {
   empty: ReactNode
 }
 
-/** A titled list of matches that fetches its next page in place. */
 export function MatchList({ title, list, page, yourId, now, empty }: MatchListProps) {
   // every match seen once Show more is used; a reload while an upload is read brings a new first page and keeps these
   const [kept, setKept] = useState<MatchListData | null>(null)

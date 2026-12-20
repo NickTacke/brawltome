@@ -1,7 +1,7 @@
 import { Turnstile } from '@marsidev/react-turnstile'
 import type { Challenge } from './use-live-refresh'
 
-/** Cloudflare's invisible challenge; it only shows something when it can't tell the visitor from a bot. */
+// Cloudflare's invisible challenge, it only shows something when it can't tell the visitor from a bot
 export function RefreshChallenge({ challenge }: { challenge: Challenge | null }) {
   if (!challenge) {
     return null

@@ -15,10 +15,7 @@ function knowsEveryPin(rail: SignedInRail, pinOrder: number[]): boolean {
   return pinOrder.every((brawlhallaId) => knownIds.has(brawlhallaId))
 }
 
-/**
- * The visitor's account as the rail, the mobile menu and the pin button show it. It starts signed out, the same as the
- * server html, and a failed read keeps whatever it shows, so a visitor never sees an error for it.
- */
+// starts signed out like the server html; a failed read keeps what it shows, so a visitor never sees an error for it
 export function createRailAccountStore(read: ReadRailAccount) {
   let account: RailAccount = signedOutRail
   let firstLoad: Promise<void> | null = null
@@ -50,7 +47,7 @@ export function createRailAccountStore(read: ReadRailAccount) {
     show(signedOutRail)
   }
 
-  /** Follows the order a pin write answered, and reads again only for a player the rail can't show yet. */
+  // reads again only for a player the rail can't show yet
   async function applyPinOrder(pinOrder: number[]) {
     if (account.kind !== 'signedIn' || !knowsEveryPin(account, pinOrder)) {
       return reload()
@@ -60,7 +57,6 @@ export function createRailAccountStore(read: ReadRailAccount) {
     show({ ...account, pins: orderRows(account.pins, pinOrder) })
   }
 
-  /** Brings the rail in line with a pin write from the account page or the player page. */
   async function followPinWrite(answer: PinWriteAnswer) {
     if (answer.kind === 'signedOut') {
       return showSignedOut()
@@ -73,7 +69,6 @@ export function createRailAccountStore(read: ReadRailAccount) {
     return applyPinOrder(answer.pinOrder)
   }
 
-  /** Reads again when the account page shows a verified account the rail doesn't, e.g. a verification that just finished. */
   async function followVerification(verifiedId: number | null) {
     if (account.kind !== 'signedIn') {
       return

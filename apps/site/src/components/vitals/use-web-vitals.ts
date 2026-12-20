@@ -39,7 +39,7 @@ function startWatching(): void {
   }
 }
 
-/** Measures the page's loading speed for the dashboards. Effects never run in the server render. */
+// effects never run in the server render
 export function useWebVitals(): void {
   useEffect(() => {
     if (isWatching) {

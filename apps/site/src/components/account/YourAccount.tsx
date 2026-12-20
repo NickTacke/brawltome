@@ -13,7 +13,6 @@ const longestPendingCheckMs = 60_000
 const buttonStyle =
   'mt-3 inline-flex h-9 items-center rounded-control bg-white/[0.08] px-4 text-sm font-semibold text-strong transition-colors hover:bg-white/[0.12]'
 
-// like the old account page, which asked again every two seconds while the check ran
 function useReloadWhilePending(isPending: boolean) {
   const router = useRouter()
 

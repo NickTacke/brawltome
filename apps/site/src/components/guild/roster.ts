@@ -49,7 +49,7 @@ function displayNameOf(member: Member): string {
   return fixEncoding(member.name).trim() || `Player ${member.brawlhallaId}`
 }
 
-/** Every member with their XP placement in the guild, highest first. */
+// by XP placement, highest first
 export function rankMembers(members: Member[], summaries: PlayerRankedSummaryContract[]): RankedMember[] {
   const summaryById = new Map(summaries.map((summary) => [summary.brawlhallaId, summary]))
   const byXp = [...members].sort((left, right) => compareDecimal(right.xp, left.xp))
@@ -78,7 +78,7 @@ export function countByRole(members: RankedMember[]): Record<RoleGroup, number> 
   return counts
 }
 
-/** At most three members by guild points, ties going to the higher XP placement. */
+// at most three by guild points, ties go to the higher XP placement
 export function topContributors(members: RankedMember[]): RankedMember[] {
   const sorted = [...members].sort((left, right) => {
     const byPoints = compareDecimal(right.guildPoints ?? '0', left.guildPoints ?? '0')

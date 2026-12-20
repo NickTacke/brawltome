@@ -15,7 +15,7 @@ function createTabVisitId(): string | null {
   return isMeasuringAllowed(privacy) ? randomVisitId() : null
 }
 
-/** The id everything this tab counts carries, or null for a visitor we may not count. Only for the browser. */
+// browser only
 export function tabVisitIdOrNull(): string | null {
   if (tabVisitId !== undefined) {
     return tabVisitId

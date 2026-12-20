@@ -39,7 +39,6 @@ type TitleGroupProps = Pick<MobileCollapseProps, 'title' | 'titleId' | 'titleCla
   toggle: ReactNode
 }
 
-// the summary sits beside the title from md, and on a phone takes its own line under it
 function TitleGroup({ title, titleId, titleClassName, summary, toggle }: TitleGroupProps) {
   const titleRow = (
     <div className="flex min-w-0 items-center gap-1.5">

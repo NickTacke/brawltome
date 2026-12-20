@@ -84,7 +84,7 @@ export function timeAgo(value: string, now = new Date()): string {
 const largestEntityId = 2_147_483_647
 const canonicalIdPattern = /^[1-9]\d*$/
 
-/** The player or guild id in a url, or null for anything the API could never know, so bad urls cost no API call. */
+// null for anything the API could never know, so a bad url costs no API call
 export function parseEntityId(value: string): number | null {
   if (!canonicalIdPattern.test(value)) {
     return null

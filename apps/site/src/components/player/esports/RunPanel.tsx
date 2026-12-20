@@ -65,7 +65,6 @@ function SetCell({ set }: { set: EsportsSet }) {
 
 type RunPanelProps = { result: EsportsResult; onClose: () => void }
 
-/** The way through one event, first round first, read left to right like a bracket path. */
 export function RunPanel({ result, onClose }: RunPanelProps) {
   return (
     <div>

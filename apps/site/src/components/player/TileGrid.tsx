@@ -283,7 +283,6 @@ function HoverCard<Item>({ card, renderCard, isHintShown }: HoverCardProps<Item>
   )
 }
 
-/** A grid of tiles with a hover card, and a details panel that opens under the row of the clicked tile. */
 export function TileGrid<Item>({
   items,
   keyOf,

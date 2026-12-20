@@ -19,7 +19,7 @@ export function unarmedStats(legends: CareerLegend[]): WeaponStats {
   }
 }
 
-/** The weapons on the page: an unused unarmed entry is left out, so a player with no career gets no section. */
+// an unused unarmed entry is left out, so a player with no career gets no section
 export function weaponsShown(
   legends: CareerLegend[],
   rankedLegends: RankedLegend[],

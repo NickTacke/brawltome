@@ -51,7 +51,7 @@ export function readSavedThemes(stored: string | null): SavedTheme[] {
   return Array.isArray(value) ? value.filter(isSavedTheme) : []
 }
 
-/** The stored active theme, or null when it no longer exists, so a deleted or renamed theme falls back to the default. */
+// null when the theme no longer exists, so a deleted or renamed theme falls back to the default
 export function readActiveTheme(stored: string | null, savedThemes: SavedTheme[]): ActiveTheme | null {
   const active = parse(stored)
 

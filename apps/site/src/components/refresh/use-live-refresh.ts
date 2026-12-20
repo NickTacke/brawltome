@@ -4,7 +4,7 @@ import type { RefreshAnswer } from './refresh-answer'
 import type { RefreshRun, RefreshStatus } from './refresh-run'
 import { runRefresh } from './refresh-run'
 
-/** A challenge the page shows; settle gets the answer, or null when the visitor could not be verified. */
+// settle gets the answer, or null when the visitor could not be verified
 export type Challenge = { siteKey: string; settle: (turnstileToken: string | null) => void }
 
 type LiveRefreshOptions<T> = {
@@ -36,7 +36,7 @@ export function waitFor(milliseconds: number): Promise<void> {
 // the invisible challenge answers in seconds, a script that never loads must not leave the page on "updating"
 const challengeTimeoutMs = 30_000
 
-/** Shows the challenge until the visitor settles it or it times out; without a site key there is nothing to show. */
+// without a site key there is nothing to show
 export function askForChallenge(
   siteKey: string | null,
   setChallenge: (challenge: Challenge | null) => void,
@@ -97,10 +97,7 @@ function createRun<T>(setup: RunSetup<T>): RefreshRun {
   }
 }
 
-/**
- * Keeps a page's data live: a stale page asks for a refresh once it is on screen, then reloads its data until the
- * fresh data lands. The first html never asks, so prefetches and crawlers that don't run scripts cost nothing.
- */
+// the first html never asks, so prefetches and crawlers that don't run scripts cost nothing
 export function useLiveRefresh<T>(options: LiveRefreshOptions<T>) {
   const [data, setData] = useState(options.initial)
   const [status, setStatus] = useState<RefreshStatus>('idle')

@@ -153,10 +153,6 @@ function Rest({ results }: { results: EsportsResult[] }) {
 
 type EsportsSectionProps = { esports: EsportsProfile; loadedAt: string }
 
-/**
- * A player's esports results: the finishes of the last year that count most lead as large cards with the legend
- * played there, the rest follow small.
- */
 export function EsportsSection({ esports, loadedAt }: EsportsSectionProps) {
   const [mode, setMode] = useState<ModeFilter>('all')
   const hasBothModes = new Set(esports.results.map((result) => result.mode)).size > 1

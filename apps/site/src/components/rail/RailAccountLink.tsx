@@ -16,7 +16,6 @@ function AccountPicture({ avatarUrl }: { avatarUrl: string | null }) {
   return <img src={avatarUrl} alt="" className="size-full object-cover" />
 }
 
-/** The bottom of the rail: the sign-in icon, or the visitor's discord avatar once signed in. */
 export function RailAccountLink({ account }: { account: RailAccount }) {
   const isSignedIn = account.kind === 'signedIn'
   const tooltip = isSignedIn ? account.displayName : 'Sign in'

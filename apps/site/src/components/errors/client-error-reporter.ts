@@ -39,10 +39,7 @@ function send(options: ClientErrorReporterOptions, kind: ClientErrorKind, messag
   options.countSiteEvent(event).catch(() => undefined)
 }
 
-/**
- * Reports the errors of a tab, without ever failing the page they happened on. A report that fails is dropped: an
- * error about it would be reported in turn.
- */
+// a report that fails is dropped, an error about it would be reported in turn
 export function createClientErrorReporter(options: ClientErrorReporterOptions) {
   let reportCount = 0
 

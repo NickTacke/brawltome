@@ -7,7 +7,6 @@ type VisitSenderOptions = {
   countPageView: (visit: SiteVisitInputContract) => Promise<unknown>
 }
 
-/** Sends one page view, without ever failing the page that sends it. */
 export function createVisitSender({ visitId, viewportWidth, referrerDomain, countPageView }: VisitSenderOptions) {
   return (path: string, isFirstView: boolean): void => {
     const visit: SiteVisitInputContract = { visitId, path, viewportWidth: Math.round(viewportWidth()) }

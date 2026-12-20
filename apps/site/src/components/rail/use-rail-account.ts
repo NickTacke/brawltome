@@ -4,7 +4,7 @@ import type { RailAccount } from './rail-account'
 import { signedOutRail } from './rail-account'
 import { createRailAccountStore } from './rail-account-store'
 
-/** One account for the whole page: the rail, the mobile menu, the account page and the pin button share it. */
+// one account for the whole page, shared by the rail, the mobile menu, the account page and the pin button
 export const railAccount = createRailAccountStore(() => getRailAccount())
 
 const serverSnapshot = () => signedOutRail

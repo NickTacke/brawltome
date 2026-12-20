@@ -11,14 +11,13 @@ export function changeColour(change: number): string {
   return change < 0 ? 'text-red-400' : 'text-soft'
 }
 
-/** Whose row this is: a fixed 2v2 entry is a team, every other bracket lists players. */
 export function rowNoun(mode: string): string {
   return mode === '2v2' ? 'teams' : 'players'
 }
 
 type PageSpan = { page: number; totalRows: number; pageSize: number }
 
-/** A page past the end keeps the pager too, so the reader can get back. */
+// a page past the end keeps the pager, so the reader can get back
 export function hasPager({ page, totalRows, pageSize }: PageSpan): boolean {
   return totalRows > pageSize || page > 1
 }
@@ -27,7 +26,7 @@ const roundingMinutes = 5
 
 type ScanSpan = { previousObservedAt: string; currentObservedAt: string }
 
-/** The time between the two compared scans, such as "Last 1 h 15 min". Scans land about hourly, not on the hour. */
+// such as "Last 1 h 15 min"; scans land about hourly, not on the hour
 export function spanLabel({ previousObservedAt, currentObservedAt }: ScanSpan): string {
   const spanMinutes = (Date.parse(currentObservedAt) - Date.parse(previousObservedAt)) / 60_000
   const minutes = Math.round(spanMinutes / roundingMinutes) * roundingMinutes

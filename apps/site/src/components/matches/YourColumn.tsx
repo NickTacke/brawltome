@@ -8,9 +8,6 @@ import { shortAgo } from './match-row-model'
 import { replayStatusText } from './matches-model'
 import type { ReplayUpload } from './use-replay-upload'
 
-// the visitor's side of the page, laid out like a profile's: who they are, what they're uploading, how they've done
-// and what they've played. stacked above the lists as a band below 2xl, a column beside them from there
-
 const column =
   'min-w-0 self-start border-b border-line/50 pb-5 md:max-2xl:grid md:max-2xl:grid-cols-2 md:max-2xl:gap-x-12 2xl:sticky 2xl:top-10 2xl:flex 2xl:flex-col 2xl:divide-y 2xl:divide-line/50 2xl:border-b-0 2xl:pb-0 2xl:[&>*]:py-3.5 2xl:[&>*:first-child]:pt-0'
 

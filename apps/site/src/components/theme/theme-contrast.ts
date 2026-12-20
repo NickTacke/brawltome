@@ -25,7 +25,7 @@ function contrast(first: string, second: string): number {
   return (lighter + 0.05) / (darker + 0.05)
 }
 
-/** What's wrong with a made theme, for colour picker values in #rrggbb form. */
+// takes colour picker values in #rrggbb form
 export function themeWarning({ page, accent }: ThemeColours): string | null {
   if (luminance(page) > brightestPageLuminance) {
     return "Light backgrounds aren't supported yet, parts of the site will look wrong."

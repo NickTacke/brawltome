@@ -106,7 +106,6 @@ type PageControlsProps = {
   onPage: (page: number) => void
 }
 
-/** The arrows and the page box, on their own for the top of a board. */
 export function PageControls({ label, navLabel = `${label} pages`, page, pages, onPage }: PageControlsProps) {
   return (
     <nav aria-label={navLabel} className="flex items-center gap-2">

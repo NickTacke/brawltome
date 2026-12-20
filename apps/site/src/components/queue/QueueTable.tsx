@@ -144,7 +144,6 @@ const skeletonNameWidths = [
 
 const skeletonRows = skeletonNameWidths.map((nameWidth, position) => ({ id: `row-${position}`, nameWidth }))
 
-/** Stands in for the rows while a slow filter or page change loads, shaped like them so nothing jumps. */
 export function QueueTableSkeleton() {
   return (
     <table aria-busy="true" aria-label="Loading recent activity" className={stripedTableStyle}>

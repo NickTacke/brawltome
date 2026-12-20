@@ -5,8 +5,7 @@ import { smallCaps } from '../player/player-styles'
 import type { RowPlayer, RowResult, RowView } from './match-row-model'
 import { ordinal, queueLabel, resultFor, rowViewOf, shortAgo } from './match-row-model'
 
-// one match as a fixture line: every row puts its map, its sides, its score and its result on the same tracks, so
-// the scores run in one line down the page
+// every row puts map, sides, score and result on the same tracks, so the scores line up down the page
 const rowTracks =
   'grid h-16 items-center gap-x-4 grid-cols-[5.5rem_minmax(11rem,1fr)_minmax(0,18rem)_4rem_minmax(0,18rem)_3.5rem]'
 

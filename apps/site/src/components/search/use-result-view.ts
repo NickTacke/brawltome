@@ -21,7 +21,6 @@ function targetsOf(players: SearchResults['players'], guilds: SearchResults['gui
   return [...playerTargets, ...guildTargets]
 }
 
-/** Which results are shown and which one the arrow keys have highlighted. */
 export function useResultView(results: SearchResults) {
   const [storedState, setStoredState] = useState(() => freshState(results))
 

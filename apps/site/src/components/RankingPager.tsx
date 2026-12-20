@@ -29,7 +29,7 @@ export function RankingPager({ label, page, totalRows, pageSize, lastPage, onPag
   )
 }
 
-/** The same paging at the top of a board, so a reader doesn't have to scroll to the end to turn the page. */
+// so a reader doesn't have to scroll to the end to turn the page
 export function RankingTopPager({ label, page, totalRows, pageSize, lastPage, onPage }: RankingPagerProps) {
   const pages = pageCount(totalRows, pageSize, lastPage)
 

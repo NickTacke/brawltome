@@ -40,7 +40,7 @@ function lookupText(playerId: number, status: LookupStatus): LookupText {
   }
 }
 
-/** Stands in for a player page while the api looks up a player the site has never stored. */
+// while the api looks up a player the site has never stored
 export function PlayerLookup({ playerId, status, onRetry }: PlayerLookupProps) {
   const { heading, detail, hasRetry } = lookupText(playerId, status)
 

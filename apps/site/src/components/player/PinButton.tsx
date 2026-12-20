@@ -68,7 +68,7 @@ export function PinButtonView({ account, playerId, isBusy, hasFailed, onToggle }
   )
 }
 
-/** Pins the player to the visitor's account, and the rail shows the pin at once. */
+// the rail shows the pin at once
 export function PinButton({ playerId }: { playerId: number }) {
   const account = useRailAccount()
   const [isBusy, setIsBusy] = useState(false)

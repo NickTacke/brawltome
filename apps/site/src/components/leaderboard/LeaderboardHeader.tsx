@@ -4,8 +4,7 @@ import { LeaderboardTabs } from './LeaderboardTabs'
 
 type LeaderboardHeaderProps = { tab: LeaderboardTab; filters?: ReactNode; pager?: ReactNode }
 
-// right padding on small screens leaves room for the menu button. the filters and the top pager sit on the tab row,
-// right above the table they change
+// right padding on small screens leaves room for the menu button
 export function LeaderboardHeader({ tab, filters, pager }: LeaderboardHeaderProps) {
   return (
     <div className="flex flex-col gap-4">

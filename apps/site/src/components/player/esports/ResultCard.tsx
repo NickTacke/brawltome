@@ -11,7 +11,6 @@ export function eventFacts(result: EsportsResult): string {
   return [eventDate(result.startTime), result.mode, venue, kind].filter(Boolean).join(' · ')
 }
 
-/** The hover card of a result: the event's full facts, and the legend played there when the sets name it. */
 export function ResultCard({ result }: { result: EsportsResult }) {
   return (
     <>

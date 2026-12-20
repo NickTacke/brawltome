@@ -1,8 +1,5 @@
 import type { MatchSummaryContract } from '@brawltome/contracts'
 
-// what one row of a match list shows: two sides with a score between them, or a free for all in place order, and
-// how the match went for the visitor when they played in it
-
 export type RowPlayer = MatchSummaryContract['players'][number]
 
 export type RowResult = { kind: 'won' } | { kind: 'lost' } | { kind: 'draw' } | { kind: 'place'; place: number }
@@ -52,7 +49,7 @@ function placeOrder(left: RowPlayer, right: RowPlayer): number {
   return left.deaths - right.deaths || right.kos - left.kos
 }
 
-/** A player's place in a free for all: one more than the players strictly ahead, so a tie shares a place. */
+// one more than the players strictly ahead, so a tie shares a place
 export function placeOf(players: RowPlayer[], player: RowPlayer): number {
   return 1 + players.filter((other) => placeOrder(other, player) < 0).length
 }
@@ -69,7 +66,7 @@ function fallsOf(player: RowPlayer): number {
   return player.deaths
 }
 
-/** The row's layout: the visitor's side first in a match they played, the winners first otherwise. */
+// the visitor's side first in a match they played, the winners first otherwise
 export function rowViewOf(match: MatchSummaryContract, yourId: number | null): RowView {
   const sides = sidesOf(match)
 
@@ -104,7 +101,6 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
   }
 }
 
-/** How the match went for the player with this id; null when they weren't in it. */
 export function resultFor(match: MatchSummaryContract, yourId: number | null): RowResult | null {
   const you = match.players.find((player) => player.brawlhallaId === yourId)
 
@@ -128,7 +124,7 @@ export function resultFor(match: MatchSummaryContract, yourId: number | null): R
   return anotherSideWon ? { kind: 'draw' } : { kind: 'won' }
 }
 
-/** The queue and size as players say it: `Ranked 2v2`, `Custom FFA`. */
+// as players say it: `Ranked 2v2`, `Custom FFA`
 export function queueLabel(match: MatchSummaryContract): string {
   const sides = sidesOf(match)
   const size = sides.length === 2 ? `${sides[0]?.length ?? 1}v${sides[1]?.length ?? 1}` : 'FFA'
@@ -140,14 +136,14 @@ export function queueLabel(match: MatchSummaryContract): string {
   return match.isCustom ? `Custom ${size}` : `Unranked ${size}`
 }
 
-/** `1st`, `2nd`, `3rd`, `4th` */
+// `1st`, `2nd`, `3rd`, `4th`
 export function ordinal(place: number): string {
   const suffixes: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' }
 
   return `${place}${suffixes[place] ?? 'th'}`
 }
 
-/** How long ago, as short as a list can show it: `now`, `12m`, `2h`, `3d`, `5w`. */
+// `now`, `12m`, `2h`, `3d`, `5w`
 export function shortAgo(iso: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000)
 

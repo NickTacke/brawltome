@@ -35,7 +35,7 @@ function useCloseOnOutsidePress(isOpen: boolean, close: () => void) {
   return rootRef
 }
 
-/** The footer's theme picker, so visitors who aren't signed in can choose a theme too. */
+// in the footer, so visitors who aren't signed in can choose a theme too
 export function ThemeButton({ className }: { className: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useCloseOnOutsidePress(isOpen, () => setIsOpen(false))

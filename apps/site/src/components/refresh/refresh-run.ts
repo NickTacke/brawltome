@@ -2,7 +2,6 @@ import type { RefreshAnswer } from './refresh-answer'
 
 export type RefreshStatus = 'idle' | 'updating' | 'failed'
 
-/** What one refresh of a page needs; the hook passes the real ones, tests pass fakes. */
 export type RefreshRun = {
   request: (turnstileToken?: string) => Promise<RefreshAnswer>
   // null when the visitor could not be verified
@@ -14,7 +13,6 @@ export type RefreshRun = {
   setStatus: (status: RefreshStatus) => void
 }
 
-// what asking for a refresh needs, and what reloading the data until it changes needs
 type AskingRun = Pick<RefreshRun, 'request' | 'solveChallenge' | 'wait' | 'isCancelled'>
 type PollingRun = Pick<RefreshRun, 'reload' | 'isRefreshed' | 'wait' | 'isCancelled'>
 
@@ -82,7 +80,6 @@ function countRetry(answer: RetryableAnswer, retries: RetriesSoFar): RetriesSoFa
   return { ...retries, shortWaitedMs: retries.shortWaitedMs + answer.retryAfterSeconds * 1_000 }
 }
 
-/** Asks for a refresh, answering a challenge and retrying short refusals, until the api gives a lasting answer. */
 export async function askUntilSettled(run: AskingRun): Promise<RefreshAnswer> {
   let answer = await askWithChallenge(run)
   let retries: RetriesSoFar = { longRetries: 0, shortWaitedMs: 0 }
@@ -136,7 +133,6 @@ export async function pollUntilRefreshed(run: PollingRun, firstDelaySeconds: num
   return false
 }
 
-/** Asks for a refresh of a stale page and reloads its data until the fresh data lands or the wait runs out. */
 export async function runRefresh(run: RefreshRun): Promise<void> {
   run.setStatus('updating')
 

@@ -9,7 +9,7 @@ type PinsFromPage = { pins: PinnedPlayerRow[]; pinOrder: number[] }
 
 const failed: PinWriteAnswer = { kind: 'failed' }
 
-/** The pins on screen, changed one write at a time and only once the api has taken the change. */
+// changes one write at a time, and only once the api has taken it
 export function usePins(page: PinsFromPage, verifiedId: number | null) {
   const router = useRouter()
   const [pins, setPins] = useState(page.pins)

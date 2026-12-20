@@ -1,4 +1,4 @@
-/** The page asked for in the address, or undefined for the first page, so page 1 stays out of the address. */
+// undefined for the first page, so page 1 stays out of the address
 export function parsePage(value: unknown, lastPage: number): number | undefined {
   if (typeof value !== 'number' && typeof value !== 'string') {
     return undefined
