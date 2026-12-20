@@ -1,5 +1,5 @@
 import type { MatchInsights } from '@brawltome/contracts'
-import type { Timeline } from '@brawltome/replay-player'
+import type { Timeline } from '@brawltome/replay-art'
 import { posesAt } from '../stage/pose'
 import type { LanePlayer } from './lane-players'
 import { TimelineReadout } from './TimelineReadout'

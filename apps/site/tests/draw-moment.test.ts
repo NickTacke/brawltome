@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { PlayerAssets, Replay, Timeline } from '@brawltome/replay-player'
+import type { PlayerAssets, Replay, Timeline } from '@brawltome/replay-art'
 import type { Framing } from '../src/components/match/stage/draw-moment'
 import { drawMoment } from '../src/components/match/stage/draw-moment'
 import { readPlayback } from './match-fixtures'

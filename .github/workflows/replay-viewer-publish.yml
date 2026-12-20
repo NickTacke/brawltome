@@ -41,17 +41,17 @@ jobs:
       - run: bun run --filter @brawltome/replay-viewer typecheck
       # the published viewer asks for the replay-core version in its package.json: publish that one first
       - run: bun run --filter @brawltome/replay-viewer build
-      # replay-player is private, so the build bundles it in. nobody could install a dist that asks for it by name;
+      # replay-art is private, so the build bundles it in. nobody could install a dist that asks for it by name;
       # the bundler's own source-path comments mention it and are no import
       - name: Check the bundle asks for no private package
         working-directory: packages/replay-viewer
         run: |
-          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/replay-player" dist/index.js dist/index.d.ts; then
-            echo "the bundle imports @brawltome/replay-player, which is not published"
+          if grep -nE "(from|import|require)[[:space:]]*\(?[[:space:]]*['\"]@brawltome/replay-art" dist/index.js dist/index.d.ts; then
+            echo "the bundle imports @brawltome/replay-art, which is not published"
             exit 1
           fi
-      # the bundled player has no version for pack to write, and nobody installing the viewer needs it
-      - run: npm pkg delete 'devDependencies.@brawltome/replay-player'
+      # the bundled replay-art has no version for pack to write, and nobody installing the viewer needs it
+      - run: npm pkg delete 'devDependencies.@brawltome/replay-art'
         working-directory: packages/replay-viewer
       # bun pm pack writes the real versions in place of workspace: ranges, which npm would publish as they are
       - run: bun pm pack --filename package.tgz

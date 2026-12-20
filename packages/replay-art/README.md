@@ -1,4 +1,4 @@
-# @brawltome/replay-player
+# @brawltome/replay-art
 
 Draws a match replay on a 2D canvas: the real legends in their skins, the game's camera, the colours the game tints
 players with, and the bubble for a player out of view. It runs in the browser and has no Node APIs.
@@ -20,7 +20,7 @@ import {
   objectsAt,
   poseAt,
   viewToCanvas,
-} from '@brawltome/replay-player'
+} from '@brawltome/replay-art'
 
 // resolves once the match's first seconds can be drawn whole; the rest keeps loading
 const replay = await loadReplay(manifestUrl, { baseUrl: 'https://art.example/', onProgress })

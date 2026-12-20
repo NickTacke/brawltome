@@ -1,6 +1,6 @@
 import type { StageBox } from '@brawltome/contracts'
-import type { Timeline } from '@brawltome/replay-player'
-import { positionAt } from '@brawltome/replay-player'
+import type { Timeline } from '@brawltome/replay-art'
+import { positionAt } from '@brawltome/replay-art'
 import { stepAt } from './playback-timeline'
 
 export type Pose = {
@@ -20,7 +20,7 @@ export type Pose = {
 
 type Changes<Value> = Array<[number, Value]>
 
-// the trimmed timeline's tracks beyond what the replay player itself reads
+// the trimmed timeline's tracks beyond what replay-art itself reads
 type PlayerState = {
   status?: Changes<string>
   facingRight?: Changes<boolean>

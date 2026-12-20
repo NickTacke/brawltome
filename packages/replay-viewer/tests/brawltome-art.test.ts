@@ -35,7 +35,7 @@ function restOfTheArt(): Rest {
 
 let replay: FakeReplay
 let loadFails: Error | undefined
-// what the match's art has loaded so far: false is replay-player saying the frame isn't there yet
+// what the match's art has loaded so far: false is replay-art saying the frame isn't there yet
 let isPlayerDrawn = true
 let isObjectDrawn = true
 let rest: Rest
@@ -69,10 +69,10 @@ function fakeReplay() {
 // mock.module patches the player for the whole run, so the fake answers only while this file's tests do: a file that
 // wants the real one, such as brawltome-stage.test.ts, gets it whichever order the two run in
 // a copy, because mock.module replaces the module's own exports in place
-const realPlayer = { ...(await import('@brawltome/replay-player')) }
+const realPlayer = { ...(await import('@brawltome/replay-art')) }
 let isFaked = false
 
-await mock.module('@brawltome/replay-player', () => ({
+await mock.module('@brawltome/replay-art', () => ({
   ...realPlayer,
   loadReplay: async (
     manifestUrl: string,

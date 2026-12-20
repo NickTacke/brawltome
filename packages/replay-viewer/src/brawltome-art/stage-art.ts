@@ -1,7 +1,8 @@
 // the level a match is played on: the background the camera never moves, and the map's platform art in level units.
 // the manifest names the map file, which says where each piece goes and which image in the art store draws it
+
+import { mapArtUrl } from '@brawltome/replay-art'
 import { backgroundToCanvas } from '@brawltome/replay-core'
-import { mapArtUrl } from '@brawltome/replay-player'
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from './art-options'
 

@@ -1,8 +1,8 @@
-// the level the match is played on, loaded and drawn through a real replay-player Replay: these tests mock nothing,
+// the level the match is played on, loaded and drawn through a real replay-art Replay: these tests mock nothing,
 // so the store paths and the map's art lookup are the ones a partner's page runs
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { loadReplay } from '@brawltome/replay-art'
 import { backgroundToCanvas } from '@brawltome/replay-core'
-import { loadReplay } from '@brawltome/replay-player'
 import type { StageDrawing } from '../src/art-adapter'
 import type { StageSource } from '../src/brawltome-art/stage-art'
 import { drawStageArt, isStageDrawn, loadStageArt, noStageArt } from '../src/brawltome-art/stage-art'

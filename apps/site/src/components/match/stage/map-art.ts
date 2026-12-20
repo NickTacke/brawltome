@@ -1,6 +1,6 @@
 import type { StageArt } from '@brawltome/contracts'
-import type { MapFile, Replay } from '@brawltome/replay-player'
-import { mapArtUrl } from '@brawltome/replay-player'
+import type { MapFile, Replay } from '@brawltome/replay-art'
+import { mapArtUrl } from '@brawltome/replay-art'
 import { z } from 'zod'
 
 export type PlacedArt = StageArt & { url: string }

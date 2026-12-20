@@ -1,11 +1,12 @@
 // an art adapter that draws a match with BrawlTome's own art: the real legends in their skins, the game's objects and
 // effects, and the level. it reads the art store the replay api's art endpoint points at.
 //
-// @brawltome/replay-player is private and ships inside this bundle, so nothing it exports may reach this package's
+// @brawltome/replay-art is private and ships inside this bundle, so nothing it exports may reach this package's
 // declarations: the types below name it only where they are not exported
+
+import type { Replay } from '@brawltome/replay-art'
+import { drawObject, drawPlayer, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
-import type { Replay } from '@brawltome/replay-player'
-import { drawObject, drawPlayer, loadReplay } from '@brawltome/replay-player'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
 import { plainArt } from '../plain-art/plain-art'
 import type { BrawltomeArtOptions } from './art-options'
@@ -27,7 +28,7 @@ type LoadedArt = {
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
 // the viewer hands each draw call a canvas already in level units, so the canvas's own transform is the matrix
-// replay-player takes
+// replay-art takes
 function levelToCanvas(ctx: CanvasRenderingContext2D): Matrix {
   const transform = ctx.getTransform()
 

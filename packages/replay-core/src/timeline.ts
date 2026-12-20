@@ -1,4 +1,4 @@
-// reads a player's pose at a step from a replay line's timeline: what a drawing needs (replay-player's src/draw.ts,
+// reads a player's pose at a step from a replay line's timeline: what a drawing needs (replay-art's src/draw.ts,
 // a viewer's art adapter). no Node APIs
 
 import type { BoxFrame, Launch, StageGeometry } from './planned.ts'

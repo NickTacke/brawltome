@@ -1,5 +1,5 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
-import { loadReplay } from '@brawltome/replay-player'
+import { loadReplay } from '@brawltome/replay-art'
 import { createContext, useContext } from 'react'
 import { getMatch } from '../../../server/replays'
 import { drawMoment } from './draw-moment'

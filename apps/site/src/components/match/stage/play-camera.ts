@@ -1,5 +1,5 @@
 import type { StageBox } from '@brawltome/contracts'
-import type { Rect } from '@brawltome/replay-player'
+import type { Rect } from '@brawltome/replay-art'
 import { createContext, useContext } from 'react'
 import type { DrawnBodies } from './body-ring'
 

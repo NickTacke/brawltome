@@ -1,5 +1,5 @@
 import type { MatchInsights, Moment } from '@brawltome/contracts'
-import type { Timeline } from '@brawltome/replay-player'
+import type { Timeline } from '@brawltome/replay-art'
 import type { PointerEvent } from 'react'
 import { useMemo } from 'react'
 import { lanePlayersOf, startsSide } from './lane-players'

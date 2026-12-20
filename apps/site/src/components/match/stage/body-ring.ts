@@ -1,5 +1,5 @@
 import type { Stage, StageBox } from '@brawltome/contracts'
-import { OFFSCREEN } from '@brawltome/replay-player'
+import { OFFSCREEN } from '@brawltome/replay-art'
 import type { CSSProperties } from 'react'
 import { tagHeightPx, tagLift } from './tag-stack'
 import type { Legends } from './use-legends'

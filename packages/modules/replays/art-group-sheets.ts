@@ -1,7 +1,7 @@
 import { parseArtPath } from './art-paths'
 
 // a format 4 art group (art/<fingerprint>.json), a pre-drawn set or a match's own group beside sets, names its sheets
-// and their weight sheets (ArtGroupFormat4 in packages/replay-player/src/format.ts). it is stored only once the bucket
+// and their weight sheets (ArtGroupFormat4 in packages/replay-art/src/format.ts). it is stored only once the bucket
 // holds them, so a stored set file means a whole set: predraw sends a set's sheets before its file. format 3 groups
 // are stored as they were, unchecked
 

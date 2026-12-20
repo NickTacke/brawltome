@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchInsights, ReviewStop, StageBox } from '@brawltome/contracts'
 import { LEAD_DODGE_MS, LEAD_LANDING_MS, LEAD_TRADE_MS } from '@brawltome/contracts/match-insights-rules'
-import { cameraAt, cameraTrack } from '@brawltome/replay-player'
+import { cameraAt, cameraTrack } from '@brawltome/replay-art'
 import { lineToRing, placeCard } from '../src/components/match/review/callout-place'
 import { classRules } from '../src/components/match/review/moment-class'
 import { reviewPhaseOf } from '../src/components/match/review/review-phase'

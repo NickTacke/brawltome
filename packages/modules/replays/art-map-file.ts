@@ -1,7 +1,7 @@
 import { parseArtPath } from './art-paths'
 
 // a map file (maps/<fingerprint>.json) names sheets of its own: the level's background and the platform art the match
-// page draws (MapFile in packages/replay-player/src/format.ts). it is stored only when the bucket holds them, so a
+// page draws (MapFile in packages/replay-art/src/format.ts). it is stored only when the bucket holds them, so a
 // page never asks for a sheet that isn't there
 
 export function readMapFileSheets(mapFile: Record<string, unknown>): { paths: string[] } | { reason: string } {

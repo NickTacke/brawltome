@@ -1,4 +1,4 @@
-import type { Replay } from '@brawltome/replay-player'
+import type { Replay } from '@brawltome/replay-art'
 
 export function backgroundUrlOf(replay: Replay | null): string | null {
   const background = replay?.manifest.background

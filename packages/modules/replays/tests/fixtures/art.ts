@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 
-// a made-up export in the brawlhalla-anims format 3 (packages/replay-player/src/format.ts): what the replay worker
+// a made-up export in the brawlhalla-anims format 3 (packages/replay-art/src/format.ts): what the replay worker
 // uploads for one match, with files small enough to read
 
 export type ArtNames = {

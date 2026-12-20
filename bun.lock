@@ -91,7 +91,7 @@
       "name": "@brawltome/site",
       "dependencies": {
         "@brawltome/contracts": "workspace:*",
-        "@brawltome/replay-player": "workspace:*",
+        "@brawltome/replay-art": "workspace:*",
         "@brawltome/telemetry": "workspace:*",
         "@marsidev/react-turnstile": "^1.5.0",
         "@solar-icons/react": "^1.1.0",
@@ -346,6 +346,16 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/replay-art": {
+      "name": "@brawltome/replay-art",
+      "dependencies": {
+        "@brawltome/replay-core": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "latest",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/replay-core": {
       "name": "@brawltome/replay-core",
       "version": "0.1.0",
@@ -353,16 +363,6 @@
         "@brawltome/api-client": "workspace:*",
         "@types/bun": "1.4.4",
         "tsdown": "0.23.11",
-        "typescript": "^5.7.0",
-      },
-    },
-    "packages/replay-player": {
-      "name": "@brawltome/replay-player",
-      "dependencies": {
-        "@brawltome/replay-core": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/bun": "latest",
         "typescript": "^5.7.0",
       },
     },
@@ -374,7 +374,7 @@
       },
       "devDependencies": {
         "@brawltome/api-client": "workspace:*",
-        "@brawltome/replay-player": "workspace:*",
+        "@brawltome/replay-art": "workspace:*",
         "@happy-dom/global-registrator": "21.0.4",
         "@types/bun": "1.4.4",
         "@types/react": "^19.0.0",
@@ -568,9 +568,9 @@
 
     "@brawltome/replay-api": ["@brawltome/replay-api@workspace:packages/modules/replay-api"],
 
-    "@brawltome/replay-core": ["@brawltome/replay-core@workspace:packages/replay-core"],
+    "@brawltome/replay-art": ["@brawltome/replay-art@workspace:packages/replay-art"],
 
-    "@brawltome/replay-player": ["@brawltome/replay-player@workspace:packages/replay-player"],
+    "@brawltome/replay-core": ["@brawltome/replay-core@workspace:packages/replay-core"],
 
     "@brawltome/replay-viewer": ["@brawltome/replay-viewer@workspace:packages/replay-viewer"],
 

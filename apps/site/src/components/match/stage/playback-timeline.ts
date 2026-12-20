@@ -1,4 +1,4 @@
-import type { Timeline } from '@brawltome/replay-player'
+import type { Timeline } from '@brawltome/replay-art'
 import { z } from 'zod'
 
 // a timeline of another shape is refused, and the page plays without legends
@@ -37,7 +37,7 @@ export function readPlaybackTimeline(value: unknown): Timeline {
 
   const { stepZeroTime, ...timeline } = parsed.data
 
-  // the replay player tints players only when stepZeroTime is present at all
+  // replay-art tints players only when stepZeroTime is present at all
   return stepZeroTime === null ? timeline : { ...timeline, stepZeroTime }
 }
 

@@ -1,5 +1,5 @@
 import type { StageArt } from '@brawltome/contracts'
-import type { Replay } from '@brawltome/replay-player'
+import type { Replay } from '@brawltome/replay-art'
 import { useEffect, useMemo, useState } from 'react'
 import type { MapArtAssets, PlacedArt } from './map-art'
 import { fetchMapFile, placedArtFor } from './map-art'

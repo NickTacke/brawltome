@@ -1,4 +1,4 @@
-import { viewToCanvas } from '@brawltome/replay-player'
+import { viewToCanvas } from '@brawltome/replay-art'
 import type { RefObject } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { DrawnMatch } from './draw-moment'
