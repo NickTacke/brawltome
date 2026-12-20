@@ -89,7 +89,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
     return match?.id
   }
 
-  // a stored match whose art job the worker has claimed
   async function claimedMatchJob(): Promise<ClaimedArtJob> {
     await parsedMatch()
 
@@ -107,7 +106,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
     return match
   }
 
-  // the jobs this test queued
   async function artJobs() {
     const jobs = await database.sql<Array<{ kind: string; matchId: string | null; patch: string; status: string }>>`
       SELECT kind, match_id AS "matchId", patch, status FROM replays.art_jobs WHERE id <> ${earlierWarmJobId}

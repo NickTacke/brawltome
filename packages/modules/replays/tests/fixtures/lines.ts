@@ -62,7 +62,7 @@ const standingState = {
   input: [[375, 0]],
 }
 
-/** One line as bh-native prints it; `exit` other than 0 gives an error line. */
+// an exit other than 0 gives an error line
 export function makeLine(options: FakeLineOptions = {}): string {
   const players = options.players ?? defaultPlayers
   const exit = options.exit ?? 0

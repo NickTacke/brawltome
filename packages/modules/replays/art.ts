@@ -37,10 +37,8 @@ export type ReadArtOutcome =
   | { status: 'refused'; reason: string }
   | { status: 'lease-lost' }
 
-/**
- * The next art job, warm jobs first, then predraw jobs, then the newest match; null when there is nothing to do. Only
- * a worker that reports a set format is handed predraw jobs, and a set index only when its sets are in that format.
- */
+// warm jobs first, then predraw jobs, then the newest match. only a worker that reports a set format is handed
+// predraw jobs, and a set index only when its sets are in that format
 export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedArtJob | null> {
   if (!deps.artStore) {
     return null
@@ -127,7 +125,6 @@ async function setIndexOf(sql: Sql, patch: string, setFormat: number | null): Pr
   return index?.path ?? null
 }
 
-/** The paths the art bucket doesn't hold yet, of those the worker means to use. */
 export async function missingArtFiles(
   deps: ReplaysDeps,
   jobId: string,
@@ -147,11 +144,8 @@ export async function missingArtFiles(
   return unstoredArtPaths(deps.database.sql, paths)
 }
 
-/**
- * A stored art group, map file or set index. A render reads the groups and map files it doesn't make again to name
- * their sheets in the manifest, and a render from sets reads its patch's index, so only these kinds are handed out; the
- * sheets and packs they name stay in the bucket.
- */
+// a render reads the groups and map files it doesn't make again to name their sheets, and a render from sets reads
+// its patch's index, so only these kinds are handed out
 export async function readArtFile(
   deps: ReplaysDeps,
   jobId: string,
@@ -185,7 +179,7 @@ export async function readArtFile(
   return { status: 'found', bytes }
 }
 
-/** Records the worker's failure; only worker-error is retried, and only while attempts are left. */
+// only worker-error is retried, and only while attempts are left
 export async function failArtJob(
   deps: ReplaysDeps,
   jobId: string,
@@ -216,15 +210,13 @@ export async function renewArtLease(deps: ReplaysDeps, jobId: string, leaseToken
   return renewed.count === 1
 }
 
-/** Gives a job back unplayed, for a worker shutting down; it doesn't count as an attempt. */
+// for a worker shutting down; not an attempt
 export async function releaseArtJob(deps: ReplaysDeps, jobId: string, leaseToken: string): Promise<boolean> {
   return giveBack(deps.database.sql, { id: jobId, leaseToken }, { isAttempt: false })
 }
 
-/**
- * Gives a match job back unplayed for a while: the sets its patch's index names aren't all in the art bucket yet, and
- * drawing the match's players itself would only be thrown away once they are. False for a lost lease or another kind.
- */
+// the sets its patch's index names aren't all in the bucket yet, and drawing the players itself would be thrown
+// away once they are. false for a lost lease or another kind
 export async function waitForSets(deps: ReplaysDeps, jobId: string, leaseToken: string): Promise<boolean> {
   const job = await findLiveArtJob(deps.database.sql, jobId, leaseToken)
 

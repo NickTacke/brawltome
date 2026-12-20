@@ -46,7 +46,7 @@ const exitFailures: Record<number, JobFailureCode> = {
   4: 'never-ended',
 }
 
-/** The next job for the worker, oldest parse first, then re-parses; null when there is nothing to do. */
+// oldest parse first, then re-parses
 export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedJob | null> {
   await noteWorkerReport(deps, report)
   await cleanupIfDue(deps, new Date())
@@ -109,7 +109,7 @@ async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'r
   return job ?? null
 }
 
-/** Stores the match a line describes; a line for a replay that didn't play becomes the job's failure. */
+// a line for a replay that didn't play becomes the job's failure
 export async function completeJob(
   deps: ReplaysDeps,
   input: { jobId: string; leaseToken: string; line: string },
@@ -307,7 +307,7 @@ async function findLiveJob(sql: Sql, jobId: string, leaseToken: string): Promise
   return job
 }
 
-/** Records the worker's failure; only worker-error is retried, and only while attempts are left. */
+// only worker-error is retried, and only while attempts are left
 export async function failJob(
   deps: ReplaysDeps,
   input: { jobId: string; leaseToken: string; code: JobFailureCode; message: string },
@@ -375,7 +375,7 @@ export async function renewLease(deps: ReplaysDeps, jobId: string, leaseToken: s
   return renewed.count === 1
 }
 
-/** Gives a job back unplayed, for a worker shutting down; it doesn't count as an attempt. */
+// for a worker shutting down; not an attempt
 export async function releaseJob(deps: ReplaysDeps, jobId: string, leaseToken: string): Promise<boolean> {
   const released = await deps.database.sql`
     UPDATE replays.jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL,

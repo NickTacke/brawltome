@@ -29,7 +29,6 @@ type MatchLine = { build: string; timelineKey: string | null }
 // map_id is a postgres integer
 const MAX_MAP_ID = 2_147_483_647
 
-/** Stores the manifest and map files of an art job and makes the match's art ready. */
 export async function completeArtJob(
   deps: ReplaysDeps,
   jobId: string,
@@ -92,7 +91,6 @@ async function completePredraw(
   return storeSetIndex(stores.sql, job, { path: checked.path, format: checked.index.format })
 }
 
-// why the result can't be stored, or null when it can
 async function resultProblem(sql: Sql, job: LiveArtJob, result: ArtResult): Promise<string | null> {
   if (!Number.isInteger(result.artFormat) || result.artFormat < 1 || result.artFormat > 32767) {
     return `art format ${result.artFormat} is not a format number`
@@ -187,7 +185,6 @@ function pathsOf(job: LiveArtJob, manifest: unknown): { paths: string[] } | { re
   return readManifestPaths(manifest)
 }
 
-// a job only exports the maps of its own patch
 function isMapEntry(map: ArtMap, patch: string): boolean {
   const isMapId = Number.isInteger(map.mapId) && map.mapId >= 0 && map.mapId <= MAX_MAP_ID
 
@@ -376,7 +373,6 @@ async function saveMaps(transaction: TransactionSql, result: ArtResult): Promise
   }
 }
 
-// what a completion wrote: done, nothing because the job's line was replaced, or art the job must draw again
 type Written = 'done' | 'line-replaced' | 'run-again'
 
 // the lease is checked again under the row lock, so an attempt that lost it in the meantime writes nothing. a job whose

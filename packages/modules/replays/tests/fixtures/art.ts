@@ -17,7 +17,7 @@ const fixedNames: ArtNames = {
   packs: ['anims/7777777777777777.bin', 'anims/8888888888888888.bin', 'anims/9999999999999999.bin'],
 }
 
-/** A format 3 manifest naming one file of each kind for a player and the objects. */
+// a format 3 manifest naming one file of each kind for a player and the objects
 export function fakeManifest(names: ArtNames = fixedNames) {
   const [playerGroup, weaponGroup, objectGroup] = names.groups
   const [background, sheet] = names.sheets
@@ -50,7 +50,7 @@ export function fakeManifest(names: ArtNames = fixedNames) {
   }
 }
 
-/** The same match's manifest in format 4: its player in one look, drawn from both of its art groups. */
+// its player in one look, drawn from both of its art groups
 export function fakeManifestFormat4(names: ArtNames = fixedNames) {
   const manifest = fakeManifest(names)
   const player = manifest.players['1']
@@ -61,7 +61,7 @@ export function fakeManifestFormat4(names: ArtNames = fixedNames) {
 
 const bounds = { x: -100, y: 0, width: 3000, height: 1600 }
 
-/** A stage with one floor, in the shape the map file carries it. */
+// a stage with one floor
 export const fakeLayout = {
   camera: bounds,
   killBounds: { x: -1000, y: -1000, width: 5000, height: 3600 },
@@ -78,7 +78,6 @@ function nameOf(bytes: Uint8Array): string {
   return createHash('sha1').update(bytes).digest('hex').slice(0, 16)
 }
 
-/** Every file of a fake export, named the way the export names them, and the manifest that names them. */
 export function fakeArtExport(seed = 'one') {
   const files = new Map<string, Uint8Array>()
   const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
@@ -126,7 +125,7 @@ export function fakeArtExport(seed = 'one') {
   return { files, manifest, mapPath: fixedNames.map }
 }
 
-/** A patch's set index in the brawlhalla-anims format, naming its first set for a skin and its last for a class. */
+// names its first set for a skin and its last for a class
 export function fakeSetIndex(patch: string, sets: string[], format = 4) {
   return {
     format,
@@ -140,10 +139,8 @@ export function fakeSetIndex(patch: string, sets: string[], format = 4) {
   }
 }
 
-/**
- * Every file of a fake predraw of a patch, in the order the worker sends them: the sets' sheets, then the two set files
- * (a skin's with a weighted sheet, a class's with a plain one), then the index naming them, in the given set format.
- */
+// in the order the worker sends them: the sets' sheets, then the two set files (a skin's with a weighted sheet, a
+// class's with a plain one), then the index naming them
 export function fakeSetsExport(patch = '11.00', seed = 'one', format = 4) {
   const files = new Map<string, Uint8Array>()
   const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))

@@ -25,7 +25,6 @@ import { uploadReplays } from '../upload'
 
 const tags = ['replays']
 
-// the worker reports its build in at most 64 characters
 const buildSchema = z.string().min(1).max(64)
 
 const playbackInputSchema = z.object({
@@ -40,7 +39,6 @@ const playbackOutputSchema = z.object({
   body: z.file(),
 })
 
-// the site calls these for its visitor; key holders of the public api will get the same procedures later
 export function createReplayProcedures(runtime: ModuleRuntime) {
   const { accounts } = createPostgresAccounts(runtime.database)
   const operators = new Set(runtime.replayOperatorAccountIds ?? [])

@@ -13,11 +13,9 @@ import type { ReplaysDeps } from './model'
 import { playbackPathOf } from './playback'
 import { storedRejection } from './rejection'
 
-// what /v1 serves about matches and uploads; shapes come from @brawltome/contracts
-
 type PlayerRow = Omit<MatchDetailContract['players'][number], 'isWinner' | 'legendKey'> & { matchId: string }
 
-/** The game's own replay file names: `[11.00] BigCrystalTemple.replay`. */
+// the game's own replay file names: [11.00] BigCrystalTemple.replay
 export function replayFileName(patch: string, mapName: string): string {
   return `[${patch}] ${mapName.replaceAll(/\s+/g, '')}.replay`
 }
@@ -41,7 +39,7 @@ async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {
   return rows.map((row) => ({ ...row, brawlhallaId: Number(row.brawlhallaId) }))
 }
 
-/** What reading a match needs: the art bucket's address is null when this process has no art bucket. */
+// artBaseUrl is null when this process has no art bucket
 export type MatchReadDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore' | 'logger'> & {
   artBaseUrl: string | null
   mapPictures: MapPictures
@@ -98,7 +96,6 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
   }
 }
 
-/** The visitor's own uploads, newest first, with where each one stands. */
 export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Promise<MyReplayContract[]> {
   const rows = await sql<
     Array<{
@@ -143,7 +140,7 @@ function myStatus(status: string, parsing: boolean): MyReplayContract['status'] 
   return parsing ? 'parsing' : 'waiting'
 }
 
-/** The replay file of a match while it's still kept; 'gone' after its patch expired. */
+// 'gone' after its patch expired
 export async function getReplayFile(
   deps: { database: { sql: Sql }; objectStore: ObjectStore },
   matchId: string,

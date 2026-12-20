@@ -11,12 +11,11 @@ export type SitePlaybackName = (typeof sitePlaybackNames)[number]
 const siteFixtures = resolve(import.meta.dir, '../../../../apps/site/tests/fixtures')
 const lineFixtures = resolve(import.meta.dir, '../../match-insights/tests/fixtures')
 
-/** Where the site's tests find the playback timeline of one of the fixture lines, gzipped. */
 export function sitePlaybackPath(name: SitePlaybackName): string {
   return resolve(siteFixtures, `${name}.playback.json.gz`)
 }
 
-/** One of the anonymised lines the match-insights module's tests read. */
+// anonymised lines shared with the match-insights module's tests
 export function readFixtureLine(name: SitePlaybackName): unknown {
   const zipped = readFileSync(resolve(lineFixtures, `${name}.line.gz`))
 

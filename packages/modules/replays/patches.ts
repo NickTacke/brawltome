@@ -1,4 +1,4 @@
-/** Orders patch names like `11.01`, `11.00`, `10.09` newest first; a part that isn't a number counts as 0. */
+// a part that isn't a number counts as 0
 export function comparePatchesNewestFirst(left: string, right: string): number {
   const leftParts = left.split('.').map(toNumber)
   const rightParts = right.split('.').map(toNumber)

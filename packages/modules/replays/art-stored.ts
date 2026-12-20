@@ -1,6 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
 
-/** The paths, once each, the art bucket doesn't hold yet: never uploaded, or an upload not finished. */
+// once each; an upload that hasn't finished counts as not held
 export async function unstoredArtPaths(sql: Sql, paths: string[]): Promise<string[]> {
   const uniquePaths = [...new Set(paths)]
 

@@ -21,10 +21,8 @@ type MapLayout = { path: string; layout: LevelLayout }
 // the art export's map file; only its layout is read here
 const mapFileSchema = z.object({ layout: levelLayoutSchema })
 
-/**
- * A match's insights, worked out on the first read and again once they're stale. Null for a match the page isn't
- * designed for, or one without a stored line; throws when working them out fails.
- */
+// worked out on the first read and again once stale. null for a match the page isn't designed for, or one without
+// a stored line
 export async function readMatchInsightsFor(deps: InsightsDeps, matchId: string): Promise<MatchInsights | null> {
   const match = await findMatchRow(deps.database.sql, matchId)
 
@@ -35,7 +33,6 @@ export async function readMatchInsightsFor(deps: InsightsDeps, matchId: string):
   return insightsOf(deps, match)
 }
 
-/** The same for a match already found. */
 export async function insightsOf(deps: InsightsDeps, match: InsightsMatch): Promise<MatchInsights | null> {
   if (!match.timelineKey) {
     return null

@@ -7,7 +7,7 @@ import { parseArtPath } from './art-paths'
 
 const SETS_FORMAT = 4
 
-/** Every sheet a format 4 art group names, none for any other group, or why they aren't sheet paths. */
+// a group of any format but 4 names no sheets
 export function readArtGroupSheets(group: Record<string, unknown>): { paths: string[] } | { reason: string } {
   if (group.format !== SETS_FORMAT) {
     return { paths: [] }
@@ -32,7 +32,7 @@ export function readArtGroupSheets(group: Record<string, unknown>): { paths: str
   return { paths: [...new Set(paths)] }
 }
 
-// the sheet's own path and those of its weight sheets, or null when one isn't a sheet path
+// null when one isn't a sheet path
 function sheetAndWeights(sheet: unknown): string[] | null {
   if (!isRecord(sheet) || !isSheetPath(sheet.src)) {
     return null

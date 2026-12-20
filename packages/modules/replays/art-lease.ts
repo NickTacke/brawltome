@@ -49,11 +49,8 @@ type LeasedJob = { id: string; leaseToken: string }
 // whether the lease must still run, or must have run out (a job out of attempts)
 type LeaseFence = { isLeaseLive: boolean }
 
-/**
- * Ends an attempt with a failure: a final one fails the job and the match's art, any other gives the job back for
- * another attempt. A failure for a line a re-parse has since replaced gives the job back to run on the new line:
- * the re-parse queued no job of its own while this one was active.
- */
+// a final failure fails the job and the match's art, any other gives the job back. a failure for a line a re-parse
+// has since replaced gives the job back to run on the new line, as the re-parse queued no job while this one was active
 export async function finishArtWithFailure(
   sql: Sql,
   job: LeasedJob,
@@ -67,7 +64,6 @@ export async function finishArtWithFailure(
   return failUnlessLineReplaced(sql, job, failure, { isLeaseLive: true })
 }
 
-/** Fails the jobs whose last attempt never answered, and their matches' art. */
 export async function failExhaustedArtJobs(sql: Sql): Promise<void> {
   const failure: ArtFailure = { code: 'worker-error', message: `no answer after ${MAX_ATTEMPTS} attempts` }
 
@@ -138,10 +134,7 @@ async function failJobAndArt(
   return failed?.count === 1
 }
 
-/**
- * Puts a job back in the queue with its attempts reset, when its line was replaced or its art must be drawn again in
- * a newer format: that is new work.
- */
+// attempts reset: a replaced line or art for a newer format is new work
 export async function restartArtJob(sql: Sql | TransactionSql, job: LeasedJob, fence: LeaseFence): Promise<boolean> {
   const restarted = await sql`
     UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, timeline_key = NULL,
@@ -153,7 +146,6 @@ export async function restartArtJob(sql: Sql | TransactionSql, job: LeasedJob, f
   return restarted.count === 1
 }
 
-/** Puts a job back in the queue; an attempt that didn't run (a release) doesn't count. */
 export async function giveBack(sql: Sql, job: LeasedJob, options: { isAttempt: boolean }): Promise<boolean> {
   const attemptsReturned = options.isAttempt ? 0 : 1
 
@@ -167,10 +159,7 @@ export async function giveBack(sql: Sql, job: LeasedJob, options: { isAttempt: b
   return returned.count === 1
 }
 
-/**
- * Puts a job back in the queue unplayed, not to be claimed again for a while: a match job whose patch's sets the art
- * bucket still lacks. It doesn't count as an attempt, since nothing was drawn.
- */
+// a match job whose patch's sets the art bucket still lacks; not an attempt, as nothing was drawn
 export async function deferArtJob(sql: Sql, job: LeasedJob): Promise<boolean> {
   const deferred = await sql`
     UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, timeline_key = NULL,

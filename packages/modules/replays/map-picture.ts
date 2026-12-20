@@ -14,7 +14,7 @@ export type MapPictureDeps = {
 
 export type MapRef = { patch: string; mapId: number }
 
-/** The address of each map's background by `mapKey`; a map without one is left out. */
+// keyed by mapKey; a map without a background is left out
 export type MapPictures = (maps: MapRef[]) => Promise<Map<string, string>>
 
 export function mapKey({ patch, mapId }: MapRef): string {

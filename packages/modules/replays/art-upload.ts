@@ -21,7 +21,6 @@ export type StoreArtOutcome =
 
 type Uploader = { jobId: string; leaseToken: string }
 
-/** Checks one file from the worker and puts it in the art bucket. */
 export async function storeArtFile(
   deps: ReplaysDeps,
   jobId: string,

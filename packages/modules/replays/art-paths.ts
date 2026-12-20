@@ -22,7 +22,6 @@ const contentNames: Partial<Record<ArtFileKind, { algorithm: string; length: num
   'set-index': { algorithm: 'sha256', length: 32 },
 }
 
-/** The kind of art file a path names, or null for anything outside the art layout. */
 export function parseArtPath(path: string): { kind: ArtFileKind; contentType: string } | null {
   const rule = artPathRules.find(({ pattern }) => pattern.test(path))
 
@@ -33,7 +32,6 @@ export function parseArtPath(path: string): { kind: ArtFileKind; contentType: st
   return { kind: rule.kind, contentType: rule.contentType }
 }
 
-/** Why a file may not be stored under its path, or null when it may. */
 export function verifyArtFile(path: string, bytes: Uint8Array): string | null {
   const parsed = parseArtPath(path)
 

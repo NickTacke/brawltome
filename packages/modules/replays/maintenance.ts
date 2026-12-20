@@ -12,11 +12,8 @@ import { comparePatchesNewestFirst } from './patches'
 // deleted, whatever the dates say
 const KEPT_PATCHES = 2
 
-/**
- * Records what the worker runs. A build never seen before queues a re-parse of every match whose file is kept; with
- * an art bucket, a patch never warmed queues its warm job and a new art format re-exports the matches drawn in
- * another.
- */
+// a build never seen before queues a re-parse of every match whose file is kept; with an art bucket, a patch never
+// warmed queues its warm job and a new art format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
@@ -81,7 +78,7 @@ async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean
   return { isNewBuild: true }
 }
 
-/** Runs the file cleanup if it hasn't run in the last day; claims call this. */
+// at most once a day; claims call this
 export async function cleanupIfDue(deps: ReplaysDeps, now: Date): Promise<void> {
   const due = await deps.database.sql`
     UPDATE replays.maintenance SET last_run_at = ${now}
@@ -93,10 +90,8 @@ export async function cleanupIfDue(deps: ReplaysDeps, now: Date): Promise<void> 
   }
 }
 
-/**
- * Deletes replay files whose patch the worker stopped running FILE_GRACE_DAYS ago, and files that never became a
- * match, once they are as old. Matches and their timelines stay. Returns how many files went.
- */
+// files whose patch the worker stopped running FILE_GRACE_DAYS ago, and files that never became a match, once they
+// are as old. matches and their timelines stay
 export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - FILE_GRACE_DAYS * 24 * 60 * 60 * 1000)
   const keptPatches = await newestPatches(deps.database.sql)
@@ -134,7 +129,6 @@ export type ReplayQueueInspection = {
   oldestPendingAgeMs: number
 }
 
-/** What /metrics reports about the replay queue. */
 export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspection> {
   const counts = await sql<Array<{ status: keyof ReplayQueueInspection['jobsByStatus']; count: number }>>`
     SELECT status, count(*)::int AS count FROM replays.jobs GROUP BY status

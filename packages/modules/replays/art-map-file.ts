@@ -4,7 +4,6 @@ import { parseArtPath } from './art-paths'
 // page draws (MapFile in packages/replay-player/src/format.ts). it is stored only when the bucket holds them, so a
 // page never asks for a sheet that isn't there
 
-/** Every sheet a map file names, or why they aren't sheet paths. */
 export function readMapFileSheets(mapFile: Record<string, unknown>): { paths: string[] } | { reason: string } {
   const background = backgroundSheet(mapFile.background)
   const artAssets = mapFile.artAssets ?? {}

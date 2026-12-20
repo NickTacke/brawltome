@@ -27,7 +27,7 @@ type UploadDeps = Omit<ReplaysDeps, 'artStore'>
 
 type UploadInput = { accountId: string; isOperator: boolean; files: UploadFile[] }
 
-/** Stores each file once and queues one parse job per distinct file; one outcome per file, in order. */
+// stores each file once and queues one parse job per distinct file; one outcome per file, in order
 export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promise<UploadOutcome[]> {
   const outcomes: UploadOutcome[] = []
 

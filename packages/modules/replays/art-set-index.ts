@@ -9,7 +9,6 @@ const NOT_A_SET = new Set(['nothing to draw', 'draw per look'])
 
 export type SetIndex = { patch: string; format: number; sets: string[] }
 
-/** The patch an index is for, the format of its sets and every set it names, once each, or why it isn't a set index. */
 export function readSetIndex(index: unknown): SetIndex | { reason: string } {
   if (!isRecord(index)) {
     return { reason: 'the set index is not a json object' }

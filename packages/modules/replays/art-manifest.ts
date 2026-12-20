@@ -12,7 +12,6 @@ const LOOKS_FORMAT = 4
 
 type NamedPath = { where: string; value: unknown; kind: ArtFileKind | 'any' }
 
-/** Every art file a manifest names, or why it isn't a manifest this API stores. */
 export function readManifestPaths(manifest: unknown): { paths: string[] } | { reason: string } {
   if (!isRecord(manifest)) {
     return { reason: 'the manifest is not a json object' }

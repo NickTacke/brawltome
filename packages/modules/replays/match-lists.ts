@@ -18,17 +18,14 @@ export type MatchRecord = NonNullable<MyMatchesContract['record']>
 
 const pageSize = 20
 
-/** A player's matches; the cursor continues where the previous page stopped. */
 export function listPlayerMatches(deps: MatchListDeps, brawlhallaId: number, cursor?: string): Promise<MatchPage> {
   return listMatches(deps, brawlhallaId, cursor)
 }
 
-/** Every uploaded match, newest first. */
 export function listRecentMatches(deps: MatchListDeps, cursor?: string): Promise<MatchPage> {
   return listMatches(deps, null, cursor)
 }
 
-// one player's matches, or everyone's with no player given
 async function listMatches(deps: MatchListDeps, brawlhallaId: number | null, cursorValue?: string): Promise<MatchPage> {
   const { sql } = deps
   const cursor = decodeCursor(cursorValue)
@@ -85,7 +82,6 @@ type RecordLine = {
   legendName: string
 }
 
-/** How a player did across every uploaded match they played in: games, wins, draws and each legend they played. */
 export async function readMatchRecord(sql: Sql, brawlhallaId: number): Promise<MatchRecord> {
   const lines = await sql<RecordLine[]>`
     SELECT player.match_id AS "matchId", match.has_teams AS "hasTeams", match.parsed_at AS "parsedAt", player.slot,
@@ -104,7 +100,7 @@ export async function readMatchRecord(sql: Sql, brawlhallaId: number): Promise<M
   )
 }
 
-/** The record from every player's line in the player's matches; kept apart from the query so it can be tested. */
+// kept apart from the query so it can be tested
 export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord {
   const legends = new Map<number, MatchRecord['legends'][number]>()
   let games = 0

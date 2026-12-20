@@ -1,8 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
 import { MAX_MERGE_HOPS } from './limits'
 
-// one stored match as the reads use it, found through the matches merged into another
-
 export type MatchRow = {
   id: string
   mergedInto: string | null
@@ -25,7 +23,6 @@ export type MatchRow = {
 
 export type ArtState = 'none' | 'queued' | 'ready' | 'failed'
 
-/** A match with where its line and art are kept, for the match page. */
 export type StoredMatchRow = MatchRow & {
   build: string
   mapId: number
@@ -34,7 +31,7 @@ export type StoredMatchRow = MatchRow & {
   artManifestKey: string | null
 }
 
-/** The match with this id, or the one it was merged into; null when there is none. */
+// the match with this id, or the one it was merged into
 export async function findMatchRow(sql: Sql, id: string): Promise<StoredMatchRow | null> {
   let currentId = id
 

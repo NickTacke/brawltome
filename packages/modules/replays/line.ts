@@ -136,7 +136,7 @@ export type PlayedLine = {
 
 export type ParsedLine = FailedLine | PlayedLine
 
-/** Throws UnknownFormatError for a line shape this code doesn't know, and a zod error for a malformed one. */
+// throws UnknownFormatError for a line shape this code doesn't know, and a zod error for a malformed one
 export function parseReplayLine(json: string): ParsedLine {
   const raw: unknown = JSON.parse(json)
   const failed = errorLineSchema.safeParse(raw)
@@ -234,10 +234,8 @@ function weaponsOf(stats: Record<string, unknown>): Record<string, Record<string
   return weapons
 }
 
-/**
- * What two players' recordings of one match should share: who played, where, how long, and when the first KO
- * fell. Not proven on a real pair yet, so it's only stored to find duplicates later, never to merge.
- */
+// what two players' recordings of one match should share. not proven on a real pair yet, so it's only stored to
+// find duplicates later, never to merge
 export function candidateKey(line: PlayedLine): string {
   const players = line.players.map((player) => player.brawlhallaId).sort((a, b) => a - b)
   const parts = [players.join(','), line.match.mapId, line.match.durationMs, line.match.firstKoStep ?? '']
