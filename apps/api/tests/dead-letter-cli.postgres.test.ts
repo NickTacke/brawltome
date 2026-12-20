@@ -267,11 +267,7 @@ describe('dead-letter CLI', () => {
         await restricted.end()
       }
     } finally {
-      const owner = postgres(connectionString, { max: 1 })
-
-      await owner.unsafe(`DROP OWNED BY ${role}`)
-      await owner.unsafe(`DROP ROLE IF EXISTS ${role}`)
-      await owner.end()
+      // the role is shared with other test files, and its grants here go with the database in afterAll
       rmSync(secretRoot, { force: true, recursive: true })
     }
   }, 15_000)

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { type Migration, migratePostgres } from '@brawltome/foundation'
+import { ensureServerRoles } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { orderedMigrations } from '../src/inventories'
 
@@ -272,8 +273,7 @@ beforeAll(async () => {
   admin = postgres(urlForDatabase('postgres'), { max: 1 })
   await admin.unsafe(`CREATE DATABASE "${databaseName}"`)
   await admin.unsafe(`CREATE ROLE "${runtimeRole}" NOLOGIN NOSUPERUSER`)
-  await admin.unsafe(`DROP ROLE IF EXISTS ${deadLetterRole}`).catch(() => undefined)
-  await admin.unsafe(`CREATE ROLE ${deadLetterRole} NOLOGIN NOSUPERUSER`).catch(() => undefined)
+  await ensureServerRoles()
 
   databaseUrl = urlForDatabase(databaseName)
   owner = postgres(databaseUrl, { max: 1 })
@@ -301,7 +301,6 @@ afterAll(async () => {
   await owner?.end()
   await admin?.unsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`)
   await admin?.unsafe(`DROP ROLE IF EXISTS "${runtimeRole}"`)
-  await admin?.unsafe(`DROP ROLE IF EXISTS ${deadLetterRole}`).catch(() => undefined)
   await admin?.end()
 }, 30_000)
 

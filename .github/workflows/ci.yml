@@ -22,22 +22,6 @@ jobs:
 
   infrastructure:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16.8-alpine@sha256:3b057e1c2c6dfee60a30950096f3fab33be141dbb0fdd7af3d477083de94166c
-        env:
-          POSTGRES_USER: brawltome
-          POSTGRES_PASSWORD: brawltome
-          POSTGRES_DB: brawltome
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgres://brawltome:brawltome@localhost:5432/brawltome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,15 +33,17 @@ jobs:
       - run: bun run infra:app:check
       - run: BRAWLTOME_IMAGE_TAG=0000000000000000000000000000000000000000 DISCORD_CLIENT_ID=123456789012345678 POSTGRES_DATA_ROOT=/srv/brawltome/postgres docker compose --profile discord --profile operator -f infra/app/compose.yml config --quiet
       # on master the images job builds the app targets, so only pull requests build here
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: github.event_name == 'pull_request'
+        with:
+          # the runner is thrown away after the job
+          cleanup: false
       - name: Build every image target
         if: github.event_name == 'pull_request'
-        run: |
-          for target in postgres migration dead-letter-role dead-letter-cli api web site operations-worker discord-bot replay-worker; do
-            docker build --target "$target" \
-              --build-arg NEXT_PUBLIC_API_URL=https://api.brawltome.app \
-              --build-arg NEXT_PUBLIC_TURNSTILE_SITE_KEY=test-site-key \
-              .
-          done
+        uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        with:
+          source: .
+          files: docker-bake.hcl
 
   contracts:
     runs-on: ubuntu-latest
@@ -69,27 +55,14 @@ jobs:
         with:
           bun-version: 1.4.4
       - uses: dtolnay/rust-toolchain@2eae45db285e407f22119950686d47e1101e071b # 1.88.0
+      - uses: Swatinem/rust-cache@49a0bdc70d2e1b713ca9e2869b211fcce03d3c1c # v2
+        with:
+          workspaces: packages/contracts
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
       - run: bun run contracts:check
 
-  check:
+  static:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: brawltome_test
-          POSTGRES_PASSWORD: brawltome_test
-          POSTGRES_DB: brawltome_test
-        ports:
-          - 55436:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgres://brawltome_test:brawltome_test@127.0.0.1:55436/brawltome_test
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,8 +73,41 @@ jobs:
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
       - run: bun run lint
       - run: bun run typecheck
+
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    services:
+      postgres:
+        image: postgres:16.8-alpine@sha256:3b057e1c2c6dfee60a30950096f3fab33be141dbb0fdd7af3d477083de94166c
+        env:
+          POSTGRES_USER: brawltome_test
+          POSTGRES_PASSWORD: brawltome_test
+          POSTGRES_DB: brawltome_test
+        ports:
+          - 55436:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 1s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgres://brawltome_test:brawltome_test@127.0.0.1:55436/brawltome_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
       - run: bun run db:migrate
-      - run: bun test
+      # after the migrations above, so they still run the branch where a role is absent
+      - run: bun packages/foundation/tests/ensure-server-roles.ts
+      - run: bun test --parallel=2 --shard=${{ matrix.shard }}/6 --timings=.github/test-timings.json
 
   images:
     if: github.event_name == 'push'
@@ -110,17 +116,12 @@ jobs:
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: true
-      matrix:
-        target: [migration, dead-letter-role, dead-letter-cli, api, web, site, operations-worker, discord-bot, replay-worker]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # the web image bakes this key into the browser bundle, and the Dockerfile only checks the API URL
       - name: Require the public Turnstile site key
-        if: matrix.target == 'web'
         env:
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: |
@@ -129,26 +130,24 @@ jobs:
             exit 1
           fi
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
       - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # one build for every image, so the Bun service images share their app layer and a server pulls it once
+      - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          IMAGE_TAG: ${{ github.sha }}-candidate
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          NEXT_PUBLIC_ANALYTICS_ENABLED: ${{ vars.ANALYTICS_ENABLED }}
         with:
-          context: .
-          target: ${{ matrix.target }}
+          source: .
+          files: docker-bake.hcl
+          targets: release
           push: true
-          tags: ghcr.io/nicktacke/brawltome-${{ matrix.target }}:${{ github.sha }}-candidate
-          labels: |
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.source=https://github.com/NickTacke/brawltome
-          build-args: |
-            NEXT_PUBLIC_API_URL=https://api.brawltome.app
-            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.TURNSTILE_SITE_KEY }}
-            NEXT_PUBLIC_ANALYTICS_ENABLED=${{ vars.ANALYTICS_ENABLED }}
-          cache-from: type=gha,scope=${{ matrix.target }}
-          cache-to: type=gha,scope=${{ matrix.target }},mode=max
 
   # Images are pushed as <sha>-candidate while the checks run. Only this job, which needs every check, promotes the
   # candidates to <sha>, the tag deploy.sh and compose pull. Dokploy deploys the current head of master, whose images are
@@ -156,7 +155,7 @@ jobs:
   # The queue keeps every waiting deploy job in order; without it a newer pending job could be cancelled by an older one
   # that then skips, leaving the head undeployed.
   deploy:
-    needs: [images, architecture, infrastructure, contracts, check]
+    needs: [images, architecture, infrastructure, contracts, static, check]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -182,9 +181,14 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Promote the checked images
         run: |
+          pids=""
           for target in migration dead-letter-role dead-letter-cli api web site operations-worker discord-bot replay-worker; do
             image=ghcr.io/nicktacke/brawltome-$target
-            docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-candidate"
+            docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-candidate" &
+            pids="$pids $!"
+          done
+          for pid in $pids; do
+            wait "$pid"
           done
       - run: bun infra/app/trigger-deploy.ts
         env:
