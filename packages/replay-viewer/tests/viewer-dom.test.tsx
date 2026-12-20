@@ -1,0 +1,361 @@
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { act, createRef } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
+import type { ReplayViewerHandle, ReplayViewerProps } from '../src/ReplayViewer'
+import { ReplayViewer } from '../src/ReplayViewer'
+import { fakeContext } from './fake-canvas'
+import { viewerTimeline } from './fixture'
+
+const timeline = viewerTimeline()
+
+// the frames the clock asked for and hasn't had yet, run when the test says a frame has come
+const waitingFrames = new Map<number, FrameRequestCallback>()
+let nextFrameId = 1
+let frameNowMs = 0
+
+function runFrames(count: number, elapsedMs = 16): void {
+  for (let index = 0; index < count; index++) {
+    frameNowMs += elapsedMs
+
+    const callbacks = [...waitingFrames.values()]
+
+    waitingFrames.clear()
+
+    act(() => {
+      for (const callback of callbacks) {
+        callback(frameNowMs)
+      }
+    })
+  }
+}
+
+const swappedGlobals = ['requestAnimationFrame', 'cancelAnimationFrame', 'IS_REACT_ACT_ENVIRONMENT'] as const
+
+let globalsBefore: Map<string, PropertyDescriptor | undefined>
+let root: Root | undefined
+let container: HTMLElement
+
+beforeAll(() => {
+  globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
+
+  GlobalRegistrator.register()
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+  globalThis.requestAnimationFrame = (callback) => {
+    const id = nextFrameId++
+
+    waitingFrames.set(id, callback)
+
+    return id
+  }
+
+  globalThis.cancelAnimationFrame = (id) => {
+    waitingFrames.delete(id)
+  }
+
+  // happy-dom lays nothing out and has no canvas, so the stage gets a size and the canvas a context that draws nothing
+  HTMLElement.prototype.getBoundingClientRect = () => DOMRect.fromRect({ width: 640, height: 360 })
+
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    value(this: HTMLCanvasElement) {
+      return fakeContext(this)
+    },
+  })
+})
+
+afterEach(() => {
+  act(() => root?.unmount())
+  root = undefined
+  waitingFrames.clear()
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+
+  for (const [name, descriptor] of globalsBefore) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
+  }
+})
+
+function render(props: Partial<ReplayViewerProps> = {}) {
+  const handle = createRef<ReplayViewerHandle>()
+
+  container = document.createElement('div')
+  document.body.append(container)
+  root ??= createRoot(container)
+
+  const show = (next: Partial<ReplayViewerProps>) => {
+    act(() => root?.render(<ReplayViewer ref={handle} timeline={timeline} {...next} />))
+  }
+
+  show(props)
+
+  return { handle, rerender: show }
+}
+
+function stepOf(handle: { current: ReplayViewerHandle | null }): number | undefined {
+  return handle.current?.getStep()
+}
+
+function button(name: string): HTMLButtonElement {
+  const found = [...container.querySelectorAll('button')].find(
+    (element) => element.getAttribute('aria-label') === name || element.textContent === name,
+  )
+
+  if (!found) {
+    throw new Error(`no button called ${name}`)
+  }
+
+  return found
+}
+
+function press(key: string): void {
+  act(() => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  })
+}
+
+function recordingArt(options: { isReady?: () => boolean; preload?: ArtAdapter['preload'] } = {}) {
+  const players: PlayerDrawing[] = []
+
+  const art: ArtAdapter = {
+    preload: options.preload,
+    drawPlayer: (_, player) => {
+      players.push(player)
+
+      return options.isReady?.() ?? true
+    },
+  }
+
+  return { art, players }
+}
+
+describe('uncontrolled', () => {
+  test('plays from the first step at game speed', () => {
+    const { handle } = render({ defaultPlaying: true })
+
+    expect(stepOf(handle)).toBe(0)
+
+    // the first frame only starts the clock
+    runFrames(3)
+
+    expect(stepOf(handle)).toBe(2)
+    expect(button('Pause')).toBeDefined()
+  })
+
+  test('stops at the last step', () => {
+    const { handle } = render({ defaultPlaying: true, defaultStep: 620 })
+
+    runFrames(10)
+
+    expect(stepOf(handle)).toBe(625)
+    expect(button('Play')).toBeDefined()
+  })
+
+  test('the step buttons move one whole step and pause', () => {
+    const { handle } = render({ defaultPlaying: true, defaultStep: 100.4 })
+
+    act(() => button('Step forward').click())
+
+    expect(stepOf(handle)).toBe(101)
+    expect(button('Play')).toBeDefined()
+  })
+})
+
+describe('controlled', () => {
+  test('shows the step it is given and reports the change instead of making it', () => {
+    const changes: number[] = []
+    const { handle, rerender } = render({ step: 100, onStepChange: (step) => changes.push(step) })
+
+    act(() => button('Step forward').click())
+
+    expect(changes).toEqual([101])
+    expect(stepOf(handle)).toBe(100)
+
+    rerender({ step: 101, onStepChange: (step) => changes.push(step) })
+
+    expect(stepOf(handle)).toBe(101)
+  })
+
+  test('only plays while playing is true', () => {
+    const playingChanges: boolean[] = []
+    const stepChanges: number[] = []
+
+    const { rerender } = render({
+      playing: false,
+      onPlayingChange: (playing) => playingChanges.push(playing),
+      onStepChange: (step) => stepChanges.push(step),
+    })
+
+    act(() => button('Play').click())
+    runFrames(3)
+
+    expect(playingChanges).toEqual([true])
+    expect(stepChanges).toEqual([])
+
+    rerender({ playing: true, onStepChange: (step) => stepChanges.push(step) })
+    runFrames(3)
+
+    expect(stepChanges).toEqual([1, 2])
+  })
+})
+
+describe('the handle', () => {
+  test('seeks by step and by time, clamped to the match', () => {
+    const { handle } = render()
+
+    act(() => handle.current?.seek(5000))
+
+    expect(stepOf(handle)).toBe(625)
+
+    act(() => handle.current?.seekTime(1000))
+
+    expect(stepOf(handle)).toBe(62.5)
+  })
+
+  test('plays, pauses and steps', () => {
+    const { handle } = render()
+
+    act(() => handle.current?.play())
+    runFrames(2)
+
+    expect(stepOf(handle)).toBe(1)
+
+    act(() => handle.current?.stepBy(10))
+
+    expect(stepOf(handle)).toBe(11)
+    expect(button('Play')).toBeDefined()
+    expect(handle.current?.getCanvas()).toBeInstanceOf(HTMLCanvasElement)
+  })
+})
+
+describe('the keyboard', () => {
+  test('acts while focus is inside the viewer', () => {
+    const { handle } = render({ defaultStep: 50 })
+
+    button('Step back').focus()
+    press('.')
+    press('.')
+    press('l')
+
+    expect(stepOf(handle)).toBe(52 + 313)
+  })
+
+  test('leaves keys alone when focus is elsewhere, or keyboard is off', () => {
+    const outside = document.createElement('button')
+
+    document.body.append(outside)
+
+    const { handle, rerender } = render({ defaultStep: 50 })
+
+    outside.focus()
+    press('.')
+
+    expect(stepOf(handle)).toBe(50)
+
+    rerender({ defaultStep: 50, keyboard: false })
+    button('Step back').focus()
+    press('.')
+
+    expect(stepOf(handle)).toBe(50)
+  })
+})
+
+describe('the art adapter', () => {
+  test('gets each player with the name colour from the players prop', () => {
+    const { art, players } = recordingArt()
+
+    render({ art, defaultStep: 310, players: [{ slot: 1, color: '#ffffff' }] })
+
+    expect(players.find((player) => player.slot === 1)).toMatchObject({
+      color: '#ffffff',
+      weapon: 'Sword',
+      facingRight: true,
+      step: 310,
+    })
+
+    expect(players.find((player) => player.slot === 2)).toMatchObject({ facingRight: false })
+  })
+
+  test('draws nothing while preload runs, then draws', async () => {
+    let finishPreload = () => {}
+
+    const preload = () =>
+      new Promise<void>((resolve) => {
+        finishPreload = resolve
+      })
+
+    const { art, players } = recordingArt({ preload })
+
+    render({ art })
+
+    expect(container.textContent).toContain('Loading art')
+    expect(players).toEqual([])
+
+    await act(async () => finishPreload())
+
+    expect(container.textContent).not.toContain('Loading art')
+    expect(players.length).toBeGreaterThan(0)
+  })
+
+  test('a failed preload is reported and the viewer plays on', async () => {
+    const errors: Error[] = []
+    const { art, players } = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })
+
+    render({ art, onError: (error) => errors.push(error) })
+    await act(async () => {})
+
+    expect(errors.map((error) => error.message)).toEqual(['art server down'])
+    expect(players.length).toBeGreaterThan(0)
+  })
+
+  test('the clock holds while the art says it is not loaded, for up to 3 seconds', () => {
+    let isReady = false
+    const { art } = recordingArt({ isReady: () => isReady })
+    const { handle } = render({ art, defaultPlaying: true })
+
+    runFrames(10)
+
+    expect(stepOf(handle)).toBe(0)
+
+    isReady = true
+    runFrames(3)
+
+    expect(stepOf(handle)).toBeGreaterThan(0)
+  })
+
+  test('art that never loads stops holding the clock after 3 seconds', () => {
+    const { art } = recordingArt({ isReady: () => false })
+    const { handle } = render({ art, defaultPlaying: true })
+
+    runFrames(35, 100)
+
+    expect(stepOf(handle)).toBeGreaterThan(0)
+  })
+})
+
+test('overlay toggles change what the viewer shows', () => {
+  const changes: string[][] = []
+
+  render({
+    onOverlaysChange: (overlays) =>
+      changes.push(Object.entries(overlays).flatMap(([name, isOn]) => (isOn ? [name] : []))),
+  })
+
+  expect(container.querySelector('.btv-inputs')).toBeNull()
+
+  const inputs = [...container.querySelectorAll('label')].find((label) => label.textContent === 'Inputs')
+
+  act(() => inputs?.click())
+
+  expect(changes.at(-1)).toContain('inputs')
+  expect(container.textContent).toContain('Jump')
+})

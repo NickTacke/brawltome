@@ -1,0 +1,101 @@
+import { describe, expect, test } from 'bun:test'
+import { timelineFromReplay } from '@brawltome/replay-core'
+import { actionOfKey } from '../src/hooks/keyboard'
+import { nextStep } from '../src/hooks/use-playback'
+import { prepareMatch, withPlayers } from '../src/match'
+import { tinted } from '../src/plain-art/plain-art'
+import { weaponOfObject } from '../src/plain-art/weapons'
+import { slotColor } from '../src/slot-colors'
+import { availableOverlays, formatClock } from '../src/ui/Controls'
+import { moveLabel } from '../src/ui/InputDisplay'
+import { viewerTimeline } from './fixture'
+
+const timeline = timelineFromReplay(viewerTimeline())
+
+describe('nextStep', () => {
+  test('moves by real time times the speed, a step every 16 ms', () => {
+    expect(nextStep(timeline, 10, 32, 1, false)).toEqual({ step: 12, isAtEnd: false })
+    expect(nextStep(timeline, 10, 32, 0.25, false)).toEqual({ step: 10.5, isAtEnd: false })
+    expect(nextStep(timeline, 10, 32, 2, false)).toEqual({ step: 14, isAtEnd: false })
+  })
+
+  test('stops at the end, or starts again when looping', () => {
+    expect(nextStep(timeline, 624, 32, 1, false)).toEqual({ step: 625, isAtEnd: true })
+    expect(nextStep(timeline, 624, 32, 1, true)).toEqual({ step: 1, isAtEnd: false })
+  })
+})
+
+test('the shortcuts', () => {
+  expect(actionOfKey(' ', false)).toEqual({ type: 'toggle' })
+  expect(actionOfKey('k', false)).toEqual({ type: 'toggle' })
+  expect(actionOfKey('ArrowRight', false)).toEqual({ type: 'step', steps: 1 })
+  expect(actionOfKey('ArrowLeft', true)).toEqual({ type: 'second', seconds: -1 })
+  expect(actionOfKey('.', false)).toEqual({ type: 'step', steps: 1 })
+  expect(actionOfKey('j', false)).toEqual({ type: 'second', seconds: -5 })
+  expect(actionOfKey(']', false)).toEqual({ type: 'speed', direction: 1 })
+  expect(actionOfKey('c', false)).toEqual({ type: 'camera' })
+  expect(actionOfKey('x', false)).toBeUndefined()
+})
+
+test('formatClock gives minutes, seconds and hundredths', () => {
+  expect(formatClock(0)).toBe('0:00.00')
+  expect(formatClock(83_456)).toBe('1:23.45')
+  expect(formatClock(-5)).toBe('0:00.00')
+})
+
+describe('prepareMatch', () => {
+  const match = prepareMatch(viewerTimeline(), undefined)
+
+  test('names and colours each slot, from the players prop first', () => {
+    expect([...match.names]).toEqual([
+      [1, 'P1'],
+      [2, 'P2'],
+    ])
+
+    const named = withPlayers(match, [{ slot: 2, name: 'Bödvar main', color: '#ffffff' }])
+
+    expect(named.names.get(2)).toBe('Bödvar main')
+    expect(named.colors.get(2)).toBe('#ffffff')
+    expect(named.colors.get(1)).toBe(slotColor(1))
+  })
+
+  test('offers the overlays the timeline has data for', () => {
+    expect(match.has).toEqual({ inputs: true, hitboxes: false, hurtboxes: false, launches: false, stun: true })
+    expect(availableOverlays(match)).toEqual(['hud', 'inputs', 'trail', 'path', 'stun'])
+
+    const withBoxes = prepareMatch(
+      { ...viewerTimeline(), hitboxes: [{ step: 1, slot: 1, shapes: [{ shape: 'circle', x: 0, y: 0, radius: 5 }] }] },
+      undefined,
+    )
+
+    expect(availableOverlays(withBoxes)).toContain('hitboxes')
+  })
+
+  test("takes the stage prop's camera bounds until the timeline has its own", () => {
+    const cameraBounds = { x: -1000, y: -800, width: 3000, height: 1600 }
+
+    expect(prepareMatch(viewerTimeline(), { cameraBounds }).bounds).toBe(cameraBounds)
+  })
+})
+
+test('slotColor cycles through the palette', () => {
+  expect(slotColor(1)).not.toBe(slotColor(2))
+  expect(slotColor(9)).toBe(slotColor(1))
+})
+
+test("tinted applies the game's multiplier and offset to a colour", () => {
+  expect(tinted('#808080', undefined)).toBe('#808080')
+  expect(tinted('#808080', { multiply: [1, 1, 1], add: [0x33, 0x33, 0x33] })).toBe('rgb(179, 179, 179)')
+  expect(tinted('#ffffff', { multiply: [0.5, 0.5, 0.5], add: [200, 0, 0] })).toBe('rgb(255, 128, 128)')
+})
+
+test('weapons lying around are read from their object class', () => {
+  expect(weaponOfObject('a__AnimationWeaponHammer')).toBe('Hammer')
+  expect(weaponOfObject('a__AnimationWeaponCrate')).toBe('Crate')
+  expect(weaponOfObject('a_DashDust01')).toBeUndefined()
+})
+
+test('moveLabel splits game names into words', () => {
+  expect(moveLabel('NeutralLight')).toBe('Neutral Light')
+  expect(moveLabel('')).toBe('')
+})

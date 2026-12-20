@@ -1,0 +1,128 @@
+import { describe, expect, test } from 'bun:test'
+import type { ArtAdapter, ObjectDrawing, PlayerDrawing } from '../src/art-adapter'
+import type { FrameInput } from '../src/draw/draw-frame'
+import { drawFrame } from '../src/draw/draw-frame'
+import { prepareMatch } from '../src/match'
+import { DEFAULT_OVERLAYS } from '../src/overlays'
+import { fakeContext } from './fake-canvas'
+import { viewerTimeline } from './fixture'
+
+type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
+
+function recordingArt(calls: Call[], options: { isReady?: boolean } = {}): ArtAdapter {
+  return {
+    drawStage: () => {
+      calls.push({ kind: 'stage' })
+    },
+    drawPlayer: (_, drawing) => {
+      calls.push({ kind: 'player', drawing })
+
+      return options.isReady ?? true
+    },
+    drawObject: (_, drawing) => {
+      calls.push({ kind: 'object', drawing })
+    },
+    drawBubble: () => {
+      calls.push({ kind: 'bubble' })
+    },
+  }
+}
+
+function frameAt(step: number, art: ArtAdapter, view = { x: -1000, y: -700, width: 2400, height: 1350 }): FrameInput {
+  const canvas = { width: 1280, height: 720 } as HTMLCanvasElement
+
+  return {
+    ctx: fakeContext(canvas),
+    match: prepareMatch(viewerTimeline(), undefined),
+    art,
+    step,
+    view,
+    width: 1280,
+    height: 720,
+    overlays: DEFAULT_OVERLAYS,
+    trailSteps: 60,
+    paths: undefined,
+    drawOverlay: undefined,
+  }
+}
+
+describe('drawFrame', () => {
+  test("draws the stage, the objects behind, then the players, in the game's order", () => {
+    const calls: Call[] = []
+
+    expect(drawFrame(frameAt(150, recordingArt(calls)))).toBe(true)
+    expect(calls.map((call) => call.kind)).toEqual(['stage', 'object', 'player', 'player'])
+  })
+
+  test('hands the adapter everything it needs to draw a player', () => {
+    const calls: Call[] = []
+
+    drawFrame(frameAt(310, recordingArt(calls)))
+
+    expect(calls.find((call) => call.kind === 'player')?.drawing).toMatchObject({
+      slot: 1,
+      color: '#e5484d',
+      animation: { index: 0, class: 'a__Animation', name: 'Run', frame: 155 },
+      look: undefined,
+      facingRight: true,
+      weapon: 'Sword',
+      x: 248,
+      y: 0,
+      scale: 1280 / 2400,
+      inBubble: false,
+      step: 310,
+      state: { damage: 37.5, stocks: 3, hitstun: true, input: [] },
+    })
+  })
+
+  test("hands an object its animation, class and owner's colour", () => {
+    const calls: Call[] = []
+
+    drawFrame(frameAt(150, recordingArt(calls)))
+
+    expect(calls.find((call) => call.kind === 'object')?.drawing).toMatchObject({
+      index: 0,
+      animation: { class: 'a__AnimationWeaponHammer', name: 'Thrown', frame: 50 },
+      className: 'a__AnimationWeaponHammer',
+      matrix: [1, 0, 0, 1, 250, -100],
+      behind: true,
+      owner: 1,
+      ownerColor: '#e5484d',
+    })
+  })
+
+  test('holds a frame on the last when the adapter knows the frame count', () => {
+    const calls: Call[] = []
+    const art = { ...recordingArt(calls), frameCount: () => 10 }
+
+    drawFrame(frameAt(310, art))
+
+    const player = calls.find((call) => call.kind === 'player')?.drawing
+
+    expect(player?.animation.frame).toBe(9)
+  })
+
+  test('moves a player out of view into a bubble at the edge, drawn last', () => {
+    const calls: Call[] = []
+    // player 2 at x 800 is right of this view, player 1 at x 0 well inside
+    const view = { x: -800, y: -700, width: 1400, height: 788 }
+
+    drawFrame(frameAt(0, recordingArt(calls), view))
+
+    expect(calls.map((call) => call.kind)).toEqual(['stage', 'player', 'bubble', 'player'])
+    expect(calls.at(-1)?.drawing).toMatchObject({ slot: 2, inBubble: true })
+  })
+
+  test('says the frame is not whole while the art is still loading', () => {
+    expect(drawFrame(frameAt(10, recordingArt([], { isReady: false })))).toBe(false)
+  })
+
+  test("calls the page's own overlay last, in level units", () => {
+    const calls: Call[] = []
+    const frame = { ...frameAt(10, recordingArt(calls)), drawOverlay: () => calls.push({ kind: 'overlay' }) }
+
+    drawFrame(frame)
+
+    expect(calls.at(-1)?.kind).toBe('overlay')
+  })
+})
