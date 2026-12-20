@@ -22,4 +22,5 @@ export const discoveryReconciliationContract: JobContract<ReconciliationPayload>
   kind: 'discovery-reconciliation',
   workClasses: ['projection'],
   parsePayload: parseReconciliationPayload,
+  keepSucceededDays: 7,
 }

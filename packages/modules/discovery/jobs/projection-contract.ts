@@ -16,7 +16,7 @@ function parseProjectionPayload(value: unknown): ProjectionPayload {
 }
 
 function projectionContract(kind: string): JobContract<ProjectionPayload> {
-  return { kind, workClasses: ['projection'], parsePayload: parseProjectionPayload }
+  return { kind, workClasses: ['projection'], parsePayload: parseProjectionPayload, keepSucceededDays: 7 }
 }
 
 export const playerDiscoveryProjectionContract = projectionContract('player-discovery-projection')
