@@ -6,7 +6,6 @@ import {
   leaderboardRecentMoversInputSchema,
   leaderboardRecentMoversOutputSchema,
   nullablePlayerRankedProfileSchema,
-  nullablePlayerValhallanEvidenceSchema,
   playerBoardRanksInputSchema,
   playerBoardRanksSchema,
   playerReferenceByIdInputSchema,
@@ -42,18 +41,6 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
 
       return withOfficialValhallanTier(profile, evidence)
     })
-
-  const valhallanEvidenceById = internalProcedure
-    .route({
-      method: 'GET',
-      path: '/players/{id}/valhallan-evidence',
-      operationId: 'ranking.valhallanEvidenceById',
-      summary: 'Valhallan boards a player is on',
-      tags: ['ranking'],
-    })
-    .input(playerReferenceByIdInputSchema)
-    .output(nullablePlayerValhallanEvidenceSchema)
-    .handler(({ input }) => queries.playerValhallanEvidenceById(input.id))
 
   const boardRanksById = internalProcedure
     .route({
@@ -105,12 +92,5 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     .output(leaderboardRecentMoversOutputSchema)
     .handler(({ input }) => readNamedRecentMovers(queries, references, input))
 
-  return {
-    rankedById,
-    valhallanEvidenceById,
-    boardRanksById,
-    leaderboardPage,
-    recentActivityPage,
-    recentActivityMovers,
-  }
+  return { rankedById, boardRanksById, leaderboardPage, recentActivityPage, recentActivityMovers }
 }
