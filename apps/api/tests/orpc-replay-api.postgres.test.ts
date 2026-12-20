@@ -19,8 +19,10 @@ import { createOrpcRouter } from '../src/orpc/router'
 const connectionString = process.env.DATABASE_URL
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
 const modules = [...accountsTestModules, replaysModule, replayApiModule]
+const artBaseUrl = 'https://art.brawltome.app'
 
 type Parse = { id: string; status: string; patch: string | null; build: string | null; failure: string | null }
+type Art = { state: string; manifestUrl: string | null; baseUrl: string | null }
 type ErrorBody = { code: string; message: string; defined: boolean; data?: { retryAfterSeconds: number } }
 
 describe.skipIf(!connectionString)('replay-api over /v1', () => {
@@ -30,6 +32,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   let admission: ApiClientAdmission
   let admitted: Array<{ clientId: string; requestLimitPerWindow: number }>
   const objectStore = createMemoryObjectStore()
+  const artStore = createMemoryObjectStore()
 
   beforeAll(async () => {
     database = await createTestDatabase({ label: 'orpc_replay_api', modules })
@@ -46,6 +49,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       database,
       logger: silentLogger,
       objectStore,
+      replayArt: { store: artStore, baseUrl: artBaseUrl },
       admitApiClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
         admitted.push(client)
 
@@ -168,12 +172,20 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
   test('an id that is no UUID is refused with its own documented code, on every read', async () => {
     const key = await clientWithKey()
-    const responses = [await read(key, 'abc'), await read(key, 'abc/data'), await read(key, 'abc/timeline')]
+
+    const responses = [
+      await read(key, 'abc'),
+      await read(key, 'abc/data'),
+      await read(key, 'abc/timeline'),
+      await read(key, 'abc/art'),
+    ]
+
     const bodies = await Promise.all(responses.map(async (response) => (await response.json()) as ErrorBody))
 
-    expect(responses.map((response) => response.status)).toEqual([400, 400, 400])
+    expect(responses.map((response) => response.status)).toEqual([400, 400, 400, 400])
 
     expect(bodies.map((body) => [body.code, body.defined])).toEqual([
+      ['INVALID_ID', true],
       ['INVALID_ID', true],
       ['INVALID_ID', true],
       ['INVALID_ID', true],
@@ -334,6 +346,80 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(await clientWithKey(), `${parse.id}/timeline`)).status).toBe(404)
   })
 
+  test('the first ask for the art of a ranked parse queues it, and asking again keeps it queued', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+
+    const first = (await (await read(key, `${parse.id}/art`)).json()) as Art
+    const second = (await (await read(key, `${parse.id}/art`)).json()) as Art
+
+    const [jobs] = await database.sql<Array<{ count: number }>>`
+      SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
+    `
+
+    expect(first).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
+    expect(second).toEqual(first)
+    expect(jobs?.count).toBe(1)
+  })
+
+  test('a parse points at the manifest of its match once the art is drawn', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+
+    // the export itself is the replays module's; here the match only has to carry its result
+    const manifestKey = 'matches/a/dev-1/manifest.json'
+
+    await database.sql`
+      UPDATE replays.matches SET art_state = 'ready', art_manifest_key = ${manifestKey}
+    `
+
+    expect(await (await read(key, `${parse.id}/art`)).json()).toEqual({
+      state: 'ready',
+      manifestUrl: `${artBaseUrl}/${manifestKey}`,
+      baseUrl: artBaseUrl,
+    })
+  })
+
+  test('a parse that stayed private has no art and no addresses', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: customRoomLine() })
+
+    expect(await (await read(key, `${parse.id}/art`)).json()).toEqual({
+      state: 'none',
+      manifestUrl: null,
+      baseUrl: null,
+    })
+  })
+
+  test('the art of a parse that is not done yet is refused, and another client gets no art at all', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+    const queued = await read(key, `${parse.id}/art`)
+
+    expect(queued.status).toBe(409)
+    expect(((await queued.json()) as ErrorBody).code).toBe('NOT_DONE')
+    expect((await read(await clientWithKey(), `${parse.id}/art`)).status).toBe(404)
+  })
+
+  test('a parse that is done still has no art for another client', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+
+    const other = await read(await clientWithKey(), `${parse.id}/art`)
+
+    expect((await read(key, `${parse.id}/art`)).status).toBe(200)
+    expect(other.status).toBe(404)
+    expect(((await other.json()) as ErrorBody).code).toBe('NOT_FOUND')
+  })
+
   test('the daily limit counts files sent today, and sending one of them again is free', async () => {
     const key = await clientWithKey({ dailyParseLimit: 2 })
     const first = replayBytes()
@@ -449,6 +535,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       document.paths['/replay-api/parses/{id}']?.get,
       document.paths['/replay-api/parses/{id}/data']?.get,
       document.paths['/replay-api/parses/{id}/timeline']?.get,
+      document.paths['/replay-api/parses/{id}/art']?.get,
     ]
 
     const dataSchema = operations[2]?.responses['200']?.content?.['application/json']?.schema

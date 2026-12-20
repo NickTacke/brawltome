@@ -1,4 +1,5 @@
 import {
+  replayArtSchema,
   replayDataSchema,
   replayParseIdSchema,
   replayParseInputSchema,
@@ -7,7 +8,7 @@ import {
 } from '@brawltome/contracts'
 import type { ModuleRuntime, ObjectStore } from '@brawltome/foundation'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
-import { readExtract, readReplayData, readReplayTimeline } from '@brawltome/replays'
+import { readExtract, readParseArt, readReplayData, readReplayTimeline } from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ORPCError, ValidationError } from '@orpc/server'
@@ -51,7 +52,7 @@ const submitErrors = {
   },
 }
 
-const notDone = { status: 409, message: 'This parse is not done; fetch its data once its status is done' }
+const notDone = { status: 409, message: 'This parse is not done; ask again once its status is done' }
 
 // the data and the timeline are served as gzip-encoded JSON, which the generated document would call a plain file
 function gzippedJsonResponse(schema: z.ZodType, description: string) {
@@ -102,6 +103,13 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     }
 
     return runtime.objectStore
+  }
+
+  // a process without an art bucket draws nothing, and then every parse reads as having no art
+  const artDeps = {
+    database,
+    artStore: runtime.replayArt?.store ?? null,
+    artBaseUrl: runtime.replayArt?.baseUrl ?? null,
   }
 
   // every request of a client counts against the burst budget its key carries, reads included
@@ -266,7 +274,40 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       return gzippedJsonBody(read.gzipped, input.id, context.acceptEncoding)
     })
 
-  return { submit, parse, data, timeline }
+  const art = parseIdProcedure
+    .route({
+      method: 'GET',
+      path: '/replay-api/parses/{id}/art',
+      operationId: 'replayApi.art',
+      summary: 'Get the art of a parse',
+      description:
+        'Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. ' +
+        'A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers ' +
+        '`none`. The first call for a match nothing has drawn yet starts the export, so poll while the state is ' +
+        '`queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the ' +
+        'file again starts no new export.',
+      tags,
+    })
+    .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })
+    .input(replayParseIdSchema)
+    .output(replayArtSchema)
+    .handler(async ({ context, input, errors }) => {
+      const digest = await findParseDigest(database.sql, context.client.id, input.id)
+
+      if (!digest) {
+        throw errors.NOT_FOUND()
+      }
+
+      const state = await readExtract(database.sql, digest)
+
+      if (state.status !== 'done') {
+        throw errors.NOT_DONE()
+      }
+
+      return readParseArt(artDeps, digest)
+    })
+
+  return { submit, parse, data, timeline, art }
 }
 
 // kept gzipped, so it goes out as it is to a caller that takes gzip and unpacked to one that doesn't

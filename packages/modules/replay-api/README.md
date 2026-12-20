@@ -3,7 +3,8 @@
 Lets the sites we invite send a replay with a key and fetch the parsed match. It owns the keys and who sent which
 file; parsing is the `replays` module's. A ranked game sent here becomes a public BrawlTome match with no uploader;
 anything else stays private to its sender. The sites read the reference at <https://api.brawltome.app/docs>: its
-section text is `api/reference.ts`, the rest comes from the procedures, `replayDataSchema` and `replayTimelineSchema`.
+section text is `api/reference.ts`, the rest comes from the procedures, `replayDataSchema`, `replayTimelineSchema`
+and `replayArtSchema`.
 
 ## What it owns
 
@@ -37,8 +38,8 @@ site a new key, revoke the old one and create again.
 
 ## Procedures
 
-All four take the key as a bearer token, and each counts against the request budget on the client's row
-(`admitApiClient`). The three that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
+All five take the key as a bearer token, and each counts against the request budget on the client's row
+(`admitApiClient`). The four that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
 key is checked.
 
 - `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
@@ -50,10 +51,17 @@ key is checked.
   `Vary: Accept-Encoding`.
 - `GET /v1/replay-api/parses/{id}/timeline`: the full timeline (`replayTimelineSchema`) from replays'
   `readReplayTimeline`, served like the data. A custom room has none (`NO_TIMELINE`).
+- `GET /v1/replay-api/parses/{id}/art`: where the match's art is served (`replayArtSchema`), from replays'
+  `readParseArt`, which is the read the match page does. A parse has art once its file is a BrawlTome match, which
+  every ranked game is; a file that is no match answers `none` with no addresses. The first ask for a match nothing
+  has drawn yet queues the export, bounded by the key's daily parse limit: a client can only ask for the art of the
+  files it was allowed to send.
 
 ## What it needs
 
-- `replays`, for storing and queueing files and reading where they stand.
+- `replays`, for storing and queueing files, reading where they stand, and where a match's art is served.
+- `replayArt` on the module runtime, when the process has an art bucket. Without one every parse reads as having
+  no art.
 - The API reads the bearer token into the request context (`apiKey`).
 - `admitApiClient` on the module runtime: request-admission's `api-client` actor, which counts the request against
   the client's `request_limit_per_window`. The window is request-admission's, 15 minutes, and is the same for every
@@ -66,7 +74,7 @@ key is checked.
 - `parses.ts`, `submit.ts`, `limits.ts`: recording what a client sent, within its limits
 - `accept-encoding.ts`: whether the caller's `Accept-Encoding` takes a gzipped body
 - `parse-state.ts`: a parse as its client sees it
-- `api/procedures.ts`: the four procedures
+- `api/procedures.ts`: the five procedures
 - `api/reference.ts`: the module's section of the public API reference
 - `cli.ts` and `scripts/client.ts`: the `replay-api-client` command
 - `migrations/`, `db/tables.ts`, `tests/`
