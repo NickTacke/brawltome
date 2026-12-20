@@ -133,9 +133,7 @@ export async function reconcileStatisticsCohort(
       reconciled++
     }
 
-    const completeCandidates = candidates.every((snapshot) => snapshot !== null)
-      ? (candidates as CohortCandidateSnapshot[])
-      : null
+    const completeCandidates = candidates.every((snapshot) => snapshot !== null) ? candidates : null
 
     const isNewSource =
       completeCandidates !== null && launchSourceGenerationId(completeCandidates) !== launchState?.sourceGenerationId

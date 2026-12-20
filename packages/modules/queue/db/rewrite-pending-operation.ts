@@ -28,7 +28,7 @@ export async function rewritePendingOperation<Payload>(
   database: Database,
   input: RewritePendingOperationInput<Payload>,
 ): Promise<boolean> {
-  assertValidJobInput(input.job as JobContract<unknown>, input.workClass, input.payload)
+  assertValidJobInput(input.job, input.workClass, input.payload)
 
   const rewritten = await database.db
     .update(operations)

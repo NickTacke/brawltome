@@ -20,7 +20,7 @@ export function swingsOf(line: RawLine, slot: number): Swing[] {
     const until = starts[order + 1] ?? events.length
     const between = events.slice(start + 1, until)
 
-    const attack = events[start] as RawEvent
+    const attack = events[start]
 
     const isLanded = between.some(
       (event) =>

@@ -449,7 +449,7 @@ function getPlayersFromMessage(
       return {
         brawlhallaId: Number.parseInt(opt.value, 10),
         name: opt.label,
-        region: '' as string | null,
+        region: '',
         rating,
         viewCount: 0,
         bestLegendNameKey,
@@ -461,7 +461,7 @@ function getPlayersFromMessage(
       {
         brawlhallaId: selectedId,
         name: 'Unknown',
-        region: '' as string | null,
+        region: '',
         rating: null,
         viewCount: 0,
         bestLegendNameKey: null,

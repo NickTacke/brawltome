@@ -190,8 +190,8 @@ async function retryAfterMs(response: Response): Promise<number> {
 
 // Turns DISCORD_PAGE_MENTION into the allowed_mentions that let exactly that mention ping.
 export function pageMentions(mention: string): AllowedMentions {
-  const users = [...mention.matchAll(/<@!?(\d+)>/g)].map((match) => match[1] as string)
-  const roles = [...mention.matchAll(/<@&(\d+)>/g)].map((match) => match[1] as string)
+  const users = [...mention.matchAll(/<@!?(\d+)>/g)].map((match) => match[1])
+  const roles = [...mention.matchAll(/<@&(\d+)>/g)].map((match) => match[1])
 
   return {
     parse: /@(everyone|here)\b/.test(mention) ? ['everyone'] : [],

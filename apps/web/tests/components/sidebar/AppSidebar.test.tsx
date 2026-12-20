@@ -21,7 +21,7 @@ const playerShortcuts: PlayerShortcutNavigationItem[] = [
   },
   ...(['Lin', 'Mira', 'Nia'] as const).map((label, index) => ({
     kind: 'pin' as const,
-    href: `/player/${44 + index}` as `/player/${number}`,
+    href: `/player/${44 + index}`,
     label,
     accessibleLabel: `Pinned Player, ${label}`,
     avatarUrl: null,

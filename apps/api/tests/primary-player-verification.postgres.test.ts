@@ -128,7 +128,7 @@ describe('primary player verification on the real queue', () => {
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
 
-    const replay = await queue.inspect(replayed.replayOperationId as string)
+    const replay = await queue.inspect(replayed.replayOperationId)
 
     expect(replay.operation).toMatchObject({ kind: 'proof', status: 'succeeded' })
     // a replay keeps the original's effect identity, so its effect is stored under the original operation
@@ -183,7 +183,7 @@ describe('primary player verification on the real queue', () => {
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
 
-    expect((await queue.inspect(replayed.replayOperationId as string)).operation).toMatchObject({
+    expect((await queue.inspect(replayed.replayOperationId)).operation).toMatchObject({
       kind: 'primary-player-verification',
       status: 'succeeded',
     })

@@ -113,7 +113,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
       Array<{ id: string }>
     >`SELECT id FROM replays.matches ORDER BY created_at DESC LIMIT 1`
 
-    return match?.id as string
+    return match?.id
   }
 
   // an operator's upload of a real 1v1, which the match page reads
@@ -137,7 +137,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   async function errorCode(work: Promise<unknown>): Promise<string> {

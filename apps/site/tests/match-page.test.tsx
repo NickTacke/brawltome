@@ -85,7 +85,7 @@ function insightOf(insights: MatchInsights, slot: number) {
 describe.each(fixtures)('the match page of %s', (name) => {
   const { insights, markup, texts } = pageOf(name)
   const players = playersInOrder(insights)
-  const picked = players[0] as SummaryPlayer
+  const picked = players[0]
   const stocks = insights.extras.stocks ?? 0
 
   test('shows every player’s stocks left, KOs and damage under their name', () => {

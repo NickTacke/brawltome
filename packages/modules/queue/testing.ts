@@ -64,5 +64,5 @@ export async function runJobOnce<Payload>(
     throw new Error(`run job once for kind ${job.kind}: no operation was due`)
   }
 
-  return runClaimedJob(queue, claimed, job as JobDefinition<unknown>, resolved)
+  return runClaimedJob(queue, claimed, job, resolved)
 }

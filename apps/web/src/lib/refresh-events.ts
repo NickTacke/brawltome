@@ -22,7 +22,7 @@ function browserEventSource(): CreateRefreshEventSource | undefined {
     return undefined
   }
 
-  return (url) => new EventSource(url) as unknown as RefreshEventSource
+  return (url) => new EventSource(url)
 }
 
 /**

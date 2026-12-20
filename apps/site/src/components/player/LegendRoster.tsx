@@ -95,7 +95,7 @@ export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
 
   const rankedById = new Map(rankedLegends.map((ranked) => [ranked.legendId, ranked]))
   const rankedOf = (legend: CareerLegend) => rankedById.get(legend.legendId)
-  const tileValue = (legend: CareerLegend) => legendSorts[sort].value(legend, rankedOf(legend) as RankedLegend)
+  const tileValue = (legend: CareerLegend) => legendSorts[sort].value(legend, rankedOf(legend))
   const sorted = sortLegends(legends, rankedById, sort)
   const maxedCount = legends.filter((legend) => legend.level >= maximumLevel).length
 

@@ -51,7 +51,7 @@ export function readRecord(line: Line): MatchRecord {
     players: line.match.players,
     events: timeline.events,
     states: new Map(slots.map((slot) => [slot, stateOfLine(line, slot)])),
-    tracks: new Map(slots.flatMap((slot) => (tracks[String(slot)] ? [[slot, tracks[String(slot)] as Track]] : []))),
+    tracks: new Map(slots.flatMap((slot) => (tracks[String(slot)] ? [[slot, tracks[String(slot)]]] : []))),
     positionEvery: every,
     buttonMask: buttonMaskOf(timeline.inputBits),
     stats: new Map(slots.map((slot) => [slot, readPlayerStats(line, slot)])),

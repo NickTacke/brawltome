@@ -100,7 +100,7 @@ describe('module package surfaces', () => {
   // drizzle queries name no `schema.table` text, so the cross-module sql rule can't see them; a module that
   // exported its tables would let other modules query them unflagged
   test.each(Object.keys(modulePackages))('%s exports no drizzle table, view, schema or column', (packageName) => {
-    const { exports } = modulePackages[packageName] as ModulePackage
+    const { exports } = modulePackages[packageName]
 
     expect(findDrizzleExports(exports, packageName)).toEqual([])
   })
@@ -108,7 +108,7 @@ describe('module package surfaces', () => {
   // an import is only safe when the imported module is loaded wherever the importer is. a capability without a
   // schema (match-insights) is plain code with nothing to load
   test.each(Object.keys(modulePackages))('%s lists every capability it imports in dependsOn', (packageName) => {
-    const { module } = modulePackages[packageName] as ModulePackage
+    const { module } = modulePackages[packageName]
     const packagesWithSchema = new Set(Object.values(currentArchitecturePolicy.moduleSchemas))
 
     const importedPackages = (currentArchitecturePolicy.capabilityDependencies[packageName] ?? []).filter(

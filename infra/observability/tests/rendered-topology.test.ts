@@ -277,8 +277,8 @@ describe('rendered Dokploy observability topology', () => {
 
   test('rejects malformed services, labels, ports, and extra networks', () => {
     const topology = validTopology() as unknown as Record<string, Record<string, unknown>>
-    const services = topology.services as Record<string, unknown>
-    const networks = topology.networks as Record<string, unknown>
+    const services = topology.services
+    const networks = topology.networks
 
     services.alertmanager = null
     const prometheus = services.prometheus as Record<string, unknown>

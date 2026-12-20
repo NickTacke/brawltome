@@ -11,7 +11,7 @@ import { SeasonTiles } from './SeasonTiles'
 const sectionTitle = 'flex h-9 items-center text-xl font-bold text-strong'
 
 function SeasonLine({ points, isCurrent }: { points: ChartPoint[]; isCurrent: boolean }) {
-  const first = points[0] as ChartPoint
+  const first = points[0]
   const last = points.at(-1) as ChartPoint
   const change = last.rating - first.rating
 

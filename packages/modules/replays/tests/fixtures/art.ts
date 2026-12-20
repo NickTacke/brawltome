@@ -167,12 +167,9 @@ export function fakeSetsExport(patch = '11.00', seed = 'one', format = 4) {
   const setFile = (kind: string, sheets: unknown) =>
     json({ format: 4, sheets, pieces: [], bones: {}, weapons: {}, set: { kind, drawing: 1 } })
 
-  files.set(
-    sets[0] as string,
-    setFile('skin', [{ src: base, w: 4, h: 4, bytes: 10, weights: [{ src: weights, bytes: 8 }] }]),
-  )
+  files.set(sets[0], setFile('skin', [{ src: base, w: 4, h: 4, bytes: 10, weights: [{ src: weights, bytes: 8 }] }]))
 
-  files.set(sets[1] as string, setFile('class', [{ src: plain, w: 4, h: 4, bytes: 10 }]))
+  files.set(sets[1], setFile('class', [{ src: plain, w: 4, h: 4, bytes: 10 }]))
 
   const indexBytes = json(fakeSetIndex(patch, sets, format))
   const indexPath = `sets/${createHash('sha256').update(indexBytes).digest('hex').slice(0, 32)}.json`

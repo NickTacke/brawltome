@@ -19,7 +19,7 @@ function createJob(statistics: StatisticsStub = {}) {
       preflightLegendMetaPublication: async () => 'missing',
       buildAndPublishLegendMeta: async () => ({ result: 'applied', decision: null }),
       ...statistics,
-    } as StatisticsLegendMetaPublicationJobDependencies['statistics'],
+    },
   })
 }
 

@@ -565,7 +565,7 @@ describe('telemetry foundation', () => {
     }
 
     operationTelemetry.metrics.add('operation_attempts_total', 1, {
-      kind: 'statistics-player-42' as never,
+      kind: 'statistics-player-42',
       work_class: 'global-statistics',
       outcome: 'succeeded',
       cohort: 'none',

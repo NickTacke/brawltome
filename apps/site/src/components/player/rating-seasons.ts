@@ -38,7 +38,7 @@ export function shownSeasons(seasons: Season[], selectedId: string): Season[] {
 }
 
 export function highestPoint(points: ChartPoint[]): ChartPoint {
-  return points.reduce((best, point) => (point.rating >= best.rating ? point : best), points[0] as ChartPoint)
+  return points.reduce((best, point) => (point.rating >= best.rating ? point : best), points[0])
 }
 
 export function seasonTotals({ points }: Season) {

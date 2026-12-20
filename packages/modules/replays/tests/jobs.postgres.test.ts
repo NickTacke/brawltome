@@ -114,7 +114,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(match).toMatchObject({ build: 'dev-1', players: 2 })
     expect(match?.timelineKey).toBe(`timelines/${match?.id}/dev-1-${claimed?.leaseToken}.json.gz`)
-    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey)
     expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'done', code: null })
   })
 
@@ -484,6 +484,6 @@ describe.skipIf(!connectionString)('replay jobs', () => {
       SELECT timeline_key AS "timelineKey" FROM replays.matches
     `
 
-    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey)
   })
 })

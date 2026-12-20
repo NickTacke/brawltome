@@ -51,7 +51,7 @@ export function sortLegends(
   rankedById: ReadonlyMap<number, RankedLegend>,
   sort: LegendSortKey,
 ): CareerLegend[] {
-  const { score } = legendSorts[sort] as LegendSort
+  const { score } = legendSorts[sort]
   const scoreOf = (legend: CareerLegend) => score(legend, rankedById.get(legend.legendId))
 
   return [...legends].sort((left, right) => scoreOf(right) - scoreOf(left))
@@ -77,7 +77,7 @@ export type WeaponSortKey = keyof typeof weaponSorts
 export const weaponSortOptions = Object.entries(weaponSorts).map(([value, { label }]) => ({ value, label }))
 
 export function sortWeapons(weapons: WeaponStats[], sort: WeaponSortKey): WeaponStats[] {
-  const { score } = weaponSorts[sort] as WeaponSort
+  const { score } = weaponSorts[sort]
 
   return [...weapons].sort((left, right) => score(right) - score(left))
 }

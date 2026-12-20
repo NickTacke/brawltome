@@ -102,7 +102,7 @@ function links(alert: Alert, grafanaUrl: string): string {
 function labelFields(alert: Alert): Embed['fields'] {
   return contextLabels
     .filter((label) => alert.labels[label])
-    .map((label) => ({ name: label, value: truncate(alert.labels[label] as string, 1_024), inline: true }))
+    .map((label) => ({ name: label, value: truncate(alert.labels[label], 1_024), inline: true }))
 }
 
 // The content line is what a phone push notification shows, so it names the alert and what broke.

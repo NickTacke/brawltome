@@ -59,9 +59,7 @@ export function resultLabels(results: LabelInput[]): Map<string, ResultLabel> {
   const labelled = results.map((result) => ({ result, label: firstLabel(result) }))
   const groups = [...groupBy(labelled, ({ label }) => keyOf(label)).values()]
 
-  const takenKeys = new Set(
-    groups.filter((group) => group.length === 1).map((group) => keyOf(group[0]?.label as ResultLabel)),
-  )
+  const takenKeys = new Set(groups.filter((group) => group.length === 1).map((group) => keyOf(group[0]?.label)))
 
   const labels = new Map<string, ResultLabel>()
 
@@ -73,7 +71,7 @@ export function resultLabels(results: LabelInput[]): Map<string, ResultLabel> {
     }
 
     for (const [index, { result }] of group.entries()) {
-      labels.set(result.id, separated[index] as ResultLabel)
+      labels.set(result.id, separated[index])
     }
   }
 

@@ -28,7 +28,7 @@ describe('createAnalyticsClient', () => {
   test('stays off under DNT, GPC or the disabled flag', () => {
     for (const overrides of [{ doNotTrack: '1' }, { globalPrivacyControl: true }, { enabled: false }]) {
       const { env: e, sent } = env(overrides)
-      const client = createAnalyticsClient(e as never)
+      const client = createAnalyticsClient(e)
 
       client.track({ name: 'feature.used', feature: 'pin' })
       client.flush()
@@ -39,7 +39,7 @@ describe('createAnalyticsClient', () => {
 
   test('decorates events with tab, route template, device and viewport', () => {
     const { env: e, sent } = env()
-    const client = createAnalyticsClient(e as never)
+    const client = createAnalyticsClient(e)
 
     client.track({ name: 'feature.used', feature: 'pin' })
     client.flush()
@@ -65,7 +65,7 @@ describe('createAnalyticsClient', () => {
       },
     })
 
-    const client = createAnalyticsClient(e as never)
+    const client = createAnalyticsClient(e)
 
     for (let index = 0; index < 150; index++) {
       client.track({ name: 'feature.used', feature: 'pin' })
@@ -115,7 +115,7 @@ describe('createAnalyticsClient', () => {
 
     try {
       const { env: e } = env()
-      const client = createAnalyticsClient(e as never)
+      const client = createAnalyticsClient(e)
 
       client.track({ name: 'feature.used', feature: 'pin' })
       client.flush()
@@ -131,7 +131,7 @@ describe('createAnalyticsClient timing', () => {
   test('clamps t to 24 hours', () => {
     let now = 0
     const { env: e, sent } = env({ now: () => now })
-    const client = createAnalyticsClient(e as never)
+    const client = createAnalyticsClient(e)
 
     now = 90_000_000
     client.track({ name: 'feature.used', feature: 'pin' })

@@ -1380,7 +1380,7 @@ describe('Ranking snapshot retention', () => {
       expect(operation?.status).toBe('succeeded')
 
       const attempts = await sql<Array<{ outcome: string | null }>>`
-        SELECT outcome FROM queue.attempts WHERE operation_id = ${operation?.id as string}
+        SELECT outcome FROM queue.attempts WHERE operation_id = ${operation?.id}
       `
 
       expect([...attempts]).toEqual([{ outcome: 'succeeded' }])
@@ -1444,7 +1444,7 @@ describe('Ranking snapshot retention', () => {
       ).toContain('schedules_payload_by_kind')
 
       const locks = await sql.begin(async (transaction) => {
-        await transaction.unsafe(validation?.sql as string)
+        await transaction.unsafe(validation?.sql)
 
         return transaction<Array<{ relation: string; mode: string }>>`
           SELECT relation::regclass::text AS relation, mode

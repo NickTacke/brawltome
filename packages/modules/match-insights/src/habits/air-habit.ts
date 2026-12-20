@@ -62,7 +62,7 @@ export function airHabit(facts: MatchFacts, slot: number): Habit {
   const places = Object.keys(placeLabels) as Place[]
   const options = places.map((place) => placeOption(facts, slot, place, seconds[place]))
   const total = options.reduce((sum, option) => sum + option.count, 0)
-  const air = options[0] as HabitOption
+  const air = options[0]
   const share = total > 0 ? air.count / total : 0
 
   return {

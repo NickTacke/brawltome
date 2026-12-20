@@ -112,7 +112,7 @@ describe('the replay worker', () => {
 
     expect(await runOnce(deps())).toBe('done')
     expect(received.results).toHaveLength(1)
-    expect(JSON.parse(received.results[0] as string)).toMatchObject({ replay: `${jobId}.replay`, exit: 0 })
+    expect(JSON.parse(received.results[0])).toMatchObject({ replay: `${jobId}.replay`, exit: 0 })
     expect(received.authorizations.every((value) => value === `Bearer ${token}`)).toBe(true)
   })
 

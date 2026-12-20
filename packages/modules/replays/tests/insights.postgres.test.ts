@@ -81,7 +81,7 @@ describe.skipIf(!connectionString)('match insights', () => {
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   function insightKeys(matchId: string): string[] {

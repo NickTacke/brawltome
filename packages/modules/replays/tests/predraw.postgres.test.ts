@@ -78,7 +78,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   async function claimedPredrawJob(patch = '11.00'): Promise<ClaimedArtJob> {
@@ -187,7 +187,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
 
     const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
-    const [groupPath, groupBytes] = [...art.files][0] as [string, Uint8Array]
+    const [groupPath, groupBytes] = [...art.files][0]
 
     expect(await storeArtFile(deps, claimed.jobId, claimed.leaseToken, groupPath, groupBytes)).toEqual({
       status: 'stored',

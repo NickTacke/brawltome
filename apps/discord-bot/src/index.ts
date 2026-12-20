@@ -113,7 +113,7 @@ async function dispatchInteraction(interaction: Interaction): Promise<void> {
     }
 
     try {
-      await command.execute(interaction as ChatInputCommandInteraction)
+      await command.execute(interaction)
     } catch (error) {
       const errorMessage = { content: 'There was an error executing this command.', ephemeral: true }
 

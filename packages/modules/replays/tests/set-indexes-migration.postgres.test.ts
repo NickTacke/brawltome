@@ -68,7 +68,7 @@ describe.skipIf(!connectionString)('replays 0007 set indexes migration', () => {
       RETURNING id
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   // a job as the worker leaves it in each status: leased while processing, with a failure once failed

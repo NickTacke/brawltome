@@ -18,7 +18,7 @@ function createJob(statistics: StatisticsStub = {}) {
       preflightPublication: async () => 'missing',
       validateAndPublish: async () => ({ result: 'applied', decision: null }),
       ...statistics,
-    } as StatisticsPublicationJobDependencies['statistics'],
+    },
   })
 }
 

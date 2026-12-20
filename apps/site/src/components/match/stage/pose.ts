@@ -46,7 +46,7 @@ export function valueAt<Value>(changes: Changes<Value> | undefined, step: number
 
   while (low <= high) {
     const middle = (low + high) >> 1
-    const change = changes[middle] as [number, Value]
+    const change = changes[middle]
 
     if (change[0] > step) {
       high = middle - 1

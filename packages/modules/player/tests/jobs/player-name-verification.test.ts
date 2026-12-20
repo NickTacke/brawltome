@@ -60,7 +60,7 @@ describe('player name verification job', () => {
 
     const job = createPlayerNameVerificationJob({
       verifyName: async (lease, admitSource) => {
-        steps.push(`verify ${(lease.payload as PlayerNameVerificationPayload).brawlhallaId}`)
+        steps.push(`verify ${lease.payload.brawlhallaId}`)
         await admitSource('brawlhalla-v0')
       },
     })

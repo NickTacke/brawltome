@@ -19,5 +19,5 @@ export function mapArtUrl(
     return null
   }
 
-  return replay.assetUrl(artAssets[file] as string)
+  return replay.assetUrl(artAssets[file])
 }

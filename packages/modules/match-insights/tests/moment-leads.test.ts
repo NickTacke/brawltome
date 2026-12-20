@@ -40,7 +40,7 @@ describe.each(fixtures())('how the openings of $name began', (fixture) => {
       const own = events.filter((event) => event.step === step && event.player === punish.target)
 
       if (lead.beforeMs !== null) {
-        expect(lead.beforeMs).toBeLessThanOrEqual(leadWindowsMs[lead.kind] as number)
+        expect(lead.beforeMs).toBeLessThanOrEqual(leadWindowsMs[lead.kind])
       }
 
       if (lead.kind === 'dodge') {

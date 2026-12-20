@@ -31,7 +31,7 @@ export const analyticsLink: TRPCLink<AppRouter> = () => {
         next: (value) => observer.next(value),
         error: (err) => {
           try {
-            track(trpcFailureEvent(op.path, err) as Parameters<typeof track>[0])
+            track(trpcFailureEvent(op.path, err))
           } catch {
             // Tracking must never swallow the original error.
           } finally {

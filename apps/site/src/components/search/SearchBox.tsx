@@ -84,7 +84,7 @@ export function SearchBox() {
   }
 
   function closeWhenFocusLeaves(event: FocusEvent) {
-    if (!rootRef.current?.contains(event.relatedTarget as Node | null)) {
+    if (!rootRef.current?.contains(event.relatedTarget)) {
       close()
     }
   }

@@ -119,7 +119,7 @@ export function createLeaderboardTestJob(
   return createLeaderboardCollectionJob(kind, {
     ...idleLeaderboardDependencies,
     ...overrides,
-  }) as JobDefinition<unknown>
+  })
 }
 
 // the worker's four Statistics jobs, for tests that run one against real stores

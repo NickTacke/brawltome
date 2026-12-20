@@ -32,7 +32,7 @@ const firstReplay = {
 
 // a replay whose first seconds load but whose later art fails, made when loaded so the failure is always handled
 function brokenReplay(): Replay {
-  return { ...firstReplay, loaded: Promise.reject(new Error('fetch a sheet: 404')) } as Replay
+  return { ...firstReplay, loaded: Promise.reject(new Error('fetch a sheet: 404')) }
 }
 
 // the first match's map file, which names an image for one of its two platforms

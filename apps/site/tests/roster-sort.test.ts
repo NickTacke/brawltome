@@ -101,9 +101,6 @@ describe('sortWeapons', () => {
   })
 
   test('win rate puts a weapon with no games last', () => {
-    expect(names(sortWeapons([weapon('Unarmed', { games: 0 }), weapons[0] as WeaponStats], 'winRate'))).toEqual([
-      'Axe',
-      'Unarmed',
-    ])
+    expect(names(sortWeapons([weapon('Unarmed', { games: 0 }), weapons[0]], 'winRate'))).toEqual(['Axe', 'Unarmed'])
   })
 })

@@ -63,15 +63,11 @@ describe('sendPayload', () => {
     for (const nav of [{}, { sendBeacon: () => false }]) {
       const calls: Array<[string, RequestInit]> = []
 
-      const ok = sendPayload(
-        '{"a":1}',
-        nav as never,
-        ((url: string, init: RequestInit) => {
-          calls.push([url, init])
+      const ok = sendPayload('{"a":1}', nav, (url: string, init: RequestInit) => {
+        calls.push([url, init])
 
-          return Promise.resolve()
-        }) as never,
-      )
+        return Promise.resolve()
+      })
 
       expect(ok).toBe(true)
       expect(calls[0][0]).toBe('/api/a')
@@ -91,7 +87,7 @@ describe('sendPayload', () => {
     }
 
     expect(() => sendPayload('{}', { sendBeacon: throwing }, throwing as never)).not.toThrow()
-    expect(() => sendPayload('{}', {}, (() => Promise.reject(new Error('x'))) as never)).not.toThrow()
+    expect(() => sendPayload('{}', {}, () => Promise.reject(new Error('x')))).not.toThrow()
     await Promise.resolve()
   })
 })

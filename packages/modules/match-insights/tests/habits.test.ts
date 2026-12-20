@@ -70,7 +70,7 @@ describe.each(habitCases)('habit $label', ({ habit }) => {
   // a habit counted in seconds is about its first option, so its hits taken are that option's
   test('its top option is the most picked one, at its share', () => {
     if (habit.unit === 'seconds') {
-      expect(habit.top).toEqual(habit.options[0] as Habit['options'][number])
+      expect(habit.top).toEqual(habit.options[0])
       expect(habit.punished).toBe(habit.top?.punished as number)
       expect(habit.costDamage).toBe(habit.top?.costDamage as number)
 

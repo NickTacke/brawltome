@@ -27,8 +27,8 @@ export function damageColour(damage: number): string {
     return `rgb(${damageStops.at(-1)?.[1].join(' ')})`
   }
 
-  const [fromAt, from] = damageStops[upperIndex - 1] as (typeof damageStops)[number]
-  const [toAt, to] = damageStops[upperIndex] as (typeof damageStops)[number]
+  const [fromAt, from] = damageStops[upperIndex - 1]
+  const [toAt, to] = damageStops[upperIndex]
   const progress = (damage - fromAt) / (toAt - fromAt)
   const mixed = from.map((channel, index) => Math.round(channel + ((to[index] ?? channel) - channel) * progress))
 

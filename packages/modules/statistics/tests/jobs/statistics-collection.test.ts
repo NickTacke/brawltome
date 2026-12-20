@@ -30,7 +30,7 @@ function dependencies(
       recordCollectionAttempt: async () => 'recorded',
       commitObservation: async () => 'applied',
       ...statistics,
-    } as StatisticsCollectionJobDependencies['statistics'],
+    },
     sourceAdmission: { admitSource: async () => ({ outcome: 'admitted' }) },
     collectEvidence: async () => ({}) as never,
     collectionPace: { waitMsForTurn: () => 0 },
@@ -174,11 +174,11 @@ describe('statistics collection job', () => {
     const commits: unknown[] = []
 
     const statistics: StatisticsStub = {
-      commitObservation: (async (observation: unknown) => {
+      commitObservation: async (observation: unknown) => {
         commits.push(observation)
 
         return 'applied'
-      }) as StatisticsTracer['commitObservation'],
+      },
     }
 
     const collected: string[] = []

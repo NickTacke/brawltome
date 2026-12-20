@@ -53,7 +53,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
       INSERT INTO replays.art_jobs (kind, patch, status) VALUES ('warm', '11.00', 'completed') RETURNING id
     `
 
-    earlierWarmJobId = warmed?.id as string
+    earlierWarmJobId = warmed?.id
 
     deps = {
       database,
@@ -85,7 +85,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   // a stored match whose art job the worker has claimed
@@ -229,7 +229,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const manifests = deps.artStore.keys().filter((key) => key.startsWith('matches/'))
 
     expect(manifests).toEqual([`matches/${matchId}/dev-1-${second.leaseToken}/manifest.json`])
-    expect((await artOf(matchId))?.manifestKey).toBe(manifests[0] as string)
+    expect((await artOf(matchId))?.manifestKey).toBe(manifests[0])
   })
 
   test('an attempt that stalls past its lease never replaces the manifest of the one after it', async () => {
@@ -392,7 +392,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const second = await claimedMatchJob()
     const again = fakeArtExport()
-    const newSheet = fakeArtExport('two').manifest.sheetOrder[0] as string
+    const newSheet = fakeArtExport('two').manifest.sheetOrder[0]
 
     const missing = await missingArtFiles(deps, second.jobId, second.leaseToken, [...again.files.keys(), newSheet])
 
@@ -480,7 +480,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   test('a file from an attempt that lost its lease is not stored', async () => {
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
-    const [path, bytes] = [...art.files][0] as [string, Uint8Array]
+    const [path, bytes] = [...art.files][0]
 
     await releaseArtJob(deps, claimed.jobId, claimed.leaseToken)
 
@@ -493,8 +493,8 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     const claimed = await claimedMatchJob()
     const art = fakeArtExport()
-    const [groupPath, groupBytes] = [...art.files][0] as [string, Uint8Array]
-    const sheetPath = art.manifest.sheetOrder[0] as string
+    const [groupPath, groupBytes] = [...art.files][0]
+    const sheetPath = art.manifest.sheetOrder[0]
     const read = (path: string) => readArtFile(deps, claimed.jobId, claimed.leaseToken, path)
 
     expect(await read(groupPath)).toEqual({ status: 'found', bytes: groupBytes })

@@ -30,7 +30,7 @@ describe('operations worker telemetry observer', () => {
 
           return never
         },
-      } as never,
+      },
       telemetry,
       intervalMs: 1,
       timeoutMs: 5,
@@ -62,7 +62,7 @@ describe('operations worker telemetry observer', () => {
 
           throw new Error('offline')
         },
-      } as never,
+      },
       telemetry,
       intervalMs: 10,
       timeoutMs: 50,

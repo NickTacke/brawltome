@@ -25,7 +25,7 @@ const pickup = readSet('2b6dca814eb474124bef818ad8395d4c')
 function groupOfFormat(format: 3 | 4, bones: Record<string, number[]>, weapons = {}): AnyArtGroup {
   const group = { sheets: [], pieces: [], bones, weapons }
 
-  return format === 3 ? ({ ...group, format } as ArtGroup) : ({ ...group, format } as ArtGroupFormat4)
+  return format === 3 ? { ...group, format } : { ...group, format }
 }
 
 type Shown = { weapon?: string; isLoaded?: (ref: number) => boolean }

@@ -264,7 +264,7 @@ describe('dead-letter operations', () => {
       throw new Error('Expected scheduled replay')
     }
 
-    expect((await operations.inspect(replayed.replayOperationId as string)).operation).toMatchObject({
+    expect((await operations.inspect(replayed.replayOperationId)).operation).toMatchObject({
       replayed_from_operation_id: scheduledLease.operationId,
       origin_schedule_occurrence_id: expect.any(String),
     })

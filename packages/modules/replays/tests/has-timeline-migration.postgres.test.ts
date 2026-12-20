@@ -48,7 +48,7 @@ describe.skipIf(!connectionString)('replays 0006 has_timeline migration', () => 
       RETURNING id
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   async function artOf(matchId: string): Promise<ArtRow | undefined> {

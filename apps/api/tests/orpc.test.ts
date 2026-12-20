@@ -35,11 +35,10 @@ function createApp() {
     '/trpc/*',
     trpcServer({
       router: trpcStatusRouter,
-      createContext: async (_options, context) =>
-        ({
-          internalSecret: context.req.header('x-internal-secret'),
-          discordInternalSecret: context.req.header('x-discord-internal-secret'),
-        }) as unknown as Record<string, unknown>,
+      createContext: async (_options, context) => ({
+        internalSecret: context.req.header('x-internal-secret'),
+        discordInternalSecret: context.req.header('x-discord-internal-secret'),
+      }),
     }),
   )
 
