@@ -57,6 +57,16 @@ export const jobs = replaysSchema.table('jobs', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
 })
 
+export const extracts = replaysSchema.table('extracts', {
+  digest: varchar('digest', { length: 71 }).primaryKey(),
+  requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  build: varchar('build', { length: 64 }),
+  patch: varchar('patch', { length: 16 }),
+  lineKey: varchar('line_key', { length: 200 }),
+  isReliable: boolean('is_reliable'),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+})
+
 export const matches = replaysSchema.table('matches', {
   id: uuid('id').primaryKey().defaultRandom(),
   digest: varchar('digest', { length: 71 }).notNull(),

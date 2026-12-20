@@ -38,7 +38,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     await database.sql`
       TRUNCATE replays.art_jobs, replays.art_files, replays.map_files, replays.art_formats, replays.set_indexes,
         replays.jobs, replays.match_uploads, replays.match_players, replays.matches, replays.uploads,
-        replays.replay_files, replays.worker_reports, replays.builds
+        replays.extracts, replays.replay_files, replays.worker_reports, replays.builds
     `
 
     // the worker already ran 11.00, dev-1 and format 3, and 11.00 was warmed, so claims queue nothing of their own

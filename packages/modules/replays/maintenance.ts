@@ -83,11 +83,15 @@ export async function cleanupIfDue(deps: ReplaysDeps, now: Date): Promise<void> 
 
 /**
  * Deletes replay files whose patch the worker stopped running FILE_GRACE_DAYS ago, and files that never became a
- * match, once they are as old. Matches and their timelines stay. Returns how many files went.
+ * match, once they and their extract's last request are as old. Matches and their timelines stay. Returns how many
+ * files went.
  */
 export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - FILE_GRACE_DAYS * 24 * 60 * 60 * 1000)
   const keptPatches = await newestPatches(deps.database.sql)
+
+  // first, so a file whose extract goes now goes with it below
+  await expireExtracts(deps, cutoff)
 
   const expired = await deps.database.sql<{ digest: string }[]>`
     SELECT file.digest FROM replays.replay_files AS file
@@ -97,6 +101,7 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
           AND NOT file.patch = ANY(${keptPatches}::text[]))
         OR (file.created_at < ${cutoff}
           AND NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = file.digest)
+          AND NOT EXISTS (SELECT 1 FROM replays.extracts WHERE digest = file.digest)
           AND NOT EXISTS (SELECT 1 FROM replays.jobs WHERE digest = file.digest AND status IN ('pending', 'processing')))
       )
   `
@@ -107,6 +112,21 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
   }
 
   return expired.length
+}
+
+// an extract nobody asked for since the cutoff, and that no job still works on. the row goes before its line, so a
+// request arriving meanwhile starts a new extract instead of finding one whose line is gone
+async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
+  const expired = await deps.database.sql<{ lineKey: string | null }[]>`
+    DELETE FROM replays.extracts AS extract
+    WHERE extract.requested_at < ${cutoff}
+      AND NOT EXISTS (SELECT 1 FROM replays.jobs WHERE digest = extract.digest AND status IN ('pending', 'processing'))
+    RETURNING extract.line_key AS "lineKey"
+  `
+
+  for (const { lineKey } of expired) {
+    if (lineKey) await deps.objectStore.delete(lineKey)
+  }
 }
 
 async function newestPatches(sql: Sql): Promise<string[]> {
@@ -130,8 +150,8 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
 
   const [oldest] = await sql<{ ageMs: number | null }[]>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
-    -- re-parses after a new build may wait for hours by design; only uploads waiting to be read count
-    FROM replays.jobs WHERE status = 'pending' AND kind = 'parse'
+    -- re-parses after a new build may wait for hours by design; only uploads and replay-api parses count
+    FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract')
   `
 
   const jobsByStatus = { pending: 0, processing: 0, completed: 0, failed: 0 }

@@ -8,11 +8,12 @@ export function replayKey(digest: string): string {
 }
 
 /**
- * One timeline per parse attempt, named by its lease: a re-parse never overwrites the timeline still in use, and an
- * attempt that lost its lease only ever deletes its own.
+ * One line per parse attempt, named by its lease: a re-parse never overwrites the line still in use, and an attempt
+ * that lost its lease only ever deletes its own. It is written before the attempt knows whether the line becomes a
+ * match's timeline or an extract, so the name fits both.
  */
-export function timelineKey(matchId: string, build: string, leaseToken: string): string {
-  return `timelines/${matchId}/${build}-${leaseToken}.json.gz`
+export function lineKey(digest: string, build: string, leaseToken: string): string {
+  return `lines/${digest.replace(/^sha256:/, '')}/${build}-${leaseToken}.json.gz`
 }
 
 /**
