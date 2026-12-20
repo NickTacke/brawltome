@@ -7,7 +7,7 @@ import * as refreshOperationsTables from '../db/tables'
 import { queueModule } from '../index'
 
 // a queue-only test database keeps these here; only the owners' migrations move them
-const movedToOwnerModules = [
+const movedToOwnerModules = new Set([
   'leaderboard_deep_crawl_mode_progress',
   'leaderboard_deep_crawl_progress',
   'leaderboard_effects',
@@ -17,7 +17,7 @@ const movedToOwnerModules = [
   'statistics_collection_seals',
   'statistics_legend_meta_publication_effects',
   'statistics_publication_effects',
-]
+])
 
 const tables = Object.values(refreshOperationsTables).flatMap((value) => (is(value, PgTable) ? [value] : []))
 
@@ -43,7 +43,7 @@ describe('refresh operations drizzle tables', () => {
       ORDER BY table_name
     `
 
-    const databaseTables = rows.map(({ name }) => name).filter((name) => !movedToOwnerModules.includes(name))
+    const databaseTables = rows.map(({ name }) => name).filter((name) => !movedToOwnerModules.has(name))
     const modelledTables = tables.map((table) => getTableConfig(table).name).sort()
 
     expect(modelledTables).toEqual(databaseTables)

@@ -113,7 +113,7 @@ export async function rejectExpired(database: Database, input: RejectExpiredInpu
   return rejected ? 'transitioned' : 'lease-lost'
 }
 
-const boundStatuses = ['pending', 'leased', 'succeeded']
+const boundStatuses = new Set(['pending', 'leased', 'succeeded'])
 
 export type ActivateBoundOptions = { kinds: readonly string[] }
 
@@ -142,6 +142,6 @@ export function activateBound(
       .from(operations)
       .where(and(eq(operations.id, operationId), kindMatches))
 
-    return existing && boundStatuses.includes(existing.status) ? ('transitioned' as const) : ('lease-lost' as const)
+    return existing && boundStatuses.has(existing.status) ? ('transitioned' as const) : ('lease-lost' as const)
   })
 }

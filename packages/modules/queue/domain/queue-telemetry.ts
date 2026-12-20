@@ -48,7 +48,7 @@ const scheduledKinds: OperationKind[] = [
 
 // only player refreshes run in cohorts, and only in these classes: a promoted background refresh turns interactive
 const cohortKind: OperationKind = 'interactive-player-refresh'
-const cohortWorkClasses: readonly WorkClass[] = ['interactive', 'primary-monitoring']
+const cohortWorkClasses: ReadonlySet<WorkClass> = new Set(['interactive', 'primary-monitoring'])
 
 /** The cohort a payload names, or none when it names no cohort telemetry knows. */
 export function cohortOf(payload: unknown): OperationCohort {
@@ -62,7 +62,7 @@ export function cohortOf(payload: unknown): OperationCohort {
 }
 
 function cohortsOf(workClass: WorkClass, kind: OperationKind): readonly OperationCohort[] {
-  if (kind !== cohortKind || !cohortWorkClasses.includes(workClass)) {
+  if (kind !== cohortKind || !cohortWorkClasses.has(workClass)) {
     return ['none']
   }
 
