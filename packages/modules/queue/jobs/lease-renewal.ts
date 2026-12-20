@@ -2,8 +2,8 @@ import type { Lease, LeaseOperations, LeaseWatcher } from './job-definition'
 
 export type LeaseRenewal = {
   leaseLost: AbortSignal
-  watchLease(watcher: LeaseWatcher): () => void
-  stop(): Promise<void>
+  watchLease: (watcher: LeaseWatcher) => () => void
+  stop: () => Promise<void>
 }
 
 type RenewalTarget = {
