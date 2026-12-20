@@ -7,6 +7,10 @@ type DiscordErrorLike = {
   rawError?: { code?: unknown }
 }
 
+function isExpiredCode(code: unknown): boolean {
+  return typeof code === 'number' && EXPIRED_INTERACTION_CODES.has(code)
+}
+
 export function isExpiredInteractionError(error: unknown): boolean {
   if (!error || typeof error !== 'object') {
     return false
@@ -18,7 +22,7 @@ export function isExpiredInteractionError(error: unknown): boolean {
   const rawCode =
     typeof candidate.rawError?.code === 'string' ? Number(candidate.rawError.code) : candidate.rawError?.code
 
-  return EXPIRED_INTERACTION_CODES.has(code as number) || EXPIRED_INTERACTION_CODES.has(rawCode as number)
+  return isExpiredCode(code) || isExpiredCode(rawCode)
 }
 
 export function handleExpiredInteractionError(error: unknown, event: string): boolean {

@@ -1,6 +1,7 @@
 import { mkdir } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { REST, Routes } from 'discord.js'
+import { healthStatusOf } from './lib/health'
 
 export type DiscordSmokeEnvironment = 'staging-guild' | 'production'
 type CommandScope = { kind: 'guild'; guildId: string } | { kind: 'global' }
@@ -49,16 +50,31 @@ function requireConfiguration(
   }
 
   return {
-    token: environment.DISCORD_TOKEN as string,
-    clientId: environment.DISCORD_CLIENT_ID as string,
-    apiUrl: (environment.API_URL as string).replace(/\/$/, ''),
+    token: requireSetting(environment, 'DISCORD_TOKEN'),
+    clientId: requireSetting(environment, 'DISCORD_CLIENT_ID'),
+    apiUrl: requireSetting(environment, 'API_URL').replace(/\/$/, ''),
     scope:
       mode === 'staging-guild'
-        ? { kind: 'guild', guildId: environment.DISCORD_GUILD_ID as string }
+        ? { kind: 'guild', guildId: requireSetting(environment, 'DISCORD_GUILD_ID') }
         : { kind: 'global' },
     artifactPath:
       environment.DISCORD_SMOKE_ARTIFACT_PATH ?? `artifacts/discord-${mode}-${new Date().toISOString()}.json`,
   }
+}
+
+// requireConfiguration lists every missing setting first; this keeps each read typed as set
+function requireSetting(environment: Record<string, string | undefined>, name: string): string {
+  const value = environment[name]
+
+  if (!value) {
+    throw new Error(`Missing required smoke configuration: ${name}`)
+  }
+
+  return value
+}
+
+function isRegisteredCommand(command: unknown): command is RegisteredCommand {
+  return typeof command === 'object' && command !== null && 'name' in command && typeof command.name === 'string'
 }
 
 async function defaultListCommands(input: {
@@ -79,10 +95,7 @@ async function defaultListCommands(input: {
     throw new Error('Discord command registration response was invalid')
   }
 
-  return result.filter(
-    (command): command is RegisteredCommand =>
-      Boolean(command) && typeof command === 'object' && typeof (command as { name?: unknown }).name === 'string',
-  )
+  return result.filter(isRegisteredCommand)
 }
 
 async function defaultWriteArtifact(path: string, contents: string): Promise<void> {
@@ -101,9 +114,9 @@ async function assertHealth(
 
   try {
     const response = await fetcher(`${apiUrl}${path}`, { signal: controller.signal })
-    const body = (await response.json().catch(() => null)) as { status?: unknown } | null
+    const body: unknown = await response.json().catch(() => null)
 
-    if (!response.ok || body?.status !== expected) {
+    if (!response.ok || healthStatusOf(body) !== expected) {
       throw new Error(`API ${expected} smoke check failed`)
     }
   } finally {
