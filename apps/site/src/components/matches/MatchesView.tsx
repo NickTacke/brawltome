@@ -127,12 +127,14 @@ function useRefreshWhileReading(isReading: boolean) {
   }, [isReading, router])
 }
 
+// a dragged link or bit of text isn't an upload
+function carriesFiles(event: DragEvent): boolean {
+  return event.dataTransfer.types.includes('Files')
+}
+
 // replay files dropped anywhere on the page are uploaded
 function DropZone({ upload, children }: { upload: ReplayUpload; children: ReactNode }) {
   const [isDragging, setIsDragging] = useState(false)
-
-  // a dragged link or bit of text isn't an upload
-  const carriesFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files')
 
   function onDragOver(event: DragEvent) {
     if (!carriesFiles(event) || upload.isUploading) {

@@ -57,6 +57,18 @@ export function placeOf(players: RowPlayer[], player: RowPlayer): number {
   return 1 + players.filter((other) => placeOrder(other, player) < 0).length
 }
 
+function isWinning(side: RowPlayer[]): boolean {
+  return side.some((player) => player.isWinner)
+}
+
+function scoreOf(player: RowPlayer): number {
+  return player.score ?? 0
+}
+
+function fallsOf(player: RowPlayer): number {
+  return player.deaths
+}
+
 /** The row's layout: the visitor's side first in a match they played, the winners first otherwise. */
 export function rowViewOf(match: MatchSummaryContract, yourId: number | null): RowView {
   const sides = sidesOf(match)
@@ -66,7 +78,6 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
   }
 
   const isYours = (side: RowPlayer[]) => side.some((player) => player.brawlhallaId === yourId)
-  const isWinning = (side: RowPlayer[]) => side.some((player) => player.isWinner)
   const leadsFirst = (side: RowPlayer[]) => (yourId !== null && sides.some(isYours) ? isYours(side) : isWinning(side))
   const [first, second] = leadsFirst(sides[0] ?? []) ? sides : [...sides].reverse()
 
@@ -75,25 +86,21 @@ export function rowViewOf(match: MatchSummaryContract, yourId: number | null): R
 
   // the same count that decides the winner: a timed match's score, or in a stock match the stocks the other side lost
   if (isTimed(match)) {
-    const score = (player: RowPlayer) => player.score ?? 0
-
     return {
       kind: 'versus',
       first: firstSide,
       second: secondSide,
-      firstScore: total(firstSide, score),
-      secondScore: total(secondSide, score),
+      firstScore: total(firstSide, scoreOf),
+      secondScore: total(secondSide, scoreOf),
     }
   }
-
-  const falls = (player: RowPlayer) => player.deaths
 
   return {
     kind: 'versus',
     first: firstSide,
     second: secondSide,
-    firstScore: total(secondSide, falls),
-    secondScore: total(firstSide, falls),
+    firstScore: total(secondSide, fallsOf),
+    secondScore: total(firstSide, fallsOf),
   }
 }
 
