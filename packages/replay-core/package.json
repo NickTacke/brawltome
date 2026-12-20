@@ -31,6 +31,7 @@
     "typecheck": "bun check --no-script"
   },
   "devDependencies": {
+    "@brawltome/api-client": "workspace:*",
     "@types/bun": "1.4.4",
     "tsdown": "0.23.11",
     "typescript": "^5.7.0"

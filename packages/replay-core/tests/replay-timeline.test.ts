@@ -1,0 +1,72 @@
+import { describe, expect, test } from 'bun:test'
+import type { ReplayTimelineInput } from '../src/index.ts'
+import { cameraTrack, objectsAt, poseAt, timelineFromReplay } from '../src/index.ts'
+import { replayTimeline } from './replay-timeline-fixture.ts'
+
+describe('timelineFromReplay', () => {
+  test("takes the api client's ReplayTimeline as it is", () => {
+    const input: ReplayTimelineInput = replayTimeline()
+
+    expect(timelineFromReplay(input).endStep).toBe(100)
+  })
+
+  test('keys state and positions by slot and names animations as pairs', () => {
+    const timeline = timelineFromReplay(replayTimeline())
+
+    expect(Object.keys(timeline.state)).toEqual(['1', '2'])
+    expect(timeline.positions['2']).toEqual({ from: 10, x: new Array(10).fill(900), y: new Array(10).fill(-50) })
+
+    expect(timeline.animations).toEqual([
+      ['a__Animation', 'Walk'],
+      ['a__Animation', 'Idle'],
+    ])
+
+    expect(timeline.objectAnimations).toEqual([['a_DashForward', 'Ready']])
+  })
+
+  test('drops what a line leaves out: a null look, an empty alpha, a null clock', () => {
+    const input = replayTimeline()
+    const timeline = timelineFromReplay(input)
+
+    expect(timeline.objects?.[0]).toEqual({
+      from: 20,
+      to: 40,
+      owner: 1,
+      file: 'SFX_1.swf',
+      class: 'a_DashForward',
+      behind: true,
+      animation: [[20, 0, 0, 1]],
+      transform: [
+        [20, 1, 0, 0, 1, 0, 0],
+        [30, 1, 0, 0, 1, 100, 0],
+      ],
+    })
+
+    expect(timeline.stepZeroTime).toBe(2000)
+    expect('stepZeroTime' in timelineFromReplay({ ...input, stepZeroTime: null })).toBe(false)
+  })
+
+  test('plays back like a line: poses, objects and the camera', () => {
+    const timeline = timelineFromReplay(replayTimeline())
+
+    expect(poseAt(timeline, 1, 15)).toMatchObject({ animationIndex: 0, frame: 2, x: 50, y: 0, facingRight: true })
+    expect(poseAt(timeline, 1, 65)).toBeUndefined()
+    expect(poseAt(timeline, 2, 20)).toMatchObject({ weapon: 'Sword', look: 1, facingRight: false })
+    expect(objectsAt(timeline, 25).map((object) => object.matrix[4])).toEqual([50])
+
+    const track = cameraTrack(timeline, { x: -2000, y: -1500, width: 6000, height: 3000 })
+
+    expect(track.at(50)).toBeDefined()
+  })
+
+  test('passes on the planned fields only when present', () => {
+    const plain = timelineFromReplay(replayTimeline())
+
+    expect('stage' in plain || 'hitboxes' in plain || 'launches' in plain).toBe(false)
+
+    const stage = { cameraBounds: { x: 0, y: 0, width: 10, height: 10 } }
+    const withStage = timelineFromReplay({ ...replayTimeline(), stage })
+
+    expect(withStage.stage).toBe(stage)
+  })
+})

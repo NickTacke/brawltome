@@ -1,3 +1,5 @@
+export { cameraBoundsOf } from './bounds.ts'
+export { hitboxesAt, hurtboxesAt, launchesAt } from './boxes.ts'
 export {
   backgroundToCanvas,
   CAMERA,
@@ -9,6 +11,7 @@ export {
   cameraTrack,
   viewToCanvas,
 } from './camera.ts'
+export { clampStep, durationMsOf, stepAt, stepMsOf, timeAt } from './clock.ts'
 export { type Matrix, multiply, type Rect } from './geometry.ts'
 export {
   type Bubble,
@@ -18,6 +21,18 @@ export {
   type OffscreenPlayer,
   offscreenPlayersAt,
 } from './offscreen.ts'
+export { type PathPoint, pathBetween } from './path.ts'
+export type { BoxFrame, BoxShape, Launch, StageGeometry, StageSegment } from './planned.ts'
+export {
+  type AnimationName,
+  type ReplayEvent,
+  type ReplayLook,
+  type ReplayObject,
+  type ReplayPlayerState,
+  type ReplayTimelineInput,
+  timelineFromReplay,
+} from './replay-timeline.ts'
+export { type PlayerState, playerStateAt, slotsOf } from './state.ts'
 export { lastAt, valueAt } from './steps.ts'
 export {
   type LineObject,

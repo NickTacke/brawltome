@@ -1,6 +1,7 @@
 // reads a player's pose at a step from a replay line's timeline: what a drawing needs (replay-player's src/draw.ts,
 // a viewer's art adapter). no Node APIs
 
+import type { BoxFrame, Launch, StageGeometry } from './planned.ts'
 import { lastAt, valueAt } from './steps.ts'
 import type { Tint } from './tint.ts'
 import { tintAt } from './tint.ts'
@@ -25,6 +26,14 @@ export type Timeline = {
       invulnerable?: Array<[number, boolean]>
       afterRespawn?: Array<[number, boolean]>
       lastHit?: Array<[number, number]>
+      // read by playerStateAt (src/state.ts), in lines and API timelines that record them
+      stocks?: Array<[number, number]>
+      move?: Array<[number, string]>
+      input?: Array<[number, string[]]>
+      inAir?: Array<[number, boolean]>
+      onWall?: Array<[number, boolean]>
+      hitstun?: Array<[number, boolean]>
+      dodging?: Array<[number, boolean]>
     }
   >
   // the game's clock at step 0, in ms, in lines that record the tint's state
@@ -37,6 +46,11 @@ export type Timeline = {
     colorSwaps: Array<[number, number, number]>
   }>
   objects?: LineObject[]
+  // what bh-native will record later (src/planned.ts), once a timeline carries it
+  stage?: StageGeometry
+  hitboxes?: BoxFrame[]
+  hurtboxes?: BoxFrame[]
+  launches?: Launch[]
 }
 
 export type LineObject = {
