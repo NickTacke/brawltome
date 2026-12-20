@@ -44,15 +44,19 @@ export function createSteamPlayerEvidenceResolver(
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 // only the id proves the mapping, brawlhalla's steam search answers with an empty name since 2026-11
 function isCanonicalSearchResult(value: unknown): value is { brawlhalla_id: number; name?: string } {
-  if (!value || typeof value !== 'object') {
+  if (!isRecord(value)) {
     return false
   }
 
-  const result = value as Record<string, unknown>
-  const hasValidId = Number.isSafeInteger(result.brawlhalla_id) && (result.brawlhalla_id as number) > 0
-  const hasValidName = result.name === undefined || typeof result.name === 'string'
+  const { brawlhalla_id: brawlhallaId, name } = value
+  const hasValidId = typeof brawlhallaId === 'number' && Number.isSafeInteger(brawlhallaId) && brawlhallaId > 0
+  const hasValidName = name === undefined || typeof name === 'string'
 
   return hasValidId && hasValidName
 }

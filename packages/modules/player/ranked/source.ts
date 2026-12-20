@@ -1,16 +1,16 @@
-const REGION_BY_ID = {
-  2: 'US-E',
-  3: 'EU',
-  4: 'SEA',
-  5: 'BRZ',
-  6: 'AUS',
-  7: 'US-W',
-  8: 'JPN',
-  9: 'ME',
-  10: 'SA',
-} as const
+const REGION_BY_ID: ReadonlyMap<number, string> = new Map([
+  [2, 'US-E'],
+  [3, 'EU'],
+  [4, 'SEA'],
+  [5, 'BRZ'],
+  [6, 'AUS'],
+  [7, 'US-W'],
+  [8, 'JPN'],
+  [9, 'ME'],
+  [10, 'SA'],
+])
 
-const PLAYER_REGIONS = new Set(Object.values(REGION_BY_ID))
+const PLAYER_REGIONS: ReadonlySet<string> = new Set(REGION_BY_ID.values())
 const INT32_MAX = 2_147_483_647
 
 type RecordValue = Record<string, unknown>
@@ -71,12 +71,16 @@ export type V0RankedSnapshot = {
   >
 }
 
+function isRecordValue(value: unknown): value is RecordValue {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function record(value: unknown, path: string): RecordValue {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!isRecordValue(value)) {
     throw new Error(`${path} must be an object`)
   }
 
-  return value as RecordValue
+  return value
 }
 
 function array(value: unknown, path: string): unknown[] {
@@ -88,11 +92,11 @@ function array(value: unknown, path: string): unknown[] {
 }
 
 function integer(value: unknown, path: string, minimum = 0): number {
-  if (!Number.isInteger(value) || (value as number) < minimum || (value as number) > INT32_MAX) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > INT32_MAX) {
     throw new Error(`${path} must be an integer between ${minimum} and ${INT32_MAX}`)
   }
 
-  return value as number
+  return value
 }
 
 function stringValue(value: unknown, path: string): string {
@@ -233,7 +237,7 @@ function playerRegion(value: unknown, path: string): string {
     return ''
   }
 
-  if (!PLAYER_REGIONS.has(region as (typeof REGION_BY_ID)[keyof typeof REGION_BY_ID])) {
+  if (!PLAYER_REGIONS.has(region)) {
     throw new Error(`${path} is not a supported ranked region`)
   }
 
@@ -242,7 +246,7 @@ function playerRegion(value: unknown, path: string): string {
 
 function teamRegion(value: unknown, path: string): string {
   const regionId = integer(value, path)
-  const region = REGION_BY_ID[regionId as keyof typeof REGION_BY_ID]
+  const region = REGION_BY_ID.get(regionId)
 
   if (!region) {
     throw new Error(`${path} is not a proven V0 ranked region`)

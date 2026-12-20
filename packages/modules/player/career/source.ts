@@ -67,12 +67,16 @@ export type V0CareerSnapshot = {
   weapons: CareerWeaponSnapshot[]
 }
 
+function isRecordValue(value: unknown): value is RecordValue {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function record(value: unknown, path: string): RecordValue {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!isRecordValue(value)) {
     throw new Error(`${path} must be an object`)
   }
 
-  return value as RecordValue
+  return value
 }
 
 function array(value: unknown, path: string): unknown[] {
@@ -84,11 +88,11 @@ function array(value: unknown, path: string): unknown[] {
 }
 
 function integer(value: unknown, path: string, minimum = 0): number {
-  if (!Number.isInteger(value) || (value as number) < minimum || (value as number) > INT32_MAX) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > INT32_MAX) {
     throw new Error(`${path} must be an integer between ${minimum} and ${INT32_MAX}`)
   }
 
-  return value as number
+  return value
 }
 
 function percentage(value: unknown, path: string): number {
