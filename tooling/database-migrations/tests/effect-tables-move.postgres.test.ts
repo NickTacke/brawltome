@@ -176,10 +176,8 @@ async function findCompatibilityObjects(sql: postgres.Sql): Promise<string[]> {
   return found
 }
 
-async function asRole(role: string, run: (transaction: postgres.Sql) => Promise<void>): Promise<void> {
-  await owner.begin(async (transactionHandle) => {
-    const transaction = transactionHandle as unknown as postgres.Sql
-
+async function asRole(role: string, run: (transaction: postgres.TransactionSql) => Promise<void>): Promise<void> {
+  await owner.begin(async (transaction) => {
     await transaction.unsafe(`SET LOCAL ROLE "${role}"`)
     await run(transaction)
   })
