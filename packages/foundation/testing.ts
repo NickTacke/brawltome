@@ -8,9 +8,13 @@ import { orderMigrations } from './migrations/order'
 import { migratePostgres } from './migrations/postgres'
 import type { BrawltomeModule } from './module'
 import { checkModuleList } from './module'
+import type { ModuleLogger } from './module-runtime'
 import type { ObjectStore } from './object-store'
 
 export { expectTablesMatchDatabase } from './table-drift'
+
+// a module logger for tests that don't look at what a module logs
+export const silentLogger: ModuleLogger = { error: () => undefined }
 
 export type CreateTestDatabaseOptions = {
   // names the test in the database name and in errors, e.g. player_ranked

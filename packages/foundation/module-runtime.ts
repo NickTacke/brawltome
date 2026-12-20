@@ -1,10 +1,16 @@
 import type { Database } from './database'
 import type { ObjectStore } from './object-store'
 
+// where a module reports a failure it handles itself; the process fills it with its telemetry logger
+export type ModuleLogger = {
+  error(event: string, error?: unknown, attributes?: Readonly<Record<string, unknown>>): void
+}
+
 /** What a process hands its modules once at startup, so each can build its procedures. */
 export type ModuleRuntime = {
   // no env: a module gets config through a named field here once it needs some, never the whole process env
   database: Database
+  logger?: ModuleLogger
   // where modules keep files outside Postgres (replay files and timelines); absent where no module needs it
   objectStore?: ObjectStore
   // accounts allowed to upload any replay, for testing (REPLAY_OPERATOR_ACCOUNTS)
