@@ -32,12 +32,30 @@ export function resolveExtractRoot(input: string | undefined): string {
   return input
 }
 
-function readManifest(extractRoot: string, dir: string): Array<{ i: number; sniff: string }> {
+type ManifestEntry = { i: number; sniff: string }
+
+function readManifest(extractRoot: string, dir: string): ManifestEntry[] {
+  let manifest: unknown
+
   try {
-    return JSON.parse(readFileSync(join(extractRoot, dir, '_manifest.json'), 'utf8'))
+    manifest = JSON.parse(readFileSync(join(extractRoot, dir, '_manifest.json'), 'utf8'))
   } catch (error) {
     throw new Error(`failed to read ${dir}/_manifest.json`, { cause: error })
   }
+
+  if (!Array.isArray(manifest) || !manifest.every(isManifestEntry)) {
+    throw new Error(`${dir}/_manifest.json is not a list of { i, sniff } entries`)
+  }
+
+  return manifest
+}
+
+function isManifestEntry(value: unknown): value is ManifestEntry {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+
+  return 'i' in value && typeof value.i === 'number' && 'sniff' in value && typeof value.sniff === 'string'
 }
 
 function findXmlEntry(extractRoot: string, dir: string, sniff: string): string {

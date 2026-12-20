@@ -67,7 +67,7 @@ export function parseOfficialCrossovers(value: unknown): OfficialCrossover[] {
   const slugs = new Set<string>()
   const names = new Set<string>()
 
-  return nodes.map((node, index) => {
+  return nodes.map((node: unknown, index) => {
     if (!node || typeof node !== 'object') {
       throw new Error(`official crossover row ${index} is incomplete`)
     }
