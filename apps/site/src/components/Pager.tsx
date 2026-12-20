@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { formatWhole } from '../lib'
 import { dropFocusBeforePress } from './drop-focus-before-press'
 
@@ -60,10 +60,13 @@ type PageInputProps = { label: string; page: number; pages: number; onPage: (pag
 
 function PageInput({ label, page, pages, onPage }: PageInputProps) {
   const [draft, setDraft] = useState(String(page))
+  const [draftPage, setDraftPage] = useState(page)
 
-  useEffect(() => {
+  // a page turned from outside shows in the box, over whatever was typed
+  if (draftPage !== page) {
+    setDraftPage(page)
     setDraft(String(page))
-  }, [page])
+  }
 
   function submit() {
     const requested = parsePageInput(draft, pages)
