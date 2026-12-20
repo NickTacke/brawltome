@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { createPostgresPlayerDiscoverySource, type PlayerDiscoveryFact, playerModule } from '../index'
+import type { PlayerDiscoveryFact } from '../index'
+import { createPostgresPlayerDiscoverySource, playerModule } from '../index'
 
 let database: TestDatabase
 let connectionString = ''
@@ -23,7 +25,9 @@ afterAll(async () => {
 function range(first: number, last: number, step = 1): number[] {
   const ids: number[] = []
 
-  for (let id = first; id <= last; id += step) ids.push(id)
+  for (let id = first; id <= last; id += step) {
+    ids.push(id)
+  }
 
   return ids
 }
@@ -83,12 +87,16 @@ describe('Player discovery snapshot stream', () => {
 
       const full = await source.snapshot()
 
-      if (!source.withSnapshot) throw new Error('Expected streaming Player snapshot')
+      if (!source.withSnapshot) {
+        throw new Error('Expected streaming Player snapshot')
+      }
 
       const streamed = await source.withSnapshot(async (snapshot) => {
         const facts: PlayerDiscoveryFact[] = []
 
-        for await (const fact of snapshot.facts()) facts.push(fact)
+        for await (const fact of snapshot.facts()) {
+          facts.push(fact)
+        }
 
         return facts
       })
