@@ -9,10 +9,12 @@ import { dropInsufficientCohortMembers } from '../migrations/0007-drop-insuffici
 
 const connectionString = process.env.DATABASE_URL
 
+const dropOrdinal = statisticsModule.migrations.indexOf(dropInsufficientCohortMembers)
+
 // statistics up to 0006, the schema the old generations stored their members in
 const statisticsBeforeTheDrop = {
   ...statisticsModule,
-  migrations: statisticsModule.migrations.filter((migration) => migration !== dropInsufficientCohortMembers),
+  migrations: statisticsModule.migrations.slice(0, dropOrdinal),
 }
 
 type EvidenceState = 'ready' | 'insufficient-evidence'
@@ -87,9 +89,12 @@ describe.skipIf(!connectionString)('statistics 0007 drops the members of insuffi
     countsBefore = await rowCounts()
     schemaBefore = await memberSchema()
 
-    const allMigrations = orderMigrations([...queueModule.migrations, ...statisticsModule.migrations])
+    const throughTheDrop = orderMigrations([
+      ...queueModule.migrations,
+      ...statisticsModule.migrations.slice(0, dropOrdinal + 1),
+    ])
 
-    appliedCount = await migratePostgres(database.connectionString, allMigrations)
+    appliedCount = await migratePostgres(database.connectionString, throughTheDrop)
   }, 20_000)
 
   afterAll(async () => {
