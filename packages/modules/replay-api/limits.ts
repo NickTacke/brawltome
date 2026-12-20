@@ -10,7 +10,7 @@ export const MAX_PENDING_PARSES = 50
 // files sent this recently count towards the pending cap; a parse settles long before
 export const PENDING_WINDOW_DAYS = 7
 
-/** Seconds until the next midnight UTC, when a client's daily limit starts over. */
+// when a client's daily limit starts over
 export function secondsUntilUtcMidnight(now: Date): number {
   const midnight = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
 

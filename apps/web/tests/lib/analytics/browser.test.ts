@@ -37,10 +37,15 @@ describe('failure isolation', () => {
       expect(() => flushAnalytics()).not.toThrow()
     } finally {
       Object.assign(globalThis, { window: saved.window })
-      if (cryptoDescriptor) Object.defineProperty(globalThis, 'crypto', cryptoDescriptor)
+      if (cryptoDescriptor) {
+        Object.defineProperty(globalThis, 'crypto', cryptoDescriptor)
+      }
 
-      if (saved.enabled === undefined) process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = undefined
-      else process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = saved.enabled
+      if (saved.enabled === undefined) {
+        process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = undefined
+      } else {
+        process.env.NEXT_PUBLIC_ANALYTICS_ENABLED = saved.enabled
+      }
     }
   })
 })
@@ -56,17 +61,13 @@ describe('sendPayload', () => {
 
   test('falls back to keepalive fetch when sendBeacon is missing or refuses', () => {
     for (const nav of [{}, { sendBeacon: () => false }]) {
-      const calls: [string, RequestInit][] = []
+      const calls: Array<[string, RequestInit]> = []
 
-      const ok = sendPayload(
-        '{"a":1}',
-        nav as never,
-        ((url: string, init: RequestInit) => {
-          calls.push([url, init])
+      const ok = sendPayload('{"a":1}', nav, (url: string, init: RequestInit) => {
+        calls.push([url, init])
 
-          return Promise.resolve()
-        }) as never,
-      )
+        return Promise.resolve()
+      })
 
       expect(ok).toBe(true)
       expect(calls[0][0]).toBe('/api/a')
@@ -86,7 +87,7 @@ describe('sendPayload', () => {
     }
 
     expect(() => sendPayload('{}', { sendBeacon: throwing }, throwing as never)).not.toThrow()
-    expect(() => sendPayload('{}', {}, (() => Promise.reject(new Error('x'))) as never)).not.toThrow()
+    expect(() => sendPayload('{}', {}, () => Promise.reject(new Error('x')))).not.toThrow()
     await Promise.resolve()
   })
 })

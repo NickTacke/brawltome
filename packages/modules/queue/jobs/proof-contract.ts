@@ -6,9 +6,11 @@ import type { JobContract } from './job-definition'
 export function parseProofEffectPayload(value: unknown): ProofEffectPayload {
   const payload = readPayloadObject(value, 'proof')
 
-  if (typeof payload.value !== 'string') throw new Error('proof value must be a string')
+  if (typeof payload.value !== 'string') {
+    throw new Error('proof value must be a string')
+  }
 
-  return value as ProofEffectPayload
+  return { value: payload.value }
 }
 
 // nothing writes this kind any more; old rows and replays of them still run

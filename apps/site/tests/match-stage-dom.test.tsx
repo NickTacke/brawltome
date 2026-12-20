@@ -2,15 +2,16 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, ReviewScope, StageArt } from '@brawltome/contracts'
 import type { Replay } from '@brawltome/replay-player'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { ReactNode } from 'react'
+import { act } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { MatchByKind } from '../src/components/match/MatchByKind'
 import { formatClock } from '../src/components/match/match-format'
-import { type StageTools, StageToolsContext } from '../src/components/match/stage/stage-tools'
+import type { StageTools } from '../src/components/match/stage/stage-tools'
+import { StageToolsContext } from '../src/components/match/stage/stage-tools'
 import { matchDetailOf, readInsights, readPlayback } from './match-fixtures'
 import { ReplayWithArt } from './replay-with-art'
-
-// these render the stage in a browser-like dom, so its effects run: loading the art and the timeline, drawing, keys
 
 type Art = MatchDetailContract['art']
 type Drawn = { replay: Replay }
@@ -29,7 +30,7 @@ const firstReplay = {
 
 // a replay whose first seconds load but whose later art fails, made when loaded so the failure is always handled
 function brokenReplay(): Replay {
-  return { ...firstReplay, loaded: Promise.reject(new Error('fetch a sheet: 404')) } as Replay
+  return { ...firstReplay, loaded: Promise.reject(new Error('fetch a sheet: 404')) }
 }
 
 // the first match's map file, which names an image for one of its two platforms
@@ -37,16 +38,26 @@ const platformImage = 'sheets/10a43fccdae5677c.webp'
 const mapFileJson = JSON.stringify({ artAssets: { 'Space.Platform_Space1.png': platformImage } })
 
 // the page's checks on art still being drawn, each waiting for the test to answer it
-const artChecks: ((art: Art) => void)[] = []
+const artChecks: Array<(art: Art) => void> = []
 
 // the stage loads and draws through these instead of the real ones, so the test sees which art it loaded and drew
 const tools: StageTools = {
-  readMatchArt: () => new Promise<Art>((resolve) => artChecks.push(resolve)),
+  readMatchArt: () =>
+    new Promise<Art>((resolve) => {
+      artChecks.push(resolve)
+    }),
   artCheckEveryMs: 1,
   loadReplay: async (manifestUrl, options) => {
     loadedManifests.push(String(manifestUrl))
 
-    if (String(manifestUrl).includes('broken')) return brokenReplay()
+    if (String(manifestUrl).includes('broken')) {
+      return brokenReplay()
+    }
+
+    // art moved to another address, whose load never finishes
+    if (String(options.baseUrl).includes('moved')) {
+      return new Promise<Replay>(() => {})
+    }
 
     if (String(manifestUrl).includes('missing')) {
       options.onMissing?.('2', new Error('load replay file sheets/0000000000000000.webp: HTTP 404'))
@@ -54,7 +65,7 @@ const tools: StageTools = {
       return firstReplay
     }
 
-    return String(manifestUrl).includes('first') ? firstReplay : new Promise<Replay>(() => undefined)
+    return String(manifestUrl).includes('first') ? firstReplay : new Promise<Replay>(() => {})
   },
   drawMoment: (_canvas, match: Drawn) => {
     drawnReplays.push(match.replay)
@@ -83,7 +94,9 @@ function matchNamed(name: string): MatchDetailContract {
 
 // lets the loads that have resolved land, and react render what they bring
 async function settle(): Promise<void> {
-  for (let round = 0; round < 5; round++) await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+  for (let round = 0; round < 5; round++) {
+    await act(() => Bun.sleep(0))
+  }
 }
 
 let root: Root
@@ -128,8 +141,11 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 
   for (const [name, descriptor] of globalsBefore) {
-    if (descriptor) Object.defineProperty(globalThis, name, descriptor)
-    else Reflect.deleteProperty(globalThis, name)
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
   }
 })
 
@@ -212,8 +228,11 @@ describe('the stage in a browser', () => {
 
     await unmount()
 
-    if (requestBefore) Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', requestBefore)
-    else Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+    if (requestBefore) {
+      Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', requestBefore)
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+    }
   })
 
   test('another match never shows the art of the one before', async () => {
@@ -328,6 +347,32 @@ describe('the stage in a browser', () => {
     await unmount()
   })
 
+  test('art at a new address never shows the art loaded from the old one', async () => {
+    const art = artAt('first')
+
+    const replayAt = (baseUrl: string) => (
+      <ReplayWithArt
+        insights={readInsights('duel-a')}
+        art={{ ...art, baseUrl }}
+        playbackPath={matchNamed('first').playbackPath}
+        selectedSlot={1}
+      />
+    )
+
+    await mount(replayAt('https://art.test/'))
+
+    expect(drawnReplays).toContain(firstReplay)
+
+    drawnReplays.length = 0
+
+    await act(async () => root.render(withTools(replayAt('https://art.test/moved/'))))
+    await settle()
+
+    expect(drawnReplays).not.toContain(firstReplay)
+
+    await unmount()
+  })
+
   test('a match without a timeline downloads no art', async () => {
     loadedManifests.length = 0
 
@@ -369,7 +414,9 @@ function clockNow(): number {
 async function pressLabelled(label: string): Promise<void> {
   const button = container.querySelector(`button[aria-label="${label}"]`)
 
-  if (!(button instanceof HTMLElement)) throw new Error(`press ${label}: no such button`)
+  if (!(button instanceof HTMLElement)) {
+    throw new Error(`press ${label}: no such button`)
+  }
 
   await act(async () => button.click())
   await settle()
@@ -378,7 +425,9 @@ async function pressLabelled(label: string): Promise<void> {
 async function press(label: string): Promise<void> {
   const button = [...container.querySelectorAll('button')].find((entry) => entry.textContent === label)
 
-  if (!button) throw new Error(`press ${label}: no such button`)
+  if (!button) {
+    throw new Error(`press ${label}: no such button`)
+  }
 
   await act(async () => button.click())
   await settle()
@@ -440,7 +489,9 @@ describe('the review in a browser', () => {
 
       expect(lanes).toHaveLength(2)
 
-      for (const lane of lanes) expect(lane.className).toContain('h-6')
+      for (const lane of lanes) {
+        expect(lane.className).toContain('h-6')
+      }
     }
 
     await unmount()
@@ -507,7 +558,6 @@ describe('the review in a browser', () => {
   })
 })
 
-// the text of the page's section under a heading
 function sectionText(heading: string): string {
   const sections = [...container.querySelectorAll('section')]
   const section = sections.find((entry) => entry.querySelector('h2')?.textContent === heading)
@@ -520,7 +570,9 @@ function playerRow(name: string): HTMLElement {
     (button) => !button.hasAttribute('aria-label') && button.textContent?.startsWith(name),
   )
 
-  if (!(row instanceof HTMLElement)) throw new Error(`pick ${name}: no such row`)
+  if (!(row instanceof HTMLElement)) {
+    throw new Error(`pick ${name}: no such row`)
+  }
 
   return row
 }
@@ -561,7 +613,9 @@ describe('the match page in a browser', () => {
     const openedRows = () => openings()?.querySelectorAll('button[aria-expanded="true"]').length ?? 0
     const firstKind = openings()?.querySelector('button[aria-expanded]')
 
-    if (!(firstKind instanceof HTMLElement)) throw new Error('open an opening kind: none listed')
+    if (!(firstKind instanceof HTMLElement)) {
+      throw new Error('open an opening kind: none listed')
+    }
 
     await act(async () => firstKind.click())
     await settle()
@@ -586,14 +640,16 @@ const failedArt: Art = { state: 'failed', manifestUrl: null, baseUrl: null }
 // lets time pass until the page has checked on its art again, or a while, when it no longer does
 async function waitForArtCheck(): Promise<boolean> {
   for (let round = 0; round < 20 && artChecks.length === 0; round++) {
-    await act(() => new Promise((resolve) => setTimeout(resolve, 5)))
+    await act(() => Bun.sleep(5))
   }
 
   return artChecks.length > 0
 }
 
 async function answerArtCheck(art: Art): Promise<void> {
-  if (!(await waitForArtCheck())) throw new Error(`answer an art check with ${art.state}: the page asked for none`)
+  if (!(await waitForArtCheck())) {
+    throw new Error(`answer an art check with ${art.state}: the page asked for none`)
+  }
 
   const answer = artChecks.shift()
 
@@ -656,7 +712,9 @@ describe('a match whose legends are still being drawn', () => {
 
     await mount(<MatchByKind match={pendingMatch()} />)
 
-    for (let check = 0; check < 30; check++) await answerArtCheck(queuedArt)
+    for (let check = 0; check < 30; check++) {
+      await answerArtCheck(queuedArt)
+    }
 
     expect(await waitForArtCheck()).toBe(false)
 

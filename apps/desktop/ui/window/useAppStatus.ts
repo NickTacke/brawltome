@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
-import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import type { UnlistenFn } from '@tauri-apps/api/event'
+import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { useCallback, useEffect, useState } from 'react'
 import type { AppStatus, OverlayPosition, Settings } from './app-status'
@@ -16,8 +17,7 @@ export type AppStatusState = {
   close: () => void
 }
 
-// what the app tells the window, and what the window can ask of it; the clock is read when something changes or
-// the window gets focus, so nothing ticks while the window sits there
+// the clock is read when something changes or the window gets focus, so nothing ticks while the window sits there
 export function useAppStatus(): AppStatusState {
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [settings, setSettings] = useState<Settings | null>(null)
@@ -30,34 +30,36 @@ export function useAppStatus(): AppStatusState {
 
   // a refused call leaves the settings as they were
   const keepSettings = useCallback((saved: Settings | null) => {
-    if (saved !== null) setSettings(saved)
+    if (saved !== null) {
+      setSettings(saved)
+    }
   }, [])
 
   useEffect(() => followTheStatus(showStatus), [showStatus])
   useEffect(() => readTheClockOnFocus(setNowMs), [])
 
   useEffect(() => {
-    ask<Settings>('get_settings').then(keepSettings)
+    void ask<Settings>('get_settings').then(keepSettings)
   }, [keepSettings])
 
   const openProfile = useCallback((brawlhallaId: number) => {
-    ask('open_player_profile', { brawlhallaId })
+    void ask('open_player_profile', { brawlhallaId })
   }, [])
 
   const resumeOverlay = useCallback(() => {
-    ask('set_overlay_paused', { isPaused: false })
+    void ask('set_overlay_paused', { isPaused: false })
   }, [])
 
   const changeOverlayPosition = useCallback(
     (position: OverlayPosition) => {
-      ask<Settings>('set_overlay_position', { position }).then(keepSettings)
+      void ask<Settings>('set_overlay_position', { position }).then(keepSettings)
     },
     [keepSettings],
   )
 
   const changeStartsWithWindows = useCallback(
     (isEnabled: boolean) => {
-      ask<Settings>('set_starts_with_windows', { isEnabled }).then(keepSettings)
+      void ask<Settings>('set_starts_with_windows', { isEnabled }).then(keepSettings)
     },
     [keepSettings],
   )
@@ -69,7 +71,7 @@ export function useAppStatus(): AppStatusState {
   }, [])
 
   const close = useCallback(() => {
-    ask('close_main_window')
+    void ask('close_main_window')
   }, [])
 
   return {
@@ -105,7 +107,9 @@ function followTheStatus(showStatus: (status: AppStatus) => void): () => void {
 
     const current = await invoke<AppStatus>('get_app_status')
 
-    if (isDisposed || hasLiveEvent) return
+    if (isDisposed || hasLiveEvent) {
+      return
+    }
 
     showStatus(current)
   }

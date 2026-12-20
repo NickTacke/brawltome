@@ -43,7 +43,9 @@ function contestants(candidate: LeaderboardGenerationCandidate) {
     const players = identity.type === 'fixed-two-vs-two-team' ? identity.players : [identity.player]
 
     for (const player of players) {
-      if (!namesById.has(player.brawlhallaId)) namesById.set(player.brawlhallaId, player.name)
+      if (!namesById.has(player.brawlhallaId)) {
+        namesById.set(player.brawlhallaId, player.name)
+      }
     }
   }
 
@@ -54,11 +56,15 @@ function oneVsOneStandings(candidate: LeaderboardGenerationCandidate): Leaderboa
   const standings = new Map<number, LeaderboardPlayerStanding>()
 
   for (const row of snapshotRows(candidate)) {
-    if (row.identity.type !== 'one-vs-one-player') continue
+    if (row.identity.type !== 'one-vs-one-player') {
+      continue
+    }
 
     const { brawlhallaId } = row.identity.player
 
-    if (standings.has(brawlhallaId)) continue
+    if (standings.has(brawlhallaId)) {
+      continue
+    }
 
     standings.set(brawlhallaId, {
       brawlhallaId,
@@ -132,11 +138,15 @@ export function withPlayerPropagation(
     async publishRegion(authorization, candidate) {
       const result = await publication.publishRegion(authorization, candidate)
 
-      if (result !== 'published' && result !== 'already-published') return result
+      if (result !== 'published' && result !== 'already-published') {
+        return result
+      }
 
       await propagateNames(dependencies, candidate)
 
-      if (candidate.mode === '1v1') await propagateStandings(dependencies, candidate)
+      if (candidate.mode === '1v1') {
+        await propagateStandings(dependencies, candidate)
+      }
 
       return result
     },

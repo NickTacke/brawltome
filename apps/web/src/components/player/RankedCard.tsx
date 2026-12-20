@@ -3,19 +3,22 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { formatNum } from '@/lib/utils'
 import { FreshnessBadge } from './FreshnessBadge'
-import { calculateEloReset, calculateGlory, getRankBanner, type PlayerData, WinLossBar } from './shared'
+import type { PlayerSummaryView } from './player-view'
+import { calculateEloReset, calculateGlory, getRankBanner, WinLossBar } from './shared'
+import type { RankedTeam } from './TeamSection'
 
 interface RankedCardProps {
-  player: PlayerData
-  rankedTeams: PlayerData[]
+  player: PlayerSummaryView
+  rankedTeams: RankedTeam[]
 }
 
 export function RankedCard({ player, rankedTeams }: RankedCardProps) {
   const displayTier = !player.tier || player.tier === 'none' ? 'Unranked' : player.tier
-  const hasRating = typeof player.rating === 'number' && player.rating > 0
-  const hasOutcomes = typeof player.rankedGames === 'number' && typeof player.rankedWins === 'number'
-  const rankedGames = hasOutcomes ? player.rankedGames : 0
-  const rankedWins = hasOutcomes ? player.rankedWins : 0
+  const { rating, rankedGames: observedGames, rankedWins: observedWins } = player
+  const hasRating = rating !== null && rating > 0
+  const hasOutcomes = observedGames !== undefined && observedWins !== undefined
+  const rankedGames = hasOutcomes ? observedGames : 0
+  const rankedWins = hasOutcomes ? observedWins : 0
   const winrate = rankedGames > 0 ? (rankedWins / rankedGames) * 100 : null
   const teamsTotalWins = rankedTeams.reduce((sum, team) => sum + (team.wins ?? 0), 0)
 
@@ -24,7 +27,7 @@ export function RankedCard({ player, rankedTeams }: RankedCardProps) {
   )
 
   const bestRating = knownPeaks.length > 0 ? Math.max(...knownPeaks) : null
-  // The leaderboard fallback only covers 1v1, so a total across modes would understate Glory.
+  // the leaderboard fallback only covers 1v1, so a total across modes would understate Glory
   const totalRankedWins = hasOutcomes && player.rankedSource !== 'leaderboard' ? rankedWins + teamsTotalWins : null
 
   return (
@@ -36,7 +39,7 @@ export function RankedCard({ player, rankedTeams }: RankedCardProps) {
             <FreshnessBadge
               freshness={{
                 at: player.rankedLastUpdated,
-                // The 1v1 numbers can come from the leaderboard crawl even when the rest of the card is a V0 refresh.
+                // the 1v1 numbers can come from the leaderboard crawl even when the rest of the card is a V0 refresh
                 source:
                   player.rankedSource === 'leaderboard' || player.rankedFreshnessSource === 'leaderboard'
                     ? 'leaderboard'
@@ -62,7 +65,7 @@ export function RankedCard({ player, rankedTeams }: RankedCardProps) {
             {hasRating && (
               <div className="flex items-baseline gap-1 sm:gap-2 flex-wrap">
                 <span className="text-3xl sm:text-4xl font-black text-foreground tracking-tight leading-none">
-                  {player.rating}
+                  {rating}
                 </span>
                 {typeof player.peakRating === 'number' && player.peakRating > 0 && (
                   <>
@@ -114,7 +117,7 @@ export function RankedCard({ player, rankedTeams }: RankedCardProps) {
             <div className="space-y-1">
               <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-wide">Elo Reset</div>
               <div className="text-lg sm:text-xl font-black text-foreground">
-                {hasRating ? calculateEloReset(player.rating) : '—'}
+                {hasRating ? calculateEloReset(rating) : '—'}
               </div>
             </div>
           </div>

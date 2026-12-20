@@ -3,6 +3,7 @@ import { createImageCache } from '../src/server/image-cache'
 import type { PatchNote } from '../src/server/patch-feed'
 import { patchImageName } from '../src/server/patch-image-names'
 import { createPatchImageProxy } from '../src/server/patch-image-proxy'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const originalFetch = globalThis.fetch
 
@@ -42,7 +43,7 @@ const feed = [note([smallUrl, largeUrl])]
 
 describe('patch image proxy', () => {
   beforeEach(() => {
-    spyOn(console, 'error').mockImplementation(() => undefined)
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {

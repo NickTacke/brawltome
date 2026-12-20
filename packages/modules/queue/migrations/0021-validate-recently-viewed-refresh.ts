@@ -1,5 +1,5 @@
-// Validates the check refresh-operations/0020 added NOT VALID, under SHARE UPDATE EXCLUSIVE in its own transaction,
-// and indexes the view requests the freshness planner reads (a brief SHARE lock on ~76k rows).
+// validates the check refresh-operations/0020 added NOT VALID, under SHARE UPDATE EXCLUSIVE in its own transaction,
+// and indexes the view requests the freshness planner reads (a brief SHARE lock on ~76k rows)
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations VALIDATE CONSTRAINT operations_payload_by_kind;

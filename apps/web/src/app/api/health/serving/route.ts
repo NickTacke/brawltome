@@ -2,7 +2,7 @@ import { isDraining } from '@/lib/shutdown-drain'
 
 export const dynamic = 'force-dynamic'
 
-// Load balancer membership: unlike /api/health/ready it ignores the API, so an API blip cannot drain every web instance.
+// load balancer membership; unlike /api/health/ready it ignores the API, so an API blip can't drain every web instance
 export function GET(): Response {
   const draining = isDraining()
 

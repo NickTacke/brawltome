@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { and, eq, gt, inArray, lte, type SQL, sql } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm'
 import type { TransitionResult } from '../model'
 import { deadLetterReservation, reservationExpiredFailure, reservationFailure } from './reservation-failure'
 import { operations } from './tables'
@@ -10,7 +11,7 @@ function ofKinds(kinds: readonly string[]): SQL {
   return inArray(operations.kind, kinds)
 }
 
-async function makePending(transaction: Transaction, operationId: string, conditions: (SQL | undefined)[]) {
+async function makePending(transaction: Transaction, operationId: string, conditions: Array<SQL | undefined>) {
   const [updated] = await transaction
     .update(operations)
     .set({ status: 'pending', reservationToken: null, reservationExpiresAt: null, updatedAt: sql`clock_timestamp()` })
@@ -26,7 +27,6 @@ export type ActivateReservedInput = {
   kinds: readonly string[]
 }
 
-/** Queues a reservation the caller still holds: the token matches and it has not expired. */
 export function activateReserved(database: Database, input: ActivateReservedInput): Promise<TransitionResult> {
   return database.db.transaction(async (transaction) => {
     const activated = await makePending(transaction, input.operationId, [
@@ -36,7 +36,9 @@ export function activateReserved(database: Database, input: ActivateReservedInpu
       gt(operations.reservationExpiresAt, sql`clock_timestamp()`),
     ])
 
-    if (!activated) return 'lease-lost' as const
+    if (!activated) {
+      return 'lease-lost' as const
+    }
 
     await notifyWakeup(transaction, input.operationId)
 
@@ -46,7 +48,7 @@ export function activateReserved(database: Database, input: ActivateReservedInpu
 
 export type ActivateAdmittedInput = { operationId: string; kinds: readonly string[] }
 
-/** Queues an awaiting_admission operation without checking its token, for a caller that admitted it itself. */
+// skips the token check, for a caller that admitted the operation itself
 export function activateAdmitted(database: Database, input: ActivateAdmittedInput): Promise<TransitionResult> {
   return database.db.transaction(async (transaction) => {
     const activated = await makePending(transaction, input.operationId, [
@@ -54,7 +56,9 @@ export function activateAdmitted(database: Database, input: ActivateAdmittedInpu
       eq(operations.status, 'awaiting_admission'),
     ])
 
-    if (!activated) return 'lease-lost' as const
+    if (!activated) {
+      return 'lease-lost' as const
+    }
 
     await notifyWakeup(transaction, input.operationId)
 
@@ -70,7 +74,6 @@ export type RejectReservedInput = {
   kinds: readonly string[]
 }
 
-/** Sends a reservation the caller holds to dead letter, with the reason as its error code. */
 export async function rejectReserved(database: Database, input: RejectReservedInput): Promise<TransitionResult> {
   const [rejected] = await database.db
     .update(operations)
@@ -90,7 +93,6 @@ export async function rejectReserved(database: Database, input: RejectReservedIn
 
 export type RejectExpiredInput = { operationId: string; kinds: readonly string[] }
 
-/** Sends a reservation whose time ran out to dead letter. */
 export async function rejectExpired(database: Database, input: RejectExpiredInput): Promise<TransitionResult> {
   const [rejected] = await database.db
     .update(operations)
@@ -108,11 +110,11 @@ export async function rejectExpired(database: Database, input: RejectExpiredInpu
   return rejected ? 'transitioned' : 'lease-lost'
 }
 
-const boundStatuses = ['pending', 'leased', 'succeeded']
+const boundStatuses = new Set(['pending', 'leased', 'succeeded'])
 
 export type ActivateBoundOptions = { kinds: readonly string[] }
 
-/** Queues an awaiting_binding operation; one already queued, running or done counts as activated. */
+// an operation already queued, running or done counts as activated
 export function activateBound(
   database: Database,
   operationId: string,
@@ -137,6 +139,6 @@ export function activateBound(
       .from(operations)
       .where(and(eq(operations.id, operationId), kindMatches))
 
-    return existing && boundStatuses.includes(existing.status) ? ('transitioned' as const) : ('lease-lost' as const)
+    return existing && boundStatuses.has(existing.status) ? ('transitioned' as const) : ('lease-lost' as const)
   })
 }

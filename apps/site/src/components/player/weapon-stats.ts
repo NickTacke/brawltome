@@ -79,11 +79,17 @@ function addRanked(totals: RankedWeaponStats, ranked: RankedLegend, legendKey: s
     totals.peakRatings.push(peak)
   }
 
-  if (ranked.games > totals.mostPlayed.games) totals.mostPlayed = { key: legendKey, games: ranked.games }
+  if (ranked.games > totals.mostPlayed.games) {
+    totals.mostPlayed = { key: legendKey, games: ranked.games }
+  }
 
-  if (ranked.rating > totals.highestElo.elo) totals.highestElo = { key: legendKey, elo: ranked.rating }
+  if (ranked.rating > totals.highestElo.elo) {
+    totals.highestElo = { key: legendKey, elo: ranked.rating }
+  }
 
-  if (peak > totals.highestPeak.elo) totals.highestPeak = { key: legendKey, elo: peak }
+  if (peak > totals.highestPeak.elo) {
+    totals.highestPeak = { key: legendKey, elo: peak }
+  }
 }
 
 function addSlot(totals: WeaponStats, legend: CareerLegend, slot: WeaponSlot, ranked: RankedLegend | undefined) {
@@ -94,13 +100,17 @@ function addSlot(totals: WeaponStats, legend: CareerLegend, slot: WeaponSlot, ra
   totals.KOs += slot.kos
   totals.damage += Number(slot.damage)
 
-  if (ranked) addRanked(totals.ranked, ranked, legend.legendNameKey)
+  if (ranked) {
+    addRanked(totals.ranked, ranked, legend.legendNameKey)
+  }
 }
 
 function slotsOf(legend: CareerLegend): Array<{ weapon: string; slot: WeaponSlot }> {
   const weapons = legendWeapons.get(legend.legendId)
 
-  if (!weapons) return []
+  if (!weapons) {
+    return []
+  }
 
   const slots = [
     { weapon: weapons.weaponOne, slot: legend.weaponOne },

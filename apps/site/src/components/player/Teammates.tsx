@@ -1,9 +1,11 @@
 import { ChevronDown } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { FilterSelect } from '../FilterSelect'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
 import { sectionTitle } from './player-styles'
-import { type FixedTeam, sortTeams, type TeamSortKey, teamSortOptions } from './side-summary'
+import type { FixedTeam, TeamSortKey } from './side-summary'
+import { sortTeams, teamSortOptions } from './side-summary'
 import { TeamCard } from './TeamCard'
 
 const collapsedTeams = 6
@@ -67,7 +69,9 @@ export function Teammates({ teams, playerId }: { teams: FixedTeam[]; playerId: n
   const [sort, setSort] = useState<TeamSortKey>('elo')
   const [isExpanded, setIsExpanded] = useState(false)
 
-  if (teams.length === 0) return null
+  if (teams.length === 0) {
+    return null
+  }
 
   const sorted = sortTeams(teams, sort)
   const remaining = sorted.slice(collapsedTeams)
@@ -81,12 +85,7 @@ export function Teammates({ teams, playerId }: { teams: FixedTeam[]; playerId: n
     <section data-teammates>
       <div className="flex items-center justify-between gap-4">
         <h2 className={sectionTitle}>2v2 Teams</h2>
-        <FilterSelect
-          label="Sort"
-          value={sort}
-          options={teamSortOptions}
-          onChange={(value) => setSort(value as TeamSortKey)}
-        />
+        <FilterSelect label="Sort" value={sort} options={teamSortOptions} onChange={setSort} />
       </div>
       <div className="mt-1.5">
         <CardGrid teams={sorted.slice(0, collapsedTeams)} ownId={playerId} />

@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { launchCohortBrackets, launchCohortRegions } from '../cohort'
-import {
-  aggregateLegendMetaSlice,
-  buildLegendMetaArtifact,
-  type LegendMetaLegend,
-  type LegendMetaObservedPlayer,
-  wilsonInterval95,
-} from '../legend-meta'
+import type { LegendMetaLegend, LegendMetaObservedPlayer } from '../legend-meta'
+import { aggregateLegendMetaSlice, buildLegendMetaArtifact, wilsonInterval95 } from '../legend-meta'
 
 const legends: LegendMetaLegend[] = [
   { legendId: 3, name: 'Bödvar', slug: 'bodvar' },

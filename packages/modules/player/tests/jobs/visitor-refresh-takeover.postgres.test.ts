@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { interactivePlayerRefreshContract, playerModule } from '../../index'
 import { enqueueRankedCoverageRefresh } from '../../jobs/ranked-coverage-refreshes'
@@ -36,7 +37,7 @@ afterAll(async () => {
 })
 
 async function readCoverage(brawlhallaId: number) {
-  const [row] = await database.sql<{ id: string; work_class: string; status: string; payload: unknown }[]>`
+  const [row] = await database.sql<Array<{ id: string; work_class: string; status: string; payload: unknown }>>`
     SELECT id, work_class, status, payload FROM queue.operations
     WHERE provenance->>'source' = 'ranked-coverage' AND payload->>'brawlhallaId' = ${String(brawlhallaId)}
   `
@@ -84,7 +85,7 @@ describe('visitor refresh takeover', () => {
     let lease = await operations.claim('worker', 30_000, admission)
 
     // the earlier test's refresh may come first
-    while (lease && lease.payload && (lease.payload as { brawlhallaId: number }).brawlhallaId !== 502) {
+    while (lease?.payload && (lease.payload as { brawlhallaId: number }).brawlhallaId !== 502) {
       lease = await operations.claim('worker', 30_000, admission)
     }
 

@@ -1,19 +1,12 @@
-import {
-  type AttemptOutcome,
-  allSectionsCommitted,
-  defineJob,
-  type JobDefinition,
-  type JobTools,
-  type Lease,
-  runSections,
-  type SectionRun,
-  type SourceAdmitter,
-} from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, SectionRun, SourceAdmitter } from '@brawltome/queue'
+import { allSectionsCommitted, defineJob, runSections } from '@brawltome/queue'
 import type { PostgresClans } from '../db/postgres-clans'
 import type { ClanRefreshEffect } from '../domain/refresh-effect'
 import type { ClanRefreshSection } from '../domain/refresh-section'
-import { type ClanRefreshPayload, clanRefreshContract } from './clan-refresh-contract'
-import { type ClanSectionStore, type ClanSource, processRefreshClanSection } from './refresh-clan'
+import type { ClanRefreshPayload } from './clan-refresh-contract'
+import { clanRefreshContract } from './clan-refresh-contract'
+import type { ClanSectionStore, ClanSource } from './refresh-clan'
+import { processRefreshClanSection } from './refresh-clan'
 
 export type ClanRefreshJobDependencies = {
   clans: ClanSectionStore & Pick<PostgresClans, 'revokeRefreshEffect'>
@@ -38,7 +31,9 @@ async function syncLeaseAuthority(
 ): Promise<void> {
   const prepared = await clans.prepareRefreshEffect(sectionEffect(lease, section, leaseExpiresAt))
 
-  if (prepared === 'fenced') throw new Error(`${section} refresh lease was fenced`)
+  if (prepared === 'fenced') {
+    throw new Error(`${section} refresh lease was fenced`)
+  }
 }
 
 async function refreshActiveSection(
@@ -67,7 +62,9 @@ async function refreshActiveSection(
     sectionEffect(lease, section, leaseExpiresAt),
   )
 
-  if (result.outcome === 'preserved') throw new Error(result.error ?? `${section} refresh failed`)
+  if (result.outcome === 'preserved') {
+    throw new Error(result.error ?? `${section} refresh failed`)
+  }
 }
 
 // a renewal or a loss mid-section has to reach the clan's own copy of the lease, so a fenced worker can't publish
@@ -79,10 +76,14 @@ function watchActiveSection(
 ): () => void {
   return tools.watchLease({
     async renewed(leaseExpiresAt) {
-      if (active.section) await syncLeaseAuthority(clans, lease, active.section, leaseExpiresAt)
+      if (active.section) {
+        await syncLeaseAuthority(clans, lease, active.section, leaseExpiresAt)
+      }
     },
     async lost() {
-      if (active.section) await clans.revokeRefreshEffect(sectionEffect(lease, active.section, new Date(0)))
+      if (active.section) {
+        await clans.revokeRefreshEffect(sectionEffect(lease, active.section, new Date(0)))
+      }
     },
   })
 }

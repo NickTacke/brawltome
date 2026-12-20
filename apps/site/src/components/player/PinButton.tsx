@@ -2,7 +2,8 @@ import { Pin } from 'lucide-react'
 import { useState } from 'react'
 import { pinAccountPlayer, unpinAccountPlayer } from '../../server/account'
 import { AccountLink } from '../rail/AccountLink'
-import { isAtPinLimit, isPinned, isVerifiedPlayer, type RailAccount } from '../rail/rail-account'
+import type { RailAccount } from '../rail/rail-account'
+import { isAtPinLimit, isPinned, isVerifiedPlayer } from '../rail/rail-account'
 import { railAccount, useRailAccount } from '../rail/use-rail-account'
 import { togglePin } from './pin-toggle'
 
@@ -24,15 +25,21 @@ type PinButtonViewProps = {
 }
 
 function buttonText(isPinnedNow: boolean, isFull: boolean, hasFailed: boolean): string {
-  if (hasFailed) return "Couldn't save, try again"
+  if (hasFailed) {
+    return "Couldn't save, try again"
+  }
 
-  if (isPinnedNow) return 'Pinned'
+  if (isPinnedNow) {
+    return 'Pinned'
+  }
 
   return isFull ? 'Pin limit reached' : 'Pin'
 }
 
 export function PinButtonView({ account, playerId, isBusy, hasFailed, onToggle }: PinButtonViewProps) {
-  if (isVerifiedPlayer(account, playerId)) return null
+  if (isVerifiedPlayer(account, playerId)) {
+    return null
+  }
 
   if (account.kind === 'signedOut') {
     return (
@@ -61,7 +68,7 @@ export function PinButtonView({ account, playerId, isBusy, hasFailed, onToggle }
   )
 }
 
-/** Pins the player to the visitor's account, and the rail shows the pin at once. */
+// the rail shows the pin at once
 export function PinButton({ playerId }: { playerId: number }) {
   const account = useRailAccount()
   const [isBusy, setIsBusy] = useState(false)

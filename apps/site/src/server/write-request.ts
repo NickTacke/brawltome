@@ -4,7 +4,6 @@ import type { AccountWriteRequest } from './account-writes'
 import { isSameOriginRequest } from './same-origin'
 import { currentSession } from './session-cookie'
 
-/** The visitor's session for a write, and whether a page of this site sent it. */
 export function currentWriteRequest(): AccountWriteRequest {
   const source = {
     fetchSite: getRequestHeader('sec-fetch-site'),

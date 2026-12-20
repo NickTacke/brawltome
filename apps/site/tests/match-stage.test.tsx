@@ -43,11 +43,13 @@ function renderStagePlay(art: Art, isPlaying = false): string {
   )
 }
 
-// the markup of the first element carrying an attribute, up to its own closing tag
+// up to the element's own closing tag
 function elementWith(markup: string, attribute: string): string {
   const at = markup.indexOf(attribute)
 
-  if (at < 0) throw new Error(`no element with ${attribute}`)
+  if (at < 0) {
+    throw new Error(`no element with ${attribute}`)
+  }
 
   const start = markup.lastIndexOf('<', at)
   const tag = /^<(\w+)/.exec(markup.slice(start))?.[1] ?? 'div'
@@ -59,7 +61,9 @@ function elementWith(markup: string, attribute: string): string {
   for (let match = pattern.exec(markup); match; match = pattern.exec(markup)) {
     depth += match[0].startsWith('</') ? -1 : 1
 
-    if (depth === 0) return markup.slice(start, pattern.lastIndex)
+    if (depth === 0) {
+      return markup.slice(start, pattern.lastIndex)
+    }
   }
 
   return markup.slice(start)
@@ -149,7 +153,7 @@ describe('the level on the stage', () => {
     url: 'https://art.test/sheets/10a43fccdae5677c.webp',
   }
 
-  const renderPicture = (art: (typeof platform)[]) =>
+  const renderPicture = (art: Array<typeof platform>) =>
     renderToStaticMarkup(<StagePicture stage={withLines} art={art} trails={[]} shownSlots={[]} window={null} />)
 
   test('a platform with art is drawn as its image over its box, under the collision lines', () => {
@@ -190,7 +194,7 @@ describe('the level on the stage', () => {
   })
 })
 
-// Shiganshina District's camera bounds are wider than the game's screen, Twilight Grove's taller
+// the camera bounds of Shiganshina District are wider than the game's screen, Twilight Grove's taller
 const wideBox: StageBox = { minX: -750, minY: -750, width: 4900, height: 2650 }
 const tallBox: StageBox = { minX: -2371, minY: -1300, width: 4742.15, height: 3035 }
 
@@ -198,7 +202,7 @@ type FrameRect = { left: number; top: number; width: number; height: number }
 
 describe('the stage box on the playback frame', () => {
   const frame = { width: 1600, height: 1600 / frameAspect }
-  const share = '(-?[\\d.]+(?:e-?\\d+)?)'
+  const share = String.raw`(-?[\d.]+(?:e-?\d+)?)`
 
   // the duel played on a level of another shape, under the fixed camera
   function renderOn(box: StageBox, timeMs = bothInPlayMs, kos: StageKo[] = []): string {
@@ -223,7 +227,9 @@ describe('the stage box on the playback frame', () => {
   function numbersOf(text: string, pattern: RegExp): number[] {
     const found = pattern.exec(text)
 
-    if (!found) throw new Error(`no ${pattern.source} in the markup`)
+    if (!found) {
+      throw new Error(`no ${pattern.source} in the markup`)
+    }
 
     return found.slice(1).map(Number)
   }
@@ -315,7 +321,9 @@ describe('the marker of a KO', () => {
   function placeOf(markup: string): { left: number; top: number } {
     const place = /left:(-?[\d.]+)%;top:(-?[\d.]+)%/.exec(markup)
 
-    if (!place) throw new Error('no marker in the markup')
+    if (!place) {
+      throw new Error('no marker in the markup')
+    }
 
     return { left: Number(place[1]), top: Number(place[2]) }
   }
@@ -367,8 +375,8 @@ describe('the marker of a KO', () => {
 })
 
 describe('the rings on the stage', () => {
-  // a legend's ring is 216 level units across and 80 above the feet: 5% of this box's width, 5% of its height up.
-  // on a stage too small for that to show, it stays 32 pixels
+  // a legend's ring is 216 level units across and 80 above the feet, 5% of this box's width and height; on a stage too
+  // small to show that it stays 32 pixels
   const box: StageBox = { minX: -500, minY: 200, width: 4320, height: 1600 }
   const legends = { box, areLegends: true }
   const tokens = { box, areLegends: false }
@@ -377,7 +385,9 @@ describe('the rings on the stage', () => {
   const firstHit = readInsights('duel-a').insights.stage.marks.hits[0]
   const punish = readInsights('duel-a').insights.moments.find((moment) => moment.attacker !== null)
 
-  if (!firstHit || !punish) throw new Error('the duel-a fixture has no hit or no punish')
+  if (!firstHit || !punish) {
+    throw new Error('the duel-a fixture has no hit or no punish')
+  }
 
   const moment = { ...punish, spot: { x: 0.5, y: 0.5 } }
 
@@ -396,7 +406,6 @@ describe('the rings on the stage', () => {
 
   const poses = [standingAt(moment.victim, 0.5), standingAt(moment.attacker ?? 0, 0.25)]
 
-  // the stop's rings as the stage hands them how its players are drawn
   const renderMarkers = (bodies: typeof legends) =>
     renderToStaticMarkup(
       <StageViewContext.Provider value={{ bodies, camera: fixedCamera(box) }}>

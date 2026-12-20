@@ -1,22 +1,25 @@
 import { proofEffectStore } from '@brawltome/accounts'
 import type { Database } from '@brawltome/foundation'
-import { createInteractivePlayerRefreshJob, type InteractivePlayerRefreshJobDependencies } from '@brawltome/player'
+import type { InteractivePlayerRefreshJobDependencies } from '@brawltome/player'
+import { createInteractivePlayerRefreshJob } from '@brawltome/player'
+import type {
+  AppliedLeaderboardEffects,
+  JobDefinition,
+  JobTools,
+  LeaderboardOperationKind,
+  Lease,
+  ProofEffectStore,
+  QueueWorker,
+  RefreshOperationsDatabases,
+  RunOneJobOptions,
+  SourceAdmitter,
+} from '@brawltome/queue'
 import {
-  type AppliedLeaderboardEffects,
   createJobRegistry,
   createPostgresDeadLetterOperations,
   createPostgresRefreshOperations,
   defineJob,
-  type JobDefinition,
-  type JobTools,
-  type LeaderboardOperationKind,
-  type Lease,
-  type ProofEffectStore,
-  type QueueWorker,
-  type RefreshOperationsDatabases,
-  type RunOneJobOptions,
   runOneJob,
-  type SourceAdmitter,
   waitForRenewal,
 } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
@@ -28,17 +31,16 @@ import {
 import { createTelemetry } from '@brawltome/telemetry'
 import { sql } from 'drizzle-orm'
 import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
-import {
-  createStatisticsJobs,
-  createWorkerJobs,
-  type WorkerAccountsDependencies,
-  type WorkerClanDependencies,
-  type WorkerDiscoveryDependencies,
-  type WorkerEsportsDependencies,
-  type WorkerLeaderboardDependencies,
-  type WorkerPlayerDependencies,
-  type WorkerStatisticsDependencies,
+import type {
+  WorkerAccountsDependencies,
+  WorkerClanDependencies,
+  WorkerDiscoveryDependencies,
+  WorkerEsportsDependencies,
+  WorkerLeaderboardDependencies,
+  WorkerPlayerDependencies,
+  WorkerStatisticsDependencies,
 } from '../../src/worker/job-list'
+import { createStatisticsJobs, createWorkerJobs } from '../../src/worker/job-list'
 
 type DiscoveryEffectChecks = WorkerDiscoveryDependencies['checks']
 
@@ -117,19 +119,19 @@ export function createLeaderboardTestJob(
   return createLeaderboardCollectionJob(kind, {
     ...idleLeaderboardDependencies,
     ...overrides,
-  }) as JobDefinition<unknown>
+  })
 }
 
 // the worker's four Statistics jobs, for tests that run one against real stores
 export function createStatisticsTestJobs(
   statistics: WorkerStatisticsDependencies['statistics'],
   overrides: Partial<WorkerStatisticsDependencies> = {},
-): JobDefinition<unknown>[] {
+): Array<JobDefinition<unknown>> {
   return createStatisticsJobs({ ...idleStatisticsDependencies, statistics, ...overrides })
 }
 
 // the job list only runs these when a job executes, and these tests are about what the jobs tell claim
-function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): JobDefinition<unknown>[] {
+function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): Array<JobDefinition<unknown>> {
   return createWorkerJobs({
     ranking: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
     leaderboards: idleLeaderboardDependencies,
@@ -169,7 +171,9 @@ export const testJob = defineJob({
 export function createProofJob(commitEffect?: QueueWorker['commitProofEffect']): JobDefinition<unknown> {
   const proof = createIdleWorkerJobs(noDiscoveryEffects).find((job) => job.kind === 'proof') as JobDefinition<unknown>
 
-  if (!commitEffect) return proof
+  if (!commitEffect) {
+    return proof
+  }
 
   return { ...proof, run: (lease, tools) => proof.run(lease, withEffect(tools, commitEffect)) }
 }
@@ -191,7 +195,7 @@ const testProofEffectStore: ProofEffectStore = {
   ...proofEffectStore,
   async readRows(database, operationId) {
     const [{ table }] = await database.sql<
-      { table: string | null }[]
+      Array<{ table: string | null }>
     >`SELECT to_regclass('accounts.proof_effects') AS table`
 
     return table ? proofEffectStore.readRows(database, operationId) : []
@@ -213,7 +217,7 @@ export function createTestDeadLetters(database: Database) {
 }
 
 // the worker's job list with no dependencies wired, for tests about which jobs exist rather than what they do
-export function createTestJobs(): JobDefinition<unknown>[] {
+export function createTestJobs(): Array<JobDefinition<unknown>> {
   return [...createIdleWorkerJobs(noDiscoveryEffects), testJob]
 }
 
@@ -221,7 +225,7 @@ export function createTestJobs(): JobDefinition<unknown>[] {
 export function runOneWithJobs(
   queue: QueueWorker,
   workerId: string,
-  { jobs, ...options }: RunOneJobOptions & { jobs: readonly JobDefinition<unknown>[] },
+  { jobs, ...options }: RunOneJobOptions & { jobs: ReadonlyArray<JobDefinition<unknown>> },
 ): Promise<boolean> {
   return runOneJob(queue, workerId, createJobRegistry(jobs), options)
 }

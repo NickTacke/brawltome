@@ -1,7 +1,7 @@
-// Announces every terminal transition of a player refresh (succeeded or dead-lettered) on its own channel, so the API
-// can push completion to the profile page instead of the page polling. A trigger covers every path that settles an
+// announces every terminal transition of a player refresh (succeeded or dead-lettered) on its own channel, so the API
+// can push completion to the profile page instead of the page polling. a trigger covers every path that settles an
 // operation (completion, failure, admission rejection, lease-expiry reconciliation), and it is expand-only: released
-// code neither listens nor depends on it. NOTIFY is delivered when the settling transaction commits.
+// code neither listens nor depends on it. NOTIFY is delivered when the settling transaction commits
 const sql = `SET LOCAL lock_timeout = '5s';
 
 CREATE FUNCTION refresh_operations.notify_player_refresh_settled()

@@ -2,8 +2,6 @@ import type { Knockout, Stock } from '@brawltome/contracts'
 import type { MatchFacts } from './facts'
 import { readLives } from './lives'
 
-// one entry per life a player had: how long it lasted, what happened in it and how it ended
-
 const koMatchMs = 200
 
 export function readStocks(facts: MatchFacts, slot: number, knockouts: Knockout[]): Stock[] {

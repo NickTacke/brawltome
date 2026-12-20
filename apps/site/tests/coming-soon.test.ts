@@ -25,7 +25,6 @@ describe('coming soon pages', () => {
     expect(titleOf(route.options.head)).toBe(title)
   })
 
-  // the copy is carried over from the old site unchanged
   test('keeps the old site wording', () => {
     expect(comingSoonFeatures.stats.tagline).toBe('Win rates, pick rates, tier list. Real ranked data')
 

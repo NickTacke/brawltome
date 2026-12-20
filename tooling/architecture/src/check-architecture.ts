@@ -57,7 +57,9 @@ export function checkArchitecture(repository: ArchitectureRepository, policy: Ar
   const unexcepted = violations.filter((violation) => {
     const exception = policy.exceptions.find((candidate) => matchesException(candidate, violation))
 
-    if (!exception || !violation.file) return true
+    if (!exception || !violation.file) {
+      return true
+    }
 
     const files = matchedFiles.get(exception) ?? new Set<string>()
 
@@ -108,7 +110,9 @@ function checkDeclaredDependencies(
     importer.dependencies.flatMap((dependencyName) => {
       const dependency = workspaceByName.get(dependencyName)
 
-      if (!dependency) return []
+      if (!dependency) {
+        return []
+      }
 
       const violation = checkDependencyRule(importer, dependency, policy, {
         importer: importer.name,
@@ -130,7 +134,9 @@ function checkImports(
   const violations: ArchitectureViolation[] = []
 
   for (const importer of workspaces) {
-    if (!policy.roles[importer.name]) continue
+    if (!policy.roles[importer.name]) {
+      continue
+    }
 
     for (const sourceFile of importer.sourceFiles) {
       for (const importPath of sourceFile.imports) {
@@ -188,7 +194,9 @@ function checkImports(
 
         const dependency = workspaceByName.get(dependencyName)
 
-        if (!dependency) continue
+        if (!dependency) {
+          continue
+        }
 
         const common = {
           importer: importer.name,
@@ -235,7 +243,9 @@ function checkImports(
 
         const dependencyViolation = checkDependencyRule(importer, dependency, policy, common)
 
-        if (dependencyViolation) violations.push(dependencyViolation)
+        if (dependencyViolation) {
+          violations.push(dependencyViolation)
+        }
       }
     }
   }
@@ -251,12 +261,16 @@ function checkCrossModuleSql(workspaces: Workspace[], policy: ArchitecturePolicy
   for (const workspace of workspaces) {
     const ownSchema = schemas.find((schema) => policy.moduleSchemas[schema] === workspace.name)
 
-    if (!ownSchema) continue
+    if (!ownSchema) {
+      continue
+    }
 
     const foreignSchemas = schemas.filter((schema) => schema !== ownSchema)
 
     for (const sourceFile of workspace.sourceFiles) {
-      if (isTestFile(sourceFile.path)) continue
+      if (isTestFile(sourceFile.path)) {
+        continue
+      }
 
       const fileViolations = isMigrationFile(sourceFile.path, workspace)
         ? checkMigrationSql(workspace, sourceFile, foreignSchemas, policy, ownerByMigration)
@@ -298,7 +312,9 @@ function checkMigrationSql(
 ): ArchitectureViolation[] {
   const { identity, requires } = readMigrationDeclaration(sourceFile.source)
 
-  if (identity !== undefined && policy.deployedMigrations.includes(identity)) return []
+  if (identity !== undefined && policy.deployedMigrations.includes(identity)) {
+    return []
+  }
 
   const requiredOwners = new Set(requires.map((required) => ownerByMigration.get(required)))
   const migrationName = identity ?? sourceFile.path
@@ -325,7 +341,9 @@ function findLinesBySchema(sourceFile: SourceFile, foreignSchemas: string[]): Ma
   for (const { schema, line } of findSchemaReferences(sourceFile.source, foreignSchemas)) {
     const lines = linesBySchema.get(schema) ?? []
 
-    if (!lines.includes(line)) lines.push(line)
+    if (!lines.includes(line)) {
+      lines.push(line)
+    }
 
     linesBySchema.set(schema, lines)
   }
@@ -339,14 +357,20 @@ function migrationOwners(workspaces: Workspace[], policy: ArchitecturePolicy): M
   const ownerByMigration = new Map<string, string>()
 
   for (const workspace of workspaces) {
-    if (!modulePackages.has(workspace.name)) continue
+    if (!modulePackages.has(workspace.name)) {
+      continue
+    }
 
     for (const sourceFile of workspace.sourceFiles) {
-      if (!isMigrationFile(sourceFile.path, workspace)) continue
+      if (!isMigrationFile(sourceFile.path, workspace)) {
+        continue
+      }
 
       const { identity } = readMigrationDeclaration(sourceFile.source)
 
-      if (identity !== undefined) ownerByMigration.set(identity, workspace.name)
+      if (identity !== undefined) {
+        ownerByMigration.set(identity, workspace.name)
+      }
     }
   }
 
@@ -362,7 +386,9 @@ function checkDependencyRule(
   const importerRole = policy.roles[importer.name]
   const dependencyRole = policy.roles[dependency.name]
 
-  if (!importerRole || !dependencyRole || importer.name === dependency.name) return undefined
+  if (!importerRole || !dependencyRole || importer.name === dependency.name) {
+    return undefined
+  }
 
   if (importerRole === 'application' && dependencyRole === 'application') {
     return {
@@ -373,7 +399,8 @@ function checkDependencyRule(
   }
 
   const allowedRoles = policy.workspaceRoleDependencies[importer.name] ?? allowedRoleDependencies[importerRole]
-  const roleIsForbidden = !allowedRoles.includes(dependencyRole)
+  const isAllowedPackage = policy.workspacePackageDependencies[importer.name]?.includes(dependency.name) ?? false
+  const roleIsForbidden = !allowedRoles.includes(dependencyRole) && !isAllowedPackage
 
   const contractDependencyIsForbidden =
     importerRole === 'contracts' && !policy.contractsDependencies.includes(dependency.name)
@@ -428,14 +455,18 @@ function checkCycles(workspaces: Workspace[], workspaceByName: Map<string, Works
       return
     }
 
-    if (visited.has(workspace.name)) return
+    if (visited.has(workspace.name)) {
+      return
+    }
 
     active.add(workspace.name)
     stack.push(workspace.name)
     for (const dependencyName of workspace.dependencies) {
       const dependency = workspaceByName.get(dependencyName)
 
-      if (dependency) visit(dependency)
+      if (dependency) {
+        visit(dependency)
+      }
     }
 
     stack.pop()
@@ -443,7 +474,9 @@ function checkCycles(workspaces: Workspace[], workspaceByName: Map<string, Works
     visited.add(workspace.name)
   }
 
-  for (const workspace of workspaces) visit(workspace)
+  for (const workspace of workspaces) {
+    visit(workspace)
+  }
 
   return violations
 }
@@ -455,7 +488,9 @@ function isAlias(specifier: string): boolean {
 function isConfinedLocalAlias(specifier: string, importer: Workspace, prefixes: string[]): boolean {
   const prefix = prefixes.find((candidate) => specifier.startsWith(candidate))
 
-  if (!prefix) return false
+  if (!prefix) {
+    return false
+  }
 
   const workspaceRoot = normalize(resolve('/', importer.path))
   const target = normalize(resolve(workspaceRoot, specifier.slice(prefix.length)))
@@ -484,14 +519,20 @@ function workspaceNameFromSpecifier(specifier: string, workspaceByName: Map<stri
 }
 
 function isExported(specifier: string, dependency: Workspace): boolean {
-  if (specifier === dependency.name) return dependency.exports.includes('.')
+  if (specifier === dependency.name) {
+    return dependency.exports.includes('.')
+  }
 
   const subpath = `.${specifier.slice(dependency.name.length)}`
 
   return dependency.exports.some((exportPath) => {
-    if (exportPath === subpath) return true
+    if (exportPath === subpath) {
+      return true
+    }
 
-    if (!exportPath.includes('*')) return false
+    if (!exportPath.includes('*')) {
+      return false
+    }
 
     const [prefix, suffix] = exportPath.split('*')
 
@@ -525,7 +566,9 @@ function findRelativeTarget(
   const absoluteTarget = normalize(resolve('/', dirname(sourcePath), specifier))
 
   return workspaces.find((candidate) => {
-    if (candidate.name === importer.name) return false
+    if (candidate.name === importer.name) {
+      return false
+    }
 
     const workspaceRoot = normalize(resolve('/', candidate.path))
 

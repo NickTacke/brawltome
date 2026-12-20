@@ -133,7 +133,7 @@ describe('match summary', () => {
   })
 
   test('a player without a result is refused', () => {
-    const { isWinner: _isWinner, ...withoutResult } = summary.players[0] as (typeof summary.players)[number]
+    const { isWinner: _isWinner, ...withoutResult } = summary.players[0]
 
     expect(matchSummarySchema.safeParse({ ...summary, players: [withoutResult] }).success).toBe(false)
   })

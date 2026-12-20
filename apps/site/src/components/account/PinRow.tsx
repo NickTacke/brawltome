@@ -4,7 +4,8 @@ import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { PlayerLink } from '../guild/PlayerLink'
 import { rankBanner, tierColour, tierName, winPercent, winRateColour } from '../player/player-format'
 import { regionOption } from '../regions'
-import { type PinnedPlayerRow, playerLabel } from './account-model'
+import type { PinnedPlayerRow } from './account-model'
+import { playerLabel } from './account-model'
 
 const actionStyle =
   'flex size-8 items-center justify-center rounded-sm text-soft transition-colors hover:bg-white/[0.08] hover:text-strong disabled:opacity-25 disabled:hover:bg-transparent'

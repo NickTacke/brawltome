@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { call, ORPCError } from '@orpc/server'
 import { createAccountProcedures } from '../api/procedures'
 import { createPostgresAccounts } from '../index'
@@ -16,7 +17,7 @@ let discordIdCounter = 0
 
 beforeAll(async () => {
   database = await createTestDatabase({ label: 'accounts_procedures', modules: accountsTestModules })
-  procedures = createAccountProcedures({ database })
+  procedures = createAccountProcedures({ database, logger: silentLogger })
   accounts = createPostgresAccounts(database).accounts
 }, 30_000)
 
@@ -46,7 +47,9 @@ async function failureCode(work: Promise<unknown>): Promise<string> {
   try {
     await work
   } catch (error) {
-    if (error instanceof ORPCError) return error.code
+    if (error instanceof ORPCError) {
+      return error.code
+    }
 
     throw error
   }
@@ -161,7 +164,9 @@ describe('pinned players', () => {
   test('keep the order when the player is already pinned', async () => {
     const { account, sessionToken } = await signIn()
 
-    for (const brawlhallaId of [61, 62]) await accounts.pinPlayer(account.id, brawlhallaId)
+    for (const brawlhallaId of [61, 62]) {
+      await accounts.pinPlayer(account.id, brawlhallaId)
+    }
 
     const pins = await call(procedures.pinPlayer, { brawlhallaId: 61 }, visitor(sessionToken))
 
@@ -185,7 +190,9 @@ describe('pinned players', () => {
     const visitorSignIn = await signIn()
     const otherSignIn = await signIn()
 
-    for (const brawlhallaId of [21, 22, 23]) await accounts.pinPlayer(visitorSignIn.account.id, brawlhallaId)
+    for (const brawlhallaId of [21, 22, 23]) {
+      await accounts.pinPlayer(visitorSignIn.account.id, brawlhallaId)
+    }
 
     await accounts.pinPlayer(otherSignIn.account.id, 22)
 
@@ -204,7 +211,9 @@ describe('pinned players', () => {
   test('take a new order', async () => {
     const { account, sessionToken } = await signIn()
 
-    for (const brawlhallaId of [31, 32, 33]) await accounts.pinPlayer(account.id, brawlhallaId)
+    for (const brawlhallaId of [31, 32, 33]) {
+      await accounts.pinPlayer(account.id, brawlhallaId)
+    }
 
     const pins = await call(procedures.reorderPinnedPlayers, { brawlhallaIds: [33, 31, 32] }, visitor(sessionToken))
 
@@ -214,7 +223,9 @@ describe('pinned players', () => {
   test('refuse an order that leaves a pin out', async () => {
     const { account, sessionToken } = await signIn()
 
-    for (const brawlhallaId of [41, 42]) await accounts.pinPlayer(account.id, brawlhallaId)
+    for (const brawlhallaId of [41, 42]) {
+      await accounts.pinPlayer(account.id, brawlhallaId)
+    }
 
     const reorder = call(procedures.reorderPinnedPlayers, { brawlhallaIds: [42] }, visitor(sessionToken))
 

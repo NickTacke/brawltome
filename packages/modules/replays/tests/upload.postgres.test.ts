@@ -2,10 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { MAX_REPLAY_BYTES } from '../limits'
-import { type UploadFile, uploadReplays } from '../upload'
+import type { UploadFile } from '../upload'
+import { uploadReplays } from '../upload'
 import { fakeReplay } from './fixtures/replays'
 
 const connectionString = process.env.DATABASE_URL
@@ -34,7 +36,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
     return accountId
   }
 
-  function upload(accountId: string, files: { name: string; bytes: Uint8Array }[]) {
+  function upload(accountId: string, files: Array<{ name: string; bytes: Uint8Array }>) {
     return uploadFiles(
       accountId,
       files.map((file) => new File([new Uint8Array(file.bytes)], file.name)),
@@ -42,11 +44,14 @@ describe.skipIf(!connectionString)('uploading replays', () => {
   }
 
   function uploadFiles(accountId: string, files: UploadFile[]) {
-    return uploadReplays({ database, objectStore, accounts: {} as Accounts }, { accountId, isOperator: false, files })
+    return uploadReplays(
+      { database, objectStore, accounts: {} as Accounts, logger: silentLogger },
+      { accountId, isOperator: false, files },
+    )
   }
 
   async function jobCount(digest: string): Promise<number> {
-    const [row] = await database.sql<{ count: number }[]>`
+    const [row] = await database.sql<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM replays.jobs WHERE digest = ${digest}
     `
 
@@ -73,7 +78,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
     expect(outcome).toMatchObject({ uploadId: null, status: 'rejected', rejection: 'not-a-replay' })
     expect(objectStore.keys()).toEqual([])
 
-    const [row] = await database.sql<{ count: number }[]>`
+    const [row] = await database.sql<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM replays.uploads WHERE account_id = ${accountId}
     `
 

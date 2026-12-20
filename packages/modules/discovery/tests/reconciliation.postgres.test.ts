@@ -1,12 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import {
-  createPostgresDiscovery,
-  discoveryModule,
-  type PlayerProjectionSnapshot,
-  type PlayerProjectionSource,
-} from '@brawltome/discovery'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { PlayerProjectionSnapshot, PlayerProjectionSource } from '@brawltome/discovery'
+import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 
@@ -134,8 +131,10 @@ describe('Discovery owner reconciliation', () => {
           sourceVersion: 7,
           pendingEventCount: 0,
           oldestPendingAt: null,
-          facts: async function* () {
-            for (const player of facts) yield player
+          async *facts() {
+            for (const player of facts) {
+              yield player
+            }
           },
         }),
       lag: async () => 0,

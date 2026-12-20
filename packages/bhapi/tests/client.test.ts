@@ -16,11 +16,10 @@ beforeAll(() => {
   })
 })
 
-afterAll(() => {
-  server.stop()
+afterAll(async () => {
+  await server.stop()
 })
 
-// ── v1 fixtures ──────────────────────────────────────────────────────────────
 const PLAYER_ID = 5461700
 const GUILD_ID = 2616365
 
@@ -81,7 +80,7 @@ describe('fetch hardening', () => {
 
       await expect(client.getPlayerRanked(PLAYER_ID)).rejects.toThrow(/Brawlhalla API timeout for/)
     } finally {
-      slow.stop()
+      await slow.stop()
     }
   })
 
@@ -101,22 +100,19 @@ describe('fetch hardening', () => {
 
       await expect(client.getPlayerRanked(PLAYER_ID)).rejects.toThrow(/Invalid JSON/)
     } finally {
-      html.stop()
+      await html.stop()
     }
   })
 
   it('reports a body-read timeout as a timeout, not as invalid JSON', async () => {
-    // Server sends headers fast (200 OK) but stalls in the body - exactly the body-read
-    // timeout case where AbortSignal.timeout fires during res.json().
+    // headers arrive at once but the body stalls, so AbortSignal.timeout fires during res.json()
     const slowBody = Bun.serve({
       port: 0,
       async fetch() {
-        // Stream that emits headers immediately but stalls the body.
         const stream = new ReadableStream({
           start(controller) {
-            // Send a partial JSON token, then never close.
             controller.enqueue(new TextEncoder().encode('{'))
-            // intentionally do not close - body read will timeout
+            // never closed, so the body read times out
           },
         })
 
@@ -136,7 +132,7 @@ describe('fetch hardening', () => {
 
       await expect(client.getPlayerRanked(PLAYER_ID)).rejects.toThrow(/Brawlhalla API timeout for/)
     } finally {
-      slowBody.stop()
+      await slowBody.stop()
     }
   })
 
@@ -166,8 +162,8 @@ describe('fetch hardening', () => {
 
       try {
         await client.getPlayerRanked(PLAYER_ID)
-      } catch (err) {
-        caught = err
+      } catch (error) {
+        caught = error
       }
 
       expect(caught).toBeInstanceOf(RateLimitError)
@@ -180,7 +176,7 @@ describe('fetch hardening', () => {
         retryAfterMs: (caught as RateLimitError).retryAfterMs,
       })
     } finally {
-      rateLimit.stop()
+      await rateLimit.stop()
     }
   })
 
@@ -207,15 +203,15 @@ describe('fetch hardening', () => {
 
       try {
         await client.getPlayerRanked(PLAYER_ID)
-      } catch (err) {
-        caught = err
+      } catch (error) {
+        caught = error
       }
 
       expect(caught).toBeInstanceOf(RateLimitError)
-      // ~5 min future date => retryAfter ~300s => pauseMs ~301000ms, well above 5s fallback (6000ms)
+      // a date ~5 min ahead pauses ~301000ms, well above the 6000ms fallback
       expect((caught as RateLimitError).retryAfterMs).toBeGreaterThan(6_000)
     } finally {
-      rateLimit.stop()
+      await rateLimit.stop()
     }
   })
 })
@@ -262,7 +258,7 @@ describe('v1 client', () => {
       await client.getPlayerStatsV1Payload(PLAYER_ID, 'ranked_1v1')
       expect(requestedStatsMode).toBe('ranked_1v1')
     } finally {
-      v1.stop()
+      await v1.stop()
     }
   })
 
@@ -275,7 +271,7 @@ describe('v1 client', () => {
 
       expect(result?.legacy_xp).toBe(4620759)
     } finally {
-      v1.stop()
+      await v1.stop()
     }
   })
 
@@ -293,7 +289,7 @@ describe('v1 client', () => {
       expect(v1Queue.remainingBackground).toBe(8)
       expect(v0Queue.remainingBackground).toBe(1)
     } finally {
-      v1.stop()
+      await v1.stop()
     }
   })
 
@@ -306,7 +302,7 @@ describe('v1 client', () => {
 
       expect(result?.guild_members[0].brawlhalla_id).toBe(PLAYER_ID)
     } finally {
-      v1.stop()
+      await v1.stop()
     }
   })
 
@@ -356,7 +352,7 @@ describe('v1 client', () => {
       expect(await client.getPlayerStatsV1Payload(PLAYER_ID, 'ranked_1v1')).toEqual(sparseStats)
       expect(await client.getPlayerTeamsV1Payload(PLAYER_ID)).toEqual(sparseTeams)
     } finally {
-      sparse.stop()
+      await sparse.stop()
     }
   })
 
@@ -373,7 +369,7 @@ describe('v1 client', () => {
 
       await expect(client.getPlayerStatsV1Payload(PLAYER_ID)).rejects.toThrow('Invalid payload')
     } finally {
-      nullPayload.stop()
+      await nullPayload.stop()
     }
   })
 
@@ -391,7 +387,7 @@ describe('v1 client', () => {
 
       expect(result).toBeNull()
     } finally {
-      notFound.stop()
+      await notFound.stop()
     }
   })
 })

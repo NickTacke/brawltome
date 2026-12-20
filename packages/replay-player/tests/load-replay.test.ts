@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { loadReplay, type Manifest, mapArtUrl } from '..'
+import type { Manifest } from '..'
+import { loadReplay, mapArtUrl } from '..'
 import { writePack } from './pack-writer.ts'
 
 const groupPath = 'art/0123456789abcdef0123456789abcdef.json'

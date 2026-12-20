@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import type { StatisticsHistoryQueries } from '@brawltome/statistics'
+import type {
+  CareerWeaponHistoryViewSnapshot,
+  LegendMetaHistoryViewSnapshot,
+  StatisticsHistoryQueries,
+} from '@brawltome/statistics'
 import {
   buildCareerWeaponUsageHistory,
   buildLegendMetaHistory,
-  type CareerWeaponHistoryViewSnapshot,
-  type LegendMetaHistoryViewSnapshot,
   launchCohortBrackets,
   launchCohortRegions,
 } from '@brawltome/statistics'
@@ -214,7 +216,9 @@ describe('statistics history routes', () => {
       filters: { region: 'all', bracket: 'all' },
     })
 
-    if (output.status === 'unavailable') throw new Error('expected Career history')
+    if (output.status === 'unavailable') {
+      throw new Error('expected Career history')
+    }
 
     expect(output.entries[0]?.comparisonToPrevious).toMatchObject({
       status: 'available',

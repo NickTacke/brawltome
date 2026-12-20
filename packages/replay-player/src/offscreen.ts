@@ -1,10 +1,10 @@
-// The bubble the game draws at the edge of the screen for a player out of the camera's view, worked out from a replay
-// line. No Node APIs. The README's "Off screen" lists each rule with where it is in the game's code: Entity's `_-Y3P`
-// in 11.00, as `bhnative dump --code` prints it, which runs once a step for each player after they move.
+// the bubble the game draws at the edge of the screen for a player out of the camera's view, worked out from a replay
+// line. no Node APIs. the README's "Off screen" lists each rule with where it is in the game's code: Entity's `_-Y3P`
+// in 11.00, as `bhnative dump --code` prints it, which runs once a step for each player after they move
 //
-// The game doesn't draw a second, smaller view of the player: it moves the player's own sprite to the bubble, at the
-// world's scale, and draws the bubble's art over it (the art's middle is white at 40 %). So a player in a bubble keeps
-// their weapon and tint, while objects (thrown weapons, effects) stay where they are, out of view.
+// the game doesn't draw a second, smaller view of the player: it moves the player's own sprite to the bubble, at the
+// world's scale, and draws the bubble's art over it (the art's middle is white at 40 %). so a player in a bubble keeps
+// their weapon and tint, while objects (thrown weapons, effects) stay where they are, out of view
 
 import type { Rect } from './format.ts'
 import type { Timeline } from './timeline.ts'
@@ -46,7 +46,6 @@ const ANGLES = new Map([
   [TOP | RIGHT, 315],
 ])
 
-// OffscreenPlayer is what the bubble reads of a player at a step
 export type OffscreenPlayer = {
   slot: string
   // the player's feet, in level units
@@ -58,7 +57,6 @@ export type OffscreenPlayer = {
   msSinceKo?: number
 }
 
-// Bubble is one bubble the game draws at a step
 export type Bubble = {
   slot: string
   // the bubble's middle, in level units
@@ -78,11 +76,17 @@ export type Bubble = {
 function sidesOf(view: Rect, x: number, y: number): number {
   let sides = 0
 
-  if (x < view.x) sides |= LEFT
-  else if (x > view.x + view.width) sides |= RIGHT
+  if (x < view.x) {
+    sides |= LEFT
+  } else if (x > view.x + view.width) {
+    sides |= RIGHT
+  }
 
-  if (y < view.y) sides |= TOP
-  else if (y > view.y + view.height) sides |= BOTTOM
+  if (y < view.y) {
+    sides |= TOP
+  } else if (y > view.y + view.height) {
+    sides |= BOTTOM
+  }
 
   return sides
 }
@@ -91,34 +95,48 @@ function sidesOf(view: Rect, x: number, y: number): number {
 function fadeOf(player: OffscreenPlayer): number | undefined {
   const ms = player.msSinceKo
 
-  if (ms === undefined || ms < 0 || ms >= OFFSCREEN.fadeMs) return undefined
+  if (ms === undefined || ms < 0 || ms >= OFFSCREEN.fadeMs) {
+    return undefined
+  }
 
   return ms / OFFSCREEN.fadeMs
 }
 
 // feetXOf is where the game holds a player's feet sideways: the inset inside the side they're past, or where they are
 function feetXOf(view: Rect, sides: number, x: number): number {
-  if (sides & LEFT) return view.x + OFFSCREEN.inset
+  if (sides & LEFT) {
+    return view.x + OFFSCREEN.inset
+  }
 
-  if (sides & RIGHT) return view.x + view.width - OFFSCREEN.inset
+  if (sides & RIGHT) {
+    return view.x + view.width - OFFSCREEN.inset
+  }
 
   return x
 }
 
 // middleYOf is where the game holds the middle of a player's body up or down, as feetXOf does sideways
 function middleYOf(view: Rect, sides: number, feetY: number): number {
-  if (sides & TOP) return view.y + OFFSCREEN.inset
+  if (sides & TOP) {
+    return view.y + OFFSCREEN.inset
+  }
 
-  if (sides & BOTTOM) return view.y + view.height - OFFSCREEN.inset
+  if (sides & BOTTOM) {
+    return view.y + view.height - OFFSCREEN.inset
+  }
 
   return feetY - OFFSCREEN.bodyMiddle
 }
 
 // outwards is a distance along one axis, signed to go out through the side past, or 0 when neither side is
 function outwards(sides: number, low: number, high: number, distance: number): number {
-  if (sides & low) return -distance
+  if (sides & low) {
+    return -distance
+  }
 
-  if (sides & high) return distance
+  if (sides & high) {
+    return distance
+  }
 
   return 0
 }
@@ -127,11 +145,15 @@ function outwards(sides: number, low: number, high: number, distance: number): n
 function bubbleOf(view: Rect, player: OffscreenPlayer): Bubble | undefined {
   const fade = fadeOf(player)
 
-  if (!player.isLive && fade === undefined) return undefined
+  if (!player.isLive && fade === undefined) {
+    return undefined
+  }
 
   const sides = sidesOf(view, player.x, player.y)
 
-  if (sides === 0) return undefined
+  if (sides === 0) {
+    return undefined
+  }
 
   const feetX = feetXOf(view, sides, player.x)
   const middleY = middleYOf(view, sides, player.y)
@@ -153,17 +175,19 @@ function bubbleOf(view: Rect, player: OffscreenPlayer): Bubble | undefined {
 }
 
 // bubblesAt is the bubbles the game draws over a view (a rectangle of the level, as src/camera.ts gives it), one per
-// player out of it, in the players' order: the order the game draws them in, each over the players. Two bubbles at
+// player out of it, in the players' order: the order the game draws them in, each over the players. two bubbles at
 // the same side or corner overlap; the game doesn't move one aside
 export function bubblesAt(view: Rect, players: OffscreenPlayer[]): Bubble[] {
-  if (view.width <= 0 || view.height <= 0) return []
+  if (view.width <= 0 || view.height <= 0) {
+    return []
+  }
 
   return players.flatMap((player) => bubbleOf(view, player) ?? [])
 }
 
 // koStepAt is the step of a player's last KO at or before a step, while nothing has happened to them since: the step
 // their status went from in play ("live" or "held") to "ko", or to "eliminated" for their last stock
-function koStepAt(status: [number, string][], step: number): number | undefined {
+function koStepAt(status: Array<[number, string]>, step: number): number | undefined {
   let last: number | undefined
 
   for (let i = 1; i < status.length && status[i][0] <= step; i++) {
@@ -176,12 +200,13 @@ function koStepAt(status: [number, string][], step: number): number | undefined 
   return last
 }
 
-// statusAt is a player's status at a step
-function statusAt(status: [number, string][], step: number): string | undefined {
+function statusAt(status: Array<[number, string]>, step: number): string | undefined {
   let found: string | undefined
 
   for (const [from, name] of status) {
-    if (from > step) break
+    if (from > step) {
+      break
+    }
 
     found = name
   }
@@ -198,7 +223,9 @@ export function offscreenPlayersAt(timeline: Timeline, step: number): OffscreenP
   return Object.entries(timeline.state).flatMap(([slot, state]) => {
     const position = positionAt(timeline, slot, step)
 
-    if (!position) return []
+    if (!position) {
+      return []
+    }
 
     const status = state.status ?? []
     const koStep = koStepAt(status, whole)

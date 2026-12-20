@@ -1,4 +1,4 @@
-// what the overlay page draws, as the app sends it; the rust side serializes the same shape
+// the rust side serializes the same shape
 
 import type { PostMatchView } from './post-match'
 

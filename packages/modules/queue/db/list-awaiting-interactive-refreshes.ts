@@ -3,7 +3,7 @@ import type { Database } from '@brawltome/foundation'
 export async function listAwaitingInteractiveRefreshes(database: Database): Promise<string[]> {
   const client = database.sql
 
-  const rows = await client<{ id: string }[]>`
+  const rows = await client<Array<{ id: string }>>`
     SELECT id FROM queue.operations
     WHERE kind IN ('interactive-player-refresh', 'clan-refresh') AND status = 'awaiting_admission'
     ORDER BY created_at, id

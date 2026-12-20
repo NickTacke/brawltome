@@ -10,8 +10,13 @@ const folders: string[] = []
 
 afterEach(async () => {
   delete process.env.FAKE_READY_DELAY_MS
-  for (const pool of pools.splice(0)) pool.close()
-  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
+  for (const pool of pools.splice(0)) {
+    pool.close()
+  }
+
+  for (const folder of folders.splice(0)) {
+    rmSync(folder, { recursive: true, force: true })
+  }
 })
 
 // a game root with one folder per patch, and a work folder holding replays whose text tells the fake what to do
@@ -19,7 +24,10 @@ function setup(patches: string[]) {
   const root = mkdtempSync(join(tmpdir(), 'replay-worker-'))
 
   folders.push(root)
-  for (const patch of patches) mkdirSync(join(root, 'games', patch), { recursive: true })
+  for (const patch of patches) {
+    mkdirSync(join(root, 'games', patch), { recursive: true })
+  }
+
   mkdirSync(join(root, 'work'))
 
   const replay = (name: string, content: string) => {
@@ -42,7 +50,9 @@ function gameProcesses(gameRoot: string): number {
 
 // the worker waits for this before it claims again
 async function untilReady(pool: ProcessPool): Promise<void> {
-  for (let waited = 0; !pool.isReady() && waited < 5000; waited += 20) await Bun.sleep(20)
+  for (let waited = 0; !pool.isReady() && waited < 5000; waited += 20) {
+    await Bun.sleep(20)
+  }
 }
 
 async function startPool(gameRoot: string, newestProcesses = 1, previousProcesses = 1) {
@@ -170,7 +180,9 @@ describe('the bh-native process pool', () => {
 
     pool.unlimit()
 
-    for (let waited = 0; pool.runningCount() < 3 && waited < 5000; waited += 20) await Bun.sleep(20)
+    for (let waited = 0; pool.runningCount() < 3 && waited < 5000; waited += 20) {
+      await Bun.sleep(20)
+    }
 
     expect(pool.runningCount()).toBe(3)
   })

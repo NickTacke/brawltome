@@ -7,13 +7,14 @@ type VisitSenderOptions = {
   countPageView: (visit: SiteVisitInputContract) => Promise<unknown>
 }
 
-/** Sends one page view, without ever failing the page that sends it. */
 export function createVisitSender({ visitId, viewportWidth, referrerDomain, countPageView }: VisitSenderOptions) {
   return (path: string, isFirstView: boolean): void => {
     const visit: SiteVisitInputContract = { visitId, path, viewportWidth: Math.round(viewportWidth()) }
 
     // the referrer only explains how the tab arrived, later pages came from this site
-    if (isFirstView && referrerDomain) visit.referrerDomain = referrerDomain
+    if (isFirstView && referrerDomain) {
+      visit.referrerDomain = referrerDomain
+    }
 
     try {
       countPageView(visit).catch(() => undefined)

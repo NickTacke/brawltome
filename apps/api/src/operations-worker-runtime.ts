@@ -33,11 +33,15 @@ function createWakeupWaiter(intervalMs: number, signal: AbortSignal) {
   const waiters = new Set<() => void>()
 
   function wakeAll(): void {
-    for (const wake of [...waiters]) wake()
+    for (const wake of waiters) {
+      wake()
+    }
   }
 
   function wait(): Promise<void> {
-    if (signal.aborted) return Promise.resolve()
+    if (signal.aborted) {
+      return Promise.resolve()
+    }
 
     return new Promise((resolve) => {
       const done = () => {
@@ -100,7 +104,9 @@ export function createOperationsTelemetryObserver(options: {
   }
 
   function trigger(): void {
-    if (inspection || now() < nextTelemetryAt) return
+    if (inspection || now() < nextTelemetryAt) {
+      return
+    }
 
     nextTelemetryAt = now() + options.intervalMs
     const underlying = Promise.resolve().then(() => options.operations.inspectTelemetry())
@@ -116,15 +122,18 @@ export function createOperationsTelemetryObserver(options: {
 
     void Promise.race([
       underlying.then((snapshot) => ({ kind: 'snapshot' as const, snapshot })),
-      new Promise<{ kind: 'timeout' }>((resolve) =>
-        setTimeout(() => resolve({ kind: 'timeout' }), Math.max(1, options.timeoutMs)),
-      ),
+      new Promise<{ kind: 'timeout' }>((resolve) => {
+        setTimeout(() => resolve({ kind: 'timeout' }), Math.max(1, options.timeoutMs))
+      }),
     ])
       .then((result) => {
-        if (result.kind === 'snapshot') apply(result.snapshot)
-        else record((active) => active.logger.warn('worker.measurements.timed_out'))
+        if (result.kind === 'snapshot') {
+          apply(result.snapshot)
+        } else {
+          record((active) => active.logger.warn('worker.measurements.timed_out'))
+        }
       })
-      .catch((error) => record((active) => active.logger.error('worker.measurements.failed', error)))
+      .catch((error: unknown) => record((active) => active.logger.error('worker.measurements.failed', error)))
   }
 
   return { trigger }
@@ -160,7 +169,9 @@ export async function runOperationsWorker({
       : undefined
 
   function recordTelemetry(recording: (active: Telemetry) => void): void {
-    if (!telemetry) return
+    if (!telemetry) {
+      return
+    }
 
     try {
       recording(telemetry)
@@ -178,7 +189,9 @@ export async function runOperationsWorker({
   }
 
   async function ensureWakeupListener(): Promise<void> {
-    if (!ensureListener || listenerReady) return
+    if (!ensureListener || listenerReady) {
+      return
+    }
 
     listenerInitialization ??= ensureListener(wakeup.wakeAll)
     try {
@@ -195,7 +208,9 @@ export async function runOperationsWorker({
     const readiness = await lifecycle.readiness()
 
     if (!readiness.ready) {
-      if (readiness.reason === 'dependency') await wakeup.wait()
+      if (readiness.reason === 'dependency') {
+        await wakeup.wait()
+      }
 
       return false
     }
@@ -222,7 +237,9 @@ export async function runOperationsWorker({
   async function runTracked(work: () => Promise<boolean>): Promise<boolean | null> {
     const finishWork = lifecycle.startWork()
 
-    if (!finishWork) return null
+    if (!finishWork) {
+      return null
+    }
 
     try {
       return await work()
@@ -236,8 +253,8 @@ export async function runOperationsWorker({
     }
   }
 
-  // Every loop iteration, including ones that only find the database unavailable, counts as progress. If no loop
-  // has iterated for stallTimeoutMs, every loop is blocked on a hung call and the process should be replaced.
+  // every loop iteration, including ones that only find the database unavailable, counts as progress. if no loop has
+  // iterated for stallTimeoutMs, every loop is blocked on a hung call and the process should be replaced
   let lastProgressAt = Date.now()
 
   function markProgress(): void {
@@ -252,7 +269,9 @@ export async function runOperationsWorker({
           () => {
             const stalledForMs = Date.now() - lastProgressAt
 
-            if (stalledForMs < stallTimeoutMs || lifecycle.signal.aborted) return
+            if (stalledForMs < stallTimeoutMs || lifecycle.signal.aborted) {
+              return
+            }
 
             clearInterval(watchdog)
             onStall(stalledForMs)
@@ -266,12 +285,16 @@ export async function runOperationsWorker({
   async function scheduleLoop(): Promise<void> {
     while (!lifecycle.signal.aborted) {
       markProgress()
-      if (!(await prepare())) continue
+      if (!(await prepare())) {
+        continue
+      }
 
       const active = await runTracked(async () => {
         const reconciled = !lifecycle.signal.aborted && reconcile ? await reconcile() : 0
 
-        if (lifecycle.signal.aborted) return reconciled > 0
+        if (lifecycle.signal.aborted) {
+          return reconciled > 0
+        }
 
         let result: Awaited<ReturnType<PostgresRefreshOperations['materializeDueSchedules']>>
 
@@ -310,16 +333,22 @@ export async function runOperationsWorker({
         return result.occurrencesCreated > 0 || reconciled > 0
       })
 
-      if (active === null) return
+      if (active === null) {
+        return
+      }
 
-      if (!active) await wakeup.wait()
+      if (!active) {
+        await wakeup.wait()
+      }
     }
   }
 
   async function operationLoop(slot: number): Promise<void> {
     while (!lifecycle.signal.aborted) {
       markProgress()
-      if (!(await prepare())) continue
+      if (!(await prepare())) {
+        continue
+      }
 
       const processed = await runTracked(() =>
         runOne(operations, `${workerId}:${slot}`, {
@@ -331,9 +360,13 @@ export async function runOperationsWorker({
         }),
       )
 
-      if (processed === null) return
+      if (processed === null) {
+        return
+      }
 
-      if (!processed) await wakeup.wait()
+      if (!processed) {
+        await wakeup.wait()
+      }
     }
   }
 

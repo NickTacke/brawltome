@@ -110,27 +110,27 @@ export interface DiscoveryQueries {
   search(rawQuery: string): Promise<DiscoverySearchResult>
 }
 
-// Folds what people don't type when searching: accents ("La Fée" -> "la fee") and styled letters like full-width or
-// mathematical alphabets ("𝓐𝓵𝓹𝓱𝓪" -> "alpha"). Only marks on Latin letters go, so Japanese voicing marks stay.
+// folds what people don't type when searching: accents ("La Fée" -> "la fee") and styled letters like full-width or
+// mathematical alphabets ("𝓐𝓵𝓹𝓱𝓪" -> "alpha"). only marks on Latin letters go, so Japanese voicing marks stay
 export function normalizeDiscoveryTerm(value: string): string {
   return value
     .normalize('NFKD')
-    .replace(/(?<=\p{Script=Latin})\p{M}+/gu, '')
+    .replaceAll(/(?<=\p{Script=Latin})\p{M}+/gu, '')
     .normalize('NFC')
-    .replace(/[%\\_]/g, '')
+    .replaceAll(/[%\\_]/g, '')
     .trim()
-    .replace(/\s*\|\s*/g, ' | ')
+    .replaceAll(/\s*\|\s*/g, ' | ')
     .toLowerCase()
 }
 
-/** One way a player can be found: their name, a `|` segment of it, an earlier name, or the name from a word on. */
+// a name, a `|` segment of it, an earlier name, or the name from a word on
 export type PlayerSearchTerm = {
   kind: 'canonical' | 'segment' | 'alias' | 'word'
   display: string
   normalized: string
 }
 
-// Every term a player is indexed under. Search and reconciliation both use this one list.
+// search and reconciliation both use this one list
 export function playerSearchTerms(fact: PlayerDiscoveryFact): PlayerSearchTerm[] {
   const terms: PlayerSearchTerm[] = []
   const seen = new Set<string>()
@@ -139,7 +139,9 @@ export function playerSearchTerms(fact: PlayerDiscoveryFact): PlayerSearchTerm[]
     const normalized = normalizeDiscoveryTerm(display)
     const identity = `${kind}:${normalized}`
 
-    if (!normalized || seen.has(identity)) return
+    if (!normalized || seen.has(identity)) {
+      return
+    }
 
     seen.add(identity)
     terms.push({ kind, display, normalized })
@@ -147,26 +149,32 @@ export function playerSearchTerms(fact: PlayerDiscoveryFact): PlayerSearchTerm[]
 
   add('canonical', fact.name)
   for (const segment of fact.name.split('|')) {
-    if (normalizeDiscoveryTerm(segment) !== normalizeDiscoveryTerm(fact.name)) add('segment', segment.trim())
+    if (normalizeDiscoveryTerm(segment) !== normalizeDiscoveryTerm(fact.name)) {
+      add('segment', segment.trim())
+    }
   }
 
-  for (const alias of fact.aliases) add('alias', alias)
+  for (const alias of fact.aliases) {
+    add('alias', alias)
+  }
 
-  // A word start only needs its own term when no name term starts with it; "Ahmed PickleBall" already matches "ahmed".
+  // a word start only needs its own term when no name term starts with it; "Ahmed PickleBall" already matches "ahmed"
   const nameTerms = terms.filter((term) => term.kind !== 'alias').map((term) => term.normalized)
 
   for (const wordStart of nameFromEachWord(fact.name)) {
     const normalized = normalizeDiscoveryTerm(wordStart)
 
-    if (!nameTerms.some((nameTerm) => nameTerm.startsWith(normalized))) add('word', wordStart)
+    if (!nameTerms.some((nameTerm) => nameTerm.startsWith(normalized))) {
+      add('word', wordStart)
+    }
   }
 
   return terms
 }
 
-// The rest of each name segment from every word on, without the decoration in front: "THE BEST UNARMED" gives
-// "BEST UNARMED" and "UNARMED", and "ó ¡pefura" gives "pefura". Keeping the rest of the name lets a search span words.
-// Starts under two characters are skipped, since a search needs at least two.
+// the rest of each name segment from every word on, without the decoration in front: "THE BEST UNARMED" gives
+// "BEST UNARMED" and "UNARMED", and "ó ¡pefura" gives "pefura", so a search can span words. starts under two
+// characters are skipped, since a search needs at least two
 function nameFromEachWord(name: string): string[] {
   const wordStarts: string[] = []
 
@@ -179,7 +187,9 @@ function nameFromEachWord(name: string): string[] {
         .join(' ')
         .replace(/^[^\p{L}\p{N}]+/u, '')
 
-      if ([...normalizeDiscoveryTerm(wordStart)].length >= 2) wordStarts.push(wordStart)
+      if ([...normalizeDiscoveryTerm(wordStart)].length >= 2) {
+        wordStarts.push(wordStart)
+      }
     }
   }
 

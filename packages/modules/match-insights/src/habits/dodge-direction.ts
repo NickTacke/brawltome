@@ -21,24 +21,29 @@ export const directionLabels: Record<string, string> = {
 function horizontalPart(record: MatchRecord, slot: number, dodge: DodgeEvent): string | null {
   const goesRight = dodge.direction.includes('right')
 
-  if (!goesRight && !dodge.direction.includes('left')) return 'none'
+  if (!goesRight && !dodge.direction.includes('left')) {
+    return 'none'
+  }
 
   const enemy = nearestEnemy(record, slot, dodge.step)
   const own = positionAt(record, slot, dodge.step)
   const other = enemy === null ? null : positionAt(record, enemy, dodge.step)
 
-  if (!own || !other) return null
+  if (!own || !other) {
+    return null
+  }
 
   return goesRight === other.x > own.x ? 'in' : 'away'
 }
 
 function verticalPart(dodge: DodgeEvent): string {
-  if (dodge.direction.includes('up')) return 'up'
+  if (dodge.direction.includes('up')) {
+    return 'up'
+  }
 
   return dodge.direction.includes('down') ? 'down' : 'mid'
 }
 
-/** The key of the pad cell a dodge goes in, or null when its direction can't be told. */
 export function directionKey(record: MatchRecord, slot: number, dodge: DodgeEvent): string | null {
   const horizontal = horizontalPart(record, slot, dodge)
 

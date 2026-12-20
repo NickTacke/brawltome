@@ -1,6 +1,5 @@
-import { eventsOf, type RawLine, statsOf } from './derive'
-
-// the game's own counters per move and weapon, read straight from a player's stats, and the events counted beside them
+import type { RawLine } from './derive'
+import { eventsOf, statsOf } from './derive'
 
 type MoveCounters = { Uses?: number; EnemyDamage?: number; EnemyKOs?: number; GCUses?: number }
 
@@ -8,7 +7,7 @@ export type CountedMove = { key: string; uses: number; damage: number; kos: numb
 
 export type CountedWeapon = { weapon: string; heldMs: number; damage: number }
 
-function weaponEntries(line: RawLine, slot: number): [string, Record<string, unknown>][] {
+function weaponEntries(line: RawLine, slot: number): Array<[string, Record<string, unknown>]> {
   return Object.entries(statsOf(line, slot)).filter(
     (entry): entry is [string, Record<string, unknown>] =>
       entry[0] !== 'Loadout' && entry[0] !== 'Sequence' && typeof entry[1] === 'object' && entry[1] !== null,

@@ -1,6 +1,8 @@
 import type { JobTools, Lease, SourceAdmissionPort } from '@brawltome/queue'
-import { observeSourceCall, type Telemetry } from '@brawltome/telemetry'
-import { LeaderboardLeaseLostError, type LeaderboardPageSource } from '../leaderboard'
+import type { Telemetry } from '@brawltome/telemetry'
+import { observeSourceCall } from '@brawltome/telemetry'
+import type { LeaderboardPageSource } from '../leaderboard'
+import { LeaderboardLeaseLostError } from '../leaderboard'
 import { LeaderboardSourceError } from '../v1-leaderboard-source'
 
 export type AdmittedPageFetchDependencies = {
@@ -31,11 +33,15 @@ function isTransientPageFailure(error: unknown): boolean {
 }
 
 async function renewLease({ lease, tools }: PageFetchContext): Promise<void> {
-  if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') throw new LeaderboardLeaseLostError()
+  if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') {
+    throw new LeaderboardLeaseLostError()
+  }
 }
 
 function throwIfLeaseLost({ tools }: PageFetchContext): void {
-  if (tools.signal.aborted) throw new LeaderboardLeaseLostError()
+  if (tools.signal.aborted) {
+    throw new LeaderboardLeaseLostError()
+  }
 }
 
 // waits out source admission without giving up the page; the lease is renewed around every wait
@@ -50,7 +56,9 @@ async function waitUntilAdmitted(reservationKey: string, context: PageFetchConte
       caller: 'background',
     })
 
-    if (admission.outcome === 'admitted') return
+    if (admission.outcome === 'admitted') {
+      return
+    }
 
     await dependencies.waitForSourceAdmission(admission.retryAfterSeconds * 1_000, tools.signal)
     throwIfLeaseLost(context)
@@ -62,7 +70,9 @@ async function waitUntilAdmitted(reservationKey: string, context: PageFetchConte
 async function waitBeforePageRetry(retry: number, error: unknown, context: PageFetchContext): Promise<void> {
   const delayMs = transientPageRetryDelaysMs[retry]
 
-  if (delayMs === undefined || !isTransientPageFailure(error)) throw error
+  if (delayMs === undefined || !isTransientPageFailure(error)) {
+    throw error
+  }
 
   await context.dependencies.waitForSourceRetry(delayMs, context.tools.signal)
   throwIfLeaseLost(context)
@@ -94,8 +104,6 @@ async function fetchPageWithRetries(input: PageRequest, context: PageFetchContex
   }
 }
 
-// fetches one V1 leaderboard page with background source admission, renewing the lease around each wait and retrying
-// transient page failures in place
 export function createAdmittedPageFetch(
   lease: Lease<unknown>,
   tools: PageFetchContext['tools'],

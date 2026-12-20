@@ -13,7 +13,7 @@ export type RankingRetentionInput = {
   maxGenerations: number
 }
 
-// 'completed' means the batch was deleted and the operation marked succeeded in one transaction.
+// 'completed' means the batch was deleted and the operation marked succeeded in one transaction
 export type RankingRetentionResult =
   | { outcome: 'completed'; deletedGenerations: number; expirableGenerations: number }
   | { outcome: 'lease-lost' }

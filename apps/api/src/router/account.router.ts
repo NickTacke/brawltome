@@ -11,8 +11,8 @@ import {
 } from '@brawltome/contracts'
 import { mapPlayerRankedProfile } from '@brawltome/player'
 import { TRPCError } from '@trpc/server'
+import type { AccountPlayerFacts } from '../mappers/account.mapper'
 import {
-  type AccountPlayerFacts,
   toAccountPreferences,
   toAccountView,
   toPinnedPlayers,
@@ -37,7 +37,9 @@ async function readPlayerFacts(ctx: Context, brawlhallaIds: readonly number[]) {
       }),
     )
 
-    for (const [brawlhallaId, profileFacts] of entries) facts.set(brawlhallaId, profileFacts)
+    for (const [brawlhallaId, profileFacts] of entries) {
+      facts.set(brawlhallaId, profileFacts)
+    }
   }
 
   return facts

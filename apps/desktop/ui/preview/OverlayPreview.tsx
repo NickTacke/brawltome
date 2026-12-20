@@ -1,9 +1,12 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
-import { type BannerSide, Overlay } from '../overlay/Overlay'
+import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import type { BannerSide } from '../overlay/Overlay'
+import { Overlay } from '../overlay/Overlay'
 import type { OverlayView } from '../overlay/overlay-view'
 import { PostMatchCard } from '../overlay/PostMatchCard'
 import type { PostMatchView } from '../overlay/post-match'
-import { memoryCells, overlayFixture, type StateCell, stateCells, statusCells, tierCells } from './fixtures'
+import type { StateCell } from './fixtures'
+import { memoryCells, overlayFixture, stateCells, statusCells, tierCells } from './fixtures'
 import { postMatchCells } from './post-match-fixtures'
 
 const FRAME_HEIGHT_PX = 1080
@@ -12,10 +15,12 @@ const OVERLAY_TOP_PX = 24
 type OverlayPreviewProps = { card: string; bannerSide: BannerSide }
 
 // ?page=overlay&card=<fixture> draws one fixture over a game frame, &card=states draws them all, &card=teams only the
-// 2v2 ones, &card=tiers one 1v1 card per tier, &card=status the app's status card, &card=memory what shows from the game's memory; &side=right puts the cards in the middle of the right edge, mirrored like
-// the app does there
+// 2v2 ones, &card=tiers one 1v1 card per tier, &card=status the app's status card, &card=memory what shows from the
+// game's memory; &side=right puts the cards in the middle of the right edge, mirrored like the app does there
 export function OverlayPreview({ card, bannerSide }: OverlayPreviewProps) {
-  if (card === 'post-match') return <PostMatchSheet bannerSide={bannerSide} />
+  if (card === 'post-match') {
+    return <PostMatchSheet bannerSide={bannerSide} />
+  }
 
   if (card === 'post-match-won') {
     const first = postMatchCells().find((cell) => cell.match.matchPage === 'ready')
@@ -34,7 +39,9 @@ export function OverlayPreview({ card, bannerSide }: OverlayPreviewProps) {
 
   const view = overlayFixture(card)
 
-  if (view === null) return <p className="preview-missing">No fixture named overlay-view-{card}.json</p>
+  if (view === null) {
+    return <p className="preview-missing">No fixture named overlay-view-{card}.json</p>
+  }
 
   return (
     <GameFrame
@@ -47,13 +54,21 @@ export function OverlayPreview({ card, bannerSide }: OverlayPreviewProps) {
 }
 
 function sheetCells(card: string): StateCell[] {
-  if (card === 'tiers') return tierCells()
+  if (card === 'tiers') {
+    return tierCells()
+  }
 
-  if (card === 'teams') return stateCells().filter((cell) => cell.title.startsWith('2v2'))
+  if (card === 'teams') {
+    return stateCells().filter((cell) => cell.title.startsWith('2v2'))
+  }
 
-  if (card === 'status') return statusCells()
+  if (card === 'status') {
+    return statusCells()
+  }
 
-  if (card === 'memory') return memoryCells()
+  if (card === 'memory') {
+    return memoryCells()
+  }
 
   return stateCells()
 }
@@ -84,7 +99,9 @@ function GameFrame({ bannerSide, renderCards }: GameFrameProps) {
 function overlayStyle(bannerSide: BannerSide, scale: number): CSSProperties {
   const edgePx = OVERLAY_TOP_PX * scale
 
-  if (bannerSide === 'right') return { top: '50%', transform: 'translateY(-50%)', paddingRight: edgePx }
+  if (bannerSide === 'right') {
+    return { top: '50%', transform: 'translateY(-50%)', paddingRight: edgePx }
+  }
 
   return { top: edgePx }
 }
@@ -107,7 +124,9 @@ function useWindowHeight(): number {
 function PreviewStage() {
   const [isMissing, setIsMissing] = useState(false)
 
-  if (isMissing) return null
+  if (isMissing) {
+    return null
+  }
 
   return <img className="preview-stage" src="/preview-stage.png" alt="" onError={() => setIsMissing(true)} />
 }
@@ -164,7 +183,9 @@ function PostMatchSheet({ bannerSide }: { bannerSide: BannerSide }) {
 type PostMatchCardsProps = { match: PostMatchView | undefined; bannerSide: BannerSide }
 
 function PostMatchCards({ match, bannerSide }: PostMatchCardsProps) {
-  if (match === undefined) return null
+  if (match === undefined) {
+    return null
+  }
 
   return (
     <div className="cards" data-banner-side={bannerSide}>

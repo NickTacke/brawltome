@@ -1,8 +1,6 @@
 import { knockoutSchema, punishCauses } from './match-insights-moments'
 import { z } from './zod'
 
-// what each player did over the match beyond the game's counters: neutral, habits, stocks and the odd small count
-
 const count = z.number().int().nonnegative()
 const slot = z.number().int().min(1)
 const timeMs = z.number().int().nonnegative()

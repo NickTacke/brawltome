@@ -1,21 +1,17 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type Habit,
-  leadKinds,
-  type MatchDetailContract,
-  type MatchInsights,
-  type SummaryPlayer,
-} from '@brawltome/contracts'
+import type { Habit, MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import { leadKinds } from '@brawltome/contracts'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchPage } from '../src/components/match/MatchPage'
 import { matchPlayersOf } from '../src/components/match/match-players'
 import { HabitDetail } from '../src/components/match/modules/HabitDetail'
 import { readOpeningRecords } from '../src/components/match/modules/opening-records'
 import { moveCode } from '../src/components/match/review/move-notation'
-import { type InsightsFixture, matchDetailOf, readInsights } from './match-fixtures'
+import type { InsightsFixture } from './match-fixtures'
+import { matchDetailOf, readInsights } from './match-fixtures'
 
-// the numbers the page shows, each as it is written next to its neighbours: these tests read the markup as the run of
-// texts between its tags and look for each figure's run, so a number lands under the right name and in the right row
+// these tests read the markup as runs of text between tags and look for each figure's run, so a number lands under the
+// right name and in the right row
 
 const fixtures: InsightsFixture[] = ['duel-a', 'duel-b', 'doubles-a', 'doubles-b']
 const noArt = { state: 'none', manifestUrl: null, baseUrl: null } as const
@@ -41,7 +37,7 @@ function expectRun(texts: string[], run: string[]) {
   expect({ run, isShown: hasRun(texts, run) }).toEqual({ run, isShown: true })
 }
 
-// the page's order of players: the winners first, then by side and slot
+// winners first, then by side and slot
 function playersInOrder(insights: MatchInsights): SummaryPlayer[] {
   const rank = (player: SummaryPlayer) => [Number(!player.isWinner), player.side, player.slot]
 
@@ -79,7 +75,9 @@ function insightOf(insights: MatchInsights, slot: number) {
   const insight = insights.insights.players.find((entry) => entry.slot === slot)
   const extras = insights.extras.players.find((entry) => entry.slot === slot)
 
-  if (!insight || !extras) throw new Error(`fixture has no insight for slot ${slot}`)
+  if (!insight || !extras) {
+    throw new Error(`fixture has no insight for slot ${slot}`)
+  }
 
   return { insight, extras }
 }
@@ -87,11 +85,13 @@ function insightOf(insights: MatchInsights, slot: number) {
 describe.each(fixtures)('the match page of %s', (name) => {
   const { insights, markup, texts } = pageOf(name)
   const players = playersInOrder(insights)
-  const picked = players[0] as SummaryPlayer
+  const picked = players[0]
   const stocks = insights.extras.stocks ?? 0
 
   test('shows every player’s stocks left, KOs and damage under their name', () => {
-    for (const player of players) expect(markup).toContain(`aria-label="${player.stocksLeft} of ${stocks} stocks left"`)
+    for (const player of players) {
+      expect(markup).toContain(`aria-label="${player.stocksLeft} of ${stocks} stocks left"`)
+    }
 
     expectRun(texts, ['KOs', ...players.map((player) => String(player.kos))])
     expectRun(texts, ['Damage', ...players.map((player) => String(Math.round(player.damageDealt)))])
@@ -182,7 +182,9 @@ describe.each(fixtures)('the match page of %s', (name) => {
       ]) {
         const damage = way.reduce((total, moment) => total + moment.damage, 0)
 
-        if (way.length > 0) expectRun(texts, [label, timesText(way.length), String(Math.round(damage))])
+        if (way.length > 0) {
+          expectRun(texts, [label, timesText(way.length), String(Math.round(damage))])
+        }
       }
     }
   })
@@ -217,7 +219,7 @@ describe.each(fixtures)('the match page of %s', (name) => {
   })
 
   test('shows every movement row with each player’s value', () => {
-    const rows: [string, (slot: number) => string][] = [
+    const rows: Array<[string, (slot: number) => string]> = [
       ['Dashes', (slot) => String(insightOf(insights, slot).extras.dashes)],
       ['Jumps', (slot) => String(insightOf(insights, slot).extras.jumps)],
       ['Air jumps', (slot) => String(insightOf(insights, slot).extras.airJumps)],
@@ -235,7 +237,9 @@ describe.each(fixtures)('the match page of %s', (name) => {
       ['Weapon pickups', (slot) => String(insightOf(insights, slot).extras.pickups)],
     ]
 
-    for (const [label, valueFor] of rows) expectRun(texts, [label, ...players.map((player) => valueFor(player.slot))])
+    for (const [label, valueFor] of rows) {
+      expectRun(texts, [label, ...players.map((player) => valueFor(player.slot))])
+    }
   })
 
   test('shows each player’s five most damaging moves with the uses that landed', () => {
@@ -257,7 +261,7 @@ describe.each(fixtures)('the match page of %s', (name) => {
   })
 })
 
-// a habit opened up: its header and a row per option picked, read as the run of texts like the page above
+// the header and a row per picked option, read as runs of text like the page above
 function detailTextsOf(insights: MatchInsights, habit: Habit, slot: number): string[] {
   const markup = renderToStaticMarkup(
     <HabitDetail

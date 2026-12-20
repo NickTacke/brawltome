@@ -2,11 +2,13 @@ export const maxTicks = 16
 
 export type TickCounts = { winTicks: number; lossTicks: number }
 
-/** One tick per game, scaled down to the cap for a long session, so the bar never outgrows its column. */
+// scaled down to the cap for a long session, so the bar never outgrows its column
 export function tickCounts(wins: number, losses: number): TickCounts {
   const games = wins + losses
 
-  if (games <= maxTicks) return { winTicks: wins, lossTicks: losses }
+  if (games <= maxTicks) {
+    return { winTicks: wins, lossTicks: losses }
+  }
 
   const scaledWins = Math.round((wins / games) * maxTicks)
 

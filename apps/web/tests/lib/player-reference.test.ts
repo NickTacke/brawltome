@@ -68,7 +68,9 @@ describe('loadPlayerWithReference', () => {
   test('propagates canonical transport failures', async () => {
     const failing = client(null)
 
-    failing.player.referenceById.query = async () => Promise.reject(new Error('transport failed'))
+    failing.player.referenceById.query = async () => {
+      throw new Error('transport failed')
+    }
 
     await expect(loadPlayerWithReference(failing, 42)).rejects.toThrow('transport failed')
   })

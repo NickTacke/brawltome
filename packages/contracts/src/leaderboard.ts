@@ -78,9 +78,9 @@ export const leaderboardPageSize = 30
 export const leaderboardPageInputSchema = leaderboardInputSchema.pick({ mode: true, region: true, page: true })
 
 const entryMetrics = {
-  /** Place on the whole board by rating, highest first; a tie keeps Brawlhalla's order. */
+  // place on the whole board by rating; a tie keeps Brawlhalla's order
   standing: positiveInt32,
-  /** Brawlhalla's own rank, which on regional boards does not always follow rating. */
+  // Brawlhalla's own rank, which on regional boards doesn't always follow rating
   sourceRank: positiveInt32,
   region: leaderboardRegionSchema,
   rating: nonnegativeInt32,
@@ -179,7 +179,7 @@ const unavailableSchema = z
 export const leaderboardOutputSchema = z.union([availableOutputSchema, unavailableSchema])
 
 const activityMetrics = {
-  /** Place on the whole board by rating, as on the leaderboard. */
+  // place on the whole board by rating, as on the leaderboard
   standing: positiveInt32,
   region: leaderboardRegionSchema,
   rating: nonnegativeInt32,
@@ -300,15 +300,12 @@ export const leaderboardRecentMoversOutputSchema = z.union([
   moversUnavailableSchema,
 ])
 
-/** The 1v1 boards to place a player on: always the global one, and the board of `region` when one is given. */
+// always the global board, plus the board of region when one is given
 export const playerBoardRanksInputSchema = z
   .object({ id: brawlhallaIdSchema, region: leaderboardRegionSchema.optional() })
   .strict()
 
-/**
- * A player's place by rating on each board, as its leaderboard page shows it. Null when they are not on that board,
- * or when the board cannot vouch for the place.
- */
+// a rank is null when the player is not on that board, or when the board can't vouch for the place
 export const playerBoardRanksSchema = z
   .object({ globalRank: positiveInt32.nullable(), regionRank: positiveInt32.nullable() })
   .strict()

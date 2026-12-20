@@ -1,5 +1,6 @@
 import type { CanonicalCareerEffect, PostgresCareerPlayers } from './postgres'
-import { type CareerLegendResolver, decodeV0CareerSnapshot, type V0CareerSnapshot } from './source'
+import type { CareerLegendResolver, V0CareerSnapshot } from './source'
+import { decodeV0CareerSnapshot } from './source'
 
 export interface V0CareerSource {
   getStats(
@@ -27,7 +28,9 @@ export async function refreshCanonicalCareerPlayer(
       },
     })
 
-    if (payload === null) throw new Error(`V0 career snapshot unavailable for player ${brawlhallaId}`)
+    if (payload === null) {
+      throw new Error(`V0 career snapshot unavailable for player ${brawlhallaId}`)
+    }
 
     snapshot = decodeV0CareerSnapshot(payload, brawlhallaId, resolveLegend)
   } catch (error) {
@@ -41,7 +44,9 @@ export async function refreshCanonicalCareerPlayer(
   try {
     const result = await players.applySnapshot(snapshot, effect)
 
-    if (result === 'lease-lost') throw new Error(`Career refresh lease lost for player ${brawlhallaId}`)
+    if (result === 'lease-lost') {
+      throw new Error(`Career refresh lease lost for player ${brawlhallaId}`)
+    }
 
     return result
   } catch (error) {

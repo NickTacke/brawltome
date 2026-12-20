@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
-import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import type { UnlistenFn } from '@tauri-apps/api/event'
+import { listen } from '@tauri-apps/api/event'
 import { useCallback, useEffect, useState } from 'react'
 import type { BannerSide } from './Overlay'
 import type { OverlayView } from './overlay-view'
@@ -14,7 +15,6 @@ export type OverlayViewState = {
   reportSize: (lobbyId: number, widthPx: number, heightPx: number) => void
 }
 
-// the view the app shows right now, and the three things the page can tell the app
 export function useOverlayView(): OverlayViewState {
   const [envelope, setEnvelope] = useState<OverlayEnvelope | null>(null)
 
@@ -58,7 +58,9 @@ export function followTheApp(setEnvelope: (envelope: OverlayEnvelope | null) => 
 
     const current = await invoke<OverlayEnvelope | null>('get_overlay_view')
 
-    if (isDisposed || hasLiveEvent) return
+    if (isDisposed || hasLiveEvent) {
+      return
+    }
 
     setEnvelope(current)
   }
@@ -72,7 +74,9 @@ export function followTheApp(setEnvelope: (envelope: OverlayEnvelope | null) => 
 }
 
 function stopListening(unlisteners: UnlistenFn[]) {
-  for (const unlisten of unlisteners.splice(0)) unlisten()
+  for (const unlisten of unlisteners.splice(0)) {
+    unlisten()
+  }
 }
 
 function send(command: string, args?: Record<string, unknown>) {

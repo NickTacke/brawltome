@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { leaderboardPageSize } from '@brawltome/contracts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
@@ -167,11 +168,13 @@ async function publishGeneration({ mode, windowAt, isFinalized = true, boards }:
       ${sql.json(provenance)})
   `
 
-  for (const [scope, board] of Object.entries(boards) as [Scope, Listed[]][]) {
+  for (const [scope, board] of Object.entries(boards) as Array<[Scope, Listed[]]>) {
     await publishBoard(generationId, mode, scope, board)
   }
 
-  if (!isFinalized) return
+  if (!isFinalized) {
+    return
+  }
 
   await sql`UPDATE rankings.generations SET finalized = true WHERE id = ${generationId}`
 }
@@ -205,16 +208,18 @@ afterAll(async () => {
 }, 20_000)
 
 function readRanks(input: { id: number; region?: Region }) {
-  const { boardRanksById } = createRankingProcedures({ database })
+  const { boardRanksById } = createRankingProcedures({ database, logger: silentLogger })
 
   return call(boardRanksById, input, internalCaller)
 }
 
 async function readBoardPage(region: Scope, page: number) {
-  const { leaderboardPage } = createRankingProcedures({ database })
+  const { leaderboardPage } = createRankingProcedures({ database, logger: silentLogger })
   const board = await call(leaderboardPage, { mode: '1v1', region, page }, internalCaller)
 
-  if (board.status === 'unavailable') throw new Error(`Expected the published ${region} board`)
+  if (board.status === 'unavailable') {
+    throw new Error(`Expected the published ${region} board`)
+  }
 
   return board.entries
 }
@@ -227,7 +232,9 @@ async function readBoard(region: Scope) {
 }
 
 function playerIdOf(entry: Awaited<ReturnType<typeof readBoardPage>>[number]): number {
-  if (entry.identity.type === 'fixed-two-vs-two-team') throw new Error('Expected a 1v1 board')
+  if (entry.identity.type === 'fixed-two-vs-two-team') {
+    throw new Error('Expected a 1v1 board')
+  }
 
   return entry.identity.player.brawlhallaId
 }
@@ -242,8 +249,11 @@ async function unrankedOn(region: Region): Promise<number[]> {
   for (const entry of entries) {
     const { regionRank } = await readRanks({ id: playerIdOf(entry), region })
 
-    if (regionRank === null) unranked.push(playerIdOf(entry))
-    else expect(regionRank).toBe(entry.standing)
+    if (regionRank === null) {
+      unranked.push(playerIdOf(entry))
+    } else {
+      expect(regionRank).toBe(entry.standing)
+    }
   }
 
   return unranked
@@ -345,7 +355,7 @@ describe('boardRanksById', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { boardRanksById } = createRankingProcedures({ database })
+    const { boardRanksById } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(call(boardRanksById, { id: anna.id, region: 'EU' }, outsideCaller)).rejects.toThrow()
   })

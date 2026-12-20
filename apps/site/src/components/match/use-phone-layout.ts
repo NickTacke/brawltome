@@ -15,7 +15,7 @@ const isPhoneNow = () => window.matchMedia(phoneQuery).matches
 // the server can't tell, and lays the page out as on a desktop
 const isPhoneOnServer = () => false
 
-/** True while the page is laid out for a phone held upright, for what the phone variant can't decide in css alone. */
+// for what the phone variant can't decide in css alone
 export function usePhoneLayout(): boolean {
   return useSyncExternalStore(subscribe, isPhoneNow, isPhoneOnServer)
 }

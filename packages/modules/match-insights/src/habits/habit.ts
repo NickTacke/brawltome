@@ -1,7 +1,5 @@
 import type { Habit, HabitMoment, HabitOption } from '@brawltome/contracts'
 
-// a habit is how often a player picked each option in one situation, and what the pick cost them
-
 export type HabitSpec = {
   key: string
   situation: string
@@ -19,7 +17,9 @@ function countOptions(labels: Record<string, string>, moments: HabitMoment[]): H
   for (const moment of moments) {
     const option = options.find((entry) => entry.key === moment.option)
 
-    if (!option) continue
+    if (!option) {
+      continue
+    }
 
     option.count += 1
     option.punished += moment.costDamage > 0 ? 1 : 0

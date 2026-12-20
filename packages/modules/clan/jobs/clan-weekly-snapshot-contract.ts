@@ -1,9 +1,12 @@
-import { type ClanWeeklySnapshotPayload, type JobContract, readPayloadObject } from '@brawltome/queue'
+import type { ClanWeeklySnapshotPayload, JobContract } from '@brawltome/queue'
+import { readPayloadObject } from '@brawltome/queue'
 
 function parseClanWeeklySnapshotPayload(value: unknown): ClanWeeklySnapshotPayload {
   const payload = readPayloadObject(value, 'clan weekly snapshot')
 
-  if (Object.keys(payload).length > 0) throw new Error('clan weekly snapshot payload must be empty')
+  if (Object.keys(payload).length > 0) {
+    throw new Error('clan weekly snapshot payload must be empty')
+  }
 
   return {}
 }

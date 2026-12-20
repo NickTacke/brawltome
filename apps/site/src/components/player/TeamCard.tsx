@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { formatGrouped, rankBanner, tierName, winPercent, winRateColour } from './player-format'
 import { RatingAndPeak } from './RatingAndPeak'
-import { type FixedTeam, teammateOf } from './side-summary'
+import type { FixedTeam } from './side-summary'
+import { teammateOf } from './side-summary'
 
 export function TeamCard({ team, ownId }: { team: FixedTeam; ownId: number }) {
   const percent = winPercent(team.wins, team.games)

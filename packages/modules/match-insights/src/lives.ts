@@ -1,4 +1,5 @@
-import { type MatchRecord, stateOf, toMs } from './record'
+import type { MatchRecord } from './record'
+import { stateOf, toMs } from './record'
 
 // one entry per life a player had: from going live until the next KO or the end of the match
 
@@ -6,7 +7,7 @@ export type Life = {
   startMs: number
   endMs: number
   // [ms, damage taken so far in this life]
-  damage: [number, number][]
+  damage: Array<[number, number]>
   isKo: boolean
 }
 
@@ -18,7 +19,9 @@ function lifeSpans(record: MatchRecord, slot: number): Span[] {
   let fromStep: number | null = null
 
   for (const [step, status] of stateOf(record, slot).status) {
-    if (status === 'live' && fromStep === null) fromStep = step
+    if (status === 'live' && fromStep === null) {
+      fromStep = step
+    }
 
     if ((status === 'ko' || status === 'eliminated') && fromStep !== null) {
       spans.push({ fromStep, toStep: step, isKo: true })
@@ -26,7 +29,9 @@ function lifeSpans(record: MatchRecord, slot: number): Span[] {
     }
   }
 
-  if (fromStep !== null) spans.push({ fromStep, toStep: record.endStep, isKo: false })
+  if (fromStep !== null) {
+    spans.push({ fromStep, toStep: record.endStep, isKo: false })
+  }
 
   return spans
 }

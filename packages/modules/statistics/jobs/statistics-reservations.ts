@@ -1,17 +1,19 @@
 import type { Database } from '@brawltome/foundation'
+import type {
+  AcceptOperationResult,
+  OperationProvenance,
+  StatisticsCollectionKind,
+  StatisticsCollectionPayload,
+  StatisticsLegendMetaPublicationPayload,
+  StatisticsPublicationPayload,
+  TransitionResult,
+} from '@brawltome/queue'
 import {
-  type AcceptOperationResult,
   activateBound,
   countActive,
   listAwaitingBinding,
-  type OperationProvenance,
   reserveForBinding,
-  type StatisticsCollectionKind,
-  type StatisticsCollectionPayload,
-  type StatisticsLegendMetaPublicationPayload,
-  type StatisticsPublicationPayload,
   statisticsCollectionKinds,
-  type TransitionResult,
 } from '@brawltome/queue'
 
 import {

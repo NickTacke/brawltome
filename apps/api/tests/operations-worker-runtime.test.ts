@@ -30,7 +30,7 @@ describe('operations worker telemetry observer', () => {
 
           return never
         },
-      } as never,
+      },
       telemetry,
       intervalMs: 1,
       timeoutMs: 5,
@@ -56,11 +56,13 @@ describe('operations worker telemetry observer', () => {
       operations: {
         inspectTelemetry: async () => {
           calls++
-          if (calls === 1) return snapshot
+          if (calls === 1) {
+            return snapshot
+          }
 
           throw new Error('offline')
         },
-      } as never,
+      },
       telemetry,
       intervalMs: 10,
       timeoutMs: 50,

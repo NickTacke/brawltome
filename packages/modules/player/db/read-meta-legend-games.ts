@@ -12,7 +12,7 @@ export type MetaLegendGames = { legendNameKey: string; games: number; wins: numb
 type MetaLegendGamesRow = { legend_name_key: string; games: string; wins: string; player_count: number }
 
 async function countHighRatedPlayers(database: Database, startsAt: string): Promise<number> {
-  const [players] = await database.sql<{ player_count: number }[]>`
+  const [players] = await database.sql<Array<{ player_count: number }>>`
     SELECT count(*)::int AS player_count
     FROM players.ranked_profiles profile
     WHERE profile.last_success_at >= ${startsAt}
@@ -22,15 +22,14 @@ async function countHighRatedPlayers(database: Database, startsAt: string): Prom
   return players.player_count
 }
 
-/**
- * Ranked games and wins per legend from the players rated 2200+ in 1v1, most played first, then by name. Only
- * snapshots taken at or after `startsAt` count; one taken before holds last season's games. Empty until a hundred of
- * those players have been seen this season.
- */
+// a snapshot taken before startsAt holds last season's games. empty until metaPlayersFloor of those players have
+// been seen this season
 export async function readMetaLegendGames(database: Database, startsAt: string): Promise<MetaLegendGames[]> {
   const highRatedPlayerCount = await countHighRatedPlayers(database, startsAt)
 
-  if (highRatedPlayerCount < metaPlayersFloor) return []
+  if (highRatedPlayerCount < metaPlayersFloor) {
+    return []
+  }
 
   const rows = await database.sql<MetaLegendGamesRow[]>`
     SELECT

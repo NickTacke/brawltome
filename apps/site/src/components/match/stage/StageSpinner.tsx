@@ -1,6 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
 
-/** In the middle of the stage while something it draws is still loading. */
 export function StageSpinner({ label }: { label: string }) {
   return (
     <span

@@ -33,7 +33,7 @@ export type SourceAdmissionResult =
 export type SourceQuotaUsage = {
   observedAt: string
   windowStartedAt: string
-  domains: { domain: SourceDomain; used: number; limit: number }[]
+  domains: Array<{ domain: SourceDomain; used: number; limit: number }>
 }
 
 export interface ActorAdmission {

@@ -5,16 +5,19 @@ type BrowserPrivacy = {
   webdriver: boolean | undefined
 }
 
-/** Whether the visitor lets us count, and is a person rather than a driven browser. */
 export function isMeasuringAllowed({ doNotTrack, globalPrivacyControl, webdriver }: BrowserPrivacy): boolean {
   return doNotTrack !== '1' && globalPrivacyControl !== true && webdriver !== true
 }
 
-/** The site a visitor came from, `direct` without one, and nothing for this site's own links. */
-export function referrerDomainOf(referrer: string, ownHost: string): string | undefined {
-  if (!referrer) return 'direct'
+function withoutWww(host: string): string {
+  return host.replace(/^www\./, '')
+}
 
-  const withoutWww = (host: string) => host.replace(/^www\./, '')
+// `direct` without a referrer, nothing for this site's own links
+export function referrerDomainOf(referrer: string, ownHost: string): string | undefined {
+  if (!referrer) {
+    return 'direct'
+  }
 
   try {
     const host = withoutWww(new URL(referrer).hostname)
@@ -25,7 +28,6 @@ export function referrerDomainOf(referrer: string, ownHost: string): string | un
   }
 }
 
-/** Whether the tab's page came from a reload, from the navigation timing entries of `performance`. */
 export function isReloadNavigation(entries: ReadonlyArray<{ type?: string }>): boolean {
   return entries[0]?.type === 'reload'
 }

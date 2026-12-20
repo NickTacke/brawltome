@@ -18,7 +18,9 @@ test('the first seconds can be drawn when loadReplay resolves, while the backgro
   const replay = await loadReplay(manifestUrl, { baseUrl: artUrl, fetch: store.fetch })
   const player = replay.players.get('1')
 
-  if (!player) throw new Error('expected player 1 in the replay')
+  if (!player) {
+    throw new Error('expected player 1 in the replay')
+  }
 
   expect(isReady(replay, player, startAnimation)).toBe(true)
   expect(replay.isLoaded(backgroundPiece)).toBe(false)

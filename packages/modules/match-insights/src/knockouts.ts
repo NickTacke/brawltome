@@ -2,11 +2,11 @@ import type { Knockout, KoZone } from '@brawltome/contracts'
 import { kosOf } from './events'
 import type { MatchFacts } from './facts'
 import type { KoEvent } from './line'
-import { type Position, positionAt } from './positions'
-import { areEnemies, isLive, type MatchRecord, stateOf, toMs } from './record'
+import type { Position } from './positions'
+import { positionAt } from './positions'
+import type { MatchRecord } from './record'
+import { areEnemies, isLive, stateOf, toMs } from './record'
 import { valueAt } from './series'
-
-// what was going on at each KO: the move, where the victim went out, and the punish that led to it
 
 const positionSampleSteps = 16
 
@@ -21,7 +21,9 @@ function stageCentre(record: MatchRecord): Centre {
     for (let step = record.startStep; step < record.endStep; step += positionSampleSteps) {
       const position = isLive(record, player.slot, step) ? positionAt(record, player.slot, step) : null
 
-      if (!position) continue
+      if (!position) {
+        continue
+      }
 
       xs.push(position.x)
       ys.push(position.y)
@@ -41,12 +43,16 @@ function stageCentre(record: MatchRecord): Centre {
 function zoneOf(record: MatchRecord, centre: Centre, victim: number, step: number): KoZone {
   const position = positionAt(record, victim, step)
 
-  if (!position) return 'side'
+  if (!position) {
+    return 'side'
+  }
 
   const across = (position.x - centre.x) / centre.halfWidth
   const down = (position.y - centre.y) / centre.halfHeight
 
-  if (Math.abs(across) >= Math.abs(down)) return 'side'
+  if (Math.abs(across) >= Math.abs(down)) {
+    return 'side'
+  }
 
   // the game's y axis points down
   return down < 0 ? 'top' : 'bottom'

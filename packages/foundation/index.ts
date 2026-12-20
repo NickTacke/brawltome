@@ -1,5 +1,5 @@
 export { json, jsonb } from './columns'
-export type { CreateDatabaseOptions, Database, JsonValue, Sql, TransactionSql } from './database'
+export type { CreateDatabaseOptions, Database, JsonValue, Queryable, Sql, TransactionSql } from './database'
 export { createDatabase } from './database'
 export type { Migration } from './migration'
 export { deployedOrder } from './migrations/deployed-order'
@@ -11,7 +11,7 @@ export type { MigrationRunner } from './migrations/run'
 export { runMigrations } from './migrations/run'
 export type { BrawltomeModule } from './module'
 export { checkModuleList } from './module'
-export type { ApiClientAdmission, ModuleRuntime } from './module-runtime'
+export type { ApiClientAdmission, ModuleLogger, ModuleRuntime } from './module-runtime'
 export { createS3ObjectStore, type ObjectStore, type S3ObjectStoreOptions } from './object-store'
 export {
   apiKeySecuritySchemeName,

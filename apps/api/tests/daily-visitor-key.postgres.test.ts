@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { analyticsModule, createPostgresDailySalts } from '@brawltome/analytics'
 import type { Database } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { createDailyVisitorKeys, createServerBoundSalts, createVisitLimiter, recordSiteVisit } from '../src/visits'
 
@@ -37,7 +38,7 @@ function startProcess(client: Database, startMs: number) {
 }
 
 async function storedDays(): Promise<string[]> {
-  const rows = await database.sql<{ day: string }[]>`
+  const rows = await database.sql<Array<{ day: string }>>`
     SELECT day::text AS day FROM analytics.daily_salts ORDER BY day
   `
 

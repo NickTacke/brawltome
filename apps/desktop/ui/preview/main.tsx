@@ -8,7 +8,11 @@ const WindowPreview = lazy(() => import('./WindowPreview').then((module) => ({ d
 // dev-only: vite serves preview.html, the app build never includes it
 const params = new URLSearchParams(window.location.search)
 const page = params.get('page') ?? 'overlay'
-const root = document.getElementById('root') as HTMLElement
+const root = document.getElementById('root')
+
+if (!root) {
+  throw new Error('start the preview page: its html has no #root element')
+}
 
 function PreviewPage() {
   if (page === 'overlay') {
@@ -17,7 +21,9 @@ function PreviewPage() {
     return <OverlayPreview card={params.get('card') ?? 'solo-ranked'} bannerSide={side} />
   }
 
-  if (page === 'window') return <WindowPreview status={params.get('status') ?? 'ready'} />
+  if (page === 'window') {
+    return <WindowPreview status={params.get('status') ?? 'ready'} />
+  }
 
   return <p className="preview-missing">No preview page named {page}</p>
 }

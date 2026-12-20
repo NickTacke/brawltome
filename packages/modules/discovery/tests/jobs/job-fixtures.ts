@@ -24,7 +24,7 @@ export function discoveryLease({ kind, payload, maxAttempts = 3 }: DiscoveryLeas
   }
 }
 
-export function createQueueSpy(leases: Lease<unknown>[]) {
+export function createQueueSpy(leases: Array<Lease<unknown>>) {
   const failures: OperationFailure[] = []
   const deferrals: OperationFailure[] = []
   let completions = 0

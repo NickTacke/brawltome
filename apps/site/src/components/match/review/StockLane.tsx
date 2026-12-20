@@ -8,7 +8,7 @@ const brightestTextDamage = 150
 
 type StockLaneProps = { stocks: Stock[]; durationMs: number }
 
-// one hard-edged band per change of damage, in the colour the game gives that much damage
+// hard-edged bands, one per change of damage
 function damageGradient(stock: Stock): string {
   const lengthMs = Math.max(stock.endMs - stock.startMs, 1)
   const shareOf = (timeMs: number) => (((timeMs - stock.startMs) / lengthMs) * 100).toFixed(2)
@@ -22,7 +22,7 @@ function damageGradient(stock: Stock): string {
   return `linear-gradient(to right, ${bands.join(', ')})`
 }
 
-// the damage a lost stock went out at, over its end; hidden on a stock too short to hold it, the readout has them all
+// hidden on a stock too short to hold it, the readout has them all
 function KoDamage({ stock }: { stock: Stock }) {
   return (
     <span
@@ -34,10 +34,6 @@ function KoDamage({ stock }: { stock: Stock }) {
   )
 }
 
-/**
- * One player's match along the timeline: a round bar per stock that reddens as they take damage, in the colours the
- * game gives it. A lost stock carries the damage they went out at over its end.
- */
 export const StockLane = memo(function StockLane({ stocks, durationMs }: StockLaneProps) {
   return stocks.map((stock) => (
     <span

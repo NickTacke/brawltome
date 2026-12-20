@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, mock, spyOn } from 'bun:test'
+import { siteTelemetry } from '../src/server/telemetry'
 
 export const apiUrl = 'http://api.test'
 
@@ -10,16 +11,19 @@ const originalSecret = process.env.INTERNAL_API_SECRET
 
 // assigning undefined would store the text "undefined"
 function restoreSetting(name: string, value: string | undefined) {
-  if (value === undefined) delete process.env[name]
-  else process.env[name] = value
+  if (value === undefined) {
+    delete process.env[name]
+  } else {
+    process.env[name] = value
+  }
 }
 
-/** Points the api client at a fake api for each test in the file, and puts everything back afterwards. */
+// points the api client at a fake api for each test in the file and restores it afterwards
 export function useApiSettings() {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
     process.env.INTERNAL_API_SECRET = 'test-internal-secret'
-    spyOn(console, 'error').mockImplementation(() => undefined)
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {
@@ -30,7 +34,7 @@ export function useApiSettings() {
   })
 }
 
-/** Answers every fetch with `answer` and returns the urls asked for, with the api's base taken off. */
+// returns the paths asked for, without the api's base
 export function stubFetch(answer: (url: string) => StubAnswer): string[] {
   const urls: string[] = []
 

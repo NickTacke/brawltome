@@ -1,8 +1,9 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { createHash, randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { INSIGHTS_VERSION } from '@brawltome/match-insights'
 import { replaysModule } from '../index'
 import { readMatchInsightsFor } from '../insights'
@@ -55,6 +56,7 @@ describe.skipIf(!connectionString)('match insights', () => {
       objectStore: createMemoryObjectStore(),
       artStore: createMemoryObjectStore(),
       accounts: {} as Accounts,
+      logger: silentLogger,
     }
   })
 
@@ -76,11 +78,11 @@ describe.skipIf(!connectionString)('match insights', () => {
 
     expect(outcome).toBe('completed')
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   function insightKeys(matchId: string): string[] {
@@ -135,10 +137,13 @@ describe.skipIf(!connectionString)('match insights', () => {
     await deps.artStore.put(mapPath, new TextEncoder().encode('{"format":3}'), 'application/json')
     await deps.objectStore.delete(`insights/${matchId}/dev-1/${INSIGHTS_VERSION}-none.json.gz`)
 
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
-    const insights = await readMatchInsightsFor(deps, matchId)
+    const logger = { error: mock(() => undefined) }
+    const insights = await readMatchInsightsFor({ ...deps, logger }, matchId)
 
-    errors.mockRestore()
+    expect(logger.error).toHaveBeenCalledWith('replays.map_layout.unreadable', undefined, {
+      path: mapPath,
+      reason: expect.any(String),
+    })
 
     expect(insights?.version).toBe(INSIGHTS_VERSION)
     expect(insightKeys(matchId)).toEqual([`insights/${matchId}/dev-1/${INSIGHTS_VERSION}-none.json.gz`])
@@ -173,14 +178,15 @@ describe.skipIf(!connectionString)('match insights', () => {
   })
 
   test('a line whose insights fail is still stored, and the failure is logged with the match', async () => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
-    const matchId = await storedMatch(brokenLine())
-    const logged = errors.mock.calls.map(([message]) => String(message))
+    const logger = { error: mock(() => undefined) }
 
-    errors.mockRestore()
+    deps = { ...deps, logger }
+
+    const matchId = await storedMatch(brokenLine())
 
     expect(insightKeys(matchId)).toEqual([])
-    expect(logged).toEqual([expect.stringContaining(matchId)])
+    expect(logger.error).toHaveBeenCalledTimes(1)
+    expect(logger.error).toHaveBeenCalledWith('replays.insights.failed', expect.any(Error), { matchId })
   })
 
   test('the match carries its insights, its art and where its playback is served', async () => {

@@ -1,18 +1,16 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatWhole } from '../../lib'
 import { placeColours, sectionTitleStyle } from './guild-styles'
 import { LegendAvatar } from './LegendAvatar'
 import { PlayerLink } from './PlayerLink'
+import type { Band, RankedRecord, RatedMember, Readout } from './ranked-statistics'
 import {
   averageRating,
   axisTicks,
-  type Band,
   bandSize,
   bandSummary,
   nextReadout,
-  type RankedRecord,
-  type RatedMember,
-  type Readout,
   ratedMembers,
   ratingBands,
   tallestBandCount,
@@ -173,7 +171,9 @@ export function RankedStatistics({ members, record }: { members: RankedMember[];
   const { readout, showBand, hideBand } = useBandReadout()
   const rated = ratedMembers(members)
 
-  if (rated.length === 0) return null
+  if (rated.length === 0) {
+    return null
+  }
 
   const average = averageRating(rated)
   const bands = ratingBands(rated.map(({ elo }) => elo))

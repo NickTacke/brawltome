@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { getPlayerAction, refreshPlayerAction } from '@/app/player/[id]/actions'
-import type { PlayerData } from '@/components/player/shared'
+import type { PlayerProfileView } from '@/components/player/player-view'
 import { flushAnalytics, track } from '@/lib/analytics/browser'
 import {
   abandonRefresh,
@@ -14,10 +14,10 @@ import {
 } from '@/lib/analytics/refresh-events'
 import { publicApiUrl } from '@/lib/api-url'
 import { keepLastStanding } from '@/lib/player-reference'
+import type { PendingPlayerSections } from '@/lib/player-refresh'
 import {
   getPendingPlayerSections,
   hasCompletedPlayerRefresh,
-  type PendingPlayerSections,
   PLAYER_REFRESH_FALLBACK_POLL_MS,
   PLAYER_REFRESH_MAX_WAIT_MS,
   PLAYER_REFRESH_PUSHED_POLL_MS,
@@ -26,34 +26,28 @@ import {
   createLatestRequestTracker,
   initialPlayerRefreshState,
   playerRefreshReducer,
-  secondsUntil,
   shouldRecheckOnVisible,
 } from '@/lib/player-refresh-status'
 import { createRefreshEventPush, playerRefreshEventsUrl } from '@/lib/refresh-events'
+import { useCountdown } from './useCountdown'
 import { useStaleRefresh } from './useStaleRefresh'
 
 interface RefreshBaseline {
-  data: PlayerData | null
+  data: PlayerProfileView | null
   pending: PendingPlayerSections
 }
 
-function baselineFor(data: PlayerData | null): RefreshBaseline {
+function baselineFor(data: PlayerProfileView | null): RefreshBaseline {
   return { data, pending: getPendingPlayerSections(data) }
 }
 
-/**
- * Drives a player profile refresh cycle: requests a refresh when data is stale, automatically retries
- * rate-limited/unavailable responses with a countdown, waits for fresh data, and re-checks staleness when the tab
- * becomes visible again. While a refresh is in progress the API's completion stream wakes the page to refetch the
- * moment the refresh settles; polling remains as a slow safety net, and as the fallback when the stream is unavailable.
- */
-export function usePlayerRefresh({ id, initialData }: { id: string; initialData: PlayerData | null }) {
+// the API's completion stream wakes the page the moment a refresh settles; polling is the safety net and the fallback
+export function usePlayerRefresh({ id, initialData }: { id: string; initialData: PlayerProfileView | null }) {
   const [state, dispatch] = useReducer(playerRefreshReducer, initialPlayerRefreshState)
-  const [now, setNow] = useState(() => Date.now())
   const stateRef = useRef(state)
-  const baselineRef = useRef<RefreshBaseline>(baselineFor(initialData))
+  const [baseline, setBaseline] = useState<RefreshBaseline>(() => baselineFor(initialData))
   const mountedRef = useRef(false)
-  const initialRequestedRef = useRef(false)
+  const initialCheckedRef = useRef(false)
   const tokenInFlightRef = useRef(false)
   const previousStatusRef = useRef(state.status)
   const cycleStartedAtRef = useRef(0)
@@ -62,25 +56,30 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
   const stateDeduperRef = useRef(createStateDeduper())
   const requestTrackerRef = useRef(createLatestRequestTracker())
 
-  stateRef.current = state
+  // listeners and callbacks that outlive a render read the latest committed state through refs
+  useLayoutEffect(() => {
+    stateRef.current = state
+  })
 
   const lastStandingRef = useRef(initialData?.leaderboardStanding)
 
   const queryFn = useCallback(async () => {
     const next = keepLastStanding(lastStandingRef.current, await getPlayerAction(Number(id)))
 
-    if (next && next.leaderboardStanding !== undefined) lastStandingRef.current = next.leaderboardStanding
+    if (next?.leaderboardStanding !== undefined) {
+      lastStandingRef.current = next.leaderboardStanding
+    }
 
     return next
   }, [id])
 
   const push = useMemo(() => createRefreshEventPush(playerRefreshEventsUrl(publicApiUrl, Number(id))), [id])
 
-  const { data, error } = useStaleRefresh<PlayerData | null>({
+  const { data, error } = useStaleRefresh<PlayerProfileView | null>({
     initialData,
     queryFn,
     shouldStart: () => true,
-    isDone: (_previous, next) => hasCompletedPlayerRefresh(baselineRef.current.data, next, baselineRef.current.pending),
+    isDone: (_previous, next) => hasCompletedPlayerRefresh(baseline.data, next, baseline.pending),
     startSignal: state.pollRun > 0,
     runKey: state.pollRun,
     pollMs: PLAYER_REFRESH_FALLBACK_POLL_MS,
@@ -104,7 +103,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
 
   const dataRef = useRef(data)
 
-  dataRef.current = data
+  useLayoutEffect(() => {
+    dataRef.current = data
+  })
 
   const request = useCallback(
     async (manual: boolean, token?: string) => {
@@ -116,24 +117,26 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       }
 
       const sequence = requestTrackerRef.current.start()
-      // An older in-flight response must not overwrite the outcome of a newer request.
       const isCurrent = () => mountedRef.current && requestTrackerRef.current.isLatest(sequence)
 
       dispatch({ type: 'request', manual, now: Date.now() })
       try {
         const result = await refreshPlayerAction(Number(id), token)
 
-        if (isCurrent()) dispatch({ type: 'outcome', refresh: result.refresh, now: Date.now() })
+        if (isCurrent()) {
+          dispatch({ type: 'outcome', refresh: result.refresh, now: Date.now() })
+        }
       } catch {
-        if (isCurrent()) dispatch({ type: 'requestFailed', now: Date.now() })
+        if (isCurrent()) {
+          dispatch({ type: 'requestFailed', now: Date.now() })
+        }
       }
     },
     [id],
   )
 
-  /** Starts a new cycle measured against the data currently on screen. */
   const startCycle = useCallback(() => {
-    baselineRef.current = baselineFor(dataRef.current)
+    setBaseline(baselineFor(dataRef.current))
     void request(true)
   }, [request])
 
@@ -147,7 +150,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       })
 
     const onPageHide = (event: PageTransitionEvent) => {
-      if (isPageExit(event)) abandon()
+      if (isPageExit(event)) {
+        abandon()
+      }
     }
 
     window.addEventListener('pagehide', onPageHide)
@@ -160,30 +165,37 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
   }, [])
 
   useEffect(() => {
-    if (initialRequestedRef.current) return
+    if (initialCheckedRef.current) {
+      return
+    }
 
-    const { pending } = baselineRef.current
+    // only the first baseline decides, later cycles start their own request
+    initialCheckedRef.current = true
+    const { pending } = baseline
 
-    if (!pending.ranked && !pending.stats) return
+    if (!pending.ranked && !pending.stats) {
+      return
+    }
 
-    initialRequestedRef.current = true
     void request(true)
-  }, [request])
+  }, [request, baseline])
 
   const { status } = state
+  const secondsLeft = useCountdown(status.kind === 'waiting' ? status.retryAt : null)
 
   useEffect(() => {
     const event = refreshStateEvent(previousStatusRef.current, status, Boolean(dataRef.current))
 
     previousStatusRef.current = status
-    if (event && stateDeduperRef.current.allow(event)) track(event)
+    if (event && stateDeduperRef.current.allow(event)) {
+      track(event)
+    }
   }, [status])
 
   useEffect(() => {
-    if (status.kind !== 'waiting') return
-
-    setNow(Date.now())
-    const intervalId = setInterval(() => setNow(Date.now()), 1_000)
+    if (status.kind !== 'waiting') {
+      return
+    }
 
     const timeoutId = setTimeout(
       () => {
@@ -193,17 +205,18 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
       Math.max(0, status.retryAt - Date.now()),
     )
 
-    return () => {
-      clearInterval(intervalId)
-      clearTimeout(timeoutId)
-    }
+    return () => clearTimeout(timeoutId)
   }, [status, request])
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible') {
+        return
+      }
 
-      if (!shouldRecheckOnVisible(stateRef.current, getPendingPlayerSections(dataRef.current), Date.now())) return
+      if (!shouldRecheckOnVisible(stateRef.current, getPendingPlayerSections(dataRef.current), Date.now())) {
+        return
+      }
 
       startCycle()
     }
@@ -213,9 +226,11 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [startCycle])
 
-  const submitToken = useCallback(
+  const sendToken = useCallback(
     async (token: string) => {
-      if (tokenInFlightRef.current || stateRef.current.status.kind !== 'verifying') return
+      if (tokenInFlightRef.current || stateRef.current.status.kind !== 'verifying') {
+        return
+      }
 
       tokenInFlightRef.current = true
       try {
@@ -227,6 +242,9 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     [request],
   )
 
+  // request turns its own failures into state, so the send never rejects
+  const submitToken = useCallback((token: string) => void sendToken(token), [sendToken])
+
   const failVerification = useCallback(() => dispatch({ type: 'verificationFailed' }), [])
 
   return {
@@ -234,8 +252,8 @@ export function usePlayerRefresh({ id, initialData }: { id: string; initialData:
     error,
     status,
     isRefreshing: status.kind === 'requesting' || status.kind === 'polling',
-    careerRefreshing: baselineRef.current.pending.stats,
-    secondsLeft: status.kind === 'waiting' ? secondsUntil(status.retryAt, now) : null,
+    careerRefreshing: baseline.pending.stats,
+    secondsLeft,
     retry: startCycle,
     submitToken,
     failVerification,

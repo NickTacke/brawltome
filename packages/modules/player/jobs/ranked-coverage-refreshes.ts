@@ -33,7 +33,7 @@ export async function enqueueRankedCoverageRefresh(database: Database, brawlhall
   return accepted.outcome === 'accepted'
 }
 
-/** The coverage planner's own last refresh for each player and its last dead-lettered one, if any. */
+// the coverage planner's own last refresh for each player and its last dead-lettered one
 export async function recentRankedCoverageAttempts(
   database: Database,
   input: { windowDays: number },
@@ -52,7 +52,6 @@ export async function recentRankedCoverageAttempts(
   }))
 }
 
-/** The coverage planner's queue operations bound to one database. */
 export function createRankedCoverageRefreshes(database: Database) {
   return {
     activeBackgroundPlayerRefreshes: () => activeBackgroundPlayerRefreshes(database),

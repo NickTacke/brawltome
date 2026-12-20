@@ -4,8 +4,6 @@ import { classOf, hasKiller } from './moment-class'
 import { readLead } from './moment-lead'
 import { weaponLabel } from './weapon-names'
 
-// the moments of a match to watch back: every punish and KO, with how it began as the line records it
-
 type Sources = { facts: MatchFacts; knockouts: Knockout[]; stageHits: StageHit[] }
 
 function punishMoment(sources: Sources, punish: Punish, index: number): Moment {
@@ -51,7 +49,7 @@ function knockoutMoment(knockout: Knockout): Moment {
   }
 }
 
-/** Every punish and KO of a match in the order they happened. */
+// in the order they happened
 export function readMoments(sources: Sources): Moment[] {
   const punished = sources.facts.punishes.map((punish, index) => punishMoment(sources, punish, index))
   const unpunished = sources.knockouts.filter((knockout) => knockout.punishIndex === null).map(knockoutMoment)

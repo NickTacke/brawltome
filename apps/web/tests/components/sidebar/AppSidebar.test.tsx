@@ -2,9 +2,9 @@ import { describe, expect, mock, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { PlayerShortcutNavigationItem } from '../../../src/lib/playerShortcuts'
 
-mock.module('next/navigation', () => ({ usePathname: () => '/' }))
+await mock.module('next/navigation', () => ({ usePathname: () => '/' }))
 
-mock.module('../../../src/components/sidebar/SidebarProvider', () => ({
+await mock.module('../../../src/components/sidebar/SidebarProvider', () => ({
   useSidebar: () => ({ isMobileOpen: true, close: () => {} }),
 }))
 
@@ -21,7 +21,7 @@ const playerShortcuts: PlayerShortcutNavigationItem[] = [
   },
   ...(['Lin', 'Mira', 'Nia'] as const).map((label, index) => ({
     kind: 'pin' as const,
-    href: `/player/${44 + index}` as `/player/${number}`,
+    href: `/player/${44 + index}`,
     label,
     accessibleLabel: `Pinned Player, ${label}`,
     avatarUrl: null,

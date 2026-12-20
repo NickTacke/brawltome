@@ -10,7 +10,7 @@ function render(summary?: string): string {
   )
 }
 
-// the opening tag of the element that wraps a marker
+// the wrapper's opening tag only
 function wrapperOf(markup: string, marker: string): string {
   const markerAt = markup.indexOf(marker)
   const wrapperAt = markup.lastIndexOf('<div', markerAt)

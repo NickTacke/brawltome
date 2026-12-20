@@ -2,7 +2,8 @@ import { useRouter } from '@tanstack/react-router'
 import { useEffect } from 'react'
 import { countPageView } from '../../server/visits'
 import { isReloadNavigation, referrerDomainOf } from './browser-visit'
-import { createPageViewCounter, type PageViewCounter, watchPageViews } from './page-view-counter'
+import type { PageViewCounter } from './page-view-counter'
+import { createPageViewCounter, watchPageViews } from './page-view-counter'
 import { tabVisitIdOrNull } from './tab-visit-id'
 import { createVisitSender } from './visit-sender'
 
@@ -12,7 +13,9 @@ let tabCounter: PageViewCounter | null | undefined
 function createTabCounter(): PageViewCounter | null {
   const visitId = tabVisitIdOrNull()
 
-  if (visitId === null) return null
+  if (visitId === null) {
+    return null
+  }
 
   const send = createVisitSender({
     visitId,
@@ -21,14 +24,19 @@ function createTabCounter(): PageViewCounter | null {
     countPageView: (visit) => countPageView({ data: visit }),
   })
 
-  const navigations = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  const navigations = performance
+    .getEntriesByType('navigation')
+    .filter((entry) => entry instanceof PerformanceNavigationTiming)
+
   const isReload = isReloadNavigation(navigations)
 
   return createPageViewCounter({ isReload, send })
 }
 
 function tabCounterOrNull(): PageViewCounter | null {
-  if (tabCounter !== undefined) return tabCounter
+  if (tabCounter !== undefined) {
+    return tabCounter
+  }
 
   try {
     tabCounter = createTabCounter()
@@ -39,14 +47,16 @@ function tabCounterOrNull(): PageViewCounter | null {
   return tabCounter
 }
 
-/** Counts one page view for each page the tab shows. Effects never run in the server render. */
+// effects never run in the server render
 export function useVisitCounting(): void {
   const router = useRouter()
 
   useEffect(() => {
     const counter = tabCounterOrNull()
 
-    if (!counter) return
+    if (!counter) {
+      return
+    }
 
     return watchPageViews(router, counter)
   }, [router])

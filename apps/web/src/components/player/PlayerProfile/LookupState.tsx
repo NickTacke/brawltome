@@ -1,7 +1,8 @@
 'use client'
 
 import { NavBar } from '@/components/NavBar'
-import { LookupCard, type LookupCardProps } from './LookupCard'
+import type { LookupCardProps } from './LookupCard'
+import { LookupCard } from './LookupCard'
 
 export function LookupState(props: LookupCardProps) {
   return (

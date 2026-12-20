@@ -6,7 +6,6 @@ import { readApi } from './api'
 import { loadMyMatches, loadRecentMatches } from './match-lists'
 import { loadMyReplays } from './replay-data'
 
-/** The matches page for the visitor: everyone's latest matches, and their own once they're signed in. */
 export async function loadMatchesPage(sessionToken: string | undefined): Promise<MatchesPage> {
   const links = accountLinks(process.env.PUBLIC_API_URL)
   const headers = sessionToken ? { headers: { 'x-visitor-session': sessionToken } } : {}
@@ -14,7 +13,9 @@ export async function loadMatchesPage(sessionToken: string | undefined): Promise
   const access = await readApi('/replays/access', replayAccessSchema, 'load matches page', headers)
   const loadedAt = new Date().toISOString()
 
-  if (!access.canSee) return { kind: 'comingSoon' }
+  if (!access.canSee) {
+    return { kind: 'comingSoon' }
+  }
 
   const current = sessionToken ? await readApi('/account', accountSessionSchema, 'load matches page', headers) : null
 

@@ -1,10 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import {
-  createPlayerNameVerificationJob,
-  type PlayerNameVerificationPayload,
-} from '../../jobs/player-name-verification-job'
+import { createPlayerNameVerificationJob } from '../../jobs/player-name-verification-job'
 
 function verificationLease(): Lease<unknown> {
   return {
@@ -62,7 +59,7 @@ describe('player name verification job', () => {
 
     const job = createPlayerNameVerificationJob({
       verifyName: async (lease, admitSource) => {
-        steps.push(`verify ${(lease.payload as PlayerNameVerificationPayload).brawlhallaId}`)
+        steps.push(`verify ${lease.payload.brawlhallaId}`)
         await admitSource('brawlhalla-v0')
       },
     })

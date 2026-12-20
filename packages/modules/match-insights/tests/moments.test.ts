@@ -12,23 +12,37 @@ function expectedClass(moment: Moment): Moment['class'] {
   const killer = moment.knockout?.killer ?? null
   const isFall = killer === null || killer === moment.victim
 
-  if (!moment.lead && isFall) return 'fall'
+  if (!moment.lead && isFall) {
+    return 'fall'
+  }
 
-  if (!moment.lead && moment.knockout?.isByTeammate) return 'team-ko'
+  if (!moment.lead && moment.knockout?.isByTeammate) {
+    return 'team-ko'
+  }
 
-  if (moment.knockout) return moment.knockout.damage < earlyKoDamage ? 'early-ko' : 'ko'
+  if (moment.knockout) {
+    return moment.knockout.damage < earlyKoDamage ? 'early-ko' : 'ko'
+  }
 
-  if (!moment.lead) return 'fall'
+  if (!moment.lead) {
+    return 'fall'
+  }
 
   return moment.damage >= bigDamage ? 'big' : moment.lead.kind
 }
 
 function isInScope(moment: Moment, slot: number, scope: ReviewScope): boolean {
-  if (scope === 'taken') return moment.victim === slot
+  if (scope === 'taken') {
+    return moment.victim === slot
+  }
 
-  if (scope === 'dealt') return moment.attacker === slot
+  if (scope === 'dealt') {
+    return moment.attacker === slot
+  }
 
-  if (scope === 'kos') return moment.knockout !== null
+  if (scope === 'kos') {
+    return moment.knockout !== null
+  }
 
   const isInvolved = moment.victim === slot || moment.attacker === slot
 
@@ -58,7 +72,9 @@ describe.each(fixtures())('moments of $name', (fixture) => {
     expect(falls).toHaveLength(knockouts.filter((knockout) => knockout.punishIndex === null).length)
 
     for (const knockout of knockouts) {
-      if (knockout.punishIndex === null) continue
+      if (knockout.punishIndex === null) {
+        continue
+      }
 
       const punish = punishes[knockout.punishIndex]
 
@@ -90,12 +106,16 @@ describe.each(fixtures())('moments of $name', (fixture) => {
       expect(moment?.attacker ?? null).toBe(isFall ? null : killer)
       expect(moment?.class === 'fall').toBe(isFall)
 
-      if (moment?.lead === null) expect(moment.key).toBe(`knockout-${victim}-${moment.timeMs}`)
+      if (moment?.lead === null) {
+        expect(moment.key).toBe(`knockout-${victim}-${moment.timeMs}`)
+      }
     }
   })
 
   test('each has the class its rules give it', () => {
-    for (const moment of moments) expect(moment.class).toBe(expectedClass(moment))
+    for (const moment of moments) {
+      expect(moment.class).toBe(expectedClass(moment))
+    }
   })
 
   test('first blood is the first KO', () => {

@@ -1,27 +1,25 @@
-import { createDatabase, type Database } from '@brawltome/foundation'
-import {
-  maxProjectionConcurrency,
-  type readOperationsWorkerConfig,
-  workerDatabaseUrl,
-} from './operations-worker-config'
+import type { Database } from '@brawltome/foundation'
+import { createDatabase } from '@brawltome/foundation'
+import type { readOperationsWorkerConfig } from './operations-worker-config'
+import { maxProjectionConcurrency, workerDatabaseUrl } from './operations-worker-config'
 
-// Connection budget: every number here feeds the deploy worst case in CONTRIBUTING.md (Production) and
-// tests/database-pools.test.ts, which fails when the sum no longer fits Postgres max_connections.
+// connection budget: every number here feeds the deploy worst case in CONTRIBUTING.md (Production) and
+// tests/database-pools.test.ts, which fails when the sum no longer fits Postgres max_connections
 
 export const apiMaxConnections = 20
 
 // postgres.js runs LISTEN on one dedicated connection beside the pool, under the same application name
 export const listenerConnections = 1
 
-// One per job slot, plus the scheduler loop, a health check, a metrics scrape and the one claim that may look up a
-// discovery effect inside its transaction (claims queue on an advisory lock, so only one nests at a time).
+// one per job slot, plus the scheduler loop, a health check, a metrics scrape and the one claim that may look up a
+// discovery effect inside its transaction (claims queue on an advisory lock, so only one nests at a time)
 const workerMainExtraConnections = 4
 
-// Only projection operations use this pool, at most maxProjectionConcurrency at once. A reconciliation can hold one
+// only projection operations use this pool, at most maxProjectionConcurrency at once. a reconciliation can hold one
 // connection while it asks for a second (player: its source snapshot, then the write; clan: the write, then a repair
-// snapshot), and a delivery holding one can wait on a reconciliation's discovery lock. With one connection more than
-// there are operations, some operation can always get the connection it waits for and finish. With fewer they can
-// all wait on each other until the idle-in-transaction timeout ends them.
+// snapshot), and a delivery holding one can wait on a reconciliation's discovery lock. with one connection more than
+// there are operations, some operation can always get the connection it waits for and finish; with fewer they can all
+// wait on each other until the idle-in-transaction timeout ends them
 const workerDiscoveryMaxConnections = maxProjectionConcurrency + 1
 
 // the one list of worker clients: WorkerDatabases has exactly these keys, so a new client needs a size here and the

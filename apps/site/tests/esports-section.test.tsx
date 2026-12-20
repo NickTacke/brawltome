@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { EsportsSection } from '../src/components/player/esports/EsportsSection'
 import type { EsportsResult, EsportsSet } from '../src/components/player/esports/esports-format'
@@ -69,7 +70,7 @@ function finish(name: string, placement: number, daysAgo: number, mode: EsportsR
   return result({ id: `${mode}-${name}`, tournamentId: name, mode, placement, heading: name, title: name, startTime })
 }
 
-// the profile lists results newest first, as the server sends them
+// the server sends results newest first
 function newestFirst(results: EsportsResult[]): EsportsResult[] {
   return results.toSorted((left, right) => right.startTime - left.startTime)
 }
@@ -195,7 +196,9 @@ describe('esports tiles', () => {
   }
 
   async function click(element: Element | null | undefined, description: string) {
-    if (!(element instanceof HTMLElement)) throw new Error(`click ${description}: it is not on the page`)
+    if (!(element instanceof HTMLElement)) {
+      throw new Error(`click ${description}: it is not on the page`)
+    }
 
     await act(async () => element.click())
   }
@@ -207,7 +210,9 @@ describe('esports tiles', () => {
 
     const tile = container.querySelector('[aria-label="1st at BCX 2026"]')
 
-    if (!(tile instanceof HTMLElement)) throw new Error('no tile for the result')
+    if (!(tile instanceof HTMLElement)) {
+      throw new Error('no tile for the result')
+    }
 
     await act(async () => tile.click())
 

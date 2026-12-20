@@ -5,18 +5,13 @@ import { slotColour } from './match-styles'
 type LegendMarkProps = {
   player: { legendKey: string; name: string }
   slot: number
-  // the size and corners, as classes: a lane's mark is not a scoreboard's
   className?: string
   // true where the name stands right beside the picture
   isDecorative?: boolean
 }
 
-/**
- * A player as their legend's portrait, ringed in the colour that is theirs all over the page: on the stage, along
- * the timeline and in every table.
- */
 export function LegendMark({ player, slot, className = 'size-6 rounded-md', isDecorative = false }: LegendMarkProps) {
-  const ring = { '--tw-ring-color': slotColour(slot) } as CSSProperties
+  const ring: CSSProperties = { '--tw-ring-color': slotColour(slot) }
 
   return (
     <img

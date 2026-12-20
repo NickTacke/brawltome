@@ -30,9 +30,13 @@ function TableBody({ board, page, isLoading, avatarCount, rankWidth }: TableBody
     return <TopPlayerSkeleton avatarCount={avatarCount} rowCount={defaultPageSize} rankWidthStyle={rankWidth} />
   }
 
-  if (board === null) return <TableMessage columnCount={playerColumnCount} text="The leaderboard couldn't be loaded" />
+  if (board === null) {
+    return <TableMessage columnCount={playerColumnCount} text="The leaderboard couldn't be loaded" />
+  }
 
-  if (board.totalRows === 0) return <TableMessage columnCount={playerColumnCount} text="Nobody on this board yet" />
+  if (board.totalRows === 0) {
+    return <TableMessage columnCount={playerColumnCount} text="Nobody on this board yet" />
+  }
 
   if (board.entries.length === 0) {
     return <TableMessage columnCount={playerColumnCount} text={`Page ${page} is past the end of this board`} />

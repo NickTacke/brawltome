@@ -1,4 +1,6 @@
-import { type RankedMode, rankedRegions } from '@brawltome/game-data/ranked'
+import type { RankedMode } from '@brawltome/game-data/ranked'
+import { rankedRegions } from '@brawltome/game-data/ranked'
+import { isIntegerBetween, isOneOf, isRecord, readPayloadObject } from './domain/payload-fields'
 import type { JobContract, Lease } from './jobs/job-definition'
 
 export const workClasses = [
@@ -25,8 +27,8 @@ export type BackgroundWorkClass = (typeof backgroundWorkClasses)[number]
 export const minLeaderboardIntervalMs = 60_000
 export const maxLeaderboardIntervalMs = 24 * 60 * 60 * 1000
 export const maxLeaderboardPageDepth = 20
-// Four attempts with the worker's exponential retry backoff span roughly 2s + 6s + 15s, so a brief upstream
-// outage is ridden out while the profile page is still waiting for the refresh.
+// four attempts with the worker's exponential retry backoff span roughly 2s + 6s + 15s, so a brief upstream
+// outage is ridden out while the profile page is still waiting for the refresh
 export const interactiveRefreshMaxAttempts = 4
 
 export type OperationProvenance = {
@@ -66,29 +68,23 @@ export type LeaderboardOperationPayload = {
   intervalMs: number
 }
 
-export function validateLeaderboardOperationPayload(payload: LeaderboardOperationPayload): LeaderboardOperationPayload {
-  if (
-    !Number.isSafeInteger(payload.pageDepth) ||
-    payload.pageDepth < 1 ||
-    payload.pageDepth > maxLeaderboardPageDepth
-  ) {
+export function validateLeaderboardOperationPayload(value: unknown): LeaderboardOperationPayload {
+  const { pageDepth, intervalMs } = readPayloadObject(value, 'leaderboard')
+
+  if (!isIntegerBetween(pageDepth, 1, maxLeaderboardPageDepth)) {
     throw new Error(`leaderboard pageDepth must be an integer between 1 and ${maxLeaderboardPageDepth}`)
   }
 
-  if (
-    !Number.isSafeInteger(payload.intervalMs) ||
-    payload.intervalMs < minLeaderboardIntervalMs ||
-    payload.intervalMs > maxLeaderboardIntervalMs
-  ) {
+  if (!isIntegerBetween(intervalMs, minLeaderboardIntervalMs, maxLeaderboardIntervalMs)) {
     throw new Error(
       `leaderboard intervalMs must be an integer between ${minLeaderboardIntervalMs} and ${maxLeaderboardIntervalMs}`,
     )
   }
 
-  return payload
+  return { pageDepth, intervalMs }
 }
 
-// Reads every page of one region's V1 leaderboards to keep every ranked player's standing current in Players.
+// reads every page of one region's V1 leaderboards to keep every ranked player's standing current
 export const leaderboardDeepCrawlKind = 'leaderboard-deep-crawl'
 export const leaderboardDeepCrawlRegions = rankedRegions
 export const minLeaderboardDeepCrawlIntervalMs = 60 * 60 * 1000
@@ -98,37 +94,46 @@ export type LeaderboardDeepCrawlRegion = (typeof leaderboardDeepCrawlRegions)[nu
 // only the modes whose standings feed player profiles, 3v3 is not crawled
 export const leaderboardDeepCrawlModes = ['1v1', 'solo2v2', '2v2'] as const satisfies readonly RankedMode[]
 export type LeaderboardDeepCrawlMode = (typeof leaderboardDeepCrawlModes)[number]
-// A payload without a mode is a 1v1 crawl (the original schedules).
+// a payload without a mode is a 1v1 crawl, as the original schedules were
 export type LeaderboardDeepCrawlPayload = {
   mode?: LeaderboardDeepCrawlMode
   region: LeaderboardDeepCrawlRegion
   intervalMs: number
 }
 
-export function validateLeaderboardDeepCrawlPayload(payload: LeaderboardDeepCrawlPayload): LeaderboardDeepCrawlPayload {
-  if (!(leaderboardDeepCrawlRegions as readonly string[]).includes(payload.region)) {
+export function validateLeaderboardDeepCrawlPayload(value: unknown): LeaderboardDeepCrawlPayload {
+  const payload = readPayloadObject(value, 'leaderboard deep crawl')
+  const { mode, region, intervalMs } = payload
+
+  if (!isOneOf(region, leaderboardDeepCrawlRegions)) {
     throw new Error('leaderboard deep crawl region is not a regional leaderboard scope')
   }
 
-  if (
-    !Number.isSafeInteger(payload.intervalMs) ||
-    payload.intervalMs < minLeaderboardDeepCrawlIntervalMs ||
-    payload.intervalMs > maxLeaderboardDeepCrawlIntervalMs
-  ) {
+  if (!isIntegerBetween(intervalMs, minLeaderboardDeepCrawlIntervalMs, maxLeaderboardDeepCrawlIntervalMs)) {
     throw new Error(
       `leaderboard deep crawl intervalMs must be an integer between ${minLeaderboardDeepCrawlIntervalMs} and ${maxLeaderboardDeepCrawlIntervalMs}`,
     )
   }
 
-  if (payload.mode !== undefined && !(leaderboardDeepCrawlModes as readonly string[]).includes(payload.mode)) {
+  if (mode === undefined) {
+    assertFieldCount(payload, 2)
+
+    return { region, intervalMs }
+  }
+
+  if (!isOneOf(mode, leaderboardDeepCrawlModes)) {
     throw new Error('leaderboard deep crawl mode must be 1v1, solo2v2, or 2v2')
   }
 
-  if (Object.keys(payload).length !== (payload.mode === undefined ? 2 : 3)) {
+  assertFieldCount(payload, 3)
+
+  return { mode, region, intervalMs }
+}
+
+function assertFieldCount(payload: Record<string, unknown>, count: number): void {
+  if (Object.keys(payload).length !== count) {
     throw new Error('leaderboard deep crawl payload has unexpected fields')
   }
-
-  return payload
 }
 
 export const rankingRetentionKind = 'ranking-retention'
@@ -141,28 +146,25 @@ export type RankingRetentionPayload = {
   maxGenerations: number
 }
 
-export function validateRankingRetentionPayload(payload: RankingRetentionPayload): RankingRetentionPayload {
-  if (
-    !Number.isSafeInteger(payload.retentionHours) ||
-    payload.retentionHours < minRankingRetentionHours ||
-    payload.retentionHours > maxRankingRetentionHours
-  ) {
+export function validateRankingRetentionPayload(value: unknown): RankingRetentionPayload {
+  const payload = readPayloadObject(value, 'ranking retention')
+  const { retentionHours, maxGenerations } = payload
+
+  if (!isIntegerBetween(retentionHours, minRankingRetentionHours, maxRankingRetentionHours)) {
     throw new Error(
       `ranking retention retentionHours must be an integer between ${minRankingRetentionHours} and ${maxRankingRetentionHours}`,
     )
   }
 
-  if (
-    !Number.isSafeInteger(payload.maxGenerations) ||
-    payload.maxGenerations < 1 ||
-    payload.maxGenerations > maxRankingRetentionBatch
-  ) {
+  if (!isIntegerBetween(maxGenerations, 1, maxRankingRetentionBatch)) {
     throw new Error(`ranking retention maxGenerations must be an integer between 1 and ${maxRankingRetentionBatch}`)
   }
 
-  if (Object.keys(payload).length !== 2) throw new Error('ranking retention payload has unexpected fields')
+  if (Object.keys(payload).length !== 2) {
+    throw new Error('ranking retention payload has unexpected fields')
+  }
 
-  return payload
+  return { retentionHours, maxGenerations }
 }
 
 // stores every stored clan's guild points once a week; the week comes from the schedule window, so it has no payload
@@ -243,7 +245,7 @@ export type CreateScheduleResult = {
 
 export type MaterializeSchedulesResult = {
   occurrencesCreated: number
-  occurrences: {
+  occurrences: Array<{
     scheduleId: string
     occurrenceId: string
     operationId: string
@@ -251,27 +253,27 @@ export type MaterializeSchedulesResult = {
     workClass: WorkClass
     latenessMs: number
     missedWindowCount: number
-  }[]
+  }>
 }
 
-// Admission rejections reuse the dead_letter status but are expected user-facing outcomes, not failed work.
+// admission rejections reuse the dead_letter status but are expected outcomes, not failed work
 export const admissionRejectionCodes = ['actor_rate_limited', 'admission_reservation_expired'] as const
 export type DeadLetterReason = 'execution' | 'admission_rejected'
 
 export type OperationsTelemetrySnapshot = {
   observedAt: string
-  oldestPending: { workClass: WorkClass; ageMs: number }[]
-  deadLetters: {
+  oldestPending: Array<{ workClass: WorkClass; ageMs: number }>
+  deadLetters: Array<{
     workClass: WorkClass
     kind: OperationLease['kind']
     reason: DeadLetterReason
     cohort: OperationCohort
     count: number
-  }[]
-  scheduleLateness: { kind: OperationLease['kind']; latenessMs: number }[]
+  }>
+  scheduleLateness: Array<{ kind: OperationLease['kind']; latenessMs: number }>
 }
 
-// Published by refresh-operations/0026 whenever a player refresh reaches a terminal status.
+// published by refresh-operations/0026 whenever a player refresh reaches a terminal status
 export const playerRefreshSettledChannel = 'refresh_operations_player_refresh_settled'
 
 export type PlayerRefreshSettled = {
@@ -289,15 +291,23 @@ export function parsePlayerRefreshSettled(payload: string): PlayerRefreshSettled
     return null
   }
 
-  if (!value || typeof value !== 'object') return null
+  if (!isRecord(value)) {
+    return null
+  }
 
-  const { operationId, brawlhallaId, status } = value as Record<string, unknown>
+  const { operationId, brawlhallaId, status } = value
 
-  if (typeof operationId !== 'string' || operationId.length === 0 || operationId.length > 64) return null
+  if (typeof operationId !== 'string' || operationId.length === 0 || operationId.length > 64) {
+    return null
+  }
 
-  if (typeof brawlhallaId !== 'number' || !Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) return null
+  if (typeof brawlhallaId !== 'number' || !Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) {
+    return null
+  }
 
-  if (status !== 'succeeded' && status !== 'dead_letter') return null
+  if (status !== 'succeeded' && status !== 'dead_letter') {
+    return null
+  }
 
   return { operationId, brawlhallaId, status }
 }
@@ -319,12 +329,12 @@ type LeaseFields = {
   scheduleWindowAt: string | null
 }
 
-// Background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
-// belong to no account assignment.
+// background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
+// belong to no account assignment
 export const recentlyViewedCohort = 'recently-viewed' as const
 
-// Background refreshes that keep the ranked profiles of high-rated leaderboard players fresh. They fetch the ranked
-// section only, one V0 call each, and share the primary-monitoring work class like the recently viewed cohort.
+// background refreshes that keep the ranked profiles of high-rated leaderboard players fresh. they fetch the ranked
+// section only, one V0 call each, and share the primary-monitoring work class like the recently viewed cohort
 export const rankedCoverageCohort = 'ranked-coverage' as const
 
 // the background group an operation's payload names, as telemetry labels it; work outside a cohort is 'none'
@@ -337,7 +347,7 @@ export type OperationLease =
   | (LeaseFields & {
       kind: 'interactive-player-refresh'
       workClass: 'interactive'
-      payload: { brawlhallaId: number; staleSections: ('ranked' | 'stats')[] }
+      payload: { brawlhallaId: number; staleSections: Array<'ranked' | 'stats'> }
     })
   | (LeaseFields & {
       kind: 'interactive-player-refresh'
@@ -384,7 +394,7 @@ export type OperationLease =
   | (LeaseFields & {
       kind: 'clan-refresh'
       workClass: 'interactive'
-      payload: { clanId: number; staleSections: ('profile' | 'roster')[] }
+      payload: { clanId: number; staleSections: Array<'profile' | 'roster'> }
     })
   | (LeaseFields & {
       kind: typeof clanWeeklySnapshotKind
@@ -481,11 +491,12 @@ export type DeadLetterAuditAction = {
 export type DeadLetterInspection = {
   operation: DeadLetterListItem & {
     dedupeKey: string
-    payload: OperationLease['payload']
+    // stored json as it is, since a dead letter may hold a payload its job no longer parses
+    payload: unknown
     payloadVersion: number
     replayedFromOperationId: string | null
   }
-  attempts: {
+  attempts: Array<{
     attemptNumber: number
     leaseToken: number
     leaseOwner: string
@@ -493,33 +504,33 @@ export type DeadLetterInspection = {
     finishedAt: string | null
     outcome: 'succeeded' | 'retry' | 'dead_letter' | 'lease_expired' | null
     error: OperationFailure | null
-  }[]
-  proofEffects: {
+  }>
+  proofEffects: Array<{
     operationKey: string
     effectValue: { value: string }
     createdAt: string
-  }[]
-  interactiveEffects: {
+  }>
+  interactiveEffects: Array<{
     section: 'ranked' | 'stats' | 'profile' | 'roster'
     leaseToken: number
     completedAt: string
-  }[]
-  leaderboardEffects: {
+  }>
+  leaderboardEffects: Array<{
     operationKey: string
     leaseToken: number
     createdAt: string
-  }[]
-  statisticsEffects: {
+  }>
+  statisticsEffects: Array<{
     operationKey: string
     kind: StatisticsCollectionKind
     leaseToken: number
     createdAt: string
-  }[]
-  statisticsPublicationEffects: {
+  }>
+  statisticsPublicationEffects: Array<{
     operationKey: string
     leaseToken: number
     createdAt: string
-  }[]
+  }>
   schedule: {
     scheduleId: string
     scheduleKey: string

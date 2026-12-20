@@ -4,10 +4,12 @@
 import { beforeAll, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { loadReplay, type Manifest } from '..'
+import type { Manifest } from '..'
+import { loadReplay } from '..'
 import type { ArtGroup } from '../src/format.ts'
 import { ArtSet } from '../src/placement.ts'
-import { type ArtSetDump, boneNamesOf, dumpArtSet } from './art-set-dump.ts'
+import type { ArtSetDump } from './art-set-dump.ts'
+import { boneNamesOf, dumpArtSet } from './art-set-dump.ts'
 import { stubImageBitmaps } from './art-store.ts'
 import { writePack } from './pack-writer.ts'
 
@@ -47,7 +49,9 @@ test('no frame past the end of a format 3 row shows a piece', () => {
   )
 
   for (const weapon of set.weapons()) {
-    for (const name of boneNames) expect(set.tail(weapon, set.nameId(name))).toBeUndefined()
+    for (const name of boneNames) {
+      expect(set.tail(weapon, set.nameId(name))).toBeUndefined()
+    }
   }
 })
 
@@ -80,15 +84,23 @@ const manifest = {
 
 // serves the manifest, the groups, an empty pack and a stand-in for every sheet
 async function fetchFixture(url: string): Promise<Response> {
-  if (url === manifestUrl) return Response.json(manifest)
+  if (url === manifestUrl) {
+    return Response.json(manifest)
+  }
 
-  if (url === `${artUrl}${packPath}`) return new Response(writePack([]))
+  if (url === `${artUrl}${packPath}`) {
+    return new Response(writePack([]))
+  }
 
   const name = groupNames.find((groupName) => url === `${artUrl}art/${groupName}.json`)
 
-  if (name) return Response.json(readJson(name))
+  if (name) {
+    return Response.json(readJson(name))
+  }
 
-  if (url.startsWith(`${artUrl}sheets/`)) return new Response(new Blob(['sheet']))
+  if (url.startsWith(`${artUrl}sheets/`)) {
+    return new Response(new Blob(['sheet']))
+  }
 
   return new Response(null, { status: 404 })
 }

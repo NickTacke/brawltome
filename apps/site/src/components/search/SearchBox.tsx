@@ -1,8 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
-import { type FocusEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react'
+import type { FocusEvent, KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SearchField } from './SearchField'
 import { SearchPanel } from './SearchPanel'
-import { enterTarget, type SearchTarget, searchTerm } from './search-keys'
+import type { SearchTarget } from './search-keys'
+import { enterTarget, searchTerm } from './search-keys'
 import { tabSearchReporter } from './tab-search-reporter'
 import { usePageDim } from './use-page-dim'
 import { useResultView } from './use-result-view'
@@ -24,7 +26,9 @@ export function SearchBox() {
 
   // keeps the highlighted row in sight when the arrow keys move past the panel's edge
   useEffect(() => {
-    if (view.activeIndex < 0) return
+    if (view.activeIndex < 0) {
+      return
+    }
 
     rootRef.current?.querySelector('[data-active=true]')?.scrollIntoView({ block: 'nearest' })
   }, [view.activeIndex])
@@ -54,30 +58,40 @@ export function SearchBox() {
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === 'Escape') close()
+    if (event.key === 'Escape') {
+      close()
+    }
 
     if (event.key === 'Enter') {
       const target = enterTarget(query, view.highlighted)
 
       // a typed brawlhalla id opens a player too, but picks no result
-      if (view.highlighted) reportPick(view.activeIndex)
+      if (view.highlighted) {
+        reportPick(view.activeIndex)
+      }
 
-      if (target) open(target)
+      if (target) {
+        open(target)
+      }
     }
 
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return
+    }
 
     event.preventDefault()
     view.move(event.key === 'ArrowDown' ? 1 : -1)
   }
 
   function closeWhenFocusLeaves(event: FocusEvent) {
-    if (!rootRef.current?.contains(event.relatedTarget as Node | null)) close()
+    if (!rootRef.current?.contains(event.relatedTarget)) {
+      close()
+    }
   }
 
   return (
     // focus leaving any part of the search, field or result, closes it
-    // biome-ignore lint/a11y/noStaticElementInteractions: blur bubbles up from the field and the result links
+    // blur bubbles up from the field and the result links
     <div ref={rootRef} onBlur={closeWhenFocusLeaves} className="relative z-50 mt-5 w-full max-w-xl">
       <SearchField
         inputRef={inputRef}

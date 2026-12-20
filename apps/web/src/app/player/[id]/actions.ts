@@ -15,7 +15,7 @@ export async function refreshPlayerAction(id: number, turnstileToken?: string) {
   return await trpc.player.requestRefresh.mutate({ id, turnstileToken })
 }
 
-// Counts the view as background refresh demand. Best effort: a failure never affects the page.
+// a view counts as demand for background refreshes
 export async function recordProfileViewAction(id: number) {
   try {
     const trpc = await getServerActionTrpc()

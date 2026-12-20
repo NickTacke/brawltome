@@ -5,14 +5,22 @@ function useCloseOnOutsidePress(isOpen: boolean, close: () => void) {
   const rootRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      return
+    }
 
     function closeIfOutside(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) close()
+      const isInside = event.target instanceof Node && rootRef.current?.contains(event.target)
+
+      if (!isInside) {
+        close()
+      }
     }
 
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape') close()
+      if (event.key === 'Escape') {
+        close()
+      }
     }
 
     document.addEventListener('pointerdown', closeIfOutside)
@@ -27,7 +35,7 @@ function useCloseOnOutsidePress(isOpen: boolean, close: () => void) {
   return rootRef
 }
 
-/** The footer's theme picker, so visitors who aren't signed in can choose a theme too. */
+// in the footer, so visitors who aren't signed in can choose a theme too
 export function ThemeButton({ className }: { className: string }) {
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useCloseOnOutsidePress(isOpen, () => setIsOpen(false))

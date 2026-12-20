@@ -10,9 +10,15 @@ export function boneNamesOf(groups: AnyArtGroup[]): string[] {
   const names = new Set<string>()
 
   for (const group of groups) {
-    for (const name of Object.keys(group.bones)) names.add(name)
+    for (const name of Object.keys(group.bones)) {
+      names.add(name)
+    }
 
-    for (const bones of Object.values(group.weapons)) for (const name of Object.keys(bones)) names.add(name)
+    for (const bones of Object.values(group.weapons)) {
+      for (const name of Object.keys(bones)) {
+        names.add(name)
+      }
+    }
   }
 
   return [...names].sort()
@@ -27,7 +33,9 @@ export function dumpArtSet(set: ArtSet, boneNames: string[]): ArtSetDump {
     for (const name of boneNames) {
       const row = set.pieces(weapon, set.nameId(name))
 
-      if (row) rows[name] = Array.from(row)
+      if (row) {
+        rows[name] = Array.from(row)
+      }
     }
 
     dump[weapon] = rows

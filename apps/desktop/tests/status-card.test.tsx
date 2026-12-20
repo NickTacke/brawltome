@@ -8,7 +8,7 @@ function render(status: StatusView): string {
 }
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]*>/g, '')
+  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 describe('status card', () => {

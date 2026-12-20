@@ -1,9 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { runJobOnce } from '@brawltome/queue/testing'
-import {
-  createStatisticsPublicationJob,
-  type StatisticsPublicationJobDependencies,
-} from '../../jobs/statistics-publication-job'
+import type { StatisticsPublicationJobDependencies } from '../../jobs/statistics-publication-job'
+import { createStatisticsPublicationJob } from '../../jobs/statistics-publication-job'
 import { createQueueSpy, statisticsLease } from './job-fixtures'
 
 const generationId = '10000000-0000-4000-8000-000000000001'
@@ -20,7 +18,7 @@ function createJob(statistics: StatisticsStub = {}) {
       preflightPublication: async () => 'missing',
       validateAndPublish: async () => ({ result: 'applied', decision: null }),
       ...statistics,
-    } as StatisticsPublicationJobDependencies['statistics'],
+    },
   })
 }
 

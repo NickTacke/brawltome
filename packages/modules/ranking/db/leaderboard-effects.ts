@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type {
   DeadLetterInspection,
   EffectState,
@@ -23,8 +23,8 @@ export const leaderboardEffects = rankingsSchema.table('leaderboard_effects', {
 
 type EffectLookup = { effectOperationId: string }
 
-export async function leaderboardEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
-  const [effect] = await sql<{ operation_id: string }[]>`
+export async function leaderboardEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
+  const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM rankings.leaderboard_effects
     WHERE operation_id = ${lease.effectOperationId}
   `
@@ -53,7 +53,9 @@ export async function readAppliedLeaderboardEffects(
   transaction: Transaction,
   effectOperationIds: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  if (effectOperationIds.length === 0) return new Set()
+  if (effectOperationIds.length === 0) {
+    return new Set()
+  }
 
   const rows = await transaction
     .select({ operationId: leaderboardEffects.operationId })
@@ -64,10 +66,10 @@ export async function readAppliedLeaderboardEffects(
 }
 
 export async function recordLeaderboardEffect(
-  transaction: Sql,
+  transaction: Queryable,
   lease: HeldLeaderboardLease,
 ): Promise<LeaderboardEffectResult> {
-  const [result] = await transaction<{ result: LeaderboardEffectResult }[]>`
+  const [result] = await transaction<Array<{ result: LeaderboardEffectResult }>>`
     SELECT rankings.record_leaderboard_effect(
       ${lease.operationId},
       ${lease.operationKey},

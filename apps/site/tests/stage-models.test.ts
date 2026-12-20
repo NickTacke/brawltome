@@ -1,15 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, StageBox } from '@brawltome/contracts'
-import {
-  type Bubble,
-  type CameraTrack,
-  cameraAt,
-  cameraTrack,
-  type PlayerPose,
-  type Rect,
-  type Replay,
-  type Timeline,
-} from '@brawltome/replay-player'
+import type { Bubble, CameraTrack, PlayerPose, Rect, Replay, Timeline } from '@brawltome/replay-player'
+import { cameraAt, cameraTrack } from '@brawltome/replay-player'
 import { formatClock } from '../src/components/match/match-format'
 import { damageColour } from '../src/components/match/match-styles'
 import { artBoxOf } from '../src/components/match/stage/art-box'
@@ -36,12 +28,8 @@ import { posesAt, valueAt } from '../src/components/match/stage/pose'
 import { cameraNow, cameraPathKey } from '../src/components/match/stage/stage-camera'
 import { tagLifts } from '../src/components/match/stage/tag-stack'
 import { mixCameras } from '../src/components/match/stage/use-camera-blend'
-import {
-  areLegendsDrawn,
-  initialLegends,
-  type Legends,
-  legendsStateOf,
-} from '../src/components/match/stage/use-legends'
+import type { Legends } from '../src/components/match/stage/use-legends'
+import { areLegendsDrawn, initialLegends, legendsStateOf } from '../src/components/match/stage/use-legends'
 import { frameElapsedMs } from '../src/components/match/stage/use-playback'
 import { weaponIconName } from '../src/components/match/weapon-icon'
 import { readInsights, readPlayback } from './match-fixtures'
@@ -79,7 +67,7 @@ describe('reading the playback timeline', () => {
 
 describe('poses', () => {
   test('a list of changes holds its last value at or before a step', () => {
-    const changes: [number, string][] = [
+    const changes: Array<[number, string]> = [
       [10, 'a'],
       [20, 'b'],
     ]
@@ -123,7 +111,7 @@ describe('poses', () => {
   })
 })
 
-// the same rectangle, give or take the last bits of a float
+// equal up to float rounding
 function expectCamera(camera: Rect, wanted: Rect) {
   expect(camera.x).toBeCloseTo(wanted.x, 6)
   expect(camera.y).toBeCloseTo(wanted.y, 6)
@@ -137,7 +125,7 @@ function middleOf(rect: Rect): { x: number; y: number } {
 
 describe('the camera', () => {
   const wholeBox = { x: box.minX, y: box.minY, width: box.width, height: box.height }
-  // Shiganshina District's camera bounds are wider than the game's screen, Twilight Grove's taller
+  // the camera bounds of Shiganshina District are wider than the game's screen, Twilight Grove's taller
   const wideBox: StageBox = { minX: -750, minY: -750, width: 4900, height: 2650 }
   const tallBox: StageBox = { minX: -2371, minY: -1300, width: 4742.15, height: 3035 }
 
@@ -242,7 +230,9 @@ describe('the camera', () => {
     for (let step = timeline.startStep; step <= timeline.endStep; step += 30) {
       const view = cameraAt(track, step)
 
-      if (!view) throw new Error(`the camera has no view at step ${step}`)
+      if (!view) {
+        throw new Error(`the camera has no view at step ${step}`)
+      }
 
       expect(view.width / view.height).toBeCloseTo(frameAspect, 6)
       expect(view.x).toBeGreaterThanOrEqual(bounds.x - 0.001)

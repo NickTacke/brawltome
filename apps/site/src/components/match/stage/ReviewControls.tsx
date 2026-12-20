@@ -3,13 +3,14 @@ import type { RefObject } from 'react'
 import { IconTooltip, iconTooltipParent } from '../../IconTooltip'
 import { formatClock } from '../match-format'
 import type { LanesFold } from './use-lanes-fold'
-import { type Playback, playbackSpeeds } from './use-playback'
+import type { Playback } from './use-playback'
+import { playbackSpeeds } from './use-playback'
 
-// a finger's size on a phone, where the buttons lie under the stage
+// phone:size-11 is a finger's size
 const barButton =
   'flex size-7 shrink-0 phone:size-11 cursor-pointer items-center justify-center rounded-md text-soft transition-colors hover:bg-raised hover:text-strong disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent'
 
-// what the two buttons beside play do: a step in time while watching, a step to a stop in a review
+// a step in time while watching, a step to a stop in a review
 export type Stepping = {
   backLabel: string
   onLabel: string
@@ -18,7 +19,7 @@ export type Stepping = {
   onStep: (direction: -1 | 1) => void
 }
 
-// which stop of how many a review is on, none of them yet before the first one, and what plays it once more
+// index is -1 before the first stop
 export type StopCount = { index: number; total: number; onReplay: () => void }
 
 type StepButtonProps = { label: string; keyName: string; isEnabled: boolean; onPress: () => void; isOn: boolean }
@@ -42,7 +43,6 @@ function StepButton({ label, keyName, isEnabled, onPress, isOn }: StepButtonProp
 
 type TransportButtonsProps = { playback: Playback; stepping: Stepping }
 
-// play between a step back and a step on, as the space bar sits between the arrow keys that do the same
 function TransportButtons({ playback, stepping }: TransportButtonsProps) {
   const playLabel = playback.isPlaying ? 'Pause' : 'Play'
   const PlayIcon = playback.isPlaying ? Pause : Play
@@ -78,7 +78,6 @@ function TransportButtons({ playback, stepping }: TransportButtonsProps) {
 
 type ReplayClockProps = {
   playback: Playback
-  // false where something else needs the room: the time alone
   hasLength: boolean
 }
 
@@ -91,7 +90,7 @@ function ReplayClock({ playback, hasLength }: ReplayClockProps) {
   )
 }
 
-/** After the lanes on the stage: the speed. A menu would be cut off by the stage's edge, so it is a button that steps through the speeds. */
+// a menu would be cut off by the stage's edge, so the button steps through the speeds
 export function SpeedButton({ playback }: { playback: Playback }) {
   const { speed, setSpeed } = playback
   const next = playbackSpeeds[(playbackSpeeds.indexOf(speed) + 1) % playbackSpeeds.length] ?? 1
@@ -110,18 +109,16 @@ export function SpeedButton({ playback }: { playback: Playback }) {
 
 type FoldButtonProps = {
   fold: LanesFold
-  // the name opens away from the stage's edge the lanes lie along
   isAlongTop: boolean
   buttonRef?: RefObject<HTMLButtonElement | null>
 }
 
-/** After the speed: folds the lanes down to a thin bar, for more of the stage, and back. */
 export function FoldButton({ fold, isAlongTop, buttonRef }: FoldButtonProps) {
   const label = fold.isFolded ? 'Show timeline' : 'Hide timeline'
   const Icon = fold.isFolded ? PanelBottomOpen : PanelBottomClose
   const name = `${label} (T)`
 
-  // along the bottom the button sits in the screen's corner, so its name opens above it and in towards the stage
+  // along the bottom the button sits in the screen's corner, so the tooltip opens above it and inwards
   const tooltip = isAlongTop ? <IconTooltip label={name} /> : <IconTooltip label={name} align="end" side="above" />
 
   return (
@@ -139,7 +136,6 @@ export function FoldButton({ fold, isAlongTop, buttonRef }: FoldButtonProps) {
   )
 }
 
-// pressing the count plays the stop it names once more
 function StopCountButton({ count }: { count: StopCount }) {
   return (
     <button
@@ -157,17 +153,13 @@ function StopCountButton({ count }: { count: StopCount }) {
 }
 
 type TransportColumnProps = TransportButtonsProps & {
-  // a review's place among its stops; none while watching
+  // null while watching
   count: StopCount | null
-  // in the low bar of folded lanes the clock follows the steps, as it does on a phone
+  // in the folded lanes' low bar
   isRow: boolean
 }
 
-/**
- * In the stage's corner: the steps around play, and under them the clock. In a review the clock gives the length of
- * the match up for which stop it is on, so the corner is as wide in both and the lanes never move. On a phone the
- * clock follows the steps in the row under the stage.
- */
+// a review swaps the clock's length for the stop count, so the corner keeps its width and the lanes never move
 export function TransportColumn({ playback, stepping, count, isRow }: TransportColumnProps) {
   const direction = isRow ? 'flex-row gap-2' : 'flex-col gap-1 phone:flex-row phone:gap-2'
 

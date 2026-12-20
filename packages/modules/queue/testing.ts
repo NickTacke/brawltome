@@ -1,6 +1,8 @@
 import type { AttemptOutcome, JobContract, JobDefinition, QueueWorker } from './jobs/job-definition'
-import { type RunOneJobOptions, runClaimedJob } from './jobs/run-one-job'
-import { type AdmissionConfig, type WorkClass, workClasses } from './model'
+import type { RunOneJobOptions } from './jobs/run-one-job'
+import { runClaimedJob } from './jobs/run-one-job'
+import type { AdmissionConfig, WorkClass } from './model'
+import { workClasses } from './model'
 
 const testWorkerId = 'test-worker'
 
@@ -31,7 +33,7 @@ function parseTestJobPayload(value: unknown): TestJobPayload {
     throw new Error('test job value must be a string')
   }
 
-  return value as TestJobPayload
+  return { value: value.value }
 }
 
 // a job no module owns, for tests about the queue itself
@@ -58,7 +60,9 @@ export async function runJobOnce<Payload>(
   const resolved: RunOneJobOptions = { leaseMs: 30_000, retryDelayMs: 1_000, admission: testAdmission, ...options }
   const claimed = await queue.claim(testWorkerId, resolved.leaseMs, resolved.admission, job.kind)
 
-  if (!claimed) throw new Error(`run job once for kind ${job.kind}: no operation was due`)
+  if (!claimed) {
+    throw new Error(`run job once for kind ${job.kind}: no operation was due`)
+  }
 
-  return runClaimedJob(queue, claimed, job as JobDefinition<unknown>, resolved)
+  return runClaimedJob(queue, claimed, job, resolved)
 }

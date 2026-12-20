@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { claimJob, completeJob, failJob, releaseJob, renewLease } from '../jobs'
 import type { ReplaysDeps } from '../model'
@@ -41,14 +42,16 @@ describe.skipIf(!connectionString)('replay jobs', () => {
       },
     } as unknown as Accounts
 
-    deps = { database, objectStore: createMemoryObjectStore(), artStore: null, accounts }
+    deps = { database, objectStore: createMemoryObjectStore(), artStore: null, accounts, logger: silentLogger }
   })
 
   async function playerAccount(brawlhallaId: number | null): Promise<string> {
     const accountId = randomUUID()
 
     await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
-    if (brawlhallaId) primaryPlayers.set(accountId, brawlhallaId)
+    if (brawlhallaId) {
+      primaryPlayers.set(accountId, brawlhallaId)
+    }
 
     return accountId
   }
@@ -64,7 +67,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
   }
 
   async function uploadStatus(uploadId: string | null) {
-    const [row] = await database.sql<{ status: string; code: string | null }[]>`
+    const [row] = await database.sql<Array<{ status: string; code: string | null }>>`
       SELECT status, rejection->>'code' AS code FROM replays.uploads WHERE id = ${uploadId as string}
     `
 
@@ -104,7 +107,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(result).toBe('completed')
 
-    const [match] = await database.sql<{ id: string; build: string; timelineKey: string; players: number }[]>`
+    const [match] = await database.sql<Array<{ id: string; build: string; timelineKey: string; players: number }>>`
       SELECT match.id, match.build, match.timeline_key AS "timelineKey",
         (SELECT count(*)::int FROM replays.match_players WHERE match_id = match.id) AS players
       FROM replays.matches AS match
@@ -112,11 +115,11 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(match).toMatchObject({ build: 'dev-1', players: 2 })
     expect(match?.timelineKey).toBe(`lines/${replay.hex}/dev-1-${claimed?.leaseToken}.json.gz`)
-    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey)
     expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'done', code: null })
   })
 
-  async function storedScores(line: string): Promise<(number | null)[]> {
+  async function storedScores(line: string): Promise<Array<number | null>> {
     await uploadAs(await playerAccount(null), fakeReplay().bytes, true)
 
     const claimed = await claimJob(deps, report)
@@ -129,7 +132,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(result).toBe('completed')
 
-    const players = await database.sql<{ score: number | null }[]>`
+    const players = await database.sql<Array<{ score: number | null }>>`
       SELECT score FROM replays.match_players ORDER BY slot
     `
 
@@ -159,7 +162,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'rejected', code: 'not-your-match' })
     expect(deps.objectStore.keys()).not.toContain(`replays/${replay.hex}.replay`)
 
-    const [matches] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.matches`
+    const [matches] = await database.sql<Array<{ count: number }>>`SELECT count(*)::int AS count FROM replays.matches`
 
     expect(matches?.count).toBe(0)
   })
@@ -256,7 +259,9 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(await releaseJob(deps, claimed?.jobId as string, claimed?.leaseToken as string)).toBe(true)
     expect(await renewLease(deps, claimed?.jobId as string, claimed?.leaseToken as string)).toBe(false)
 
-    const [job] = await database.sql<{ status: string; attempts: number }[]>`SELECT status, attempts FROM replays.jobs`
+    const [job] = await database.sql<
+      Array<{ status: string; attempts: number }>
+    >`SELECT status, attempts FROM replays.jobs`
 
     expect(job).toEqual({ status: 'pending', attempts: 0 })
   })
@@ -286,7 +291,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(result).toBe('completed')
 
-    const [match] = await database.sql<{ id: string; build: string; isReliable: boolean }[]>`
+    const [match] = await database.sql<Array<{ id: string; build: string; isReliable: boolean }>>`
       SELECT id, build, is_reliable AS "isReliable" FROM replays.matches
     `
 
@@ -331,7 +336,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     const [outcome] = await (teammateUpload as unknown as ReturnType<typeof uploadReplays>)
 
-    const [row] = await database.sql<{ status: string }[]>`
+    const [row] = await database.sql<Array<{ status: string }>>`
       SELECT status FROM replays.uploads WHERE account_id = ${teammate}
     `
 
@@ -379,7 +384,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(await failure).toBe(false)
 
-    const [job] = await database.sql<{ status: string }[]>`SELECT status FROM replays.jobs WHERE id = ${jobId}`
+    const [job] = await database.sql<Array<{ status: string }>>`SELECT status FROM replays.jobs WHERE id = ${jobId}`
 
     expect(job?.status).toBe('processing')
     expect((await uploadStatus(upload?.uploadId ?? null))?.status).not.toBe('rejected')
@@ -388,12 +393,14 @@ describe.skipIf(!connectionString)('replay jobs', () => {
   // resolves once a query in this test database waits for a row lock
   async function waitForLockWait(): Promise<void> {
     for (let attempt = 0; attempt < 200; attempt++) {
-      const [row] = await database.sql<{ waiting: number }[]>`
+      const [row] = await database.sql<Array<{ waiting: number }>>`
         SELECT count(*)::int AS waiting FROM pg_stat_activity
         WHERE datname = current_database() AND wait_event_type = 'Lock'
       `
 
-      if ((row?.waiting ?? 0) > 0) return
+      if ((row?.waiting ?? 0) > 0) {
+        return
+      }
 
       await Bun.sleep(10)
     }
@@ -474,10 +481,10 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(await oldAnswer).toBe('lease-lost')
 
-    const [match] = await database.sql<{ timelineKey: string }[]>`
+    const [match] = await database.sql<Array<{ timelineKey: string }>>`
       SELECT timeline_key AS "timelineKey" FROM replays.matches
     `
 
-    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey)
   })
 })

@@ -369,7 +369,7 @@ export type LegendMetaHistoryView =
       status: 'available'
       region: LegendMetaFilterRegion
       bracket: LegendMetaFilterBracket
-      entries: StatisticsHistoryEntry<LegendMetaHistoryViewSnapshot, LegendMetaHistoryDelta>[]
+      entries: Array<StatisticsHistoryEntry<LegendMetaHistoryViewSnapshot, LegendMetaHistoryDelta>>
     }
 
 export type CareerWeaponHistoryViewSnapshot = CareerWeaponHistorySnapshot & {
@@ -387,7 +387,7 @@ export type CareerWeaponUsageHistoryView =
   | {
       status: 'available'
       filters: CareerWeaponUsageFilters
-      entries: StatisticsHistoryEntry<CareerWeaponHistoryViewSnapshot, CareerWeaponHistoryDelta>[]
+      entries: Array<StatisticsHistoryEntry<CareerWeaponHistoryViewSnapshot, CareerWeaponHistoryDelta>>
     }
 
 export interface StatisticsHistoryQueries {

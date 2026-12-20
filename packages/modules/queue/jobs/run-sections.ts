@@ -31,7 +31,9 @@ async function renewForSection(
 
   const authority = await tools.queue.renewWithAuthority(lease, tools.leaseMs)
 
-  if (authority.outcome === 'lease-lost') return { isLeaseLost: true }
+  if (authority.outcome === 'lease-lost') {
+    return { isLeaseLost: true }
+  }
 
   return { isLeaseLost: false, leaseExpiresAt: authority.leaseExpiresAt }
 }
@@ -40,7 +42,9 @@ async function renewForSection(
 function selectSectionFailure(failures: readonly unknown[]): unknown {
   const executionFailure = failures.find((error) => sourceRetryAfterMs(error) === null)
 
-  if (executionFailure) return executionFailure
+  if (executionFailure) {
+    return executionFailure
+  }
 
   const retryAware = failures
     .map((error) => ({ error, retryAfterMs: sourceRetryAfterMs(error) }))
@@ -64,30 +68,44 @@ export async function runSections<Section extends string>(
   const failures: unknown[] = []
 
   for (const section of sections) {
-    if (tools.signal.aborted) return 'lease_lost'
+    if (tools.signal.aborted) {
+      return 'lease_lost'
+    }
 
     const earlyOutcome = await options.beforeSection?.(section)
 
-    if (earlyOutcome) return earlyOutcome
+    if (earlyOutcome) {
+      return earlyOutcome
+    }
 
     const renewal = await renewForSection(lease, tools, options.renewWithAuthority === true)
 
-    if (renewal.isLeaseLost) return 'lease_lost'
+    if (renewal.isLeaseLost) {
+      return 'lease_lost'
+    }
 
     const checkpoint = await tools.queue.beginInteractiveSection(lease, section)
 
-    if (checkpoint === 'lease-lost' || tools.signal.aborted) return 'lease_lost'
+    if (checkpoint === 'lease-lost' || tools.signal.aborted) {
+      return 'lease_lost'
+    }
 
-    if (checkpoint === 'already-applied') continue
+    if (checkpoint === 'already-applied') {
+      continue
+    }
 
     const admitSource = tools.createSourceAdmitter(section)
 
     try {
       await runSection(section, { admitSource, leaseExpiresAt: renewal.leaseExpiresAt })
 
-      if (tools.signal.aborted) return 'lease_lost'
+      if (tools.signal.aborted) {
+        return 'lease_lost'
+      }
 
-      if ((await tools.queue.commitInteractiveSection(lease, section)) === 'lease-lost') return 'lease_lost'
+      if ((await tools.queue.commitInteractiveSection(lease, section)) === 'lease-lost') {
+        return 'lease_lost'
+      }
     } catch (error) {
       failures.push(error)
     } finally {
@@ -95,9 +113,13 @@ export async function runSections<Section extends string>(
     }
   }
 
-  if (tools.signal.aborted) return 'lease_lost'
+  if (tools.signal.aborted) {
+    return 'lease_lost'
+  }
 
-  if (failures.length > 0) throw selectSectionFailure(failures)
+  if (failures.length > 0) {
+    throw selectSectionFailure(failures)
+  }
 
   return completeLease(lease, tools)
 }

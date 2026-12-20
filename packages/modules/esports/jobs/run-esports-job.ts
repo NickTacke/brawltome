@@ -1,5 +1,6 @@
-import type { Database } from '@brawltome/foundation'
-import { type AttemptOutcome, JobLeaseLostError, type JobTools, type Lease } from '@brawltome/queue'
+import type { Database, ModuleLogger } from '@brawltome/foundation'
+import type { AttemptOutcome, JobTools, Lease } from '@brawltome/queue'
+import { JobLeaseLostError } from '@brawltome/queue'
 import { recordFailure } from '../db/record-failure'
 import type { BrawltoolsClient } from '../source/brawltools-client'
 import { isBrawltoolsRateLimited, isBrawltoolsUnavailable } from './brawltools-failures'
@@ -7,6 +8,7 @@ import type { EsportsPlayerPayload } from './player-payload'
 
 export type EsportsJobDependencies = {
   database: Database
+  logger: ModuleLogger
   // the brawltools client, with every call spending one call of the source budget first
   createClient(admit: () => Promise<void>): BrawltoolsClient
 }
@@ -19,11 +21,9 @@ export function isFailedRefresh(error: unknown, leaseLost: AbortSignal): boolean
   return !isBrawltoolsRateLimited(error) && !isLeaseLost
 }
 
-/**
- * Runs the work of one esports job and completes it. Any failed refresh is counted, so the read waits a day before
- * asking again instead of asking on every view. When brawltools is down the job then completes all the same, where
- * a retry would ask within minutes; any other error still fails the job, so it shows up in the dead letters.
- */
+// every failed refresh is counted, so the read waits a day before asking again instead of asking on every view.
+// when brawltools is down the job then completes all the same, where a retry would ask within minutes; any other
+// error still fails the job, so it shows up in the dead letters
 export async function runEsportsJob(
   dependencies: EsportsJobDependencies,
   lease: Lease<EsportsPlayerPayload>,
@@ -36,11 +36,15 @@ export async function runEsportsJob(
   try {
     await work(client)
   } catch (error) {
-    if (!isFailedRefresh(error, tools.signal)) throw error
+    if (!isFailedRefresh(error, tools.signal)) {
+      throw error
+    }
 
     await recordFailure(dependencies.database, lease.payload.brawlhallaId, new Date())
 
-    if (!isBrawltoolsUnavailable(error)) throw error
+    if (!isBrawltoolsUnavailable(error)) {
+      throw error
+    }
   }
 
   const transition = await tools.queue.complete(lease)

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { allSectionsCommitted, queueModule, reserveForAdmission, sectionCommitted } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
 
@@ -28,7 +29,9 @@ async function reserveEffectOperation(): Promise<string> {
     reservationTtlSeconds: 60,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('expected a reservation')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('expected a reservation')
+  }
 
   return reserved.operationId
 }

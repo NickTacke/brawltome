@@ -1,7 +1,8 @@
 import { parseBoundedInteger } from '@brawltome/foundation'
 import type { FreshnessAttempt, RefreshRequestDemand } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
-import { type SourceUsage, sourceBudgetOpen } from './player-name-verification'
+import type { SourceUsage } from './player-name-verification'
+import { sourceBudgetOpen } from './player-name-verification'
 
 const hourMs = 60 * 60 * 1000
 const dayMs = 24 * hourMs
@@ -9,7 +10,7 @@ const failedBackoffMs = 7 * dayMs
 const viewRetentionDays = 30
 const viewTrimIntervalMs = hourMs
 
-// 'repeat' players were viewed on two or more days in the window and go first.
+// 'repeat' players were viewed on two or more days in the window and go first
 export type FreshnessTier = 'repeat' | 'single'
 
 export type FreshnessPlannerConfig = {
@@ -24,7 +25,9 @@ export type FreshnessPlannerConfig = {
 export function readFreshnessPlannerConfig(env: NodeJS.ProcessEnv): FreshnessPlannerConfig {
   const enabled = env.FRESHNESS_PLANNER_ENABLED ?? 'true'
 
-  if (enabled !== 'true' && enabled !== 'false') throw new Error('FRESHNESS_PLANNER_ENABLED must be true or false')
+  if (enabled !== 'true' && enabled !== 'false') {
+    throw new Error('FRESHNESS_PLANNER_ENABLED must be true or false')
+  }
 
   const maxUsageRatio = env.FRESHNESS_V0_MAX_USAGE_RATIO === undefined ? 0.5 : Number(env.FRESHNESS_V0_MAX_USAGE_RATIO)
 
@@ -60,7 +63,7 @@ export function readFreshnessPlannerConfig(env: NodeJS.ProcessEnv): FreshnessPla
 
 export type ViewDemand = { brawlhallaId: number; viewDays: number }
 
-// Merges both demand signals per player: profile view days and on-request refresh days.
+// both demand signals per player: profile view days and on-request refresh days
 export function mergeViewDemand(...sources: ReadonlyArray<readonly ViewDemand[]>): ViewDemand[] {
   const merged = new Map<number, number>()
 
@@ -74,13 +77,13 @@ export function mergeViewDemand(...sources: ReadonlyArray<readonly ViewDemand[]>
 }
 
 // active: the player's leaderboard standing changed since their last full refresh, so their legend, team and career
-// numbers have likely moved too.
+// numbers have likely moved too
 export type DueRefresh = { brawlhallaId: number; tier: FreshnessTier; refreshedAt: Date | null; active: boolean }
 
-// Players whose full profile is older than the refresh interval: repeat viewers first, then players who played ranked
-// since their last refresh, then the oldest data.
-// One planner attempt per interval and a week's rest after a dead letter keep a player whose V0 refresh keeps failing
-// from holding the slots, spending the budget, or paging every interval.
+// players whose full profile is older than the refresh interval: repeat viewers first, then players who played ranked
+// since their last refresh, then the oldest data. one planner attempt per interval and a week's rest after a dead
+// letter keep a player whose V0 refresh keeps failing from holding the slots, spending the budget, or paging every
+// interval
 export function dueRefreshes(input: {
   demand: readonly ViewDemand[]
   lastRefreshed: ReadonlyMap<number, Date | null>
@@ -94,13 +97,19 @@ export function dueRefreshes(input: {
   for (const { brawlhallaId, viewDays } of input.demand) {
     const refreshedAt = input.lastRefreshed.get(brawlhallaId) ?? null
 
-    if (refreshedAt && input.now - refreshedAt.getTime() <= input.refreshIntervalMs) continue
+    if (refreshedAt && input.now - refreshedAt.getTime() <= input.refreshIntervalMs) {
+      continue
+    }
 
     const attempt = input.attempts.get(brawlhallaId)
 
-    if (attempt?.lastPlannedAt && input.now - attempt.lastPlannedAt.getTime() <= input.refreshIntervalMs) continue
+    if (attempt?.lastPlannedAt && input.now - attempt.lastPlannedAt.getTime() <= input.refreshIntervalMs) {
+      continue
+    }
 
-    if (attempt?.lastFailedAt && input.now - attempt.lastFailedAt.getTime() <= failedBackoffMs) continue
+    if (attempt?.lastFailedAt && input.now - attempt.lastFailedAt.getTime() <= failedBackoffMs) {
+      continue
+    }
 
     const lastPlayed = input.lastPlayed?.get(brawlhallaId)
     const active = lastPlayed !== undefined && (!refreshedAt || lastPlayed.getTime() > refreshedAt.getTime())
@@ -139,8 +148,8 @@ export function createFreshnessPlanner(deps: {
 }) {
   const now = deps.now ?? Date.now
 
-  // Attempt history must cover the longest cooldown, not just the demand window, or a short window would let a
-  // player's older planned or failed attempt drop out and re-queue them early.
+  // attempt history must cover the longest cooldown, not just the demand window, or a short window would let a player's
+  // older planned or failed attempt drop out and queue them again early
   const attemptHistoryDays = Math.max(
     deps.config.windowDays,
     Math.ceil(failedBackoffMs / dayMs),
@@ -151,7 +160,9 @@ export function createFreshnessPlanner(deps: {
   let nextTrimAt = 0
 
   const record = (write: (active: Telemetry) => void) => {
-    if (!deps.telemetry) return
+    if (!deps.telemetry) {
+      return
+    }
 
     try {
       write(deps.telemetry)
@@ -174,9 +185,9 @@ export function createFreshnessPlanner(deps: {
       return 0
     }
 
-    // Few in flight at a time keeps V0 calls spread out and the monitoring queue short; a visitor arriving while one
-    // is still queued promotes it to interactive work (reserveInteractivePlayerRefresh). Coverage and Primary
-    // refreshes count too, so background player refreshes never add up to a V0 burst.
+    // few in flight at a time keeps V0 calls spread out and the monitoring queue short; a visitor arriving while one is
+    // still queued promotes it to interactive work (reserveInteractivePlayerRefresh). coverage and primary refreshes
+    // count too, so background player refreshes never add up to a V0 burst
     const slots = deps.config.batch - (await deps.operations.activeBackgroundPlayerRefreshes())
 
     if (slots <= 0) {
@@ -218,7 +229,9 @@ export function createFreshnessPlanner(deps: {
 
     const selected = due.slice(0, slots)
 
-    if (selected.length === 0) return 0
+    if (selected.length === 0) {
+      return 0
+    }
 
     const enqueued = new Set(
       await deps.operations.enqueueRecentlyViewedRefreshes(selected.map(({ brawlhallaId }) => brawlhallaId)),
@@ -245,9 +258,11 @@ export function createFreshnessPlanner(deps: {
   }
 
   return {
-    // Never throws: a failed plan only delays background refreshes to the next interval.
+    // never throws: a failed plan only delays background refreshes to the next interval
     async tick(): Promise<number> {
-      if (!deps.config.enabled || now() < nextRunAt) return 0
+      if (!deps.config.enabled || now() < nextRunAt) {
+        return 0
+      }
 
       nextRunAt = now() + deps.config.intervalMs
       try {

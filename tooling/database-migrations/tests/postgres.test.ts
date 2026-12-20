@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto'
 import { accountsModule } from '@brawltome/accounts'
 import { clanModule } from '@brawltome/clan'
 import { discoveryModule } from '@brawltome/discovery'
-import { checksumSql, deployedOrder, type Migration, migratePostgres } from '@brawltome/foundation'
+import type { Migration } from '@brawltome/foundation'
+import { checksumSql, deployedOrder, migratePostgres } from '@brawltome/foundation'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
@@ -362,15 +363,15 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
       const client = postgres(databaseUrl.toString(), { max: 1 })
 
       try {
-        const [rankedProfiles] = await client<{ table_name: string | null }[]>`
+        const [rankedProfiles] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.ranked_profiles')::text AS table_name
         `
 
-        const [careerProfiles] = await client<{ table_name: string | null }[]>`
+        const [careerProfiles] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.career_profiles')::text AS table_name
         `
 
-        const [rankedPulseState] = await client<{ table_name: string | null }[]>`
+        const [rankedPulseState] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.ranked_v1_pulse_state')::text AS table_name
         `
 
@@ -435,13 +436,13 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
 
         await client`DELETE FROM players.discovery_outbox`
 
-        const [baseline] = await client<{ source_version: string }[]>`
+        const [baseline] = await client<Array<{ source_version: string }>>`
           SELECT source_version FROM players.discovery_state WHERE singleton
         `
 
         expect(await migratePostgres(databaseUrl.toString(), playerModule.migrations.slice(0, 11))).toBe(1)
 
-        const careers = await client<{ brawlhalla_id: number; player_name: string; last_success_at: string }[]>`
+        const careers = await client<Array<{ brawlhalla_id: number; player_name: string; last_success_at: string }>>`
           SELECT brawlhalla_id, player_name, last_success_at::text
           FROM players.career_profiles ORDER BY brawlhalla_id
         `
@@ -456,7 +457,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
 
         expect([...aliases]).toEqual([])
 
-        const outbox = await client<{ brawlhalla_id: number; source_version: string }[]>`
+        const outbox = await client<Array<{ brawlhalla_id: number; source_version: string }>>`
           SELECT brawlhalla_id, source_version FROM players.discovery_outbox ORDER BY brawlhalla_id
         `
 
@@ -466,14 +467,14 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
           new Set([(Number(baseline.source_version) + 1).toString()]),
         )
 
-        const [before] = await client<{ event_count: number; source_version: string }[]>`
+        const [before] = await client<Array<{ event_count: number; source_version: string }>>`
           SELECT (SELECT count(*)::integer FROM players.discovery_outbox) AS event_count, source_version
           FROM players.discovery_state WHERE singleton
         `
 
         await client.unsafe(playerModule.migrations[10].sql)
 
-        const [after] = await client<{ event_count: number; source_version: string }[]>`
+        const [after] = await client<Array<{ event_count: number; source_version: string }>>`
           SELECT (SELECT count(*)::integer FROM players.discovery_outbox) AS event_count, source_version
           FROM players.discovery_state WHERE singleton
         `
@@ -509,7 +510,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
       const client = postgres(databaseUrl.toString(), { max: 1 })
 
       try {
-        const history = await client<{ identity: string }[]>`
+        const history = await client<Array<{ identity: string }>>`
           SELECT identity FROM brawltome_migrations.history ORDER BY ordinal
         `
 
@@ -559,7 +560,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
           queueModule.migrations.length - 11,
         )
 
-        const operations = await client<{ resource_key: string; status: string; error_code: string | null }[]>`
+        const operations = await client<Array<{ resource_key: string; status: string; error_code: string | null }>>`
           SELECT resource_key, status, last_error->>'code' AS error_code
           FROM queue.operations
           WHERE id IN ${client(operationIds)}
@@ -598,13 +599,13 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
       const client = postgres(databaseUrl.toString(), { max: 1 })
 
       try {
-        const [activeLeaseFence] = await client<{ function_name: string | null }[]>`
+        const [activeLeaseFence] = await client<Array<{ function_name: string | null }>>`
           SELECT to_regprocedure(
             'refresh_operations.acquire_active_lease(uuid,text,bigint)'
           )::text AS function_name
         `
 
-        const [interactiveSectionFence] = await client<{ function_name: string | null }[]>`
+        const [interactiveSectionFence] = await client<Array<{ function_name: string | null }>>`
           SELECT to_regprocedure(
             'refresh_operations.commit_interactive_section_if_owned(uuid,text,bigint,text)'
           )::text AS function_name
@@ -639,7 +640,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
       try {
         const snapshotRowIndexes = async () =>
           (
-            await client<{ indexname: string }[]>`
+            await client<Array<{ indexname: string }>>`
               SELECT indexname FROM pg_indexes
               WHERE schemaname = 'rankings' AND tablename = 'snapshot_rows'
               ORDER BY indexname
@@ -662,7 +663,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
           'snapshot_rows_snapshot_identity_key',
         ])
 
-        const [standingConstraint] = await client<{ definition: string }[]>`
+        const [standingConstraint] = await client<Array<{ definition: string }>>`
           SELECT pg_get_constraintdef(oid) AS definition
           FROM pg_constraint
           WHERE conrelid = 'rankings.snapshot_rows'::regclass
@@ -695,7 +696,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
       const client = postgres(databaseUrl.toString(), { max: 1 })
 
       try {
-        const [index] = await client<{ indexdef: string }[]>`
+        const [index] = await client<Array<{ indexdef: string }>>`
           SELECT indexdef FROM pg_indexes
           WHERE schemaname = 'players' AND tablename = 'career_legends'
             AND indexname = 'players_career_legends_best_order'
@@ -726,7 +727,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
 
         const ids = Array.from({ length: 1000 }, (_, position) => 1 + position * 20)
 
-        const [{ 'QUERY PLAN': plan }] = await client<{ 'QUERY PLAN': { Plan: PlanNode }[] }[]>`
+        const [{ 'QUERY PLAN': plan }] = await client<Array<{ 'QUERY PLAN': Array<{ Plan: PlanNode }> }>>`
           EXPLAIN (FORMAT JSON)
           SELECT DISTINCT ON (brawlhalla_id) brawlhalla_id, legend_name_key
           FROM players.career_legends
@@ -834,9 +835,13 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
           )
         `
 
-        for (const statement of statisticsEffectTableStubs) await client.unsafe(statement)
+        for (const statement of statisticsEffectTableStubs) {
+          await client.unsafe(statement)
+        }
 
-        for (const statement of statisticsCohortStubs) await client.unsafe(statement)
+        for (const statement of statisticsCohortStubs) {
+          await client.unsafe(statement)
+        }
 
         await client`
           CREATE TABLE refresh_operations.leaderboard_effects (
@@ -925,7 +930,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         migratePostgres(databaseUrl.toString(), orderedMigrations),
       ])
 
-      expect(applications.sort()).toEqual([0, orderedMigrations.length])
+      expect(applications.sort((left, right) => left - right)).toEqual([0, orderedMigrations.length])
       expect(await migratePostgres(databaseUrl.toString(), orderedMigrations)).toBe(0)
 
       const failingSql = 'CREATE TABLE players.rollback_probe (id integer); SELECT * FROM players.missing_table;'
@@ -942,67 +947,67 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
       const client = postgres(databaseUrl.toString(), { max: 1 })
 
       try {
-        const history = await client<{ identity: string; checksum: string }[]>`
+        const history = await client<Array<{ identity: string; checksum: string }>>`
           SELECT identity, checksum
           FROM brawltome_migrations.history
           ORDER BY ordinal
         `
 
-        const [schema] = await client<{ exists: boolean }[]>`
+        const [schema] = await client<Array<{ exists: boolean }>>`
           SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'players') AS exists
         `
 
-        const [refreshOperationsSchema] = await client<{ exists: boolean }[]>`
+        const [refreshOperationsSchema] = await client<Array<{ exists: boolean }>>`
           SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'queue') AS exists
         `
 
-        const [requestAdmissionSchema] = await client<{ exists: boolean }[]>`
+        const [requestAdmissionSchema] = await client<Array<{ exists: boolean }>>`
           SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'request_admission') AS exists
         `
 
-        const [clansSchema] = await client<{ exists: boolean }[]>`
+        const [clansSchema] = await client<Array<{ exists: boolean }>>`
           SELECT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'clans') AS exists
         `
 
-        const [playerRefreshEffects] = await client<{ table_name: string | null }[]>`
+        const [playerRefreshEffects] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.interactive_refresh_effects')::text AS table_name
         `
 
-        const [rankedProfiles] = await client<{ table_name: string | null }[]>`
+        const [rankedProfiles] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.ranked_profiles')::text AS table_name
         `
 
-        const [rankedSoloQueue] = await client<{ table_name: string | null }[]>`
+        const [rankedSoloQueue] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.ranked_solo_queue')::text AS table_name
         `
 
-        const [careerProfiles] = await client<{ table_name: string | null }[]>`
+        const [careerProfiles] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.career_profiles')::text AS table_name
         `
 
-        const [rankedPulseState] = await client<{ table_name: string | null }[]>`
+        const [rankedPulseState] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.ranked_v1_pulse_state')::text AS table_name
         `
 
-        const [activeLeaseFence] = await client<{ function_name: string | null }[]>`
+        const [activeLeaseFence] = await client<Array<{ function_name: string | null }>>`
           SELECT to_regprocedure(
             'queue.acquire_active_lease(uuid,text,bigint)'
           )::text AS function_name
         `
 
-        const [interactiveSectionFence] = await client<{ function_name: string | null }[]>`
+        const [interactiveSectionFence] = await client<Array<{ function_name: string | null }>>`
           SELECT to_regprocedure(
             'queue.commit_interactive_section_if_owned(uuid,text,bigint,text)'
           )::text AS function_name
         `
 
-        const [statisticsEffectFence] = await client<{ function_name: string | null }[]>`
+        const [statisticsEffectFence] = await client<Array<{ function_name: string | null }>>`
           SELECT to_regprocedure(
             'statistics.record_statistics_collection_effect(uuid,text,text,text,bigint)'
           )::text AS function_name
         `
 
-        const [rollbackProbe] = await client<{ table_name: string | null }[]>`
+        const [rollbackProbe] = await client<Array<{ table_name: string | null }>>`
           SELECT to_regclass('players.rollback_probe')::text AS table_name
         `
 

@@ -18,7 +18,7 @@ type ActorResolution = AdmissionActor | RefreshOutcomeContract
 interface InteractivePlayerRefreshRequest {
   brawlhallaId: number
   dedupeKey: string
-  staleSections: ('ranked' | 'stats')[]
+  staleSections: Array<'ranked' | 'stats'>
   provenance: { source: string; requestedBy?: string }
   playerRefreshReservations: PlayerRefreshReservations
   requestAdmission: ActorAdmission
@@ -46,7 +46,9 @@ function rateLimited(retryAfterSeconds: number): RefreshOutcomeContract {
 async function isStillActive(request: InteractivePlayerRefreshRequest, active: ActivePlayerRefresh): Promise<boolean> {
   const reservations = request.playerRefreshReservations
 
-  if (!active.awaitingAdmission) return true
+  if (!active.awaitingAdmission) {
+    return true
+  }
 
   if (await request.requestAdmission.hasActorReservation(active.operationId)) {
     await reservations.activateAdmittedInteractivePlayerRefresh(active.operationId)
@@ -54,7 +56,9 @@ async function isStillActive(request: InteractivePlayerRefreshRequest, active: A
     return true
   }
 
-  if (!active.reservationExpired) return true
+  if (!active.reservationExpired) {
+    return true
+  }
 
   await reservations.rejectExpiredInteractivePlayerRefresh(active.operationId)
 
@@ -71,9 +75,13 @@ function findActive(request: InteractivePlayerRefreshRequest) {
 
 // a refresh that covers the visitor, or one they can't change yet, is answered as it is: that needs no verification
 function answerAsItIs(active: ActivePlayerRefresh): RefreshOutcomeContract | null {
-  if (active.fit === 'attach') return poll(active.operationId)
+  if (active.fit === 'attach') {
+    return poll(active.operationId)
+  }
 
-  if (active.fit === 'ask-again') return otherRefreshRunning
+  if (active.fit === 'ask-again') {
+    return otherRefreshRunning
+  }
 
   return null
 }
@@ -81,7 +89,9 @@ function answerAsItIs(active: ActivePlayerRefresh): RefreshOutcomeContract | nul
 async function answerWithoutChange(request: InteractivePlayerRefreshRequest): Promise<RefreshOutcomeContract | null> {
   const active = await findActive(request)
 
-  if (!active || !(await isStillActive(request, active))) return null
+  if (!active || !(await isStillActive(request, active))) {
+    return null
+  }
 
   return answerAsItIs(active)
 }
@@ -94,23 +104,31 @@ async function takeOver(
   const active = await findActive(request)
 
   // it ended in between, so asking again reserves a refresh of the visitor's own
-  if (!active) return otherRefreshRunning
+  if (!active) {
+    return otherRefreshRunning
+  }
 
   const unchanged = answerAsItIs(active)
 
-  if (unchanged) return unchanged
+  if (unchanged) {
+    return unchanged
+  }
 
   const reservationKey = `${request.dedupeKey}:takeover:${active.operationId}`
   const admission = await request.requestAdmission.admitActor(actor, reservationKey)
 
-  if (admission.outcome === 'rate-limited') return rateLimited(admission.retryAfterSeconds)
+  if (admission.outcome === 'rate-limited') {
+    return rateLimited(admission.retryAfterSeconds)
+  }
 
   const takeover = await request.playerRefreshReservations.takeOverPlayerRefresh(
     request.brawlhallaId,
     request.staleSections,
   )
 
-  if (takeover.outcome !== 'attached') return otherRefreshRunning
+  if (takeover.outcome !== 'attached') {
+    return otherRefreshRunning
+  }
 
   return poll(takeover.operationId)
 }
@@ -130,7 +148,9 @@ async function reserveOwnRefresh(
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome === 'already-active') return takeOver(request, actor)
+  if (reserved.outcome === 'already-active') {
+    return takeOver(request, actor)
+  }
 
   const admission = await request.requestAdmission.admitActor(actor, reserved.operationId)
 
@@ -146,27 +166,31 @@ async function reserveOwnRefresh(
 
   const activated = await reservations.activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
 
-  if (activated === 'lease-lost') return temporarilyUnavailable
+  if (activated === 'lease-lost') {
+    return temporarilyUnavailable
+  }
 
   return { outcome: 'accepted', operationId: reserved.operationId, retry: { kind: 'poll', afterSeconds: 2 } }
 }
 
-/**
- * Asks for a refresh of the player's stale sections. A visitor waits on a refresh already holding the player when it
- * covers their sections. A queued one that doesn't is taken over once they pass verification and admission; one that
- * is running or being admitted for someone else has them ask again shortly.
- */
+// a visitor waits on a refresh already holding the player when it covers their sections. a queued one that doesn't is
+// taken over once they pass verification and admission; one that is running or being admitted for someone else has them
+// ask again shortly
 export async function requestInteractivePlayerRefresh(
   request: InteractivePlayerRefreshRequest,
 ): Promise<RefreshOutcomeContract> {
   try {
     const unchanged = await answerWithoutChange(request)
 
-    if (unchanged) return unchanged
+    if (unchanged) {
+      return unchanged
+    }
 
     const actor = await request.resolveActor()
 
-    if ('outcome' in actor) return actor
+    if ('outcome' in actor) {
+      return actor
+    }
 
     return await reserveOwnRefresh(request, actor)
   } catch (error) {

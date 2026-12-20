@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchPage } from '../src/components/match/MatchPage'
 import { matchPlayersOf } from '../src/components/match/match-players'
@@ -26,11 +27,12 @@ import { matchDetailOf, readInsights } from './match-fixtures'
 const ignore = () => undefined
 const queuedArt = { state: 'queued', manifestUrl: null, baseUrl: null } as const
 
-// the opening tag of the first element carrying an attribute
 function tagWith(markup: string, attribute: string): string {
   const tag = new RegExp(`<[^>]*${attribute}[^>]*>`).exec(markup)?.[0]
 
-  if (!tag) throw new Error(`no element with ${attribute}`)
+  if (!tag) {
+    throw new Error(`no element with ${attribute}`)
+  }
 
   return tag
 }
@@ -39,12 +41,12 @@ function tagsWith(markup: string, attribute: string): string[] {
   return [...markup.matchAll(new RegExp(`<[^>]*${attribute}[^>]*>`, 'g'))].map((match) => match[0])
 }
 
-// what a reader sees of some markup: its words, one space apart
+// words only, one space apart
 function textOf(markup: string): string {
   return markup
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\u00a0|&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll(/\u00a0|&nbsp;/g, ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim()
 }
 
@@ -52,7 +54,7 @@ function classOf(tag: string): string[] {
   return /class="([^"]*)"/.exec(tag)?.[1]?.split(/\s+/) ?? []
 }
 
-// where a piece of the page goes on a phone: its order there, or the order it has once the columns come apart
+// its order on a phone, or its order once the columns come apart
 function phoneOrderOf(tag: string): number {
   const classes = classOf(tag)
 
@@ -142,7 +144,9 @@ describe('the match page on a phone', () => {
     const insights = readInsights('duel-a')
     const moment = insights.insights.moments.find((entry) => entry.key === 'punish-2')
 
-    if (!moment) throw new Error('find punish-2 in duel-a: not there')
+    if (!moment) {
+      throw new Error('find punish-2 in duel-a: not there')
+    }
 
     const markup = renderToStaticMarkup(
       <ReviewCardSlot
@@ -186,7 +190,6 @@ describe('the match page on a phone', () => {
 })
 
 describe('long names on a phone', () => {
-  // the name's own cell, with the classes that let it wrap instead of cutting it short
   const wraps = ['phone:whitespace-normal', 'phone:leading-tight']
 
   test('a row of the players’ numbers wraps its name', () => {
@@ -205,20 +208,24 @@ describe('long names on a phone', () => {
   test('an option of a habit wraps its name', () => {
     const habit = readInsights('doubles-b').insights.players[0]?.habits.find((entry) => entry.unit === 'seconds')
 
-    if (!habit) throw new Error('doubles-b has no habit counted in seconds')
+    if (!habit) {
+      throw new Error('doubles-b has no habit counted in seconds')
+    }
 
     const markup = renderToStaticMarkup(<HabitOptionRows habit={habit} />)
     const names = tagsWith(markup, 'class="[^"]*truncate')
 
     expect(names.length).toBeGreaterThan(0)
 
-    for (const name of names) expect(classOf(name)).toEqual(expect.arrayContaining(wraps))
+    for (const name of names) {
+      expect(classOf(name)).toEqual(expect.arrayContaining(wraps))
+    }
   })
 })
 
 describe('tap targets on a phone', () => {
   // 44 px, as the guidelines for touch ask
-  const fingerSized = ['phone:size-11', 'phone:min-h-11', 'min-h-11']
+  const fingerSized = new Set(['phone:size-11', 'phone:min-h-11', 'min-h-11'])
 
   function buttonsOf(markup: string): string[] {
     return [...markup.matchAll(/<button[^>]*>/g)].map((match) => match[0])
@@ -229,7 +236,9 @@ describe('tap targets on a phone', () => {
 
     expect(buttons.length).toBeGreaterThan(0)
 
-    for (const button of buttons) expect(classOf(button).some((name) => fingerSized.includes(name))).toBe(true)
+    for (const button of buttons) {
+      expect(classOf(button).some((name) => fingerSized.has(name))).toBe(true)
+    }
   }
 
   test('the transport, the speed, the fold and the stop count', () => {
@@ -270,7 +279,9 @@ describe('tap targets on a phone', () => {
     const players = matchPlayersOf(insights)
     const [first] = players
 
-    if (!first) throw new Error('doubles-b has no players')
+    if (!first) {
+      throw new Error('doubles-b has no players')
+    }
 
     expectFingerSized(
       renderToStaticMarkup(<PlayerPick matchPlayer={first} isPicked stocks={3} isCompact onPick={ignore} />),
@@ -287,7 +298,6 @@ describe('tap targets on a phone', () => {
   })
 })
 
-// a stage that plays, with only its picture and the hook that decides what a tap on it does
 function PlayingStage({ isPhone, onToggle }: { isPhone: boolean; onToggle: () => void }) {
   const controls = useStageControls({ isPlaying: true, onToggle, isPhone, isFullscreen: false, isAtStop: false })
 
@@ -334,7 +344,9 @@ describe('under a finger', () => {
 
     const plot = container.querySelector('[data-lane]')?.parentElement
 
-    if (!plot) throw new Error('the timeline has no plot')
+    if (!plot) {
+      throw new Error('the timeline has no plot')
+    }
 
     // the dom lays nothing out; the plot is 300 px wide from the left edge
     plot.getBoundingClientRect = () => ({ left: 0, right: 300, top: 0, bottom: 60, width: 300, height: 60 }) as DOMRect
@@ -356,7 +368,7 @@ describe('under a finger', () => {
     await press(target, type, { buttons })
   }
 
-  // a scrubber 300 px wide over a match of 100 s, which writes down every time it seeks
+  // 300 px wide over a 100 s match, recording every seek
   async function mountScrubber(seeks: number[]): Promise<Element> {
     container = document.createElement('div')
     document.body.append(container)
@@ -370,7 +382,9 @@ describe('under a finger', () => {
 
     const slider = container.querySelector('[role="slider"]')
 
-    if (!slider) throw new Error('the scrubber has no slider')
+    if (!slider) {
+      throw new Error('the scrubber has no slider')
+    }
 
     slider.getBoundingClientRect = () =>
       ({ left: 0, right: 300, top: 0, bottom: 60, width: 300, height: 60 }) as DOMRect
@@ -445,7 +459,9 @@ describe('under a finger', () => {
 
     const picture = container.querySelector('[data-stage-window]')
 
-    if (!picture) throw new Error('the stage has no picture')
+    if (!picture) {
+      throw new Error('the stage has no picture')
+    }
 
     await press(picture, 'pointerdown', { buttons: 1 })
 
@@ -466,7 +482,7 @@ describe('under a finger', () => {
     expect(await tapPlayingStage(false)).toBe(0)
   })
 
-  // where an opened kind's detail lies among the two lists, as the dom orders them
+  // the openings list heading the opened detail follows, in dom order
   function detailAfter(): string | undefined {
     const lists = [...container.querySelectorAll('section[aria-labelledby="openings"] h3')]
     const detail = container.querySelector('.tile-detail-opening')
@@ -506,7 +522,9 @@ describe('under a finger', () => {
     const plot = await mountTimeline()
     const slider = plot.querySelector('[role="slider"]')
 
-    if (!slider) throw new Error('the timeline has no slider')
+    if (!slider) {
+      throw new Error('the timeline has no slider')
+    }
 
     slider.setPointerCapture = ignore
 

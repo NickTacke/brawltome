@@ -6,10 +6,12 @@ import { placement, stored } from './builders'
 
 const legendLookup = buildLegendLookup()
 
-function profileOf(placements: ReturnType<typeof placement>[]) {
+function profileOf(placements: Array<ReturnType<typeof placement>>) {
   const profile = shapeEsportsProfile(stored({ placements }), legendLookup)
 
-  if (!profile) throw new Error('shape a profile for the highlight tests: none was made')
+  if (!profile) {
+    throw new Error('shape a profile for the highlight tests: none was made')
+  }
 
   return profile
 }
@@ -25,7 +27,7 @@ function daysBefore(days: number): Date {
   return new Date(now.getTime() - days * dayMs)
 }
 
-function pickedIds(placements: ReturnType<typeof placement>[]): string[] {
+function pickedIds(placements: Array<ReturnType<typeof placement>>): string[] {
   return pickHighlights(profileOf(placements).results, now).map((result) => result.tournamentId)
 }
 

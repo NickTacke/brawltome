@@ -1,13 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import {
-  type AdmissionConfig,
-  createPostgresRefreshOperations,
-  type OperationFailure,
-  type OperationLease,
-  queueModule,
-} from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { AdmissionConfig, OperationFailure, OperationLease } from '@brawltome/queue'
+import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
 
 let database: TestDatabase
@@ -76,13 +72,15 @@ async function claimNewOperation(): Promise<OperationLease> {
 
   const lease = await createQueue().claim('worker', 10_000, admission)
 
-  if (lease?.operationId !== id) throw new Error(`claim operation ${id}: got ${lease?.operationId ?? 'nothing'}`)
+  if (lease?.operationId !== id) {
+    throw new Error(`claim operation ${id}: got ${lease?.operationId ?? 'nothing'}`)
+  }
 
   return lease
 }
 
 async function readOperation(operationId: string) {
-  const [row] = await database.sql<{ status: string; last_error: unknown }[]>`
+  const [row] = await database.sql<Array<{ status: string; last_error: unknown }>>`
     SELECT status, last_error FROM queue.operations WHERE id = ${operationId}
   `
 
@@ -90,7 +88,7 @@ async function readOperation(operationId: string) {
 }
 
 async function readAttemptErrors(operationId: string): Promise<unknown[]> {
-  const rows = await database.sql<{ error: unknown }[]>`
+  const rows = await database.sql<Array<{ error: unknown }>>`
     SELECT error FROM queue.attempts WHERE operation_id = ${operationId}
   `
 

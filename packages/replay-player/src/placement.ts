@@ -1,9 +1,12 @@
-// Which piece of which art group each draw of an animation shows, and where: the part of src/draw.ts that needs no
+// which piece of which art group each draw of an animation shows, and where: the part of src/draw.ts that needs no
 // DOM, so it runs outside a browser too
-import { type AnyArtGroup, SET_FORMAT } from './format.ts'
-import { DRAW_FIELDS, type Pack, type PackedAnimation } from './pack.ts'
 
-// Matrix is [a, b, c, d, e, f], as canvas setTransform takes it: x' = a*x + c*y + e, y' = b*x + d*y + f
+import type { AnyArtGroup } from './format.ts'
+import { SET_FORMAT } from './format.ts'
+import type { Pack, PackedAnimation } from './pack.ts'
+import { DRAW_FIELDS } from './pack.ts'
+
+// matrix is [a, b, c, d, e, f], as canvas setTransform takes it: x' = a*x + c*y + e, y' = b*x + d*y + f
 export type Matrix = [number, number, number, number, number, number]
 
 export const multiply = (p: Matrix, q: Matrix): Matrix => [
@@ -30,20 +33,24 @@ function putPiece(table: Int32Array[], id: number, frame: number, ref: number) {
   if (!row || row.length < (frame + 1) * CANDIDATES) {
     const grown = new Int32Array((frame + 1) * CANDIDATES).fill(-1)
 
-    if (row) grown.set(row)
+    if (row) {
+      grown.set(row)
+    }
 
-    table[id] = row = grown
+    row = grown
+    table[id] = grown
   }
 
   putCandidate(row, frame, ref)
 }
 
-// putCandidate puts a piece in a row's first free candidate at a sprite frame, unless it's there already
 function putCandidate(row: Int32Array, frame: number, ref: number) {
   for (let candidate = 0; candidate < CANDIDATES; candidate++) {
     const at = frame * CANDIDATES + candidate
 
-    if (row[at] === ref) return
+    if (row[at] === ref) {
+      return
+    }
 
     if (row[at] < 0) {
       row[at] = ref
@@ -53,20 +60,21 @@ function putCandidate(row: Int32Array, frame: number, ref: number) {
   }
 }
 
-// putPieces adds a group's piece to a bone's row at each sprite frame that shows one
 function putPieces(table: Int32Array[], id: number, group: number, frames: number[]) {
   frames.forEach((piece, frame) => {
-    if (piece >= 0) putPiece(table, id, frame, group * PIECES + piece)
+    if (piece >= 0) {
+      putPiece(table, id, frame, group * PIECES + piece)
+    }
   })
 }
 
-// GroupRow is a bone's row in one group. In a format 4 group a sprite frame past the end of the row shows its last
+// GroupRow is a bone's row in one group. in a format 4 group a sprite frame past the end of the row shows its last
 // piece: a set draws each frame of a symbol, and the game shows a symbol's last frame for any frame past it
 type GroupRow = { group: number; frames: number[]; holdsLast: boolean }
 
-// Table is each bone's candidates per sprite frame, and, for a bone a format 4 group draws, the candidates a frame
+// table is each bone's candidates per sprite frame, and, for a bone a format 4 group draws, the candidates a frame
 // past the end of its row shows
-type Table = { rows: Int32Array[]; tails: (Int32Array | undefined)[] }
+type Table = { rows: Int32Array[]; tails: Array<Int32Array | undefined> }
 
 // heldTo is a format 4 group's row stretched to a length, its last piece shown in the frames past its end
 function heldTo(frames: number[], length: number): number[] {
@@ -83,7 +91,9 @@ function tailOf(groupRows: GroupRow[]): Int32Array | undefined {
   for (const { group, frames, holdsLast } of groupRows) {
     const last = frames.at(-1) ?? -1
 
-    if (holdsLast && last >= 0) putCandidate(tail, 0, group * PIECES + last)
+    if (holdsLast && last >= 0) {
+      putCandidate(tail, 0, group * PIECES + last)
+    }
   }
 
   return tail[0] < 0 ? undefined : tail
@@ -96,19 +106,21 @@ const isSetFirst = (groupRows: GroupRow[] | undefined) => groupRows?.[0]?.holdsL
 function isTakenBySet(boneRows: GroupRow[] | undefined, weaponRows: GroupRow[]): boolean {
   const first = boneRows?.[0]
 
-  if (!first?.holdsLast) return false
+  if (!first?.holdsLast) {
+    return false
+  }
 
   return weaponRows[0].group !== first.group
 }
 
-// rowsShown are the rows a bone is drawn from. A bone a format 4 group has first takes its whole row from that group,
-// as the game takes a bone's art from one place: a look's sets come in the order it picks art in. Rows that start
+// rowsShown are the rows a bone is drawn from. a bone a format 4 group has first takes its whole row from that group,
+// as the game takes a bone's art from one place: a look's sets come in the order it picks art in. rows that start
 // with a format 3 group's are all kept, as the first seconds' group shares its bones with the whole match's
 function rowsShown(groupRows: GroupRow[]): GroupRow[] {
   return isSetFirst(groupRows) ? groupRows.slice(0, 1) : groupRows
 }
 
-// putRows adds a bone's rows from the groups it's drawn from, in lookup order. A format 4 group's row is stretched to
+// putRows adds a bone's rows from the groups it's drawn from, in lookup order. a format 4 group's row is stretched to
 // the longest, so its last piece stays a candidate where another group's row goes on
 function putRows(table: Table, id: number, groupRows: GroupRow[]) {
   const shown = rowsShown(groupRows)
@@ -125,7 +137,9 @@ function putRows(table: Table, id: number, groupRows: GroupRow[]) {
 function baseTable(boneRows: Map<number, GroupRow[]>): Table {
   const table: Table = { rows: [], tails: [] }
 
-  for (const [id, groupRows] of boneRows) putRows(table, id, groupRows)
+  for (const [id, groupRows] of boneRows) {
+    putRows(table, id, groupRows)
+  }
 
   return table
 }
@@ -149,7 +163,9 @@ export class ArtSet {
 
     const weapons = new Set(groups.flatMap((group) => Object.keys(groupJson(group).weapons)))
 
-    for (const weapon of weapons) this.tables.set(weapon, this.weaponTable(weapon, base, boneRows, groupJson))
+    for (const weapon of weapons) {
+      this.tables.set(weapon, this.weaponTable(weapon, base, boneRows, groupJson))
+    }
   }
 
   // groupRows is each bone's row in every group, in lookup order, from the groups' bones or a weapon's
@@ -176,7 +192,7 @@ export class ArtSet {
     return rows
   }
 
-  // weaponTable is the base table with the bones a weapon's skin changes replaced by that skin's pieces. A bone a
+  // weaponTable is the base table with the bones a weapon's skin changes replaced by that skin's pieces. a bone a
   // format 4 group has first takes its whole row from that group, its weapon's row too, so a later group's weapon row
   // doesn't replace it: a look's own format 3 groups come after its sets
   private weaponTable(
@@ -189,7 +205,9 @@ export class ArtSet {
     const overrides = this.groupRows(groupJson, (json) => json.weapons[weapon] ?? {})
 
     for (const [id, groupRows] of overrides) {
-      if (isTakenBySet(boneRows.get(id), groupRows)) continue
+      if (isTakenBySet(boneRows.get(id), groupRows)) {
+        continue
+      }
 
       table.rows[id] = new Int32Array(Math.max(groupRows[0].frames.length, 1) * CANDIDATES).fill(-1)
       putRows(table, id, groupRows)
@@ -202,9 +220,13 @@ export class ArtSet {
   nameId(name: string, add = false): number {
     const id = this.names.get(name)
 
-    if (id !== undefined) return id
+    if (id !== undefined) {
+      return id
+    }
 
-    if (!add) return -1
+    if (!add) {
+      return -1
+    }
 
     const added = this.names.size
 
@@ -233,14 +255,16 @@ export class ArtSet {
   }
 }
 
-// Animations are a player's (or the objects') animations from their packs, with each pack's names as the set's ids
+// animations are a player's (or the objects') animations from their packs, with each pack's names as the set's ids
 export class Animations {
   readonly byIndex = new Map<number, { animation: PackedAnimation; ids: Int32Array }>()
 
   add(pack: Pack, set: ArtSet) {
     const ids = Int32Array.from(pack.names, (name) => set.nameId(name))
 
-    for (const [index, animation] of pack.animations) this.byIndex.set(index, { animation, ids })
+    for (const [index, animation] of pack.animations) {
+      this.byIndex.set(index, { animation, ids })
+    }
   }
 
   has(index: number): boolean {
@@ -255,12 +279,16 @@ export class Animations {
   frame(index: number, frame: number): Frame | undefined {
     const entry = this.byIndex.get(index)
 
-    if (!entry) return undefined
+    if (!entry) {
+      return undefined
+    }
 
     for (let earlier = Math.min(frame, entry.animation.frameCount - 1); earlier >= 0; earlier--) {
       const draws = entry.animation.frames.get(earlier)
 
-      if (draws) return { draws, ids: entry.ids }
+      if (draws) {
+        return { draws, ids: entry.ids }
+      }
     }
 
     const first = entry.animation.frames.values().next().value
@@ -293,12 +321,16 @@ function loadedPieceOf(
 ): number | undefined {
   const id = frame.ids[frame.draws[offset]]
 
-  if (id === undefined || id < 0) return -1
+  if (id === undefined || id < 0) {
+    return -1
+  }
 
   const row = set.pieces(weapon, id)
   const at = frame.draws[offset + 1] * CANDIDATES
 
-  if (row && at < row.length) return loadedCandidateOf(row, at, isLoaded)
+  if (row && at < row.length) {
+    return loadedCandidateOf(row, at, isLoaded)
+  }
 
   const tail = set.tail(weapon, id)
 
@@ -308,9 +340,13 @@ function loadedPieceOf(
 // loadedCandidateOf is the first of the two candidates at a row's offset isLoaded allows, -1 for none, or undefined
 // when neither has loaded
 function loadedCandidateOf(row: Int32Array, at: number, isLoaded: (ref: number) => boolean): number | undefined {
-  if (row[at] < 0) return -1
+  if (row[at] < 0) {
+    return -1
+  }
 
-  if (isLoaded(row[at])) return row[at]
+  if (isLoaded(row[at])) {
+    return row[at]
+  }
 
   const second = row[at + 1]
 
@@ -342,8 +378,8 @@ function drawAt(draws: Float32Array, offset: number, ref: number, place: Matrix,
 }
 
 // eachDraw calls draw for every draw of a frame that shows a piece, in order, with the first of its candidates
-// isLoaded allows and the matrix taking the piece's units to the space place takes the animation's units to. It
-// returns whether every piece had a loaded candidate, and draws nothing when one didn't. It allocates nothing
+// isLoaded allows and the matrix taking the piece's units to the space place takes the animation's units to. it
+// returns whether every piece had a loaded candidate, and draws nothing when one didn't. it allocates nothing
 export function eachDraw(
   set: ArtSet,
   weapon: string,
@@ -356,15 +392,21 @@ export function eachDraw(
 
   // the first pass checks every piece is there, so nothing is drawn of a frame that can't be drawn whole
   for (let offset = 0; offset < draws.length; offset += DRAW_FIELDS) {
-    if (loadedPieceOf(set, weapon, frame, offset, isLoaded) === undefined) return false
+    if (loadedPieceOf(set, weapon, frame, offset, isLoaded) === undefined) {
+      return false
+    }
   }
 
-  if (!draw) return true
+  if (!draw) {
+    return true
+  }
 
   for (let offset = 0; offset < draws.length; offset += DRAW_FIELDS) {
     const ref = loadedPieceOf(set, weapon, frame, offset, isLoaded) ?? -1
 
-    if (ref >= 0) drawAt(draws, offset, ref, place, draw)
+    if (ref >= 0) {
+      drawAt(draws, offset, ref, place, draw)
+    }
   }
 
   return true

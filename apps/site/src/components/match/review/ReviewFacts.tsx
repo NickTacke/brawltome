@@ -7,7 +7,9 @@ import { moveCode } from './move-notation'
 import { WeaponMark } from './WeaponMark'
 
 function Player({ lane, isSoft }: { lane: LanePlayer | undefined; isSoft: boolean }) {
-  if (!lane) return null
+  if (!lane) {
+    return null
+  }
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -17,10 +19,7 @@ function Player({ lane, isSoft }: { lane: LanePlayer | undefined; isSoft: boolea
   )
 }
 
-/**
- * Who got hit and by whom, each with their legend in their own colour: the same colours as the rings on the stage.
- * Two long names take a line each instead of both being cut short.
- */
+// two long names wrap onto a line each instead of both being cut short
 export function WhoHitWhom({ moment, lanes }: { moment: Moment; lanes: LanePlayer[] }) {
   const laneOf = (slot: number | null) => lanes.find((lane) => lane.player.slot === slot)
 
@@ -37,16 +36,17 @@ export function WhoHitWhom({ moment, lanes }: { moment: Moment; lanes: LanePlaye
   )
 }
 
-/** The hits in order as one string in the community's own short names, with the weapon where it changes. */
 export function HitString({ moment }: { moment: Moment }) {
   // a KO with no punish behind it has no hits to list
-  if (moment.hits.length === 0) return null
+  if (moment.hits.length === 0) {
+    return null
+  }
 
   return (
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[0.8125rem]">
       {moment.hits.map((hit, index) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: the hits of a moment never change order
+          // the hits of a moment never change order
           key={index}
           className="flex items-center gap-1.5 whitespace-nowrap"
         >
@@ -60,9 +60,11 @@ export function HitString({ moment }: { moment: Moment }) {
   )
 }
 
-/** What the moment cost; a KO says so in its class, so the cost is the damage alone. */
+// a KO says so in its class, so the cost is the damage alone
 export function MomentCost({ moment }: { moment: Moment }) {
-  if (moment.damage <= 0) return null
+  if (moment.damage <= 0) {
+    return null
+  }
 
   return (
     <span className="shrink-0 text-lg leading-6 font-bold text-strong tabular-nums">{formatDamage(moment.damage)}</span>

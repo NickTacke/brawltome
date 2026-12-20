@@ -1,22 +1,16 @@
 import { ChevronDown, ChevronUp, Search } from 'lucide-react'
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { formatDay, formatWhole } from '../../lib'
+import type { FilterOption } from '../FilterSelect'
 import { FilterSelect } from '../FilterSelect'
 import { Pager } from '../Pager'
 import { stripedRowStyle, stripedTableStyle } from '../table-styles'
 import { LegendAvatar } from './LegendAvatar'
 import { PlayerLink } from './PlayerLink'
 import { RoleIcon } from './RoleIcon'
-import {
-  countByRole,
-  filterMembers,
-  type RankedMember,
-  type RoleFilter,
-  type RosterSort,
-  roleGroups,
-  type SortKey,
-  sortMembers,
-} from './roster'
+import type { RankedMember, RoleFilter, RosterSort, SortKey } from './roster'
+import { countByRole, filterMembers, roleGroups, sortMembers } from './roster'
 
 const pageSize = 30
 const columnLabelStyle = 'flex h-4 items-center gap-1 text-[0.6875rem] leading-none font-bold tracking-wide uppercase'
@@ -96,7 +90,7 @@ function MemberRow({ member }: { member: RankedMember }) {
   )
 }
 
-function roleFilterOptions(members: RankedMember[]) {
+function roleFilterOptions(members: RankedMember[]): Array<FilterOption<RoleFilter>> {
   const counts = countByRole(members)
   const presentRoles = roleGroups.filter(({ group }) => counts[group] > 0)
 
@@ -121,12 +115,7 @@ function RosterHeading({ members, role, search, onRole, onSearch }: RosterHeadin
         Roster
       </h2>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-        <FilterSelect
-          label="Role"
-          value={role}
-          options={roleFilterOptions(members)}
-          onChange={(next) => onRole(next as RoleFilter)}
-        />
+        <FilterSelect label="Role" value={role} options={roleFilterOptions(members)} onChange={onRole} />
         <label className="relative block w-full shrink-0 sm:w-56">
           <span className="sr-only">Search members</span>
           <Search className="pointer-events-none absolute top-2.5 left-2 size-4 text-soft" aria-hidden="true" />
@@ -212,13 +201,15 @@ function useRosterPage() {
   const pagerTopBeforeChange = useRef<number | null>(null)
 
   // on phones a short last page changes the height, so scroll to keep the pager under the finger
-  // biome-ignore lint/correctness/useExhaustiveDependencies: page is the trigger, the refs hold the positions
+  // page is the trigger, the refs hold the positions
   useLayoutEffect(() => {
     const previousTop = pagerTopBeforeChange.current
 
     pagerTopBeforeChange.current = null
 
-    if (previousTop === null || !pagerRef.current) return
+    if (previousTop === null || !pagerRef.current) {
+      return
+    }
 
     window.scrollBy(0, pagerRef.current.getBoundingClientRect().top - previousTop)
   }, [page])

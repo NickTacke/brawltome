@@ -62,7 +62,9 @@ describe('POST /api/a', () => {
       pull(controller) {
         pulled += 1
         controller.enqueue(new Uint8Array(16_000).fill(97))
-        if (pulled > 1000) controller.close()
+        if (pulled > 1000) {
+          controller.close()
+        }
       },
     })
 

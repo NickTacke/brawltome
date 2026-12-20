@@ -13,7 +13,9 @@ const refusingSql = (() => {
 const folders: string[] = []
 
 afterEach(async () => {
-  for (const folder of folders.splice(0)) await rm(folder, { recursive: true, force: true })
+  for (const folder of folders.splice(0)) {
+    await rm(folder, { recursive: true, force: true })
+  }
 })
 
 async function keyFolder(): Promise<string> {

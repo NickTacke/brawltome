@@ -31,7 +31,9 @@ function withSoloQueueTiers(
   teams: RankedSnapshot['soloQueue'],
   evidence: PlayerValhallanEvidenceContract,
 ): RankedSnapshot['soloQueue'] {
-  if (!evidence.soloTwoVsTwo) return teams
+  if (!evidence.soloTwoVsTwo) {
+    return teams
+  }
 
   return teams.map((team) => (isDiamond(team.tier) ? { ...team, tier: 'Valhallan' } : team))
 }
@@ -43,12 +45,14 @@ function withOneVsOneTier(
   return evidence.oneVsOne && isDiamond(oneVsOne.tier) ? { ...oneVsOne, tier: 'Valhallan' } : oneVsOne
 }
 
-/** The game's API stops at Diamond, so Valhallan comes from the official boards. */
+// the game's API stops at Diamond, so Valhallan comes from the official boards
 export function withOfficialValhallanTier(
   profile: PlayerRankedProfileContract | null,
   evidence: PlayerValhallanEvidenceContract | null,
 ): PlayerRankedProfileContract | null {
-  if (!profile?.snapshot || !evidence) return profile
+  if (!profile?.snapshot || !evidence) {
+    return profile
+  }
 
   return {
     ...profile,

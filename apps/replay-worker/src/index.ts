@@ -36,8 +36,9 @@ console.log(
 
 console.log(artFormat === null ? `art export off: none at ${config.animsPath}` : `art export on: format ${artFormat}`)
 
-if (artFormat !== null)
+if (artFormat !== null) {
   console.log(setFormat === null ? 'pre-drawn sets off' : `pre-drawn sets on: format ${setFormat}`)
+}
 
 async function loop(): Promise<void> {
   while (!isStopping) {
@@ -50,7 +51,9 @@ async function loop(): Promise<void> {
         artFormat,
       })
 
-      if (outcome === 'idle') await Bun.sleep(config.pollMs)
+      if (outcome === 'idle') {
+        await Bun.sleep(config.pollMs)
+      }
     } catch (error) {
       console.error('replay worker:', error)
       await Bun.sleep(config.pollMs * 5)
@@ -78,7 +81,9 @@ async function artLoop(format: number): Promise<void> {
 
   while (!isStopping) {
     try {
-      if ((await runner.runOnce()) === 'idle') await Bun.sleep(config.pollMs)
+      if ((await runner.runOnce()) === 'idle') {
+        await Bun.sleep(config.pollMs)
+      }
     } catch (error) {
       console.error('art export:', error)
       await Bun.sleep(config.pollMs * 5)

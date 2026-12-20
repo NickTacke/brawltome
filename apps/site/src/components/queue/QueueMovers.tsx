@@ -18,7 +18,9 @@ function gamesPlayed(entry: Entry) {
 type MoverListProps = { title: string; entries: Entry[]; value: (entry: Entry) => ReactNode }
 
 function MoverList({ title, entries, value }: MoverListProps) {
-  if (entries.length === 0) return null
+  if (entries.length === 0) {
+    return null
+  }
 
   return (
     <section className="min-w-0">

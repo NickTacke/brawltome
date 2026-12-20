@@ -1,5 +1,5 @@
-// The export's pack writer (brawlhalla-anims scripts), copied here only so the tests can make packs from synthetic
-// draws; the player itself only reads them. The layout is at the top of src/pack.ts. It writes the current format,
+// the export's pack writer (brawlhalla-anims scripts), copied here only so the tests can make packs from synthetic
+// draws; the player itself only reads them. the layout is at the top of src/pack.ts. it writes the current format,
 // BHA3, or the older BHA2 that packs already in the bucket have
 const MATRIX = 1024
 const TRANSLATE = 16
@@ -29,7 +29,9 @@ class PackBytes {
   }
 
   u16(value: number) {
-    if (!Number.isInteger(value) || value < 0 || value > 0xffff) throw new Error(`pack: ${value} doesn't fit a u16`)
+    if (!Number.isInteger(value) || value < 0 || value > 0xffff) {
+      throw new Error(`pack: ${value} doesn't fit a u16`)
+    }
 
     this.view.setUint16(this.at, value, true)
     this.at += 2
@@ -43,7 +45,9 @@ class PackBytes {
   i32(value: number, unit: number) {
     const quantized = Math.round(value * unit)
 
-    if (quantized < -0x80000000 || quantized > 0x7fffffff) throw new Error(`pack: ${value} doesn't fit in ${unit}ths`)
+    if (quantized < -0x80000000 || quantized > 0x7fffffff) {
+      throw new Error(`pack: ${value} doesn't fit in ${unit}ths`)
+    }
 
     this.view.setInt32(this.at, quantized, true)
     this.at += 4
@@ -52,14 +56,18 @@ class PackBytes {
   i16(value: number, unit: number) {
     const quantized = Math.round(value * unit)
 
-    if (quantized < -0x8000 || quantized > 0x7fff) throw new Error(`pack: ${value} doesn't fit in ${unit}ths`)
+    if (quantized < -0x8000 || quantized > 0x7fff) {
+      throw new Error(`pack: ${value} doesn't fit in ${unit}ths`)
+    }
 
     this.view.setInt16(this.at, quantized, true)
     this.at += 2
   }
 
   text(encoded: Uint8Array) {
-    if (encoded.length > 255) throw new Error('pack: name too long')
+    if (encoded.length > 255) {
+      throw new Error('pack: name too long')
+    }
 
     this.u8(encoded.length)
     this.bytes.set(encoded, this.at)
@@ -79,7 +87,9 @@ function sizeOf(encodedNames: Uint8Array[], animations: AnimationToPack[], drawB
   for (const animation of animations) {
     size += 6
 
-    for (const draws of animation.frames.values()) size += 4 + draws.length * drawBytes
+    for (const draws of animation.frames.values()) {
+      size += 4 + draws.length * drawBytes
+    }
   }
 
   return size
@@ -91,7 +101,9 @@ function writeDraw(out: PackBytes, draw: DrawToPack, nameIndex: number, version:
   out.u8(Math.round(Math.max(0, Math.min(1, draw.opacity)) * 255))
   out.u8(0)
 
-  for (let m = 0; m < 4; m++) out.i16(draw.matrix[m] ?? 0, MATRIX)
+  for (let m = 0; m < 4; m++) {
+    out.i16(draw.matrix[m] ?? 0, MATRIX)
+  }
 
   if (version === 2) {
     out.i16(draw.matrix[4] ?? 0, TRANSLATE)
@@ -114,7 +126,9 @@ export function writePack(animations: AnimationToPack[], version: PackVersion = 
   out.u32(magic)
   out.u16(names.length)
 
-  for (const encoded of encodedNames) out.text(encoded)
+  for (const encoded of encodedNames) {
+    out.text(encoded)
+  }
 
   out.u16(animations.length)
 
@@ -129,7 +143,9 @@ export function writePack(animations: AnimationToPack[], version: PackVersion = 
       out.u16(frame)
       out.u16(draws.length)
 
-      for (const draw of draws) writeDraw(out, draw, names.indexOf(draw.name), version)
+      for (const draw of draws) {
+        writeDraw(out, draw, names.indexOf(draw.name), version)
+      }
     }
   }
 

@@ -65,15 +65,11 @@ function readLinkedSnapshot(database: Database, brawlhallaId: number): Promise<S
   }, readOnlySnapshot)
 }
 
-/** The player's row alone, for a caller that only needs the link. */
 export function readEsportsPlayer(database: Database, brawlhallaId: number): Promise<PlayerRow | null> {
   return readPlayerRow(database.db, brawlhallaId)
 }
 
-/**
- * The player's row and everything stored for them, as the domain shapes it. A player never stored, or one
- * Brawltools does not know, reads as empty.
- */
+// a player never stored, or one Brawltools doesn't know, reads as empty
 export async function readStoredEsports(database: Database, brawlhallaId: number): Promise<StoredRead> {
   // nearly every player page is of a player without a linked row, and one query answers for them
   const row = await readEsportsPlayer(database, brawlhallaId)

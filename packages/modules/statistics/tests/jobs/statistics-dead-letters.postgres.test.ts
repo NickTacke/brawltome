@@ -1,14 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import {
-  type AdmissionConfig,
-  createPostgresDeadLetterOperations,
-  createPostgresRefreshOperations,
-  type DeadLetterOperations,
-  type OperationLease,
-  queueModule,
-} from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { AdmissionConfig, DeadLetterOperations, OperationLease } from '@brawltome/queue'
+import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import {
   statisticsCollectionContract,
   statisticsLegendMetaPublicationContract,
@@ -42,7 +37,9 @@ const admission: AdmissionConfig = {
 }
 
 function requireLease(lease: OperationLease | null): OperationLease {
-  if (!lease) throw new Error('Expected an operation lease')
+  if (!lease) {
+    throw new Error('Expected an operation lease')
+  }
 
   return lease
 }
@@ -90,7 +87,7 @@ async function createCollectionDeadLetter() {
     await operations.claim('statistics-original', 10_000, admission, 'statistics-ranked-collection'),
   )
 
-  const [effect] = await database.sql<{ result: string }[]>`
+  const [effect] = await database.sql<Array<{ result: string }>>`
     SELECT statistics.record_statistics_collection_effect(
       ${original.operationId}, ${original.operationKey}, ${original.kind},
       ${original.leaseOwner}, ${original.leaseToken}
@@ -136,7 +133,9 @@ describe('statistics dead letters', () => {
       reason: 'Statistics source repaired',
     })
 
-    if (replayed.outcome !== 'replayed') throw new Error('Expected Statistics replay')
+    if (replayed.outcome !== 'replayed') {
+      throw new Error('Expected Statistics replay')
+    }
 
     const successor = requireLease(
       await operations.claim('statistics-replay', 10_000, admission, 'statistics-ranked-collection'),

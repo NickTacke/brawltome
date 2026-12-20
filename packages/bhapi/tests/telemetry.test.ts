@@ -11,15 +11,21 @@ beforeAll(() => {
     fetch(request) {
       const path = new URL(request.url).pathname
 
-      if (path.includes('/player/42/ranked')) return Response.json({ brawlhalla_id: 42 })
+      if (path.includes('/player/42/ranked')) {
+        return Response.json({ brawlhalla_id: 42 })
+      }
 
-      if (path.includes('/player/404/ranked')) return new Response(null, { status: 404 })
+      if (path.includes('/player/404/ranked')) {
+        return new Response(null, { status: 404 })
+      }
 
       if (path.includes('/player/429/ranked')) {
         return new Response('slow down', { status: 429, headers: { 'retry-after': '2' } })
       }
 
-      if (path === '/v1/player/stats') return new Response('unavailable api_key=secret', { status: 503 })
+      if (path === '/v1/player/stats') {
+        return new Response('unavailable api_key=secret', { status: 503 })
+      }
 
       return new Response('private upstream body token=secret', { status: 500 })
     },

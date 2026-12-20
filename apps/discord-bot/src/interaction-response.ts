@@ -7,8 +7,14 @@ type DiscordErrorLike = {
   rawError?: { code?: unknown }
 }
 
+function isExpiredCode(code: unknown): boolean {
+  return typeof code === 'number' && EXPIRED_INTERACTION_CODES.has(code)
+}
+
 export function isExpiredInteractionError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
+  if (!error || typeof error !== 'object') {
+    return false
+  }
 
   const candidate = error as DiscordErrorLike
   const code = typeof candidate.code === 'string' ? Number(candidate.code) : candidate.code
@@ -16,11 +22,13 @@ export function isExpiredInteractionError(error: unknown): boolean {
   const rawCode =
     typeof candidate.rawError?.code === 'string' ? Number(candidate.rawError.code) : candidate.rawError?.code
 
-  return EXPIRED_INTERACTION_CODES.has(code as number) || EXPIRED_INTERACTION_CODES.has(rawCode as number)
+  return isExpiredCode(code) || isExpiredCode(rawCode)
 }
 
 export function handleExpiredInteractionError(error: unknown, event: string): boolean {
-  if (!isExpiredInteractionError(error)) return false
+  if (!isExpiredInteractionError(error)) {
+    return false
+  }
 
   discordTelemetry.logger.warn(event)
 
@@ -33,7 +41,9 @@ export async function runInteractionResponse(work: () => Promise<unknown>, event
 
     return true
   } catch (error) {
-    if (!handleExpiredInteractionError(error, event)) throw error
+    if (!handleExpiredInteractionError(error, event)) {
+      throw error
+    }
 
     return false
   }

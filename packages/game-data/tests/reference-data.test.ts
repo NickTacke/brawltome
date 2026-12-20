@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  createLegendReferenceIndex,
-  type LegendReference,
-  legendAvatarUrl,
-  legendSlug,
-  normalizeWeaponName,
-} from '../index'
+import type { LegendReference } from '../index'
+import { createLegendReferenceIndex, legendAvatarUrl, legendSlug, normalizeWeaponName } from '../index'
 
 const references: LegendReference[] = [
   {

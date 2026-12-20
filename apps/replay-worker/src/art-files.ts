@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { ArtMap } from './art-client'
+import { isRecord } from './json'
 
 // one art job's files under the work folder, all named after the job so they go together: the line, the --have list,
 // the manifest, the patch's set index, and a store folder in the export's layout holding what the job downloaded and
@@ -21,7 +22,7 @@ export function isStorePath(path: string): boolean {
   return STORE_PATH.test(path)
 }
 
-/** Whether a path names a patch's set index, `sets/<32 hex digits of its sha256>.json`. */
+// a patch's set index is sets/<32 hex digits of its sha256>.json
 export function isSetIndexPath(path: string): boolean {
   return SET_INDEX_PATH.test(path)
 }
@@ -36,16 +37,19 @@ export function jobFiles(artDir: string, jobId: string): JobFiles {
   }
 }
 
-/** Deletes everything named after the job. */
 export function removeJobFiles(artDir: string, jobId: string): void {
-  if (!existsSync(artDir)) return
+  if (!existsSync(artDir)) {
+    return
+  }
 
   for (const name of readdirSync(artDir)) {
-    if (name.startsWith(jobId)) rmSync(join(artDir, name), { recursive: true, force: true })
+    if (name.startsWith(jobId)) {
+      rmSync(join(artDir, name), { recursive: true, force: true })
+    }
   }
 }
 
-/** Writes the paths the bucket already holds, one a line, as the export reads --have. */
+// one path a line, as the export reads --have
 export function writeHave(files: JobFiles, paths: string[]): void {
   writeFileSync(files.have, paths.map((path) => `${path}\n`).join(''))
 }
@@ -55,12 +59,14 @@ export function writeStoreFile(store: string, path: string, bytes: Uint8Array): 
   writeFileSync(join(store, path), bytes)
 }
 
-/** Every file in the store, by its path in the bucket (`sheets/<hash>.webp`). */
+// by path in the bucket, sheets/<hash>.webp
 export function listStore(store: string): string[] {
   return STORE_FOLDERS.flatMap((folder) => {
     const folderPath = join(store, folder)
 
-    if (!existsSync(folderPath)) return []
+    if (!existsSync(folderPath)) {
+      return []
+    }
 
     return readdirSync(folderPath)
       .map((name) => `${folder}/${name}`)
@@ -68,24 +74,24 @@ export function listStore(store: string): string[] {
   })
 }
 
-/** The map files in the store, each with the map id and patch it says it draws. */
 export function readStoreMaps(store: string): ArtMap[] {
   return listStore(store)
     .filter((path) => path.startsWith('maps/'))
     .map((path) => {
-      const map = JSON.parse(readFileSync(join(store, path), 'utf8')) as { mapId: number; patch: string }
+      const map: unknown = JSON.parse(readFileSync(join(store, path), 'utf8'))
+
+      if (!isRecord(map) || typeof map.mapId !== 'number' || typeof map.patch !== 'string') {
+        throw new Error(`read the store's map file ${path}: it names no map id and patch`)
+      }
 
       return { patch: map.patch, mapId: map.mapId, path }
     })
 }
 
 // the index's words for a row that needs no set of its own
-const NOT_A_SET = ['nothing to draw', 'draw per look']
+const NOT_A_SET: ReadonlySet<unknown> = new Set(['nothing to draw', 'draw per look'])
 
-/**
- * Every set a patch's set index names, once each (SetIndex in the export's src/format.ts: by skin, by weapon skin, and
- * by class and animation), or null when the file isn't an index or names a set outside the store layout.
- */
+// SetIndex in the export's src/format.ts; null when the file isn't an index or names a set outside the store layout
 export function readIndexSets(indexFile: string): string[] | null {
   let index: unknown
 
@@ -100,17 +106,17 @@ export function readIndexSets(indexFile: string): string[] | null {
   }
 
   const names = [...Object.values(index.skins), ...Object.values(index.weaponSkins), ...classSetNames(index.classes)]
-  const sets = names.filter((name) => !NOT_A_SET.includes(name as string))
+  const sets = names.filter((name) => !NOT_A_SET.has(name))
 
-  if (!sets.every(isSetPath)) return null
+  if (!sets.every(isSetPath)) {
+    return null
+  }
 
   return [...new Set(sets)]
 }
 
-/**
- * What a set index was named from, as `render --sets` checks it: the format of its sets and the sha256 of the game's
- * BrawlhallaAir.swf. Null when the file isn't a json object.
- */
+// as render --sets checks it: the sets' format and the sha256 of the game's BrawlhallaAir.swf; null when the file isn't
+// a json object
 export function readIndexOrigin(indexFile: string): { format: unknown; game: unknown } | null {
   let index: unknown
 
@@ -120,7 +126,9 @@ export function readIndexOrigin(indexFile: string): { format: unknown; game: unk
     return null
   }
 
-  if (!isRecord(index)) return null
+  if (!isRecord(index)) {
+    return null
+  }
 
   return { format: index.format, game: index.game }
 }
@@ -135,7 +143,9 @@ function classSetNames(classes: Record<string, unknown>): unknown[] {
       continue
     }
 
-    for (const classSet of Object.values(animations)) names.push(isRecord(classSet) ? classSet.set : null)
+    for (const classSet of Object.values(animations)) {
+      names.push(isRecord(classSet) ? classSet.set : null)
+    }
   }
 
   return names
@@ -143,8 +153,4 @@ function classSetNames(classes: Record<string, unknown>): unknown[] {
 
 function isSetPath(name: unknown): name is string {
   return typeof name === 'string' && name.startsWith('art/') && isStorePath(name)
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

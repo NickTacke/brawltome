@@ -33,11 +33,15 @@ describe('account theme application', () => {
 
   test('keeps the existing blue default when server preference loading fails', async () => {
     await expect(
-      resolveInitialAccountTheme(true, async () => Promise.reject(new Error('offline'))),
+      resolveInitialAccountTheme(true, async () => {
+        throw new Error('offline')
+      }),
     ).resolves.toBeUndefined()
 
     await expect(
-      resolveInitialAccountTheme(true, async () => Promise.reject(new Error('offline'))),
+      resolveInitialAccountTheme(true, async () => {
+        throw new Error('offline')
+      }),
     ).resolves.toBeUndefined()
 
     await expect(resolveInitialAccountTheme(true, async () => ({ theme: 'neutral' }))).resolves.toBeUndefined()

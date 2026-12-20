@@ -131,7 +131,11 @@ describe('getTierFromRating', () => {
 
   it('returns the highest tier for ratings above the cap', () => {
     const sorted = [...TIER_THRESHOLDS].sort((a, b) => a.minRating - b.minRating)
-    const top = sorted[sorted.length - 1]
+    const top = sorted.at(-1)
+
+    if (!top) {
+      throw new Error('expected at least one tier threshold')
+    }
 
     expect(getTierFromRating(top.minRating + 1000)).toBe(top.name)
   })

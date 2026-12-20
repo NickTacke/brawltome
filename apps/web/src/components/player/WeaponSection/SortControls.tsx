@@ -3,7 +3,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui'
 import type { WeaponSortKey } from './utils'
 
-const WEAPON_SORT_OPTIONS: { value: WeaponSortKey; label: string }[] = [
+const WEAPON_SORT_OPTIONS: Array<{ value: WeaponSortKey; label: string }> = [
   { value: 'timePlayed', label: 'Time Played' },
   { value: 'games', label: 'Games' },
   { value: 'winrate', label: 'Win Rate' },
@@ -21,7 +21,16 @@ export function SortControls({ sortBy, onChange, weaponCount }: SortControlsProp
   return (
     <div className="flex items-center gap-3">
       <span className="text-sm text-muted-foreground font-mono">Weapons: {weaponCount}</span>
-      <Select value={sortBy} onValueChange={(v) => onChange(v as WeaponSortKey)}>
+      <Select
+        value={sortBy}
+        onValueChange={(value) => {
+          const option = WEAPON_SORT_OPTIONS.find((candidate) => candidate.value === value)
+
+          if (option) {
+            onChange(option.value)
+          }
+        }}
+      >
         <SelectTrigger className="w-[130px] font-bold h-9 text-xs">
           <SelectValue />
         </SelectTrigger>

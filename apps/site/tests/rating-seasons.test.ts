@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { type Season, seasonsWithPoints, shownSeasons } from '../src/components/player/rating-seasons'
+import type { Season } from '../src/components/player/rating-seasons'
+import { seasonsWithPoints, shownSeasons } from '../src/components/player/rating-seasons'
 
 function point(recordedAt: string, rating = 1500) {
   return {

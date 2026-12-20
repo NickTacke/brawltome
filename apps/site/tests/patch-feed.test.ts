@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { readPatchFeed, splitPatchTitle } from '../src/server/patch-feed'
-import { type StubAnswer, stubFetch } from './api-stub'
+import { siteTelemetry } from '../src/server/telemetry'
+import type { StubAnswer } from './api-stub'
+import { stubFetch } from './api-stub'
 
 const originalFetch = globalThis.fetch
 
@@ -50,7 +52,7 @@ describe('splitPatchTitle', () => {
 
 describe('readPatchFeed', () => {
   beforeEach(() => {
-    spyOn(console, 'error').mockImplementation(() => undefined)
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
   })
 
   afterEach(() => {

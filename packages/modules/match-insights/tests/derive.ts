@@ -16,7 +16,7 @@ export type RawEvent = {
   direction?: string
 }
 
-type Series = [number, unknown][]
+type Series = Array<[number, unknown]>
 
 type RawPlayer = { slot: number; team: number; name: string }
 
@@ -36,12 +36,13 @@ export function asRawLine(line: unknown): RawLine {
   return line as RawLine
 }
 
-/** The last value a change list took at or before a step. */
 export function valueAt<Value>(series: Series, step: number, fallback: Value): Value {
   let value = fallback
 
   for (const [at, current] of series) {
-    if (at > step) break
+    if (at > step) {
+      break
+    }
 
     value = current as Value
   }
@@ -97,7 +98,6 @@ export function sumDamage(events: RawEvent[]): number {
   return events.reduce((total, event) => total + (event.damage ?? 0), 0)
 }
 
-/** The sides that fell least: the winners. */
 export function winningSides(line: RawLine): Set<number> {
   const falls = new Map<number, number>()
 

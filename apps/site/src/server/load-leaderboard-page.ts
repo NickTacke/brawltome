@@ -1,4 +1,5 @@
-import { type LeaderboardEntry, leaderboardOutputSchema } from '@brawltome/contracts'
+import type { LeaderboardEntry } from '@brawltome/contracts'
+import { leaderboardOutputSchema } from '@brawltome/contracts'
 import type { BoardMode, BoardRegion } from '../components/home/home-filters'
 import type { RankedPage } from '../components/ranked-page'
 import { readApi } from './api'
@@ -11,12 +12,14 @@ async function readLeaderboardPage({ mode, region, page }: LeaderboardQuery): Pr
   const board = await readApi(`/leaderboards/${mode}/${region}?page=${page}`, leaderboardOutputSchema, description)
 
   // a board that isn't published yet has nobody on it, same as an empty one
-  if (board.status === 'unavailable') return { entries: [], totalRows: 0, pageSize: board.pageSize }
+  if (board.status === 'unavailable') {
+    return { entries: [], totalRows: 0, pageSize: board.pageSize }
+  }
 
   return { entries: board.entries, totalRows: board.totalRows, pageSize: board.pageSize }
 }
 
-/** One page of a board, or null when it couldn't be read, so the page can still show its filters. */
+// null on a failed read, so the page still shows its filters
 export function loadLeaderboardPage(query: LeaderboardQuery): Promise<RankedPage<LeaderboardEntry> | null> {
   return readOptional(() => readLeaderboardPage(query), null)
 }

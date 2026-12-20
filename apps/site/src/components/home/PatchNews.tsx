@@ -4,7 +4,6 @@ import { SectionHeader, viewAllStyle } from './SectionHeader'
 
 const patchNotesUrl = 'https://www.brawlhalla.com/news/patch-notes'
 
-// the cards are 128px wide on phones and a third of the page from sm up
 const imageSizes = '(min-width: 640px) 33vw, 128px'
 
 function PatchArt({ note }: { note: PatchNote }) {

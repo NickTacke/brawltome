@@ -109,7 +109,7 @@ describe('client error reporter', () => {
     }
 
     // a rejection left unhandled would surface after the calls return
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await Bun.sleep(0)
   })
 
   test('something thrown that cannot be put into words is dropped without an error', () => {
@@ -133,7 +133,9 @@ describe('client error reporter', () => {
       },
     })
 
-    for (let index = 0; index < 25; index++) reporter.unhandled({ message: 'x is not a function' })
+    for (let index = 0; index < 25; index++) {
+      reporter.unhandled({ message: 'x is not a function' })
+    }
 
     expect(attempts).toBe(10)
   })

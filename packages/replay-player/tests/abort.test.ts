@@ -18,7 +18,9 @@ test('aborting while a background sheet loads stops the sheets still queued', as
   // the page leaves while the background sheet is on its way
   const store = stubArtStore({
     onFetch: (url) => {
-      if (url === `${artUrl}${backgroundSheetPath}`) controller.abort()
+      if (url === `${artUrl}${backgroundSheetPath}`) {
+        controller.abort()
+      }
     },
   })
 
@@ -40,7 +42,9 @@ test('aborting before loadReplay resolves rejects it and fetches nothing more', 
   const fetch = async (url: string) => {
     const response = await store.fetch(url)
 
-    if (url === manifestUrl) controller.abort()
+    if (url === manifestUrl) {
+      controller.abort()
+    }
 
     return response
   }

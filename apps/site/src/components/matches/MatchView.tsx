@@ -4,8 +4,7 @@ import { formatDuration } from './matches-model'
 
 type Player = MatchDetailContract['players'][number]
 
-// the game's own counters for now; the match page with BrawlTome's own stats comes later
-const stats: { label: string; value: (player: Player) => string }[] = [
+const stats: Array<{ label: string; value: (player: Player) => string }> = [
   { label: 'Damage dealt', value: (player) => Math.round(player.damageDealt).toString() },
   { label: 'Damage taken', value: (player) => Math.round(player.damageTaken).toString() },
   { label: 'KOs', value: (player) => String(player.kos) },

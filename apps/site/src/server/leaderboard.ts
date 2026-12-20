@@ -4,7 +4,8 @@ import { parseMode, parseRegion } from '../components/home/home-filters'
 import { regionCookieName } from '../components/home/region-cookie'
 import { lastLeaderboardPage } from '../components/leaderboard/leaderboard-search'
 import { parsePage } from '../components/page-number'
-import { type LeaderboardRequest, leaderboardForVisitor } from './visitor-leaderboard'
+import type { LeaderboardRequest } from './visitor-leaderboard'
+import { leaderboardForVisitor } from './visitor-leaderboard'
 
 function parseLeaderboardRequest(request: LeaderboardRequest): LeaderboardRequest {
   const page = parsePage(request.page, lastLeaderboardPage) ?? 1

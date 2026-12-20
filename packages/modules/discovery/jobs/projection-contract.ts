@@ -1,4 +1,5 @@
-import { isPositiveInteger, type JobContract, readPayloadObject } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
+import { isPositiveInteger, readPayloadObject } from '@brawltome/queue'
 
 export type ProjectionPayload = { batchSize: number }
 
@@ -11,7 +12,7 @@ function parseProjectionPayload(value: unknown): ProjectionPayload {
     throw new Error(`discovery projection batchSize must be between 1 and ${maxBatchSize}`)
   }
 
-  return value as ProjectionPayload
+  return { batchSize }
 }
 
 function projectionContract(kind: string): JobContract<ProjectionPayload> {

@@ -3,7 +3,7 @@ import { CAREER_FRESHNESS_SECONDS, RANKED_FRESHNESS_SECONDS } from '@brawltome/p
 import { requestInteractivePlayerRefresh } from './interactive-player-refresh'
 import type { Context } from './trpc/context'
 
-/** What a player refresh request needs from the caller, so tRPC and oRPC can both make one. */
+// so tRPC and oRPC can both make a player refresh request
 export type PlayerRefreshContext = Pick<
   Context,
   | 'telemetry'
@@ -32,7 +32,9 @@ function recordTelemetry(record: () => void): void {
 }
 
 function timestamp(value: Date | string | null | undefined): number {
-  if (!value) return 0
+  if (!value) {
+    return 0
+  }
 
   const milliseconds = new Date(value).getTime()
 
@@ -104,7 +106,9 @@ async function resolvePlayerRefresh(
     playerRefreshReservations: ctx.playerRefreshReservations,
     requestAdmission: ctx.requestAdmission,
     resolveActor: async () => {
-      if (discordUserId) return { kind: 'discord', discordUserId }
+      if (discordUserId) {
+        return { kind: 'discord', discordUserId }
+      }
 
       if (ctx.account) {
         return { kind: 'authenticated', accountId: ctx.account.id, ip: ctx.clientIp }
@@ -117,7 +121,9 @@ async function resolvePlayerRefresh(
 
         const verification = await ctx.verifyRefreshChallenge(input.turnstileToken, ctx.clientIp)
 
-        if (verification === 'unavailable') return temporarilyUnavailable
+        if (verification === 'unavailable') {
+          return temporarilyUnavailable
+        }
 
         if (verification === 'invalid') {
           return { outcome: 'verificationRequired', retry: { kind: 'verify' } }

@@ -12,11 +12,17 @@ export function ordinal(placement: number): string {
   const lastTwo = placement % 100
   const last = placement % 10
 
-  if (lastTwo >= 11 && lastTwo <= 13) return `${placement}th`
+  if (lastTwo >= 11 && lastTwo <= 13) {
+    return `${placement}th`
+  }
 
-  if (last === 1) return `${placement}st`
+  if (last === 1) {
+    return `${placement}st`
+  }
 
-  if (last === 2) return `${placement}nd`
+  if (last === 2) {
+    return `${placement}nd`
+  }
 
   return last === 3 ? `${placement}rd` : `${placement}th`
 }
@@ -30,7 +36,9 @@ export function placementFrame(placement: number): string | null {
 }
 
 export function formatEarnings(earnings: number): string {
-  if (earnings >= 1000) return `$${Number((earnings / 1000).toFixed(1))}K`
+  if (earnings >= 1000) {
+    return `$${Number((earnings / 1000).toFixed(1))}K`
+  }
 
   return `$${Math.round(earnings)}`
 }

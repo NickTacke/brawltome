@@ -1,8 +1,8 @@
 import { Clock } from 'lucide-react'
 import { Badge } from '@/components/ui'
-import { freshnessLabel, type SectionFreshness } from '@/lib/section-freshness'
+import type { SectionFreshness } from '@/lib/section-freshness'
+import { freshnessLabel } from '@/lib/section-freshness'
 
-/** How old a profile section's data is, and where it came from when that is the leaderboard crawl. */
 export function FreshnessBadge({ freshness }: { freshness: SectionFreshness }) {
   const label = freshnessLabel(freshness)
 

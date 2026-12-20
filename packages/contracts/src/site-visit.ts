@@ -1,6 +1,6 @@
 import { z } from './zod'
 
-/** One page view the site counts for a visitor. The api adds who it was, as a daily key, from the request itself. */
+// the api adds who it was, as a daily key, from the request itself
 export const siteVisitInputSchema = z
   .object({
     // random per browser tab, held only in that tab's memory

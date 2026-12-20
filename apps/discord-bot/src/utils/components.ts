@@ -1,8 +1,8 @@
+import type { ComponentEmojiResolvable } from 'discord.js'
 import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  type ComponentEmojiResolvable,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js'
@@ -22,7 +22,7 @@ interface ClanOption {
   memberCount: number | null
 }
 
-// Emoji cache reference (will be populated by emojis.ts)
+// filled in by emojis.ts
 let emojiCache: Map<string, { id: string; name: string }> | null = null
 
 export function setEmojiCache(cache: Map<string, { id: string; name: string }>): void {
@@ -30,9 +30,11 @@ export function setEmojiCache(cache: Map<string, { id: string; name: string }>):
 }
 
 function getEmojiForSelect(legendNameKey: string): ComponentEmojiResolvable | undefined {
-  if (!emojiCache) return undefined
+  if (!emojiCache) {
+    return undefined
+  }
 
-  const key = `avatar_${legendNameKey?.toLowerCase().replace(/\s+/g, '_')}`
+  const key = `avatar_${legendNameKey?.toLowerCase().replaceAll(/\s+/g, '_')}`
   const emoji = emojiCache.get(key)
 
   if (emoji) {
@@ -54,7 +56,6 @@ export function buildPlayerSelectMenu(
     .setPlaceholder('Switch player...')
     .addOptions(
       players.slice(0, 25).map((p) => {
-        // Build a clean description
         const ratingStr = p.rating && p.rating > 0 ? p.rating.toString() : null
         const tierStr = p.tier && p.tier !== 'Unranked' ? p.tier : null
         const description = ratingStr && tierStr ? `${ratingStr} • ${tierStr}` : ratingStr || tierStr || 'Unavailable'
@@ -65,7 +66,6 @@ export function buildPlayerSelectMenu(
           .setValue(p.brawlhallaId.toString())
           .setDefault(p.brawlhallaId === selectedId)
 
-        // Try to add legend emoji
         if (p.bestLegendNameKey) {
           const emoji = getEmojiForSelect(p.bestLegendNameKey)
 
@@ -129,7 +129,9 @@ export function buildClanPaginationButtons(
 }
 
 function truncate(str: string, maxLength: number): string {
-  if (str.length <= maxLength) return str
+  if (str.length <= maxLength) {
+    return str
+  }
 
   return `${str.slice(0, maxLength - 3)}...`
 }

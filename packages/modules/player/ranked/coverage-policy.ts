@@ -54,11 +54,12 @@ function isWithin(at: Date | null, windowMs: number, now: number): boolean {
   return at !== null && now - at.getTime() < windowMs
 }
 
-/** Whether the player's ranked profile is newer than their band's refresh interval. */
 export function isCoverageFresh(candidate: RankedCoverageCandidate, now: number): boolean {
   const band = coverageBandOf(candidate.rating)
 
-  if (!band) return false
+  if (!band) {
+    return false
+  }
 
   return isWithin(candidate.lastSuccessAt, band.refreshIntervalMs, now)
 }
@@ -69,12 +70,18 @@ function isDue(
   attempt: RankedCoverageAttempt | undefined,
   now: number,
 ): boolean {
-  if (isWithin(candidate.lastSuccessAt, band.refreshIntervalMs, now)) return false
+  if (isWithin(candidate.lastSuccessAt, band.refreshIntervalMs, now)) {
+    return false
+  }
 
   // one planned refresh per interval, even when it settled without moving the profile
-  if (attempt && isWithin(attempt.lastPlannedAt, band.refreshIntervalMs, now)) return false
+  if (attempt && isWithin(attempt.lastPlannedAt, band.refreshIntervalMs, now)) {
+    return false
+  }
 
-  if (attempt && isWithin(attempt.lastFailedAt, rankedCoveragePolicy.failedBackoffMs, now)) return false
+  if (attempt && isWithin(attempt.lastFailedAt, rankedCoveragePolicy.failedBackoffMs, now)) {
+    return false
+  }
 
   return true
 }
@@ -84,18 +91,22 @@ function compareMostOverdueFirst(left: DueCoverageRefresh, right: DueCoverageRef
   const leftDueAt = left.dueAt?.getTime() ?? Number.NEGATIVE_INFINITY
   const rightDueAt = right.dueAt?.getTime() ?? Number.NEGATIVE_INFINITY
 
-  if (leftDueAt !== rightDueAt) return leftDueAt < rightDueAt ? -1 : 1
+  if (leftDueAt !== rightDueAt) {
+    return leftDueAt < rightDueAt ? -1 : 1
+  }
 
   return left.brawlhallaId - right.brawlhallaId
 }
 
 function dueAtOf(lastSuccessAt: Date | null, band: RankedCoverageBandPolicy): Date | null {
-  if (lastSuccessAt === null) return null
+  if (lastSuccessAt === null) {
+    return null
+  }
 
   return new Date(lastSuccessAt.getTime() + band.refreshIntervalMs)
 }
 
-/** Players whose ranked profile is older than their band's interval, never-refreshed first, then the most overdue. */
+// never-refreshed first, then the most overdue
 export function dueCoverageRefreshes(input: {
   candidates: readonly RankedCoverageCandidate[]
   attempts: ReadonlyMap<number, RankedCoverageAttempt>
@@ -106,7 +117,9 @@ export function dueCoverageRefreshes(input: {
   for (const candidate of input.candidates) {
     const band = coverageBandOf(candidate.rating)
 
-    if (!band || !isDue(candidate, band, input.attempts.get(candidate.brawlhallaId), input.now)) continue
+    if (!band || !isDue(candidate, band, input.attempts.get(candidate.brawlhallaId), input.now)) {
+      continue
+    }
 
     due.push({
       brawlhallaId: candidate.brawlhallaId,
@@ -130,22 +143,30 @@ export const rankedCoverageAges: readonly RankedCoverageAge[] = [
 ]
 
 function ageOf(lastSuccessAt: Date | null, now: number): RankedCoverageAge {
-  if (lastSuccessAt === null) return 'missing'
+  if (lastSuccessAt === null) {
+    return 'missing'
+  }
 
   const ageMs = now - lastSuccessAt.getTime()
 
-  if (ageMs < dayMs) return 'under_1_day'
+  if (ageMs < dayMs) {
+    return 'under_1_day'
+  }
 
-  if (ageMs < 2 * dayMs) return '1_to_2_days'
+  if (ageMs < 2 * dayMs) {
+    return '1_to_2_days'
+  }
 
-  if (ageMs < 7 * dayMs) return '2_to_7_days'
+  if (ageMs < 7 * dayMs) {
+    return '2_to_7_days'
+  }
 
   return 'over_7_days'
 }
 
 export type RankedCoverageSummary = { band: RankedCoverageBand; age: RankedCoverageAge; players: number }
 
-/** How many players of each band have a ranked profile of each age, every combination included. */
+// every band and age combination included
 export function summarizeCoverage(
   candidates: readonly RankedCoverageCandidate[],
   now: number,
@@ -155,7 +176,9 @@ export function summarizeCoverage(
   for (const candidate of candidates) {
     const band = coverageBandOf(candidate.rating)
 
-    if (!band) continue
+    if (!band) {
+      continue
+    }
 
     const key = `${band.band}|${ageOf(candidate.lastSuccessAt, now)}`
 

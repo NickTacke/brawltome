@@ -1,8 +1,10 @@
 import type { ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
-import { findLiveArtJob, finishArtWithFailure, type LiveArtJob, restartArtJob } from './art-lease'
+import type { LiveArtJob } from './art-lease'
+import { findLiveArtJob, finishArtWithFailure, restartArtJob } from './art-lease'
 import { readManifestPaths } from './art-manifest'
 import { parseArtPath } from './art-paths'
-import { readSetIndex, type SetIndex } from './art-set-index'
+import type { SetIndex } from './art-set-index'
+import { readSetIndex } from './art-set-index'
 import { unstoredArtPaths } from './art-stored'
 import type { CompleteOutcome } from './jobs'
 import { manifestKey } from './keys'
@@ -27,7 +29,6 @@ type MatchLine = { build: string; timelineKey: string | null }
 // map_id is a postgres integer
 const MAX_MAP_ID = 2_147_483_647
 
-/** Stores the manifest and map files of an art job and makes the match's art ready. */
 export async function completeArtJob(
   deps: ReplaysDeps,
   jobId: string,
@@ -36,20 +37,30 @@ export async function completeArtJob(
 ): Promise<CompleteOutcome> {
   const artStore = deps.artStore
 
-  if (!artStore) throw new Error(`complete art job ${jobId}: this process has no art bucket`)
+  if (!artStore) {
+    throw new Error(`complete art job ${jobId}: this process has no art bucket`)
+  }
 
   const sql = deps.database.sql
   const job = await findLiveArtJob(sql, jobId, leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return job
+  if (job === 'not-found' || job === 'lease-lost') {
+    return job
+  }
 
-  if (job.kind === 'predraw') return completePredraw({ sql, artStore }, { ...job, leaseToken }, result)
+  if (job.kind === 'predraw') {
+    return completePredraw({ sql, artStore }, { ...job, leaseToken }, result)
+  }
 
   const problem = await resultProblem(sql, job, result)
 
-  if (problem) return failResult(sql, { id: jobId, leaseToken }, problem)
+  if (problem) {
+    return failResult(sql, { id: jobId, leaseToken }, problem)
+  }
 
-  if (job.kind === 'warm') return storeMaps(sql, { id: jobId, leaseToken }, result)
+  if (job.kind === 'warm') {
+    return storeMaps(sql, { id: jobId, leaseToken }, result)
+  }
 
   return storeManifest({ sql, artStore }, { ...job, leaseToken }, result)
 }
@@ -71,32 +82,41 @@ async function completePredraw(
   job: LiveArtJob & { leaseToken: string },
   result: ArtResult,
 ): Promise<CompleteOutcome> {
-  const index = await readPredrawIndex(stores, job, result)
+  const checked = await readPredrawIndex(stores, job, result)
 
-  if ('reason' in index) return failResult(stores.sql, job, index.reason)
+  if ('reason' in checked) {
+    return failResult(stores.sql, job, checked.reason)
+  }
 
-  return storeSetIndex(stores.sql, job, { path: result.setIndex as string, format: index.format })
+  return storeSetIndex(stores.sql, job, { path: checked.path, format: checked.index.format })
 }
 
-// why the result can't be stored, or null when it can
 async function resultProblem(sql: Sql, job: LiveArtJob, result: ArtResult): Promise<string | null> {
   if (!Number.isInteger(result.artFormat) || result.artFormat < 1 || result.artFormat > 32767) {
     return `art format ${result.artFormat} is not a format number`
   }
 
-  if (result.setIndex) return 'only a predraw job names a set index'
+  if (result.setIndex) {
+    return 'only a predraw job names a set index'
+  }
 
   const badMap = result.maps.find((map) => !isMapEntry(map, job.patch))
 
-  if (badMap) return `the map entry ${JSON.stringify(badMap).slice(0, 200)} is not a map file of patch ${job.patch}`
+  if (badMap) {
+    return `the map entry ${JSON.stringify(badMap).slice(0, 200)} is not a map file of patch ${job.patch}`
+  }
 
   const manifestPaths = pathsOf(job, result.manifest)
 
-  if ('reason' in manifestPaths) return manifestPaths.reason
+  if ('reason' in manifestPaths) {
+    return manifestPaths.reason
+  }
 
   const missing = await unstoredArtPaths(sql, [...manifestPaths.paths, ...result.maps.map((map) => map.path)])
 
-  if (missing.length > 0) return `the art bucket lacks ${missing.length} named files, such as ${missing[0]}`
+  if (missing.length > 0) {
+    return `the art bucket lacks ${missing.length} named files, such as ${missing[0]}`
+  }
 
   return null
 }
@@ -107,28 +127,38 @@ async function readPredrawIndex(
   stores: { sql: Sql; artStore: ObjectStore },
   job: LiveArtJob,
   result: ArtResult,
-): Promise<SetIndex | { reason: string }> {
+): Promise<{ path: string; index: SetIndex } | { reason: string }> {
   if (result.manifest !== null || result.maps.length > 0) {
     return { reason: 'a predraw job has no manifest or map files' }
   }
 
   const path = result.setIndex
 
-  if (!path || parseArtPath(path)?.kind !== 'set-index') return { reason: `${String(path)} is not a set index path` }
+  if (!path || parseArtPath(path)?.kind !== 'set-index') {
+    return { reason: `${String(path)} is not a set index path` }
+  }
 
   const [unstored] = await unstoredArtPaths(stores.sql, [path])
 
-  if (unstored) return { reason: `the art bucket lacks the set index ${path}` }
+  if (unstored) {
+    return { reason: `the art bucket lacks the set index ${path}` }
+  }
 
   const bytes = await stores.artStore.get(path)
 
-  if (!bytes) return { reason: `the art bucket lacks the set index ${path}` }
+  if (!bytes) {
+    return { reason: `the art bucket lacks the set index ${path}` }
+  }
 
   const index = readSetIndex(JSON.parse(new TextDecoder().decode(bytes)))
 
-  if ('reason' in index) return { reason: `${path}: ${index.reason}` }
+  if ('reason' in index) {
+    return { reason: `${path}: ${index.reason}` }
+  }
 
-  if (index.patch !== job.patch) return { reason: `${path} is the set index of patch ${index.patch}, not ${job.patch}` }
+  if (index.patch !== job.patch) {
+    return { reason: `${path} is the set index of patch ${index.patch}, not ${job.patch}` }
+  }
 
   const missing = await unstoredArtPaths(stores.sql, index.sets)
 
@@ -136,20 +166,25 @@ async function readPredrawIndex(
     return { reason: `the art bucket lacks ${missing.length} sets ${path} names, such as ${missing[0]}` }
   }
 
-  return index
+  return { path, index }
 }
 
 function pathsOf(job: LiveArtJob, manifest: unknown): { paths: string[] } | { reason: string } {
-  if (job.kind === 'warm') return manifest === null ? { paths: [] } : { reason: 'a warm job has no manifest' }
+  if (job.kind === 'warm') {
+    return manifest === null ? { paths: [] } : { reason: 'a warm job has no manifest' }
+  }
 
-  if (manifest === null) return { reason: 'a match job needs a manifest' }
+  if (manifest === null) {
+    return { reason: 'a match job needs a manifest' }
+  }
 
-  if (JSON.stringify(manifest).length > MAX_ART_FILE_BYTES) return { reason: 'the manifest is over the size cap' }
+  if (JSON.stringify(manifest).length > MAX_ART_FILE_BYTES) {
+    return { reason: 'the manifest is over the size cap' }
+  }
 
   return readManifestPaths(manifest)
 }
 
-// a job only exports the maps of its own patch
 function isMapEntry(map: ArtMap, patch: string): boolean {
   const isMapId = Number.isInteger(map.mapId) && map.mapId >= 0 && map.mapId <= MAX_MAP_ID
 
@@ -191,7 +226,12 @@ async function storeManifest(
   result: ArtResult,
 ): Promise<CompleteOutcome> {
   const { sql, artStore } = stores
-  const matchId = job.matchId as string
+  const matchId = job.matchId
+
+  if (matchId === null) {
+    throw new Error(`store the manifest of art job ${job.id}: the job names no match`)
+  }
+
   const line = await lineOf(sql, matchId)
 
   // a re-parse replaced the line this art was drawn from; the job goes back to run again on the new one
@@ -212,7 +252,9 @@ async function storeManifest(
   const outcome = await finishJob(sql, job, async (transaction) => {
     const marked = await markReady(transaction, { ...job, matchId, survivorId }, key, result)
 
-    if (marked === 'line-replaced') return marked
+    if (marked === 'line-replaced') {
+      return marked
+    }
 
     replacedKeys = marked.replacedKeys
 
@@ -222,7 +264,9 @@ async function storeManifest(
   // an accepted manifest replaces the ones before it; a refused one goes itself
   const unusedKeys = outcome === 'completed' ? replacedKeys : [key]
 
-  for (const unusedKey of unusedKeys) await deleteUnlessInUse(stores, unusedKey)
+  for (const unusedKey of unusedKeys) {
+    await deleteUnlessInUse(stores, unusedKey)
+  }
 
   return outcome
 }
@@ -232,7 +276,9 @@ async function storeManifest(
 async function deleteUnlessInUse(stores: { sql: Sql; artStore: ObjectStore }, key: string): Promise<void> {
   const [inUse] = await stores.sql`SELECT 1 FROM replays.matches WHERE art_manifest_key = ${key} LIMIT 1`
 
-  if (inUse) return
+  if (inUse) {
+    return
+  }
 
   await stores.artStore.delete(key)
 }
@@ -247,7 +293,7 @@ async function markReady(
 ): Promise<{ replacedKeys: string[]; isOutdated: boolean } | 'line-replaced'> {
   const matchIds = [...new Set([job.matchId, job.survivorId])]
 
-  const matches = await transaction<{ id: string; timelineKey: string | null; manifestKey: string | null }[]>`
+  const matches = await transaction<Array<{ id: string; timelineKey: string | null; manifestKey: string | null }>>`
     SELECT id, timeline_key AS "timelineKey", art_manifest_key AS "manifestKey" FROM replays.matches
     WHERE id = ANY(${matchIds}::uuid[])
     ORDER BY id
@@ -256,7 +302,9 @@ async function markReady(
 
   const exported = matches.find((match) => match.id === job.matchId)
 
-  if (exported?.timelineKey !== job.timelineKey) return 'line-replaced'
+  if (exported?.timelineKey !== job.timelineKey) {
+    return 'line-replaced'
+  }
 
   const isOutdated = await isOutdatedWhileRunning(transaction, job.id, result.artFormat)
   const state = isOutdated ? 'queued' : 'ready'
@@ -279,7 +327,7 @@ async function markReady(
 // only a newer format first reported after the claim counts: one reported before it is a format the worker no longer
 // runs (a rollback), and comparing with it would export the match again forever
 async function isOutdatedWhileRunning(transaction: TransactionSql, jobId: string, format: number): Promise<boolean> {
-  const [outdated] = await transaction<{ isOutdated: boolean }[]>`
+  const [outdated] = await transaction<Array<{ isOutdated: boolean }>>`
     SELECT EXISTS (
       SELECT 1 FROM replays.art_formats AS newer, replays.art_jobs AS job
       WHERE job.id = ${jobId} AND newer.format > ${format} AND newer.first_seen_at > job.claimed_at
@@ -302,11 +350,13 @@ async function survivingMatchId(sql: Sql, matchId: string): Promise<string> {
   let currentId = matchId
 
   for (let hop = 0; hop < MAX_MERGE_HOPS; hop++) {
-    const [row] = await sql<{ mergedInto: string | null }[]>`
+    const [row] = await sql<Array<{ mergedInto: string | null }>>`
       SELECT merged_into AS "mergedInto" FROM replays.matches WHERE id = ${currentId}
     `
 
-    if (!row?.mergedInto) return currentId
+    if (!row?.mergedInto) {
+      return currentId
+    }
 
     currentId = row.mergedInto
   }
@@ -323,7 +373,6 @@ async function saveMaps(transaction: TransactionSql, result: ArtResult): Promise
   }
 }
 
-// what a completion wrote: done, nothing because the job's line was replaced, or art the job must draw again
 type Written = 'done' | 'line-replaced' | 'run-again'
 
 // the lease is checked again under the row lock, so an attempt that lost it in the meantime writes nothing. a job whose
@@ -334,12 +383,14 @@ async function finishJob(
   write: (transaction: TransactionSql) => Promise<Written>,
 ): Promise<CompleteOutcome> {
   return sql.begin(async (transaction) => {
-    const [locked] = await transaction<{ ok: boolean }[]>`
+    const [locked] = await transaction<Array<{ ok: boolean }>>`
       SELECT (status = 'processing' AND lease_token = ${job.leaseToken} AND lease_expires_at > clock_timestamp()) AS ok
       FROM replays.art_jobs WHERE id = ${job.id} FOR UPDATE
     `
 
-    if (!locked?.ok) return 'lease-lost' as const
+    if (!locked?.ok) {
+      return 'lease-lost' as const
+    }
 
     const written = await write(transaction)
 

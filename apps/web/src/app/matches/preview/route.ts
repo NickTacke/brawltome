@@ -1,4 +1,5 @@
-import { type NextRequest, NextResponse } from 'next/server'
+import type { NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
 import {
   matchesPreviewCookieName,
   matchesPreviewCookieValue,
@@ -10,11 +11,15 @@ export function GET(request: NextRequest) {
   const response = new NextResponse(null, { headers: { location: '/matches' }, status: 307 })
 
   response.headers.set('cache-control', 'no-store')
-  if (!matchesPreviewInviteAuthorized(url.searchParams.get('token'))) return response
+  if (!matchesPreviewInviteAuthorized(url.searchParams.get('token'))) {
+    return response
+  }
 
   const cookie = matchesPreviewCookieValue()
 
-  if (!cookie) return response
+  if (!cookie) {
+    return response
+  }
 
   response.cookies.set(matchesPreviewCookieName, cookie, {
     httpOnly: true,

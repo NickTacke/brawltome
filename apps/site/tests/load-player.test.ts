@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { loadPlayer } from '../src/server/load-player'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const apiUrl = 'http://api.test'
 const observedAt = '2026-11-01T12:00:00.000Z'
@@ -9,8 +10,11 @@ const originalSecret = process.env.INTERNAL_API_SECRET
 
 // assigning undefined would store the text "undefined"
 function restoreSetting(name: string, value: string | undefined) {
-  if (value === undefined) delete process.env[name]
-  else process.env[name] = value
+  if (value === undefined) {
+    delete process.env[name]
+  } else {
+    process.env[name] = value
+  }
 }
 
 const reference = { brawlhallaId: 7, name: 'Seven', aliases: ['Old Seven'], bestLegendNameKey: 'bodvar' }
@@ -75,7 +79,7 @@ function stubApi(answers: Answers): string[] {
   return paths
 }
 
-// answers every path but one, which only gives up when the caller stops waiting
+// answers every path but silentPath, which hangs until the caller stops waiting
 function stubApiSilentAt(silentPath: string) {
   const answers = healthyAnswers()
 
@@ -83,8 +87,9 @@ function stubApiSilentAt(silentPath: string) {
     const path = String(input).replace(`${apiUrl}/v1`, '')
     const answer = answers[path] ?? { status: 404, body: {} }
 
-    if (path !== silentPath)
+    if (path !== silentPath) {
       return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }))
+    }
 
     return new Promise<Response>((_resolve, reject) => {
       init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
@@ -102,7 +107,7 @@ describe('loadPlayer', () => {
   beforeEach(() => {
     process.env.INTERNAL_API_URL = apiUrl
     process.env.INTERNAL_API_SECRET = 'test-secret'
-    spyOn(console, 'error').mockImplementation(() => {})
+    spyOn(siteTelemetry.logger, 'error').mockImplementation(() => {})
   })
 
   afterEach(() => {

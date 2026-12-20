@@ -1,8 +1,10 @@
 'use client'
 
-import { type PlayerShortcutsContract, parsePlayerShortcutsOutput } from '@brawltome/contracts'
+import type { PlayerShortcutsContract } from '@brawltome/contracts'
+import { parsePlayerShortcutsOutput } from '@brawltome/contracts'
 import { legendAvatarUrl } from '@brawltome/game-data'
-import { useQuery, type useQueryClient } from '@tanstack/react-query'
+import type { useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { pinnedPlayersKey } from './pinnedPlayersCache'
 import { trpc } from './trpc'
 
@@ -62,7 +64,9 @@ function avatarUrl(legendNameKey: string | undefined): string | null {
 export function createPlayerShortcutNavigation(
   shortcuts: PlayerShortcutsContract | null,
 ): PlayerShortcutNavigationItem[] {
-  if (!shortcuts) return []
+  if (!shortcuts) {
+    return []
+  }
 
   const items: PlayerShortcutNavigationItem[] = []
 

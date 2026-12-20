@@ -1,7 +1,8 @@
 import { bestRating, eloReset, formatGrouped, rankBanner, tierName } from './player-format'
 import { sectionBody, sectionTitle, statLabel } from './player-styles'
 import { SplitRecord } from './SplitRecord'
-import { noStanding, type Placed, type Standing } from './side-summary'
+import type { Placed, Standing } from './side-summary'
+import { noStanding } from './side-summary'
 
 const bigRating =
   'text-[2.25rem] leading-none font-black tracking-tight text-strong min-[400px]:text-[2.75rem] [@media(min-height:960px)]:text-[3.25rem] md:max-lg:text-[2.25rem]! lg:max-xl:text-[2.75rem]!'
@@ -10,11 +11,15 @@ const banner =
   'h-28 w-20 shrink-0 object-contain sm:h-36 sm:w-[6.5rem] md:max-lg:h-24! md:max-lg:w-[4.25rem]! lg:max-xl:h-32! lg:max-xl:w-24! xl:[@media(max-height:880px)]:h-28! xl:[@media(max-height:880px)]:w-20! [@media(min-height:960px)]:h-40 [@media(min-height:960px)]:w-[7.25rem]'
 
 function PeakNote({ standing }: { standing: Standing }) {
-  if (standing.games === 0) return null
+  if (standing.games === 0) {
+    return null
+  }
 
   const peak = bestRating(standing.rating, standing.peakRating)
 
-  if (standing.rating >= peak) return <span className={`${statLabel} text-soft/70`}>At peak</span>
+  if (standing.rating >= peak) {
+    return <span className={`${statLabel} text-soft/70`}>At peak</span>
+  }
 
   return (
     <span className="flex items-baseline gap-1.5">
@@ -36,7 +41,9 @@ function GamesAndReset({ standing }: { standing: Standing }) {
 function Placement({ standing }: { standing: Placed }) {
   const { region, regionRank, globalRank } = standing
 
-  if (!regionRank && !globalRank) return null
+  if (!regionRank && !globalRank) {
+    return null
+  }
 
   return (
     <div className="flex shrink-0 items-baseline gap-2.5 text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">

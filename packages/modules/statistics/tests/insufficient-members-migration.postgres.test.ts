@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { migratePostgres, orderMigrations } from '@brawltome/foundation'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { statisticsModule } from '../index'
 import { dropInsufficientCohortMembers } from '../migrations/0007-drop-insufficient-cohort-members'
@@ -161,7 +162,7 @@ describe.skipIf(!connectionString)('statistics 0007 drops the members of insuffi
              (SELECT count(*)::integer FROM statistics.collection_operations) AS operations
     `
 
-    return counts as RowCounts
+    return counts
   }
 
   // the keys on and to the table, its own triggers with whether they fire, its indexes and its grants

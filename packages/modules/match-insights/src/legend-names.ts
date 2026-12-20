@@ -10,7 +10,6 @@ function capitalisedWords(name: string): string {
   return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
 }
 
-/** The legend's name as the page shows it, and the key the site finds its portrait by. */
 export function legendNamesOf(legend: { id: number; name: string }): { legendKey: string; legendName: string } {
   const name = getLegendById(legend.id)?.displayName ?? legend.name
 

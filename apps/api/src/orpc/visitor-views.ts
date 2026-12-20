@@ -1,10 +1,11 @@
 import { playerViewInputSchema, playerViewResponseSchema } from '@brawltome/contracts'
-import { type ProfileViewContext, recordProfileView } from '../profile-view-request'
+import type { ProfileViewContext } from '../profile-view-request'
+import { recordProfileView } from '../profile-view-request'
 import { internalApiProcedure } from './context'
 
 export type VisitorViewDependencies = Pick<ProfileViewContext, 'requestAdmission' | 'profileViews'>
 
-/** Page views the site counts on behalf of a visitor, under the same bot check and view budget as tRPC's. */
+// same bot check and view budget as tRPC's
 export function createVisitorViewProcedures(dependencies: VisitorViewDependencies) {
   const player = internalApiProcedure
     .route({

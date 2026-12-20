@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   createPlayerNameVerificationJob,
   createPlayerRefreshReservations,
@@ -11,7 +12,8 @@ import {
   playerModule,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
-import { type PostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import type { PostgresRefreshOperations } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
 import {
@@ -102,12 +104,16 @@ async function visit(operations: PostgresRefreshOperations, payload: ReturnType<
     reservationTtlSeconds: 30,
   })
 
-  if (reserved.outcome !== 'reserved') throw new Error('Expected a reserved refresh')
+  if (reserved.outcome !== 'reserved') {
+    throw new Error('Expected a reserved refresh')
+  }
 
   await refreshes.activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken)
   const lease = await operations.claim('visit-worker', 10_000, admission, 'interactive-player-refresh')
 
-  if (lease?.kind !== 'interactive-player-refresh') throw new Error('Expected an interactive lease')
+  if (lease?.kind !== 'interactive-player-refresh') {
+    throw new Error('Expected an interactive lease')
+  }
 
   await operations.beginInteractiveSection(lease, 'ranked')
 
@@ -168,7 +174,7 @@ describe('A teammate renamed since their last refresh', () => {
     await visit(operations, visitedPayload)
 
     const signals = async () => [
-      ...(await control<{ brawlhalla_id: number; player_name: string; profile_brawlhalla_id: number }[]>`
+      ...(await control<Array<{ brawlhalla_id: number; player_name: string; profile_brawlhalla_id: number }>>`
         SELECT brawlhalla_id, player_name, profile_brawlhalla_id FROM players.teammate_name_signals
       `),
     ]

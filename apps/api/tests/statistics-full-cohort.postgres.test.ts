@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type { CohortCandidateSnapshot } from '@brawltome/statistics'
 import {
-  type CohortCandidateSnapshot,
   createPostgresStatistics,
   createStatisticsReservations,
   launchCohortRegions,
@@ -76,7 +78,7 @@ async function observedSourceRatingAverage(generationId: string): Promise<number
   const sql = postgres(connectionString, { max: 1 })
 
   try {
-    const [row] = await sql<{ average: number }[]>`
+    const [row] = await sql<Array<{ average: number }>>`
       SELECT round(avg(member.source_rating))::integer AS average
       FROM statistics.observations observation
       JOIN statistics.cohorts cohort ON cohort.id = observation.cohort_id
@@ -113,7 +115,9 @@ async function bindPublication(
     (candidate) => candidate.generationId === generationId && candidate.product === product,
   )
 
-  if (!intent) throw new Error(`missing ${product} publication intent`)
+  if (!intent) {
+    throw new Error(`missing ${product} publication intent`)
+  }
 
   const reserved = await reservations().reserveStatisticsPublication({
     kind: intent.kind,
@@ -140,7 +144,9 @@ async function bindLegendMetaPublication(
     (candidate) => candidate.generationId === generationId,
   )
 
-  if (!intent) throw new Error('missing Legend Meta publication intent')
+  if (!intent) {
+    throw new Error('missing Legend Meta publication intent')
+  }
 
   const reserved = await reservations().reserveStatisticsLegendMetaPublication({
     kind: intent.kind,
@@ -215,9 +221,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
 
   try {
     await sql.begin(async (transaction) => {
-      const tx = transaction as unknown as typeof sql
-
-      await tx`
+      await transaction`
         INSERT INTO statistics.career_weapon_usage_snapshots
           (id, generation_id, cohort_methodology_version, methodology_version,
            publication_decision_id, published_at)
@@ -231,7 +235,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
           AND decision.product = 'lifetime' AND decision.decision = 'accepted'
       `
 
-      await tx`
+      await transaction`
         INSERT INTO statistics.career_weapon_usage_scopes
           (snapshot_id, region, bracket, selected_players, successful_observations, total_held_seconds)
         SELECT ${snapshotId}, region, bracket, selected_players, successful_observations, total_held_seconds
@@ -242,7 +246,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
         )
       `
 
-      await tx`
+      await transaction`
         INSERT INTO statistics.career_weapon_usage_rows
           (snapshot_id, region, bracket, weapon, observed_players, held_time_seconds,
            contributor_count, qualifying_held_seconds, median_damage_numerator,
@@ -259,7 +263,7 @@ async function cloneCareerSnapshotFixture(input: { generationId: string; templat
         )
       `
 
-      await tx`
+      await transaction`
         UPDATE statistics.career_weapon_usage_snapshots
         SET sealed_at = clock_timestamp()
         WHERE id = ${snapshotId}
@@ -356,7 +360,7 @@ describe('Statistics full launch cohort publication', () => {
 
     try {
       const bindings = await replayControl<
-        { cohort_id: string; brawlhalla_id: string | number; operation_id: string }[]
+        Array<{ cohort_id: string; brawlhalla_id: string | number; operation_id: string }>
       >`
         SELECT collection.cohort_id, collection.brawlhalla_id, collection.operation_id
         FROM statistics.collection_operations collection
@@ -382,7 +386,7 @@ describe('Statistics full launch cohort publication', () => {
         `
       }, 'publication operation identity conflicts')
 
-      const [rankedRoot] = await replayControl<{ id: string }[]>`
+      const [rankedRoot] = await replayControl<Array<{ id: string }>>`
         SELECT operation.id
         FROM queue.operations operation
         JOIN statistics.collection_operations collection ON collection.operation_id = operation.effect_operation_id
@@ -399,7 +403,9 @@ describe('Statistics full launch cohort publication', () => {
         reason: 'prepare descendant replay race',
       })
 
-      if (!firstReplay.replayOperationId) throw new Error('first replay operation missing')
+      if (!firstReplay.replayOperationId) {
+        throw new Error('first replay operation missing')
+      }
 
       await replayControl`
         UPDATE queue.operations SET status = 'dead_letter', completed_at = clock_timestamp()
@@ -421,7 +427,9 @@ describe('Statistics full launch cohort publication', () => {
 
       const rankedIntent = (await statistics.publicationIntents()).find(({ product }) => product === 'ranked')
 
-      if (!rankedIntent) throw new Error('ranked publication intent missing')
+      if (!rankedIntent) {
+        throw new Error('ranked publication intent missing')
+      }
 
       const reserved = await reservations().reserveStatisticsPublication({
         kind: rankedIntent.kind,
@@ -447,7 +455,9 @@ describe('Statistics full launch cohort publication', () => {
       ])
 
       expect(sealResult).toBe('collection-active')
-      if (!replayed.replayOperationId) throw new Error('descendant replay operation missing')
+      if (!replayed.replayOperationId) {
+        throw new Error('descendant replay operation missing')
+      }
 
       await replayControl`
         UPDATE queue.operations SET status = 'dead_letter', completed_at = clock_timestamp()
@@ -467,7 +477,7 @@ describe('Statistics full launch cohort publication', () => {
 
     const sealedControl = postgres(connectionString, { max: 1 })
 
-    const [lifetimePublication] = await sealedControl<{ operation_id: string }[]>`
+    const [lifetimePublication] = await sealedControl<Array<{ operation_id: string }>>`
       SELECT operation_id FROM statistics.publication_operations
       WHERE generation_id = ${first.generationId} AND product = 'lifetime'
     `
@@ -483,7 +493,7 @@ describe('Statistics full launch cohort publication', () => {
       `
     }, 'publication decision operation identity conflicts')
 
-    const [sealedCollection] = await sealedControl<{ id: string }[]>`
+    const [sealedCollection] = await sealedControl<Array<{ id: string }>>`
       SELECT operation.id
       FROM queue.operations operation
       JOIN statistics.collection_operations collection ON collection.operation_id = operation.effect_operation_id
@@ -506,12 +516,16 @@ describe('Statistics full launch cohort publication', () => {
 
     const expired = await operations.claim('expired-publication', 20, admission, 'statistics-publication')
 
-    if (expired?.kind !== 'statistics-publication') throw new Error('publication lease missing')
+    if (expired?.kind !== 'statistics-publication') {
+      throw new Error('publication lease missing')
+    }
 
     await Bun.sleep(35)
     const replacement = await operations.claim('replacement-publication', 10_000, admission, 'statistics-publication')
 
-    if (replacement?.kind !== 'statistics-publication') throw new Error('replacement lease missing')
+    if (replacement?.kind !== 'statistics-publication') {
+      throw new Error('replacement lease missing')
+    }
 
     expect((await statistics.validateAndPublish(publicationAuthorization(expired))).result).toBe('lease-lost')
 
@@ -666,7 +680,9 @@ describe('Statistics full launch cohort publication', () => {
       },
     })
 
-    if (allLegendMeta.status === 'unavailable') throw new Error('Legend Meta publication missing')
+    if (allLegendMeta.status === 'unavailable') {
+      throw new Error('Legend Meta publication missing')
+    }
 
     expect(allLegendMeta.cohortCells).toHaveLength(18)
     expect(allLegendMeta.cohortCells.every(({ status }) => status === 'covered')).toBe(true)
@@ -744,7 +760,9 @@ describe('Statistics full launch cohort publication', () => {
       filters: { region: 'all', bracket: 'all' },
     })
 
-    if (!freshCareer || freshCareer.status === 'unavailable') throw new Error('Career publication missing')
+    if (!freshCareer || freshCareer.status === 'unavailable') {
+      throw new Error('Career publication missing')
+    }
 
     expect(freshCareer.rows.find(({ weapon }) => weapon === 'Hammer')).toEqual({
       weapon: 'Hammer',
@@ -822,7 +840,9 @@ describe('Statistics full launch cohort publication', () => {
     const secondSnapshots = snapshots(2)
     const duplicatedPlayerId = secondSnapshots[1]?.candidates[0]?.brawlhallaId
 
-    if (!duplicatedPlayerId || !secondSnapshots[0]?.candidates[124]) throw new Error('duplicate fixture missing')
+    if (!duplicatedPlayerId || !secondSnapshots[0]?.candidates[124]) {
+      throw new Error('duplicate fixture missing')
+    }
 
     secondSnapshots[0].candidates[124].brawlhallaId = duplicatedPlayerId
     expect(await statistics.reconcileLaunchCohort(secondSnapshots)).toMatchObject({ generationId: first.generationId })
@@ -978,7 +998,9 @@ describe('Statistics full launch cohort publication', () => {
 
     const compatibleCareerHistory = await statistics.getCareerWeaponUsageHistory({ region: 'all', bracket: 'all' })
 
-    if (compatibleCareerHistory.status === 'unavailable') throw new Error('Career history missing')
+    if (compatibleCareerHistory.status === 'unavailable') {
+      throw new Error('Career history missing')
+    }
 
     expect(compatibleCareerHistory.entries).toHaveLength(2)
 
@@ -994,7 +1016,9 @@ describe('Statistics full launch cohort publication', () => {
       previousSnapshotId: freshCareer.snapshotId,
     })
 
-    if (careerComparison?.status !== 'available') throw new Error('compatible Career delta missing')
+    if (careerComparison?.status !== 'available') {
+      throw new Error('compatible Career delta missing')
+    }
 
     expect(careerComparison.deltas.find(({ weapon }) => weapon === 'Hammer')).toMatchObject({
       prevalence: { changeBasisPoints: 0, direction: 'unchanged' },

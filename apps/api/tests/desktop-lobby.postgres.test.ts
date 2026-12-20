@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   createPlayerRefreshReservations,
   createPostgresCareerPlayers,
@@ -81,7 +82,7 @@ function standing(rating: number) {
 }
 
 async function countRefreshes(brawlhallaId: number): Promise<number> {
-  const [row] = await database.sql<{ count: number }[]>`
+  const [row] = await database.sql<Array<{ count: number }>>`
     SELECT count(*)::integer AS count FROM queue.operations
     WHERE kind = 'interactive-player-refresh' AND resource_key = ${`player:${brawlhallaId}`}
   `

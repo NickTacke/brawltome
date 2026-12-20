@@ -1,13 +1,7 @@
-import {
-  type AttemptOutcome,
-  defineJob,
-  type JobDefinition,
-  type JobTools,
-  type Lease,
-  type SourceAdmitter,
-  sectionCommitted,
-} from '@brawltome/queue'
-import { type PlayerNameVerificationPayload, playerNameVerificationContract } from './player-name-verification-contract'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
+import { defineJob, sectionCommitted } from '@brawltome/queue'
+import type { PlayerNameVerificationPayload } from './player-name-verification-contract'
+import { playerNameVerificationContract } from './player-name-verification-contract'
 
 export type { PlayerNameVerificationPayload }
 
@@ -21,7 +15,9 @@ async function runNameVerification(
   lease: Lease<PlayerNameVerificationPayload>,
   tools: JobTools,
 ): Promise<AttemptOutcome> {
-  if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') return 'lease_lost'
+  if ((await tools.queue.renew(lease, tools.leaseMs)) === 'lease-lost') {
+    return 'lease_lost'
+  }
 
   await dependencies.verifyName(lease, tools.createSourceAdmitter('name-verification'))
 

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, expectTablesMatchDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
 import { is } from 'drizzle-orm'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 import * as analyticsTables from '../db/tables'
@@ -23,7 +24,7 @@ describe('analytics drizzle tables', () => {
   })
 
   test('cover every analytics table', async () => {
-    const rows = await database.sql<{ name: string }[]>`
+    const rows = await database.sql<Array<{ name: string }>>`
       SELECT table_name AS name FROM information_schema.tables
       WHERE table_schema = 'analytics' AND table_type = 'BASE TABLE'
       ORDER BY table_name
@@ -36,7 +37,7 @@ describe('analytics drizzle tables', () => {
 
   // an unlogged table is left out of the write-ahead log, which is where a logged secret would outlive its day
   test('keep the daily salts out of the write-ahead log', async () => {
-    const [table] = await database.sql<{ persistence: string }[]>`
+    const [table] = await database.sql<Array<{ persistence: string }>>`
       SELECT relation.relpersistence AS persistence
       FROM pg_class relation
       JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace
@@ -48,7 +49,7 @@ describe('analytics drizzle tables', () => {
 
   // by default a table this small is only vacuumed after fifty dead rows, which is fifty days of deleted salts
   test('vacuum the daily salts after every delete', async () => {
-    const [table] = await database.sql<{ options: string[] | null }[]>`
+    const [table] = await database.sql<Array<{ options: string[] | null }>>`
       SELECT relation.reloptions AS options
       FROM pg_class relation
       JOIN pg_namespace namespace ON namespace.oid = relation.relnamespace

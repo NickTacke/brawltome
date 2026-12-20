@@ -5,7 +5,6 @@ import { weaponLabel } from '../weapon-label'
 import { landedShare } from './move-sorts'
 import { weaponImageUrl } from './weapon-image'
 
-/** One move: what it is, how much it did, and under it how many of its uses landed. */
 export function MoveLine({ move }: { move: MoveRow }) {
   return (
     <div className="py-1.5">

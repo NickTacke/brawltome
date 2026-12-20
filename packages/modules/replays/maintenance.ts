@@ -13,24 +13,27 @@ import { comparePatchesNewestFirst } from './patches'
 // deleted, whatever the dates say
 const KEPT_PATCHES = 2
 
-/**
- * Records what the worker runs. A build never seen before queues a re-parse of every match whose file is kept; with
- * an art bucket, a patch never warmed queues its warm job and a new art format re-exports the matches drawn in
- * another.
- */
+// a build never seen before queues a re-parse of every match whose file is kept; with an art bucket, a patch never
+// warmed queues its warm job and a new art format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
   report: WorkerReport,
 ): Promise<{ isNewBuild: boolean }> {
   const sql = deps.database.sql
 
-  for (const patch of report.patches) await notePatch(sql, patch)
+  for (const patch of report.patches) {
+    await notePatch(sql, patch)
+  }
 
   if (deps.artStore) {
     // decided from the art jobs, not from worker_reports, which holds patches reported before there was art
-    for (const patch of report.patches) await queueFirstWarmArt(sql, patch)
+    for (const patch of report.patches) {
+      await queueFirstWarmArt(sql, patch)
+    }
 
-    if (report.artFormat !== null) await noteArtFormat(sql, report.artFormat)
+    if (report.artFormat !== null) {
+      await noteArtFormat(sql, report.artFormat)
+    }
   }
 
   return noteBuild(sql, report.build)
@@ -51,14 +54,18 @@ async function noteArtFormat(sql: Sql, format: number): Promise<void> {
       INSERT INTO replays.art_formats (format) VALUES (${format}) ON CONFLICT DO NOTHING
     `
 
-    if (inserted.count === 1) await queueArtForFormat(transaction, format)
+    if (inserted.count === 1) {
+      await queueArtForFormat(transaction, format)
+    }
   })
 }
 
 async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean }> {
   const inserted = await sql`INSERT INTO replays.builds (build) VALUES (${build}) ON CONFLICT DO NOTHING`
 
-  if (inserted.count === 0) return { isNewBuild: false }
+  if (inserted.count === 0) {
+    return { isNewBuild: false }
+  }
 
   await sql`
     INSERT INTO replays.jobs (digest, kind)
@@ -72,21 +79,20 @@ async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean
   return { isNewBuild: true }
 }
 
-/** Runs the file cleanup if it hasn't run in the last day; claims call this. */
+// at most once a day; claims call this
 export async function cleanupIfDue(deps: ReplaysDeps, now: Date): Promise<void> {
   const due = await deps.database.sql`
     UPDATE replays.maintenance SET last_run_at = ${now}
     WHERE name = 'file-cleanup' AND last_run_at <= ${now}::timestamptz - interval '1 day'
   `
 
-  if (due.count === 1) await cleanupReplayFiles(deps, now)
+  if (due.count === 1) {
+    await cleanupReplayFiles(deps, now)
+  }
 }
 
-/**
- * Deletes replay files whose patch the worker stopped running FILE_GRACE_DAYS ago, and files that never became a
- * match, once they and their extract's last request are as old. Matches and their timelines stay. Returns how many
- * files went.
- */
+// files whose patch the worker stopped running FILE_GRACE_DAYS ago, and files that never became a match, once they
+// and their extract's last request are as old. matches and their timelines stay. returns how many files went
 export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<number> {
   const cutoff = new Date(now.getTime() - FILE_GRACE_DAYS * 24 * 60 * 60 * 1000)
   const keptPatches = await newestPatches(deps.database.sql)
@@ -94,7 +100,7 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
   // first, so a file whose extract goes now goes with it below
   await expireExtracts(deps, cutoff)
 
-  const expired = await deps.database.sql<{ digest: string }[]>`
+  const expired = await deps.database.sql<Array<{ digest: string }>>`
     SELECT file.digest FROM replays.replay_files AS file
     WHERE ${isExpired(deps.database.sql, cutoff, keptPatches)}
   `
@@ -102,7 +108,9 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
   let deleted = 0
 
   for (const { digest } of expired) {
-    if (await deleteExpiredFile(deps, digest, { cutoff, keptPatches, now })) deleted += 1
+    if (await deleteExpiredFile(deps, digest, { cutoff, keptPatches, now })) {
+      deleted += 1
+    }
   }
 
   return deleted
@@ -118,12 +126,14 @@ async function deleteExpiredFile(deps: ReplaysDeps, digest: string, run: ExpiryR
   return deps.database.sql.begin(async (transaction) => {
     await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE`
 
-    const [file] = await transaction<{ digest: string }[]>`
+    const [file] = await transaction<Array<{ digest: string }>>`
       SELECT file.digest FROM replays.replay_files AS file
       WHERE file.digest = ${digest} AND ${isExpired(transaction, run.cutoff, run.keptPatches)}
     `
 
-    if (!file) return false
+    if (!file) {
+      return false
+    }
 
     await transaction`UPDATE replays.replay_files SET deleted_at = ${run.now} WHERE digest = ${digest}`
 
@@ -154,7 +164,7 @@ function isExpired(sql: Sql | TransactionSql, cutoff: Date, keptPatches: string[
 // from it. the row goes first, so a request arriving meanwhile starts a new extract instead of finding one whose
 // line is gone
 async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
-  const expired = await deps.database.sql<{ digest: string; build: string | null; lineKey: string | null }[]>`
+  const expired = await deps.database.sql<Array<{ digest: string; build: string | null; lineKey: string | null }>>`
     DELETE FROM replays.extracts AS extract
     WHERE extract.requested_at < ${cutoff}
       AND NOT EXISTS (SELECT 1 FROM replays.jobs WHERE digest = extract.digest AND status IN ('pending', 'processing'))
@@ -162,7 +172,9 @@ async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
   `
 
   for (const { digest, build, lineKey } of expired) {
-    if (!build || !lineKey) continue
+    if (!build || !lineKey) {
+      continue
+    }
 
     await deps.objectStore.delete(lineKey)
     await deps.objectStore.delete(replayDataKey(digest, build, REPLAY_DATA_VERSION))
@@ -170,7 +182,7 @@ async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
 }
 
 async function newestPatches(sql: Sql): Promise<string[]> {
-  const reports = await sql<{ patch: string }[]>`SELECT patch FROM replays.worker_reports`
+  const reports = await sql<Array<{ patch: string }>>`SELECT patch FROM replays.worker_reports`
   const patches = reports.map((report) => report.patch).sort(comparePatchesNewestFirst)
 
   return patches.slice(0, KEPT_PATCHES)
@@ -182,13 +194,12 @@ export type ReplayQueueInspection = {
   oldestPendingAgeMs: number
 }
 
-/** What /metrics reports about the replay queue. */
 export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspection> {
-  const counts = await sql<{ status: keyof ReplayQueueInspection['jobsByStatus']; count: number }[]>`
+  const counts = await sql<Array<{ status: keyof ReplayQueueInspection['jobsByStatus']; count: number }>>`
     SELECT status, count(*)::int AS count FROM replays.jobs GROUP BY status
   `
 
-  const [oldest] = await sql<{ ageMs: number | null }[]>`
+  const [oldest] = await sql<Array<{ ageMs: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
     -- re-parses after a new build may wait for hours by design; only uploads and replay-api parses count
     FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract')
@@ -196,7 +207,9 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
 
   const jobsByStatus = { pending: 0, processing: 0, completed: 0, failed: 0 }
 
-  for (const { status, count } of counts) jobsByStatus[status] = count
+  for (const { status, count } of counts) {
+    jobsByStatus[status] = count
+  }
 
   return { jobsByStatus, oldestPendingAgeMs: Number(oldest?.ageMs ?? 0) }
 }

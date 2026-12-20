@@ -1,4 +1,5 @@
-import { type DeadLetterHooks, type EffectDescriber, readInteractiveEffects } from '@brawltome/queue'
+import type { DeadLetterHooks, EffectDescriber } from '@brawltome/queue'
+import { readInteractiveEffects } from '@brawltome/queue'
 
 const playerRefreshKinds = ['interactive-player-refresh', 'ranked-player-pulse', 'player-name-verification']
 

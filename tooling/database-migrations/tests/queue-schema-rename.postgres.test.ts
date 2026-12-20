@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { type Migration, migratePostgres } from '@brawltome/foundation'
+import type { Migration } from '@brawltome/foundation'
+import { migratePostgres } from '@brawltome/foundation'
 import { playerRefreshSettledChannel } from '@brawltome/queue'
 import postgres from 'postgres'
 import { orderedMigrations } from '../src/inventories'
@@ -116,7 +117,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
   })
 
   test('the queue schema exists, refresh_operations does not, and every function body that named the old schema names the new one', async () => {
-    const schemas = await client<{ name: string }[]>`
+    const schemas = await client<Array<{ name: string }>>`
       SELECT nspname AS name FROM pg_catalog.pg_namespace
       WHERE nspname IN ('queue', 'refresh_operations')
     `
@@ -138,7 +139,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
   })
 
   test('grants made on the old schema still apply', async () => {
-    const [privileges] = await client<{ usage: boolean; select: boolean }[]>`
+    const [privileges] = await client<Array<{ usage: boolean; select: boolean }>>`
       SELECT
         has_schema_privilege(${operatorRole}, 'queue', 'USAGE') AS usage,
         has_table_privilege(${operatorRole}, 'queue.operations', 'SELECT') AS select
@@ -222,7 +223,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
 
       const claimOutcome = claim.then(
         () => 'committed',
-        (error: Error) => error.message,
+        (error: unknown) => (error instanceof Error ? error.message : String(error)),
       )
 
       await Promise.race([claiming, claimOutcome])
@@ -235,7 +236,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
 
       expect(await claimOutcome).toContain('relation "refresh_operations.operations" does not exist')
 
-      const [operation] = await worker<{ status: string; attempts: number }[]>`
+      const [operation] = await worker<Array<{ status: string; attempts: number }>>`
         SELECT status, attempt_count AS attempts FROM queue.operations WHERE id = ${operationId}
       `
 

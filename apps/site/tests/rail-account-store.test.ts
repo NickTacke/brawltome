@@ -19,10 +19,16 @@ function pinIdsOf(account: RailAccount): number[] {
   return account.kind === 'signedIn' ? account.pins.map(({ brawlhallaId }) => brawlhallaId) : []
 }
 
-// a read the test answers by hand, to control the order reads finish in
+// resolved by hand, to control the order reads finish in
 function deferredRead() {
-  const answers: ((account: RailAccount) => void)[] = []
-  const read = mock(() => new Promise<RailAccount>((resolve) => answers.push(resolve)))
+  const answers: Array<(account: RailAccount) => void> = []
+
+  const read = mock(
+    () =>
+      new Promise<RailAccount>((resolve) => {
+        answers.push(resolve)
+      }),
+  )
 
   return { read, answer: (index: number, account: RailAccount) => answers[index]?.(account) }
 }
@@ -69,7 +75,9 @@ describe('the rail account store', () => {
     let shouldFail = false
 
     const store = createRailAccountStore(async () => {
-      if (shouldFail) throw new Error('down')
+      if (shouldFail) {
+        throw new Error('down')
+      }
 
       return signedIn([1])
     })

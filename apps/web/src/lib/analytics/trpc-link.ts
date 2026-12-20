@@ -1,10 +1,27 @@
 import type { AppRouter } from '@brawltome/contracts'
 import { analyticsTrpcCode } from '@brawltome/telemetry/analytics-labels'
-import { TRPCClientError, type TRPCLink } from '@trpc/client'
+import type { TRPCLink } from '@trpc/client'
+import { TRPCClientError } from '@trpc/client'
 import { observable } from '@trpc/server/observable'
 import { track } from './browser'
 
 const knownCodes: readonly string[] = analyticsTrpcCode
+
+function readCode(data: unknown): unknown {
+  if (typeof data !== 'object' || data === null || !('code' in data)) {
+    return undefined
+  }
+
+  return data.code
+}
+
+function readData(shape: unknown): unknown {
+  if (typeof shape !== 'object' || shape === null || !('data' in shape)) {
+    return undefined
+  }
+
+  return shape.data
+}
 
 export function trpcFailureEvent(
   path: string,
@@ -13,7 +30,7 @@ export function trpcFailureEvent(
   let code = 'NETWORK'
 
   if (error instanceof TRPCClientError) {
-    const raw = (error.data as { code?: unknown } | null | undefined)?.code ?? error.shape?.data?.code
+    const raw = readCode(error.data) ?? readCode(readData(error.shape))
 
     code = typeof raw === 'string' ? (knownCodes.includes(raw) ? raw : 'OTHER') : 'NETWORK'
   } else if (!(error instanceof TypeError)) {
@@ -30,9 +47,9 @@ export const analyticsLink: TRPCLink<AppRouter> = () => {
         next: (value) => observer.next(value),
         error: (err) => {
           try {
-            track(trpcFailureEvent(op.path, err) as Parameters<typeof track>[0])
+            track(trpcFailureEvent(op.path, err))
           } catch {
-            // Tracking must never swallow the original error.
+            // tracking must never swallow the original error
           } finally {
             observer.error(err)
           }

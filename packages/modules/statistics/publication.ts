@@ -1,3 +1,4 @@
+import type { LaunchCohortBracket, LaunchCohortCapacityEnvelope, LaunchCohortRegion } from './cohort'
 import {
   LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST,
   LAUNCH_COHORT_MINIMUM_COVERED_CELLS,
@@ -6,9 +7,6 @@ import {
   LAUNCH_COHORT_REQUESTS_PER_PLAYER,
   LAUNCH_COHORT_SOURCE_QUOTA_UNITS,
   LAUNCH_COHORT_SOURCE_QUOTA_WINDOW_SECONDS,
-  type LaunchCohortBracket,
-  type LaunchCohortCapacityEnvelope,
-  type LaunchCohortRegion,
   launchCohortBrackets,
   launchCohortRegions,
 } from './cohort'
@@ -60,7 +58,9 @@ export type PublicationDecisionEvidence = {
 }
 
 function boundedCount(value: number, name: string): void {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error(`${name} must be a non-negative safe integer`)
+  if (!Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`${name} must be a non-negative safe integer`)
+  }
 }
 
 function coverageBasisPoints(successes: number, selectedPlayers: number): number {
@@ -70,7 +70,9 @@ function coverageBasisPoints(successes: number, selectedPlayers: number): number
 function timestamp(value: string, name: string): number {
   const parsed = new Date(value).getTime()
 
-  if (!Number.isFinite(parsed)) throw new Error(`${name} must be a valid timestamp`)
+  if (!Number.isFinite(parsed)) {
+    throw new Error(`${name} must be a valid timestamp`)
+  }
 
   return parsed
 }
@@ -102,7 +104,9 @@ export function validatePublicationDecision(input: {
   const startsAt = timestamp(input.observationWindow.startsAt, 'observation window start')
   const endsAt = timestamp(input.observationWindow.endsAt, 'observation window end')
 
-  if (endsAt <= startsAt) throw new Error('observation window end must follow its start')
+  if (endsAt <= startsAt) {
+    throw new Error('observation window end must follow its start')
+  }
 
   const cells = input.cells.map((cell) => {
     boundedCount(cell.selectedPlayers, 'selectedPlayers')
@@ -161,9 +165,13 @@ export function validatePublicationDecision(input: {
   }
 
   const windowViolated = coveredCells.some((cell) => {
-    if (cell.operations === 0) return true
+    if (cell.operations === 0) {
+      return true
+    }
 
-    if (!cell.firstAttemptAt || !cell.lastCompletedAt) return true
+    if (!cell.firstAttemptAt || !cell.lastCompletedAt) {
+      return true
+    }
 
     return (
       timestamp(cell.firstAttemptAt, 'first attempt') < startsAt ||
@@ -171,7 +179,9 @@ export function validatePublicationDecision(input: {
     )
   })
 
-  if (windowViolated) reasons.push({ code: 'observation-window-violated' })
+  if (windowViolated) {
+    reasons.push({ code: 'observation-window-violated' })
+  }
 
   const envelope = input.capacityEnvelope
   const expectedWindowSeconds = Math.floor((endsAt - startsAt) / 1_000)
@@ -194,7 +204,9 @@ export function validatePublicationDecision(input: {
     sourceAttempts > envelope.maximumSourceAttempts / LAUNCH_COHORT_REQUESTS_PER_PLAYER ||
     cells.some(({ maximumPlayerAttempts }) => maximumPlayerAttempts > LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST)
 
-  if (capacityViolated) reasons.push({ code: 'capacity-envelope-exceeded' })
+  if (capacityViolated) {
+    reasons.push({ code: 'capacity-envelope-exceeded' })
+  }
 
   return {
     generationId: input.generationId,

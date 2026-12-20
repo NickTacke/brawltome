@@ -6,9 +6,11 @@ import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import { replayDataSchema } from '@brawltome/contracts'
 import type { ApiClientAdmission } from '@brawltome/foundation'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replayApiModule } from '@brawltome/replay-api'
-import { createReplayJobs, type JobFailureCode, type ReplayJobs, replaysModule } from '@brawltome/replays'
+import type { JobFailureCode, ReplayJobs } from '@brawltome/replays'
+import { createReplayJobs, replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
@@ -26,7 +28,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   let app: Hono
   let jobs: ReplayJobs
   let admission: ApiClientAdmission
-  let admitted: { clientId: string; requestLimitPerWindow: number }[]
+  let admitted: Array<{ clientId: string; requestLimitPerWindow: number }>
   const objectStore = createMemoryObjectStore()
 
   beforeAll(async () => {
@@ -37,10 +39,12 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       objectStore,
       artStore: null,
       accounts: createPostgresAccounts(database).accounts,
+      logger: silentLogger,
     })
 
     const runtime = {
       database,
+      logger: silentLogger,
       objectStore,
       admitApiClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
         admitted.push(client)
@@ -49,7 +53,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       },
     }
 
-    const router = createOrpcRouter(modules, runtime)
+    const router = createOrpcRouter(modules, runtime, {})
 
     app = new Hono()
 
@@ -116,7 +120,9 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   async function read(key: string, path: string, acceptEncoding?: string): Promise<Response> {
     const headers: Record<string, string> = { authorization: `Bearer ${key}` }
 
-    if (acceptEncoding !== undefined) headers['accept-encoding'] = acceptEncoding
+    if (acceptEncoding !== undefined) {
+      headers['accept-encoding'] = acceptEncoding
+    }
 
     return app.fetch(new Request(`http://api.test/v1/replay-api/parses/${path}`, { headers }))
   }
@@ -165,7 +171,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const response = await read(key, `${parse.id}/data`)
     const data = replayDataSchema.parse(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await response.bytes()))))
 
-    const [match] = await database.sql<{ isRanked: boolean }[]>`
+    const [match] = await database.sql<Array<{ isRanked: boolean }>>`
       SELECT is_ranked AS "isRanked" FROM replays.matches
     `
 
@@ -183,7 +189,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     await finishNext({ line: customRoomLine() })
 
     const done = (await (await read(key, parse.id)).json()) as Parse
-    const [matches] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.matches`
+    const [matches] = await database.sql<Array<{ count: number }>>`SELECT count(*)::int AS count FROM replays.matches`
 
     expect(done).toMatchObject({ id: parse.id, status: 'done', patch: '11.00' })
     expect(matches?.count).toBe(0)
@@ -234,7 +240,9 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     expect(responses.map((response) => response.status)).toEqual([429, 429, 429])
 
-    for (const body of bodies) expect(body).toMatchObject({ code: 'RATE_LIMITED', data: { retryAfterSeconds: 42 } })
+    for (const body of bodies) {
+      expect(body).toMatchObject({ code: 'RATE_LIMITED', data: { retryAfterSeconds: 42 } })
+    }
   })
 
   test('the data comes as plain json for a client that does not take gzip', async () => {
@@ -277,7 +285,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const key = await clientWithKey({ dailyParseLimit: 1 })
     const responses = await Promise.all([send(key), send(key)])
 
-    expect(responses.map((response) => response.status).sort()).toEqual([200, 429])
+    expect(responses.map((response) => response.status).sort((left, right) => left - right)).toEqual([200, 429])
 
     // a file refused after it reached the bucket still has the row the cleanup finds it by
     const digests = objectStore
@@ -285,7 +293,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       .filter((objectKey) => /^replays\/[0-9a-f]{64}\.replay$/.test(objectKey))
       .map((objectKey) => `sha256:${objectKey.slice('replays/'.length, -'.replay'.length)}`)
 
-    const [tracked] = await database.sql<{ count: number }[]>`
+    const [tracked] = await database.sql<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM replays.replay_files WHERE digest = ANY(${digests}::text[])
     `
 
@@ -295,7 +303,9 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   test('a client with 50 files waiting is told to wait', async () => {
     const key = await clientWithKey()
 
-    for (let index = 0; index < 50; index += 1) await sent(key)
+    for (let index = 0; index < 50; index += 1) {
+      await sent(key)
+    }
 
     const refused = await send(key)
 
@@ -314,7 +324,9 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     await finishNext({ line: realLine() })
 
-    for (let index = 0; index < 50; index += 1) await sent(key)
+    for (let index = 0; index < 50; index += 1) {
+      await sent(key)
+    }
 
     expect(((await (await send(key)).json()) as ErrorBody).code).toBe('TOO_MANY_PENDING')
     expect(await sent(key, parsed)).toMatchObject({ id: first.id, status: 'done' })
@@ -370,9 +382,10 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     ]
 
     const dataSchema = operations[2]?.responses['200']?.content?.['application/json']?.schema
+    const keyOnEach = Array.from({ length: operations.length }, () => [{ apiKey: [] }])
 
     expect(document.components.securitySchemes.apiKey).toEqual({ type: 'http', scheme: 'bearer' })
-    expect(operations.map((operation) => operation?.security)).toEqual(Array(3).fill([{ apiKey: [] }]))
+    expect(operations.map((operation) => operation?.security)).toEqual(keyOnEach)
     expect(Object.keys(dataSchema?.properties ?? {})).toEqual(expect.arrayContaining(['version', 'match', 'timeline']))
   })
 })

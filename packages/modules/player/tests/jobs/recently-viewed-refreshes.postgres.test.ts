@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { interactivePlayerRefreshContract } from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
@@ -84,11 +85,14 @@ describe('Recently viewed freshness operations', () => {
     const control = postgres(connectionString, { max: 1 })
 
     try {
-      for (let index = 0; index < 3; index++) await insertVisitorRefresh(control, 10, 1, true)
+      for (let index = 0; index < 3; index++) {
+        await insertVisitorRefresh(control, 10, 1, true)
+      }
+
       await insertVisitorRefresh(control, 10, 3, true)
       await insertVisitorRefresh(control, 11, 10, true)
       await insertVisitorRefresh(control, 12, 40, true)
-      // Overlay lookups and rate-limited or abandoned requests are not profile views.
+      // overlay lookups and rate-limited or abandoned requests are not profile views
       await insertVisitorRefresh(control, 13, 1, true, 'desktop-api')
       await insertVisitorRefresh(control, 14, 1, false, 'interactive-api', 'actor_rate_limited')
       await insertVisitorRefresh(control, 14, 1, false, 'interactive-api', 'admission_reservation_expired')
@@ -99,7 +103,7 @@ describe('Recently viewed freshness operations', () => {
         WHERE provenance->>'source' = 'freshness-planner'
       `
 
-      // Distinct days, not request counts: three requests on one day count once.
+      // distinct days, not request counts: three requests on one day count once
       const demand = await refreshRequestDemand(database, { windowDays: 30 })
 
       expect(demand.sort((left, right) => left.brawlhallaId - right.brawlhallaId)).toEqual([
@@ -126,7 +130,7 @@ describe('Recently viewed freshness operations', () => {
       expect(await enqueueRecentlyViewedRefreshes(database, [20])).toEqual([])
       expect(await activeRecentlyViewedRefreshes(database)).toBe(2)
 
-      const [row] = await control<{ work_class: string; payload: unknown; resource_key: string }[]>`
+      const [row] = await control<Array<{ work_class: string; payload: unknown; resource_key: string }>>`
         SELECT work_class, payload, resource_key FROM queue.operations
         WHERE provenance->>'source' = 'freshness-planner' AND payload->>'brawlhallaId' = '20'
       `
@@ -137,7 +141,7 @@ describe('Recently viewed freshness operations', () => {
         resource_key: 'player:20',
       })
 
-      // Interactive work is claimed first, so settle the visitor's refresh to reach the background one.
+      // interactive work is claimed first, so settle the visitor's refresh to reach the background one
       await control`
         UPDATE queue.operations SET status = 'succeeded', completed_at = clock_timestamp()
         WHERE work_class = 'interactive'
@@ -180,7 +184,7 @@ describe('Recently viewed freshness operations', () => {
         reservationTtlSeconds: 30,
       })
 
-      const [background] = await control<{ id: string }[]>`
+      const [background] = await control<Array<{ id: string }>>`
         SELECT id FROM queue.operations
         WHERE provenance->>'source' = 'freshness-planner' AND payload->>'brawlhallaId' = '50'
       `
@@ -193,7 +197,7 @@ describe('Recently viewed freshness operations', () => {
       })
 
       // it already covers ranked, so the visitor waits on it as it is
-      const [unchanged] = await control<{ work_class: string }[]>`
+      const [unchanged] = await control<Array<{ work_class: string }>>`
         SELECT work_class FROM queue.operations WHERE id = ${background.id}
       `
 

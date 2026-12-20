@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, expectTablesMatchDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { is } from 'drizzle-orm'
@@ -25,7 +26,7 @@ describe('esports drizzle tables', () => {
   })
 
   test('cover every esports table', async () => {
-    const rows = await database.sql<{ name: string }[]>`
+    const rows = await database.sql<Array<{ name: string }>>`
       SELECT table_name AS name FROM information_schema.tables
       WHERE table_schema = 'esports' AND table_type = 'BASE TABLE'
       ORDER BY table_name

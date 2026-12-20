@@ -1,17 +1,14 @@
-import {
-  type DiscoveryClanHitContract,
-  type DiscoveryPlayerHitContract,
-  discoverySearchOutputSchema,
-} from '@brawltome/contracts'
+import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
+import { discoverySearchOutputSchema } from '@brawltome/contracts'
 import { readApi } from './api'
-import { failureText } from './optional-read'
+import { logFailure } from './telemetry'
 
 export type SearchResults = { players: DiscoveryPlayerHitContract[]; guilds: DiscoveryClanHitContract[] }
 
 // a short limit, the visitor is waiting with the field open
 const searchTimeoutMs = 5_000
 
-/** Players and guilds matching a query, in the api's order, which already puts old names last. */
+// kept in the api's order, which already puts old names last
 export async function loadSearch(query: string): Promise<SearchResults> {
   const path = `/search?query=${encodeURIComponent(query)}`
 
@@ -23,7 +20,7 @@ export async function loadSearch(query: string): Promise<SearchResults> {
     return { players, guilds: clans }
   } catch (error) {
     // the message reaches the browser, so the detail only goes to the server log
-    console.error(failureText(error))
+    logFailure('site.search.load_failed', error)
 
     throw new Error('search failed')
   }

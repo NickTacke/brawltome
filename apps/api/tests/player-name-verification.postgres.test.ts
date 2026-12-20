@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   createPlayerNameVerificationJob,
   createPostgresPlayerDiscoverySource,
@@ -147,10 +148,10 @@ describe('Player name verification through durable operations', () => {
 
     expect(await accounts.demand.readPlayerIds()).toEqual([502])
     expect(await planner.tick()).toBe(3)
-    // A profile visit refreshes 503 through the normal ranked path before its verification runs.
+    // a profile visit refreshes 503 through the normal ranked path before its verification runs
     await control`UPDATE players.ranked_profiles SET last_success_at = clock_timestamp() WHERE brawlhalla_id = 503`
 
-    // Interactive work keeps its reserved slot ahead of queued verifications.
+    // interactive work keeps its reserved slot ahead of queued verifications
     await operations.accept({
       job: testJobContract,
       dedupeKey: `interactive:${randomUUID()}`,
@@ -163,7 +164,9 @@ describe('Player name verification through durable operations', () => {
     const first = await operations.claim('probe', 10_000, admission)
 
     expect(first?.workClass).toBe('interactive')
-    if (first) await operations.complete(first)
+    if (first) {
+      await operations.complete(first)
+    }
 
     const execute = createPlayerNameVerificationExecutor({
       config,
@@ -196,10 +199,10 @@ describe('Player name verification through durable operations', () => {
     expect(await run()).toBe(true)
     expect(await run()).toBe(false)
 
-    expect(v0Calls.sort()).toEqual([501, 502])
+    expect(v0Calls.toSorted((left, right) => left - right)).toEqual([501, 502])
     expect((await sourceAdmission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
 
-    const outcomes = await control<{ brawlhalla_id: number; outcome: string }[]>`
+    const outcomes = await control<Array<{ brawlhalla_id: number; outcome: string }>>`
       SELECT brawlhalla_id, outcome FROM players.name_verifications ORDER BY brawlhalla_id
     `
 
@@ -209,7 +212,7 @@ describe('Player name verification through durable operations', () => {
       { brawlhalla_id: 503, outcome: 'confirmed_stale' },
     ])
 
-    const statuses = await control<{ status: string }[]>`
+    const statuses = await control<Array<{ status: string }>>`
       SELECT status FROM queue.operations WHERE kind = 'player-name-verification'
     `
 
@@ -221,7 +224,7 @@ describe('Player name verification through durable operations', () => {
     expect(facts.get(502)).toMatchObject({ name: 'Old B', aliases: ['Cached B'] })
     expect((await rankedPlayers.referenceById(501))?.name).toBe('New A')
 
-    // Settled pairs are neither candidates nor re-checked.
+    // settled pairs are neither candidates nor checked again
     expect((await verifications.candidates({ dedupeMs: 1, staleRecheckMs: config.staleRecheckMs })).candidates).toEqual(
       [],
     )
@@ -234,12 +237,16 @@ describe('Player name verification through durable operations', () => {
 
     expect(outcomeCounts()).toEqual({ renamed: 1, unchanged: 1, resolved_free: 1 })
 
-    // Verification never touches the on-demand reservation: with background V0 admission exhausted, users
-    // are still admitted, and verification stops at its usage ratio long before that.
+    // verification never touches the on-demand reservation: with background V0 admission exhausted, users are still
+    // admitted, and verification stops at its usage ratio long before that
     const admit = (caller: 'on-demand' | 'background') =>
       sourceAdmission.admitSource({ domain: 'brawlhalla-v0', reservationKey: randomUUID(), units: 1, caller })
 
-    while ((await admit('background')).outcome === 'admitted') {}
+    let backgroundOutcome = (await admit('background')).outcome
+
+    while (backgroundOutcome === 'admitted') {
+      backgroundOutcome = (await admit('background')).outcome
+    }
 
     expect((await readSourceUsage()).used).toBe(150)
     expect((await admit('on-demand')).outcome).toBe('admitted')

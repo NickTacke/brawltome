@@ -1,15 +1,18 @@
 import { randomUUID } from 'node:crypto'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
-import { createReplayArtJobs, type ReplayArtJobs } from './art'
+import type { ReplayArtJobs } from './art'
+import { createReplayArtJobs } from './art'
 import { queueMatchArt } from './art-queue'
 import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
 import { logInsightsFailure, readMatchInsightsFor } from './insights'
 import { lineKey, replayKey } from './keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './limits'
-import { candidateKey, type PlayedLine, parseReplayLine, UnknownFormatError } from './line'
+import type { PlayedLine } from './line'
+import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
 import type { ReplaysDeps, WorkerReport } from './model'
-import { owningUploads, rejectWaitingUploads, settleUploads, type WaitingUpload, waitingUploads } from './ownership'
+import type { WaitingUpload } from './ownership'
+import { owningUploads, rejectWaitingUploads, settleUploads, waitingUploads } from './ownership'
 
 // the worker on VM 106 claims a job, plays the replay with bh-native, and answers with the line or a failure.
 // every answer is fenced by the lease, so a worker that lost its lease can't overwrite a newer attempt
@@ -52,7 +55,7 @@ const exitFailures: Record<number, JobFailureCode> = {
   4: 'never-ended',
 }
 
-/** The next job for the worker: site uploads, then replay-api parses, then re-parses; null when there is none. */
+// site uploads, then replay-api parses, then re-parses
 export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedJob | null> {
   await noteWorkerReport(deps, report)
   await cleanupIfDue(deps, new Date())
@@ -61,11 +64,15 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
   for (;;) {
     const job = await takeNextJob(deps.database.sql, report.build)
 
-    if (!job) return null
+    if (!job) {
+      return null
+    }
 
     const replayBytes = await deps.objectStore.get(replayKey(job.digest))
 
-    if (replayBytes) return { ...job, replayBytes }
+    if (replayBytes) {
+      return { ...job, replayBytes }
+    }
 
     // the file is gone (expired with its patch), so this job can never run. marked deleted, so the next request
     // with the same bytes stores them again instead of queueing another job without a file
@@ -84,18 +91,20 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
 }
 
 async function failExhaustedJobs(sql: Sql): Promise<void> {
-  const exhausted = await sql<{ digest: string }[]>`
+  const exhausted = await sql<Array<{ digest: string }>>`
     UPDATE replays.jobs SET status = 'failed', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp(),
       failure = ${JSON.stringify({ code: 'worker-error', message: `no answer after ${MAX_ATTEMPTS} attempts` })}::text::jsonb
     WHERE status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts >= ${MAX_ATTEMPTS}
     RETURNING digest
   `
 
-  for (const { digest } of exhausted) await rejectWaitingUploads(sql, digest, 'worker-error')
+  for (const { digest } of exhausted) {
+    await rejectWaitingUploads(sql, digest, 'worker-error')
+  }
 }
 
 async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'replayBytes'> | null> {
-  const [job] = await sql<Omit<ClaimedJob, 'replayBytes'>[]>`
+  const [job] = await sql<Array<Omit<ClaimedJob, 'replayBytes'>>>`
     WITH candidate AS (
       SELECT id FROM replays.jobs
       WHERE status = 'pending'
@@ -114,14 +123,16 @@ async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'r
   return job ?? null
 }
 
-/** Stores the match or extract a line describes; a line for a replay that didn't play becomes the job's failure. */
+// a line for a replay that didn't play becomes the job's failure
 export async function completeJob(
   deps: ReplaysDeps,
   input: { jobId: string; leaseToken: string; line: string },
 ): Promise<CompleteOutcome> {
   const job = await findLiveJob(deps.database.sql, input.jobId, input.leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return job
+  if (job === 'not-found' || job === 'lease-lost') {
+    return job
+  }
 
   const parsed = readLine(input.line)
 
@@ -144,7 +155,9 @@ function readLine(text: string): { line: PlayedLine } | { failure: JobFailureCod
   try {
     const line = parseReplayLine(text)
 
-    if (line.played) return { line }
+    if (line.played) {
+      return { line }
+    }
 
     return { failure: exitFailures[line.exit] ?? 'game-error', message: `bh-native exit ${line.exit}` }
   } catch (error) {
@@ -160,7 +173,7 @@ async function storeLine(
   line: PlayedLine,
   rawLine: string,
 ): Promise<CompleteOutcome> {
-  const [existing] = await deps.database.sql<{ id: string; timelineKey: string | null }[]>`
+  const [existing] = await deps.database.sql<Array<{ id: string; timelineKey: string | null }>>`
     SELECT id, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
   `
 
@@ -185,12 +198,18 @@ async function storeLine(
     return 'failed'
   }
 
-  if (kept === 'extract') return 'completed'
+  if (kept === 'extract') {
+    return 'completed'
+  }
 
-  if (existing?.timelineKey) await deps.objectStore.delete(existing.timelineKey)
+  if (existing?.timelineKey) {
+    await deps.objectStore.delete(existing.timelineKey)
+  }
 
   // best effort, outside the transaction: a match whose insights fail is still stored, and its next read tries again
-  await readMatchInsightsFor(deps, stored.matchId).catch((error: unknown) => logInsightsFailure(stored.matchId, error))
+  await readMatchInsightsFor(deps, stored.matchId).catch((error: unknown) =>
+    logInsightsFailure(deps.logger, stored.matchId, error),
+  )
 
   return 'completed'
 }
@@ -206,12 +225,14 @@ async function keepLine(
   line: PlayedLine,
   stored: StoredLine,
 ): Promise<Kept> {
-  const [locked] = await transaction<{ ok: boolean }[]>`
+  const [locked] = await transaction<Array<{ ok: boolean }>>`
     SELECT (status = 'processing' AND lease_token = ${job.leaseToken} AND lease_expires_at > clock_timestamp()) AS ok
     FROM replays.jobs WHERE id = ${job.id} FOR UPDATE
   `
 
-  if (!locked?.ok) return 'lease-lost'
+  if (!locked?.ok) {
+    return 'lease-lost'
+  }
 
   // an upload or a replay-api parse of the same file takes this row too, so one arriving now is either read here
   // or, once this commits, finds the match or the extract itself
@@ -271,7 +292,9 @@ async function keepAsMatch(
 // before. a match the replay api alone brought in waits for the visitor who opens it, so a partner's files don't
 // fill the worker's queue with art nobody looks at
 async function isArtWanted(transaction: TransactionSql, matchId: string, hasOwner: boolean): Promise<boolean> {
-  if (hasOwner) return true
+  if (hasOwner) {
+    return true
+  }
 
   const [match] = await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state <> 'none'`
 
@@ -331,27 +354,33 @@ async function writeMatch(
 }
 
 async function findLiveJob(sql: Sql, jobId: string, leaseToken: string): Promise<LiveJob | 'not-found' | 'lease-lost'> {
-  const [job] = await sql<(LiveJob & { live: boolean })[]>`
+  const [job] = await sql<Array<LiveJob & { live: boolean }>>`
     SELECT id, digest, kind, build, attempts,
       (status = 'processing' AND lease_token = ${leaseToken} AND lease_expires_at > clock_timestamp()) AS live
     FROM replays.jobs WHERE id = ${jobId}
   `
 
-  if (!job) return 'not-found'
+  if (!job) {
+    return 'not-found'
+  }
 
-  if (!job.live) return 'lease-lost'
+  if (!job.live) {
+    return 'lease-lost'
+  }
 
   return job
 }
 
-/** Records the worker's failure; only worker-error is retried, and only while attempts are left. */
+// only worker-error is retried, and only while attempts are left
 export async function failJob(
   deps: ReplaysDeps,
   input: { jobId: string; leaseToken: string; code: JobFailureCode; message: string },
 ): Promise<boolean> {
   const job = await findLiveJob(deps.database.sql, input.jobId, input.leaseToken)
 
-  if (job === 'not-found' || job === 'lease-lost') return false
+  if (job === 'not-found' || job === 'lease-lost') {
+    return false
+  }
 
   const isFinal = input.code !== 'worker-error' || job.attempts >= MAX_ATTEMPTS
 
@@ -390,7 +419,9 @@ async function finishWithFailure(
       AND lease_expires_at > clock_timestamp()
   `
 
-  if (failed.count !== 1) return false
+  if (failed.count !== 1) {
+    return false
+  }
 
   await rejectWaitingUploads(sql, job.digest, code)
 
@@ -408,7 +439,7 @@ export async function renewLease(deps: ReplaysDeps, jobId: string, leaseToken: s
   return renewed.count === 1
 }
 
-/** Gives a job back unplayed, for a worker shutting down; it doesn't count as an attempt. */
+// for a worker shutting down; not an attempt
 export async function releaseJob(deps: ReplaysDeps, jobId: string, leaseToken: string): Promise<boolean> {
   const released = await deps.database.sql`
     UPDATE replays.jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL,

@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  decodeLeaderboardPage,
-  fetchLeaderboardPage,
-  type LeaderboardMode,
-  LeaderboardSourceError,
-} from '../v1-leaderboard-source'
+import type { LeaderboardMode } from '../v1-leaderboard-source'
+import { decodeLeaderboardPage, fetchLeaderboardPage, LeaderboardSourceError } from '../v1-leaderboard-source'
 
 const metrics = {
   rating: 2100,
@@ -162,7 +158,9 @@ describe('V1 ranked leaderboard source', () => {
       return new Response(JSON.stringify({ rankings: [realShapedRows[mode]], total_pages: 1 }))
     }
 
-    for (const mode of modes) await fetchLeaderboardPage({ mode, region: 'JPN', page: 1 }, { fetcher })
+    for (const mode of modes) {
+      await fetchLeaderboardPage({ mode, region: 'JPN', page: 1 }, { fetcher })
+    }
 
     expect(urls).toEqual([
       'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=1v1&page=1&max_results=50&leaderboard=prod',

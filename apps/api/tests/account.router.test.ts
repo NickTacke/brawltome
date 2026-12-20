@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type Account,
-  type AccountPreferences,
-  type Accounts,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  InvalidPinnedPlayerError,
-  type PinnedPlayer,
-} from '@brawltome/accounts'
+import type { Account, AccountPreferences, Accounts, PinnedPlayer } from '@brawltome/accounts'
+import { DEFAULT_ACCOUNT_PREFERENCES, InvalidPinnedPlayerError } from '@brawltome/accounts'
 import {
   accountPreferencesSchema,
   accountViewSchema,
@@ -122,7 +116,9 @@ function makeAccounts() {
     async pinPlayer(_accountId, brawlhallaId) {
       const existing = pinnedPlayers.find((player) => player.brawlhallaId === brawlhallaId)
 
-      if (existing) return existing
+      if (existing) {
+        return existing
+      }
 
       const pinnedPlayer = {
         brawlhallaId,

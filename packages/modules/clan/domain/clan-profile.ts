@@ -1,6 +1,5 @@
 import type { ClanProvenance } from './provenance'
 
-/** When a section was last checked and last fetched successfully, and where each came from. */
 export type ClanSectionState = {
   checkedAt: Date | null
   checkProvenance: ClanProvenance
@@ -17,7 +16,7 @@ export type ClanMember = {
   guildPoints: string | null
 }
 
-/** A stored clan as the API shows it. xp values are decimal strings, since they outgrow safe integers. */
+// xp values are decimal strings, since they outgrow safe integers
 export type ClanProfile = {
   clanId: number
   clanName: string

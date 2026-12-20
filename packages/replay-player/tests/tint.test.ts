@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { type Timeline, tintAt } from '..'
+import type { Timeline } from '..'
+import { tintAt } from '..'
 import { tintKey } from '../src/tint.ts'
 
 type PlayerState = Timeline['state'][string]

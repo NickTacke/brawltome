@@ -1,12 +1,11 @@
 import type { MatchPlayer } from '../match-players'
 import type { NumberRow } from '../number-rows'
 
-// a count where more is only more, not better: shown, never pointed out
+// more is not better here, so the row never points out a leader
 function countRow(label: string, count: (player: MatchPlayer) => number): NumberRow {
   return { label, value: (player) => String(count(player)), score: count }
 }
 
-/** How each player moved, from the game's counters and the line read beside them. */
 export const movementRows: NumberRow[] = [
   countRow('Dashes', ({ extras }) => extras.dashes),
   countRow('Jumps', ({ extras }) => extras.jumps),

@@ -3,18 +3,20 @@ import { dodgesOf, hitsOf, kosOf } from '../events'
 import type { MatchFacts } from '../facts'
 import { positionAt } from '../positions'
 import { punishIndexOfBlow } from '../punishes'
-import { isLive, type MatchRecord, toMs } from '../record'
+import type { MatchRecord } from '../record'
+import { isLive, toMs } from '../record'
 import { toShare } from './stage-box'
 
-// what the one-map view draws on the stage, each with the time it happened so the view can filter by stock: moves
-// that landed, KOs, dodges and where every player was
+// every mark carries its time, so the one-map view can filter by stock
 
 const trackEverySteps = 8
 
 function spotAt(record: MatchRecord, box: StageBox, slot: number, step: number): StageSpot | null {
   const position = positionAt(record, slot, step)
 
-  if (!position) return null
+  if (!position) {
+    return null
+  }
 
   return [toMs(record, step), ...toShare(box, position)]
 }
@@ -25,7 +27,9 @@ function trackOf(record: MatchRecord, box: StageBox, slot: number): StageTrail {
   for (let step = record.startStep; step < record.endStep; step += trackEverySteps) {
     const spot = isLive(record, slot, step) ? spotAt(record, box, slot, step) : null
 
-    if (spot) spots.push(spot)
+    if (spot) {
+      spots.push(spot)
+    }
   }
 
   return { slot, spots }
@@ -46,7 +50,9 @@ function stageHits(facts: MatchFacts, box: StageBox): StageHit[] {
       (hit) => hit.step === blow.step && hit.attacker === blow.attacker && hit.target === blow.target,
     )
 
-    if (!first) return []
+    if (!first) {
+      return []
+    }
 
     const [x, y] = toShare(box, first)
     const { attacker, target, weapon, move, damage } = blow

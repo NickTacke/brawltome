@@ -1,13 +1,15 @@
-import {
-  type AccountPinnedPlayersContract,
-  type AccountSessionContract,
-  type PrimaryPlayerVerificationStateContract,
-  parsePrimaryPlayerVerificationStateOutput,
+import type {
+  AccountPinnedPlayersContract,
+  AccountSessionContract,
+  PrimaryPlayerVerificationStateContract,
 } from '@brawltome/contracts'
+import { parsePrimaryPlayerVerificationStateOutput } from '@brawltome/contracts'
 import type { AccountAuthentication, PinnedPlayer, PrimaryPlayerVerificationState } from '../src/accounts'
 
 export function toAccountSession(authentication: AccountAuthentication): AccountSessionContract {
-  if (authentication.status === 'anonymous') return { status: 'anonymous' }
+  if (authentication.status === 'anonymous') {
+    return { status: 'anonymous' }
+  }
 
   const { account, expiresAt } = authentication
 

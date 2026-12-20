@@ -1,4 +1,5 @@
-import { type Database, jsonb, type Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
+import { jsonb } from '@brawltome/foundation'
 import type {
   DeadLetterInspection,
   EffectState,
@@ -26,8 +27,8 @@ export const proofEffects = accountsSchema.table('proof_effects', {
 
 type EffectLookup = { effectOperationId: string }
 
-export async function proofEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
-  const [effect] = await sql<{ operation_id: string }[]>`
+export async function proofEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
+  const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM accounts.proof_effects
     WHERE operation_id = ${lease.effectOperationId}
   `
@@ -52,17 +53,19 @@ export async function readProofEffects(
   }))
 }
 
-async function writeProofEffect(sql: Sql, effect: ProofEffectWrite): Promise<ProofEffectWriteResult> {
-  const inserted = await sql<{ operation_key: string }[]>`
+async function writeProofEffect(sql: Queryable, effect: ProofEffectWrite): Promise<ProofEffectWriteResult> {
+  const inserted = await sql<Array<{ operation_key: string }>>`
     INSERT INTO accounts.proof_effects (operation_key, operation_id, lease_token, effect_value)
     VALUES (${effect.operationKey}, ${effect.effectOperationId}, ${effect.leaseToken}, ${sql.json(effect.payload)})
     ON CONFLICT (operation_key) DO NOTHING
     RETURNING operation_key
   `
 
-  if (inserted[0]) return 'applied'
+  if (inserted[0]) {
+    return 'applied'
+  }
 
-  const [existing] = await sql<{ operation_id: string; matches_payload: boolean }[]>`
+  const [existing] = await sql<Array<{ operation_id: string; matches_payload: boolean }>>`
     SELECT operation_id, effect_value = ${sql.json(effect.payload)}::jsonb AS matches_payload
     FROM accounts.proof_effects
     WHERE operation_key = ${effect.operationKey}

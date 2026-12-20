@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { playerModule } from '../../index'
 import { reconcilePrimaryMonitoring } from '../../jobs/primary-monitoring-schedules'
@@ -30,7 +31,7 @@ function target(overrides: { brawlhallaId?: number; assignmentId?: string; verif
 
 function schedules() {
   return database.sql<
-    {
+    Array<{
       schedule_key: string
       resource_key: string
       kind: string
@@ -41,7 +42,7 @@ function schedules() {
       provenance: Record<string, unknown>
       max_attempts: number
       enabled: boolean
-    }[]
+    }>
   >`SELECT * FROM queue.schedules WHERE provenance->>'source' = 'primary-player-monitoring'`
 }
 

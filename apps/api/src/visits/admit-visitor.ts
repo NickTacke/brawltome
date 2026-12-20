@@ -9,7 +9,6 @@ export type SiteVisitor = {
   isBot: boolean
 }
 
-/** A visitor whose page view or event counts: their key for the day, and the day's keys it was made with. */
 export type AdmittedVisitor = { visitorKey: string; todaysKeys: DayVisitorKeys }
 
 type Admission = { visitorKeys: ReturnType<typeof createDailyVisitorKeys>; limiter: VisitLimiter }
@@ -33,20 +32,24 @@ async function readTodaysKeys({ visitorKeys }: Admission, visitor: SiteVisitor):
   }
 }
 
-/**
- * Decides whether a visitor's page view or event counts. Bots, visitors over the limiter's budget and anyone who
- * comes while the day's salt can't be read get null and are counted as drops.
- */
+// bots, visitors over the limiter's budget and anyone who comes while the day's salt can't be read get null and are
+// counted as drops
 export async function admitVisitor(admission: Admission, visitor: SiteVisitor): Promise<AdmittedVisitor | null> {
-  if (visitor.isBot) return drop(visitor, 'bot')
+  if (visitor.isBot) {
+    return drop(visitor, 'bot')
+  }
 
   const todaysKeys = await readTodaysKeys(admission, visitor)
 
-  if (!todaysKeys) return drop(visitor, 'salt_unavailable')
+  if (!todaysKeys) {
+    return drop(visitor, 'salt_unavailable')
+  }
 
   const visitorKey = todaysKeys.keyFor(visitor.clientIp, visitor.userAgent)
 
-  if (!admission.limiter.allow(visitorKey)) return drop(visitor, 'rate_limited')
+  if (!admission.limiter.allow(visitorKey)) {
+    return drop(visitor, 'rate_limited')
+  }
 
   return { visitorKey, todaysKeys }
 }

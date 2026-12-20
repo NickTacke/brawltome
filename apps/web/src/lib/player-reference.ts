@@ -34,17 +34,18 @@ export async function loadPlayerWithReference<TRanked, TCareer>(
   client: PlayerReferenceClient<TRanked, TCareer>,
   id: number,
 ) {
-  // undefined means the lookup failed (unknown); null means the player has no observed standing.
+  // an undefined standing means the lookup failed; null means the player has no observed standing
   const [reference, ranked, career, clan, leaderboardStanding] = await Promise.all([
     client.player.referenceById.query({ id }),
     client.player.rankedById.query({ id }),
     client.player.careerById.query({ id }),
     client.clan.membershipByPlayerId.query({ id }),
-    // Best effort: the profile renders without it.
     client.player.leaderboardStandingById.query({ id }).catch(() => undefined),
   ])
 
-  if (!reference) return { reference: null, player: null }
+  if (!reference) {
+    return { reference: null, player: null }
+  }
 
   return {
     reference,
@@ -62,12 +63,14 @@ export async function loadPlayerWithReference<TRanked, TCareer>(
   }
 }
 
-/** A failed standing lookup (absent field) keeps the last standing read successfully; a successful read replaces it. */
+// a failed standing lookup (absent field) keeps the last good standing; a successful read replaces it
 export function keepLastStanding<T extends { leaderboardStanding?: LeaderboardStanding | null }>(
   previous: LeaderboardStanding | null | undefined,
   next: T | null,
 ): T | null {
-  if (!next || next.leaderboardStanding !== undefined || previous === undefined) return next
+  if (!next || next.leaderboardStanding !== undefined || previous === undefined) {
+    return next
+  }
 
   return { ...next, leaderboardStanding: previous }
 }

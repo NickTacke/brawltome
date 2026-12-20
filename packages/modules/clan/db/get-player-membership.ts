@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm'
 import type { PlayerClanMembership } from '../domain/clan-profile'
 import { members, profiles } from './tables'
 
-/** The clan a player belongs to, with their own xp in it, or null when they are in no stored clan. */
 export async function getPlayerMembership(
   database: Database,
   brawlhallaId: number,

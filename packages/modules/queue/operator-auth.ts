@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { isRecord } from './domain/payload-fields'
 
 export class OperatorAuthenticationError extends Error {
   constructor(readonly code: 'unauthorized' | 'operator_auth_config_invalid') {
@@ -12,7 +13,9 @@ type OperatorTokenRecord = {
 }
 
 function parseRecords(value: string | undefined): OperatorTokenRecord[] {
-  if (!value) throw new OperatorAuthenticationError('operator_auth_config_invalid')
+  if (!value) {
+    throw new OperatorAuthenticationError('operator_auth_config_invalid')
+  }
 
   let document: unknown
 
@@ -29,12 +32,12 @@ function parseRecords(value: string | undefined): OperatorTokenRecord[] {
   const hashes = new Set<string>()
   const actors = new Set<string>()
 
-  return document.map((record) => {
-    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+  return document.map((record: unknown) => {
+    if (!isRecord(record)) {
       throw new OperatorAuthenticationError('operator_auth_config_invalid')
     }
 
-    const { actorId, tokenSha256 } = record as Record<string, unknown>
+    const { actorId, tokenSha256 } = record
 
     if (
       typeof actorId !== 'string' ||
@@ -60,7 +63,9 @@ export function authenticateDeadLetterOperator(env: NodeJS.ProcessEnv): string {
   const records = parseRecords(env.DEAD_LETTER_OPERATOR_TOKENS)
   const rawToken = env.DEAD_LETTER_OPERATOR_TOKEN
 
-  if (!rawToken) throw new OperatorAuthenticationError('unauthorized')
+  if (!rawToken) {
+    throw new OperatorAuthenticationError('unauthorized')
+  }
 
   const candidate = createHash('sha256').update(rawToken).digest()
   let actorId: string | null = null
@@ -73,7 +78,9 @@ export function authenticateDeadLetterOperator(env: NodeJS.ProcessEnv): string {
     }
   }
 
-  if (matches !== 1 || !actorId) throw new OperatorAuthenticationError('unauthorized')
+  if (matches !== 1 || !actorId) {
+    throw new OperatorAuthenticationError('unauthorized')
+  }
 
   return actorId
 }

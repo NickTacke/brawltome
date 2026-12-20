@@ -1,6 +1,7 @@
 'use client'
 
-import { MAX_PINNED_PLAYERS, type PinnedPlayerContract, type PinnedPlayersContract } from '@brawltome/contracts'
+import type { PinnedPlayerContract, PinnedPlayersContract } from '@brawltome/contracts'
+import { MAX_PINNED_PLAYERS } from '@brawltome/contracts'
 import { ArrowDown, ArrowUp, PinOff } from 'lucide-react'
 import Link from 'next/link'
 import type { RefObject } from 'react'
@@ -27,8 +28,9 @@ function RankedSummary({ pinnedPlayer }: { pinnedPlayer: PinnedPlayerContract })
   const currentSeason = pinnedPlayer.currentSeason
   const snapshot = currentSeason?.snapshot
 
-  if (!currentSeason || !snapshot)
+  if (!currentSeason || !snapshot) {
     return <p className="text-muted-foreground text-sm">Ranked observation unavailable.</p>
+  }
 
   const { games, rating, tier, wins, region } = snapshot.oneVsOne
   const losses = Math.max(0, games - wins)

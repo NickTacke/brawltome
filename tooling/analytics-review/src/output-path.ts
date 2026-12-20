@@ -7,7 +7,7 @@ export function resolveOutputPath(out: string | undefined, end: Date, baseDir: s
   return isAbsolute(target) ? target : resolve(baseDir, target)
 }
 
-// Creates missing parent directories so `--out reports/review.md` works from a fresh checkout.
+// parent folders are made so --out reports/review.md works from a fresh checkout
 export function writeReport(path: string, report: string): void {
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, report)

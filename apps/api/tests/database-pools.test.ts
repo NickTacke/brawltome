@@ -1,13 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { migrationRunnerConnections } from '@brawltome/foundation'
-import {
-  apiMaxConnections,
-  createWorkerDatabases,
-  listenerConnections,
-  type WorkerPoolSizes,
-  workerPoolSizes,
-} from '../src/database-pools'
+import type { WorkerPoolSizes } from '../src/database-pools'
+import { apiMaxConnections, createWorkerDatabases, listenerConnections, workerPoolSizes } from '../src/database-pools'
 import {
   maxOperationsTotalConcurrency,
   maxProjectionConcurrency,
@@ -43,9 +38,13 @@ function sizeFormula(size: (totalConcurrency: number) => number): string {
   const intercept = size(0)
   const slope = size(1) - intercept
 
-  if (slope === 0) return String(intercept)
+  if (slope === 0) {
+    return String(intercept)
+  }
 
-  if (slope !== 1) throw new Error(`pool size grows by ${slope} per job slot; extend sizeFormula to write it`)
+  if (slope !== 1) {
+    throw new Error(`pool size grows by ${slope} per job slot; extend sizeFormula to write it`)
+  }
 
   return intercept === 0 ? 'c' : `c + ${intercept}`
 }
@@ -55,7 +54,9 @@ function productionSection(): string {
   const start = contributing.indexOf('\n## Production')
   const end = contributing.indexOf('\n## ', start + 1)
 
-  if (start === -1) throw new Error('CONTRIBUTING.md has no Production section')
+  if (start === -1) {
+    throw new Error('CONTRIBUTING.md has no Production section')
+  }
 
   return contributing.slice(start, end === -1 ? undefined : end)
 }
@@ -92,7 +93,7 @@ describe('database pool sizes', () => {
     const slope = runtimeWorstCase(1) - intercept
 
     expect(section).toContain(`| ${apiMaxConnections} + ${listenerConnections} listener |`)
-    for (const client of Object.keys(workerPoolSizes(0)) as (keyof WorkerPoolSizes)[]) {
+    for (const client of Object.keys(workerPoolSizes(0)) as Array<keyof WorkerPoolSizes>) {
       const formula = sizeFormula((totalConcurrency) => workerPoolSizes(totalConcurrency)[client])
       const cell = listeningWorkerClients.has(client) ? `${formula}, + ${listenerConnections} listener` : formula
 

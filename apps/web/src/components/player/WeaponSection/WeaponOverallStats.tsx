@@ -20,7 +20,6 @@ export function WeaponOverallStats({ weapon: w, derived }: WeaponOverallStatsPro
         Overall Stats
       </div>
 
-      {/* Games & Winrate */}
       <div className="space-y-1.5">
         <div className="flex items-baseline gap-2">
           <span className="text-2xl font-black text-foreground">{formatNum(w.games)}</span>
@@ -40,7 +39,6 @@ export function WeaponOverallStats({ weapon: w, derived }: WeaponOverallStatsPro
         </div>
       </div>
 
-      {/* Combat Stats */}
       <div className="grid grid-cols-2 gap-2">
         <div className="p-2.5 rounded-lg bg-background/40 border border-border/20 hover:bg-background/50 transition-colors">
           <div className="flex justify-between items-start mb-1">
@@ -59,7 +57,6 @@ export function WeaponOverallStats({ weapon: w, derived }: WeaponOverallStatsPro
         </div>
       </div>
 
-      {/* Stats Row 1 */}
       <div className="grid grid-cols-4 gap-1 text-center">
         <div className="p-1.5 rounded bg-background/20 hover:bg-background/30 transition-colors">
           <div className="text-sm font-black text-foreground">{(w.share * 100).toFixed(0)}%</div>
@@ -79,7 +76,6 @@ export function WeaponOverallStats({ weapon: w, derived }: WeaponOverallStatsPro
         </div>
       </div>
 
-      {/* Stats Row 2 - Level & XP */}
       <div className="grid grid-cols-4 gap-1 text-center">
         <div className="p-1.5 rounded bg-background/20 hover:bg-background/30 transition-colors">
           <div className="text-sm font-black text-foreground">{formatNum(w.totalLevel)}</div>

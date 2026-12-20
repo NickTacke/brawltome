@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { pinForVisitor, reorderPinsForVisitor, signOutVisitor, unpinForVisitor } from '../src/server/account-writes'
+import { siteTelemetry } from '../src/server/telemetry'
 
 const apiUrl = 'http://api.test'
 const token = 'raw-session-token'
@@ -42,18 +43,24 @@ const pins = [
 beforeEach(() => {
   process.env.INTERNAL_API_URL = apiUrl
   process.env.INTERNAL_API_SECRET = 'test-secret'
-  spyOn(console, 'error').mockImplementation(() => undefined)
+  spyOn(siteTelemetry.logger, 'error').mockImplementation(() => undefined)
 })
 
 afterEach(() => {
   globalThis.fetch = originalFetch
   mock.restore()
 
-  if (originalApiUrl === undefined) delete process.env.INTERNAL_API_URL
-  else process.env.INTERNAL_API_URL = originalApiUrl
+  if (originalApiUrl === undefined) {
+    delete process.env.INTERNAL_API_URL
+  } else {
+    process.env.INTERNAL_API_URL = originalApiUrl
+  }
 
-  if (originalSecret === undefined) delete process.env.INTERNAL_API_SECRET
-  else process.env.INTERNAL_API_SECRET = originalSecret
+  if (originalSecret === undefined) {
+    delete process.env.INTERNAL_API_SECRET
+  } else {
+    process.env.INTERNAL_API_SECRET = originalSecret
+  }
 })
 
 describe('pinForVisitor', () => {
@@ -161,7 +168,7 @@ describe('signOutVisitor', () => {
     expect(drops).toEqual([1])
   })
 
-  // like the old sign out: when the api can't end the session, the cookie stays so the visitor can try again
+  // the cookie stays so the visitor can try again
   test('keeps the cookie when the api fails', async () => {
     stubApi(500, {})
     const { request, drops } = writeRequest()

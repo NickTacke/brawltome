@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
 import { decodeV0CareerNameCandidate } from './career/source'
 import { isUsablePlayerName } from './reference'
 
@@ -12,12 +12,18 @@ function leaderboardNamesById(players: readonly LeaderboardPlayerName[]): Map<nu
   const names = new Map<number, string>()
 
   for (const { brawlhallaId, name } of players) {
-    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > INT32_MAX) continue
+    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > INT32_MAX) {
+      continue
+    }
 
-    // Ranking substitutes this placeholder for blank V1 usernames; it is not a name the player chose.
-    if (name === `Name unavailable #${brawlhallaId}` || !isUsablePlayerName(name, brawlhallaId)) continue
+    // ranking substitutes this placeholder for blank V1 usernames; it is not a name the player chose
+    if (name === `Name unavailable #${brawlhallaId}` || !isUsablePlayerName(name, brawlhallaId)) {
+      continue
+    }
 
-    if (!names.has(brawlhallaId)) names.set(brawlhallaId, name)
+    if (!names.has(brawlhallaId)) {
+      names.set(brawlhallaId, name)
+    }
   }
 
   return names
@@ -27,23 +33,24 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
   const client = database.sql
 
   return {
-    // Records the names a published leaderboard observed. Only identities whose leaderboard name changed (or that
-    // were never observed) are written, so a steady-state scan touches no rows and enqueues no discovery facts.
+    // only identities whose leaderboard name changed or was never observed are written, so a steady scan touches no
+    // rows and enqueues no discovery facts
     async applyLeaderboardNames(input: {
       observedAt: Date
       players: readonly LeaderboardPlayerName[]
     }): Promise<{ changed: number }> {
       const names = leaderboardNamesById(input.players)
 
-      if (names.size === 0) return { changed: 0 }
+      if (names.size === 0) {
+        return { changed: 0 }
+      }
 
-      const brawlhallaIds = [...names.keys()].sort((left, right) => left - right)
-      const playerNames = brawlhallaIds.map((brawlhallaId) => names.get(brawlhallaId) as string)
+      const sortedNames = [...names].sort(([left], [right]) => left - right)
+      const brawlhallaIds = sortedNames.map(([brawlhallaId]) => brawlhallaId)
+      const playerNames = sortedNames.map(([, playerName]) => playerName)
       const repairedNames = playerNames.map((name) => decodeV0CareerNameCandidate(name) ?? '')
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtext('players.leaderboard_name_observations'))`
 
         const changed = await sql<ChangedRow[]>`
@@ -140,18 +147,20 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
           ORDER BY changed.brawlhalla_id
         `
 
-        if (changed.length === 0) return { changed: 0 }
+        if (changed.length === 0) {
+          return { changed: 0 }
+        }
 
         const aliases = changed.filter(
-          ({ brawlhalla_id, player_name, previous_name }): boolean =>
-            !!previous_name &&
-            previous_name !== player_name &&
-            decodeV0CareerNameCandidate(previous_name) !== player_name &&
-            isUsablePlayerName(previous_name, brawlhalla_id),
-        ) as Array<ChangedRow & { previous_name: string }>
+          (row): row is ChangedRow & { previous_name: string } =>
+            !!row.previous_name &&
+            row.previous_name !== row.player_name &&
+            decodeV0CareerNameCandidate(row.previous_name) !== row.player_name &&
+            isUsablePlayerName(row.previous_name, row.brawlhalla_id),
+        )
 
         if (aliases.length > 0) {
-          // The outbox insert below already covers these identities; skip the per-row alias trigger.
+          // the outbox insert below already covers these identities, so skip the per-row alias trigger
           await sql`SELECT set_config('players.suppress_discovery_outbox', 'on', true)`
 
           await sql`
@@ -189,7 +198,7 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
     async referenceById(
       brawlhallaId: number,
     ): Promise<{ brawlhallaId: number; name: string; observedAt: Date } | null> {
-      const [observation] = await client<{ brawlhalla_id: number; player_name: string; observed_at: Date }[]>`
+      const [observation] = await client<Array<{ brawlhalla_id: number; player_name: string; observed_at: Date }>>`
         SELECT brawlhalla_id, player_name, observed_at
         FROM players.leaderboard_name_observations
         WHERE brawlhalla_id = ${brawlhallaId}

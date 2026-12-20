@@ -8,7 +8,6 @@ import { optionDamages } from './option-damage'
 const optionColumns =
   'grid grid-cols-[minmax(4rem,1fr)_2.5rem_2.75rem_4.75rem_3.25rem] gap-x-2 sm:grid-cols-[minmax(5rem,1fr)_3rem_3rem_4.5rem_3.5rem] sm:gap-x-3'
 
-/** Every option the player picked in the situation, most picked first, with what each cost them. */
 export function HabitOptionRows({ habit }: { habit: Habit }) {
   const used = habit.options.filter((option) => option.count > 0).sort((left, right) => right.count - left.count)
   const accent = accentOf(habit)

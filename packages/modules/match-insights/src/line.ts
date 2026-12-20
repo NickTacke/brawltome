@@ -154,4 +154,4 @@ export type KoEvent = z.infer<typeof koEventSchema>
 export type DodgeEvent = z.infer<typeof dodgeEventSchema>
 export type PlayerState = z.infer<typeof playerStateSchema>
 export type Track = z.infer<typeof trackSchema>
-export type Series<Value> = [number, Value][]
+export type Series<Value> = Array<[number, Value]>

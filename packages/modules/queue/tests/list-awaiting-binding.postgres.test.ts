@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { listAwaitingBinding, queueModule, statisticsCollectionKinds } from '@brawltome/queue'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import postgres from 'postgres'
@@ -63,7 +64,7 @@ describe('listAwaitingBinding', () => {
       listAwaitingBinding(capturing, { kinds: statisticsCollectionKinds, limit: 500 }),
     )
 
-    const [{ 'QUERY PLAN': plan }] = await database.sql.unsafe<{ 'QUERY PLAN': { Plan: PlanNode }[] }[]>(
+    const [{ 'QUERY PLAN': plan }] = await database.sql.unsafe<Array<{ 'QUERY PLAN': Array<{ Plan: PlanNode }> }>>(
       `EXPLAIN (GENERIC_PLAN, FORMAT JSON) ${statement}`,
     )
 

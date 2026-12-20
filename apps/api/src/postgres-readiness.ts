@@ -10,11 +10,9 @@ type AppliedMigration = {
   checksum: string
 }
 
-/**
- * Every migration this process loads must be applied with the same checksum. History rows it doesn't know, such
- * as a newer release's migrations or those of modules it doesn't load, are ignored. That is safe only while
- * migrations expand first: a contract or destructive migration needs the old replicas gone before it runs.
- */
+// every migration this process loads must be applied with the same checksum. history rows it doesn't know, such as a
+// newer release's migrations or those of modules it doesn't load, are ignored. that is safe only while migrations
+// expand first: a contract or destructive migration needs the old replicas gone before it runs
 export function assertKnownMigrationsApplied(
   expected: readonly ExpectedMigration[],
   applied: readonly AppliedMigration[],
@@ -48,7 +46,7 @@ export function createPostgresReadiness(
   { timeoutMs = readinessTimeoutMs }: PostgresReadinessOptions = {},
 ) {
   return {
-    async check(): Promise<void> {
+    check: async (): Promise<void> => {
       const rows = await withinTimeout(
         sql<AppliedMigration[]>`
           SELECT identity, checksum

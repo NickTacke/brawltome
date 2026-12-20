@@ -61,15 +61,15 @@ async function readProfile(transaction: Transaction, clanId: number) {
   return profile
 }
 
-/**
- * The stored clan with its section states and members, or null when its profile was never fetched. All three reads
- * share one snapshot, so a refresh that commits meanwhile shows up whole or not at all.
- */
+// null when the profile was never fetched. all three reads share one snapshot, so a refresh that commits meanwhile
+// shows up whole or not at all
 export async function getClanProfile(database: Database, clanId: number): Promise<ClanProfile | null> {
   return database.db.transaction(async (transaction) => {
     const profile = await readProfile(transaction, clanId)
 
-    if (!profile) return null
+    if (!profile) {
+      return null
+    }
 
     const roster = await readRosterState(transaction, clanId)
     const clanMembers = await readMembers(transaction, clanId)

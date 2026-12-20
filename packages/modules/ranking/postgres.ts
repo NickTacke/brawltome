@@ -1,22 +1,18 @@
 import { randomUUID } from 'node:crypto'
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import {
   completeRankingRetentionLease,
   lockActiveLeaderboardLease,
   lockActiveRankingRetentionLease,
 } from '@brawltome/queue'
-import {
-  type ActivityRow,
-  activityColumns,
-  activityEntry,
-  type ComparedSnapshots,
-  playedRows,
-} from './db/activity-rows'
+import type { ActivityRow, ComparedSnapshots } from './db/activity-rows'
+import { activityColumns, activityEntry, playedRows } from './db/activity-rows'
 import { publishRegionGeneration, publishWindowGeneration } from './db/publish-generation'
 import { readRecentMovers } from './db/recent-movers'
 import { readLatestRegionalBoards } from './db/regional-boards'
 import { rowsByRating } from './db/rows-by-rating'
-import { publishedIdentity, type StoredIdentityRow } from './db/stored-identity'
+import type { StoredIdentityRow } from './db/stored-identity'
+import { publishedIdentity } from './db/stored-identity'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardScope,
@@ -31,18 +27,10 @@ import type {
   RecentMoversView,
 } from './leaderboard'
 import { leaderboardModeFromOperationKind } from './leaderboard'
-import {
-  type RankingRetentionAuthorization,
-  type RankingRetentionInput,
-  type RankingRetentionResult,
-  validateRankingRetentionInput,
-} from './retention'
-import {
-  type LeaderboardMode,
-  leaderboardModes,
-  type RegionalLeaderboardScope,
-  regionalLeaderboardScopes,
-} from './v1-leaderboard-source'
+import type { RankingRetentionAuthorization, RankingRetentionInput, RankingRetentionResult } from './retention'
+import { validateRankingRetentionInput } from './retention'
+import type { LeaderboardMode, RegionalLeaderboardScope } from './v1-leaderboard-source'
+import { leaderboardModes, regionalLeaderboardScopes } from './v1-leaderboard-source'
 
 type SnapshotRow = {
   snapshot_id: string
@@ -101,6 +89,10 @@ type ActivityIntervalInput = { mode: LeaderboardMode; region: LeaderboardScope; 
 
 type ActivityStandingRow = ActivityRow & { total_count: number }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function boundedPagination(page: number, pageSize = 20) {
   return {
     page: Math.max(1, Math.min(Number.isSafeInteger(page) ? page : 1, 500)),
@@ -115,7 +107,9 @@ function validateScope(scope: string): asserts scope is LeaderboardScope {
 }
 
 function validateMode(mode: string): asserts mode is LeaderboardMode {
-  if (!(leaderboardModes as readonly string[]).includes(mode)) throw new Error(`unsupported leaderboard mode ${mode}`)
+  if (!(leaderboardModes as readonly string[]).includes(mode)) {
+    throw new Error(`unsupported leaderboard mode ${mode}`)
+  }
 }
 
 // a global board that carries a region from an earlier scan is only as fresh as that region
@@ -129,23 +123,25 @@ function publishedProvenance(
   snapshot: SnapshotRow,
 ): Extract<LeaderboardView, { status: 'fresh' | 'stale' }>['provenance'] {
   if (snapshot.source === 'brawlhalla-v1-ranked-leaderboard') {
-    if (snapshot.page_depth === null) throw new Error('stored V1 leaderboard provenance has no page depth')
+    if (snapshot.page_depth === null) {
+      throw new Error('stored V1 leaderboard provenance has no page depth')
+    }
 
     let pageDepth = snapshot.page_depth
     const scopePageDepths = snapshot.provenance.scopePageDepths
 
     if (scopePageDepths !== undefined) {
-      if (typeof scopePageDepths !== 'object' || scopePageDepths === null || Array.isArray(scopePageDepths)) {
+      if (!isRecord(scopePageDepths)) {
         throw new Error('stored V1 leaderboard scope depths are invalid')
       }
 
-      const scopePageDepth = (scopePageDepths as Record<string, unknown>)[snapshot.scope]
+      const scopePageDepth = scopePageDepths[snapshot.scope]
 
-      if (!Number.isSafeInteger(scopePageDepth) || (scopePageDepth as number) < 1) {
+      if (typeof scopePageDepth !== 'number' || !Number.isSafeInteger(scopePageDepth) || scopePageDepth < 1) {
         throw new Error('stored V1 leaderboard scope depth is invalid')
       }
 
-      pageDepth = scopePageDepth as number
+      pageDepth = scopePageDepth
     }
 
     return {
@@ -183,13 +179,10 @@ const longestComparedSpan = '2 hours'
 // scans this old only show the board had history, not that the collector skipped a scan
 const scanGapLookback = '6 hours'
 
-/**
- * Finds the board's latest snapshot between 45 minutes and 2 hours before its newest one. Each region publishes on its
- * own, so only scans of the asked board count: a region the source keeps failing compares its own last scans and
- * keeps its own age. Scans before that range, up to six hours back, mean the collector skipped scans, which clears up
- * after the next scan. Without them the board is too new to compare.
- */
-async function readActivityInterval(sql: Sql, input: ActivityIntervalInput): Promise<ActivityInterval> {
+// each region publishes on its own, so only scans of the asked board count and a failing region keeps its own age.
+// scans before the range, up to six hours back, mean the collector skipped scans; without them the board is too
+// new to compare
+async function readActivityInterval(sql: Queryable, input: ActivityIntervalInput): Promise<ActivityInterval> {
   const [row] = await sql<ActivityIntervalLookupRow[]>`
     WITH board_scans AS (
       SELECT snapshot.id AS snapshot_id, snapshot.generation_id, snapshot.mode, snapshot.scope,
@@ -232,7 +225,9 @@ async function readActivityInterval(sql: Sql, input: ActivityIntervalInput): Pro
     ) previous_scan ON true
   `
 
-  if (!row) return { status: 'unavailable', reason: 'not_enough_history' }
+  if (!row) {
+    return { status: 'unavailable', reason: 'not_enough_history' }
+  }
 
   const { previous_snapshot_id: previousSnapshotId, previous_observed_at: previousObservedAt } = row
 
@@ -261,7 +256,9 @@ function carriedBoardsOf(interval: ActivityIntervalRow): CarriedBoard[] {
 
   const previousWindowAt = interval.previous_schedule_window_at
 
-  if (!previousWindowAt) return current
+  if (!previousWindowAt) {
+    return current
+  }
 
   const previous = staleRegionsOf(interval.previous_provenance).map((region) => ({
     windowAt: previousWindowAt,
@@ -272,11 +269,15 @@ function carriedBoardsOf(interval: ActivityIntervalRow): CarriedBoard[] {
 }
 
 // a global board carried the region's latest board from before its own window, so that is the board to look up
-async function readCarriedSnapshotIds(sql: Sql, mode: LeaderboardMode, carried: CarriedBoard[]): Promise<string[]> {
+async function readCarriedSnapshotIds(
+  sql: Queryable,
+  mode: LeaderboardMode,
+  carried: CarriedBoard[],
+): Promise<string[]> {
   const windows = carried.map(({ windowAt }) => windowAt.toISOString())
   const regions = carried.map(({ region }) => region)
 
-  const rows = await sql<{ snapshot_id: string }[]>`
+  const rows = await sql<Array<{ snapshot_id: string }>>`
     SELECT DISTINCT ON (carried.window_at, carried.scope) snapshot.id AS snapshot_id
     FROM unnest(${windows}::timestamptz[], ${regions}::text[]) AS carried(window_at, scope)
     JOIN rankings.snapshots snapshot ON snapshot.mode = ${mode} AND snapshot.scope = carried.scope
@@ -293,7 +294,7 @@ async function readCarriedSnapshotIds(sql: Sql, mode: LeaderboardMode, carried: 
 
 // a global board carries a failed region's board from an earlier scan, so comparing either end of the interval with
 // it would show no games during the outage and all of them in the scan where the region comes back
-async function readComparedSnapshots(sql: Sql, interval: ActivityIntervalRow): Promise<ComparedSnapshots> {
+async function readComparedSnapshots(sql: Queryable, interval: ActivityIntervalRow): Promise<ComparedSnapshots> {
   const carried = carriedBoardsOf(interval)
   const carriedSnapshotIds = carried.length > 0 ? await readCarriedSnapshotIds(sql, interval.mode, carried) : []
 
@@ -306,13 +307,15 @@ async function readComparedSnapshots(sql: Sql, interval: ActivityIntervalRow): P
 
 export function createPostgresRanking(
   database: Database,
-  // Test seam: runs inside the read transaction after the snapshot metadata is selected.
+  // test seam, runs inside the read transaction after the snapshot metadata is selected
   options: { afterMetadataRead?: () => Promise<void> } = {},
 ) {
   const client = database.sql
 
   async function playerValhallanEvidenceById(brawlhallaId: number): Promise<PlayerValhallanEvidence | null> {
-    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) throw new Error('brawlhallaId must be positive')
+    if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1) {
+      throw new Error('brawlhallaId must be positive')
+    }
 
     const rows = await client<
       Array<{
@@ -341,7 +344,9 @@ export function createPostgresRanking(
         AND (row.player_one_id = ${brawlhallaId} OR row.player_two_id = ${brawlhallaId})
     `
 
-    if (rows.length === 0) return null
+    if (rows.length === 0) {
+      return null
+    }
 
     return {
       oneVsOne: rows.some((row) => row.mode === '1v1'),
@@ -367,11 +372,9 @@ export function createPostgresRanking(
     validateScope(input.region)
     const { page, pageSize } = boundedPagination(input.page, input.pageSize)
 
-    // One repeatable-read snapshot so retention cannot delete the selected snapshot between the
-    // metadata read and the row read.
-    return client.begin('isolation level repeatable read read only', async (transaction) => {
-      const sql = transaction as unknown as typeof client
-
+    // one repeatable-read snapshot, so retention can't delete the selected snapshot between the metadata read and
+    // the row read
+    return client.begin('isolation level repeatable read read only', async (sql) => {
       const [snapshot] = await sql<SnapshotRow[]>`
       SELECT snapshot.id AS snapshot_id, snapshot.generation_id, snapshot.mode, snapshot.scope,
              generation.observed_at, generation.published_at, generation.expected_next_publication_at,
@@ -470,10 +473,9 @@ export function createPostgresRanking(
     validateScope(input.region)
     const { page, pageSize } = boundedPagination(input.page, input.pageSize)
 
-    // One repeatable-read snapshot so retention cannot delete the selected snapshot between the
-    // metadata read and the row read.
-    return client.begin('isolation level repeatable read read only', async (transaction) => {
-      const sql = transaction as unknown as typeof client
+    // one repeatable-read snapshot, so retention can't delete the selected snapshot between the metadata read and
+    // the row read
+    return client.begin('isolation level repeatable read read only', async (sql) => {
       const lookup = await readActivityInterval(sql, input)
 
       await options.afterMetadataRead?.()
@@ -504,7 +506,7 @@ export function createPostgresRanking(
       let totalRows = entries[0]?.total_count ?? 0
 
       if (entries.length === 0 && offset > 0) {
-        const [count] = await sql<{ total_count: number }[]>`
+        const [count] = await sql<Array<{ total_count: number }>>`
         SELECT count(*)::integer AS total_count
         ${playedRows(sql, compared)}
       `
@@ -551,8 +553,7 @@ export function createPostgresRanking(
     validateScope(input.region)
 
     // one snapshot of the database, so retention cannot delete either end of the hour between the two reads
-    return client.begin('isolation level repeatable read read only', async (transaction) => {
-      const sql = transaction as unknown as typeof client
+    return client.begin('isolation level repeatable read read only', async (sql) => {
       const lookup = await readActivityInterval(sql, input)
 
       if (lookup.status === 'unavailable') {
@@ -593,35 +594,31 @@ export function createPostgresRanking(
       authorization: RankingPublicationAuthorization,
       candidate: LeaderboardGenerationCandidate,
     ): Promise<PublicationResult> {
-      return client.begin((transaction) =>
-        publishRegionGeneration(transaction as unknown as typeof client, authorization, candidate),
-      )
+      return client.begin((transaction) => publishRegionGeneration(transaction, authorization, candidate))
     },
 
     async publishGeneration(
       authorization: RankingPublicationAuthorization,
       candidate: LeaderboardGenerationCandidate,
     ): Promise<PublicationResult> {
-      return client.begin((transaction) =>
-        publishWindowGeneration(transaction as unknown as typeof client, authorization, candidate),
-      )
+      return client.begin((transaction) => publishWindowGeneration(transaction, authorization, candidate))
     },
 
-    // The retention delete commits only while this worker still holds the maintenance lease: the lease row stays
-    // locked until commit, so an expired or replaced lease cannot delete a batch twice or after a takeover. The
-    // operation is completed in the same transaction, so a batch that outlives the lease is not re-run.
+    // the retention delete commits only while this worker still holds the maintenance lease: the lease row stays
+    // locked until commit, so an expired or replaced lease can't delete a batch twice or after a takeover. the
+    // operation completes in the same transaction, so a batch that outlives the lease is not re-run
     async expireGenerations(
       authorization: RankingRetentionAuthorization,
       input: RankingRetentionInput,
     ): Promise<RankingRetentionResult> {
       const { retentionHours, maxGenerations } = validateRankingRetentionInput(input)
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
+      return client.begin(async (sql) => {
+        if (!(await lockActiveRankingRetentionLease(sql, authorization))) {
+          return { outcome: 'lease-lost' as const }
+        }
 
-        if (!(await lockActiveRankingRetentionLease(sql, authorization))) return { outcome: 'lease-lost' as const }
-
-        const [expired] = await sql<{ deleted_generations: number; expirable_generations: number }[]>`
+        const [expired] = await sql<Array<{ deleted_generations: number; expirable_generations: number }>>`
           SELECT deleted_generations, expirable_generations
           FROM rankings.expire_v1_generations(
             clock_timestamp() - make_interval(hours => ${retentionHours}::integer),
@@ -631,8 +628,10 @@ export function createPostgresRanking(
 
         const isCompleted = await completeRankingRetentionLease(sql, authorization)
 
-        // The lease row has been locked since the check above, so completion cannot lose it; fail loudly if it did.
-        if (!isCompleted) throw new Error('ranking retention lease changed while its row was locked')
+        // the lease row has been locked since the check above, so completion can't lose it; fail loudly if it did
+        if (!isCompleted) {
+          throw new Error('ranking retention lease changed while its row was locked')
+        }
 
         return {
           outcome: 'completed' as const,
@@ -646,14 +645,14 @@ export function createPostgresRanking(
       authorization: RankingPublicationAuthorization,
       failure: { mode: LeaderboardMode; scope: LeaderboardScope; checkedAt: Date; code: string; message: string },
     ) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         if (leaderboardModeFromOperationKind(authorization.operationKind) !== failure.mode) {
           throw new Error('failure mode does not match operation kind')
         }
 
-        if (!(await lockActiveLeaderboardLease(sql, authorization))) return 'lease-lost' as const
+        if (!(await lockActiveLeaderboardLease(sql, authorization))) {
+          return 'lease-lost' as const
+        }
 
         const scheduleWindowAt = authorization.scheduleWindowAt
           ? new Date(authorization.scheduleWindowAt)

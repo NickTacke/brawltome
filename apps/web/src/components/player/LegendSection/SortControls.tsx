@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui'
-import { LEGEND_SORT_OPTIONS, type LegendSortKey } from './utils'
+import type { LegendSortKey } from './utils'
+import { LEGEND_SORT_OPTIONS } from './utils'
 
 interface SortControlsProps {
   sortKey: LegendSortKey
@@ -8,7 +9,16 @@ interface SortControlsProps {
 
 export function SortControls({ sortKey, onChange }: SortControlsProps) {
   return (
-    <Select value={sortKey} onValueChange={(v) => onChange(v as LegendSortKey)}>
+    <Select
+      value={sortKey}
+      onValueChange={(value) => {
+        const option = LEGEND_SORT_OPTIONS.find((candidate) => candidate.value === value)
+
+        if (option) {
+          onChange(option.value)
+        }
+      }}
+    >
       <SelectTrigger className="w-[130px] font-bold h-9 text-xs">
         <SelectValue />
       </SelectTrigger>

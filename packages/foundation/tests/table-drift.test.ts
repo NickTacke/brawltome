@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { PgColumnBuilderBase } from 'drizzle-orm/pg-core'
 import {
   bigint,
   boolean,
@@ -8,7 +9,6 @@ import {
   doublePrecision,
   integer,
   numeric,
-  type PgColumnBuilderBase,
   pgSchema,
   pgTable,
   smallint,
@@ -18,7 +18,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core'
 import { json, jsonb } from '../columns'
-import { createTestDatabase, expectTablesMatchDatabase, type TestDatabase } from '../testing'
+import type { TestDatabase } from '../testing'
+import { createTestDatabase, expectTablesMatchDatabase } from '../testing'
 
 const hasDatabase = Boolean(process.env.DATABASE_URL)
 const describeWithDatabase = hasDatabase ? describe : describe.skip
@@ -27,7 +28,9 @@ const drift = pgSchema('drift')
 let database: TestDatabase
 
 beforeAll(async () => {
-  if (!hasDatabase) return
+  if (!hasDatabase) {
+    return
+  }
 
   database = await createTestDatabase({ label: 'table_drift', modules: [] })
 
@@ -81,7 +84,9 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  if (hasDatabase) await database.drop()
+  if (hasDatabase) {
+    await database.drop()
+  }
 })
 
 const members = drift.table('members', {
@@ -253,7 +258,7 @@ describeWithDatabase('expectTablesMatchDatabase', () => {
   })
 
   describe('compares types exactly', () => {
-    const mismatches: [string, string, PgColumnBuilderBase, string][] = [
+    const mismatches: Array<[string, string, PgColumnBuilderBase, string]> = [
       [
         'numeric precision',
         'a_numeric_scale',

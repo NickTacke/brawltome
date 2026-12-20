@@ -2,13 +2,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { createHash, randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { type ClaimedArtJob, claimArtJob, readArtFile, waitForSets } from '../art'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
+import type { ClaimedArtJob } from '../art'
+import { claimArtJob, readArtFile, waitForSets } from '../art'
 import { completeArtJob } from '../art-complete'
 import { queuePredrawJob, queueWarmJob } from '../art-queue'
 import { storeArtFile } from '../art-upload'
 import { replaysModule } from '../index'
-import { claimJob, completeJob, type WorkerReport } from '../jobs'
+import type { WorkerReport } from '../jobs'
+import { claimJob, completeJob } from '../jobs'
 import type { ReplaysDeps } from '../model'
 import { uploadReplays } from '../upload'
 import { fakeArtExport, fakeSetsExport } from './fixtures/art'
@@ -52,6 +55,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
       objectStore: createMemoryObjectStore(),
       artStore: createMemoryObjectStore(),
       accounts: {} as Accounts,
+      logger: silentLogger,
     }
   })
 
@@ -71,11 +75,11 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
       line: makeLine(),
     })
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
-    return match?.id as string
+    return match?.id
   }
 
   async function claimedPredrawJob(patch = '11.00'): Promise<ClaimedArtJob> {
@@ -101,7 +105,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   }
 
   async function setIndexes() {
-    const rows = await database.sql<{ patch: string; path: string; format: number }[]>`
+    const rows = await database.sql<Array<{ patch: string; path: string; format: number }>>`
       SELECT patch, path, format FROM replays.set_indexes
     `
 
@@ -109,7 +113,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   }
 
   async function jobOf(jobId: string) {
-    const [job] = await database.sql<{ status: string; attempts: number; waiting: boolean }[]>`
+    const [job] = await database.sql<Array<{ status: string; attempts: number; waiting: boolean }>>`
       SELECT status, attempts, coalesce(wait_until > clock_timestamp(), false) AS waiting
       FROM replays.art_jobs WHERE id = ${jobId}
     `
@@ -184,7 +188,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
 
     const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
-    const [groupPath, groupBytes] = [...art.files][0] as [string, Uint8Array]
+    const [groupPath, groupBytes] = [...art.files][0]
 
     expect(await storeArtFile(deps, claimed.jobId, claimed.leaseToken, groupPath, groupBytes)).toEqual({
       status: 'stored',
@@ -221,7 +225,9 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     const claimed = await claimedPredrawJob()
     const sets = fakeSetsExport()
 
-    for (const [path, bytes] of sets.files) await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    for (const [path, bytes] of sets.files) {
+      await storeArtFile(deps, claimed.jobId, claimed.leaseToken, path, bytes)
+    }
 
     const noIndex = await completeArtJob(deps, claimed.jobId, claimed.leaseToken, {
       manifest: null,
@@ -236,7 +242,9 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     const matchJob = (await claimArtJob(deps, report)) as ClaimedArtJob
     const art = fakeArtExport()
 
-    for (const [path, bytes] of art.files) await storeArtFile(deps, matchJob.jobId, matchJob.leaseToken, path, bytes)
+    for (const [path, bytes] of art.files) {
+      await storeArtFile(deps, matchJob.jobId, matchJob.leaseToken, path, bytes)
+    }
 
     const withIndex = await completeArtJob(deps, matchJob.jobId, matchJob.leaseToken, {
       manifest: art.manifest,

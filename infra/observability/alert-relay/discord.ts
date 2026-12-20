@@ -1,6 +1,7 @@
-// Minimal Discord webhook client: post (with ?wait=true to learn the message id) and edit in place. Retries 429s
-// after the advertised delay and 5xx/network failures with backoff. The webhook URL carries its token, so it never
-// appears in errors or logs.
+import { isRecord } from './parse'
+
+// post asks with ?wait=true to learn the message id. 429s are retried after the advertised delay, 5xx and network
+// failures with backoff. the webhook URL carries its token, so it never appears in errors or logs
 
 export type AllowedMentions = { parse: Array<'everyone' | 'users' | 'roles'>; users?: string[]; roles?: string[] }
 
@@ -21,7 +22,7 @@ export type MessageBody = {
   flags?: number
 }
 
-// Delivers the message without a push or desktop notification.
+// delivers the message without a push or desktop notification
 export const SUPPRESS_NOTIFICATIONS = 1 << 12
 
 export class DiscordError extends Error {
@@ -51,7 +52,7 @@ export class DiscordClient {
 
   constructor(private readonly options: DiscordClientOptions) {
     this.fetch = options.fetch ?? fetch
-    this.sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)))
+    this.sleep = options.sleep ?? ((ms) => Bun.sleep(ms))
     this.log = options.log ?? (() => {})
     this.maxRateLimitRetries = options.maxRateLimitRetries ?? 10
     this.maxFailureRetries = options.maxFailureRetries ?? 4
@@ -62,19 +63,22 @@ export class DiscordClient {
 
     url.searchParams.set('wait', 'true')
     const response = await this.send('POST', url, body)
-    const message = (await response.json()) as { id?: unknown }
+    const message: unknown = await response.json()
+    const messageId = isRecord(message) ? message.id : undefined
 
-    if (typeof message.id !== 'string') throw new DiscordError(response.status, 'Discord response had no message id')
+    if (typeof messageId !== 'string') {
+      throw new DiscordError(response.status, 'Discord response had no message id')
+    }
 
-    return message.id
+    return messageId
   }
 
-  // Returns false when the message no longer exists, so the caller can post a replacement.
+  // false when the message no longer exists, so the caller can post a replacement
   async edit(messageId: string, body: MessageBody): Promise<boolean> {
     const url = new URL(this.options.webhookUrl)
 
     url.pathname = `${url.pathname.replace(/\/$/, '')}/messages/${encodeURIComponent(messageId)}`
-    // Edits may only toggle SUPPRESS_EMBEDS, so creation-only flags are dropped.
+    // edits may only toggle SUPPRESS_EMBEDS, so creation-only flags are dropped
     const { flags: _flags, ...edit } = body
 
     try {
@@ -82,7 +86,9 @@ export class DiscordClient {
 
       return true
     } catch (error) {
-      if (error instanceof DiscordError && error.status === 404) return false
+      if (error instanceof DiscordError && error.status === 404) {
+        return false
+      }
 
       throw error
     }
@@ -108,7 +114,9 @@ export class DiscordClient {
         })
       } catch {
         failed++
-        if (failed > this.maxFailureRetries) throw new DiscordError(0, `Discord ${method} failed: network error`)
+        if (failed > this.maxFailureRetries) {
+          throw new DiscordError(0, `Discord ${method} failed: network error`)
+        }
 
         const delay = backoff(failed)
 
@@ -117,13 +125,17 @@ export class DiscordClient {
         continue
       }
 
-      if (response.ok) return response
+      if (response.ok) {
+        return response
+      }
 
       if (response.status === 429) {
         rateLimited++
         const delay = await retryAfterMs(response)
 
-        if (rateLimited > this.maxRateLimitRetries) throw new DiscordError(429, `Discord ${method} stayed rate limited`)
+        if (rateLimited > this.maxRateLimitRetries) {
+          throw new DiscordError(429, `Discord ${method} stayed rate limited`)
+        }
 
         this.log('warn', 'discord rate limited, retrying', { method, delayMs: delay })
         await this.sleep(delay)
@@ -143,7 +155,7 @@ export class DiscordClient {
         continue
       }
 
-      // Other 4xx responses will not succeed on retry. The body explains why, without echoing the token.
+      // other 4xx responses won't succeed on retry; the body says why, without echoing the token
       const detail = (await response.text().catch(() => '')).slice(0, 300)
 
       throw new DiscordError(response.status, `Discord ${method} rejected with ${response.status}: ${detail}`)
@@ -156,28 +168,29 @@ function backoff(attempt: number): number {
 }
 
 async function retryAfterMs(response: Response): Promise<number> {
-  let seconds: number | undefined
+  const seconds = (await retryAfterFromBody(response)) ?? retryAfterFromHeader(response)
 
-  try {
-    const body = (await response.json()) as { retry_after?: unknown }
-
-    if (typeof body.retry_after === 'number') seconds = body.retry_after
-  } catch {}
-
-  if (seconds === undefined) {
-    const header = Number(response.headers.get('retry-after'))
-
-    if (Number.isFinite(header)) seconds = header
-  }
-
-  // A small margin past the advertised reset avoids hitting the same bucket again.
+  // a small margin past the advertised reset avoids hitting the same bucket again
   return Math.min(Math.max((seconds ?? 1) * 1_000, 0) + 100, 60_000)
 }
 
-// Turns DISCORD_PAGE_MENTION into the allowed_mentions that let exactly that mention ping.
+async function retryAfterFromBody(response: Response): Promise<number | undefined> {
+  const body: unknown = await response.json().catch(() => undefined)
+  const retryAfter = isRecord(body) ? body.retry_after : undefined
+
+  return typeof retryAfter === 'number' ? retryAfter : undefined
+}
+
+function retryAfterFromHeader(response: Response): number | undefined {
+  const header = Number(response.headers.get('retry-after'))
+
+  return Number.isFinite(header) ? header : undefined
+}
+
+// the allowed_mentions that let exactly DISCORD_PAGE_MENTION ping
 export function pageMentions(mention: string): AllowedMentions {
-  const users = [...mention.matchAll(/<@!?(\d+)>/g)].map((match) => match[1] as string)
-  const roles = [...mention.matchAll(/<@&(\d+)>/g)].map((match) => match[1] as string)
+  const users = [...mention.matchAll(/<@!?(\d+)>/g)].map((match) => match[1])
+  const roles = [...mention.matchAll(/<@&(\d+)>/g)].map((match) => match[1])
 
   return {
     parse: /@(everyone|here)\b/.test(mention) ? ['everyone'] : [],

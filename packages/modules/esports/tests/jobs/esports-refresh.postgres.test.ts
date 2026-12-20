@@ -1,5 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import type { ModuleLogger } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule, SourceAdmissionLimitedError } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
@@ -11,9 +13,9 @@ import { esportsRefreshContract } from '../../jobs/esports-refresh-contract'
 import { createEsportsRefreshJob } from '../../jobs/esports-refresh-job'
 import { BrawltoolsHttpError, BrawltoolsNetworkError, BrawltoolsRateLimitError } from '../../source/brawltools-client'
 import { match, placement, powerRanking } from '../domain/builders'
+import type { BrawltoolsAnswers } from './job-harness'
 import {
   answers,
-  type BrawltoolsAnswers,
   createQueue,
   createSourceAdmission,
   enqueue,
@@ -56,7 +58,7 @@ async function readBackfills(): Promise<QueuedBackfill[]> {
 }
 
 async function readLastError(kind: string): Promise<string | undefined> {
-  const [operation] = await database.sql<{ message: string }[]>`
+  const [operation] = await database.sql<Array<{ message: string }>>`
     SELECT last_error->>'message' AS message FROM queue.operations WHERE kind = ${kind}
   `
 
@@ -65,13 +67,14 @@ async function readLastError(kind: string): Promise<string | undefined> {
 
 const linkedStub = () => answers({ player, placements: { 1: [rawPlacement('solo', 1, daysAgo(3))], 2: [] } })
 
-async function runRefresh(stub: BrawltoolsAnswers) {
+async function runRefresh(stub: BrawltoolsAnswers, logger: ModuleLogger = silentLogger) {
   const calls: string[] = []
   const backfills: number[] = []
   const { sourceAdmission, admitted, pauses } = createSourceAdmission()
 
   const job = createEsportsRefreshJob({
     database,
+    logger,
     createClient: stubClient(stub, calls),
     enqueueBackfill: async (id) => {
       backfills.push(id)
@@ -143,7 +146,7 @@ describe('esports refresh job', () => {
 
     const fetchedEvents = calls.filter((call) => call.startsWith('matches ')).map((call) => call.slice(8))
 
-    // All and 1v1 take solo-1 to solo-4 from the last year; 2v2 has nothing that recent, so it takes duo-1 to duo-4
+    // all and 1v1 take solo-1 to solo-4 from the last year; 2v2 has nothing that recent, so it takes duo-1 to duo-4
     expect(fetchedEvents.toSorted()).toEqual(
       ['duo-1', 'duo-2', 'duo-3', 'duo-4', 'solo-1', 'solo-2', 'solo-3', 'solo-4'].toSorted(),
     )
@@ -187,6 +190,7 @@ describe('esports refresh job', () => {
 
     const job = createEsportsRefreshJob({
       database,
+      logger: silentLogger,
       createClient: stubClient(
         answers({ player, placements: { 1: [rawPlacement('solo', 2, daysAgo(5))], 2: [] } }),
         calls,
@@ -209,6 +213,7 @@ describe('esports refresh job', () => {
 
     const job = createEsportsRefreshJob({
       database,
+      logger: silentLogger,
       createClient: stubClient(linkedStub(), []),
       enqueueBackfill: (id) => enqueueEsportsSetsBackfill(database, id),
     })
@@ -252,11 +257,14 @@ describe('esports refresh job', () => {
     // the lease is lost once the refresh is saved, while the highlight event is being fetched
     const job = createEsportsRefreshJob({
       database,
+      logger: silentLogger,
       createClient: (admit) =>
         createClient(async () => {
           await admit()
 
-          if (calls.includes('legends')) leaseLost.abort()
+          if (calls.includes('legends')) {
+            leaseLost.abort()
+          }
         }),
       enqueueBackfill: async (id) => {
         backfills.push(id)
@@ -277,37 +285,36 @@ describe('esports refresh job', () => {
   })
 
   test('a backfill that cannot be queued is logged, and the refresh keeps its own failure', async () => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const logger = { error: mock(() => undefined) }
     const { sourceAdmission } = createSourceAdmission()
     const stub = linkedStub()
+    const queueDown = new Error('queue is down')
 
     stub.failures.set('matches solo', new Error('brawltools sent invalid json: /player/match'))
 
     const job = createEsportsRefreshJob({
       database,
+      logger,
       createClient: stubClient(stub, []),
       enqueueBackfill: async () => {
-        throw new Error('queue is down')
+        throw queueDown
       },
     })
 
     await enqueue(database, esportsRefreshContract, brawlhallaId)
 
-    try {
-      expect(await runJobOnce(createQueue(database, job), job, { sourceAdmission })).toBe('retry')
-      expect(await readLastError('esports-refresh')).toBe('brawltools sent invalid json: /player/match')
-      expect(String(errors.mock.calls[0]?.[0])).toContain(`esports sets backfill for player ${brawlhallaId}`)
-    } finally {
-      errors.mockRestore()
-    }
+    expect(await runJobOnce(createQueue(database, job), job, { sourceAdmission })).toBe('retry')
+    expect(await readLastError('esports-refresh')).toBe('brawltools sent invalid json: /player/match')
+    expect(logger.error).toHaveBeenCalledWith('esports.backfill.enqueue_failed', queueDown, { brawlhallaId })
   })
 
   test('a backfill that cannot be queued after a good refresh is logged, and the refresh succeeds', async () => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const logger = { error: mock(() => undefined) }
     const { sourceAdmission } = createSourceAdmission()
 
     const job = createEsportsRefreshJob({
       database,
+      logger,
       createClient: stubClient(linkedStub(), []),
       enqueueBackfill: async () => {
         throw new Error('queue is down')
@@ -316,12 +323,8 @@ describe('esports refresh job', () => {
 
     await enqueue(database, esportsRefreshContract, brawlhallaId)
 
-    try {
-      expect(await runJobOnce(createQueue(database, job), job, { sourceAdmission })).toBe('succeeded')
-      expect(errors).toHaveBeenCalledTimes(1)
-    } finally {
-      errors.mockRestore()
-    }
+    expect(await runJobOnce(createQueue(database, job), job, { sourceAdmission })).toBe('succeeded')
+    expect(logger.error).toHaveBeenCalledTimes(1)
   })
 
   test('a 503 records a failure and keeps the stored data', async () => {
@@ -381,7 +384,7 @@ describe('esports refresh job', () => {
   })
 
   test('a highlight event brawltools rejects is skipped, and the refresh still succeeds', async () => {
-    const errors = spyOn(console, 'error').mockImplementation(() => undefined)
+    const logger = { error: mock(() => undefined) }
     const rejected = new BrawltoolsHttpError('brawltools answered 400 for /player/match', 400, '/player/match')
 
     const stub = answers({
@@ -391,21 +394,21 @@ describe('esports refresh job', () => {
       failures: new Map([['matches broken', rejected]]),
     })
 
-    try {
-      const { outcome, backfills } = await runRefresh(stub)
-      const { row, stored } = await readStoredEsports(database, brawlhallaId)
+    const { outcome, backfills } = await runRefresh(stub, logger)
+    const { row, stored } = await readStoredEsports(database, brawlhallaId)
 
-      // asking again would get the same 400, so the event waits for the backfill instead of failing the refresh
-      expect(outcome).toBe('succeeded')
-      expect((await readOperation(database, 'esports-refresh')).status).toBe('succeeded')
-      expect(row).toMatchObject({ link: 'linked', failureCount: 0 })
-      expect(stored.setsByTournament.get('fine')?.map((set) => set.matchId)).toEqual(['won'])
-      expect(stored.setsByTournament.has('broken')).toBe(false)
-      expect(backfills).toEqual([brawlhallaId])
-      expect(String(errors.mock.calls[0]?.[0])).toContain(`event broken for player ${brawlhallaId}`)
-    } finally {
-      errors.mockRestore()
-    }
+    // asking again would get the same 400, so the event waits for the backfill instead of failing the refresh
+    expect(outcome).toBe('succeeded')
+    expect((await readOperation(database, 'esports-refresh')).status).toBe('succeeded')
+    expect(row).toMatchObject({ link: 'linked', failureCount: 0 })
+    expect(stored.setsByTournament.get('fine')?.map((set) => set.matchId)).toEqual(['won'])
+    expect(stored.setsByTournament.has('broken')).toBe(false)
+    expect(backfills).toEqual([brawlhallaId])
+
+    expect(logger.error).toHaveBeenCalledWith('esports.event_sets.rejected', rejected, {
+      brawlhallaId,
+      tournamentId: 'broken',
+    })
   })
 
   test('a timeout records a failure like a 503', async () => {

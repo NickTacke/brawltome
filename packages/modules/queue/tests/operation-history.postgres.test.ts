@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { countActive, queueModule, readAttemptHistory } from '@brawltome/queue'
 
 let database: TestDatabase
@@ -48,7 +49,9 @@ async function insertRefresh(refresh: InsertedRefresh): Promise<string> {
   const status = refresh.status ?? 'succeeded'
   const failure = refresh.lastErrorCode ? database.sql.json({ code: refresh.lastErrorCode }) : null
 
-  if (status === 'pending') return id
+  if (status === 'pending') {
+    return id
+  }
 
   await database.sql`
     UPDATE queue.operations
@@ -183,7 +186,9 @@ describe('readAttemptHistory', () => {
     const failing = historyFor(rows, 2_010)
     const healthy = historyFor(rows, 2_011)
 
-    if (!failing?.lastDeadLetteredAt) throw new Error('expected a dead-lettered attempt in the history')
+    if (!failing?.lastDeadLetteredAt) {
+      throw new Error('expected a dead-lettered attempt in the history')
+    }
 
     expect(failing.lastCreatedAt).toBeInstanceOf(Date)
     expect(failing.lastDeadLetteredAt).toBeInstanceOf(Date)

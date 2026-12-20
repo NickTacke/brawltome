@@ -3,7 +3,7 @@ import { Route } from '../src/routes/account'
 
 type ValidateSearch = (search: Record<string, unknown>) => { error?: string }
 type Headers = () => Record<string, string>
-type Head = () => { meta: Record<string, string>[] }
+type Head = () => { meta: Array<Record<string, string>> }
 
 describe('account route', () => {
   const validateSearch = Route.options.validateSearch as unknown as ValidateSearch

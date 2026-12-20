@@ -172,14 +172,18 @@ describe('full launch cohort selection', () => {
   })
 
   test('is ready at exactly nine covered cells', () => {
-    const coveredRegions = launchCohortRegions.slice(0, 4)
-    const emptyRegions = launchCohortRegions.slice(5)
+    const coveredRegions = new Set(launchCohortRegions.slice(0, 4))
+    const emptyRegions = new Set(launchCohortRegions.slice(5))
 
     const selected = selectFullLaunchCohort(
       launchCohortRegions.map((region) => {
-        if (coveredRegions.includes(region)) return regionSnapshot(region)
+        if (coveredRegions.has(region)) {
+          return regionSnapshot(region)
+        }
 
-        if (emptyRegions.includes(region)) return regionSnapshot(region, 0)
+        if (emptyRegions.has(region)) {
+          return regionSnapshot(region, 0)
+        }
 
         const snapshot = regionSnapshot(region)
 
@@ -192,10 +196,10 @@ describe('full launch cohort selection', () => {
   })
 
   test('stores no members and plans no requests below nine covered cells', () => {
-    const coveredRegions = launchCohortRegions.slice(0, 4)
+    const coveredRegions = new Set(launchCohortRegions.slice(0, 4))
 
     const selected = selectFullLaunchCohort(
-      launchCohortRegions.map((region) => regionSnapshot(region, coveredRegions.includes(region) ? 125 : 0)),
+      launchCohortRegions.map((region) => regionSnapshot(region, coveredRegions.has(region) ? 125 : 0)),
     )
 
     expect(selected.state).toBe('insufficient-evidence')

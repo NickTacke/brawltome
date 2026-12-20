@@ -5,7 +5,6 @@ export type ImageCache = {
   set: (key: string, image: CachedImage) => void
 }
 
-/** Keeps images in memory up to `maxBytes` in total, dropping the least recently used first. */
 export function createImageCache(maxBytes: number): ImageCache {
   // a map iterates in insertion order, so the first entry is always the least recently used
   const images = new Map<string, CachedImage>()
@@ -14,7 +13,9 @@ export function createImageCache(maxBytes: number): ImageCache {
   function remove(key: string): void {
     const image = images.get(key)
 
-    if (!image) return
+    if (!image) {
+      return
+    }
 
     images.delete(key)
     totalBytes -= image.bytes.byteLength
@@ -23,7 +24,9 @@ export function createImageCache(maxBytes: number): ImageCache {
   function get(key: string): CachedImage | undefined {
     const image = images.get(key)
 
-    if (!image) return undefined
+    if (!image) {
+      return undefined
+    }
 
     images.delete(key)
     images.set(key, image)
@@ -32,14 +35,18 @@ export function createImageCache(maxBytes: number): ImageCache {
   }
 
   function set(key: string, image: CachedImage): void {
-    if (image.bytes.byteLength > maxBytes) return
+    if (image.bytes.byteLength > maxBytes) {
+      return
+    }
 
     remove(key)
     images.set(key, image)
     totalBytes += image.bytes.byteLength
 
     for (const oldestKey of images.keys()) {
-      if (totalBytes <= maxBytes) break
+      if (totalBytes <= maxBytes) {
+        break
+      }
 
       remove(oldestKey)
     }

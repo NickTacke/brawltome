@@ -2,7 +2,7 @@ import { toClanProfileContract } from '@brawltome/clan'
 import type { ClanRefreshInputContract, ClanRefreshResponseContract } from '@brawltome/contracts'
 import type { Context } from './trpc/context'
 
-/** What a clan refresh request needs from the caller, so tRPC and oRPC can both make one. */
+// so tRPC and oRPC can both make a clan refresh request
 export type ClanRefreshContext = Pick<
   Context,
   | 'telemetry'
@@ -68,7 +68,9 @@ async function resolveClanRefresh(
     stale(stored?.roster?.lastSuccessAt, now) ? ('roster' as const) : null,
   ].filter((section): section is 'profile' | 'roster' => section !== null)
 
-  if (staleSections.length === 0) return { clan, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
+  if (staleSections.length === 0) {
+    return { clan, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
+  }
 
   const dedupeKey = [
     'clan',
@@ -97,9 +99,11 @@ async function resolveClanRefresh(
 
     let actor: Parameters<ClanRefreshContext['requestAdmission']['admitActor']>[0]
 
-    if (discordUserId) actor = { kind: 'discord', discordUserId }
-    else if (ctx.account) actor = { kind: 'authenticated', accountId: ctx.account.id, ip: ctx.clientIp }
-    else {
+    if (discordUserId) {
+      actor = { kind: 'discord', discordUserId }
+    } else if (ctx.account) {
+      actor = { kind: 'authenticated', accountId: ctx.account.id, ip: ctx.clientIp }
+    } else {
       if (!ctx.refreshTrust.trusted) {
         if (!input.turnstileToken) {
           return { clan, refresh: { outcome: 'verificationRequired', retry: { kind: 'verify' } } }
@@ -107,7 +111,9 @@ async function resolveClanRefresh(
 
         const verification = await ctx.verifyRefreshChallenge(input.turnstileToken, ctx.clientIp)
 
-        if (verification === 'unavailable') return { clan, refresh: unavailable }
+        if (verification === 'unavailable') {
+          return { clan, refresh: unavailable }
+        }
 
         if (verification === 'invalid') {
           return { clan, refresh: { outcome: 'verificationRequired', retry: { kind: 'verify' } } }

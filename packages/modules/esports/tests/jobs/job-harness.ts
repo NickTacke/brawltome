@@ -1,12 +1,6 @@
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import {
-  acceptOperation,
-  createPostgresRefreshOperations,
-  type JobContract,
-  type JobDefinition,
-  type SourceAdmissionPort,
-  type SourceDomain,
-} from '@brawltome/queue'
+import type { JobContract, JobDefinition, SourceAdmissionPort, SourceDomain } from '@brawltome/queue'
+import { acceptOperation, createPostgresRefreshOperations } from '@brawltome/queue'
 import type { BrawltoolsClient, GameMode } from '../../source/brawltools-client'
 import type { RawLegendCount, RawMatch, RawPlacement, RawPlayer, RawPr } from '../../source/raw-types'
 
@@ -41,7 +35,9 @@ export function stubClient(stub: BrawltoolsAnswers, calls: string[]) {
 
       const failure = stub.failures.get(call)
 
-      if (failure) throw failure
+      if (failure) {
+        throw failure
+      }
 
       return value
     }
@@ -76,7 +72,7 @@ export function rawPlacement(
 
 export function createSourceAdmission() {
   const admitted: SourceDomain[] = []
-  const pauses: { domain: SourceDomain; seconds: number }[] = []
+  const pauses: Array<{ domain: SourceDomain; seconds: number }> = []
 
   const sourceAdmission: SourceAdmissionPort = {
     admitSource: async ({ domain }) => {
@@ -115,14 +111,16 @@ export async function enqueue(
 
 export async function readOperation(database: TestDatabase, kind: string) {
   const [operation] = await database.sql<
-    { status: string; attemptCount: number; waitSeconds: number; errorCode: string | null }[]
+    Array<{ status: string; attemptCount: number; waitSeconds: number; errorCode: string | null }>
   >`
     SELECT status, attempt_count AS "attemptCount", last_error->>'code' AS "errorCode",
       round(extract(epoch FROM available_at - clock_timestamp()))::int AS "waitSeconds"
     FROM queue.operations WHERE kind = ${kind} ORDER BY created_at DESC LIMIT 1
   `
 
-  if (!operation) throw new Error(`read operation of kind ${kind}: none was written`)
+  if (!operation) {
+    throw new Error(`read operation of kind ${kind}: none was written`)
+  }
 
   return operation
 }

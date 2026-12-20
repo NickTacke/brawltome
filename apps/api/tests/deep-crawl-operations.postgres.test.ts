@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import {
@@ -75,7 +75,7 @@ describe('Leaderboard deep crawl operations', () => {
     const control = postgres(connectionString, { max: 1 })
 
     try {
-      const keys = await control<{ dedupe_key: string; schedule_id: string }[]>`
+      const keys = await control<Array<{ dedupe_key: string; schedule_id: string }>>`
         SELECT operation.dedupe_key, occurrence.schedule_id
         FROM queue.operations operation
         JOIN queue.schedule_occurrences occurrence
@@ -83,9 +83,11 @@ describe('Leaderboard deep crawl operations', () => {
         WHERE operation.kind = 'leaderboard-deep-crawl'
       `
 
-      // Every enabled region and mode, each keyed to its schedule so a later window cannot stack a second crawl.
+      // every enabled region and mode, each keyed to its schedule so a later window can't stack a second crawl
       expect(keys).toHaveLength(definitions.length - 1)
-      for (const { dedupe_key, schedule_id } of keys) expect(dedupe_key).toBe(`schedule:${schedule_id}:deep-crawl`)
+      for (const { dedupe_key, schedule_id } of keys) {
+        expect(dedupe_key).toBe(`schedule:${schedule_id}:deep-crawl`)
+      }
     } finally {
       await control.end()
     }

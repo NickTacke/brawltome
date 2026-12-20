@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { createTelemetry, renderPrometheus, type Telemetry } from '@brawltome/telemetry'
+import type { Telemetry } from '@brawltome/telemetry'
+import { createTelemetry, renderPrometheus } from '@brawltome/telemetry'
 import { createClanRouter } from '../src/router/clan.router'
 import type { Context } from '../src/trpc/context'
 import { createDiscordBotProcedure, createInternalProcedure } from '../src/trpc/trpc'

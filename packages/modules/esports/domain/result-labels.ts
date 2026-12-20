@@ -25,13 +25,15 @@ function isUnique(labels: ResultLabel[]): boolean {
 function groupBy<Item>(items: Item[], key: (item: Item) => string): Map<string, Item[]> {
   const groups = new Map<string, Item[]>()
 
-  for (const item of items) groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
+  for (const item of items) {
+    groups.set(key(item), [...(groups.get(key(item)) ?? []), item])
+  }
 
   return groups
 }
 
 // tiles that read the same say their mode ("2026 · 2v2"), then their edition ("Ignite"), and failing both their day
-function candidates(group: Labelled[]): ResultLabel[][] {
+function candidates(group: Labelled[]): [ResultLabel[], ResultLabel[], ResultLabel[]] {
   const byMode = group.map(({ result, label }) => ({ ...label, meta: `${label.meta} · ${result.mode}` }))
 
   const byEdition = group.map(({ result, label }) => ({
@@ -48,27 +50,30 @@ function candidates(group: Labelled[]): ResultLabel[][] {
 function separate(group: Labelled[], takenKeys: Set<string>): ResultLabel[] {
   const isFree = (labels: ResultLabel[]) => isUnique(labels) && labels.every((label) => !takenKeys.has(keyOf(label)))
   const options = candidates(group)
+  const [, , byDay] = options
 
-  return options.find(isFree) ?? (options.at(-1) as ResultLabel[])
+  return options.find(isFree) ?? byDay
 }
 
-// a short label for every result in the list, no two of them the same
+// no two labels are the same
 export function resultLabels(results: LabelInput[]): Map<string, ResultLabel> {
   const labelled = results.map((result) => ({ result, label: firstLabel(result) }))
   const groups = [...groupBy(labelled, ({ label }) => keyOf(label)).values()]
 
-  const takenKeys = new Set(
-    groups.filter((group) => group.length === 1).map((group) => keyOf(group[0]?.label as ResultLabel)),
-  )
+  const takenKeys = new Set(groups.filter((group) => group.length === 1).map((group) => keyOf(group[0]?.label)))
 
   const labels = new Map<string, ResultLabel>()
 
   for (const group of groups) {
     const separated = group.length === 1 ? group.map(({ label }) => label) : separate(group, takenKeys)
 
-    for (const label of separated) takenKeys.add(keyOf(label))
+    for (const label of separated) {
+      takenKeys.add(keyOf(label))
+    }
 
-    for (const [index, { result }] of group.entries()) labels.set(result.id, separated[index] as ResultLabel)
+    for (const [index, { result }] of group.entries()) {
+      labels.set(result.id, separated[index])
+    }
   }
 
   return labels

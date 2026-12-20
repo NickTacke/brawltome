@@ -1,7 +1,6 @@
+import type { DiscordPlayerRefreshInputContract, PlayerRefreshResponseContract } from '@brawltome/contracts'
 import {
-  type DiscordPlayerRefreshInputContract,
   discordPlayerRefreshInputSchema,
-  type PlayerRefreshResponseContract,
   playerRefreshInputSchema,
   playerRefreshResponseSchema,
   playerViewInputSchema,

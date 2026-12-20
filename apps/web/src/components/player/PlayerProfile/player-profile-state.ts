@@ -29,7 +29,7 @@ export function shouldShowPinnedPlayerButton({
 }
 
 export function hasPinnedPlayerLimitReached(
-  pinnedPlayers: ReadonlyArray<PinnedPlayerId>,
+  pinnedPlayers: readonly PinnedPlayerId[],
   primaryPlayerId: number | null,
   playerId: number,
 ): boolean {

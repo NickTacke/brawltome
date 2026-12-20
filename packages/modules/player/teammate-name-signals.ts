@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type { V0RankedSnapshot } from './ranked/source'
 import { isUsablePlayerName } from './reference'
 
@@ -13,7 +13,7 @@ export const maxTeammateNamesPerRefresh = 50
 // plain spaces only, the same as btrim in the query below. trim() also removes U+00A0, which is the second half of
 // a letter in a mojibake name ("à" arrives as "Ã" and U+00A0)
 function trimSpaces(value: string): string {
-  return value.replace(/^ +| +$/g, '')
+  return value.replaceAll(/^ +| +$/g, '')
 }
 
 // V0 names a team "One+Two", in the order of brawlhalla_id_one and brawlhalla_id_two
@@ -21,18 +21,24 @@ function teammateNameIn(team: NamedTeam, ownerId: number, ownerName: string): Te
   const halves = team.teamName.split('+').map(trimSpaces)
 
   // a name can contain "+", and then nothing says where one name ends
-  if (halves.length !== 2) return null
+  if (halves.length !== 2) {
+    return null
+  }
 
   const isOwnerFirst = team.brawlhallaIdOne === ownerId
   const ownerHalf = halves[isOwnerFirst ? 0 : 1]
   const teammateHalf = halves[isOwnerFirst ? 1 : 0]
 
   // the same response names the owner: a team name that disagrees about them is not trusted about the teammate
-  if (ownerHalf !== ownerName) return null
+  if (ownerHalf !== ownerName) {
+    return null
+  }
 
   const brawlhallaId = isOwnerFirst ? team.brawlhallaIdTwo : team.brawlhallaIdOne
 
-  if (!isUsablePlayerName(teammateHalf, brawlhallaId)) return null
+  if (!isUsablePlayerName(teammateHalf, brawlhallaId)) {
+    return null
+  }
 
   return { brawlhallaId, playerName: teammateHalf }
 }
@@ -40,33 +46,41 @@ function teammateNameIn(team: NamedTeam, ownerId: number, ownerName: string): Te
 export function readTeammateNames(snapshot: TeamNameSource): TeammateName[] {
   const ownerName = trimSpaces(snapshot.name ?? '')
 
-  if (!ownerName) return []
+  if (!ownerName) {
+    return []
+  }
 
   const names: TeammateName[] = []
 
   for (const team of snapshot.fixedTeams) {
     const name = teammateNameIn(team, snapshot.brawlhallaId, ownerName)
 
-    if (name) names.push(name)
+    if (name) {
+      names.push(name)
+    }
 
-    if (names.length === maxTeammateNamesPerRefresh) break
+    if (names.length === maxTeammateNamesPerRefresh) {
+      break
+    }
   }
 
   return names
 }
 
-// Records the names a refreshed profile's team names give its teammates, for name verification to confirm. A team
-// name is a hint and not a fact: about one in nine does not match the name V0 gives the teammate at the same time.
+// a team name is a hint for name verification, not a fact: about one in nine doesn't match the name V0 gives the
+// teammate at the same time
 export async function recordTeammateNameSignals(
-  sql: Sql,
+  sql: Queryable,
   input: { profileBrawlhallaId: number; observedAt: Date; names: readonly TeammateName[] },
 ): Promise<{ recorded: number }> {
-  if (input.names.length === 0) return { recorded: 0 }
+  if (input.names.length === 0) {
+    return { recorded: 0 }
+  }
 
   const brawlhallaIds = input.names.map(({ brawlhallaId }) => brawlhallaId)
   const playerNames = input.names.map(({ playerName }) => playerName)
 
-  const recorded = await sql<{ brawlhalla_id: number }[]>`
+  const recorded = await sql<Array<{ brawlhalla_id: number }>>`
     WITH input AS (
       SELECT DISTINCT ON (brawlhalla_id) brawlhalla_id, player_name
       FROM unnest(${brawlhallaIds}::integer[], ${playerNames}::text[]) AS input(brawlhalla_id, player_name)

@@ -1,14 +1,16 @@
 import type { Database } from '@brawltome/foundation'
+import type {
+  ActiveOperation,
+  OperationProvenance,
+  ReserveInteractiveRefreshResult,
+  TransitionResult,
+} from '@brawltome/queue'
 import {
-  type ActiveOperation,
   activateReserved,
   findActiveOperation,
   interactiveRefreshMaxAttempts,
-  type OperationProvenance,
-  type ReserveInteractiveRefreshResult,
   rejectReserved,
   reserveForAdmission,
-  type TransitionResult,
 } from '@brawltome/queue'
 import type { ClanRefreshSection } from '../domain/refresh-section'
 import { clanRefreshContract } from './clan-refresh-contract'
@@ -67,7 +69,6 @@ export function rejectClanRefresh(
   })
 }
 
-/** The reservation use cases bound to one database, for the API context. */
 export function createClanRefreshReservations(database: Database) {
   return {
     findActiveClanRefresh: (dedupeKey: string) => findActiveClanRefresh(database, dedupeKey),

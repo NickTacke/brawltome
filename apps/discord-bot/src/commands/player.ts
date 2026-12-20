@@ -1,24 +1,17 @@
-import { TRPCClientError } from '@trpc/client'
-import {
-  type ChatInputCommandInteraction,
-  type InteractionResponse,
-  type Message,
-  SlashCommandBuilder,
-  type StringSelectMenuInteraction,
-} from 'discord.js'
+import type { ChatInputCommandInteraction, InteractionResponse, Message, StringSelectMenuInteraction } from 'discord.js'
+import { ComponentType, SlashCommandBuilder } from 'discord.js'
 import { runBeforeInteractionDeadline } from '../interaction-deadline'
 import { handleExpiredInteractionError, runInteractionResponse } from '../interaction-response'
 import { discordTelemetry } from '../lib/telemetry'
-import { api } from '../lib/trpc'
+import { api, isApiClientError } from '../lib/trpc'
 import type { CanonicalPlayerResponse, PlayerRefreshResponse, SearchResponse } from '../lib/types'
 import { buildPlayerSelectMenu } from '../utils/components'
 import { buildCanonicalPlayerEmbed, buildErrorEmbed } from '../utils/embeds'
 import { escapeDiscordText } from '../utils/text'
 import type { Command } from './index'
 
-// Cache search results for select menu interactions (expires after 5 minutes)
 const searchCache = new Map<string, { players: SearchResponse['players']; timestamp: number }>()
-const CACHE_TTL = 5 * 60 * 1000 // 5 minutes
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000
 const DEFAULT_POLL_LIMIT = 4
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
 const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
@@ -42,7 +35,7 @@ async function pollPlayerUntilSectionsComplete(
   requestTimeoutMs: number,
   limit: number,
 ): Promise<CanonicalPlayerResponse> {
-  let player = initial
+  const player = { ...initial }
   let rankedPending = initial.currentSeason?.freshness !== 'fresh'
   let careerPending = initial.career?.freshness !== 'fresh'
   const rankedBaseline = initial.currentSeason?.lastSuccessAt ?? null
@@ -51,7 +44,9 @@ async function pollPlayerUntilSectionsComplete(
   for (let attempt = 0; attempt < limit && (rankedPending || careerPending); attempt += 1) {
     const delayMs = afterSeconds * 1_000
 
-    if (!Number.isFinite(delayMs) || delayMs < 0 || now() + delayMs >= deadline) break
+    if (!Number.isFinite(delayMs) || delayMs < 0 || now() + delayMs >= deadline) {
+      break
+    }
 
     await wait(delayMs)
     try {
@@ -74,7 +69,8 @@ async function pollPlayerUntilSectionsComplete(
           : Promise.resolve(player.career),
       ])
 
-      player = { ...player, currentSeason, career }
+      player.currentSeason = currentSeason
+      player.career = career
       rankedPending = rankedPending && (!currentSeason?.lastSuccessAt || currentSeason.lastSuccessAt === rankedBaseline)
       careerPending = careerPending && (!career?.lastSuccessAt || career.lastSuccessAt === careerBaseline)
     } catch {
@@ -121,7 +117,9 @@ async function loadCanonicalPlayer(
 
   const canonicalReference = reference ?? refreshResponse.player
 
-  if (!canonicalReference) return { player: null, refresh: refreshResponse.refresh }
+  if (!canonicalReference) {
+    return { player: null, refresh: refreshResponse.refresh }
+  }
 
   let player: CanonicalPlayerResponse = { reference: canonicalReference, currentSeason, career }
 
@@ -143,7 +141,7 @@ async function loadCanonicalPlayer(
 
 export function createPlayerCommand({
   client = api,
-  wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  wait = (milliseconds) => Bun.sleep(milliseconds),
   now = Date.now,
   pollLimit = DEFAULT_POLL_LIMIT,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
@@ -155,7 +153,7 @@ export function createPlayerCommand({
       .setDescription('Look up a Brawlhalla player')
       .addStringOption((option) =>
         option.setName('query').setDescription('Player name or Brawlhalla ID').setRequired(true),
-      ) as SlashCommandBuilder,
+      ),
 
     async execute(interaction: ChatInputCommandInteraction): Promise<void> {
       const query = interaction.options.getString('query', true).trim()
@@ -167,7 +165,6 @@ export function createPlayerCommand({
       const deadline = now() + workBudgetMs
 
       try {
-        // Check if query is a numeric ID
         const numericId = Number.parseInt(query, 10)
         const isNumericId = !Number.isNaN(numericId) && query === numericId.toString()
 
@@ -175,10 +172,8 @@ export function createPlayerCommand({
         let searchResults: SearchResponse['players'] = []
 
         if (isNumericId) {
-          // Direct ID lookup
           playerId = numericId
         } else {
-          // Search by name
           const results = await runBeforeInteractionDeadline({
             deadline,
             requestTimeoutMs,
@@ -201,7 +196,7 @@ export function createPlayerCommand({
             return
           }
 
-          // Discovery owns canonical result ordering.
+          // discovery owns canonical result ordering
           playerId = searchResults[0].brawlhallaId
         }
 
@@ -240,15 +235,13 @@ export function createPlayerCommand({
         const embed = buildCanonicalPlayerEmbed(loaded.player, loaded.refresh, now())
 
         const responseOptions: {
-          embeds: ReturnType<typeof buildCanonicalPlayerEmbed>[]
-          components?: ReturnType<typeof buildPlayerSelectMenu>[]
+          embeds: Array<ReturnType<typeof buildCanonicalPlayerEmbed>>
+          components?: Array<ReturnType<typeof buildPlayerSelectMenu>>
         } = { embeds: [embed] }
 
-        // Add select menu if there are multiple search results
         if (searchResults.length > 1) {
           responseOptions.components = [buildPlayerSelectMenu(searchResults, playerId, interaction.id)]
 
-          // Cache the search results for select menu interactions
           const cacheKey = interaction.id
 
           searchCache.set(cacheKey, {
@@ -256,17 +249,18 @@ export function createPlayerCommand({
             timestamp: Date.now(),
           })
 
-          // Clean up old cache entries
           cleanupCache()
         }
 
         await interaction.editReply(responseOptions)
       } catch (error) {
-        if (handleExpiredInteractionError(error, 'discord.player_response.expired')) return
+        if (handleExpiredInteractionError(error, 'discord.player_response.expired')) {
+          return
+        }
 
         discordTelemetry.logger.error('discord.player_command.failed', error)
 
-        if (error instanceof TRPCClientError) {
+        if (isApiClientError(error)) {
           if (error.data?.httpStatus === 404) {
             await runInteractionResponse(
               () =>
@@ -317,7 +311,7 @@ export const playerCommand = createPlayerCommand()
 
 export function createPlayerSelectHandler({
   client = api,
-  wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  wait = (milliseconds) => Bun.sleep(milliseconds),
   now = Date.now,
   pollLimit = DEFAULT_POLL_LIMIT,
   requestTimeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
@@ -366,7 +360,9 @@ export function createPlayerSelectHandler({
       if (interactionId) {
         const cached = searchCache.get(interactionId)
 
-        if (cached && now() - cached.timestamp < CACHE_TTL) searchResults = cached.players
+        if (cached && now() - cached.timestamp < SEARCH_CACHE_TTL_MS) {
+          searchResults = cached.players
+        }
       }
 
       if (!searchResults) {
@@ -381,7 +377,9 @@ export function createPlayerSelectHandler({
 
       await interaction.editReply({ embeds: [embed], components })
     } catch (error) {
-      if (handleExpiredInteractionError(error, 'discord.player_select_response.expired')) return
+      if (handleExpiredInteractionError(error, 'discord.player_select_response.expired')) {
+        return
+      }
 
       discordTelemetry.logger.error('discord.player_select.failed', error)
 
@@ -404,15 +402,21 @@ function getPlayersFromMessage(
   selectedId: number,
 ): SearchResponse['players'] {
   try {
-    if (!('components' in message)) return []
+    if (!('components' in message)) {
+      return []
+    }
 
     const row = message.components[0]
 
-    if (!row || !('components' in row)) return []
+    if (!row || !('components' in row)) {
+      return []
+    }
 
     const select = row.components[0]
 
-    if (select?.type !== 3) return [] // 3 = StringSelect
+    if (select?.type !== ComponentType.StringSelect) {
+      return []
+    }
 
     interface SelectOption {
       label: string
@@ -428,7 +432,6 @@ function getPlayersFromMessage(
       const ratingValue = Number.parseInt(desc.split(' • ')[0], 10)
       const rating = Number.isNaN(ratingValue) ? null : ratingValue
 
-      // Extract legend name from emoji (e.g., "avatar_bodvar" -> "bodvar")
       let bestLegendNameKey: string | null = null
 
       if (opt.emoji?.name?.startsWith('avatar_')) {
@@ -438,7 +441,7 @@ function getPlayersFromMessage(
       return {
         brawlhallaId: Number.parseInt(opt.value, 10),
         name: opt.label,
-        region: '' as string | null,
+        region: '',
         rating,
         viewCount: 0,
         bestLegendNameKey,
@@ -450,7 +453,7 @@ function getPlayersFromMessage(
       {
         brawlhallaId: selectedId,
         name: 'Unknown',
-        region: '' as string | null,
+        region: '',
         rating: null,
         viewCount: 0,
         bestLegendNameKey: null,
@@ -464,7 +467,7 @@ function cleanupCache() {
   const now = Date.now()
 
   for (const [key, value] of searchCache.entries()) {
-    if (now - value.timestamp > CACHE_TTL) {
+    if (now - value.timestamp > SEARCH_CACHE_TTL_MS) {
       searchCache.delete(key)
     }
   }

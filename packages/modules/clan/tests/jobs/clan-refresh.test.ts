@@ -4,7 +4,8 @@ import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import type { ClanRefreshEffect } from '../../domain/refresh-effect'
 import type { ClanRefreshPayload } from '../../jobs/clan-refresh-contract'
-import { type ClanRefreshJobDependencies, createClanRefreshJob } from '../../jobs/clan-refresh-job'
+import type { ClanRefreshJobDependencies } from '../../jobs/clan-refresh-job'
+import { createClanRefreshJob } from '../../jobs/clan-refresh-job'
 
 type Renewal = { outcome: 'renewed'; leaseExpiresAt: Date } | { outcome: 'lease-lost' }
 
@@ -34,8 +35,8 @@ function renewedLease(): Renewal {
 
 function createQueueSpy(lease: Lease<unknown>, nextRenewal: () => Renewal = renewedLease) {
   const committed: string[] = []
-  const deferred: { failure: OperationFailure; retryDelayMs: number }[] = []
-  const failed: { failure: OperationFailure; retryDelayMs: number }[] = []
+  const deferred: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
+  const failed: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
   let completions = 0
 
   const queue = {
@@ -174,7 +175,7 @@ describe('clan refresh job', () => {
       createAdmittedSource: () => ({
         // publishing would succeed, so only the lost lease can keep this from committing
         getGuildStatsV1: async () => {
-          await new Promise((resolve) => setTimeout(resolve, 15))
+          await Bun.sleep(15)
 
           return guildStats(77)
         },

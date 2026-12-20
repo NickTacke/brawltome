@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { eventWeight, importance, type ScoredFinish } from '../../domain/importance'
+import type { ScoredFinish } from '../../domain/importance'
+import { eventWeight, importance } from '../../domain/importance'
 import { buildLegendLookup } from '../../domain/legend-keys'
 import { shapeEsportsProfile } from '../../domain/profile'
 import { storedFromFixture } from './builders'
@@ -174,7 +175,7 @@ describe('the tier breaks a tie', () => {
   })
 
   test('the tie-break never reorders two different scores', () => {
-    const names: [string, boolean][] = [
+    const names: Array<[string, boolean]> = [
       ['Brawlhalla World Championship Expo 2026 - 1v1', true],
       [champsName, true],
       ['Trial of Frigg - Europe (Brawl League)', true],
@@ -189,7 +190,9 @@ describe('the tier breaks a tie', () => {
 
     for (const left of finishes) {
       for (const right of finishes) {
-        if (score(left) > score(right)) expect(importance(left)).toBeGreaterThan(importance(right))
+        if (score(left) > score(right)) {
+          expect(importance(left)).toBeGreaterThan(importance(right))
+        }
       }
     }
   })

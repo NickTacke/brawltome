@@ -18,11 +18,15 @@ const traceparentPattern = /^00-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$/
 export function parseTraceparent(
   value: string | null | undefined,
 ): { traceId: string; spanId: string; sampled: boolean } | null {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
 
   const match = traceparentPattern.exec(value.trim().toLowerCase())
 
-  if (!match || /^0+$/.test(match[1]) || /^0+$/.test(match[2])) return null
+  if (!match || /^0+$/.test(match[1]) || /^0+$/.test(match[2])) {
+    return null
+  }
 
   return { traceId: match[1], spanId: match[2], sampled: (Number.parseInt(match[3], 16) & 1) === 1 }
 }
@@ -37,12 +41,11 @@ export function requestContextFromHeaders(
   options: { acceptIncoming?: boolean } = {},
 ): TelemetryContext {
   const incoming = options.acceptIncoming ? parseTraceparent(headers.traceparent) : null
+  const incomingRequestId = options.acceptIncoming ? headers['x-request-id'] : undefined
+  const isSafeRequestId = typeof incomingRequestId === 'string' && safeRequestId.test(incomingRequestId)
 
   return {
-    requestId:
-      options.acceptIncoming && safeRequestId.test(headers['x-request-id'] ?? '')
-        ? (headers['x-request-id'] as string)
-        : ids.requestId(),
+    requestId: isSafeRequestId ? incomingRequestId : ids.requestId(),
     traceId: incoming?.traceId ?? ids.traceId(),
     spanId: incoming?.spanId ?? ids.spanId(),
     sampled: incoming?.sampled ?? true,

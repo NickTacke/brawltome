@@ -299,7 +299,7 @@ describe('leaderboard.recentActivity', () => {
       ],
     })
 
-    expect(lookedUp.sort()).toEqual([42, 43])
+    expect(lookedUp.toSorted((left, right) => left - right)).toEqual([42, 43])
   })
 
   test('rejects malformed producer activity and normalizes unexpected failures', async () => {

@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import { resolveGrafanaConfig } from '../src/config'
 
 const file = (text: string | null) => () => {
-  if (text === null) throw new Error('ENOENT')
+  if (text === null) {
+    throw new Error('ENOENT')
+  }
 
   return text
 }

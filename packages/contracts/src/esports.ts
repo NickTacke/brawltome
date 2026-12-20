@@ -69,11 +69,8 @@ const esportsProfileSchema = z
   })
   .strict()
 
-/**
- * A player's esports results from Brawltools. The profile is null when Brawltools does not know the player, when its
- * record can't be trusted to be this account, or when there is no placement to show. Freshness says whether the
- * stored data is due a refresh: missing when it was never fetched.
- */
+// the profile is null when Brawltools doesn't know the player, can't tie its record to this account, or has no
+// placement to show. freshness is missing when the data was never fetched
 export const playerEsportsSchema = z
   .object({
     profile: esportsProfileSchema.nullable(),

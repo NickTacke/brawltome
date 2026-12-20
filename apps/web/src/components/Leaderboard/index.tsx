@@ -17,33 +17,43 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui'
+import { useAttempt } from '@/hooks/useAttempt'
 import { track } from '@/lib/analytics/browser'
 import { saveAccountPreferences, useAccount, useAccountPreferences } from '@/lib/auth'
+import { isOneOf } from '@/lib/is-one-of'
 import { trpc } from '@/lib/trpc'
 import { LeaderboardErrorState } from './LeaderboardErrorState'
 import { SoloLeaderboardRow, TeamLeaderboardRow } from './LeaderboardRow'
 import { LeaderboardSkeletonRows } from './LeaderboardSkeleton'
 import { PaginationControls } from './PaginationControls'
+import type { LeaderboardEntry, LeaderboardFilters } from './utils'
 import {
+  BRACKET_IDS,
   BRACKETS,
-  type BracketId,
   buildLeaderboardQueryString,
   DEFAULT_LEADERBOARD_PREFERENCES,
   isTeamEntry,
-  type LeaderboardEntry,
-  type LeaderboardFilters,
   leaderboardPageFeatures,
   MAX_PAGE,
   PAGE_SIZE,
   parseLeaderboardSearchParams,
   preferencesForLeaderboardUpdate,
+  REGION_IDS,
   REGIONS,
-  type RegionId,
   shouldWaitForPreferences,
   snapshotNotice,
 } from './utils'
 
 export { LeaderboardErrorState }
+
+interface LoadedLeaderboardPage {
+  requestKey: string
+  // null for an unavailable snapshot, so the next page starts clean as after a scope change
+  snapshotScopeKey: string | null
+  status: 'fresh' | 'stale' | 'unavailable'
+  entries: LeaderboardEntry[]
+  knownLastPage: number | null
+}
 
 export function Leaderboard() {
   const router = useRouter()
@@ -64,26 +74,33 @@ export function Leaderboard() {
 
   const { bracket, region, page } = filters
 
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const [fetchedKey, setFetchedKey] = useState('')
-  const [knownLastPage, setKnownLastPage] = useState<number | null>(null)
-  const [snapshotStatus, setSnapshotStatus] = useState<'fresh' | 'stale' | 'unavailable' | null>(null)
+  const [loaded, setLoaded] = useState<LoadedLeaderboardPage | null>(null)
+  const [failedRequestKey, setFailedRequestKey] = useState<string | null>(null)
   const snapshotRef = useRef<{ scopeKey: string; snapshotId: string } | null>(null)
   const [preferenceError, setPreferenceError] = useState<string | null>(null)
   const [preferencesSaving, setPreferencesSaving] = useState(false)
   const [requestVersion, setRequestVersion] = useState(0)
+  const scopeKey = `${bracket}:${region}`
+  const pageKey = `${scopeKey}:${page}:${requestVersion}`
+  const attemptId = useAttempt(waitForPreferences ? null : pageKey)
+  const requestKey = `${pageKey}:${attemptId}`
 
   const updateFilters = useCallback(
     (next: Partial<LeaderboardFilters>) => {
       const merged: LeaderboardFilters = { ...filters, ...next }
 
-      if (next.bracket !== undefined) track({ name: 'feature.used', feature: 'leaderboard.mode' })
+      if (next.bracket !== undefined) {
+        track({ name: 'feature.used', feature: 'leaderboard.mode' })
+      }
 
-      if (next.region !== undefined) track({ name: 'feature.used', feature: 'leaderboard.region' })
+      if (next.region !== undefined) {
+        track({ name: 'feature.used', feature: 'leaderboard.region' })
+      }
 
-      for (const feature of leaderboardPageFeatures(filters.page, next)) track({ name: 'feature.used', feature })
+      for (const feature of leaderboardPageFeatures(filters.page, next)) {
+        track({ name: 'feature.used', feature })
+      }
+
       const qs = buildLeaderboardQueryString(merged)
 
       router.push(`${pathname}?${qs}`, { scroll: false })
@@ -95,8 +112,8 @@ export function Leaderboard() {
         setPreferencesSaving(true)
 
         void saveAccountPreferences(queryClient, account.id, preferenceUpdate)
-          .catch((cause: unknown) => {
-            console.error('[preferences] failed to save leaderboard defaults', cause)
+          .catch((error: unknown) => {
+            console.error('[preferences] failed to save leaderboard defaults', error)
             setPreferenceError('Could not save your leaderboard defaults. Your current filters still work.')
           })
           .finally(() => setPreferencesSaving(false))
@@ -106,19 +123,14 @@ export function Leaderboard() {
   )
 
   useEffect(() => {
-    if (waitForPreferences) return
+    if (waitForPreferences) {
+      return
+    }
 
     let cancelled = false
-    const scopeKey = `${bracket}:${region}`
-    const scopeChanged = snapshotRef.current?.scopeKey !== scopeKey
 
-    setIsLoading(true)
-    setFailed(false)
-    setKnownLastPage(null)
-    if (scopeChanged) {
+    if (snapshotRef.current?.scopeKey !== scopeKey) {
       snapshotRef.current = null
-      setEntries([])
-      setSnapshotStatus(null)
     }
 
     const request = trpc.leaderboard.get.query({
@@ -131,49 +143,54 @@ export function Leaderboard() {
 
     request
       .then((data) => {
-        if (cancelled) return
-
-        setSnapshotStatus(data.status)
-        if (data.status === 'unavailable') {
-          snapshotRef.current = null
-          setEntries([])
-          setKnownLastPage(data.page)
-        } else {
-          snapshotRef.current = { scopeKey, snapshotId: data.snapshotId }
-          setEntries(data.entries)
-          setKnownLastPage(data.hasMore ? null : data.page)
+        if (cancelled) {
+          return
         }
 
-        setFetchedKey(`${bracket}:${region}:${page}`)
-        setIsLoading(false)
-      })
-      .catch((cause: unknown) => {
-        if (cancelled) return
+        if (data.status === 'unavailable') {
+          snapshotRef.current = null
+          setLoaded({ requestKey, snapshotScopeKey: null, status: data.status, entries: [], knownLastPage: data.page })
 
-        console.error(`[leaderboard] request version ${requestVersion} failed`, cause)
-        setFailed(true)
-        setIsLoading(false)
+          return
+        }
+
+        snapshotRef.current = { scopeKey, snapshotId: data.snapshotId }
+
+        setLoaded({
+          requestKey,
+          snapshotScopeKey: scopeKey,
+          status: data.status,
+          entries: data.entries,
+          knownLastPage: data.hasMore ? null : data.page,
+        })
+      })
+      .catch((error: unknown) => {
+        if (cancelled) {
+          return
+        }
+
+        console.error(`[leaderboard] request version ${requestVersion} failed`, error)
+        setFailedRequestKey(requestKey)
       })
 
     return () => {
       cancelled = true
+      // a failure stands for this request only, so coming back to the same page later starts clean
+      setFailedRequestKey(null)
     }
-  }, [bracket, region, page, waitForPreferences, requestVersion])
+  }, [bracket, region, page, waitForPreferences, requestVersion, scopeKey, requestKey])
 
-  const currentKey = `${bracket}:${region}:${page}`
-  const showLoading = isLoading || fetchedKey !== currentKey
-  const effectiveMaxPage = knownLastPage ?? MAX_PAGE
+  const currentPage = loaded?.requestKey === requestKey ? loaded : null
+  // while the next page loads, the snapshot notice of the same scope stays up
+  const scopePage = loaded?.snapshotScopeKey === scopeKey ? loaded : null
+  const snapshotStatus = (currentPage ?? scopePage)?.status ?? null
+  const entries = currentPage?.entries ?? []
+  const showLoading = currentPage === null
+  const effectiveMaxPage = currentPage?.knownLastPage ?? MAX_PAGE
+  const failed = failedRequestKey === requestKey
 
   if (failed) {
-    return (
-      <LeaderboardErrorState
-        onRetryAction={() => {
-          setFailed(false)
-          setIsLoading(true)
-          setRequestVersion((version) => version + 1)
-        }}
-      />
-    )
+    return <LeaderboardErrorState onRetryAction={() => setRequestVersion((version) => version + 1)} />
   }
 
   return (
@@ -188,7 +205,11 @@ export function Leaderboard() {
             <Select
               value={bracket}
               disabled={accountLoading || preferencesSaving}
-              onValueChange={(v) => updateFilters({ bracket: v as BracketId, page: 1 })}
+              onValueChange={(value) => {
+                if (isOneOf(BRACKET_IDS, value)) {
+                  updateFilters({ bracket: value, page: 1 })
+                }
+              }}
             >
               <SelectTrigger aria-label="Leaderboard bracket" className="w-[120px] font-bold">
                 <SelectValue placeholder="Bracket" />
@@ -207,7 +228,11 @@ export function Leaderboard() {
             <Select
               value={region}
               disabled={accountLoading || preferencesSaving}
-              onValueChange={(v) => updateFilters({ region: v as RegionId, page: 1 })}
+              onValueChange={(value) => {
+                if (isOneOf(REGION_IDS, value)) {
+                  updateFilters({ region: value, page: 1 })
+                }
+              }}
             >
               <SelectTrigger aria-label="Leaderboard region" className="w-[180px] font-bold">
                 <SelectValue placeholder="Select Region" />

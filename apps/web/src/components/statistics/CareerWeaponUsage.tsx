@@ -1,11 +1,10 @@
-import {
-  type CareerWeaponExactRatioContract,
-  type CareerWeaponUsageHistoryOutputContract,
-  type CareerWeaponUsageOutputContract,
-  type CareerWeaponUsageRowContract,
-  careerWeaponUsageBracketScopes,
-  careerWeaponUsageRegionScopes,
+import type {
+  CareerWeaponExactRatioContract,
+  CareerWeaponUsageHistoryOutputContract,
+  CareerWeaponUsageOutputContract,
+  CareerWeaponUsageRowContract,
 } from '@brawltome/contracts'
+import { careerWeaponUsageBracketScopes, careerWeaponUsageRegionScopes } from '@brawltome/contracts'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Card } from '@/components/ui'
@@ -36,7 +35,9 @@ function fixedRatio(value: CareerWeaponExactRatioContract, decimalPlaces: number
   const scale = 10n ** BigInt(decimalPlaces)
   const rounded = (numerator * scale * 2n + denominator) / (denominator * 2n)
 
-  if (decimalPlaces === 0) return String(rounded)
+  if (decimalPlaces === 0) {
+    return String(rounded)
+  }
 
   const digits = String(rounded).padStart(decimalPlaces + 1, '0')
 
@@ -44,7 +45,9 @@ function fixedRatio(value: CareerWeaponExactRatioContract, decimalPlaces: number
 }
 
 function percentage(value: CareerWeaponExactRatioContract | null): string {
-  if (!value) return 'Unavailable'
+  if (!value) {
+    return 'Unavailable'
+  }
 
   return `${fixedRatio({ numerator: String(BigInt(value.numerator) * 100n), denominator: value.denominator }, 1)}%`
 }
@@ -54,7 +57,9 @@ function rate(value: CareerWeaponExactRatioContract | null): string {
 }
 
 function comparisonSummary(row: CareerWeaponUsageRowContract): string {
-  if (row.comparison.eligible) return 'Eligible for comparison'
+  if (row.comparison.eligible) {
+    return 'Eligible for comparison'
+  }
 
   const reasons = row.comparison.reasons.map((reason) =>
     reason === 'contributors-below-30' ? 'fewer than 30 contributors' : 'fewer than 30 aggregate observed held hours',
@@ -111,7 +116,7 @@ function Filters({ filters }: { filters: CareerWeaponUsageOutputContract['filter
   )
 }
 
-function StaleNotice({ reasons }: { reasons: ('newer_publication_rejected' | 'weekly_publication_overdue')[] }) {
+function StaleNotice({ reasons }: { reasons: Array<'newer_publication_rejected' | 'weekly_publication_overdue'> }) {
   const details = [
     reasons.includes('newer_publication_rejected') ? 'A newer weekly snapshot did not pass validation.' : null,
     reasons.includes('weekly_publication_overdue') ? 'The next weekly publication is overdue.' : null,

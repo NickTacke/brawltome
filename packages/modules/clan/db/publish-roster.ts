@@ -1,8 +1,10 @@
 import type { Database } from '@brawltome/foundation'
-import { and, eq, isNull, lte, notInArray, or, type SQL, sql } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, eq, isNull, lte, notInArray, or, sql } from 'drizzle-orm'
 import type { ClanMemberWrite } from '../domain/guild-members'
 import type { ClanProvenance } from '../domain/provenance'
-import { type ClanPublicationResult, isOlderThanLastSuccess } from '../domain/publication'
+import type { ClanPublicationResult } from '../domain/publication'
+import { isOlderThanLastSuccess } from '../domain/publication'
 import type { ClanRefreshEffect } from '../domain/refresh-effect'
 import { ensureClanIdentity } from './ensure-clan-identity'
 import { excluded } from './excluded'
@@ -95,11 +97,8 @@ async function writeSuccessfulCheck(transaction: Transaction, publication: Roste
     })
 }
 
-/**
- * Replaces a clan's stored members with a fetched roster, unless the lease was lost or a newer success is already
- * stored. The lease check, the writes and marking the lease applied share one transaction, so the whole roster
- * changes when it commits.
- */
+// skipped when the lease was lost or a newer success is already stored. the lease check, the writes and marking the
+// lease applied share one transaction, so the whole roster changes when it commits
 export async function publishRoster(
   database: Database,
   publication: RosterPublication,
@@ -109,7 +108,9 @@ export async function publishRoster(
   return database.db.transaction(async (transaction) => {
     const preparation = await checkRefreshEffect(transaction, effect)
 
-    if (preparation !== 'execute') return preparation
+    if (preparation !== 'execute') {
+      return preparation
+    }
 
     await ensureClanIdentity(transaction, clanId)
     const lastSuccessAt = await lockLastSuccessAt(transaction, clanId)

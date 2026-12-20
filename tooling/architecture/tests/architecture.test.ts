@@ -103,7 +103,9 @@ describe('dependency architecture', () => {
     const fixture = structuredClone(validFixture)
     const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
 
-    if (!players) throw new Error('Missing Players fixture')
+    if (!players) {
+      throw new Error('Missing Players fixture')
+    }
 
     players.exports.push('./internal/*')
 
@@ -114,12 +116,16 @@ describe('dependency architecture', () => {
     const fixture = structuredClone(validFixture)
     const gameData = fixture.workspaces.find(({ name }) => name === '@fixture/game-data')
 
-    if (!gameData) throw new Error('Missing Game Data fixture')
+    if (!gameData) {
+      throw new Error('Missing Game Data fixture')
+    }
 
     gameData.exports.push('./testing')
     const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
 
-    if (!players) throw new Error('Missing Players fixture')
+    if (!players) {
+      throw new Error('Missing Players fixture')
+    }
 
     players.sourceFiles.push({
       path: 'packages/players/tests/store.test.ts',
@@ -179,11 +185,27 @@ describe('dependency architecture', () => {
     expect(checkArchitecture(fixture, restrictedPolicy).violations.map(({ rule }) => rule)).toContain('role-dependency')
   })
 
+  it('allows a single named package outside a workspace-specific role restriction', () => {
+    const allowed = withImport('@fixture/web', '@fixture/game-data', { dependency: '@fixture/game-data' })
+    const other = withImport('@fixture/web', '@fixture/rankings', { dependency: '@fixture/rankings' })
+
+    const restrictedPolicy = {
+      ...policy,
+      workspaceRoleDependencies: { '@fixture/web': ['contracts' as const, 'browser' as const] },
+      workspacePackageDependencies: { '@fixture/web': ['@fixture/game-data'] },
+    }
+
+    expect(checkArchitecture(allowed, restrictedPolicy).violations).toEqual([])
+    expect(checkArchitecture(other, restrictedPolicy).violations.map(({ rule }) => rule)).toContain('role-dependency')
+  })
+
   it('rejects forbidden declared dependencies even when source does not import them', () => {
     const fixture = structuredClone(validFixture)
     const web = fixture.workspaces.find(({ name }) => name === '@fixture/web')
 
-    if (!web) throw new Error('Missing Web fixture')
+    if (!web) {
+      throw new Error('Missing Web fixture')
+    }
 
     web.dependencies.push('@fixture/api')
 

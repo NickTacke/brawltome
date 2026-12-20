@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
+import type { RankedCoverageAttempt } from '../ranked/coverage-policy'
 import {
   coverageBandOf,
   dueCoverageRefreshes,
   isCoverageFresh,
-  type RankedCoverageAttempt,
   rankedCoverageMinimumRating,
   summarizeCoverage,
 } from '../ranked/coverage-policy'
@@ -17,7 +17,7 @@ function agedBy(ageMs: number): Date {
 }
 
 function dueIds(
-  candidates: { brawlhallaId: number; rating: number; lastSuccessAt: Date | null }[],
+  candidates: Array<{ brawlhallaId: number; rating: number; lastSuccessAt: Date | null }>,
   attempts: ReadonlyMap<number, RankedCoverageAttempt> = new Map(),
 ): number[] {
   return dueCoverageRefreshes({ candidates, attempts, now }).map(({ brawlhallaId }) => brawlhallaId)
@@ -45,7 +45,7 @@ describe('ranked coverage policy', () => {
       { brawlhallaId: 7, rating: 1700, lastSuccessAt: null },
     ]
 
-    expect(dueIds(candidates).sort()).toEqual([2, 4, 6])
+    expect(dueIds(candidates).sort((left, right) => left - right)).toEqual([2, 4, 6])
 
     expect(candidates.map((candidate) => isCoverageFresh(candidate, now))).toEqual([
       true,

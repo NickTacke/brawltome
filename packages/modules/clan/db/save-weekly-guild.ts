@@ -5,7 +5,8 @@ import type { ClanProvenance } from '../domain/provenance'
 import { writeProfilePublication } from './publish-profile'
 import { writeProfileCheck } from './record-profile-check'
 import { recordWeeklySnapshot } from './record-weekly-snapshot'
-import { type WeeklySnapshotWriteResult, writeUnderLease } from './weekly-snapshot-lease'
+import type { WeeklySnapshotWriteResult } from './weekly-snapshot-lease'
+import { writeUnderLease } from './weekly-snapshot-lease'
 
 export type StoredWeeklyGuild = {
   weekStarting: string
@@ -22,10 +23,8 @@ export type SkippedWeeklyGuild = {
   provenance: ClanProvenance
 }
 
-/**
- * Publishes a clan's profile, saves its points for the week and moves the run past it, in one transaction that
- * also checks the lease, so a retry can't lose or repeat a clan and a lost lease writes none of it.
- */
+// one transaction that also checks the lease, so a retry can't lose or repeat a clan and a lost lease writes none
+// of it
 export async function storeWeeklyGuild(
   database: Database,
   lease: HeldLease,
@@ -44,7 +43,7 @@ export async function storeWeeklyGuild(
   })
 }
 
-/** Records a clan's failed profile check and moves the run past it, which misses the week, under the lease. */
+// moves the run past the clan, which misses the week
 export async function skipWeeklyGuild(
   database: Database,
   lease: HeldLease,

@@ -7,7 +7,9 @@ export const Route = createFileRoute('/match/$id')({
   loader: async ({ params }) => {
     const match = await getMatch({ data: params.id }).catch(() => null)
 
-    if (!match) throw notFound()
+    if (!match) {
+      throw notFound()
+    }
 
     return match
   },

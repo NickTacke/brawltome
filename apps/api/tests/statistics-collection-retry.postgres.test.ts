@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { BhApiHttpError } from '@brawltome/bhapi'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import { createPostgresStatistics, createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
@@ -93,10 +95,14 @@ async function startCollection(
 
   const source: PlayerSource = {
     async getPlayerStatsV1Payload(id: number, mode: 'ranked_1v1' | 'all') {
-      if (mode === 'all') throw new Error('this test only runs the ranked collection')
+      if (mode === 'all') {
+        throw new Error('this test only runs the ranked collection')
+      }
 
       rankedCalls.push(id)
-      if (rankedCalls.length <= rankedFailures) throw serviceUnavailable()
+      if (rankedCalls.length <= rankedFailures) {
+        throw serviceUnavailable()
+      }
 
       return rankedEvidence(id)
     },
@@ -140,12 +146,12 @@ async function startCollection(
 
   const readOperation = async () => {
     const [operation] = await sql<
-      {
+      Array<{
         status: string
         attempt_count: number
         wait_ms: number
         error_code: string | null
-      }[]
+      }>
     >`
       SELECT status, attempt_count, last_error ->> 'code' AS error_code,
              (extract(epoch FROM available_at - clock_timestamp()) * 1000)::integer AS wait_ms
@@ -161,7 +167,7 @@ async function startCollection(
   `
 
   const readAttemptNumbers = async () => {
-    const rows = await sql<{ attempt_number: number }[]>`
+    const rows = await sql<Array<{ attempt_number: number }>>`
       SELECT attempt_number FROM statistics.collection_attempts ORDER BY attempt_number
     `
 

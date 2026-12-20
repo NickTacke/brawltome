@@ -4,9 +4,10 @@ import { queueMessage } from './queue-message'
 
 type QueueBodyProps = { view: LeaderboardRecentActivityOutput; isLoading: boolean }
 
-/** The table, a skeleton of it while a slow change loads, or a message saying why there is nothing to list. */
 export function QueueBody({ view, isLoading }: QueueBodyProps) {
-  if (isLoading) return <QueueTableSkeleton />
+  if (isLoading) {
+    return <QueueTableSkeleton />
+  }
 
   const message = queueMessage(view)
 
@@ -19,7 +20,9 @@ export function QueueBody({ view, isLoading }: QueueBodyProps) {
     )
   }
 
-  if (view.status === 'unavailable') return null
+  if (view.status === 'unavailable') {
+    return null
+  }
 
   return <QueueTable entries={view.entries} />
 }

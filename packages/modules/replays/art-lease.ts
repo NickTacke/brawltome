@@ -25,15 +25,19 @@ export async function findLiveArtJob(
   jobId: string,
   leaseToken: string,
 ): Promise<LiveArtJob | 'not-found' | 'lease-lost'> {
-  const [job] = await sql<(LiveArtJob & { live: boolean })[]>`
+  const [job] = await sql<Array<LiveArtJob & { live: boolean }>>`
     SELECT id, kind, match_id AS "matchId", patch, attempts, timeline_key AS "timelineKey",
       (status = 'processing' AND lease_token = ${leaseToken} AND lease_expires_at > clock_timestamp()) AS live
     FROM replays.art_jobs WHERE id = ${jobId}
   `
 
-  if (!job) return 'not-found'
+  if (!job) {
+    return 'not-found'
+  }
 
-  if (!job.live) return 'lease-lost'
+  if (!job.live) {
+    return 'lease-lost'
+  }
 
   return job
 }
@@ -45,23 +49,21 @@ type LeasedJob = { id: string; leaseToken: string }
 // whether the lease must still run, or must have run out (a job out of attempts)
 type LeaseFence = { isLeaseLive: boolean }
 
-/**
- * Ends an attempt with a failure: a final one fails the job and the match's art, any other gives the job back for
- * another attempt. A failure for a line a re-parse has since replaced gives the job back to run on the new line:
- * the re-parse queued no job of its own while this one was active.
- */
+// a final failure fails the job and the match's art, any other gives the job back. a failure for a line a re-parse
+// has since replaced gives the job back to run on the new line, as the re-parse queued no job while this one was active
 export async function finishArtWithFailure(
   sql: Sql,
   job: LeasedJob,
   failure: ArtFailure,
   isFinal: boolean,
 ): Promise<FailureOutcome> {
-  if (!isFinal) return (await giveBack(sql, job, { isAttempt: true })) ? 'given-back' : 'lease-lost'
+  if (!isFinal) {
+    return (await giveBack(sql, job, { isAttempt: true })) ? 'given-back' : 'lease-lost'
+  }
 
   return failUnlessLineReplaced(sql, job, failure, { isLeaseLive: true })
 }
 
-/** Fails the jobs whose last attempt never answered, and their matches' art. */
 export async function failExhaustedArtJobs(sql: Sql): Promise<void> {
   const failure: ArtFailure = { code: 'worker-error', message: `no answer after ${MAX_ATTEMPTS} attempts` }
 
@@ -70,7 +72,9 @@ export async function failExhaustedArtJobs(sql: Sql): Promise<void> {
     WHERE status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts >= ${MAX_ATTEMPTS}
   `
 
-  for (const job of exhausted) await failUnlessLineReplaced(sql, job, failure, { isLeaseLive: false })
+  for (const job of exhausted) {
+    await failUnlessLineReplaced(sql, job, failure, { isLeaseLive: false })
+  }
 }
 
 async function failUnlessLineReplaced(
@@ -82,7 +86,9 @@ async function failUnlessLineReplaced(
   return sql.begin(async (transaction) => {
     const isReplaced = await lockIsLineReplaced(transaction, job.id)
 
-    if (isReplaced) return (await restartArtJob(transaction, job, fence)) ? 'given-back' : 'lease-lost'
+    if (isReplaced) {
+      return (await restartArtJob(transaction, job, fence)) ? 'given-back' : 'lease-lost'
+    }
 
     return (await failJobAndArt(transaction, job, failure, fence)) ? 'failed' : 'lease-lost'
   })
@@ -91,7 +97,7 @@ async function failUnlessLineReplaced(
 // locks the match row before the job row is touched, the order a re-parse takes them in, so neither waits on the
 // other. a warm or predraw job has no match, and no line to replace
 async function lockIsLineReplaced(transaction: TransactionSql, jobId: string): Promise<boolean> {
-  const [line] = await transaction<{ isReplaced: boolean }[]>`
+  const [line] = await transaction<Array<{ isReplaced: boolean }>>`
     SELECT match.timeline_key IS DISTINCT FROM job.timeline_key AS "isReplaced"
     FROM replays.art_jobs AS job
     JOIN replays.matches AS match ON match.id = job.match_id
@@ -111,7 +117,7 @@ async function failJobAndArt(
 ): Promise<boolean> {
   const failureJson = JSON.stringify(failure)
 
-  const [failed] = await transaction<{ count: number }[]>`
+  const [failed] = await transaction<Array<{ count: number }>>`
     WITH failed AS (
       UPDATE replays.art_jobs SET status = 'failed', lease_token = NULL, lease_expires_at = NULL,
         updated_at = clock_timestamp(), failure = ${failureJson}::text::jsonb
@@ -128,10 +134,7 @@ async function failJobAndArt(
   return failed?.count === 1
 }
 
-/**
- * Puts a job back in the queue with its attempts reset, when its line was replaced or its art must be drawn again in
- * a newer format: that is new work.
- */
+// attempts reset: a replaced line or art for a newer format is new work
 export async function restartArtJob(sql: Sql | TransactionSql, job: LeasedJob, fence: LeaseFence): Promise<boolean> {
   const restarted = await sql`
     UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, timeline_key = NULL,
@@ -143,7 +146,6 @@ export async function restartArtJob(sql: Sql | TransactionSql, job: LeasedJob, f
   return restarted.count === 1
 }
 
-/** Puts a job back in the queue; an attempt that didn't run (a release) doesn't count. */
 export async function giveBack(sql: Sql, job: LeasedJob, options: { isAttempt: boolean }): Promise<boolean> {
   const attemptsReturned = options.isAttempt ? 0 : 1
 
@@ -157,10 +159,7 @@ export async function giveBack(sql: Sql, job: LeasedJob, options: { isAttempt: b
   return returned.count === 1
 }
 
-/**
- * Puts a job back in the queue unplayed, not to be claimed again for a while: a match job whose patch's sets the art
- * bucket still lacks. It doesn't count as an attempt, since nothing was drawn.
- */
+// a match job whose patch's sets the art bucket still lacks; not an attempt, as nothing was drawn
 export async function deferArtJob(sql: Sql, job: LeasedJob): Promise<boolean> {
   const deferred = await sql`
     UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, timeline_key = NULL,

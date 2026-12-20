@@ -1,5 +1,4 @@
 'use client'
-import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { legendAvatarUrl } from '@brawltome/game-data'
 import { Shield } from 'lucide-react'
 import Link from 'next/link'
@@ -7,9 +6,27 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 import { Avatar, AvatarFallback, AvatarImage, Card, Input } from '@/components/ui'
+import type { LocalSearchResult } from '@/hooks/useLocalSearch'
+import { useLocalSearch } from '@/hooks/useLocalSearch'
 import { track } from '@/lib/analytics/browser'
-import { trpc } from '@/lib/trpc'
 import { fixEncoding, formatNum } from '@/lib/utils'
+
+// the message only belongs to the query on screen, typing hides it until the next result
+function searchMessage(result: LocalSearchResult | null, query: string, debouncedQuery: string): string | null {
+  if (!result || result.query !== debouncedQuery || query !== debouncedQuery) {
+    return null
+  }
+
+  if (result.failed) {
+    return 'Search failed.'
+  }
+
+  if (result.players.length === 0 && result.clans.length === 0) {
+    return 'No results found.'
+  }
+
+  return null
+}
 
 interface SearchBarProps {
   onFocus?: () => void
@@ -19,32 +36,40 @@ interface SearchBarProps {
 export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
   const [query, setQuery] = useState('')
   const [debouncedQuery] = useDebounce(query, 500)
-  const [playerResults, setPlayerResults] = useState<DiscoveryPlayerHitContract[]>([])
-  const [clanResults, setClanResults] = useState<DiscoveryClanHitContract[]>([])
-  const [showClans, setShowClans] = useState(false)
-  const [isSearching, setIsSearching] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [visiblePlayerCount, setVisiblePlayerCount] = useState(5)
+  const { result, isSearching } = useLocalSearch(debouncedQuery, 'bar', { isActive: debouncedQuery.length >= 2 })
+  const [clansOpenFor, setClansOpenFor] = useState<LocalSearchResult | null>(null)
+  const [expandedPlayers, setExpandedPlayers] = useState({ query: '', count: 5 })
   const router = useRouter()
   const containerRef = useRef<HTMLDivElement>(null)
+
+  const playerResults = result?.players ?? []
+  const clanResults = result?.clans ?? []
+  // each new result starts with the clans folded and five players shown
+  const showClans = clansOpenFor !== null && clansOpenFor === result
+  const visiblePlayerCount = expandedPlayers.query === debouncedQuery ? expandedPlayers.count : 5
+  const error = searchMessage(result, query, debouncedQuery)
 
   const handleResultNavigate = useCallback(
     (position: number, viaAlias: boolean) => {
       track({ name: 'search.selected', source: 'bar', position: Math.min(position, 100), viaAlias })
-      if (onBlur) onBlur()
+      if (onBlur) {
+        onBlur()
+      }
 
       setQuery('')
-      setError(null)
     },
     [onBlur],
   )
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const isInside = event.target instanceof Node && containerRef.current?.contains(event.target)
+
+      if (containerRef.current && !isInside) {
         setQuery('')
-        setError(null)
-        if (onBlur) onBlur()
+        if (onBlur) {
+          onBlur()
+        }
       }
     }
 
@@ -53,70 +78,15 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [onBlur])
 
-  useEffect(() => {
-    let cancelled = false
-
-    setError(null)
-    setVisiblePlayerCount(5)
-
-    if (!debouncedQuery || debouncedQuery.length < 2) {
-      setIsSearching(false)
-      setPlayerResults([])
-      setClanResults([])
-
-      return
-    }
-
-    setIsSearching(true)
-    const started = performance.now()
-
-    trpc.search.local
-      .query({ query: debouncedQuery })
-      .then((data) => {
-        if (cancelled) return
-
-        track({
-          name: 'search.performed',
-          source: 'bar',
-          query: debouncedQuery,
-          results: Math.min(data.players.length + data.clans.length, 100),
-          aliasResults: Math.min(data.players.filter((p) => p.matchedAlias).length, 100),
-          latencyMs: Math.min(Math.round(performance.now() - started), 600000),
-        })
-
-        setPlayerResults(data.players)
-        setClanResults(data.clans)
-        setShowClans(false)
-        setIsSearching(false)
-        if (data.players.length === 0 && data.clans.length === 0) {
-          setError('No results found.')
-        }
-      })
-      .catch(() => {
-        if (cancelled) return
-
-        track({
-          name: 'search.failed',
-          source: 'bar',
-          latencyMs: Math.min(Math.round(performance.now() - started), 600000),
-        })
-
-        setIsSearching(false)
-        setError('Search failed.')
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [debouncedQuery])
-
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       const isIdLike = /^\d{5,}$/.test(query)
 
       if (isIdLike) {
         router.push(`/player/${query}`)
-        if (onBlur) onBlur()
+        if (onBlur) {
+          onBlur()
+        }
 
         setQuery('')
       }
@@ -131,10 +101,7 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
           value={query}
           onFocus={onFocus}
           onKeyDown={handleKeyDown}
-          onChange={(e) => {
-            setQuery(e.target.value)
-            setError(null)
-          }}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Search player or clan..."
           className="w-full h-14 bg-background/50 text-foreground text-lg rounded-xl border-border focus-visible:ring-primary backdrop-blur-xs pr-12"
         />
@@ -179,7 +146,7 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
                                 />
                               )}
                               <AvatarFallback className="text-[10px] uppercase font-bold text-muted-foreground rounded-md">
-                                {fixEncoding(p.name).substring(0, 2).toUpperCase()}
+                                {fixEncoding(p.name).slice(0, 2).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
                             <div className="min-w-0">
@@ -196,7 +163,12 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
                     {visiblePlayerCount < playerResults.length && (
                       <button
                         type="button"
-                        onClick={() => setVisiblePlayerCount((prev) => Math.min(prev + 10, playerResults.length))}
+                        onClick={() =>
+                          setExpandedPlayers({
+                            query: debouncedQuery,
+                            count: Math.min(visiblePlayerCount + 10, playerResults.length),
+                          })
+                        }
                         className="w-full p-2 bg-muted/50 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors border-t border-border flex items-center justify-center gap-2"
                       >
                         Show {Math.min(10, playerResults.length - visiblePlayerCount)} more
@@ -209,7 +181,7 @@ export function SearchBar({ onFocus, onBlur }: SearchBarProps) {
                   <>
                     <button
                       type="button"
-                      onClick={() => setShowClans(!showClans)}
+                      onClick={() => setClansOpenFor(showClans ? null : result)}
                       className="w-full p-2 bg-muted/50 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors border-t border-border flex items-center justify-center gap-2"
                     >
                       {showClans

@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { type AccountError, accountErrorMessage, parseAccountError } from '../components/account/account-errors'
+import type { AccountError } from '../components/account/account-errors'
+import { accountErrorMessage, parseAccountError } from '../components/account/account-errors'
 import { SignedInPage } from '../components/account/SignedInPage'
 import { SignedOutPanel } from '../components/account/SignedOutPanel'
 import { getAccount } from '../server/account'
@@ -35,7 +36,9 @@ function AccountRoute() {
   const { error } = Route.useSearch()
   const errorMessage = accountErrorMessage(error)
 
-  if (page.kind === 'signedOut') return <SignedOutPanel signInUrl={page.signInUrl} errorMessage={errorMessage} />
+  if (page.kind === 'signedOut') {
+    return <SignedOutPanel signInUrl={page.signInUrl} errorMessage={errorMessage} />
+  }
 
   return <SignedInPage page={page} errorMessage={errorMessage} />
 }

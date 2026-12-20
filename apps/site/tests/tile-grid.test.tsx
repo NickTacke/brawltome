@@ -1,8 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { legendWeapons } from '@brawltome/contracts/legend-weapons'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act, type ReactNode } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { ReactNode } from 'react'
+import { act } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { LegendRoster } from '../src/components/player/LegendRoster'
 import { TileGrid } from '../src/components/player/TileGrid'
 import type { CareerLegend } from '../src/components/player/weapon-stats'
@@ -80,7 +82,9 @@ describe('tile grid', () => {
   function tile(label: string): HTMLElement {
     const found = container.querySelector(`[aria-label="${label}"]`)
 
-    if (!(found instanceof HTMLElement)) throw new Error(`no tile labelled ${label}`)
+    if (!(found instanceof HTMLElement)) {
+      throw new Error(`no tile labelled ${label}`)
+    }
 
     return found
   }
@@ -88,7 +92,7 @@ describe('tile grid', () => {
   async function hover(element: HTMLElement) {
     await act(async () => {
       element.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
-      await new Promise((resolve) => setTimeout(resolve, hoverWaitMs))
+      await Bun.sleep(hoverWaitMs)
     })
   }
 

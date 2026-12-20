@@ -1,4 +1,5 @@
-import { MATCH_SUMMARY_EXTENSION_URI, NATIVE_EXTENSION_URI, type ReplayJobDetailContract } from '@brawltome/contracts'
+import type { ReplayJobDetailContract } from '@brawltome/contracts'
+import { MATCH_SUMMARY_EXTENSION_URI, NATIVE_EXTENSION_URI } from '@brawltome/contracts'
 
 const digest = `sha256:${'0'.repeat(64)}`
 

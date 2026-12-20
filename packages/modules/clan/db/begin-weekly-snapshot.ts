@@ -4,7 +4,7 @@ import { weeklySnapshotRuns } from './tables'
 
 export type WeeklySnapshotRun = { lastClanId: number; isSourceDown: boolean; isCompleted: boolean }
 
-/** Starts a week's run, or finds the one an earlier attempt left, so the job carries on after the last stored clan. */
+// reuses the run an earlier attempt left, so the job carries on after the last stored clan
 export async function beginWeeklySnapshot(database: Database, weekStarting: string): Promise<WeeklySnapshotRun> {
   await database.db.insert(weeklySnapshotRuns).values({ weekStarting }).onConflictDoNothing()
 
@@ -17,7 +17,9 @@ export async function beginWeeklySnapshot(database: Database, weekStarting: stri
     .from(weeklySnapshotRuns)
     .where(eq(weeklySnapshotRuns.weekStarting, weekStarting))
 
-  if (!run) throw new Error(`begin weekly snapshot for week ${weekStarting}: the run row is missing`)
+  if (!run) {
+    throw new Error(`begin weekly snapshot for week ${weekStarting}: the run row is missing`)
+  }
 
   return {
     lastClanId: run.lastClanId,

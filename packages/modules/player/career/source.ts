@@ -67,24 +67,32 @@ export type V0CareerSnapshot = {
   weapons: CareerWeaponSnapshot[]
 }
 
-function record(value: unknown, path: string): RecordValue {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path} must be an object`)
+function isRecordValue(value: unknown): value is RecordValue {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
-  return value as RecordValue
+function record(value: unknown, path: string): RecordValue {
+  if (!isRecordValue(value)) {
+    throw new Error(`${path} must be an object`)
+  }
+
+  return value
 }
 
 function array(value: unknown, path: string): unknown[] {
-  if (!Array.isArray(value)) throw new Error(`${path} must be an array`)
+  if (!Array.isArray(value)) {
+    throw new Error(`${path} must be an array`)
+  }
 
   return value
 }
 
 function integer(value: unknown, path: string, minimum = 0): number {
-  if (!Number.isInteger(value) || (value as number) < minimum || (value as number) > INT32_MAX) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > INT32_MAX) {
     throw new Error(`${path} must be an integer between ${minimum} and ${INT32_MAX}`)
   }
 
-  return value as number
+  return value
 }
 
 function percentage(value: unknown, path: string): number {
@@ -131,8 +139,9 @@ export function decodeV0CareerNameCandidate(value: string): string | null {
 function checkedSum(values: number[], path: string): number {
   const result = values.reduce((sum, value) => sum + value, 0)
 
-  if (!Number.isSafeInteger(result) || result > INT32_MAX)
+  if (!Number.isSafeInteger(result) || result > INT32_MAX) {
     throw new Error(`${path} exceeds the supported integer range`)
+  }
 
   return result
 }
@@ -157,14 +166,18 @@ export function decodeV0CareerSnapshot(
     const legend = record(value, path)
     const legendId = integer(legend.legend_id, `${path}.legend_id`, 1)
 
-    if (legendIds.has(legendId)) throw new Error(`career.legends contains duplicate legend ${legendId}`)
+    if (legendIds.has(legendId)) {
+      throw new Error(`career.legends contains duplicate legend ${legendId}`)
+    }
 
     legendIds.add(legendId)
     const legendNameKey = text(legend.legend_name_key, `${path}.legend_name_key`)
     const games = integer(legend.games, `${path}.games`)
     const wins = integer(legend.wins, `${path}.wins`)
 
-    if (wins > games) throw new Error(`${path}.wins cannot exceed games`)
+    if (wins > games) {
+      throw new Error(`${path}.wins cannot exceed games`)
+    }
 
     const matchTime = integer(legend.matchtime, `${path}.matchtime`)
 
@@ -245,7 +258,9 @@ export function decodeV0CareerSnapshot(
   const games = integer(source.games, 'career.games')
   const wins = integer(source.wins, 'career.wins')
 
-  if (wins > games) throw new Error('career.wins cannot exceed games')
+  if (wins > games) {
+    throw new Error('career.wins cannot exceed games')
+  }
 
   const guildSource = source.clan === undefined || source.clan === null ? null : record(source.clan, 'career.clan')
 

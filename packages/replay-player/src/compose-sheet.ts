@@ -1,8 +1,10 @@
-// Composes a weighted sheet of a pre-drawn set into a look's colours, once, into a bitmap src/draw.ts draws from
-// with drawImage as it does any sheet. A WebGL2 shader does it where there is one, one shared context for the page;
-// without it, or once that context is lost, a 2D canvas does the same sum over its pixels (src/compose.ts). Browser
+// composes a weighted sheet of a pre-drawn set into a look's colours, once, into a bitmap src/draw.ts draws from
+// with drawImage as it does any sheet. a WebGL2 shader does it where there is one, one shared context for the page;
+// without it, or once that context is lost, a 2D canvas does the same sum over its pixels (src/compose.ts). browser
 // only
-import { composePiece, MAX_WEIGHT_SHEETS, MAX_WEIGHTS, type PieceRect, type SheetPixels } from './compose.ts'
+
+import type { PieceRect, SheetPixels } from './compose.ts'
+import { composePiece, MAX_WEIGHT_SHEETS, MAX_WEIGHTS } from './compose.ts'
 
 // ColoredPiece is a piece of a weighted sheet with the colours its weights take in a look, in the order of its
 // weights; a piece with none keeps the base's colours
@@ -16,11 +18,10 @@ function decodeWeighted(blob: Blob): Promise<ImageBitmap> {
   return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
 }
 
-// WeightedPixels are a weighted sheet's base and weight sheets as a canvas hands them back
 type WeightedPixels = { base: SheetPixels; weights: SheetPixels[] }
 
 // WeightedImages is a weighted sheet's decoded base and weight sheets, composed from in each colouring a match gives
-// the sheet. The 2D path reads their pixels once and every colouring shares them: a big sheet's are tens of MB
+// the sheet. the 2D path reads their pixels once and every colouring shares them: a big sheet's are tens of MB
 export class WeightedImages {
   readonly base: ImageBitmap
   readonly weights: ImageBitmap[]
@@ -41,20 +42,24 @@ export class WeightedImages {
   close() {
     this.base.close()
 
-    for (const weight of this.weights) weight.close()
+    for (const weight of this.weights) {
+      weight.close()
+    }
 
     this.read = undefined
   }
 }
 
-// decodeImages decodes a weighted sheet's base and weight sheets. When one fails, those that decoded are closed
+// decodeImages decodes a weighted sheet's base and weight sheets. when one fails, those that decoded are closed
 export async function decodeImages(base: Blob, weights: Blob[]): Promise<WeightedImages> {
   const results = await Promise.allSettled([base, ...weights].map(decodeWeighted))
   const decoded = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
   const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
 
   if (failure) {
-    for (const bitmap of decoded) bitmap.close()
+    for (const bitmap of decoded) {
+      bitmap.close()
+    }
 
     throw failure.reason
   }
@@ -64,31 +69,36 @@ export async function decodeImages(base: Blob, weights: Blob[]): Promise<Weighte
   return new WeightedImages(baseBitmap, weightBitmaps)
 }
 
-// composeSheet is a weighted sheet in its pieces' colours
 export async function composeSheet(images: WeightedImages, pieces: ColoredPiece[]): Promise<ImageBitmap> {
   return (await composeOnGpu(images, pieces)) ?? composeOnCanvas(images, pieces)
 }
 
 function canvasOf(width: number, height: number): Canvas {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height)
+  if (typeof OffscreenCanvas !== 'undefined') {
+    return new OffscreenCanvas(width, height)
+  }
 
   return Object.assign(document.createElement('canvas'), { width, height })
 }
 
 function bitmapOf(canvas: Canvas): Promise<ImageBitmap> {
-  if ('transferToImageBitmap' in canvas) return Promise.resolve(canvas.transferToImageBitmap())
+  if ('transferToImageBitmap' in canvas) {
+    return Promise.resolve(canvas.transferToImageBitmap())
+  }
 
   return createImageBitmap(canvas)
 }
 
-// context2dOf is a canvas's 2D context. One that's read from is kept in memory rather than on the GPU, so reading it
+// context2dOf is a canvas's 2D context. one that's read from is kept in memory rather than on the GPU, so reading it
 // back doesn't wait on the GPU
-function context2dOf(canvas: Canvas, isRead: boolean): OffscreenCanvasRenderingContext2D {
+function context2dOf(canvas: Canvas, isRead: boolean): CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D {
   const context = canvas.getContext('2d', { willReadFrequently: isRead })
 
-  if (!context) throw new Error('compose sheet: no 2D canvas')
+  if (!context) {
+    throw new Error('compose sheet: no 2D canvas')
+  }
 
-  return context as OffscreenCanvasRenderingContext2D
+  return context
 }
 
 function pixelsOf(bitmap: ImageBitmap): SheetPixels {
@@ -109,7 +119,9 @@ export function composeOnCanvas(images: WeightedImages, pieces: ColoredPiece[]):
   const out = new Uint8ClampedArray(base.pixels)
 
   for (const piece of pieces) {
-    if (piece.colors.length > 0) composePiece(base, weights, piece, piece.colors, out)
+    if (piece.colors.length > 0) {
+      composePiece(base, weights, piece, piece.colors, out)
+    }
   }
 
   const canvas = canvasOf(width, height)
@@ -128,8 +140,8 @@ void main() {
 
 // the base arrives as plain colour, so it's multiplied by its alpha and rounded to a byte, as the 2D path's canvas
 // holds it, before the weights are added; the sum is the premultiplied colour the canvas keeps, at most the alpha, as
-// the 2D path's bytes can't say more. A sampler array takes only constant indexes, so each weight sheet has its own
-// line. The framebuffer's first row is the bitmap's last, so a row is read from the other end of the sheet
+// the 2D path's bytes can't say more. a sampler array takes only constant indexes, so each weight sheet has its own
+// line. the framebuffer's first row is the bitmap's last, so a row is read from the other end of the sheet
 const FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 precision highp int;
@@ -173,22 +185,28 @@ let sharedGl: WebGL2RenderingContext | undefined
 
 // isLostSheet says whether a composed sheet went with a lost context: it draws as nothing from then on
 export function isLostSheet(bitmap: ImageBitmap): boolean {
-  if (!madeOnGpu.has(bitmap)) return false
+  if (!madeOnGpu.has(bitmap)) {
+    return false
+  }
 
   return isGpuLost || sharedGl?.isContextLost() === true
 }
 
 // onGpuLost calls a listener once the shared context is lost, so the sheets composed on it can be composed again on
-// the 2D path. Once the context is lost the 2D path takes over for good, so a listener is told at most once
+// the 2D path. once the context is lost the 2D path takes over for good, so a listener is told at most once
 export function onGpuLost(listener: () => void) {
-  if (!isGpuLost) lossListeners.add(listener)
+  if (!isGpuLost) {
+    lossListeners.add(listener)
+  }
 }
 
 function loseGpu() {
   isGpuLost = true
   gpuState = Promise.resolve(null)
 
-  for (const listener of lossListeners) listener()
+  for (const listener of lossListeners) {
+    listener()
+  }
 
   lossListeners.clear()
 }
@@ -201,7 +219,9 @@ async function composeOnGpu(images: WeightedImages, pieces: ColoredPiece[]): Pro
   try {
     const composed = (await gpu())?.compose(images, pieces) ?? null
 
-    if (composed) madeOnGpu.add(composed)
+    if (composed) {
+      madeOnGpu.add(composed)
+    }
 
     return composed
   } catch {
@@ -219,7 +239,9 @@ function gpu(): Promise<Gpu | null> {
 }
 
 async function startGpu(): Promise<Gpu | null> {
-  if (typeof OffscreenCanvas === 'undefined') return null
+  if (typeof OffscreenCanvas === 'undefined') {
+    return null
+  }
 
   const canvas = new OffscreenCanvas(1, 1)
 
@@ -231,15 +253,21 @@ async function startGpu(): Promise<Gpu | null> {
     stencil: false,
   })
 
-  if (!gl) return null
+  if (!gl) {
+    return null
+  }
 
   const program = programOf(gl)
 
-  if (!program) return null
+  if (!program) {
+    return null
+  }
 
   const shader = new ShaderSheet(canvas, gl, program)
 
-  if (!(await composesAsCanvas(shader))) return null
+  if (!(await composesAsCanvas(shader))) {
+    return null
+  }
 
   canvas.addEventListener('webglcontextlost', loseGpu)
   sharedGl = gl
@@ -253,14 +281,13 @@ const CHECK_WEIGHTS = [64, 32, 0, 255, 0, 0, 0, 255]
 const CHECK_PIECE: ColoredPiece = { sx: 0, sy: 0, sw: 2, sh: 1, colors: [0x204060, 0x102030] }
 
 // composesAsCanvas says whether the shader composes a small sheet as the 2D path does, to the level its own rounding
-// allows. A browser that premultiplies an image it was told not to, or reads a weight from the wrong channel, fails
+// allows. a browser that premultiplies an image it was told not to, or reads a weight from the wrong channel, fails
 async function composesAsCanvas(shader: ShaderSheet): Promise<boolean> {
   const images = await checkImages()
 
   try {
     const drawn = shader.composedPixels(images, [CHECK_PIECE])
     const expected = new Uint8ClampedArray(CHECK_BASE)
-    const toPixels = (pixels: number[]) => ({ width: 2, channels: 4, pixels: new Uint8ClampedArray(pixels) })
 
     composePiece(toPixels(CHECK_BASE), [toPixels(CHECK_WEIGHTS)], CHECK_PIECE, CHECK_PIECE.colors, expected)
 
@@ -270,13 +297,18 @@ async function composesAsCanvas(shader: ShaderSheet): Promise<boolean> {
   }
 }
 
-async function checkImages(): Promise<WeightedImages> {
-  const imageOf = (pixels: number[]) =>
-    createImageBitmap(new ImageData(new Uint8ClampedArray(pixels), 2, 1), {
-      premultiplyAlpha: 'none',
-      colorSpaceConversion: 'none',
-    })
+function toPixels(pixels: number[]) {
+  return { width: 2, channels: 4, pixels: new Uint8ClampedArray(pixels) }
+}
 
+function imageOf(pixels: number[]): Promise<ImageBitmap> {
+  return createImageBitmap(new ImageData(new Uint8ClampedArray(pixels), 2, 1), {
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none',
+  })
+}
+
+async function checkImages(): Promise<WeightedImages> {
   const [base, weights] = await Promise.all([imageOf(CHECK_BASE), imageOf(CHECK_WEIGHTS)])
 
   return new WeightedImages(base, [weights])
@@ -289,7 +321,9 @@ function premultiplied(pixels: Uint8ClampedArray): Uint8ClampedArray {
   for (let at = 0; at < pixels.length; at += 4) {
     const alpha = pixels[at + 3]
 
-    for (let channel = 0; channel < 3; channel++) out[at + channel] = Math.round((pixels[at + channel] * alpha) / 255)
+    for (let channel = 0; channel < 3; channel++) {
+      out[at + channel] = Math.round((pixels[at + channel] * alpha) / 255)
+    }
 
     out[at + 3] = alpha
   }
@@ -316,7 +350,9 @@ function programOf(gl: WebGL2RenderingContext): WebGLProgram | null {
 function shaderOf(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)
 
-  if (!shader) throw new Error('compose sheet: no shader')
+  if (!shader) {
+    throw new Error('compose sheet: no shader')
+  }
 
   gl.shaderSource(shader, source)
   gl.compileShader(shader)
@@ -348,10 +384,12 @@ class ShaderSheet {
     this.height = gl.getUniformLocation(program, 'height')
     // a weight sheet a sheet doesn't have reads as nothing, and its colours are 0
     this.none = this.texture(null)
-    this.largest = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number
+    // not a number only on a broken context, where every sheet is then too large and goes to the 2D path
+    const largest: unknown = gl.getParameter(gl.MAX_TEXTURE_SIZE)
+
+    this.largest = typeof largest === 'number' ? largest : 0
   }
 
-  // compose is the composed sheet, or null when this context can't compose it
   compose(images: WeightedImages, pieces: ColoredPiece[]): ImageBitmap | null {
     return this.render(images, pieces) ? this.canvas.transferToImageBitmap() : null
   }
@@ -359,7 +397,9 @@ class ShaderSheet {
   // composedPixels is a composed sheet's pixels as the context holds them, premultiplied and in the framebuffer's row
   // order, or null when this context can't compose it
   composedPixels(images: WeightedImages, pieces: ColoredPiece[]): Uint8Array | null {
-    if (!this.render(images, pieces)) return null
+    if (!this.render(images, pieces)) {
+      return null
+    }
 
     const gl = this.gl
     const pixels = new Uint8Array(images.base.width * images.base.height * 4)
@@ -374,24 +414,32 @@ class ShaderSheet {
   private render(images: WeightedImages, pieces: ColoredPiece[]): boolean {
     const gl = this.gl
 
-    if (gl.isContextLost() || !this.fits(images.base.width, images.base.height)) return false
+    if (gl.isContextLost() || !this.fits(images.base.width, images.base.height)) {
+      return false
+    }
 
     const textures: WebGLTexture[] = []
 
     try {
-      for (const image of [images.base, ...images.weights]) textures.push(this.texture(image))
+      for (const image of [images.base, ...images.weights]) {
+        textures.push(this.texture(image))
+      }
 
       this.bind(textures)
       this.draw(images.base.width, images.base.height, pieces)
 
       return !gl.isContextLost() && gl.getError() === gl.NO_ERROR
     } finally {
-      for (const texture of textures) gl.deleteTexture(texture)
+      for (const texture of textures) {
+        gl.deleteTexture(texture)
+      }
     }
   }
 
   private fits(width: number, height: number): boolean {
-    if (width > this.largest || height > this.largest) return false
+    if (width > this.largest || height > this.largest) {
+      return false
+    }
 
     this.canvas.width = width
     this.canvas.height = height
@@ -408,8 +456,11 @@ class ShaderSheet {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE)
 
-    if (image) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
-    else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    if (image) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image)
+    } else {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+    }
 
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
@@ -441,7 +492,9 @@ class ShaderSheet {
     for (const piece of pieces) {
       colors.fill(0)
 
-      for (const [colorIndex, color] of piece.colors.entries()) colors.set(rgbOf(color), colorIndex * 3)
+      for (const [colorIndex, color] of piece.colors.entries()) {
+        colors.set(rgbOf(color), colorIndex * 3)
+      }
 
       gl.uniform3fv(this.colors, colors)
       gl.scissor(piece.sx, height - piece.sy - piece.sh, piece.sw, piece.sh)

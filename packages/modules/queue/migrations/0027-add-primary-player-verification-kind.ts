@@ -1,6 +1,6 @@
-// Lets primary-player verification run as a kind of its own. Only adds an alternative, so the release still serving
-// and one rolled back to keep working: nothing writes the new kind until a later release. Widened NOT VALID;
-// refresh-operations/0028 validates.
+// lets primary-player verification run as a kind of its own. only adds an alternative, so the release still serving
+// and one rolled back to keep working: nothing writes the new kind until a later release. widened NOT VALID;
+// refresh-operations/0028 validates
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations

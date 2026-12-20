@@ -8,22 +8,18 @@ import { reviewPhaseOf } from '../src/components/match/review/review-phase'
 import { reviewChoicesOf } from '../src/components/match/review/review-stops'
 import { damageText, pointerTimeMs } from '../src/components/match/review/timeline-readout'
 import { bodyMiddle, bodyPxOf, bodyRingDiameter } from '../src/components/match/stage/body-ring'
-import {
-  type Camera,
-  cameraOn,
-  fixedCamera,
-  frameAspect,
-  inFrame,
-  unitInFrame,
-} from '../src/components/match/stage/play-camera'
+import type { Camera } from '../src/components/match/stage/play-camera'
+import { cameraOn, fixedCamera, frameAspect, inFrame, unitInFrame } from '../src/components/match/stage/play-camera'
 import { readPlaybackTimeline, stepAt } from '../src/components/match/stage/playback-timeline'
-import { type Pose, posesAt } from '../src/components/match/stage/pose'
+import type { Pose } from '../src/components/match/stage/pose'
+import { posesAt } from '../src/components/match/stage/pose'
 import { transportCornerPx } from '../src/components/match/stage/StageControls'
 import { tagHeightPx, tagLifts, tagWidthPx } from '../src/components/match/stage/tag-stack'
 import { advanceClockMs } from '../src/components/match/stage/use-playback'
-import { type InsightsFixture, type PlaybackFixture, readInsights, readPlayback } from './match-fixtures'
+import type { InsightsFixture, PlaybackFixture } from './match-fixtures'
+import { readInsights, readPlayback } from './match-fixtures'
 
-// a player standing at a spot of the frame, in shares
+// x and y in shares of the frame
 function poseAt(slot: number, x: number, y: number): Pose {
   return {
     slot,
@@ -41,8 +37,8 @@ function poseAt(slot: number, x: number, y: number): Pose {
 
 const frame = { width: 1000, height: 560 }
 
-// every pair of tags lifted over their players, as laid out in the frame's pixels
-function overlappingPairs(poses: Pose[]): [number, number][] {
+// in the frame's pixels, with each tag lifted over its player
+function overlappingPairs(poses: Pose[]): Array<[number, number]> {
   const lifts = tagLifts(poses, frame)
 
   const tags = poses.map((pose) => ({
@@ -92,10 +88,11 @@ describe('the replay clock', () => {
   })
 })
 
-// the damage the timeline itself gives a player at a time of the clock: at the step the time falls in, rounded to a
-// whole number, and a dash while the player is out of play
+// at the step the time falls in, rounded, and a dash while the player is out of play
 function timelineDamageText(pose: Pose | undefined): string {
-  if (!pose?.isInPlay) return '–'
+  if (!pose?.isInPlay) {
+    return '–'
+  }
 
   return String(Math.round(pose.damage))
 }
@@ -153,14 +150,16 @@ describe('the readout over the lanes', () => {
 
 type Size = { width: number; height: number }
 
-// every player where the insights' position tracks have them at a time; out of play where a track has no sample near it
+// out of play where a track has no sample near the time
 function trackedPoses(insights: MatchInsights, timeMs: number): Pose[] {
   const { marks, sampleMs } = insights.insights.stage
 
   return marks.tracks.flatMap((track) => {
     const spot = track.spots.findLast(([atMs]) => atMs <= timeMs)
 
-    if (!spot) return []
+    if (!spot) {
+      return []
+    }
 
     const pose = poseAt(track.slot, spot[1], spot[2])
 
@@ -168,8 +167,8 @@ function trackedPoses(insights: MatchInsights, timeMs: number): Pose[] {
   })
 }
 
-// the stage at the widths a desktop page gives it, the cards as tall as their longest stop, and the lanes' band as
-// high as the panel of lanes with its gap: two lanes in a duel, four with a gap between the teams in doubles
+// desktop stage widths; cards as tall as their longest stop, and the lanes' band as high as the lane panel with its
+// gap: two lanes in a duel, four in doubles with a gap between the teams
 const stageWidthsPx = [640, 780, 1040, 1300]
 // fullscreen keeps the lanes on the bottom edge
 const fullscreenWidthsPx = [1640, 1920, 2040]
@@ -199,10 +198,7 @@ type Check = {
   isClear: boolean
 }
 
-// the camera a stop is seen through: where it looks at a time of the match
 type StopCamera = { name: CameraName; at: (timeMs: number) => Camera }
-// a stage as laid out, the edge its lanes lie along, whether the players on it are drawn as their legends, and the
-// camera that shows them
 type Layout = { stage: Size; edge: Edge; areLegends: boolean; camera: StopCamera }
 
 const playbackFixtures: PlaybackFixture[] = ['duel-a', 'doubles-b']
@@ -215,7 +211,7 @@ function fixedCameraOf(box: StageBox): StopCamera {
   return { name: 'fixed', at: () => fixedCamera(box) }
 }
 
-// the game's camera, played over the fixture's timeline inside the stage box as the page plays it
+// played over the fixture's timeline inside the stage box, as the page plays it
 function gameCameraOf(name: PlaybackFixture, box: StageBox): StopCamera {
   const timeline = readPlaybackTimeline(readPlayback(name))
   const bounds = { x: box.minX, y: box.minY, width: box.width, height: box.height }
@@ -224,7 +220,9 @@ function gameCameraOf(name: PlaybackFixture, box: StageBox): StopCamera {
   const at = (timeMs: number) => {
     const view = cameraAt(track, stepAt(timeline, timeMs))
 
-    if (!view) throw new Error(`the camera has no view at ${timeMs} ms`)
+    if (!view) {
+      throw new Error(`the camera has no view at ${timeMs} ms`)
+    }
 
     return cameraOn(view)
   }
@@ -232,8 +230,8 @@ function gameCameraOf(name: PlaybackFixture, box: StageBox): StopCamera {
   return { name: 'game', at }
 }
 
-// the card a review stop gets, as the page picks it: upright where it has a place clear of the stop's players, wide
-// where it hasn't. the players stand where the camera shows them, as tokens or as legends as big as it makes them
+// upright where the card fits clear of the stop's players, wide where it doesn't; players stand where the camera shows
+// them, as tokens or as legends at its zoom
 function checkStop(insights: MatchInsights, stop: ReviewStop, layout: Layout): Check {
   const { stage, edge, areLegends } = layout
   const moment = insights.insights.moments.find((entry) => entry.key === stop.momentKey)

@@ -1,6 +1,7 @@
 import type { Habit, HabitMoment, HabitOption } from '@brawltome/contracts'
 import { dodgesOf, isChaseDodge } from '../events'
-import { type Cost, costWithin, type MatchFacts } from '../facts'
+import type { Cost, MatchFacts } from '../facts'
+import { costWithin } from '../facts'
 import type { DodgeEvent } from '../line'
 import { nearestEnemy } from '../positions'
 import { stateOf, toMs } from '../record'
@@ -8,8 +9,6 @@ import { valueAt } from '../series'
 import { directionKey, directionLabels } from './dodge-direction'
 import { makeHabit, minimumSample } from './habit'
 import { stunExits } from './reaction-habits'
-
-// where a player dodges and when: the direction relative to the nearest enemy, and what was going on
 
 const timingLabels = {
   'after-hit': 'Right after a hit',
@@ -33,7 +32,9 @@ function directionMoments(facts: MatchFacts, slot: number, dodges: DodgeEvent[])
   return dodges.flatMap((dodge): HabitMoment[] => {
     const option = directionKey(facts.record, slot, dodge)
 
-    if (option === null) return []
+    if (option === null) {
+      return []
+    }
 
     return [{ timeMs: toMs(facts.record, dodge.step), option, ...dodgeCost(facts, slot, dodge) }]
   })
@@ -83,7 +84,9 @@ export function dodgeAfterHitHabit(facts: MatchFacts, slot: number): Habit {
 function isUnderThreat(facts: MatchFacts, slot: number, step: number): boolean {
   const enemy = nearestEnemy(facts.record, slot, step)
 
-  if (enemy === null) return false
+  if (enemy === null) {
+    return false
+  }
 
   const isEnemyAttacking = valueAt(stateOf(facts.record, enemy).move, step, '') !== ''
 
@@ -95,9 +98,13 @@ function isUnderThreat(facts: MatchFacts, slot: number, step: number): boolean {
 }
 
 function timingOf(facts: MatchFacts, slot: number, exits: number[], dodge: DodgeEvent): string {
-  if (isChaseDodge(dodge)) return 'chase'
+  if (isChaseDodge(dodge)) {
+    return 'chase'
+  }
 
-  if (isAfterHit(exits, dodge)) return 'after-hit'
+  if (isAfterHit(exits, dodge)) {
+    return 'after-hit'
+  }
 
   return isUnderThreat(facts, slot, dodge.step) ? 'threat' : 'neutral'
 }

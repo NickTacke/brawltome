@@ -2,16 +2,17 @@ import type { Database } from '@brawltome/foundation'
 
 export type ProfileViewDemand = { brawlhallaId: number; viewDays: number; lastViewedOn: string }
 
-// Per-player, per-day view counts: the demand signal for background refreshes. Only the player and the day are kept,
-// never who viewed.
+// the demand signal for background refreshes. only the player and the day are kept, never who viewed
 export function createPostgresProfileViews(database: Database) {
   const client = database.sql
 
   return {
-    // Counts only players with a name source behind their reference (the same sources the reference read uses), so
-    // made-up IDs never become background refresh demand. New players arrive through the admitted interactive refresh.
+    // counts only players with a name source behind their reference, so made-up ids never become background refresh
+    // demand. new players arrive through the admitted interactive refresh
     async recordView(brawlhallaId: number): Promise<void> {
-      if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > 2_147_483_647) return
+      if (!Number.isSafeInteger(brawlhallaId) || brawlhallaId < 1 || brawlhallaId > 2_147_483_647) {
+        return
+      }
 
       await client`
         INSERT INTO players.profile_view_days (day, brawlhalla_id, views)
@@ -33,9 +34,9 @@ export function createPostgresProfileViews(database: Database) {
       `
     },
 
-    // Players viewed within the window, with the number of distinct days they were viewed on.
+    // with the number of distinct days each was viewed on
     async viewDemand(input: { days: number }): Promise<ProfileViewDemand[]> {
-      const rows = await client<{ brawlhalla_id: number; view_days: number; last_viewed_on: string }[]>`
+      const rows = await client<Array<{ brawlhalla_id: number; view_days: number; last_viewed_on: string }>>`
         SELECT brawlhalla_id, count(*)::integer AS view_days, max(day)::text AS last_viewed_on
         FROM players.profile_view_days
         WHERE day > (clock_timestamp() AT TIME ZONE 'UTC')::date - ${input.days}::integer

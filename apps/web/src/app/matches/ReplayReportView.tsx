@@ -243,8 +243,8 @@ function ReplayDetails({ report }: { report: ReplayReport }) {
           <section>
             <h4 className="font-black">Limitations</h4>
             <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
-              {report.limitations.map((limitation, index) => (
-                <li key={`${limitation.code}-${index}`}>
+              {report.limitations.map((limitation) => (
+                <li key={`${limitation.code}-${limitation.text}`}>
                   <span className="font-mono">{limitation.code}</span>: {limitation.text}
                 </li>
               ))}

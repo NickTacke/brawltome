@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchesView } from '../src/components/matches/MatchesView'
 import { MatchView } from '../src/components/matches/MatchView'
-import { formatDuration, type MatchesPage, replayStatusText } from '../src/components/matches/matches-model'
+import type { MatchesPage } from '../src/components/matches/matches-model'
+import { formatDuration, replayStatusText } from '../src/components/matches/matches-model'
 
 async function renderInRouter(element: ReactNode): Promise<string> {
   const rootRoute = createRootRoute({ component: () => element })

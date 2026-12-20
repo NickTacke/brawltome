@@ -1,9 +1,8 @@
 import { buttonMaskOf } from './inputs'
 import type { Line, LineEvent, LinePlayer, PlayerState, Track } from './line'
-import { type PlayerStats, readPlayerStats } from './player-stats'
+import type { PlayerStats } from './player-stats'
+import { readPlayerStats } from './player-stats'
 import { valueAt } from './series'
-
-// one match line, read once into what every reading of it starts from
 
 export type MatchRecord = {
   line: Line
@@ -27,7 +26,9 @@ export type MatchRecord = {
 function stateOfLine(line: Line, slot: number): PlayerState {
   const state = line.timeline.state[String(slot)]
 
-  if (!state) throw new Error(`read the timeline of slot ${slot}: the line has no state for it`)
+  if (!state) {
+    throw new Error(`read the timeline of slot ${slot}: the line has no state for it`)
+  }
 
   return state
 }
@@ -48,7 +49,7 @@ export function readRecord(line: Line): MatchRecord {
     players: line.match.players,
     events: timeline.events,
     states: new Map(slots.map((slot) => [slot, stateOfLine(line, slot)])),
-    tracks: new Map(slots.flatMap((slot) => (tracks[String(slot)] ? [[slot, tracks[String(slot)] as Track]] : []))),
+    tracks: new Map(slots.flatMap((slot) => (tracks[String(slot)] ? [[slot, tracks[String(slot)]]] : []))),
     positionEvery: every,
     buttonMask: buttonMaskOf(timeline.inputBits),
     stats: new Map(slots.map((slot) => [slot, readPlayerStats(line, slot)])),
@@ -62,7 +63,9 @@ export function toMs(record: MatchRecord, step: number): number {
 export function stateOf(record: MatchRecord, slot: number): PlayerState {
   const state = record.states.get(slot)
 
-  if (!state) throw new Error(`read replay state for slot ${slot}: not in the record`)
+  if (!state) {
+    throw new Error(`read replay state for slot ${slot}: not in the record`)
+  }
 
   return state
 }
@@ -70,12 +73,14 @@ export function stateOf(record: MatchRecord, slot: number): PlayerState {
 export function statsOf(record: MatchRecord, slot: number): PlayerStats {
   const stats = record.stats.get(slot)
 
-  if (!stats) throw new Error(`read stats for slot ${slot}: not in the record`)
+  if (!stats) {
+    throw new Error(`read stats for slot ${slot}: not in the record`)
+  }
 
   return stats
 }
 
-/** The team in a team match, the player's own slot otherwise. */
+// the team in a team match, the player's own slot otherwise
 export function sideOf(record: MatchRecord, slot: number): number {
   const player = record.players.find((entry) => entry.slot === slot)
 

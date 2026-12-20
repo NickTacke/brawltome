@@ -16,7 +16,6 @@ const sides = {
 
 type IconTooltipProps = { label: string; align?: keyof typeof alignments; side?: keyof typeof sides }
 
-/** The name of an icon that has no visible label, shown below it on hover and keyboard focus. */
 export function IconTooltip({ label, align = 'center', side = 'below' }: IconTooltipProps) {
   return (
     <span

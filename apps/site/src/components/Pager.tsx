@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { formatWhole } from '../lib'
 import { dropFocusBeforePress } from './drop-focus-before-press'
 
@@ -11,7 +11,9 @@ const arrowStyle =
 export function pageRange(page: number, pageSize: number, total: number): { first: number; last: number } {
   const first = (page - 1) * pageSize + 1
 
-  if (total === 0 || page < 1 || first > total) return { first: 0, last: 0 }
+  if (total === 0 || page < 1 || first > total) {
+    return { first: 0, last: 0 }
+  }
 
   return { first, last: Math.min(page * pageSize, total) }
 }
@@ -19,7 +21,9 @@ export function pageRange(page: number, pageSize: number, total: number): { firs
 export function parsePageInput(value: string, pages: number): number | null {
   const requested = Number.parseInt(value, 10)
 
-  if (Number.isNaN(requested) || requested < 1 || requested > pages) return null
+  if (Number.isNaN(requested) || requested < 1 || requested > pages) {
+    return null
+  }
 
   return requested
 }
@@ -33,7 +37,9 @@ type ArrowProps = { label: string; isDisabled: boolean; onPress: () => void; chi
 // aria-disabled, because a disabled button loses focus and a keyboard user would be sent back to the top of the page
 function PagerArrow({ label, isDisabled, onPress, children }: ArrowProps) {
   function press() {
-    if (!isDisabled) onPress()
+    if (!isDisabled) {
+      onPress()
+    }
   }
 
   return (
@@ -54,10 +60,13 @@ type PageInputProps = { label: string; page: number; pages: number; onPage: (pag
 
 function PageInput({ label, page, pages, onPage }: PageInputProps) {
   const [draft, setDraft] = useState(String(page))
+  const [draftPage, setDraftPage] = useState(page)
 
-  useEffect(() => {
+  // a page turned from outside shows in the box, over whatever was typed
+  if (draftPage !== page) {
+    setDraftPage(page)
     setDraft(String(page))
-  }, [page])
+  }
 
   function submit() {
     const requested = parsePageInput(draft, pages)
@@ -79,7 +88,9 @@ function PageInput({ label, page, pages, onPage }: PageInputProps) {
       onChange={(event) => setDraft(event.target.value)}
       onBlur={() => setDraft(String(page))}
       onKeyDown={(event) => {
-        if (event.key === 'Enter') submit()
+        if (event.key === 'Enter') {
+          submit()
+        }
       }}
       className="h-8 w-10 rounded-control border border-line bg-transparent text-center font-mono text-text"
     />
@@ -95,7 +106,6 @@ type PageControlsProps = {
   onPage: (page: number) => void
 }
 
-/** The arrows and the page box, on their own for the top of a board. */
 export function PageControls({ label, navLabel = `${label} pages`, page, pages, onPage }: PageControlsProps) {
   return (
     <nav aria-label={navLabel} className="flex items-center gap-2">

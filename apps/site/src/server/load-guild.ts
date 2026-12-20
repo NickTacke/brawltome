@@ -1,13 +1,8 @@
-import {
-  type ClanProfileContract,
-  type ClanStandingContract,
-  clanProfileSchema,
-  clanStandingSchema,
-  type PlayerRankedSummaryContract,
-  playerRankedSummariesSchema,
-} from '@brawltome/contracts'
+import type { ClanProfileContract, ClanStandingContract, PlayerRankedSummaryContract } from '@brawltome/contracts'
+import { clanProfileSchema, clanStandingSchema, playerRankedSummariesSchema } from '@brawltome/contracts'
 import { postApi, readApi } from './api'
-import { failureText, optionalRead, readOptional } from './optional-read'
+import { optionalRead, readOptional } from './optional-read'
+import { logFailure } from './telemetry'
 
 export type GuildPage = {
   clan: ClanProfileContract
@@ -25,7 +20,9 @@ const summaryBatchSize = 250
 export function batchIds(ids: number[], batchSize = summaryBatchSize): number[][] {
   const batches: number[][] = []
 
-  for (let start = 0; start < ids.length; start += batchSize) batches.push(ids.slice(start, start + batchSize))
+  for (let start = 0; start < ids.length; start += batchSize) {
+    batches.push(ids.slice(start, start + batchSize))
+  }
 
   return batches
 }
@@ -35,7 +32,7 @@ async function readProfile(guildId: number): Promise<ClanProfileContract | null>
   try {
     return await readApi(`/clans/${guildId}`, clanProfileSchema.nullable(), `load guild ${guildId}`)
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.guild.load_failed', error)
 
     throw new Error(`load guild ${guildId}: the guild could not be read`)
   }
@@ -73,7 +70,9 @@ async function readSummaries(guildId: number, memberIds: number[]): Promise<Summ
 export async function loadGuild(guildId: number): Promise<GuildPage | null> {
   const clan = await readProfile(guildId)
 
-  if (!clan) return null
+  if (!clan) {
+    return null
+  }
 
   const memberIds = clan.members.map((member) => member.brawlhallaId)
 

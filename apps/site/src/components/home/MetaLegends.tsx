@@ -28,7 +28,7 @@ function MetaLegendTile({ legend }: { legend: MetaLegend }) {
   )
 }
 
-/** The legends players rated 2200+ play most this season, with each one's share of their games. */
+// the legends players rated 2200+ play most this season
 export function MetaLegends({ legends }: { legends: MetaLegend[] }) {
   return (
     <section className="min-w-0">

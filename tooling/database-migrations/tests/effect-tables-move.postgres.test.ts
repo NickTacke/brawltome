@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { type Migration, migratePostgres } from '@brawltome/foundation'
+import type { Migration } from '@brawltome/foundation'
+import { migratePostgres } from '@brawltome/foundation'
 import { ensureServerRoles } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { orderedMigrations } from '../src/inventories'
@@ -106,7 +107,9 @@ function migrationsWithout(identities: ReadonlySet<string>): Migration[] {
     const dependencies = [migration.predecessor, ...(migration.requires ?? [])]
     const isSkipped = skipped.has(migration.identity) || dependencies.some((identity) => skipped.has(identity ?? ''))
 
-    if (isSkipped) skipped.add(migration.identity)
+    if (isSkipped) {
+      skipped.add(migration.identity)
+    }
 
     return !isSkipped
   })
@@ -151,28 +154,30 @@ async function findCompatibilityObjects(sql: postgres.Sql): Promise<string[]> {
   const found: string[] = []
 
   for (const view of compatibilityViews) {
-    const [{ name }] = await sql<{ name: string | null }[]>`
+    const [{ name }] = await sql<Array<{ name: string | null }>>`
       SELECT to_regclass(${`refresh_operations.${view}`})::text AS name
     `
 
-    if (name) found.push(view)
+    if (name) {
+      found.push(view)
+    }
   }
 
   for (const signature of compatibilityFunctions) {
-    const [{ name }] = await sql<{ name: string | null }[]>`
+    const [{ name }] = await sql<Array<{ name: string | null }>>`
       SELECT to_regprocedure(${`refresh_operations.${signature}`})::text AS name
     `
 
-    if (name) found.push(signature)
+    if (name) {
+      found.push(signature)
+    }
   }
 
   return found
 }
 
-async function asRole(role: string, run: (transaction: postgres.Sql) => Promise<void>): Promise<void> {
-  await owner.begin(async (transactionHandle) => {
-    const transaction = transactionHandle as unknown as postgres.Sql
-
+async function asRole(role: string, run: (transaction: postgres.TransactionSql) => Promise<void>): Promise<void> {
+  await owner.begin(async (transaction) => {
     await transaction.unsafe(`SET LOCAL ROLE "${role}"`)
     await run(transaction)
   })
@@ -268,7 +273,9 @@ async function seedRowsBeforeTheMove(): Promise<void> {
 }
 
 beforeAll(async () => {
-  if (!serverUrl) return
+  if (!serverUrl) {
+    return
+  }
 
   admin = postgres(urlForDatabase('postgres'), { max: 1 })
   await admin.unsafe(`CREATE DATABASE "${databaseName}"`)
@@ -296,7 +303,9 @@ beforeAll(async () => {
 }, 60_000)
 
 afterAll(async () => {
-  if (!serverUrl) return
+  if (!serverUrl) {
+    return
+  }
 
   await owner?.end()
   await admin?.unsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`)
@@ -375,13 +384,13 @@ describeWithDatabase('queue effect tables at their owners', () => {
 
   // plpgsql bodies are stored as text, so postgres would let these drops through and fail when the body next ran
   test('no surviving view or function body names a dropped object', async () => {
-    const [control] = await owner<{ matches: boolean }[]>`
+    const [control] = await owner<Array<{ matches: boolean }>>`
       SELECT 'FROM queue.proof_effects WHERE' ~ ${droppedNamePattern} AS matches
     `
 
     expect(control.matches).toBe(true)
 
-    const references = await owner<{ name: string }[]>`
+    const references = await owner<Array<{ name: string }>>`
       SELECT n.nspname || '.' || p.proname AS name
       FROM pg_proc p
       JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -486,27 +495,27 @@ describeWithDatabase('queue effect tables at their owners', () => {
 
   describe('statistics effect tables', () => {
     test('owner schema holds the rows seeded before the move', async () => {
-      const [effect] = await owner<{ operation_id: string; kind: string }[]>`
+      const [effect] = await owner<Array<{ operation_id: string; kind: string }>>`
         SELECT operation_id, kind FROM statistics.statistics_collection_effects
         WHERE operation_key = ${`seeded:${collectionOperationKey}`}
       `
 
       expect(effect).toEqual({ operation_id: collectionOperationId, kind: collectionKind })
 
-      const [seal] = await owner<{ publication_operation_id: string }[]>`
+      const [seal] = await owner<Array<{ publication_operation_id: string }>>`
         SELECT publication_operation_id FROM statistics.statistics_collection_seals
         WHERE collection_operation_id = ${sealedCollectionOperationId}
       `
 
       expect(seal.publication_operation_id).toBe(publicationOperationId)
 
-      const [publication] = await owner<{ operation_id: string }[]>`
+      const [publication] = await owner<Array<{ operation_id: string }>>`
         SELECT operation_id FROM statistics.statistics_publication_effects WHERE operation_id = ${publicationOperationId}
       `
 
       expect(publication.operation_id).toBe(publicationOperationId)
 
-      const [legendMeta] = await owner<{ operation_id: string }[]>`
+      const [legendMeta] = await owner<Array<{ operation_id: string }>>`
         SELECT operation_id FROM statistics.statistics_legend_meta_publication_effects
         WHERE operation_id = ${publicationOperationId}
       `
@@ -539,7 +548,7 @@ describeWithDatabase('queue effect tables at their owners', () => {
       )
 
       await asRole(runtimeRole, async (transaction) => {
-        const [effect] = await transaction<{ result: string }[]>`
+        const [effect] = await transaction<Array<{ result: string }>>`
           SELECT statistics.record_statistics_collection_effect(
             ${collectionId}, ${collectionKey}, ${collectionKind}, ${leaseOwner}, ${1}
           ) AS result
@@ -555,20 +564,20 @@ describeWithDatabase('queue effect tables at their owners', () => {
 
   describe('rankings effect tables', () => {
     test('owner schema holds the rows seeded before the move, with their foreign key', async () => {
-      const [effect] = await owner<{ operation_id: string; operation_kind: string }[]>`
+      const [effect] = await owner<Array<{ operation_id: string; operation_kind: string }>>`
         SELECT operation_id, operation_kind FROM rankings.leaderboard_effects
         WHERE operation_key = ${`seeded:${leaderboardOperationKey}`}
       `
 
       expect(effect).toEqual({ operation_id: leaderboardOperationId, operation_kind: leaderboardKind })
 
-      const [progress] = await owner<{ next_page: number }[]>`
+      const [progress] = await owner<Array<{ next_page: number }>>`
         SELECT next_page FROM rankings.leaderboard_deep_crawl_progress WHERE region = 'EU'
       `
 
       expect(progress.next_page).toBe(2)
 
-      const [modeProgress] = await owner<{ next_page: number }[]>`
+      const [modeProgress] = await owner<Array<{ next_page: number }>>`
         SELECT next_page FROM rankings.leaderboard_deep_crawl_mode_progress WHERE mode = '2v2' AND region = 'EU'
       `
 
@@ -598,7 +607,7 @@ describeWithDatabase('queue effect tables at their owners', () => {
       )
 
       await asRole(runtimeRole, async (transaction) => {
-        const [effect] = await transaction<{ result: string }[]>`
+        const [effect] = await transaction<Array<{ result: string }>>`
           SELECT rankings.record_leaderboard_effect(
             ${operationId}, ${operationKey}, ${leaderboardKind}, ${leaseOwner}, ${1}
           ) AS result
@@ -618,7 +627,7 @@ describeWithDatabase('queue effect tables at their owners', () => {
 
   describe('accounts.proof_effects', () => {
     test('owner schema holds the row seeded before the move', async () => {
-      const rows = await owner<{ operation_id: string; effect_value: unknown }[]>`
+      const rows = await owner<Array<{ operation_id: string; effect_value: unknown }>>`
         SELECT operation_id, effect_value FROM accounts.proof_effects WHERE operation_key = ${`seeded:${proofOperationKey}`}
       `
 
@@ -653,7 +662,7 @@ describeWithDatabase('queue effect tables at their owners', () => {
 
   describe('players.primary_monitoring_reconciliation', () => {
     test('owner schema holds the row seeded before the move', async () => {
-      const [row] = await owner<{ observed_at: Date }[]>`
+      const [row] = await owner<Array<{ observed_at: Date }>>`
         SELECT observed_at FROM players.primary_monitoring_reconciliation WHERE singleton
       `
 

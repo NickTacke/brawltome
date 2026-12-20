@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { legendWeapons } from '@brawltome/contracts/legend-weapons'
-import { type CareerLegend, knownWeapons, type RankedLegend, weaponStats } from '../src/components/player/weapon-stats'
+import type { CareerLegend, RankedLegend } from '../src/components/player/weapon-stats'
+import { knownWeapons, weaponStats } from '../src/components/player/weapon-stats'
 
 const [playableId, playableWeapons] = [...legendWeapons.entries()][0] as [
   number,

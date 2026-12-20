@@ -9,7 +9,7 @@ const team = (brawlhallaIdOne: number, brawlhallaIdTwo: number, teamName: string
   teamName,
 })
 
-const read = (fixedTeams: ReturnType<typeof team>[], name: string | null = 'Owner') =>
+const read = (fixedTeams: Array<ReturnType<typeof team>>, name: string | null = 'Owner') =>
   readTeammateNames({ brawlhallaId: ownerId, name, fixedTeams })
 
 describe('Teammate names in 2v2 team names', () => {

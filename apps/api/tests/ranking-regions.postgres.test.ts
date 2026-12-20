@@ -1,16 +1,20 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import { type LeaderboardOperationKind, type OperationLease, queueModule } from '@brawltome/queue'
+import type { LeaderboardOperationKind, OperationLease } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type {
+  LeaderboardPageSource,
+  RankingPublicationAuthorization,
+  RegionalLeaderboardScope,
+} from '@brawltome/ranking'
 import {
   collectAndPublishLeaderboardGeneration,
   createPostgresRanking,
-  type LeaderboardPageSource,
   LeaderboardSourceError,
   leaderboardCollectionContract,
-  type RankingPublicationAuthorization,
-  type RegionalLeaderboardScope,
   rankingModule,
   reconcileLeaderboardSchedule,
   regionalLeaderboardScopes,
@@ -69,7 +73,9 @@ function authorizationOf(lease: LeaderboardLease, windowAt: Date | null): Rankin
 }
 
 function requireLeaderboardLease(lease: OperationLease | null): LeaderboardLease {
-  if (lease?.kind !== 'leaderboard-1v1') throw new Error('Expected a 1v1 leaderboard lease')
+  if (lease?.kind !== 'leaderboard-1v1') {
+    throw new Error('Expected a 1v1 leaderboard lease')
+  }
 
   return lease
 }
@@ -121,7 +127,9 @@ function scanSource(
 
       const rankings = [sourceRow(playerIdOf(region), region, 1, wins)]
 
-      if (hasUsEastVisitor && region === 'US-E') rankings.push(sourceRow(usEastVisitorId, 'EU', 2, wins))
+      if (hasUsEastVisitor && region === 'US-E') {
+        rankings.push(sourceRow(usEastVisitorId, 'EU', 2, wins))
+      }
 
       return { rankings, totalPages: 1 }
     },
@@ -162,7 +170,7 @@ function minutesAfter(time: Date, minutes: number): Date {
 }
 
 async function failuresFor(windowAt: Date) {
-  const failures = await database.sql<{ scope: string; code: string }[]>`
+  const failures = await database.sql<Array<{ scope: string; code: string }>>`
     SELECT scope, code FROM rankings.collection_failures
     WHERE mode = '1v1' AND schedule_window_at = ${windowAt}
     ORDER BY scope
@@ -345,7 +353,7 @@ describe('leaderboard regions publish apart', () => {
       last_error: { code: 'superseded_scheduled_operation' },
     })
 
-    const published = await database.sql<{ operation_key: string; scope: string }[]>`
+    const published = await database.sql<Array<{ operation_key: string; scope: string }>>`
       SELECT generation.operation_key, snapshot.scope
       FROM rankings.generations generation
       JOIN rankings.snapshots snapshot ON snapshot.generation_id = generation.id AND snapshot.mode = generation.mode

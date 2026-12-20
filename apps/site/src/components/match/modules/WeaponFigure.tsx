@@ -2,7 +2,6 @@ import type { WeaponRow } from '@brawltome/contracts'
 import { formatClock, formatDamage } from '../match-format'
 import { weaponImageUrl } from './weapon-image'
 
-/** A weapon a player held: the damage its moves did, and how long they held it. */
 export function WeaponFigure({ weapon }: { weapon: WeaponRow }) {
   return (
     <div className="flex min-w-0 items-center gap-2" title={`${weapon.label}, held ${formatClock(weapon.heldMs)}`}>

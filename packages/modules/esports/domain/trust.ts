@@ -40,8 +40,8 @@ export function nameKey(name: string): string {
   const letters = withoutTag
     .replace(/#\d+$/, '')
     .toLowerCase()
-    .replace(/[0134578]/g, (digit) => leet[digit] ?? digit)
-    .replace(/[^a-z]/g, '')
+    .replaceAll(/[0134578]/g, (digit) => leet[digit] ?? digit)
+    .replaceAll(/[^a-z]/g, '')
 
   return letters.replace(/(brawlhalla|bhl|bh)$/, '') || letters
 }
@@ -65,11 +65,15 @@ function editDistance(left: string, right: string): number {
 }
 
 function isSameName(wanted: string, stored: string): boolean {
-  if (wanted === stored) return true
+  if (wanted === stored) {
+    return true
+  }
 
   const shorter = Math.min(wanted.length, stored.length)
 
-  if (shorter >= 4 && (wanted.includes(stored) || stored.includes(wanted))) return true
+  if (shorter >= 4 && (wanted.includes(stored) || stored.includes(wanted))) {
+    return true
+  }
 
   return shorter >= 5 && editDistance(wanted, stored) <= 1
 }
@@ -87,7 +91,9 @@ function hasPlayMatch(evidence: LinkEvidence): boolean {
   const isRegionMatch =
     esportsRegion !== null && accountRegion !== null && (serverRegions[esportsRegion] ?? []).includes(accountRegion)
 
-  if (!isRegionMatch) return false
+  if (!isRegionMatch) {
+    return false
+  }
 
   const shared = evidence.eventLegends.slice(0, 3).filter((legend) => evidence.accountTopLegends.includes(legend))
 

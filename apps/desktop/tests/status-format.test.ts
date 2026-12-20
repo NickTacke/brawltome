@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { AppStatus, OwnResult } from '../ui/window/app-status'
 import { todayResults } from '../ui/window/standing-format'
-import { type StatusLine, shortGameVersion, statusLines, timeAgo } from '../ui/window/status-format'
+import type { StatusLine } from '../ui/window/status-format'
+import { shortGameVersion, statusLines, timeAgo } from '../ui/window/status-format'
 
 function fixture(name: string): AppStatus {
   const file = path.join(import.meta.dir, 'fixtures', `app-status-${name}.json`)
@@ -50,7 +51,7 @@ describe('status lines', () => {
   test('trouble with the service gets its own line and only then', () => {
     const ready = fixture('ready')
 
-    const cases: [AppStatus['service'], string | null, string | null][] = [
+    const cases: Array<[AppStatus['service'], string | null, string | null]> = [
       [{ state: 'ok' }, null, null],
       [{ state: 'offline' }, 'No connection to BrawlTome', 'game data only'],
       [{ state: 'unavailable' }, 'BrawlTome is down', null],
@@ -96,7 +97,7 @@ describe('formats', () => {
   test('writes time since a match in one short unit', () => {
     const nowMs = 100 * HOUR_MS
 
-    const cases: [number, string][] = [
+    const cases: Array<[number, string]> = [
       [20_000, 'now'],
       [12 * MINUTE_MS, '12m'],
       [2 * HOUR_MS, '2h'],

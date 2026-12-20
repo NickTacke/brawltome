@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import type { PlayerRefreshState } from '../../src/lib/player-refresh-status'
 import {
   createLatestRequestTracker,
   getPlayerRefreshNotice,
   initialPlayerRefreshState,
   MAX_AUTO_RETRIES,
-  type PlayerRefreshState,
   playerRefreshReducer,
   secondsUntil,
   shouldRecheckOnVisible,
@@ -166,7 +166,7 @@ describe('shouldRecheckOnVisible', () => {
       { kind: 'idle' },
       { kind: 'timedOut' },
       { kind: 'gaveUp', reason: 'rateLimited' },
-      // Cached profiles show no status bar, so a failed verification recovers silently on the next visit to the tab.
+      // cached profiles show no status bar, so a failed verification recovers silently on the next visit
       { kind: 'verificationFailed' },
     ] as const) {
       expect(shouldRecheckOnVisible({ ...initialPlayerRefreshState, status }, stale, NOW)).toBe(true)

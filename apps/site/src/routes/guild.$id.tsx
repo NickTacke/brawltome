@@ -12,7 +12,9 @@ import { getGuild, refreshGuild } from '../server/guilds'
 import type { GuildPage as GuildPageData } from '../server/load-guild'
 
 function pageTitle(guildName: string | undefined, status: string): string {
-  if (guildName) return `${fixEncoding(guildName)} | BrawlTome`
+  if (guildName) {
+    return `${fixEncoding(guildName)} | BrawlTome`
+  }
 
   return status === 'error' ? 'Guild unavailable | BrawlTome' : 'Guild not found | BrawlTome'
 }
@@ -21,11 +23,15 @@ export const Route = createFileRoute('/guild/$id')({
   loader: async ({ params }) => {
     const guildId = parseEntityId(params.id)
 
-    if (guildId === null) throw notFound()
+    if (guildId === null) {
+      throw notFound()
+    }
 
     const guild = await getGuild({ data: guildId })
 
-    if (!guild) throw notFound()
+    if (!guild) {
+      throw notFound()
+    }
 
     return guild
   },

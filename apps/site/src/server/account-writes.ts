@@ -1,15 +1,11 @@
 import '@tanstack/react-start/server-only'
-import {
-  type AccountPinnedPlayersContract,
-  accountPinnedPlayersSchema,
-  accountSignOutSchema,
-} from '@brawltome/contracts'
+import type { AccountPinnedPlayersContract } from '@brawltome/contracts'
+import { accountPinnedPlayersSchema, accountSignOutSchema } from '@brawltome/contracts'
 import type { PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
 import { writeApi } from './api'
-import { failureText } from './optional-read'
 import type { VisitorSession } from './session-cookie'
+import { logFailure, siteTelemetry } from './telemetry'
 
-/** A write as the server function sees it: the visitor's session, and whether a page of this site sent it. */
 export type AccountWriteRequest = {
   session: Pick<VisitorSession, 'token' | 'drop'>
   isSameOrigin: boolean
@@ -19,24 +15,30 @@ type PinWrite = (sessionHeaders: { headers: Record<string, string> }) => Promise
 
 // with the session cookie a write from another site would act as the visitor, so it never reaches the api
 function refusesRequest(request: AccountWriteRequest, description: string): boolean {
-  if (request.isSameOrigin) return false
+  if (request.isSameOrigin) {
+    return false
+  }
 
-  console.error(`${description}: refused a request from another site`)
+  siteTelemetry.logger.error('site.account.write_refused', undefined, { action: description })
 
   return true
 }
 
 async function writePins(request: AccountWriteRequest, description: string, write: PinWrite): Promise<PinWriteAnswer> {
-  if (refusesRequest(request, description)) return { kind: 'failed' }
+  if (refusesRequest(request, description)) {
+    return { kind: 'failed' }
+  }
 
-  if (!request.session.token) return { kind: 'signedOut' }
+  if (!request.session.token) {
+    return { kind: 'signedOut' }
+  }
 
   try {
     const pins = await write({ headers: { 'x-visitor-session': request.session.token } })
 
     return { kind: 'saved', pinOrder: pins.map(({ brawlhallaId }) => brawlhallaId) }
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.account.pins_write_failed', error)
 
     return { kind: 'failed' }
   }
@@ -70,20 +72,24 @@ export function reorderPinsForVisitor(brawlhallaIds: number[], request: AccountW
   )
 }
 
-/** Ends the session on the api, then clears the cookie. When the api fails the cookie stays, like on the old site. */
+// the cookie is cleared only after the api ends the session
 export async function signOutVisitor(request: AccountWriteRequest): Promise<SignOutAnswer> {
   const description = 'sign out'
 
-  if (refusesRequest(request, description)) return { kind: 'failed' }
+  if (refusesRequest(request, description)) {
+    return { kind: 'failed' }
+  }
 
-  if (!request.session.token) return { kind: 'signedOut' }
+  if (!request.session.token) {
+    return { kind: 'signedOut' }
+  }
 
   try {
     const options = { headers: { 'x-visitor-session': request.session.token } }
 
     await writeApi('POST', '/account/sign-out', {}, accountSignOutSchema, description, options)
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.account.sign_out_failed', error)
 
     return { kind: 'failed' }
   }

@@ -1,5 +1,6 @@
 import type { JobContract } from '@brawltome/queue'
-import { type EsportsPlayerPayload, parseEsportsPlayerPayload } from './player-payload'
+import type { EsportsPlayerPayload } from './player-payload'
+import { parseEsportsPlayerPayload } from './player-payload'
 
 export type EsportsRefreshPayload = EsportsPlayerPayload
 

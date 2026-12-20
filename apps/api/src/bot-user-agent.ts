@@ -5,7 +5,7 @@ const crawlerPattern =
 const automationPattern =
   /headless|lighthouse|pagespeed|gtmetrix|pingdom|uptime|statuscake|phantomjs|puppeteer|playwright|selenium|webdriver|python-|aiohttp|curl\/|wget\/|go-http-client|okhttp|java\/|libwww|axios\/|node-fetch|undici|scrapy/i
 
-/** Whether a user agent names a crawler, a link preview or an automated browser, whose page views are not demand. */
+// page views from crawlers, link previews and automated browsers aren't demand
 export function isBotUserAgent(userAgent: string): boolean {
   return crawlerPattern.test(userAgent) || automationPattern.test(userAgent)
 }

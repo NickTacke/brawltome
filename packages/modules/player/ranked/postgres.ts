@@ -1,18 +1,11 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import { legendSlug } from '@brawltome/game-data'
 import { getLegendById } from '@brawltome/game-data/legends'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
 import { selectCanonicalPlayerName } from '../reference'
 import { readTeammateNames, recordTeammateNameSignals } from '../teammate-name-signals'
-import {
-  deriveObservedRatingDirection,
-  type MainLegend,
-  RANKED_FRESHNESS_SECONDS,
-  type RankedPlayerProfile,
-  type RankedPlayerQueries,
-  type RankedPulseSourceStatus,
-  rankedFreshness,
-} from './model'
+import type { MainLegend, RankedPlayerProfile, RankedPlayerQueries, RankedPulseSourceStatus } from './model'
+import { deriveObservedRatingDirection, RANKED_FRESHNESS_SECONDS, rankedFreshness } from './model'
 import type { V0RankedSnapshot, V1RankedPulse } from './source'
 
 export type CanonicalRankedEffect = {
@@ -29,16 +22,18 @@ type FencedResult = 'applied' | 'already-applied' | 'lease-lost'
 type CanonicalWriteResult = FencedResult | 'stale'
 type CareerMainLegendResolver = (brawlhallaId: number) => Promise<Omit<MainLegend, 'source'> | null>
 
-type ProfileRow = {
+type ProfileSnapshotRow = {
+  region: string
+  rating: number
+  peak_rating: number
+  tier: string
+  wins: number
+  games: number
+}
+
+type ProfileStateRow = {
   brawlhalla_id: number
   checked_at: Date
-  last_success_at: Date | null
-  region: string | null
-  rating: number | null
-  peak_rating: number | null
-  tier: string | null
-  wins: number | null
-  games: number | null
   global_rank: number | null
   region_rank: number | null
   ranked_main_legend_id: number | null
@@ -61,6 +56,13 @@ type ProfileRow = {
   observation_observed_at: Date | null
   pulse_last_success_at: Date | null
 }
+
+// the table's check keeps the snapshot columns null until the first successful refresh, and all of them set after
+type ProfileRow = ProfileStateRow &
+  (
+    | ({ last_success_at: null } & { [Column in keyof ProfileSnapshotRow]: null })
+    | ({ last_success_at: Date } & ProfileSnapshotRow)
+  )
 
 type ValuesRow = {
   rating: number
@@ -88,7 +90,7 @@ type PulseValuesRow = {
 type UpdateOrder = { createdAt: string | null; operationId: string | null }
 const RANKED_PLAYER_LOCK_NAMESPACE = 196
 
-async function lockRankedPlayer(sql: Sql, brawlhallaId: number): Promise<void> {
+async function lockRankedPlayer(sql: Queryable, brawlhallaId: number): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(${RANKED_PLAYER_LOCK_NAMESPACE}, ${brawlhallaId})`
 }
 
@@ -103,11 +105,17 @@ function values(row: ValuesRow) {
 }
 
 function isNewer(left: UpdateOrder, right: UpdateOrder): boolean {
-  if (!left.createdAt) return false
+  if (!left.createdAt) {
+    return false
+  }
 
-  if (!right.createdAt) return true
+  if (!right.createdAt) {
+    return true
+  }
 
-  if (left.createdAt !== right.createdAt) return left.createdAt > right.createdAt
+  if (left.createdAt !== right.createdAt) {
+    return left.createdAt > right.createdAt
+  }
 
   return (left.operationId ?? '') > (right.operationId ?? '')
 }
@@ -117,7 +125,9 @@ function pulseIsEffective(row: PulseValuesRow, canonicalOrder: UpdateOrder): boo
 }
 
 function effectiveValues(row: ValuesRow & PulseValuesRow, canonicalOrder: UpdateOrder) {
-  if (!pulseIsEffective(row, canonicalOrder)) return values(row)
+  if (!pulseIsEffective(row, canonicalOrder)) {
+    return values(row)
+  }
 
   return {
     rating: row.pulse_rating ?? row.rating,
@@ -128,15 +138,17 @@ function effectiveValues(row: ValuesRow & PulseValuesRow, canonicalOrder: Update
   }
 }
 
-// When the values effectiveValues picked were fetched: the V0 refresh, or the pulse that overrides it. A leaderboard
-// observation only wins when it is newer than that, so the newest source is always the one shown.
+// when the values effectiveValues picked were fetched: the V0 refresh, or the pulse that overrides it. a leaderboard
+// observation only wins when it is newer, so the newest source is always the one shown
 function effectiveValuesAt(
   row: PulseValuesRow,
   canonicalOrder: UpdateOrder,
   v0RefreshedAt: number,
   pulseAt: Date | null,
 ): number {
-  if (!pulseIsEffective(row, canonicalOrder)) return v0RefreshedAt
+  if (!pulseIsEffective(row, canonicalOrder)) {
+    return v0RefreshedAt
+  }
 
   return Math.max(v0RefreshedAt, pulseAt?.getTime() ?? 0)
 }
@@ -150,8 +162,8 @@ type ObservationValuesRow = {
   observation_observed_at: Date | null
 }
 
-// Solo queue and fixed team numbers from a leaderboard observation newer than the values currently shown; names,
-// regions and ranks stay with the V0 snapshot.
+// solo queue and fixed team numbers from a leaderboard observation newer than the values shown; names, regions
+// and ranks stay with the V0 snapshot
 function withNewerObservation(
   current: ReturnType<typeof values>,
   row: ObservationValuesRow,
@@ -177,8 +189,8 @@ function withNewerObservation(
   }
 }
 
-// The leaderboard re-observes ranked 1v1 standings every scan, so a player's numbers can be newer there than in the
-// last V0 refresh. Only those numbers move; ranks, legends, and teams stay with the V0 snapshot they came from.
+// the leaderboard re-observes ranked 1v1 standings every scan, so a player's numbers can be newer there than in
+// the last V0 refresh. only those numbers move; ranks, legends and teams stay with the V0 snapshot
 function withLeaderboardObservation(
   profile: ProfileRow,
   current: ReturnType<typeof values> & { region: string },
@@ -197,7 +209,9 @@ function withLeaderboardObservation(
     return current
   }
 
-  if (observedAt.getTime() <= refreshedAt) return current
+  if (observedAt.getTime() <= refreshedAt) {
+    return current
+  }
 
   return {
     rating: profile.observation_rating,
@@ -233,19 +247,22 @@ type CrawlOnlyRow = {
   two_names: CrawlOnlyNames | null
 }
 
-// The name the player reference would show: the same evidence, picked the same way.
-function crawlOnlyName(brawlhallaId: number, names: CrawlOnlyNames | null): string | null {
-  if (!names) return null
+function nameEvidence(name: string | null, at: string | null, legacy = false) {
+  return name ? { name, observedAt: at ? new Date(at) : null, legacy } : null
+}
 
-  const evidence = (name: string | null, at: string | null, legacy = false) =>
-    name ? { name, observedAt: at ? new Date(at) : null, legacy } : null
+// the name the player reference would show: the same evidence, picked the same way
+function crawlOnlyName(brawlhallaId: number, names: CrawlOnlyNames | null): string | null {
+  if (!names) {
+    return null
+  }
 
   return (
     selectCanonicalPlayerName({
       brawlhallaId,
-      ranked: evidence(names.ranked_name, names.ranked_at) ?? evidence(names.legacy_name, null),
-      career: evidence(names.career_name, names.career_at, names.career_legacy === true),
-      leaderboard: evidence(names.leaderboard_name, names.leaderboard_at),
+      ranked: nameEvidence(names.ranked_name, names.ranked_at) ?? nameEvidence(names.legacy_name, null),
+      career: nameEvidence(names.career_name, names.career_at, names.career_legacy === true),
+      leaderboard: nameEvidence(names.leaderboard_name, names.leaderboard_at),
     })?.name ?? null
   )
 }
@@ -276,14 +293,14 @@ export function createPostgresRankedPlayers(
   return {
     async referenceById(brawlhallaId) {
       const [profile] = await client<
-        {
+        Array<{
           brawlhalla_id: number
           player_name: string
           observed_at: Date | null
           legend_name_key: string | null
           best_legend: number | null
           legacy_rating: number | null
-        }[]
+        }>
       >`
         SELECT identity.brawlhalla_id, identity.player_name, identity.observed_at, identity.legend_name_key,
                profile.best_legend, profile.rating AS legacy_rating
@@ -307,7 +324,9 @@ export function createPostgresRankedPlayers(
         LIMIT 1
       `
 
-      if (!profile) return null
+      if (!profile) {
+        return null
+      }
 
       return {
         brawlhallaId: profile.brawlhalla_id,
@@ -325,9 +344,7 @@ export function createPostgresRankedPlayers(
     },
 
     async byId(brawlhallaId) {
-      const profile = await client.begin('isolation level repeatable read read only', async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      const profile = await client.begin('isolation level repeatable read read only', async (sql) => {
         const [profile] = await sql<ProfileRow[]>`
         SELECT profile.brawlhalla_id, profile.checked_at, profile.last_success_at, profile.region,
                profile.rating, profile.peak_rating, profile.tier, profile.wins, profile.games,
@@ -352,7 +369,9 @@ export function createPostgresRankedPlayers(
         WHERE profile.brawlhalla_id = ${brawlhallaId}
       `
 
-        if (!profile) return null
+        if (!profile) {
+          return null
+        }
 
         const freshness = rankedFreshness(profile.last_success_at, now())
 
@@ -449,8 +468,8 @@ export function createPostgresRankedPlayers(
           ORDER BY recorded_at DESC, source_order DESC NULLS LAST, id DESC
           LIMIT 365
         `,
-          // Solo queue and fixed team standings the deep crawl saw after the V0 refresh that has no entry for them,
-          // with the name evidence for both players. An older observation without a V0 entry is a left team.
+          // solo queue and fixed team standings the deep crawl saw after the V0 refresh that has no entry for them,
+          // with the name evidence for both players. an older observation without a V0 entry is a left team
           sql<CrawlOnlyRow[]>`
           WITH entries AS (
             SELECT observation.brawlhalla_id_one, observation.brawlhalla_id_two, observation.region,
@@ -508,16 +527,16 @@ export function createPostgresRankedPlayers(
           operationId: profile.v0_effect_operation_id,
         }
 
-        // Each leaderboard observation competes with the source its values currently come from: the V0 refresh, or a
-        // pulse that overrides it. Solo queue has no pulse. The pulse state's last_success_at also moves on team-only
-        // pulses, so for 1v1 it is an upper bound on when the effective 1v1 pulse landed.
+        // each leaderboard observation competes with the source its values currently come from: the V0 refresh, or a
+        // pulse that overrides it. solo queue has no pulse. the pulse state's last_success_at also moves on team-only
+        // pulses, so for 1v1 it is an upper bound on when the effective 1v1 pulse landed
         const v0RefreshedAt = profile.last_success_at?.getTime() ?? 0
 
         const oneVsOne = withLeaderboardObservation(
           profile,
           {
-            ...effectiveValues(profile as ProfileRow & ValuesRow, canonicalOrder),
-            region: profile.region as string,
+            ...effectiveValues(profile, canonicalOrder),
+            region: profile.region,
           },
           effectiveValuesAt(profile, canonicalOrder, v0RefreshedAt, profile.pulse_last_success_at),
         )
@@ -531,8 +550,8 @@ export function createPostgresRankedPlayers(
               }
             : null
 
-        // Crawl-only entries carry no rank and are named like V0 names a team ("One+Two", lower id first, as the pair
-        // is stored); a team whose partner has no known name is left out rather than shown nameless.
+        // crawl-only entries carry no rank and are named like V0 names a team ("One+Two", lower id first, as the pair
+        // is stored); a team whose partner has no known name is left out rather than shown nameless
         const crawlOnlyFixedTeams: V0RankedSnapshot['fixedTeams'] = []
         const crawlOnlySoloQueue: V0RankedSnapshot['soloQueue'] = []
 
@@ -550,14 +569,18 @@ export function createPostgresRankedPlayers(
           }
 
           if (row.brawlhalla_id_two === 0) {
-            if (nameOne) crawlOnlySoloQueue.push({ secondPlayerId: 0, teamName: nameOne, ...entryValues })
+            if (nameOne) {
+              crawlOnlySoloQueue.push({ secondPlayerId: 0, teamName: nameOne, ...entryValues })
+            }
 
             continue
           }
 
           const nameTwo = crawlOnlyName(row.brawlhalla_id_two, row.two_names)
 
-          if (!nameOne || !nameTwo) continue
+          if (!nameOne || !nameTwo) {
+            continue
+          }
 
           crawlOnlyFixedTeams.push({
             brawlhallaIdOne: row.brawlhalla_id_one,
@@ -627,13 +650,17 @@ export function createPostgresRankedPlayers(
         } satisfies RankedPlayerProfile
       })
 
-      if (!profile?.snapshot || profile.snapshot.mainLegend) return profile
+      if (!profile?.snapshot || profile.snapshot.mainLegend) {
+        return profile
+      }
 
       // asked after the snapshot transaction ends: the career module shares this pool, and holding one connection
       // while waiting for another lets a burst of profile reads exhaust it
       const careerMainLegend = await options.resolveCareerMainLegend?.(brawlhallaId)
 
-      if (!careerMainLegend) return profile
+      if (!careerMainLegend) {
+        return profile
+      }
 
       const mainLegend = { ...careerMainLegend, source: 'career' as const }
 
@@ -641,10 +668,10 @@ export function createPostgresRankedPlayers(
     },
 
     async recordChecked(brawlhallaId, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        if (!(await acquireActiveLease(sql, effect))) return 'lease-lost' as const
+      return client.begin(async (sql) => {
+        if (!(await acquireActiveLease(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
         await sql`
           INSERT INTO players.ranked_profiles (brawlhalla_id, checked_at)
@@ -657,23 +684,25 @@ export function createPostgresRankedPlayers(
     },
 
     async recordPulseChecked(brawlhallaId, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        if (!(await commitInteractiveSection(sql, effect))) return 'lease-lost' as const
+      return client.begin(async (sql) => {
+        if (!(await commitInteractiveSection(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
         await lockRankedPlayer(sql, brawlhallaId)
 
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
           VALUES (${effect.effectOperationId ?? effect.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
           ON CONFLICT (operation_id, section) DO NOTHING
           RETURNING operation_id
         `
 
-        if (!inserted[0]) return 'already-applied' as const
+        if (!inserted[0]) {
+          return 'already-applied' as const
+        }
 
-        const recorded = await sql<{ brawlhalla_id: number }[]>`
+        const recorded = await sql<Array<{ brawlhalla_id: number }>>`
           INSERT INTO players.ranked_v1_pulse_state (brawlhalla_id, checked_at)
           SELECT brawlhalla_id, clock_timestamp()
           FROM players.ranked_profiles
@@ -687,7 +716,7 @@ export function createPostgresRankedPlayers(
     },
 
     async pulseStatusById(brawlhallaId) {
-      const [status] = await client<{ checked_at: Date; last_success_at: Date | null }[]>`
+      const [status] = await client<Array<{ checked_at: Date; last_success_at: Date | null }>>`
         SELECT checked_at, last_success_at
         FROM players.ranked_v1_pulse_state
         WHERE brawlhalla_id = ${brawlhallaId}
@@ -697,23 +726,27 @@ export function createPostgresRankedPlayers(
     },
 
     async applySnapshot(snapshot, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        if (!(await commitInteractiveSection(sql, effect))) return 'lease-lost' as const
+      return client.begin(async (sql) => {
+        if (!(await commitInteractiveSection(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
         await lockRankedPlayer(sql, snapshot.brawlhallaId)
 
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
           VALUES (${effect.effectOperationId ?? effect.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
           ON CONFLICT (operation_id, section) DO NOTHING
           RETURNING operation_id
         `
 
-        if (!inserted[0]) return 'already-applied' as const
+        if (!inserted[0]) {
+          return 'already-applied' as const
+        }
 
-        const [current] = await sql<{ v0_effect_created_at: string | null; v0_effect_operation_id: string | null }[]>`
+        const [current] = await sql<
+          Array<{ v0_effect_created_at: string | null; v0_effect_operation_id: string | null }>
+        >`
           SELECT to_char(v0_effect_created_at AT TIME ZONE 'UTC',
                    'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS v0_effect_created_at,
                  v0_effect_operation_id
@@ -732,16 +765,16 @@ export function createPostgresRankedPlayers(
           return 'stale' as const
         }
 
-        const [clock] = await sql<{ observed_at: Date }[]>`SELECT clock_timestamp() AS observed_at`
+        const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
         const observedAt = clock.observed_at
 
-        const [previous] = await sql<{ player_name: string | null }[]>`
+        const [previous] = await sql<Array<{ player_name: string | null }>>`
           SELECT player_name FROM players.ranked_profiles WHERE brawlhalla_id = ${snapshot.brawlhallaId}
         `
 
         const [reference] = snapshot.name
           ? []
-          : await sql<{ player_name: string | null }[]>`
+          : await sql<Array<{ player_name: string | null }>>`
               SELECT player_name, 0 AS source_rank FROM players.career_profiles
               WHERE brawlhalla_id = ${snapshot.brawlhallaId} AND last_success_at IS NOT NULL
               UNION ALL
@@ -883,7 +916,7 @@ export function createPostgresRankedPlayers(
         })
 
         if (one.rating > 0) {
-          const [last] = await sql<{ rating: number; games: number }[]>`
+          const [last] = await sql<Array<{ rating: number; games: number }>>`
             SELECT rating, games
             FROM players.ranked_rating_history
             WHERE brawlhalla_id = ${snapshot.brawlhallaId}
@@ -908,10 +941,10 @@ export function createPostgresRankedPlayers(
     },
 
     async applyPulse(pulse, effect) {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        if (!(await commitInteractiveSection(sql, effect))) return 'lease-lost' as const
+      return client.begin(async (sql) => {
+        if (!(await commitInteractiveSection(sql, effect))) {
+          return 'lease-lost' as const
+        }
 
         await lockRankedPlayer(sql, pulse.brawlhallaId)
 
@@ -937,29 +970,35 @@ export function createPostgresRankedPlayers(
           FOR UPDATE OF profile
         `
 
-        if (!profile) return 'no-op' as const
+        if (!profile) {
+          return 'no-op' as const
+        }
 
         const incomingOrder = {
           createdAt: effect.effectCreatedAt,
           operationId: effect.effectOperationId ?? effect.operationId,
         }
 
-        const [existingEffect] = await sql<{ operation_id: string }[]>`
+        const [existingEffect] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id
           FROM players.interactive_refresh_effects
           WHERE operation_id = ${incomingOrder.operationId}::uuid AND section = ${effect.section}
         `
 
-        if (existingEffect) return 'already-applied' as const
+        if (existingEffect) {
+          return 'already-applied' as const
+        }
 
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
           VALUES (${incomingOrder.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
           ON CONFLICT (operation_id, section) DO NOTHING
           RETURNING operation_id
         `
 
-        if (!inserted[0]) return 'already-applied' as const
+        if (!inserted[0]) {
+          return 'already-applied' as const
+        }
 
         const canonicalOrder = {
           createdAt: profile.v0_effect_created_at,
@@ -976,7 +1015,7 @@ export function createPostgresRankedPlayers(
         const oneVsOneApplied =
           pulse.oneVsOne !== null && newerThanCanonical && isNewer(incomingOrder, previousPulseOrder)
 
-        const [clock] = await sql<{ observed_at: Date }[]>`SELECT clock_timestamp() AS observed_at`
+        const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
         const observedAt = clock.observed_at
 
         if (oneVsOneApplied && pulse.oneVsOne) {
@@ -1005,7 +1044,7 @@ export function createPostgresRankedPlayers(
         const teamResults = newerThanCanonical
           ? await Promise.all(
               pulse.fixedTeams.map(
-                (team) => sql<{ brawlhalla_id: number }[]>`
+                (team) => sql<Array<{ brawlhalla_id: number }>>`
                 INSERT INTO players.ranked_v1_fixed_team_pulses
                   (brawlhalla_id, brawlhalla_id_one, brawlhalla_id_two, rating, peak_rating, wins, games,
                    effect_created_at, effect_operation_id, observed_at)
@@ -1046,7 +1085,9 @@ export function createPostgresRankedPlayers(
           `
         }
 
-        if (oneVsOneApplied || fixedTeamApplied) return 'applied' as const
+        if (oneVsOneApplied || fixedTeamApplied) {
+          return 'applied' as const
+        }
 
         return !newerThanCanonical || pulse.oneVsOne !== null ? ('stale' as const) : ('no-op' as const)
       })

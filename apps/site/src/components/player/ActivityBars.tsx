@@ -7,7 +7,9 @@ export function ActivityBars({ points, start, end, hoveredTime }: ActivityBarsPr
   const bars = activityBars(points, start, end)
   const tallest = Math.max(...bars)
 
-  if (tallest === 0) return null
+  if (tallest === 0) {
+    return null
+  }
 
   const hoveredBar = hoveredActivityBar(hoveredTime, start, end)
 
@@ -17,7 +19,7 @@ export function ActivityBars({ points, start, end, hoveredTime }: ActivityBarsPr
       <div className="mt-0.5 flex h-6 items-end gap-px">
         {bars.map((played, index) => (
           <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: the bars are fixed time slots
+            // the bars are fixed time slots
             key={index}
             className={`flex-1 rounded-t-[0.125rem] transition-colors duration-150 ${index === hoveredBar ? 'bg-primary' : 'bg-soft/30'}`}
             style={{ height: played === 0 ? 0 : `max(0.125rem, ${(played / tallest) * 100}%)` }}

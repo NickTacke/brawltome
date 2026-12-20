@@ -1,9 +1,11 @@
 import type { MatchSummaryContract, MyMatchesContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
-import { type MapPictures, mapKey } from './map-picture'
+import type { MapPictures } from './map-picture'
+import { mapKey } from './map-picture'
 import { sideOf, winningSlots } from './match-result'
-import { type SummaryRow, summaryOf, summaryPlayersOf } from './match-summary'
+import type { SummaryRow } from './match-summary'
+import { summaryOf, summaryPlayersOf } from './match-summary'
 
 // the match lists: a player's matches, everyone's latest, and a player's record across all of theirs. newest
 // upload first, as no replay says when it was played
@@ -16,17 +18,14 @@ export type MatchRecord = NonNullable<MyMatchesContract['record']>
 
 const pageSize = 20
 
-/** A player's matches; the cursor continues where the previous page stopped. */
 export function listPlayerMatches(deps: MatchListDeps, brawlhallaId: number, cursor?: string): Promise<MatchPage> {
   return listMatches(deps, brawlhallaId, cursor)
 }
 
-/** Every uploaded match, newest first. */
 export function listRecentMatches(deps: MatchListDeps, cursor?: string): Promise<MatchPage> {
   return listMatches(deps, null, cursor)
 }
 
-// one player's matches, or everyone's with no player given
 async function listMatches(deps: MatchListDeps, brawlhallaId: number | null, cursorValue?: string): Promise<MatchPage> {
   const { sql } = deps
   const cursor = decodeCursor(cursorValue)
@@ -37,7 +36,7 @@ async function listMatches(deps: MatchListDeps, brawlhallaId: number | null, cur
       : sql`AND EXISTS (SELECT 1 FROM replays.match_players AS player
           WHERE player.match_id = match.id AND player.brawlhalla_id = ${brawlhallaId})`
 
-  const rows = await sql<(SummaryRow & { parsedAtMicros: string })[]>`
+  const rows = await sql<Array<SummaryRow & { parsedAtMicros: string }>>`
     SELECT match.id, match.patch, match.map_id AS "mapId", match.map_name AS "mapName", match.mode_name AS "modeName",
       match.queue, match.is_ranked AS "isRanked", match.is_custom AS "isCustom", match.has_teams AS "hasTeams",
       match.stocks, match.duration_ms AS "durationMs", match.parsed_at AS "parsedAt",
@@ -83,7 +82,6 @@ type RecordLine = {
   legendName: string
 }
 
-/** How a player did across every uploaded match they played in: games, wins, draws and each legend they played. */
 export async function readMatchRecord(sql: Sql, brawlhallaId: number): Promise<MatchRecord> {
   const lines = await sql<RecordLine[]>`
     SELECT player.match_id AS "matchId", match.has_teams AS "hasTeams", match.parsed_at AS "parsedAt", player.slot,
@@ -102,7 +100,7 @@ export async function readMatchRecord(sql: Sql, brawlhallaId: number): Promise<M
   )
 }
 
-/** The record from every player's line in the player's matches; kept apart from the query so it can be tested. */
+// kept apart from the query so it can be tested
 export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord {
   const legends = new Map<number, MatchRecord['legends'][number]>()
   let games = 0
@@ -113,7 +111,9 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
   for (const matchLines of groupByMatch(lines).values()) {
     const own = matchLines.find((line) => line.brawlhallaId === brawlhallaId)
 
-    if (!own) continue
+    if (!own) {
+      continue
+    }
 
     const outcome = outcomeOf(matchLines, own)
     const win = outcome === 'won' ? 1 : 0
@@ -132,7 +132,9 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
       draws: legend.draws + draw,
     })
 
-    if (!lastParsedAt || own.parsedAt > lastParsedAt) lastParsedAt = own.parsedAt
+    if (!lastParsedAt || own.parsedAt > lastParsedAt) {
+      lastParsedAt = own.parsedAt
+    }
   }
 
   const byGames = [...legends.values()].sort((left, right) => right.games - left.games || right.wins - left.wins)
@@ -144,7 +146,9 @@ export function recordOf(lines: RecordLine[], brawlhallaId: number): MatchRecord
 function outcomeOf(matchLines: RecordLine[], own: RecordLine): 'won' | 'draw' | 'lost' {
   const winners = winningSlots(matchLines, own.hasTeams)
 
-  if (!winners.has(own.slot)) return 'lost'
+  if (!winners.has(own.slot)) {
+    return 'lost'
+  }
 
   const winningLines = matchLines.filter((line) => winners.has(line.slot))
   const winningSides = new Set(winningLines.map((line) => sideOf(line, own.hasTeams)))
@@ -155,7 +159,9 @@ function outcomeOf(matchLines: RecordLine[], own: RecordLine): 'won' | 'draw' | 
 function groupByMatch(lines: RecordLine[]): Map<string, RecordLine[]> {
   const byMatch = new Map<string, RecordLine[]>()
 
-  for (const line of lines) byMatch.set(line.matchId, [...(byMatch.get(line.matchId) ?? []), line])
+  for (const line of lines) {
+    byMatch.set(line.matchId, [...(byMatch.get(line.matchId) ?? []), line])
+  }
 
   return byMatch
 }
@@ -176,11 +182,15 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 
 // a cursor that doesn't decode to a time and an id starts from the first page; anything else would reach postgres
 function decodeCursor(value: string | undefined): Cursor | null {
-  if (!value) return null
+  if (!value) {
+    return null
+  }
 
   const [parsedAtMicros, id] = Buffer.from(value, 'base64url').toString().split('|')
 
-  if (!parsedAtMicros || !/^\d{1,17}$/.test(parsedAtMicros) || !id || !uuidPattern.test(id)) return null
+  if (!parsedAtMicros || !/^\d{1,17}$/.test(parsedAtMicros) || !id || !uuidPattern.test(id)) {
+    return null
+  }
 
   return { parsedAtMicros, id }
 }

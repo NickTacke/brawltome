@@ -1,15 +1,10 @@
-import {
-  type AttemptOutcome,
-  defineJob,
-  type JobDefinition,
-  type JobTools,
-  type Lease,
-  type SourceAdmitter,
-  sectionCommitted,
-} from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, SourceAdmitter } from '@brawltome/queue'
+import { defineJob, sectionCommitted } from '@brawltome/queue'
 import type { PostgresRankedPlayers } from '../ranked/postgres'
-import { refreshRankedPlayerPulse, type V1RankedPulseSource } from '../ranked/refresh'
-import { type RankedPlayerPulsePayload, rankedPlayerPulseContract } from './ranked-player-pulse-contract'
+import type { V1RankedPulseSource } from '../ranked/refresh'
+import { refreshRankedPlayerPulse } from '../ranked/refresh'
+import type { RankedPlayerPulsePayload } from './ranked-player-pulse-contract'
+import { rankedPlayerPulseContract } from './ranked-player-pulse-contract'
 
 export type RankedPlayerPulseJobDependencies = {
   rankedPlayers: PostgresRankedPlayers

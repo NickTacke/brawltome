@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { RefreshAnswer } from '../src/components/refresh/refresh-answer'
-import { type RefreshStatus, runRefresh } from '../src/components/refresh/refresh-run'
+import type { RefreshStatus } from '../src/components/refresh/refresh-run'
+import { runRefresh } from '../src/components/refresh/refresh-run'
 
 type FakeOptions = {
   answers: RefreshAnswer[]
@@ -12,7 +13,7 @@ type FakeOptions = {
 // answers come in order, the last one repeats; time only moves when the run waits
 function fakeRun({ answers, challengeToken = 'token', refreshedAfterReloads = 1, failingReloads }: FakeOptions) {
   const statuses: RefreshStatus[] = []
-  const tokens: (string | undefined)[] = []
+  const tokens: Array<string | undefined> = []
   const waitsMs: number[] = []
   let reloads = 0
 
@@ -26,7 +27,9 @@ function fakeRun({ answers, challengeToken = 'token', refreshedAfterReloads = 1,
     reload: async () => {
       reloads += 1
 
-      if (failingReloads) throw new Error('load player 7: the player could not be read')
+      if (failingReloads) {
+        throw new Error('load player 7: the player could not be read')
+      }
     },
     isRefreshed: () => reloads >= refreshedAfterReloads,
     wait: async (milliseconds: number) => {
@@ -169,7 +172,6 @@ describe('runRefresh', () => {
     const fake = fakeRun({ answers: [refreshing], refreshedAfterReloads: Number.POSITIVE_INFINITY })
     let isCancelled = false
 
-    // the visitor leaves while the run waits for the first look
     const leaveWhileWaiting = async () => {
       isCancelled = true
     }

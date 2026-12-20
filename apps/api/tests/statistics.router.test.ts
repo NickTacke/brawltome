@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  buildLegendMetaArtifact,
-  launchCohortBrackets,
-  launchCohortRegions,
-  type StatisticsQueries,
-} from '@brawltome/statistics'
+import type { StatisticsQueries } from '@brawltome/statistics'
+import { buildLegendMetaArtifact, launchCohortBrackets, launchCohortRegions } from '@brawltome/statistics'
 import { statisticsRouter } from '../src/router/statistics.router'
 import type { Context } from '../src/trpc/context'
 
@@ -48,7 +44,9 @@ function availableResult() {
 
   const slice = artifact.slices.find(({ region, bracket }) => region === 'EU' && bracket === 'Platinum')
 
-  if (!slice) throw new Error('fixture slice missing')
+  if (!slice) {
+    throw new Error('fixture slice missing')
+  }
 
   const { slices: _slices, ...snapshot } = artifact
 

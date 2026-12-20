@@ -11,11 +11,6 @@ type PlayerPickProps = {
   onPick: () => void
 }
 
-/**
- * A player as a row to pick: their legend in their own colour, the one they have all over the replay, their name,
- * and the stocks they had left. The row is the button; the page turns towards the one that is picked. Their profile
- * is a link of its own at the end, so picking never leaves the page.
- */
 export function PlayerPick({ matchPlayer, isPicked, stocks, isCompact, onPick }: PlayerPickProps) {
   const { player, slot } = matchPlayer
   const rowHeight = isCompact ? 'py-1.5' : 'py-2'

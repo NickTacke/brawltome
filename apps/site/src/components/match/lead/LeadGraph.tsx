@@ -8,12 +8,11 @@ const minuteMs = 60_000
 // a KO that ends the match is drawn just short of the end, where the whole dot still shows
 const lastMarkShare = 0.985
 
-// a KO along the match, in the colour of who went out
+// colour is that of the player who went out
 export type LeadMark = { timeMs: number; colour: string }
 
 type AlongProps = { durationMs: number; isUpright: boolean }
 
-// a faint line per minute with its time, so the graph can be read against the clock
 const Minutes = memo(function Minutes({ durationMs, isUpright }: AlongProps) {
   const count = Math.floor((durationMs - 1) / minuteMs)
   const times = Array.from({ length: count }, (_, index) => (index + 1) * minuteMs)
@@ -33,7 +32,6 @@ const Minutes = memo(function Minutes({ durationMs, isUpright }: AlongProps) {
   ))
 })
 
-// the KOs sit on the graph's own line, as events along the match, each in the colour of who went out
 const Knockouts = memo(function Knockouts({ marks, durationMs, isUpright }: AlongProps & { marks: LeadMark[] }) {
   return marks.map((mark) => (
     <span
@@ -48,7 +46,7 @@ const Knockouts = memo(function Knockouts({ marks, durationMs, isUpright }: Alon
 })
 
 export type LeadGraphProps = {
-  // who is ahead along the match, for the picked player
+  // the picked player's lead along the match
   samples: number[]
   colour: string
   marks: LeadMark[]
@@ -59,10 +57,6 @@ export type LeadGraphProps = {
   isUpright: boolean
 }
 
-/**
- * Who is ahead across the match, in the picked player's colour, with the KOs along its line. A scrubber of its own:
- * click or drag along it to go there.
- */
 export function LeadGraph({ samples, colour, marks, timeMs, durationMs, onSeek, isUpright }: LeadGraphProps) {
   const share = timeMs / durationMs
   const sides = isUpright ? 'Right of the line the picked side is ahead.' : 'Above the line the picked side is ahead.'

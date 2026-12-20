@@ -1,31 +1,26 @@
 import { randomUUID } from 'node:crypto'
 import { brawlhallaV0WindowMs } from '@brawltome/bhapi'
 import { parseBoundedInteger } from '@brawltome/foundation'
-import {
-  type NameVerificationOutcome,
-  type PlayerNameVerificationPayload,
-  type PostgresPlayerNameVerifications,
-  type PostgresRankedPlayers,
-  playerNameVerificationContract,
-  refreshCanonicalRankedPlayer,
-  type V0RankedSource,
+import type {
+  NameVerificationOutcome,
+  PlayerNameVerificationPayload,
+  PostgresPlayerNameVerifications,
+  PostgresRankedPlayers,
+  V0RankedSource,
 } from '@brawltome/player'
-import {
-  type AcceptOperationInput,
-  type AcceptOperationResult,
-  type Lease,
-  SourceAdmissionLimitedError,
-} from '@brawltome/queue'
+import { playerNameVerificationContract, refreshCanonicalRankedPlayer } from '@brawltome/player'
+import type { AcceptOperationInput, AcceptOperationResult, Lease } from '@brawltome/queue'
+import { SourceAdmissionLimitedError } from '@brawltome/queue'
 import type { SourceDomain } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 
-// V1 leaderboard names can be stale upstream caches or newer than a months-old V0 name. A capped trickle of
-// V0 ranked calls settles which. It stops when visitors push V0 usage up, so it never competes with them.
+// V1 leaderboard names can be stale upstream caches or newer than a months-old V0 name. a capped trickle of V0 ranked
+// calls settles which. it stops when visitors push V0 usage up, so it never competes with them
 
 export type PlayerNameVerificationConfig = {
-  // Kill switch at 0.
+  // 0 turns it off
   perWindow: number
-  // Only start a call while total V0 usage in the admission window is below this share of the limit.
+  // only start a call while total V0 usage in the admission window is below this share of the limit
   maxUsageRatio: number
   dedupeMs: number
   staleRecheckMs: number
@@ -41,22 +36,24 @@ const dayMs = 24 * 60 * 60 * 1000
 function ratio(value: string | undefined, fallback: number, name: string): number {
   const parsed = value === undefined ? fallback : Number(value)
 
-  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1) throw new Error(`${name} must be in (0, 1]`)
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 1) {
+    throw new Error(`${name} must be in (0, 1]`)
+  }
 
   return parsed
 }
 
 export function readPlayerNameVerificationConfig(env: NodeJS.ProcessEnv): PlayerNameVerificationConfig {
   return {
-    // Background V0 admission tops out at 150 of 180 calls per window.
+    // background V0 admission tops out at 150 of 180 calls per window
     perWindow: parseBoundedInteger(env.PLAYER_NAME_VERIFICATION_PER_WINDOW, {
       name: 'PLAYER_NAME_VERIFICATION_PER_WINDOW',
       fallback: 24,
       minimum: 0,
       maximum: 150,
     }),
-    // Above the freshness planner's cap (0.5) plus this trickle: that planner holds usage at its cap all day, so a
-    // lower cap here was open about 1% of the time and renamed players waited days to be found by their new name.
+    // above the freshness planner's cap (0.5) plus this trickle: that planner holds usage at its cap all day, so a
+    // lower cap here was open about 1% of the time and renamed players waited days to be found by their new name
     maxUsageRatio: ratio(
       env.PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO,
       0.65,
@@ -92,7 +89,9 @@ export function sourceBudgetOpen(usage: SourceUsage, maxUsageRatio: number): boo
 
 function recorder(telemetry: Telemetry | undefined) {
   return (write: (active: Telemetry) => void) => {
-    if (!telemetry) return
+    if (!telemetry) {
+      return
+    }
 
     try {
       write(telemetry)
@@ -153,7 +152,7 @@ export function createPlayerNameVerificationPlanner(deps: {
 
     for (const { brawlhallaId, playerName } of claimed) {
       try {
-        // An operation already in flight for this player keeps the claim; its preparation re-checks the pair.
+        // an operation already in flight for this player keeps the claim; its preparation checks the pair again
         const accepted = await deps.operations.accept({
           job: playerNameVerificationContract,
           dedupeKey: `player-name-verification:${brawlhallaId}`,
@@ -163,11 +162,14 @@ export function createPlayerNameVerificationPlanner(deps: {
           provenance: { source: 'player-name-verification' },
         })
 
-        if (accepted.outcome === 'accepted') enqueued++
-        else if (accepted.outcome !== 'already-active') await releaseClaim(brawlhallaId, playerName)
+        if (accepted.outcome === 'accepted') {
+          enqueued++
+        } else if (accepted.outcome !== 'already-active') {
+          await releaseClaim(brawlhallaId, playerName)
+        }
       } catch (error) {
         record((active) => active.logger.error('player_name_verification.enqueue_failed', error))
-        // No operation will run this claim, so it must not hold the pair (and the window budget) for a day.
+        // no operation will run this claim, so it must not hold the pair (and the window budget) for a day
         await releaseClaim(brawlhallaId, playerName)
       }
     }
@@ -187,9 +189,11 @@ export function createPlayerNameVerificationPlanner(deps: {
   }
 
   return {
-    // Never throws: a failed plan only delays verification to the next interval.
+    // never throws: a failed plan only delays verification to the next interval
     async tick(): Promise<number> {
-      if (deps.config.perWindow === 0 || now() < nextRunAt) return 0
+      if (deps.config.perWindow === 0 || now() < nextRunAt) {
+        return 0
+      }
 
       nextRunAt = now() + deps.config.intervalMs
       try {
@@ -220,19 +224,24 @@ export async function executePlayerNameVerification(deps: {
   const finish = (outcome: MetricOutcome, error?: unknown) => {
     record((active) => {
       active.metrics.add('player_name_verifications_total', 1, { outcome })
-      if (error) active.logger.warn('player_name_verification.completed', { brawlhallaId, outcome })
-      else active.logger.info('player_name_verification.completed', { brawlhallaId, outcome })
+      if (error) {
+        active.logger.warn('player_name_verification.completed', { brawlhallaId, outcome })
+      } else {
+        active.logger.info('player_name_verification.completed', { brawlhallaId, outcome })
+      }
     })
 
     return outcome
   }
 
-  // A visit or monitoring refresh since the claim settled it, or the leaderboard moved on: no call needed.
+  // a visit or monitoring refresh since the claim settled it, or the leaderboard moved on: no call needed
   const preparation = await deps.verifications.prepare(brawlhallaId, playerName)
 
-  if (preparation.state !== 'needed') return finish('resolved_free')
+  if (preparation.state !== 'needed') {
+    return finish('resolved_free')
+  }
 
-  // Queued work may run long after planning; re-check the usage gate right before spending the call.
+  // queued work may run long after planning, so the usage gate is checked again right before spending the call
   if (deps.config.perWindow === 0 || !sourceBudgetOpen(await deps.readSourceUsage(), deps.config.maxUsageRatio)) {
     await deps.verifications.release(brawlhallaId, playerName)
 
@@ -247,7 +256,7 @@ export async function executePlayerNameVerification(deps: {
     })
   } catch (error) {
     if (!attempted) {
-      // No call was made, so the claim neither counts against the window nor dedupes the pair.
+      // no call was made, so the claim neither counts against the window nor dedupes the pair
       await deps.verifications.release(brawlhallaId, playerName)
 
       return finish(error instanceof SourceAdmissionLimitedError ? 'skipped_budget' : 'failed', error)
@@ -259,7 +268,7 @@ export async function executePlayerNameVerification(deps: {
   return finish(metricOutcome(await deps.verifications.recordChecked(brawlhallaId, playerName)))
 }
 
-// Applies the V0 ranked snapshot through the normal ranked refresh path, fenced by the operation lease.
+// applies the V0 ranked snapshot through the normal ranked refresh path, fenced by the operation lease
 export function createPlayerNameVerificationExecutor(deps: {
   config: PlayerNameVerificationConfig
   readSourceUsage: () => Promise<SourceUsage>

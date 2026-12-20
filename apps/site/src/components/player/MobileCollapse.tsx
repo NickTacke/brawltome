@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
 
 type MobileCollapseProps = {
@@ -38,7 +39,6 @@ type TitleGroupProps = Pick<MobileCollapseProps, 'title' | 'titleId' | 'titleCla
   toggle: ReactNode
 }
 
-// the summary sits beside the title from md, and on a phone takes its own line under it
 function TitleGroup({ title, titleId, titleClassName, summary, toggle }: TitleGroupProps) {
   const titleRow = (
     <div className="flex min-w-0 items-center gap-1.5">
@@ -49,7 +49,9 @@ function TitleGroup({ title, titleId, titleClassName, summary, toggle }: TitleGr
     </div>
   )
 
-  if (!summary) return titleRow
+  if (!summary) {
+    return titleRow
+  }
 
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-7 gap-y-2">

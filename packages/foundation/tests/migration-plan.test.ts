@@ -1,6 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import type { Migration } from '../migration'
-import { type AppliedMigration, buildMigrationPlan, checksumSql } from '../migrations/plan'
+import type { AppliedMigration } from '../migrations/plan'
+import { buildMigrationPlan, checksumSql } from '../migrations/plan'
 import { runMigrations } from '../migrations/run'
 
 function migration(identity: string, predecessor: string | null, requires?: readonly string[]): Migration {

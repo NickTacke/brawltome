@@ -1,14 +1,13 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import type { EffectState, Lease } from '../jobs/job-definition'
 import type { SectionCheckpointResult, TransitionResult } from '../model'
 
-/** Says whether a section still has to run under this lease, or was committed by an earlier attempt. */
 export async function beginSection(
   database: Database,
   lease: Lease<unknown>,
   section: string,
 ): Promise<SectionCheckpointResult> {
-  const [owned] = await database.sql<{ completed: boolean }[]>`
+  const [owned] = await database.sql<Array<{ completed: boolean }>>`
     SELECT EXISTS (
       SELECT 1 FROM queue.interactive_refresh_effects
       WHERE operation_id = ${lease.effectOperationId} AND section = ${section}
@@ -19,17 +18,16 @@ export async function beginSection(
       AND lease_expires_at > clock_timestamp()
   `
 
-  if (!owned) return 'lease-lost'
+  if (!owned) {
+    return 'lease-lost'
+  }
 
   return owned.completed ? 'already-applied' : 'execute'
 }
 
-/** Records a finished section on the effect operation, so a later attempt or a replay does not run it again. */
 export function commitSection(database: Database, lease: Lease<unknown>, section: string): Promise<TransitionResult> {
-  return database.sql.begin(async (transaction) => {
-    const sql = transaction as unknown as Sql
-
-    const [owned] = await sql<{ id: string }[]>`
+  return database.sql.begin(async (sql) => {
+    const [owned] = await sql<Array<{ id: string }>>`
       SELECT id FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
@@ -37,7 +35,9 @@ export function commitSection(database: Database, lease: Lease<unknown>, section
       FOR UPDATE
     `
 
-    if (!owned) return 'lease-lost' as const
+    if (!owned) {
+      return 'lease-lost' as const
+    }
 
     await sql`
       INSERT INTO queue.interactive_refresh_effects (operation_id, section, lease_token)
@@ -49,13 +49,12 @@ export function commitSection(database: Database, lease: Lease<unknown>, section
   })
 }
 
-/** Says whether every given section has a checkpoint on the effect operation, inside claim's transaction. */
 export async function allSectionsCommitted(
-  transaction: Sql,
+  transaction: Queryable,
   lease: Pick<Lease<unknown>, 'effectOperationId'>,
   sections: readonly string[],
 ): Promise<EffectState> {
-  const [effect] = await transaction<{ complete: boolean }[]>`
+  const [effect] = await transaction<Array<{ complete: boolean }>>`
     SELECT NOT EXISTS (
       SELECT 1
       FROM unnest(${[...sections]}::text[]) AS required(section)
@@ -70,9 +69,8 @@ export async function allSectionsCommitted(
   return effect?.complete ? 'acknowledged' : 'none'
 }
 
-/** Says whether one section has a checkpoint on the effect operation, inside claim's transaction. */
 export function sectionCommitted(
-  transaction: Sql,
+  transaction: Queryable,
   lease: Pick<Lease<unknown>, 'effectOperationId'>,
   section: string,
 ): Promise<EffectState> {

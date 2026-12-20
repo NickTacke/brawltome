@@ -4,19 +4,29 @@ import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { formatNum } from '@/lib/utils'
 import { FreshnessBadge } from './FreshnessBadge'
-import { getVirtualLevel, getXpForLevel, type PlayerData, parseNum, WinLossBar } from './shared'
+import { getVirtualLevel, getXpForLevel, parseNum, WinLossBar } from './shared'
+
+interface CombatRecord {
+  xp: number | null
+  level: number | null
+  xpPercentage: number | null
+  totalGames: number | undefined
+  totalWins: number | undefined
+  statsLastUpdated: string | null | undefined
+}
 
 interface CombatCardProps {
-  player: PlayerData
+  player: CombatRecord
   title?: string
 }
 
 export function CombatCard({ player, title = 'Combat Record' }: CombatCardProps) {
   const [isHoveringLevel, setIsHoveringLevel] = useState(false)
 
-  const hasOutcomes = typeof player.totalGames === 'number' && typeof player.totalWins === 'number'
-  const totalGames = hasOutcomes ? player.totalGames : 0
-  const totalWins = hasOutcomes ? player.totalWins : 0
+  const { totalGames: observedGames, totalWins: observedWins } = player
+  const hasOutcomes = observedGames !== undefined && observedWins !== undefined
+  const totalGames = hasOutcomes ? observedGames : 0
+  const totalWins = hasOutcomes ? observedWins : 0
   const overallWinrate = totalGames > 0 ? (totalWins / totalGames) * 100 : null
   const level = player.level
   const hasXp = player.xp !== null && player.xp !== undefined

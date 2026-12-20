@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
-import { type ReactNode, useEffect } from 'react'
+import type { ReactNode } from 'react'
+import { useEffect } from 'react'
 import { AppRail } from '../components/AppRail'
 import { MobileMenu } from '../components/MobileMenu'
 import { SiteFooter } from '../components/SiteFooter'

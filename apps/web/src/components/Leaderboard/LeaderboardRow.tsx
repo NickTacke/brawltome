@@ -3,7 +3,8 @@ import { legendAvatarUrl } from '@brawltome/game-data'
 import Link from 'next/link'
 import { Avatar, AvatarFallback, AvatarImage, Badge, TableCell, TableRow } from '@/components/ui'
 import { fixEncoding } from '@/lib/utils'
-import { getRankStyle, playerHref, type SoloLeaderboardEntry, type TeamLeaderboardEntry } from './utils'
+import type { SoloLeaderboardEntry, TeamLeaderboardEntry } from './utils'
+import { getRankStyle, playerHref } from './utils'
 
 function PlayerLink({ brawlhallaId, name }: { brawlhallaId: number; name: string }) {
   const href = playerHref(brawlhallaId)
@@ -51,7 +52,7 @@ export function SoloLeaderboardRow({ entry }: { entry: SoloLeaderboardEntry }) {
                   loading="lazy"
                 />
                 <AvatarFallback className="text-[10px] uppercase font-bold text-muted-foreground rounded-md">
-                  {player.bestLegendNameKey.substring(0, 2)}
+                  {player.bestLegendNameKey.slice(0, 2)}
                 </AvatarFallback>
               </Avatar>
             )}

@@ -12,8 +12,8 @@ async function redirectFor(search: Record<string, unknown>) {
 
   try {
     options.beforeLoad({ search: options.validateSearch(search) })
-  } catch (thrown) {
-    return thrown
+  } catch (error) {
+    return error
   }
 
   return null

@@ -1,10 +1,10 @@
-// How the game colours a player on top of their animation, worked out from a bh-native replay line. No Node APIs.
+// how the game colours a player on top of their animation, worked out from a bh-native replay line. no Node APIs
 //
-// The game's drawing (patch 11.00) colours each player once a frame, after the frame's steps, from their state then:
+// the game's drawing (patch 11.00) colours each player once a frame, after the frame's steps, from their state then:
 // a colour transform on the player's sprite, each channel times a multiplier plus an offset, the alpha left alone.
-// It runs in the drawing, not the step, so it isn't in the line as the game shows it (a replay draws a frame every 60
+// it runs in the drawing, not the step, so it isn't in the line as the game shows it (a replay draws a frame every 60
 // steps); the line has the state it reads, and tintAt plays the rule at any step, as the game shows it one step a
-// frame. Its first match wins:
+// frame. its first match wins:
 //
 // - after a respawn (status 5, until the player starts a move or 2.5 s pass): white plus 0x666666 while the game's
 //   clock is in the first 100 ms of every 300, nothing between: a blink;
@@ -12,17 +12,17 @@
 //   others): white plus 0x333333;
 // - for 175 ms after a hit taken, the hit's time included: times 0x555555 plus the damage's colour, from 0xaaaaaa at
 //   0 through 0xaaaa00, 0xaa6600, 0xaa0000, 0x7f0000 and 0x5d0000 every 50 damage to 0x310000 from 300, in a straight
-//   line between two, each channel cut to a whole number. The damage is the player's now, not at the hit;
+//   line between two, each channel cut to a whole number. the damage is the player's now, not at the hit;
 // - with both air jumps used: times 0xbbbbbb plus 0x111111, a darker player;
-// - otherwise none.
+// - otherwise none
 //
-// The game also tints for modes and settings the lines don't cover (volleyball, horde, the tutorial, the training
-// room's cooldowns and debug view); tintAt leaves those out.
+// the game also tints for modes and settings the lines don't cover (volleyball, horde, the tutorial, the training
+// room's cooldowns and debug view); tintAt leaves those out
 
 import { valueAt } from './steps.ts'
 import type { Timeline } from './timeline.ts'
 
-// Tint is a colour transform: each channel (0 to 1) times multiply, plus add / 255, as the game's shader does it
+// tint is a colour transform: each channel (0 to 1) times multiply, plus add / 255, as the game's shader does it
 export type Tint = { multiply: [number, number, number]; add: [number, number, number] }
 
 export const RESPAWN_BLINK = { periodMs: 300, onMs: 100 } as const
@@ -56,7 +56,9 @@ export function damageColour(damage: number): number {
   const last = DAMAGE_OFFSETS.length - 1
   const band = Math.min(Math.floor(Math.max(0, wholeDamage) / DAMAGE_STEP), last)
 
-  if (band === last) return DAMAGE_OFFSETS[last]
+  if (band === last) {
+    return DAMAGE_OFFSETS[last]
+  }
 
   const along = (wholeDamage - band * DAMAGE_STEP) / DAMAGE_STEP
   const from = channels(DAMAGE_OFFSETS[band])
@@ -82,15 +84,21 @@ export const hasTints = (timeline: Timeline) => timeline.stepZeroTime !== undefi
 export function tintAt(timeline: Timeline, slot: string | number, step: number): Tint | undefined {
   const state = timeline.state[String(slot)]
 
-  if (!state || timeline.stepZeroTime === undefined) return undefined
+  if (!state || timeline.stepZeroTime === undefined) {
+    return undefined
+  }
 
   const whole = Math.floor(step)
   const stepMs = timeline.stepMs ?? 16
   const timeMs = timeline.stepZeroTime + stepMs * whole
 
-  if (valueAt(state.afterRespawn, whole)) return isBlinkOn(timeMs) ? RESPAWN : undefined
+  if (valueAt(state.afterRespawn, whole)) {
+    return isBlinkOn(timeMs) ? RESPAWN : undefined
+  }
 
-  if (valueAt(state.invulnerable, whole)) return INVULNERABLE
+  if (valueAt(state.invulnerable, whole)) {
+    return INVULNERABLE
+  }
 
   const hitStep = valueAt(state.lastHit, whole)
 
@@ -98,16 +106,23 @@ export function tintAt(timeline: Timeline, slot: string | number, step: number):
     return tintOf(DAMAGE_MULTIPLY, damageColour(valueAt(state.damage, whole) ?? 0))
   }
 
-  if ((valueAt(state.airJumpsUsed, whole) ?? 0) >= MAX_AIR_JUMPS) return OUT_OF_JUMPS
+  if ((valueAt(state.airJumpsUsed, whole) ?? 0) >= MAX_AIR_JUMPS) {
+    return OUT_OF_JUMPS
+  }
 
   return undefined
 }
 
+function hex(channels: number[]): string {
+  return channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')
+}
+
 // tintKey names a tint, as two colours (multiplier/offset), for comparing with the game's
 export function tintKey(tint: Tint | undefined): string {
-  if (!tint) return '-'
+  if (!tint) {
+    return '-'
+  }
 
-  const hex = (channels: number[]) => channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')
   const multiplier = tint.multiply.map((channel) => Math.round(channel * 255))
 
   return `${hex(multiplier)}/${hex(tint.add)}`

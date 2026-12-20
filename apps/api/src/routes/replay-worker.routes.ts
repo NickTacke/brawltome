@@ -1,4 +1,5 @@
-import { type JobFailureCode, MAX_LINE_BYTES, MAX_LINE_GZIP_BYTES, type ReplayJobs } from '@brawltome/replays'
+import type { JobFailureCode, ReplayJobs } from '@brawltome/replays'
+import { MAX_LINE_BYTES, MAX_LINE_GZIP_BYTES } from '@brawltome/replays'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { internalSecretValid } from '../auth/internal-secret'
@@ -26,7 +27,9 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
   app.use(async (c, next) => {
     const provided = c.req.header('authorization')?.replace(/^Bearer /, '')
 
-    if (!internalSecretValid(provided, deps.token)) return c.body(null, 401)
+    if (!internalSecretValid(provided, deps.token)) {
+      return c.body(null, 401)
+    }
 
     await next()
   })
@@ -36,11 +39,15 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
   app.post('/claim', async (c) => {
     const report = workerReportSchema.safeParse(await c.req.json().catch(() => null))
 
-    if (!report.success) return c.body(null, 400)
+    if (!report.success) {
+      return c.body(null, 400)
+    }
 
     const job = await deps.jobs.claim(report.data)
 
-    if (!job) return c.body(null, 204)
+    if (!job) {
+      return c.body(null, 204)
+    }
 
     return new Response(new Uint8Array(job.replayBytes), {
       headers: {
@@ -56,15 +63,21 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
   app.post('/:id/result', async (c) => {
     const lease = leaseOf(c.req.param('id'), c.req.header('x-replay-lease'))
 
-    if (!lease) return c.body(null, 400)
+    if (!lease) {
+      return c.body(null, 400)
+    }
 
     const gzipped = await readBounded(c.req.raw, MAX_LINE_GZIP_BYTES)
 
-    if (!gzipped) return c.body(null, 413)
+    if (!gzipped) {
+      return c.body(null, 413)
+    }
 
     const line = await gunzipBounded(gzipped, MAX_LINE_BYTES)
 
-    if (line === null) return c.body(null, 413)
+    if (line === null) {
+      return c.body(null, 413)
+    }
 
     const outcome = await deps.jobs.complete({ ...lease, line })
 
@@ -75,7 +88,9 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
     const lease = leaseOf(c.req.param('id'), c.req.header('x-replay-lease'))
     const failure = failureSchema.safeParse(await c.req.json().catch(() => null))
 
-    if (!lease || !failure.success) return c.body(null, 400)
+    if (!lease || !failure.success) {
+      return c.body(null, 400)
+    }
 
     const recorded = await deps.jobs.fail({ ...lease, ...failure.data })
 
@@ -85,7 +100,9 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
   app.post('/:id/renew', async (c) => {
     const lease = leaseOf(c.req.param('id'), c.req.header('x-replay-lease'))
 
-    if (!lease) return c.body(null, 400)
+    if (!lease) {
+      return c.body(null, 400)
+    }
 
     return c.body(null, (await deps.jobs.renew(lease.jobId, lease.leaseToken)) ? 204 : 409)
   })
@@ -93,7 +110,9 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
   app.post('/:id/release', async (c) => {
     const lease = leaseOf(c.req.param('id'), c.req.header('x-replay-lease'))
 
-    if (!lease) return c.body(null, 400)
+    if (!lease) {
+      return c.body(null, 400)
+    }
 
     return c.body(null, (await deps.jobs.release(lease.jobId, lease.leaseToken)) ? 204 : 409)
   })
@@ -102,9 +121,13 @@ export function createReplayWorkerRoutes(deps: { jobs: ReplayJobs; token: string
 }
 
 function statusOf(outcome: 'completed' | 'failed' | 'lease-lost' | 'not-found'): 204 | 404 | 409 {
-  if (outcome === 'lease-lost') return 409
+  if (outcome === 'lease-lost') {
+    return 409
+  }
 
-  if (outcome === 'not-found') return 404
+  if (outcome === 'not-found') {
+    return 404
+  }
 
   return 204
 }
@@ -117,7 +140,9 @@ async function gunzipBounded(gzipped: Uint8Array, limit: number): Promise<string
 
   for await (const chunk of stream) {
     size += chunk.byteLength
-    if (size > limit) return null
+    if (size > limit) {
+      return null
+    }
 
     chunks.push(chunk)
   }

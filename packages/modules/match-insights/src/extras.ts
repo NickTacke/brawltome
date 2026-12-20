@@ -1,10 +1,9 @@
 import type { InsightExtras, PlayerExtras } from '@brawltome/contracts'
 import { countPresses } from './inputs'
 import type { LinePlayer } from './line'
-import { type MatchRecord, stateOf, statsOf, toMs } from './record'
+import type { MatchRecord } from './record'
+import { stateOf, statsOf, toMs } from './record'
 import { weaponLabel } from './weapon-names'
-
-// what the game's counters leave out: movement counts, inputs and the loadout each player brought
 
 const stanceNames: Record<string, string> = {
   Base: 'Base',
@@ -44,9 +43,15 @@ function loadoutOf(record: MatchRecord, slot: number) {
 }
 
 function damageTakenByWeapon(record: MatchRecord, slot: number): Record<string, number> {
-  const weapons = statsOf(record, slot).weapons.filter((weapon) => weapon.damageTaken !== null)
+  const damageTaken: Record<string, number> = {}
 
-  return Object.fromEntries(weapons.map((weapon) => [weapon.weapon, weapon.damageTaken as number]))
+  for (const weapon of statsOf(record, slot).weapons) {
+    if (weapon.damageTaken !== null) {
+      damageTaken[weapon.weapon] = weapon.damageTaken
+    }
+  }
+
+  return damageTaken
 }
 
 function readPlayerExtras(record: MatchRecord, player: LinePlayer): PlayerExtras {

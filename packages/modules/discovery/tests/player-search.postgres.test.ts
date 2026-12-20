@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 
@@ -62,7 +63,7 @@ describe('Discovery player search', () => {
       expect.objectContaining({ brawlhallaId: 30, matchedAlias: 'Alpha' }),
     ])
 
-    await expect(playerResults(discovery, ' %_\\ ')).resolves.toEqual([])
+    await expect(playerResults(discovery, String.raw` %_\ `)).resolves.toEqual([])
 
     await expect(playerResults(discovery, ' team|alpha ')).resolves.toEqual([
       expect.objectContaining({ brawlhallaId: 90, name: 'Team | Alpha Prime' }),
@@ -71,7 +72,7 @@ describe('Discovery player search', () => {
     const explain = postgres(connectionString, { max: 1 })
 
     try {
-      const [generation] = await explain<{ generation_id: string }[]>`
+      const [generation] = await explain<Array<{ generation_id: string }>>`
         SELECT generation_id FROM discovery.generations WHERE entity_kind = 'player' AND active
       `
 
@@ -279,7 +280,7 @@ describe('Discovery player search', () => {
 
     const ids = async (query: string) => (await playerResults(discovery, query)).map(({ brawlhallaId }) => brawlhallaId)
 
-    // decoration around a word no longer hides the player
+    // decoration around a word doesn't hide the player
     expect(await ids('pefura')).toEqual([700])
     expect(await ids('mira')).toEqual([703])
     // an exact name comes first, then a word match, however their ratings compare

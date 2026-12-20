@@ -18,10 +18,6 @@ const storageNames = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET
 const artNames = ['ART_R2_BUCKET', 'ART_R2_ACCESS_KEY_ID', 'ART_R2_SECRET_ACCESS_KEY', 'ART_BASE_URL'] as const
 const accountIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-/**
- * The replay worker's token, the R2 buckets for replay files and art, and the operator accounts, from the
- * environment.
- */
 export function readReplayConfig(env: Env): ReplayConfig {
   const workerToken = env.REPLAY_WORKER_TOKEN
 
@@ -43,37 +39,58 @@ export function readReplayConfig(env: Env): ReplayConfig {
 function readStorage(env: Env): S3ObjectStoreOptions | null {
   const missing = storageNames.filter((name) => !env[name])
 
-  if (missing.length === storageNames.length) return null
+  if (missing.length === storageNames.length) {
+    return null
+  }
 
-  if (missing.length > 0) throw new Error(`replay storage needs ${missing.join(', ')} as well`)
+  if (missing.length > 0) {
+    throw new Error(`replay storage needs ${missing.join(', ')} as well`)
+  }
 
   return {
-    endpoint: env.R2_ENDPOINT as string,
-    bucket: env.R2_BUCKET as string,
-    accessKeyId: env.R2_ACCESS_KEY_ID as string,
-    secretAccessKey: env.R2_SECRET_ACCESS_KEY as string,
+    endpoint: requireSetting(env, 'R2_ENDPOINT'),
+    bucket: requireSetting(env, 'R2_BUCKET'),
+    accessKeyId: requireSetting(env, 'R2_ACCESS_KEY_ID'),
+    secretAccessKey: requireSetting(env, 'R2_SECRET_ACCESS_KEY'),
   }
 }
 
 function readArt(env: Env, storage: S3ObjectStoreOptions | null): ReplayConfig['art'] {
   const missing = artNames.filter((name) => !env[name])
 
-  if (missing.length === artNames.length) return null
+  if (missing.length === artNames.length) {
+    return null
+  }
 
-  if (missing.length > 0) throw new Error(`the art bucket needs ${missing.join(', ')} as well`)
+  if (missing.length > 0) {
+    throw new Error(`the art bucket needs ${missing.join(', ')} as well`)
+  }
 
   // the art bucket lives on the same R2 account, so it takes the replays bucket's endpoint
-  if (!storage) throw new Error('the art bucket needs the replays bucket too, R2_ENDPOINT and the rest')
+  if (!storage) {
+    throw new Error('the art bucket needs the replays bucket too, R2_ENDPOINT and the rest')
+  }
 
   return {
     storage: {
       endpoint: storage.endpoint,
-      bucket: env.ART_R2_BUCKET as string,
-      accessKeyId: env.ART_R2_ACCESS_KEY_ID as string,
-      secretAccessKey: env.ART_R2_SECRET_ACCESS_KEY as string,
+      bucket: requireSetting(env, 'ART_R2_BUCKET'),
+      accessKeyId: requireSetting(env, 'ART_R2_ACCESS_KEY_ID'),
+      secretAccessKey: requireSetting(env, 'ART_R2_SECRET_ACCESS_KEY'),
     },
-    baseUrl: readArtBaseUrl(env.ART_BASE_URL as string),
+    baseUrl: readArtBaseUrl(requireSetting(env, 'ART_BASE_URL')),
   }
+}
+
+// readStorage and readArt check their whole group is set before they read it
+function requireSetting(env: Env, name: (typeof storageNames)[number] | (typeof artNames)[number]): string {
+  const value = env[name]
+
+  if (!value) {
+    throw new Error(`${name} must be set`)
+  }
+
+  return value
 }
 
 function readArtBaseUrl(value: string): string {
@@ -92,8 +109,9 @@ function readOperators(value: string | undefined): string[] {
     .filter((id) => id.length > 0)
 
   for (const id of ids) {
-    if (!accountIdPattern.test(id))
+    if (!accountIdPattern.test(id)) {
       throw new Error(`REPLAY_OPERATOR_ACCOUNTS holds something that isn't an account id: ${id}`)
+    }
   }
 
   return ids

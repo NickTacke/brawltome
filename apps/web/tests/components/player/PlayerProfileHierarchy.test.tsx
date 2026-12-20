@@ -271,7 +271,7 @@ describe('PlayerProfileHierarchy', () => {
         />,
       )
 
-    // The API overlaid the newer leaderboard observation onto the 1v1 numbers.
+    // the API overlaid the newer leaderboard observation onto the 1v1 numbers
     const overlaid = render(1_600)
     const ranked = overlaid.slice(overlaid.indexOf('Ranked Performance'), overlaid.indexOf('Combat Record'))
 
@@ -282,13 +282,13 @@ describe('PlayerProfileHierarchy', () => {
     expect(legends).toContain('Updated')
     expect(legends).toContain('dateTime="2026-08-09T22:00:00.000Z"')
 
-    // The standing does not match the shown numbers, so they still date from the V0 refresh.
+    // the standing doesn't match the shown numbers, so they still date from the V0 refresh
     const refreshed = render(1_590)
     const refreshedRanked = refreshed.slice(refreshed.indexOf('Ranked Performance'), refreshed.indexOf('Combat Record'))
 
     expect(refreshedRanked).not.toContain('leaderboard')
     expect(refreshedRanked).toContain('dateTime="2026-08-10T10:00:00.000Z"')
-    // Glory still counts the V0 teams: the overlay does not make the card leaderboard-only.
+    // glory still counts the V0 teams: the overlay doesn't make the card leaderboard-only
     expect(refreshedRanked).not.toMatch(/Total Glory<\/div><div[^>]*>—</)
     expect(ranked).not.toMatch(/Total Glory<\/div><div[^>]*>—</)
   })

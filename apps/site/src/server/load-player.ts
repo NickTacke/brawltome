@@ -1,23 +1,26 @@
+import type {
+  PlayerCareerProfileContract,
+  PlayerEsportsContract,
+  PlayerRankedProfileContract,
+  PlayerReferenceContract,
+  SeasonStartContract,
+} from '@brawltome/contracts'
 import {
   nullablePlayerCareerProfileSchema,
   nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
   nullablePlayerValhallanEvidenceSchema,
-  type PlayerCareerProfileContract,
-  type PlayerEsportsContract,
-  type PlayerRankedProfileContract,
-  type PlayerReferenceContract,
   playerBoardRanksSchema,
   playerClanMembershipSchema,
   playerEsportsSchema,
-  type SeasonStartContract,
   seasonStartsSchema,
 } from '@brawltome/contracts'
 import type { z } from 'zod'
 import { readApi } from './api'
 import { withBoardRanks } from './board-ranks'
 import { withOfficialValhallanTier } from './official-tier'
-import { failureText, optionalRead, readOptional } from './optional-read'
+import { optionalRead, readOptional } from './optional-read'
+import { logFailure } from './telemetry'
 
 type PlayerClanMembership = z.infer<typeof playerClanMembershipSchema>
 
@@ -60,7 +63,9 @@ function readBoardRanks(playerId: number, region: string | null) {
 async function readRanked(playerId: number, description: string): Promise<PlayerRankedProfileContract | null> {
   const ranked = await readApi(`/players/${playerId}/ranked`, nullablePlayerRankedProfileSchema, description)
 
-  if (!ranked?.snapshot) return ranked
+  if (!ranked?.snapshot) {
+    return ranked
+  }
 
   const boardRanks = await readBoardRanks(playerId, ranked.snapshot.oneVsOne.region)
 
@@ -78,7 +83,7 @@ async function readRequiredParts(playerId: number): Promise<RequiredParts> {
       readApi(`/players/${playerId}/career`, nullablePlayerCareerProfileSchema, description),
     ])
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.player.load_failed', error)
 
     throw new Error(`load player ${playerId}: the player could not be read`)
   }
@@ -124,7 +129,9 @@ export async function loadPlayer(playerId: number): Promise<PlayerPage | null> {
     readEsports(playerId),
   ])
 
-  if (!reference) return null
+  if (!reference) {
+    return null
+  }
 
   const player: PlayerData = {
     brawlhallaId: reference.brawlhallaId,

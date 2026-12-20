@@ -1,4 +1,5 @@
-import { ADVANTAGE_SAMPLE_MS, ADVANTAGE_STOCK_DAMAGE, type Stock } from '@brawltome/contracts'
+import type { Stock } from '@brawltome/contracts'
+import { ADVANTAGE_SAMPLE_MS, ADVANTAGE_STOCK_DAMAGE } from '@brawltome/contracts'
 
 // who is ahead over the match, from stocks and damage alone: each side's stocks left minus the damage on the stock in
 // play, as a share of a stock, against the other side's
@@ -26,7 +27,9 @@ function standingAt(standing: Standing, stockCount: number, timeMs: number): num
   const damage = current ? damageAt(current, timeMs) : 0
   const spent = Math.min(damage / ADVANTAGE_STOCK_DAMAGE, mostSpentShare)
 
-  if (lost >= stockCount) return 0
+  if (lost >= stockCount) {
+    return 0
+  }
 
   return stockCount - lost - spent
 }
@@ -39,7 +42,6 @@ function sampleTimes(durationMs: number): number[] {
   return times.at(-1) === durationMs ? times : [...times, durationMs]
 }
 
-/** One side's standing minus the other side's, sampled along the match. */
 export function readAdvantage(standings: Standing[], side: number, stockCount: number, durationMs: number): number[] {
   return sampleTimes(durationMs).map((timeMs) =>
     standings.reduce((lead, standing) => {

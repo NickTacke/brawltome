@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createPostgresProfileViews, playerModule } from '../index'
@@ -43,7 +44,7 @@ describe('Profile view demand', () => {
                ((clock_timestamp() AT TIME ZONE 'UTC')::date - 40, 4, 1)
       `
 
-      const [today] = await control<{ views: number }[]>`
+      const [today] = await control<Array<{ views: number }>>`
         SELECT views FROM players.profile_view_days
         WHERE brawlhalla_id = 1 AND day = (clock_timestamp() AT TIME ZONE 'UTC')::date
       `
@@ -64,7 +65,7 @@ describe('Profile view demand', () => {
       expect(await views.trim({ keepDays: 30 })).toBe(1)
 
       expect(
-        (await control<{ brawlhalla_id: number }[]>`SELECT brawlhalla_id FROM players.profile_view_days`).map(
+        (await control<Array<{ brawlhalla_id: number }>>`SELECT brawlhalla_id FROM players.profile_view_days`).map(
           ({ brawlhalla_id }) => brawlhalla_id,
         ),
       ).not.toContain(4)
@@ -85,7 +86,7 @@ describe('Profile view demand', () => {
         VALUES (101, 'Ranked', clock_timestamp(), clock_timestamp(), 'EU', 1500, 1600, 'Gold 1', 10, 20)
       `
 
-      // A ranked row from a failed first check carries no identity yet.
+      // a ranked row from a failed first check carries no identity yet
       await control`INSERT INTO players.ranked_profiles (brawlhalla_id, checked_at) VALUES (102, clock_timestamp())`
 
       await control`
@@ -103,9 +104,11 @@ describe('Profile view demand', () => {
         INSERT INTO players.career_profiles (brawlhalla_id, checked_at) VALUES (106, clock_timestamp())
       `
 
-      for (const brawlhallaId of [101, 102, 103, 104, 105, 106]) await views.recordView(brawlhallaId)
+      for (const brawlhallaId of [101, 102, 103, 104, 105, 106]) {
+        await views.recordView(brawlhallaId)
+      }
 
-      const recorded = await control<{ brawlhalla_id: number }[]>`
+      const recorded = await control<Array<{ brawlhalla_id: number }>>`
         SELECT brawlhalla_id FROM players.profile_view_days WHERE brawlhalla_id > 100 ORDER BY brawlhalla_id
       `
 

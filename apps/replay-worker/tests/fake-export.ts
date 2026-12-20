@@ -1,10 +1,9 @@
-// stands in for the brawlhalla-anims export (`export.ts plan|render|warm|predraw`, see its README) in tests. The
-// line's `fake` field says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render. A warm for
-// patch 11.01 never ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level
-// out, 11.04 with a very long reason. A predraw names three sets; its draw for 11.01 draws the first and never ends,
-// and the one for 11.03 fails the last. With --sets, plan and render name every set of the index, and refuse an index
-// of another set format or game file as the export does. It writes files named the way the export names them, with
-// tiny bodies
+// stands in for the brawlhalla-anims export (export.ts plan|render|warm|predraw, see its README). the line's fake field
+// says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render. a warm for patch 11.01 never
+// ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very
+// long reason. a predraw names three sets; its draw for 11.01 draws the first and never ends, and the one for 11.03
+// fails the last. with --sets, plan and render name every set of the index, and refuse an index of another set format
+// or game file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -31,7 +30,7 @@ export const fakeSets = [`art/${'a'.repeat(32)}.json`, `art/${'b'.repeat(32)}.js
 export const fakeSetFormat = 4
 export const fakeGameFile = new TextEncoder().encode('FWS fake BrawlhallaAir.swf')
 
-/** The set index predraw name writes for a patch, and its store path; a test may name it in another format or game. */
+// the set index predraw name writes for a patch, and its store path
 export function fakeSetIndex(
   patch: string,
   origin: { format?: number; game?: string } = {},
@@ -54,19 +53,19 @@ export function fakeSetIndex(
   return { path: `sets/${createHash('sha256').update(text).digest('hex').slice(0, 32)}.json`, text }
 }
 
-/** A set's two sheets, the base and its weights, named by their content. */
-export function fakeSetSheets(path: string): { path: string; bytes: Uint8Array }[] {
+// the base and its weights, named by their content
+export function fakeSetSheets(path: string): Array<{ path: string; bytes: Uint8Array }> {
   return [fakeSheet(`${path} base`), fakeSheet(`${path} weights`)]
 }
 
-/** The sheet the fake draws an art group or map on, named by its content as the export names it. */
+// named by its content, as the export names it
 export function fakeSheet(path: string): { path: string; bytes: Uint8Array } {
   const bytes = new TextEncoder().encode(`RIFF\0\0\0\0WEBP${path}`)
 
   return { path: `sheets/${sha1Name(bytes)}.webp`, bytes }
 }
 
-/** The animation pack every fake render writes. */
+// the animation pack every fake render writes
 export function fakePack(): { path: string; bytes: Uint8Array } {
   const bytes = new TextEncoder().encode('pack')
 
@@ -77,7 +76,9 @@ function sha1Name(bytes: Uint8Array): string {
   return createHash('sha1').update(bytes).digest('hex').slice(0, 16)
 }
 
-if (import.meta.main) await main()
+if (import.meta.main) {
+  await main()
+}
 
 async function main(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -93,14 +94,20 @@ async function main(): Promise<void> {
     },
   })
 
-  if (positionals[0] === 'predraw') return predraw(positionals.slice(1), values)
+  if (positionals[0] === 'predraw') {
+    return predraw(positionals.slice(1), values)
+  }
 
   const [command, gameFolder = ''] = positionals
 
-  if (!existsSync(gameFolder)) fail(`no game folder ${gameFolder}`)
+  if (!existsSync(gameFolder)) {
+    fail(`no game folder ${gameFolder}`)
+  }
 
   // warm <game folder> <store>; plan and render <game folder> <line> [<store>]
-  if (command === 'warm') return warm(positionals[2] ?? '', values)
+  if (command === 'warm') {
+    return warm(positionals[2] ?? '', values)
+  }
 
   const [linePath = '', store = ''] = positionals.slice(2)
 
@@ -114,14 +121,18 @@ async function main(): Promise<void> {
 
   const sets = values.sets ? setsOf(values.sets, gameFolder) : null
 
-  if (command === 'plan') return plan(basename(gameFolder), line.fake === 'bad-plan', sets)
+  if (command === 'plan') {
+    return plan(basename(gameFolder), line.fake === 'bad-plan', sets)
+  }
 
   if (line.fake === 'crash-render') {
     console.error(warningBeforeFailure)
     fail('boom')
   }
 
-  if (line.fake === 'hang-render') await new Promise(() => undefined)
+  if (line.fake === 'hang-render') {
+    await new Promise<never>(() => {})
+  }
 
   render(store, values.have ?? '', values.manifest ?? '', sets)
 }
@@ -141,14 +152,20 @@ type FakeIndex = { skins: Record<string, string>; format: unknown; game: unknown
 function setsOf(indexFile: string, gameFolder: string): string[] {
   const index = JSON.parse(readFileSync(indexFile, 'utf8')) as FakeIndex
 
-  if (!index.skins) fail(`${indexFile} is not a set index`)
+  if (!index.skins) {
+    fail(`${indexFile} is not a set index`)
+  }
 
-  if (index.format !== fakeSetFormat) fail(`--sets: ${indexFile} is format ${index.format}, not ${fakeSetFormat}`)
+  if (index.format !== fakeSetFormat) {
+    fail(`--sets: ${indexFile} is format ${index.format}, not ${fakeSetFormat}`)
+  }
 
   const gameFile = join(gameFolder, 'BrawlhallaAir.swf')
   const digest = existsSync(gameFile) ? createHash('sha256').update(readFileSync(gameFile)).digest('hex') : ''
 
-  if (index.game !== digest) fail(`--sets: ${indexFile} is named from another game than ${gameFolder}`)
+  if (index.game !== digest) {
+    fail(`--sets: ${indexFile} is named from another game than ${gameFolder}`)
+  }
 
   return fakeSets
 }
@@ -158,10 +175,14 @@ function render(store: string, haveFile: string, manifestPath: string, sets: str
   const have = readHave(haveFile)
 
   for (const path of have) {
-    if (!existsSync(join(store, path))) fail(`the store lacks ${path}, which --have lists`)
+    if (!existsSync(join(store, path))) {
+      fail(`the store lacks ${path}, which --have lists`)
+    }
   }
 
-  for (const path of [...fakeGroups, fakeMap].filter((path) => !have.has(path))) writeDrawn(store, path)
+  for (const path of [...fakeGroups, fakeMap].filter((path) => !have.has(path))) {
+    writeDrawn(store, path)
+  }
 
   const pack = fakePack()
 
@@ -182,21 +203,29 @@ async function warm(store: string, values: { have?: string; patch?: string; list
   // the level it leaves out is said by the list and by the warm itself, as the export says it
   const skip = warmSkipOfPatch[values.patch ?? '']
 
-  if (skip) console.error(skip)
+  if (skip) {
+    console.error(skip)
+  }
 
   if (values.list) {
-    for (const path of paths) console.log(path)
+    for (const path of paths) {
+      console.log(path)
+    }
 
     return
   }
 
   // a warm that never ends, for the tests of its timeout
-  if (values.patch === '11.01') await new Promise(() => undefined)
+  if (values.patch === '11.01') {
+    await new Promise<never>(() => {})
+  }
 
   // the export's progress goes to stderr, a line a legend and then the totals
   console.error(`Bodvar: ${paths.length} art groups (0.1 s)`)
 
-  for (const path of paths) console.log(...writeDrawn(store, path, values.patch))
+  for (const path of paths) {
+    console.log(...writeDrawn(store, path, values.patch))
+  }
 
   console.error(`${store}: wrote ${paths.length} files, ${have.size} given, 0 s`)
 }
@@ -206,9 +235,13 @@ async function warm(store: string, values: { have?: string; patch?: string; list
 async function predraw(args: string[], values: { patch?: string; index?: string; have?: string }): Promise<void> {
   const [subcommand, gameFolder = '', store = ''] = args
 
-  if (!existsSync(gameFolder)) fail(`no game folder ${gameFolder}`)
+  if (!existsSync(gameFolder)) {
+    fail(`no game folder ${gameFolder}`)
+  }
 
-  if (!values.index) fail('predraw needs --index')
+  if (!values.index) {
+    fail('predraw needs --index')
+  }
 
   if (subcommand === 'name') {
     const index = fakeSetIndex(values.patch ?? '')
@@ -233,12 +266,18 @@ async function predraw(args: string[], values: { patch?: string; index?: string;
     drawSet(store, path)
 
     // a draw that never ends, once it drew one set whole
-    if (patch === '11.01') await new Promise(() => undefined)
+    if (patch === '11.01') {
+      await new Promise<never>(() => {})
+    }
   }
 
-  for (const path of failed) console.log(`failed ${path} a piece needs 24 colours`)
+  for (const path of failed) {
+    console.log(`failed ${path} a piece needs 24 colours`)
+  }
 
-  if (failed.length > 0) process.exit(3)
+  if (failed.length > 0) {
+    process.exit(3)
+  }
 }
 
 // a set's sheets first and its file last, as predraw draws them, so a set file means a whole set
@@ -259,9 +298,13 @@ function drawSet(store: string, path: string): void {
 }
 
 function warmListOf(patch: string | undefined): string[] {
-  if (patch === '11.02') return [warmGroup, '../../outside.json']
+  if (patch === '11.02') {
+    return [warmGroup, '../../outside.json']
+  }
 
-  if (patch !== undefined && patch in warmSkipOfPatch) return [warmGroup, ...warmMaps.slice(0, 1)]
+  if (patch !== undefined && patch in warmSkipOfPatch) {
+    return [warmGroup, ...warmMaps.slice(0, 1)]
+  }
 
   return [warmGroup, ...warmMaps]
 }
@@ -284,7 +327,9 @@ function write(store: string, path: string, bytes: Uint8Array): void {
 }
 
 function readHave(haveFile: string | undefined): Set<string> {
-  if (!haveFile) return new Set()
+  if (!haveFile) {
+    return new Set()
+  }
 
   return new Set(readFileSync(haveFile, 'utf8').split('\n').filter(Boolean))
 }

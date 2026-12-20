@@ -1,5 +1,5 @@
-// infra/app/web-server.cjs sets this flag on SIGTERM. A global symbol reaches the bundled route handlers without an
-// import, because the launcher runs outside the Next.js bundle.
+// infra/app/web-server.cjs sets this on SIGTERM; it runs outside the Next.js bundle, so a global symbol is the only
+// way to reach the route handlers
 const drainingKey = Symbol.for('brawltome.web.draining')
 
 export function isDraining(): boolean {

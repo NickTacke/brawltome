@@ -1,12 +1,15 @@
 import { clanWeeklySnapshotIntervalMs } from '@brawltome/clan'
 import { parseBoundedInteger, parsePositiveInteger } from '@brawltome/foundation'
+import type {
+  AdmissionConfig,
+  BackgroundWorkClass,
+  CreateClanWeeklySnapshotSchedule,
+  CreateLeaderboardDeepCrawlSchedule,
+  CreateRankingRetentionSchedule,
+  LeaderboardDeepCrawlMode,
+  WorkClass,
+} from '@brawltome/queue'
 import {
-  type AdmissionConfig,
-  type BackgroundWorkClass,
-  type CreateClanWeeklySnapshotSchedule,
-  type CreateLeaderboardDeepCrawlSchedule,
-  type CreateRankingRetentionSchedule,
-  type LeaderboardDeepCrawlMode,
   leaderboardDeepCrawlRegions,
   maxLeaderboardDeepCrawlIntervalMs,
   maxLeaderboardIntervalMs,
@@ -16,16 +19,21 @@ import {
   minLeaderboardIntervalMs,
   minRankingRetentionHours,
   validateAdmissionConfig,
-  type WorkClass,
 } from '@brawltome/queue'
 import { defaultLeaderboardIntervalMs, defaultLeaderboardPageDepth } from '@brawltome/ranking'
 
 function strictBoolean(value: string | undefined, fallback: boolean, name: string): boolean {
-  if (value === undefined || value === '') return fallback
+  if (value === undefined || value === '') {
+    return fallback
+  }
 
-  if (value === 'true') return true
+  if (value === 'true') {
+    return true
+  }
 
-  if (value === 'false') return false
+  if (value === 'false') {
+    return false
+  }
 
   throw new Error(`${name} must be true or false`)
 }
@@ -70,10 +78,8 @@ export type WorkerDatabaseSessionConfig = {
   idleInTransactionSessionTimeoutMs: number
 }
 
-/**
- * Adds connection and server-side session timeouts to the worker's connection string so every postgres.js client
- * the worker creates inherits them. Parameters already present in the URL win, so operators can still override.
- */
+// every postgres.js client the worker creates inherits these session timeouts; parameters already in the URL win, so
+// operators can still override them
 export function workerDatabaseUrl(connectionString: string, config: WorkerDatabaseSessionConfig): string {
   const url = new URL(connectionString)
 
@@ -84,27 +90,41 @@ export function workerDatabaseUrl(connectionString: string, config: WorkerDataba
   }
 
   for (const [name, value] of Object.entries(defaults)) {
-    if (!url.searchParams.has(name)) url.searchParams.set(name, String(value))
+    if (!url.searchParams.has(name)) {
+      url.searchParams.set(name, String(value))
+    }
   }
 
   return url.toString()
 }
 
-const classEnvironment: Record<WorkClass, string> = {
-  interactive: 'OPERATIONS_INTERACTIVE_CONCURRENCY',
-  'primary-monitoring': 'OPERATIONS_PRIMARY_MONITORING_CONCURRENCY',
-  leaderboard: 'OPERATIONS_LEADERBOARD_CONCURRENCY',
-  'global-statistics': 'OPERATIONS_GLOBAL_STATISTICS_CONCURRENCY',
-  projection: 'OPERATIONS_PROJECTION_CONCURRENCY',
-  maintenance: 'OPERATIONS_MAINTENANCE_CONCURRENCY',
+const defaultClassSettingMaximum = 10_000
+
+function readClassConcurrency(env: NodeJS.ProcessEnv): Record<WorkClass, number> {
+  const read = (name: string, fallback: number, maximum = defaultClassSettingMaximum) =>
+    parsePositiveInteger(env[name], { name, fallback, maximum })
+
+  return {
+    interactive: read('OPERATIONS_INTERACTIVE_CONCURRENCY', 4),
+    'primary-monitoring': read('OPERATIONS_PRIMARY_MONITORING_CONCURRENCY', 2),
+    leaderboard: read('OPERATIONS_LEADERBOARD_CONCURRENCY', 1),
+    'global-statistics': read('OPERATIONS_GLOBAL_STATISTICS_CONCURRENCY', 1),
+    projection: read('OPERATIONS_PROJECTION_CONCURRENCY', 2, maxProjectionConcurrency),
+    maintenance: read('OPERATIONS_MAINTENANCE_CONCURRENCY', 1),
+  }
 }
 
-const weightEnvironment: Record<BackgroundWorkClass, string> = {
-  'primary-monitoring': 'OPERATIONS_PRIMARY_MONITORING_WEIGHT',
-  leaderboard: 'OPERATIONS_LEADERBOARD_WEIGHT',
-  'global-statistics': 'OPERATIONS_GLOBAL_STATISTICS_WEIGHT',
-  projection: 'OPERATIONS_PROJECTION_WEIGHT',
-  maintenance: 'OPERATIONS_MAINTENANCE_WEIGHT',
+function readBackgroundWeights(env: NodeJS.ProcessEnv): Record<BackgroundWorkClass, number> {
+  const read = (name: string, fallback: number) =>
+    parsePositiveInteger(env[name], { name, fallback, maximum: defaultClassSettingMaximum })
+
+  return {
+    'primary-monitoring': read('OPERATIONS_PRIMARY_MONITORING_WEIGHT', 8),
+    leaderboard: read('OPERATIONS_LEADERBOARD_WEIGHT', 4),
+    'global-statistics': read('OPERATIONS_GLOBAL_STATISTICS_WEIGHT', 2),
+    projection: read('OPERATIONS_PROJECTION_WEIGHT', 4),
+    maintenance: read('OPERATIONS_MAINTENANCE_WEIGHT', 1),
+  }
 }
 
 const leaderboardModes = [
@@ -117,7 +137,9 @@ const leaderboardModes = [
 export function leaderboardScheduleDefinitions(config: { pageDepth: number; intervalMs: number; firstDueAt: string }) {
   const baseDueAt = new Date(config.firstDueAt).getTime()
 
-  if (!Number.isFinite(baseDueAt)) throw new Error('leaderboard firstDueAt must be a valid timestamp')
+  if (!Number.isFinite(baseDueAt)) {
+    throw new Error('leaderboard firstDueAt must be a valid timestamp')
+  }
 
   const staggerMs = Math.floor(config.intervalMs / leaderboardModes.length)
 
@@ -134,7 +156,7 @@ export function leaderboardScheduleDefinitions(config: { pageDepth: number; inte
 }
 
 export type RankingRetentionConfig = {
-  // false pauses retention: the schedule is disabled and leftover runs complete without deleting anything.
+  // false pauses retention: the schedule is disabled and leftover runs complete without deleting anything
   enabled: boolean
   retentionHours: number
   maxGenerations: number
@@ -142,7 +164,7 @@ export type RankingRetentionConfig = {
   firstDueAt: string
 }
 
-// One maintenance run every 15 minutes, offset from the leaderboard windows, expires at most one bounded batch.
+// one maintenance run every 15 minutes, offset from the leaderboard windows, expires at most one bounded batch
 export function rankingRetentionScheduleDefinition(config: RankingRetentionConfig): CreateRankingRetentionSchedule {
   return {
     kind: 'ranking-retention',
@@ -156,12 +178,10 @@ export function rankingRetentionScheduleDefinition(config: RankingRetentionConfi
   }
 }
 
-/**
- * Once a week, half an hour after 10:00 UTC on Thursday. The in-game week turns over on Thursday with the daily reset,
- * 5am Eastern: 09:00 UTC in summer and 10:00 UTC in winter. A fixed UTC time can't follow daylight saving, so it sits
- * after the later of the two. The first run is a week after the release that adds it, so the old worker, which doesn't
- * know the kind, is gone by then. A failing guild or a V1 outage spends no attempt, so the 20 are for database errors.
- */
+// half an hour after 10:00 UTC on Thursday. the in-game week turns over on Thursday with the daily reset, 5am Eastern:
+// 09:00 UTC in summer and 10:00 UTC in winter. a fixed UTC time can't follow daylight saving, so it sits after the
+// later of the two. the first run is a week after the release that adds it, so the old worker, which doesn't know the
+// kind, is gone by then. a failing guild or a V1 outage spends no attempt, so the 20 are for database errors
 export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshotSchedule {
   return {
     kind: 'clan-weekly-snapshot',
@@ -177,20 +197,20 @@ export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshot
 }
 
 export type LeaderboardDeepCrawlConfig = {
-  // false disables the region schedules; runs already materialized still complete.
+  // false disables the region schedules; runs already materialized still complete
   enabled: boolean
   intervalMs: number
   firstDueAt: string
-  // Pause after each page. Pages took ~0.33 s unpaced in production, so 150 ms gives ~2 pages/s: a full 1v1 pass
-  // (~5,600 pages) in ~45 minutes at roughly 600 V1 calls per 5 minutes, well under the 1800 limit.
+  // pause after each page. pages took ~0.33 s unpaced in production, so 150 ms gives ~2 pages/s: a full 1v1 pass
+  // (~5,600 pages) in ~45 minutes at roughly 600 V1 calls per 5 minutes, well under the 1800 limit
   pageDelayMs: number
-  // Solo 2v2 (~800 pages) and fixed 2v2 teams (~2,600 pages) run less often so an hourly 1v1 pass still fits the hour
-  // on the single leaderboard slot.
+  // solo 2v2 (~800 pages) and fixed 2v2 teams (~2,600 pages) run less often so an hourly 1v1 pass still fits the hour
+  // on the single leaderboard slot
   soloIntervalMs: number
   teamsIntervalMs: number
 }
 
-// One crawl per region per interval, spread evenly so the regions never compete for V1 admission at once.
+// one crawl per region per interval, spread evenly so the regions never compete for V1 admission at once
 export function leaderboardDeepCrawlScheduleDefinitions(
   config: LeaderboardDeepCrawlConfig,
 ): CreateLeaderboardDeepCrawlSchedule[] {
@@ -210,13 +230,13 @@ export function leaderboardDeepCrawlScheduleDefinitions(
       workClass: 'leaderboard' as const,
       intervalMs,
       firstDueAt: new Date(baseDueAt + offsetMs + index * staggerMs).toISOString(),
-      // The original 1v1 schedules carry no mode; keeping their payload keeps their definition unchanged.
+      // the original 1v1 schedules carry no mode; keeping their payload keeps their definition unchanged
       payload: mode === '1v1' ? { region, intervalMs } : { mode, region, intervalMs },
       provenance: { source: 'leaderboard-deep-crawl-schedule', requestedBy: 'proactive-freshness' },
     }))
   }
 
-  // Solo 2v2 regions start halfway between the 1v1 ones; each mode then keeps its own cadence.
+  // solo 2v2 regions start halfway between the 1v1 ones; each mode then keeps its own cadence
   return [
     ...definitions('1v1', config.intervalMs, 0),
     ...definitions(
@@ -229,25 +249,6 @@ export function leaderboardDeepCrawlScheduleDefinitions(
 }
 
 export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
-  const classDefaults: Record<WorkClass, number> = {
-    interactive: 4,
-    'primary-monitoring': 2,
-    leaderboard: 1,
-    'global-statistics': 1,
-    projection: 2,
-    maintenance: 1,
-  }
-
-  const classMaximums: Partial<Record<WorkClass, number>> = { projection: maxProjectionConcurrency }
-
-  const weightDefaults: Record<BackgroundWorkClass, number> = {
-    'primary-monitoring': 8,
-    leaderboard: 4,
-    'global-statistics': 2,
-    projection: 4,
-    maintenance: 1,
-  }
-
   const admission: AdmissionConfig = {
     totalConcurrency: parsePositiveInteger(env.OPERATIONS_TOTAL_CONCURRENCY, {
       name: 'OPERATIONS_TOTAL_CONCURRENCY',
@@ -259,31 +260,13 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       fallback: 2,
       maximum: 10_000,
     }),
-    classConcurrency: Object.fromEntries(
-      Object.entries(classEnvironment).map(([workClass, name]) => [
-        workClass,
-        parsePositiveInteger(env[name], {
-          name,
-          fallback: classDefaults[workClass as WorkClass],
-          maximum: classMaximums[workClass as WorkClass] ?? 10_000,
-        }),
-      ]),
-    ) as Record<WorkClass, number>,
-    backgroundWeights: Object.fromEntries(
-      Object.entries(weightEnvironment).map(([workClass, name]) => [
-        workClass,
-        parsePositiveInteger(env[name], {
-          name,
-          fallback: weightDefaults[workClass as BackgroundWorkClass],
-          maximum: 10_000,
-        }),
-      ]),
-    ) as Record<BackgroundWorkClass, number>,
+    classConcurrency: readClassConcurrency(env),
+    backgroundWeights: readBackgroundWeights(env),
   }
 
-  // Retryable failures back off exponentially (2s, 6s, then capped at 15s by default) with +/-20% jitter so a
-  // brief upstream hiccup is ridden out across four interactive attempts while the whole retry window stays
-  // inside the ~30s the profile page waits for a refresh. Rate-limited work keeps its Retry-After delay.
+  // retryable failures back off exponentially (2s, 6s, then capped at 15s by default) with +/-20% jitter so a brief
+  // upstream hiccup is ridden out across four interactive attempts while the whole retry window stays inside the ~30s
+  // the profile page waits for a refresh. rate-limited work keeps its Retry-After delay
   const retryDelayMs = parsePositiveInteger(env.OPERATIONS_RETRY_DELAY_MS, {
     name: 'OPERATIONS_RETRY_DELAY_MS',
     fallback: 2_000,
@@ -316,8 +299,8 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
     maximum: 5_000,
   })
 
-  // After a dead-lettered discovery reconciliation, wait 5 minutes (doubling per consecutive failure, capped at
-  // an hour) before enqueueing another one instead of re-enqueueing on every scheduler tick.
+  // after a dead-lettered discovery reconciliation, wait 5 minutes (doubling per consecutive failure, capped at an
+  // hour) before enqueueing another one instead of enqueueing again on every scheduler tick
   const reconciliationFailureBackoffMs = parseBoundedInteger(env.DISCOVERY_RECONCILIATION_FAILURE_BACKOFF_MS, {
     name: 'DISCOVERY_RECONCILIATION_FAILURE_BACKOFF_MS',
     fallback: 5 * 60 * 1000,
@@ -349,15 +332,15 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       fallback: 100,
       maximum: 1_000,
     }),
-    // Exit (and let Docker restart the worker) when no loop has iterated for 10 minutes: every call is hung.
+    // exit (and let Docker restart the worker) when no loop has iterated for 10 minutes: every call is hung
     stallTimeoutMs: parseBoundedInteger(env.OPERATIONS_STALL_TIMEOUT_MS, {
       name: 'OPERATIONS_STALL_TIMEOUT_MS',
       fallback: 10 * 60 * 1000,
       minimum: 60_000,
       maximum: 60 * 60 * 1000,
     }),
-    // Worker statements are batched (discovery reconciliation streams ~188s as many short statements), so a
-    // 5-minute per-statement and idle-in-transaction ceiling only ends sessions that are genuinely stuck.
+    // worker statements are batched (discovery reconciliation streams ~188s as many short statements), so a 5-minute
+    // per-statement and idle-in-transaction ceiling only ends sessions that are really stuck
     database: {
       connectTimeoutSeconds: parseBoundedInteger(env.OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS, {
         name: 'OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS',
@@ -379,8 +362,8 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       }),
     } satisfies WorkerDatabaseSessionConfig,
     discovery: {
-      // Full-snapshot reconciliation reads every player in long single statements; the worker-wide 5 min limit
-      // cancelled it (SQLSTATE 57014) and turned it into a retry loop, so discovery sessions get their own ceiling.
+      // full-snapshot reconciliation reads every player in long single statements; the worker-wide 5 min limit
+      // cancelled it (SQLSTATE 57014) and turned it into a retry loop, so discovery sessions get their own ceiling
       statementTimeoutMs: parseBoundedInteger(env.OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS, {
         name: 'OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS',
         fallback: 30 * 60 * 1000,
@@ -446,7 +429,7 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
         minimum: minLeaderboardDeepCrawlIntervalMs,
         maximum: maxLeaderboardDeepCrawlIntervalMs,
       }),
-      // Hourly windows start after the first 3-hour pass; regions then stay staggered across the hour.
+      // hourly windows start after the first 3-hour pass; regions then stay staggered across the hour
       firstDueAt: '2026-10-07T19:30:00.000Z',
       pageDelayMs: deepCrawlPageDelayMs,
       soloIntervalMs: parseBoundedInteger(env.DEEP_CRAWL_SOLO_INTERVAL_MS, {

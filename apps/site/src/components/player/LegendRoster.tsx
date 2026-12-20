@@ -14,7 +14,8 @@ import {
   winRateColour,
 } from './player-format'
 import { sectionTitle } from './player-styles'
-import { defaultLegendSort, type LegendSortKey, legendSortOptions, legendSorts, sortLegends } from './roster-sort'
+import type { LegendSortKey } from './roster-sort'
+import { defaultLegendSort, legendSortOptions, legendSorts, sortLegends } from './roster-sort'
 import { CardStat } from './StatCells'
 import { TileGrid } from './TileGrid'
 import type { CareerLegend, RankedLegend } from './weapon-stats'
@@ -88,11 +89,13 @@ type LegendRosterProps = { legends: CareerLegend[]; rankedLegends: RankedLegend[
 export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
   const [sort, setSort] = useState<LegendSortKey>(defaultLegendSort)
 
-  if (legends.length === 0) return null
+  if (legends.length === 0) {
+    return null
+  }
 
   const rankedById = new Map(rankedLegends.map((ranked) => [ranked.legendId, ranked]))
   const rankedOf = (legend: CareerLegend) => rankedById.get(legend.legendId)
-  const tileValue = (legend: CareerLegend) => legendSorts[sort].value(legend, rankedOf(legend) as RankedLegend)
+  const tileValue = (legend: CareerLegend) => legendSorts[sort].value(legend, rankedOf(legend))
   const sorted = sortLegends(legends, rankedById, sort)
   const maxedCount = legends.filter((legend) => legend.level >= maximumLevel).length
 
@@ -109,12 +112,7 @@ export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
             </span>
           )}
         </div>
-        <FilterSelect
-          label="Sort"
-          value={sort}
-          options={legendSortOptions}
-          onChange={(value) => setSort(value as LegendSortKey)}
-        />
+        <FilterSelect label="Sort" value={sort} options={legendSortOptions} onChange={setSort} />
       </div>
       <div className="mt-3">
         <TileGrid

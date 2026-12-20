@@ -23,7 +23,7 @@ describe('operations worker configuration', () => {
     const all = leaderboardDeepCrawlScheduleDefinitions(config)
 
     expect(all).toHaveLength(27)
-    // The original 1v1 schedules keep a mode-less payload, so their definitions do not change.
+    // the original 1v1 schedules keep a mode-less payload, so their definitions don't change
     const schedules = all.filter(({ payload }) => payload.mode === undefined)
     const solo = all.filter(({ payload }) => payload.mode === 'solo2v2')
     const teams = all.filter(({ payload }) => payload.mode === '2v2')
@@ -36,7 +36,7 @@ describe('operations worker configuration', () => {
       payload: { mode: '2v2', region: 'US-E', intervalMs: 6 * 60 * 60 * 1000 },
     })
 
-    // Byte-for-byte the definition production already has, so reconciling keeps the live schedule.
+    // byte for byte the definition production already has, so reconciling keeps the live schedule
     expect(schedules[0]).toEqual({
       kind: 'leaderboard-deep-crawl',
       scheduleKey: 'rankings:1v1:deep:US-E',
@@ -275,7 +275,7 @@ describe('operations worker configuration', () => {
       firstDueAt: '2020-01-01T00:05:00.000Z',
     })
 
-    // 24 hours is the decided policy floor; the database function enforces the same floor.
+    // 24 hours is the decided policy floor; the database function enforces the same floor
     expect(readOperationsWorkerConfig({ RANKING_RETENTION_HOURS: '24' }).rankingRetention.retentionHours).toBe(24)
     expect(readOperationsWorkerConfig({ RANKING_RETENTION_BATCH: '200' }).rankingRetention.maxGenerations).toBe(200)
     for (const value of ['23', '2', '1', '0', '-24', '24.5', 'NaN', '8761']) {

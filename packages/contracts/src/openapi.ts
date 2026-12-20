@@ -80,9 +80,13 @@ export function serializeContractOpenApi(document: ReturnType<typeof generateCon
 }
 
 function sortObject(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortObject)
+  if (Array.isArray(value)) {
+    return value.map(sortObject)
+  }
 
-  if (!value || typeof value !== 'object') return value
+  if (!value || typeof value !== 'object') {
+    return value
+  }
 
   return Object.fromEntries(
     Object.entries(value)

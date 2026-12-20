@@ -38,11 +38,7 @@ function NeutralHeading({ matchPlayer }: { matchPlayer: MatchPlayer }) {
   )
 }
 
-/**
- * The picked player's neutral game: the share of openings they won over the match with what an opening was worth to
- * them, and the same stock by stock, so a slump or a comeback shows. An opening is won by whoever lands the first hit
- * of an exchange.
- */
+// an opening is won by whoever lands the first hit of an exchange
 export function NeutralByStock({ matchPlayer }: { matchPlayer: MatchPlayer }) {
   const { neutral, stocks } = matchPlayer.insight
   const openings = neutral.openingsWon + neutral.openingsLost

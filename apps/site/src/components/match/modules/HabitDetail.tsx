@@ -20,7 +20,6 @@ type HabitDetailProps = {
 const besideOptions = '@[40rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]'
 const besidePadAndOptions = '@[52rem]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]'
 
-/** A habit opened up: every option the picked player chose, the others' picks beside it, and when it came up. */
 export function HabitDetail({ habit, players, selectedSlot, durationMs, onClose }: HabitDetailProps) {
   const columns = habit.layout === 'pad' ? besidePadAndOptions : besideOptions
 

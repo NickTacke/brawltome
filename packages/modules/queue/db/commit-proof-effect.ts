@@ -18,16 +18,14 @@ export async function commitProofEffect(
     throw new Error(`commit proof effect for operation ${lease.operationId}: no proof effect writer was configured`)
   }
 
-  return client.begin(async (transaction) => {
-    const sql = transaction as unknown as typeof client
-
+  return client.begin(async (sql) => {
     const [owned] = await sql<
-      {
+      Array<{
         id: string
         effect_operation_id: string
         operation_key: string
         payload: { value: string }
-      }[]
+      }>
     >`
       SELECT id, effect_operation_id, operation_key, payload FROM queue.operations
       WHERE id = ${lease.operationId} AND kind = ${lease.kind} AND status = 'leased'
@@ -36,7 +34,9 @@ export async function commitProofEffect(
       FOR UPDATE
     `
 
-    if (!owned) return 'lease-lost' as const
+    if (!owned) {
+      return 'lease-lost' as const
+    }
 
     return proofEffects.write(sql, {
       operationKey: owned.operation_key,

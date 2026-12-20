@@ -11,7 +11,6 @@ type DailyVisitorKeyOptions = {
   readTimeoutMs: number
 }
 
-/** The keys of one utc day, made with that day's salt. */
 export type DayVisitorKeys = {
   day: string
   keyFor(address: string, userAgent: string): string
@@ -39,7 +38,9 @@ function addressForKey(address: string): string {
   const isIpv6 = isIP(address) === 6
   const isMappedIpv4 = address.toLowerCase().startsWith('::ffff:') && address.includes('.')
 
-  if (!isIpv6 || isMappedIpv4) return address
+  if (!isIpv6 || isMappedIpv4) {
+    return address
+  }
 
   const network = expandIpv6(address).slice(0, 4)
 
@@ -72,11 +73,9 @@ function withinTime<T>(pending: Promise<T>, timeoutMs: number, action: string): 
   return Promise.race([pending, timeout]).finally(() => clearTimeout(timer))
 }
 
-/**
- * Keys that tell visitors of one utc day apart without naming them: a hash of address and browser, mixed with a
- * random secret that every api process shares for the day. It is read once a day and kept in memory until the day
- * changes, so a restart or a second process doesn't give a visitor a second key.
- */
+// keys that tell visitors of one utc day apart without naming them: a hash of address and browser, mixed with a random
+// secret that every api process shares for the day. it is read once a day and kept in memory until the day changes, so
+// a restart or a second process doesn't give a visitor a second key
 export function createDailyVisitorKeys({ now, loadSalt, readTimeoutMs }: DailyVisitorKeyOptions) {
   let latestRead: { day: string; keys: Promise<DayVisitorKeys> } | undefined
 
@@ -88,7 +87,9 @@ export function createDailyVisitorKeys({ now, loadSalt, readTimeoutMs }: DailyVi
     // a failed read is forgotten, so the next page view asks again. only while it is still the latest: a read of
     // the day before that fails late must not throw away the new day's
     read.keys.catch(() => {
-      if (latestRead === read) latestRead = undefined
+      if (latestRead === read) {
+        latestRead = undefined
+      }
     })
 
     return read.keys

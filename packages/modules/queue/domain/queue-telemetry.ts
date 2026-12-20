@@ -1,22 +1,19 @@
-import {
-  type DeadLetterReason,
-  leaderboardOperationKinds,
-  type OperationCohort,
-  type OperationLease,
-  type OperationsTelemetrySnapshot,
-  operationCohorts,
-  statisticsCollectionKinds,
-  type WorkClass,
-  workClasses,
+import type {
+  DeadLetterReason,
+  OperationCohort,
+  OperationLease,
+  OperationsTelemetrySnapshot,
+  WorkClass,
 } from '../model'
+import { leaderboardOperationKinds, operationCohorts, statisticsCollectionKinds, workClasses } from '../model'
 
 type OperationKind = OperationLease['kind']
 
 export type TelemetryReadings = {
   observedAt: Date
-  oldestPending: { workClass: WorkClass; ageMs: number }[]
-  deadLetters: { workClass: WorkClass; kind: string; reason: DeadLetterReason; cohort: string; count: number }[]
-  scheduleLateness: { kind: string; latenessMs: number }[]
+  oldestPending: Array<{ workClass: WorkClass; ageMs: number }>
+  deadLetters: Array<{ workClass: WorkClass; kind: string; reason: DeadLetterReason; cohort: string; count: number }>
+  scheduleLateness: Array<{ kind: string; latenessMs: number }>
 }
 
 const allOperationKinds: OperationKind[] = [
@@ -51,11 +48,12 @@ const scheduledKinds: OperationKind[] = [
 
 // only player refreshes run in cohorts, and only in these classes: a promoted background refresh turns interactive
 const cohortKind: OperationKind = 'interactive-player-refresh'
-const cohortWorkClasses: readonly WorkClass[] = ['interactive', 'primary-monitoring']
+const cohortWorkClasses: ReadonlySet<WorkClass> = new Set(['interactive', 'primary-monitoring'])
 
-/** The cohort a payload names, or none when it names no cohort telemetry knows. */
 export function cohortOf(payload: unknown): OperationCohort {
-  if (typeof payload !== 'object' || payload === null || !('cohort' in payload)) return 'none'
+  if (typeof payload !== 'object' || payload === null || !('cohort' in payload)) {
+    return 'none'
+  }
 
   const cohort = operationCohorts.find((known) => known === payload.cohort)
 
@@ -63,7 +61,9 @@ export function cohortOf(payload: unknown): OperationCohort {
 }
 
 function cohortsOf(workClass: WorkClass, kind: OperationKind): readonly OperationCohort[] {
-  if (kind !== cohortKind || !cohortWorkClasses.includes(workClass)) return ['none']
+  if (kind !== cohortKind || !cohortWorkClasses.has(workClass)) {
+    return ['none']
+  }
 
   return operationCohorts
 }
@@ -106,7 +106,9 @@ function deadLetterSeries(readings: TelemetryReadings): OperationsTelemetrySnaps
 
       const admissionRejected = counts.get(seriesKey(workClass, kind, 'admission_rejected', 'none'))
 
-      if (!isAdmissionSeriesKept(kind, admissionRejected !== undefined)) return executions
+      if (!isAdmissionSeriesKept(kind, admissionRejected !== undefined)) {
+        return executions
+      }
 
       const admission = { workClass, kind, reason: 'admission_rejected' as const, cohort: 'none' as const }
 
@@ -115,7 +117,7 @@ function deadLetterSeries(readings: TelemetryReadings): OperationsTelemetrySnaps
   )
 }
 
-/** The telemetry gauges with a zero for every series that has no rows, so alerts always see the series. */
+// a zero for every series without rows, so alerts always see the series
 export function buildTelemetrySnapshot(readings: TelemetryReadings): OperationsTelemetrySnapshot {
   const pendingAgeByClass = new Map(readings.oldestPending.map((row) => [row.workClass, row.ageMs]))
   const latenessByKind = new Map(readings.scheduleLateness.map((row) => [row.kind, row.latenessMs]))

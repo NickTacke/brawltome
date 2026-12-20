@@ -52,11 +52,16 @@ export async function verifySteamLogin(
 
   const steamId = extractSteamId(claimedId)
 
-  if (!steamId) return null
+  if (!steamId) {
+    return null
+  }
 
   const verifyParams = new URLSearchParams()
 
-  for (const [key, value] of Object.entries(params)) verifyParams.set(key, value)
+  for (const [key, value] of Object.entries(params)) {
+    verifyParams.set(key, value)
+  }
+
   verifyParams.set('openid.mode', 'check_authentication')
 
   const res = await fetch(STEAM_OPENID_URL, {
@@ -66,7 +71,9 @@ export async function verifySteamLogin(
     signal: AbortSignal.timeout(10_000),
   })
 
-  if (!res.ok) return null
+  if (!res.ok) {
+    return null
+  }
 
   const text = await res.text()
 
@@ -76,7 +83,9 @@ export async function verifySteamLogin(
 function nonceIsFresh(nonce: string | undefined, now: Date): boolean {
   const timestamp = nonce?.match(NONCE_TIMESTAMP_PATTERN)?.[1]
 
-  if (!timestamp) return false
+  if (!timestamp) {
+    return false
+  }
 
   const nonceTime = Date.parse(timestamp)
   const age = now.getTime() - nonceTime

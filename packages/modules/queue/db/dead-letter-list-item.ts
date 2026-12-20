@@ -1,7 +1,6 @@
 import type { DeadLetterListItem } from '../model'
 import { deadLetterActions, operations } from './tables'
 
-/** The columns of an operation in the dead letter list, with the disposition if someone acted on it. */
 export const deadLetterListColumns = {
   operationId: operations.id,
   kind: operations.kind,
@@ -30,7 +29,9 @@ type DeadLetterListRow = {
 
 export function toDeadLetterListItem(row: DeadLetterListRow): DeadLetterListItem {
   // the database only lets an operation reach dead_letter with a completion time
-  if (!row.completedAt) throw new Error(`read dead letter ${row.operationId}: completion time is missing`)
+  if (!row.completedAt) {
+    throw new Error(`read dead letter ${row.operationId}: completion time is missing`)
+  }
 
   return {
     operationId: row.operationId,

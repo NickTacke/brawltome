@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { createRefreshEventPush, playerRefreshEventsUrl, type RefreshEventSource } from '../../src/lib/refresh-events'
-import { type RefreshRunClock, type StaleRefreshSettlement, startRefreshRun } from '../../src/lib/refresh-run'
+import type { RefreshEventSource } from '../../src/lib/refresh-events'
+import { createRefreshEventPush, playerRefreshEventsUrl } from '../../src/lib/refresh-events'
+import type { RefreshRunClock, StaleRefreshSettlement } from '../../src/lib/refresh-run'
+import { startRefreshRun } from '../../src/lib/refresh-run'
 
 function fakeClock() {
   let now = 0
@@ -14,10 +16,7 @@ function fakeClock() {
 
       timers.set(id, { at: now + ms, callback })
 
-      return id
-    },
-    clearTimeout: (handle) => {
-      timers.delete(handle as number)
+      return () => timers.delete(id)
     },
     async advance(ms) {
       const target = now + ms
@@ -25,7 +24,9 @@ function fakeClock() {
       for (;;) {
         const due = [...timers.entries()].filter(([, timer]) => timer.at <= target).sort((a, b) => a[1].at - b[1].at)[0]
 
-        if (!due) break
+        if (!due) {
+          break
+        }
 
         timers.delete(due[0])
         now = due[1].at
@@ -42,14 +43,18 @@ function fakeClock() {
 }
 
 async function flush() {
-  for (let index = 0; index < 5; index++) await new Promise((resolve) => setImmediate(resolve))
+  for (let index = 0; index < 5; index++) {
+    await new Promise((resolve) => {
+      setImmediate(resolve)
+    })
+  }
 }
 
 class FakeEventSource implements RefreshEventSource {
   static instances: FakeEventSource[] = []
   readyState = 0
   closed = false
-  private listeners = new Map<string, ((event: MessageEvent<string>) => void)[]>()
+  private listeners = new Map<string, Array<(event: MessageEvent<string>) => void>>()
   constructor(readonly url: string) {
     FakeEventSource.instances.push(this)
   }
@@ -61,9 +66,13 @@ class FakeEventSource implements RefreshEventSource {
     this.readyState = 2
   }
   emit(type: string, data = '{}') {
-    if (type !== 'error') this.readyState = 1
+    if (type !== 'error') {
+      this.readyState = 1
+    }
 
-    for (const listener of this.listeners.get(type) ?? []) listener({ data } as MessageEvent<string>)
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener({ data } as MessageEvent<string>)
+    }
   }
 }
 
@@ -111,7 +120,9 @@ function setup(options: { eventSource?: boolean; doneAt?: number } = {}) {
     get source() {
       const source = FakeEventSource.instances[0]
 
-      if (!source) throw new Error('Expected an EventSource')
+      if (!source) {
+        throw new Error('Expected an EventSource')
+      }
 
       return source
     },
@@ -131,7 +142,7 @@ describe('player refresh completion push', () => {
 
     run.source.emit('ready')
     await flush()
-    // The ready refetch catches a refresh that settled before the subscription opened.
+    // the ready refetch catches a refresh that settled before the subscription opened
     expect(run.queries).toBe(1)
     expect(run.settlements).toEqual([])
 
@@ -180,7 +191,10 @@ describe('player refresh completion push', () => {
     run.source.emit('ready')
     await flush()
     expect(run.queries).toBe(1)
-    for (let attempt = 0; attempt < 4; attempt++) run.source.emit('error')
+    for (let attempt = 0; attempt < 4; attempt++) {
+      run.source.emit('error')
+    }
+
     expect(run.source.closed).toBe(false)
     run.source.emit('error')
     expect(run.source.closed).toBe(true)
@@ -243,12 +257,15 @@ describe('player refresh completion push', () => {
   test('queues one refetch when the stream fires during an in-flight request', async () => {
     FakeEventSource.instances = []
     const clock = fakeClock()
-    const resolvers: ((value: Profile) => void)[] = []
+    const resolvers: Array<(value: Profile) => void> = []
     const push = createRefreshEventPush('https://api/events/player/1/refresh', (url) => new FakeEventSource(url))
 
     const stop = startRefreshRun<Profile>({
       initial: { version: 0 },
-      queryFn: () => new Promise<Profile>((resolve) => resolvers.push(resolve)),
+      queryFn: () =>
+        new Promise<Profile>((resolve) => {
+          resolvers.push(resolve)
+        }),
       isDone: () => false,
       pollMs: 5_000,
       pushedPollMs: 15_000,
@@ -293,7 +310,7 @@ describe('player refresh completion push', () => {
 
     run.source.emit('ready')
     await flush()
-    // The deadline is checked on the next poll after 90 s, as before.
+    // the deadline is checked on the next poll after 90 s
     await run.clock.advance(105_000)
     expect(run.settlements).toEqual(['timeout'])
     expect(run.source.closed).toBe(true)

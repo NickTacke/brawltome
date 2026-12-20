@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { LevelLayout } from '@brawltome/contracts'
 import { readMatchInsights } from '../index'
-import { eventsOf, msOf, type RawEvent } from './derive'
+import type { RawEvent } from './derive'
+import { eventsOf, msOf } from './derive'
 import { isEnemyHit } from './derive-openings'
 import { isLiveAt } from './derive-state'
 import { readFixtureLine } from './fixtures'
@@ -63,7 +64,9 @@ describe.each(fixtures())('stage of $name without a layout', (fixture) => {
       let samples = 0
 
       for (let step = line.timeline.startStep; step < line.timeline.endStep; step += 8) {
-        if (isLiveAt(line, trail.slot, step)) samples += 1
+        if (isLiveAt(line, trail.slot, step)) {
+          samples += 1
+        }
       }
 
       expect(trail.spots).toHaveLength(samples)
@@ -85,7 +88,7 @@ describe.each(fixtures())('stage of $name without a layout', (fixture) => {
   test('places every hit mark where its first hit landed in the box', () => {
     const { box } = stage
     const share = (value: number) => Math.round(Math.min(Math.max(value, 0), 1) * 1000) / 1000
-    const hits = eventsOf(line, 'hit') as (RawEvent & { x: number; y: number })[]
+    const hits = eventsOf(line, 'hit') as Array<RawEvent & { x: number; y: number }>
 
     for (const mark of stage.marks.hits) {
       const first = hits.find(

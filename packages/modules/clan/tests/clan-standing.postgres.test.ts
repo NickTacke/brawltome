@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { readClanStanding } from '../db/read-clan-standing'
 import { clanModule } from '../index'
@@ -85,7 +86,7 @@ const partialSnapshots = [
 type WeeklySnapshotFixture = {
   weekStarting: string
   completed: boolean
-  points: readonly (readonly [number, string])[]
+  points: ReadonlyArray<readonly [number, string]>
 }
 
 let database: TestDatabase
@@ -128,7 +129,9 @@ beforeAll(async () => {
   staleDatabase = await createTestDatabase({ label: 'clan_standing_stale', modules: [queueModule, clanModule] })
   partialDatabase = await createTestDatabase({ label: 'clan_standing_partial', modules: [queueModule, clanModule] })
 
-  for (const guild of [ember, frost, gale, haze, ivy]) await storeGuild(guild)
+  for (const guild of [ember, frost, gale, haze, ivy]) {
+    await storeGuild(guild)
+  }
 
   await storeWeeklySnapshots()
   await storeGuild(ember, emptyDatabase)

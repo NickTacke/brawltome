@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort, SourceAdmitter } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import {
-  createInteractivePlayerRefreshJob,
-  type InteractivePlayerRefreshJobDependencies,
-  type InteractivePlayerRefreshPayload,
+import type {
+  InteractivePlayerRefreshJobDependencies,
+  InteractivePlayerRefreshPayload,
 } from '../../jobs/interactive-player-refresh-job'
+import { createInteractivePlayerRefreshJob } from '../../jobs/interactive-player-refresh-job'
 
 const rankedSnapshot = {
   name: 'Primary Ada',
@@ -67,8 +67,8 @@ function refreshLease(
 
 function createQueueSpy(lease: Lease<unknown>, overrides: Partial<Record<keyof QueueWorker, unknown>> = {}) {
   const committed: string[] = []
-  const deferred: { failure: OperationFailure; retryDelayMs: number }[] = []
-  const failed: { failure: OperationFailure; retryDelayMs: number }[] = []
+  const deferred: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
+  const failed: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
   let completions = 0
 
   const queue = {
@@ -430,7 +430,7 @@ describe('interactive player refresh job', () => {
         // the store would accept the snapshot, so only the lost lease can keep this from committing
         getRanked: async () => {
           sectionStarted = true
-          await new Promise((resolve) => setTimeout(resolve, 30))
+          await Bun.sleep(30)
 
           return rankedSnapshot
         },

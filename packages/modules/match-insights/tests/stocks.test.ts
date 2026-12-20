@@ -12,16 +12,22 @@ const cases = fixtures().flatMap((fixture) =>
 )
 
 // a stock starts on the step its player went live with no stock in play
-function liveStarts(series: [number, unknown][]): number[] {
+function liveStarts(series: Array<[number, unknown]>): number[] {
   const starts: number[] = []
   let isInPlay = false
 
   for (const [step, status] of series) {
-    if (status === 'live' && !isInPlay) starts.push(step)
+    if (status === 'live' && !isInPlay) {
+      starts.push(step)
+    }
 
-    if (status === 'live') isInPlay = true
+    if (status === 'live') {
+      isInPlay = true
+    }
 
-    if (status === 'ko' || status === 'eliminated') isInPlay = false
+    if (status === 'ko' || status === 'eliminated') {
+      isInPlay = false
+    }
   }
 
   return starts
@@ -56,15 +62,18 @@ describe.each(cases)('stocks of $label', ({ fixture, slot }) => {
 
     const last = stocks.at(-1)
 
-    if (last && !last.isKo) expect(last.damageTaken).toBe(damageAt(line, slot, line.timeline.endStep))
+    if (last && !last.isKo) {
+      expect(last.damageTaken).toBe(damageAt(line, slot, line.timeline.endStep))
+    }
   })
 
   test('each damage tape follows the damage series from zero', () => {
     for (const stock of stocks) {
       expect(stock.tape[0]).toEqual([stock.startMs, 0])
 
-      for (const [timeMs, damage] of stock.tape.slice(1, -1))
+      for (const [timeMs, damage] of stock.tape.slice(1, -1)) {
         expect(damage).toBe(damageAt(line, slot, stepAt(line, timeMs)))
+      }
     }
   })
 

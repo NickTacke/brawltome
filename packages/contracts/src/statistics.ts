@@ -51,7 +51,9 @@ const exactRatioSchema = z
   })
 
 function wilsonInterval95(wins: number, games: number) {
-  if (games === 0) return null
+  if (games === 0) {
+    return null
+  }
 
   const z = 1.959963984540054
   const probability = wins / games
@@ -456,7 +458,9 @@ const legendMetaHistoryAvailableSchema = z
     for (let index = 0; index < history.entries.length; index += 1) {
       const entry = history.entries[index]
 
-      if (!entry) continue
+      if (!entry) {
+        continue
+      }
 
       if (
         entry.snapshot.scope.region !== history.filter.region ||
@@ -471,7 +475,9 @@ const legendMetaHistoryAvailableSchema = z
 
       const previous = history.entries[index + 1]
 
-      if (!previous || entry.comparisonToPrevious?.status !== 'available') continue
+      if (!previous || entry.comparisonToPrevious?.status !== 'available') {
+        continue
+      }
 
       const previousRows = new Map(previous.snapshot.rows.map((row) => [row.legend.legendId, row]))
 
@@ -502,7 +508,9 @@ const legendMetaHistoryAvailableSchema = z
       for (let deltaIndex = 0; deltaIndex < entry.comparisonToPrevious.deltas.length; deltaIndex += 1) {
         const delta = entry.comparisonToPrevious.deltas[deltaIndex]
 
-        if (!delta) continue
+        if (!delta) {
+          continue
+        }
 
         const currentRow = entry.snapshot.rows.find(({ legend }) => legend.legendId === delta.legend.legendId)
         const previousRow = previousRows.get(delta.legend.legendId)

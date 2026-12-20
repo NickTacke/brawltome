@@ -65,15 +65,17 @@ const expectedSecretFiles: Record<string, string> = {
   otel_ingest_token: '/var/lib/brawltome-observability-secrets/otel-ingest-token',
 }
 
-// Dokploy attaches the project's internal default network to the service it routes the domain to. Tolerate exactly
-// that: a non-external `default` network that grafana alone joins. Anything else still fails the exact checks.
+// Dokploy attaches the project's internal default network to the service it routes the domain to. tolerate exactly
+// that: a non-external default network that grafana alone joins. anything else still fails the exact checks
 function withoutInjectedDefaultNetwork(
   services: Record<string, unknown>,
   networks: Record<string, unknown>,
 ): { services: Record<string, unknown>; networks: Record<string, unknown> } {
   const injected = networks.default
 
-  if (!isRecord(injected) || injected.external === true) return { services, networks }
+  if (!isRecord(injected) || injected.external === true) {
+    return { services, networks }
+  }
 
   const others = Object.entries(services).filter(([name]) => name !== 'grafana')
 
@@ -83,7 +85,9 @@ function withoutInjectedDefaultNetwork(
 
   const grafana = services.grafana
 
-  if (!isRecord(grafana) || !isRecord(grafana.networks)) return { services, networks }
+  if (!isRecord(grafana) || !isRecord(grafana.networks)) {
+    return { services, networks }
+  }
 
   const { default: _injectedNetwork, ...restNetworks } = networks
   const { default: _grafanaDefault, ...grafanaNetworks } = grafana.networks
@@ -92,7 +96,9 @@ function withoutInjectedDefaultNetwork(
 }
 
 export function verifyRenderedTopology(document: unknown, applicationNetworkName = 'brawltome'): string[] {
-  if (!isRecord(document)) return ['rendered Compose must be an object']
+  if (!isRecord(document)) {
+    return ['rendered Compose must be an object']
+  }
 
   const { services, networks } = withoutInjectedDefaultNetwork(
     isRecord(document.services) ? document.services : {},
@@ -122,9 +128,13 @@ export function verifyRenderedTopology(document: unknown, applicationNetworkName
       violations.push(`${name} must not publish ports`)
     }
 
-    if (service.image !== expectedImages[name]) violations.push(`${name} must use the approved pinned image`)
+    if (service.image !== expectedImages[name]) {
+      violations.push(`${name} must use the approved pinned image`)
+    }
 
-    if (service.user !== expectedUsers[name]) violations.push(`${name} must use the approved unprivileged user`)
+    if (service.user !== expectedUsers[name]) {
+      violations.push(`${name} must use the approved unprivileged user`)
+    }
 
     if (JSON.stringify(service.secrets ?? []) !== JSON.stringify(expectedServiceSecrets[name])) {
       violations.push(`${name} secrets must match the approved attachments exactly`)
@@ -150,19 +160,27 @@ export function verifyRenderedTopology(document: unknown, applicationNetworkName
   checkNetwork(violations, networks, 'dokploy-network', 'dokploy-network')
   checkNetwork(violations, networks, 'notifications', 'brawltome-notifications')
   checkNetwork(violations, networks, 'observability', 'brawltome-observability')
-  for (const [key, file] of Object.entries(expectedSecretFiles)) checkSecret(violations, key, secrets[key], file)
+  for (const [key, file] of Object.entries(expectedSecretFiles)) {
+    checkSecret(violations, key, secrets[key], file)
+  }
 
   const grafana = services.grafana
 
-  if (isRecord(grafana)) checkGrafana(violations, grafana)
+  if (isRecord(grafana)) {
+    checkGrafana(violations, grafana)
+  }
 
   const nodeExporter = services['node-exporter']
 
-  if (isRecord(nodeExporter)) checkNodeExporter(violations, nodeExporter)
+  if (isRecord(nodeExporter)) {
+    checkNodeExporter(violations, nodeExporter)
+  }
 
   const alertRelay = services['alert-relay']
 
-  if (isRecord(alertRelay)) checkAlertRelay(violations, alertRelay)
+  if (isRecord(alertRelay)) {
+    checkAlertRelay(violations, alertRelay)
+  }
 
   return violations
 }
@@ -176,11 +194,7 @@ function checkNodeExporter(violations: string[], nodeExporter: Record<string, un
     '--collector.textfile.directory=/textfile',
   ]
 
-  if (
-    !Array.isArray(nodeExporter.command) ||
-    nodeExporter.command.some((value) => typeof value !== 'string') ||
-    !sameValues(nodeExporter.command, expectedCommand)
-  ) {
+  if (!isStringArray(nodeExporter.command) || !sameValues(nodeExporter.command, expectedCommand)) {
     violations.push('node-exporter command must match the approved collector set exactly')
   }
 
@@ -212,7 +226,7 @@ function checkNodeExporter(violations: string[], nodeExporter: Record<string, un
   }
 }
 
-// The relay holds the Discord webhook and egress, so it may only see its own code (read-only) and its state directory.
+// the relay holds the Discord webhook and egress, so it may only see its own code (read-only) and its state directory
 function checkAlertRelay(violations: string[], relay: Record<string, unknown>): void {
   const volumes = Array.isArray(relay.volumes) ? relay.volumes : []
   const bind = (volume: unknown): volume is Record<string, unknown> => isRecord(volume) && volume.type === 'bind'
@@ -235,8 +249,8 @@ function checkAlertRelay(violations: string[], relay: Record<string, unknown>): 
     violations.push('alert-relay volumes must be exactly its read-only code and the state directory')
   }
 
-  // Docker cannot start a container whose primary network is the endpoint-less notifications overlay, so the
-  // always-attached observability network must win the primary slot.
+  // Docker can't start a container whose primary network is the endpoint-less notifications overlay, so the
+  // always-attached observability network must win the primary slot
   const networks = isRecord(relay.networks) ? relay.networks : {}
 
   const priority = (network: unknown) =>
@@ -299,18 +313,22 @@ function checkSecretMountShadowing(
   for (const field of ['volumes', 'configs'] as const) {
     const mounts = service[field]
 
-    if (mounts === undefined) continue
+    if (mounts === undefined) {
+      continue
+    }
 
-    if (!Array.isArray(mounts) || mounts.some((mount) => !isRecord(mount) || typeof mount.target !== 'string')) {
+    const targets = Array.isArray(mounts) ? mountTargetsOf(mounts) : null
+
+    if (!isStringArray(targets)) {
       violations.push(`${serviceName} ${field} must be rendered mount objects`)
       continue
     }
 
-    mountTargets.push(...mounts.map((mount) => String(mount.target)))
+    mountTargets.push(...targets)
   }
 
   if (service.tmpfs !== undefined) {
-    if (!Array.isArray(service.tmpfs) || service.tmpfs.some((mount) => typeof mount !== 'string')) {
+    if (!isStringArray(service.tmpfs)) {
       violations.push(`${serviceName} tmpfs must be rendered strings`)
     } else {
       mountTargets.push(...service.tmpfs.map((mount) => mount.split(':', 1)[0] ?? ''))
@@ -387,6 +405,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
+
+// each mount's target, or undefined for a mount that isn't an object
+function mountTargetsOf(mounts: unknown[]): unknown[] {
+  return mounts.map((mount) => (isRecord(mount) ? mount.target : undefined))
+}
+
 function isStringRecord(value: unknown): value is Record<string, string> {
   return isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string')
 }
@@ -404,17 +431,22 @@ function sameStringRecords(left: Record<string, string>, right: Record<string, s
   return sameValues(keys, Object.keys(right)) && keys.every((key) => left[key] === right[key])
 }
 
-function traefikEntries(labels: Record<string, string>): [string, string][] {
+function traefikEntries(labels: Record<string, string>): Array<[string, string]> {
   return Object.entries(labels).filter(([key]) => key.toLowerCase().startsWith('traefik.'))
 }
 
 if (import.meta.main) {
   try {
-    const document = JSON.parse(await Bun.stdin.text())
+    const document: unknown = JSON.parse(await Bun.stdin.text())
     const violations = verifyRenderedTopology(document, process.env.BRAWLTOME_NETWORK_NAME)
 
-    for (const violation of violations) console.error(`rendered-topology: ${violation}`)
-    if (violations.length > 0) process.exit(1)
+    for (const violation of violations) {
+      console.error(`rendered-topology: ${violation}`)
+    }
+
+    if (violations.length > 0) {
+      process.exit(1)
+    }
 
     console.log('Rendered observability topology verified.')
   } catch {

@@ -1,12 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import {
-  type CreateClanWeeklySnapshotSchedule,
-  createPostgresDeadLetterOperations,
-  createPostgresRefreshOperations,
-  type PostgresRefreshOperations,
-  queueModule,
-} from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { CreateClanWeeklySnapshotSchedule, PostgresRefreshOperations } from '@brawltome/queue'
+import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createPostgresWeeklySnapshots } from '../../db/postgres-weekly-snapshots'
@@ -81,15 +77,25 @@ async function storeGuild(clanId: number): Promise<void> {
 function answerFor(answers: Map<number, SourceAnswer>, clanId: number, failedCalls: Map<number, number>) {
   const answer = answers.get(clanId)
 
-  if (answer === undefined || answer === 'not-found') return null
+  if (answer === undefined || answer === 'not-found') {
+    return null
+  }
 
-  if (answer === 'invalid') return { guild_id: clanId }
+  if (answer === 'invalid') {
+    return { guild_id: clanId }
+  }
 
-  if (answer === 'nul-text') return { ...guildStats(clanId, '6'), notice: 'Join\u0000 us', tags: ['pvp\u0000'] }
+  if (answer === 'nul-text') {
+    return { ...guildStats(clanId, '6'), notice: 'Join\u0000 us', tags: ['pvp\u0000'] }
+  }
 
-  if (answer === 'unavailable') throw new SourceHttpError(503)
+  if (answer === 'unavailable') {
+    throw new SourceHttpError(503)
+  }
 
-  if (answer === 'rate-limited') throw new SourceRateLimitError(`Brawlhalla API rate limited for guild ${clanId}`)
+  if (answer === 'rate-limited') {
+    throw new SourceRateLimitError(`Brawlhalla API rate limited for guild ${clanId}`)
+  }
 
   if ('failures' in answer && (failedCalls.get(clanId) ?? 0) < answer.failures) {
     failedCalls.set(clanId, (failedCalls.get(clanId) ?? 0) + 1)
@@ -177,7 +183,7 @@ async function scheduleWeek(queue: PostgresRefreshOperations, name: string, firs
 }
 
 async function readSnapshots(weekStarting: string) {
-  const rows = await database.sql<{ clanId: number; guildPoints: string }[]>`
+  const rows = await database.sql<Array<{ clanId: number; guildPoints: string }>>`
     SELECT clan_id AS "clanId", guild_points::text AS "guildPoints"
     FROM clans.weekly_snapshots
     WHERE week_starting = ${weekStarting}
@@ -188,7 +194,7 @@ async function readSnapshots(weekStarting: string) {
 }
 
 async function isWeekCompleted(weekStarting: string): Promise<boolean> {
-  const [run] = await database.sql<{ isCompleted: boolean }[]>`
+  const [run] = await database.sql<Array<{ isCompleted: boolean }>>`
     SELECT completed_at IS NOT NULL AS "isCompleted" FROM clans.weekly_snapshot_runs WHERE week_starting = ${weekStarting}
   `
 
@@ -196,7 +202,7 @@ async function isWeekCompleted(weekStarting: string): Promise<boolean> {
 }
 
 async function readProfileCheck(clanId: number) {
-  const [check] = await database.sql<{ checkProvenance: unknown; lastSuccessProvenance: unknown }[]>`
+  const [check] = await database.sql<Array<{ checkProvenance: unknown; lastSuccessProvenance: unknown }>>`
     SELECT check_provenance AS "checkProvenance", last_success_provenance AS "lastSuccessProvenance"
     FROM clans.profile_state WHERE clan_id = ${clanId}
   `
@@ -205,7 +211,7 @@ async function readProfileCheck(clanId: number) {
 }
 
 async function readOperation() {
-  const [operation] = await database.sql<{ attemptCount: number; status: string; errorCode: string | null }[]>`
+  const [operation] = await database.sql<Array<{ attemptCount: number; status: string; errorCode: string | null }>>`
     SELECT attempt_count AS "attemptCount", status, last_error->>'code' AS "errorCode"
     FROM queue.operations WHERE kind = 'clan-weekly-snapshot' ORDER BY created_at DESC LIMIT 1
   `
@@ -223,7 +229,7 @@ async function backdateSourceDown(weekStarting: string, hours: number): Promise<
 }
 
 async function readSourceDownMinutes(weekStarting: string): Promise<number | null> {
-  const [run] = await database.sql<{ minutes: number | null }[]>`
+  const [run] = await database.sql<Array<{ minutes: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - source_down_since) / 60)::float8 AS minutes
     FROM clans.weekly_snapshot_runs WHERE week_starting = ${weekStarting}
   `
@@ -248,7 +254,7 @@ async function expireLease(): Promise<void> {
 }
 
 async function readStoredGuildPoints(clanId: number): Promise<string | null> {
-  const [profile] = await database.sql<{ guildPoints: string | null }[]>`
+  const [profile] = await database.sql<Array<{ guildPoints: string | null }>>`
     SELECT guild_points::text AS "guildPoints" FROM clans.profiles WHERE clan_id = ${clanId}
   `
 
@@ -256,7 +262,7 @@ async function readStoredGuildPoints(clanId: number): Promise<string | null> {
 }
 
 async function readLastClanId(weekStarting: string): Promise<number | null> {
-  const [run] = await database.sql<{ lastClanId: number }[]>`
+  const [run] = await database.sql<Array<{ lastClanId: number }>>`
     SELECT last_clan_id AS "lastClanId" FROM clans.weekly_snapshot_runs WHERE week_starting = ${weekStarting}
   `
 
@@ -334,7 +340,7 @@ describe('clan weekly snapshot job', () => {
       { clanId: 102, guildPoints: '20' },
     ])
 
-    const [profile] = await database.sql<{ clanName: string; guildPoints: string; lifetimeXp: string }[]>`
+    const [profile] = await database.sql<Array<{ clanName: string; guildPoints: string; lifetimeXp: string }>>`
       SELECT clan_name AS "clanName", guild_points::text AS "guildPoints", clan_lifetime_xp::text AS "lifetimeXp"
       FROM clans.profiles WHERE clan_id = 102
     `
@@ -345,7 +351,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('keeps the rank the source sent with the points, if it sent one', async () => {
-    for (const clanId of [111, 112]) await storeGuild(clanId)
+    for (const clanId of [111, 112]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [111, { guildPoints: '30', rank: 12 }],
@@ -358,7 +366,7 @@ describe('clan weekly snapshot job', () => {
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
 
-    const ranks = await database.sql<{ clanId: number; sourceRank: number | null }[]>`
+    const ranks = await database.sql<Array<{ clanId: number; sourceRank: number | null }>>`
       SELECT clan_id AS "clanId", source_rank AS "sourceRank"
       FROM clans.weekly_snapshots WHERE week_starting = ${week} ORDER BY clan_id
     `
@@ -385,7 +393,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('gives the slot back after a slice and resumes after the last stored guild', async () => {
-    for (const clanId of [201, 202, 203]) await storeGuild(clanId)
+    for (const clanId of [201, 202, 203]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [201, { guildPoints: '1' }],
@@ -408,7 +418,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('skips a guild the source no longer has or sends unreadable, and finishes the others', async () => {
-    for (const clanId of [301, 302, 303]) await storeGuild(clanId)
+    for (const clanId of [301, 302, 303]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [301, 'not-found'],
@@ -431,7 +443,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('stores a guild whose text holds characters Postgres cannot store, without them', async () => {
-    for (const clanId of [311, 312]) await storeGuild(clanId)
+    for (const clanId of [311, 312]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [311, 'nul-text'],
@@ -449,7 +463,7 @@ describe('clan weekly snapshot job', () => {
       { clanId: 312, guildPoints: '9' },
     ])
 
-    const [profile] = await database.sql<{ notice: string; tags: string[] }[]>`
+    const [profile] = await database.sql<Array<{ notice: string; tags: string[] }>>`
       SELECT notice, tags FROM clans.profiles WHERE clan_id = 311
     `
 
@@ -457,7 +471,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('retries a guild that fails in place and stores it in the same attempt', async () => {
-    for (const clanId of [401, 402]) await storeGuild(clanId)
+    for (const clanId of [401, 402]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [401, { guildPoints: '4' }],
@@ -480,7 +496,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('skips a guild that keeps failing, records the failed check and leaves V1 alone', async () => {
-    for (const clanId of [411, 412]) await storeGuild(clanId)
+    for (const clanId of [411, 412]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [411, 'unavailable'],
@@ -519,11 +537,15 @@ describe('clan weekly snapshot job', () => {
   test('fetches the guilds failing at the end of a full slice again in the next slice', async () => {
     const clanIds = Array.from({ length: 12 }, (_, index) => 701 + index)
 
-    for (const clanId of clanIds) await storeGuild(clanId)
+    for (const clanId of clanIds) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, { guildPoints: `${clanId}` }]))
 
-    for (const clanId of clanIds.slice(3)) answers.set(clanId, 'unavailable')
+    for (const clanId of clanIds.slice(3)) {
+      answers.set(clanId, 'unavailable')
+    }
 
     const { job, queue, sourceAdmission } = createHarness(answers, 6)
 
@@ -533,7 +555,9 @@ describe('clan weekly snapshot job', () => {
     expect(await readProfileCheck(704)).toBeNull()
     expect(await readProfileCheck(706)).toBeNull()
 
-    for (const clanId of clanIds) answers.set(clanId, { guildPoints: `${clanId}` })
+    for (const clanId of clanIds) {
+      answers.set(clanId, { guildPoints: `${clanId}` })
+    }
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('retry')
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
@@ -541,7 +565,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('skips a full slice of failing guilds rather than fetching it forever', async () => {
-    for (const clanId of [721, 722, 723]) await storeGuild(clanId)
+    for (const clanId of [721, 722, 723]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [721, 'unavailable'],
@@ -561,7 +587,9 @@ describe('clan weekly snapshot job', () => {
   test('defers the run without pausing V1 when guilds in a row keep failing, then picks up the first of them', async () => {
     const clanIds = Array.from({ length: clanWeeklySnapshotOutageGuilds + 1 }, (_, index) => 431 + index)
 
-    for (const clanId of clanIds) await storeGuild(clanId)
+    for (const clanId of clanIds) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, 'unavailable']))
     const { job, queue, pauses, sourceAdmission } = createHarness(answers)
@@ -573,7 +601,10 @@ describe('clan weekly snapshot job', () => {
     expect(await readOperation()).toMatchObject({ attemptCount: 0, errorCode: 'clan_weekly_snapshot_source_down' })
     expect(await readProfileCheck(431)).toBeNull()
 
-    for (const clanId of clanIds) answers.set(clanId, { guildPoints: `${clanId}` })
+    for (const clanId of clanIds) {
+      answers.set(clanId, { guildPoints: `${clanId}` })
+    }
+
     await makeOperationDue()
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
@@ -583,7 +614,9 @@ describe('clan weekly snapshot job', () => {
   test('spends an attempt when admission fails, since that is the database and not V1', async () => {
     const clanIds = Array.from({ length: clanWeeklySnapshotOutageGuilds + 1 }, (_, index) => 741 + index)
 
-    for (const clanId of clanIds) await storeGuild(clanId)
+    for (const clanId of clanIds) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, { guildPoints: `${clanId}` }]))
     const { job, queue, sourceCalls, sourceAdmission } = createHarness(answers)
@@ -612,7 +645,9 @@ describe('clan weekly snapshot job', () => {
     const failingClanIds = Array.from({ length: clanWeeklySnapshotOutageGuilds }, (_, index) => 602 + index)
     const lastClanId = 602 + clanWeeklySnapshotOutageGuilds
 
-    for (const clanId of [601, ...failingClanIds, lastClanId]) await storeGuild(clanId)
+    for (const clanId of [601, ...failingClanIds, lastClanId]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>(failingClanIds.map((clanId) => [clanId, 'unavailable']))
 
@@ -651,7 +686,9 @@ describe('clan weekly snapshot job', () => {
   test('starts the outage clock again once a guild answers', async () => {
     const clanIds = Array.from({ length: clanWeeklySnapshotOutageGuilds + 2 }, (_, index) => 621 + index)
 
-    for (const clanId of clanIds) await storeGuild(clanId)
+    for (const clanId of clanIds) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, 'unavailable']))
     const { job, queue, sourceAdmission } = createHarness(answers)
@@ -668,7 +705,10 @@ describe('clan weekly snapshot job', () => {
     expect(await readProfileCheck(622)).toBeNull()
     expect(await readSourceDownMinutes(week)).toBeLessThan(1)
 
-    for (const clanId of clanIds) answers.set(clanId, { guildPoints: `${clanId}` })
+    for (const clanId of clanIds) {
+      answers.set(clanId, { guildPoints: `${clanId}` })
+    }
+
     await makeOperationDue()
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
@@ -752,7 +792,9 @@ describe('clan weekly snapshot job', () => {
   })
 
   test('stops fetching an unfinished week once the next window is due, and leaves the week unfinished', async () => {
-    for (const clanId of [901, 902]) await storeGuild(clanId)
+    for (const clanId of [901, 902]) {
+      await storeGuild(clanId)
+    }
 
     const answers = new Map<number, SourceAnswer>([
       [901, { guildPoints: '1' }],
@@ -797,11 +839,13 @@ describe('clan weekly snapshot job', () => {
       describeEffects: new Map(),
     })
 
-    const [deadLetter] = await database.sql<{ id: string }[]>`
+    const [deadLetter] = await database.sql<Array<{ id: string }>>`
       SELECT id FROM queue.operations WHERE kind = 'clan-weekly-snapshot' AND status = 'dead_letter'
     `
 
-    if (!deadLetter) throw new Error('the weekly snapshot operation did not dead-letter')
+    if (!deadLetter) {
+      throw new Error('the weekly snapshot operation did not dead-letter')
+    }
 
     await deadLetters.replayDeadLetter({ operationId: deadLetter.id, actorId: 'operator:test', reason: 'late replay' })
     clock.offsetMs = weekMs + 60_000

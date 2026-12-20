@@ -8,10 +8,12 @@ const DAY_MS = 86_400_000
 const pct = (v: number | null) => (v === null ? 'n/a' : `${(v * 100).toFixed(1)}%`)
 const ms = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v)} ms`)
 const num = (v: number | null) => (v === null ? 'n/a' : String(Math.round(v)))
-const cell = (v: string) => v.replace(/\|/g, '\\|')
+const cell = (v: string) => v.replaceAll('|', String.raw`\|`)
 
 function ratioDelta({ current, previous }: PeriodValue): string {
-  if (current === null || previous === null) return 'n/a'
+  if (current === null || previous === null) {
+    return 'n/a'
+  }
 
   const pp = (current - previous) * 100
 
@@ -19,7 +21,9 @@ function ratioDelta({ current, previous }: PeriodValue): string {
 }
 
 function countDelta({ current, previous }: PeriodValue): string {
-  if (current === null || previous === null || previous === 0) return 'n/a'
+  if (current === null || previous === null || previous === 0) {
+    return 'n/a'
+  }
 
   const change = ((current - previous) / previous) * 100
 
@@ -27,11 +31,15 @@ function countDelta({ current, previous }: PeriodValue): string {
 }
 
 function table(headers: string[], rows: string[][]): string {
-  if (rows.length === 0) return '_No data._'
+  if (rows.length === 0) {
+    return '_No data._'
+  }
 
-  const line = (cells: string[]) => `| ${cells.map(cell).join(' | ')} |`
+  return [tableRow(headers), tableRow(headers.map(() => '---')), ...rows.map(tableRow)].join('\n')
+}
 
-  return [line(headers), line(headers.map(() => '---')), ...rows.map(line)].join('\n')
+function tableRow(cells: string[]): string {
+  return `| ${cells.map(cell).join(' | ')} |`
 }
 
 function metricTable(rows: Array<[string, PeriodValue, (v: number | null) => string, (p: PeriodValue) => string]>) {
@@ -45,31 +53,42 @@ function friction(data: ReviewData): string[] {
   const items: string[] = []
   const { searchMissRate, refreshWaitP95Ms, abandonedRefreshRate } = data
 
-  if (searchMissRate.current !== null && searchMissRate.current > thresholds.searchMissRate)
+  if (searchMissRate.current !== null && searchMissRate.current > thresholds.searchMissRate) {
     items.push(`Search miss rate ${pct(searchMissRate.current)} (threshold ${pct(thresholds.searchMissRate)})`)
+  }
 
-  if (refreshWaitP95Ms.current !== null && refreshWaitP95Ms.current > thresholds.refreshWaitP95Ms)
+  if (refreshWaitP95Ms.current !== null && refreshWaitP95Ms.current > thresholds.refreshWaitP95Ms) {
     items.push(`Refresh wait p95 ${ms(refreshWaitP95Ms.current)} (threshold ${ms(thresholds.refreshWaitP95Ms)})`)
+  }
 
-  if (abandonedRefreshRate.current !== null && abandonedRefreshRate.current > thresholds.abandonedRefreshRate)
+  if (abandonedRefreshRate.current !== null && abandonedRefreshRate.current > thresholds.abandonedRefreshRate) {
     items.push(
       `Abandoned refresh rate ${pct(abandonedRefreshRate.current)} (threshold ${pct(thresholds.abandonedRefreshRate)})`,
     )
+  }
 
-  for (const lcp of data.lcpP75Ms)
-    if (lcp.value > thresholds.lcpP75Ms)
+  for (const lcp of data.lcpP75Ms) {
+    if (lcp.value > thresholds.lcpP75Ms) {
       items.push(
         `${lcp.route} (${lcp.device}) LCP p75 ${Math.round(lcp.value)} ms (threshold ${thresholds.lcpP75Ms} ms)`,
       )
-  for (const error of data.clientErrors)
-    if (error.count >= CLIENT_ERROR_THRESHOLD)
+    }
+  }
+
+  for (const error of data.clientErrors) {
+    if (error.count >= CLIENT_ERROR_THRESHOLD) {
       items.push(`Client errors: ${error.kind} on ${error.route} x${Math.round(error.count)}`)
+    }
+  }
 
   return items
 }
 
+function day(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
 export function buildReport(data: ReviewData, meta: { days: number; end: Date }): string {
-  const day = (d: Date) => d.toISOString().slice(0, 10)
   const start = new Date(meta.end.getTime() - meta.days * DAY_MS)
   const items = friction(data)
 

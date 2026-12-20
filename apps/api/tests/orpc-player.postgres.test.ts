@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
@@ -12,7 +13,7 @@ const internalHeaders = { 'x-internal-secret': secret }
 const rankedPlayerId = 42
 const checkedAt = '2026-11-01T12:30:00.000Z'
 
-const refusedCallers: { caller: string; headers: Record<string, string> }[] = [
+const refusedCallers: Array<{ caller: string; headers: Record<string, string> }> = [
   { caller: 'no secret', headers: {} },
   { caller: 'a wrong secret', headers: { 'x-internal-secret': `${secret}-wrong` } },
 ]
@@ -42,7 +43,7 @@ beforeAll(async () => {
     VALUES (${rankedPlayerId}, 'Ranked', ${checkedAt}, ${checkedAt}, 'EU', 1800, 1850, 'Platinum 1', 12, 20)
   `
 
-  const router = createOrpcRouter([playerModule], { database })
+  const router = createOrpcRouter([playerModule], { database, logger: silentLogger }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

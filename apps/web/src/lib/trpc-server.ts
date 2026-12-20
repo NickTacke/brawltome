@@ -27,19 +27,27 @@ async function createServerTrpc(propagateRefreshTrust: boolean) {
 
   const outHeaders: Record<string, string> = {}
 
-  // Pass the ingress evidence through untouched; the API decides which visitor address to trust
-  // (apps/api/src/client-ip.ts). X-Real-Ip is set by Traefik, so a client reaching the origin directly can't forge it.
+  // the API decides which visitor address to trust (apps/api/src/client-ip.ts); Traefik sets X-Real-Ip, so a client
+  // reaching the origin directly can't forge it
   for (const name of ['x-real-ip', 'cf-connecting-ip', 'x-forwarded-for']) {
     const value = h.get(name)
 
-    if (value) outHeaders[name] = value
+    if (value) {
+      outHeaders[name] = value
+    }
   }
 
-  if (ua) outHeaders['x-original-ua'] = ua
+  if (ua) {
+    outHeaders['x-original-ua'] = ua
+  }
 
-  if (incomingCookie) outHeaders.cookie = incomingCookie
+  if (incomingCookie) {
+    outHeaders.cookie = incomingCookie
+  }
 
-  if (internalSecret) outHeaders['x-internal-secret'] = internalSecret
+  if (internalSecret) {
+    outHeaders['x-internal-secret'] = internalSecret
+  }
 
   return createTRPCClient<AppRouter>({
     links: [
@@ -58,7 +66,9 @@ async function createServerTrpc(propagateRefreshTrust: boolean) {
             for (const setCookie of setCookies) {
               const match = setCookie.match(/(?:^|,\s*)brawltome_refresh_trust=([^;]+)/)
 
-              if (!match) continue
+              if (!match) {
+                continue
+              }
 
               cookieStore.set(refreshTrustCookie, decodeURIComponent(match[1]), {
                 httpOnly: true,

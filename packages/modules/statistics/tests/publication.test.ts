@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { type LaunchCohortCapacityEnvelope, launchCohortBrackets, launchCohortRegions } from '../cohort'
-import { type CellCollectionProgress, validatePublicationDecision } from '../publication'
+import type { LaunchCohortCapacityEnvelope } from '../cohort'
+import { launchCohortBrackets, launchCohortRegions } from '../cohort'
+import type { CellCollectionProgress } from '../publication'
+import { validatePublicationDecision } from '../publication'
 
 const startsAt = '2026-08-10T00:00:00.000Z'
 const endsAt = '2026-08-17T00:00:00.000Z'
@@ -54,7 +56,10 @@ describe('Statistics publication validation', () => {
   test('accepts coverage above 95% while retaining independent per-cell and product progress', () => {
     const cells = progress()
 
-    for (let index = 0; index < 4; index++) cells[index].successes = 118
+    for (let index = 0; index < 4; index++) {
+      cells[index].successes = 118
+    }
+
     const ranked = validate(cells, 'ranked')
     const lifetime = validate(progress(), 'lifetime')
 
@@ -89,7 +94,10 @@ describe('Statistics publication validation', () => {
   test('rejects below 95% overall even when every cell exceeds 90%', () => {
     const cells = progress()
 
-    for (let index = 0; index < 5; index++) cells[index].successes = 118
+    for (let index = 0; index < 5; index++) {
+      cells[index].successes = 118
+    }
+
     const decision = validate(cells)
 
     expect(decision.outcome).toBe('rejected')
@@ -200,7 +208,10 @@ describe('Statistics publication validation', () => {
   test('enforces the product half of the shared envelope and three attempts per player across replays', () => {
     const productOverflow = progress(119)
 
-    for (const cell of productOverflow) cell.sourceAttempts = 376
+    for (const cell of productOverflow) {
+      cell.sourceAttempts = 376
+    }
+
     const replayOverflow = progress(119)
 
     replayOverflow[0].maximumPlayerAttempts = 4

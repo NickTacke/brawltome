@@ -5,7 +5,8 @@ import type { Database } from '../database'
 import type { Migration } from '../migration'
 import { checksumSql } from '../migrations/plan'
 import type { BrawltomeModule } from '../module'
-import { createTestDatabase, ensureServerRoles, openTestClient, type TestDatabase } from '../testing'
+import type { TestDatabase } from '../testing'
+import { createTestDatabase, ensureServerRoles, openTestClient } from '../testing'
 
 const connectionString = process.env.DATABASE_URL
 const describeWithDatabase = connectionString ? describe : describe.skip
@@ -37,7 +38,7 @@ async function existingDatabaseNames(pattern: string): Promise<string[]> {
   const admin = postgres(connectionString ?? '', { max: 1 })
 
   try {
-    const rows = await admin<{ datname: string }[]>`SELECT datname FROM pg_database WHERE datname LIKE ${pattern}`
+    const rows = await admin<Array<{ datname: string }>>`SELECT datname FROM pg_database WHERE datname LIKE ${pattern}`
 
     return rows.map(({ datname }) => datname)
   } finally {
@@ -106,7 +107,7 @@ describeWithDatabase('createTestDatabase', () => {
   test('records the applied migrations in the migration history', async () => {
     const database = await create('history', [playersModule])
 
-    const rows = await database.sql<{ identity: string }[]>`SELECT identity FROM brawltome_migrations.history`
+    const rows = await database.sql<Array<{ identity: string }>>`SELECT identity FROM brawltome_migrations.history`
 
     expect(rows.map(({ identity }) => identity)).toEqual(['testing-players/0001'])
   })
@@ -125,7 +126,7 @@ describeWithDatabase('createTestDatabase', () => {
     const database = await create('another_client', [playersModule])
     const client = openTestClient(database.connectionString)
 
-    const [row] = await client.sql<{ name: string; database: string }[]>`
+    const [row] = await client.sql<Array<{ name: string; database: string }>>`
       SELECT current_setting('application_name') AS name, current_database() AS database
     `
 
@@ -189,7 +190,7 @@ describeWithDatabase('ensureServerRoles', () => {
     const admin = postgres(connectionString ?? '', { max: 1 })
 
     try {
-      const rows = await admin<{ rolname: string; rolcanlogin: boolean }[]>`
+      const rows = await admin<Array<{ rolname: string; rolcanlogin: boolean }>>`
         SELECT rolname, rolcanlogin FROM pg_roles
         WHERE rolname IN ('brawltome_runtime', 'brawltome_dead_letter')
         ORDER BY rolname

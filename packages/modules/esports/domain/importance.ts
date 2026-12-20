@@ -1,4 +1,5 @@
-import { type OfficialSeries, officialSeries } from './event-names'
+import type { OfficialSeries } from './event-names'
+import { officialSeries } from './event-names'
 
 // how deep the run went; the steps shrink further down because one set separates 5th from 7th but a whole bracket
 // separates 1st from 5th. below top 8 a finish never leads the cards, so it scores nothing
@@ -40,20 +41,21 @@ export type ScoredFinish = { placement: number; fullName: string; isOfficial: bo
 
 // community events are told apart by brawltools' flag only, an organiser can name a cup "Winter Championship"
 export function eventWeight(fullName: string, isOfficial: boolean): number {
-  if (!isOfficial) return communityWeight
+  if (!isOfficial) {
+    return communityWeight
+  }
 
   return seriesWeights[officialSeries(fullName)]
 }
 
-/**
- * How much a finish counts for the esports cards: placement points times the event's weight, a quarter more in
- * person, plus a few thousandths for the tier. A BCX 7th (96) beats a Galaxy Cup 3rd (48), a seasonal Champs 3rd
- * (120) beats both, and a Champs 4th online (100) beats a community 1st in person (100).
- */
+// a BCX 7th (96) beats a Galaxy Cup 3rd (48), a seasonal Champs 3rd (120) beats both, and the tier tie-break puts a
+// Champs 4th online (100) above a community 1st in person (100)
 export function importance(finish: ScoredFinish): number {
   const points = placementPoints.get(finish.placement) ?? 0
 
-  if (points === 0) return 0
+  if (points === 0) {
+    return 0
+  }
 
   const tierWeight = eventWeight(finish.fullName, finish.isOfficial)
   const venueWeight = finish.isOnline ? 1 : inPersonWeight

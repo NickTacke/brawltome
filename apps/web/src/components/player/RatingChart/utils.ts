@@ -76,7 +76,9 @@ export function getTierFromRating(rating: number): string {
   let tier = sorted[0]
 
   for (const t of sorted) {
-    if (rating >= t.minRating) tier = t
+    if (rating >= t.minRating) {
+      tier = t
+    }
   }
 
   return tier.name

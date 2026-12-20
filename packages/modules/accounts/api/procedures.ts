@@ -6,9 +6,11 @@ import {
   pinnedPlayerOrderInputSchema,
   primaryPlayerVerificationStateSchema,
 } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
-import { type Account, type Accounts, createAccounts, InvalidPinnedPlayerError } from '../src/accounts'
+import type { Account, Accounts } from '../src/accounts'
+import { createAccounts, InvalidPinnedPlayerError } from '../src/accounts'
 import { createPostgresAccountsStore } from '../src/postgres-store'
 import { toAccountPinnedPlayers, toAccountSession, toVerificationState } from './account-contracts'
 
@@ -16,7 +18,9 @@ import { toAccountPinnedPlayers, toAccountSession, toVerificationState } from '.
 async function requireAccount(accounts: Accounts, sessionToken: string | undefined): Promise<Account> {
   const authentication = await accounts.authenticate(sessionToken ?? null)
 
-  if (authentication.status === 'anonymous') throw new ORPCError('UNAUTHORIZED')
+  if (authentication.status === 'anonymous') {
+    throw new ORPCError('UNAUTHORIZED')
+  }
 
   return authentication.account
 }
@@ -25,13 +29,14 @@ async function asBadRequest<T>(work: () => Promise<T>): Promise<T> {
   try {
     return await work()
   } catch (error) {
-    if (error instanceof InvalidPinnedPlayerError) throw new ORPCError('BAD_REQUEST', { message: error.message })
+    if (error instanceof InvalidPinnedPlayerError) {
+      throw new ORPCError('BAD_REQUEST', { message: error.message })
+    }
 
     throw error
   }
 }
 
-/** The account reads and writes the site makes for its visitor, at /rpc/accounts/* and /v1. Internal callers only. */
 export function createAccountProcedures(runtime: ModuleRuntime) {
   const { store } = createPostgresAccountsStore(runtime.database)
   const accounts = createAccounts({ store })
@@ -125,7 +130,7 @@ export function createAccountProcedures(runtime: ModuleRuntime) {
       return toAccountPinnedPlayers(await asBadRequest(reorder))
     })
 
-  // like the old /auth/signout: the session ends even if it already expired, and no session is nothing to end
+  // the session ends even if it already expired; without a session there is nothing to end
   const signOut = internalProcedure
     .route({
       method: 'POST',
@@ -136,7 +141,9 @@ export function createAccountProcedures(runtime: ModuleRuntime) {
     })
     .output(accountSignOutSchema)
     .handler(async ({ context }) => {
-      if (context.visitorSessionToken) await accounts.signOut(context.visitorSessionToken)
+      if (context.visitorSessionToken) {
+        await accounts.signOut(context.visitorSessionToken)
+      }
 
       return { status: 'signedOut' as const }
     })

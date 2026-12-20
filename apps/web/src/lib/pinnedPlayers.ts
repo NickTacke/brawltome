@@ -1,7 +1,8 @@
 'use client'
 
 import type { PinnedPlayersContract } from '@brawltome/contracts'
-import { useQuery, type useQueryClient } from '@tanstack/react-query'
+import type { useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { track } from './analytics/browser'
 import { parsePinnedPlayersResponse, pinnedPlayersKey, updatePinnedPlayersCache } from './pinnedPlayersCache'
 import { invalidatePlayerShortcuts } from './playerShortcuts'
@@ -48,7 +49,9 @@ export function movePinnedPlayer(
 
   const primaryId = ids[primaryIndex]
 
-  if (primaryId === undefined || ids[fromIndex] === primaryId) return ids
+  if (primaryId === undefined || ids[fromIndex] === primaryId) {
+    return ids
+  }
 
   const managedIds = ids.filter((id) => id !== primaryId)
   const managedFromIndex = managedIds.indexOf(ids[fromIndex])
@@ -57,7 +60,9 @@ export function movePinnedPlayer(
   const managedToIndex =
     targetId === primaryId ? managedFromIndex + Math.sign(toIndex - fromIndex) : managedIds.indexOf(targetId)
 
-  if (managedFromIndex === -1 || managedToIndex < 0 || managedToIndex >= managedIds.length) return ids
+  if (managedFromIndex === -1 || managedToIndex < 0 || managedToIndex >= managedIds.length) {
+    return ids
+  }
 
   const [moved] = managedIds.splice(managedFromIndex, 1)
 

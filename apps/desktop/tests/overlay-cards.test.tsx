@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { type BannerSide, Overlay } from '../ui/overlay/Overlay'
+import type { BannerSide } from '../ui/overlay/Overlay'
+import { Overlay } from '../ui/overlay/Overlay'
 import type { CardData, Known, OverlayView } from '../ui/overlay/overlay-view'
 import { SoloCard } from '../ui/overlay/SoloCard'
 import { TeammateCard } from '../ui/overlay/TeammateCard'
@@ -33,7 +34,9 @@ function render(view: OverlayView, bannerSide: BannerSide = 'left'): string {
 function partOf(html: string, className: string): string {
   const start = html.search(new RegExp(`<[a-z]+[^>]*? class="([^"]* )?${className}( [^"]*)?"`))
 
-  if (start === -1) return ''
+  if (start === -1) {
+    return ''
+  }
 
   const tags = /<(\/?)[a-z]+[^>]*?(\/?)>/g
   let depth = 0
@@ -44,11 +47,15 @@ function partOf(html: string, className: string): string {
     const isClosing = match[1] === '/'
     const isSelfClosing = match[2] === '/' || match[0].startsWith('<img')
 
-    if (isSelfClosing) continue
+    if (isSelfClosing) {
+      continue
+    }
 
     depth += isClosing ? -1 : 1
 
-    if (depth === 0) return html.slice(start, match.index + match[0].length)
+    if (depth === 0) {
+      return html.slice(start, match.index + match[0].length)
+    }
   }
 
   return ''
@@ -62,7 +69,9 @@ function elementWithClass(node: ReactNode, className: string): ElementProps | nu
     return node.map((child) => elementWithClass(child, className)).find((found) => found !== null) ?? null
   }
 
-  if (typeof node !== 'object' || node === null || !('props' in node)) return null
+  if (typeof node !== 'object' || node === null || !('props' in node)) {
+    return null
+  }
 
   // a component's element only holds its props, so render it to reach the elements it returns
   if ('type' in node && typeof node.type === 'function') {
@@ -73,19 +82,23 @@ function elementWithClass(node: ReactNode, className: string): ElementProps | nu
 
   const props = node.props as ElementProps
 
-  if (props.className === className) return props
+  if (props.className === className) {
+    return props
+  }
 
   return elementWithClass(props.children, className)
 }
 
 function textOf(html: string): string {
-  return html.replace(/<[^>]*>/g, '')
+  return html.replaceAll(/<[^>]*>/g, '')
 }
 
 function withSoloData(view: OverlayView, data: CardData): OverlayView {
   const [card] = view.cards
 
-  if (card?.kind !== 'solo') throw new Error('expected a solo card in the fixture')
+  if (card?.kind !== 'solo') {
+    throw new Error('expected a solo card in the fixture')
+  }
 
   return { ...view, cards: [{ ...card, data }] }
 }
@@ -93,7 +106,9 @@ function withSoloData(view: OverlayView, data: CardData): OverlayView {
 function withSoloName(view: OverlayView, name: string): OverlayView {
   const [card] = view.cards
 
-  if (card?.kind !== 'solo') throw new Error('expected a solo card in the fixture')
+  if (card?.kind !== 'solo') {
+    throw new Error('expected a solo card in the fixture')
+  }
 
   return { ...view, cards: [{ ...card, player: { ...card.player, name } }] }
 }
@@ -102,7 +117,9 @@ function withSoloName(view: OverlayView, name: string): OverlayView {
 function withoutMemory(view: OverlayView): OverlayView {
   const [card] = view.cards
 
-  if (card?.kind !== 'solo') throw new Error('expected a solo card in the fixture')
+  if (card?.kind !== 'solo') {
+    throw new Error('expected a solo card in the fixture')
+  }
 
   return { ...view, cards: [{ ...card, known: null }] }
 }
@@ -110,7 +127,9 @@ function withoutMemory(view: OverlayView): OverlayView {
 function withKnown(view: OverlayView, known: Known): OverlayView {
   const [card] = view.cards
 
-  if (card?.kind !== 'solo') throw new Error('expected a solo card in the fixture')
+  if (card?.kind !== 'solo') {
+    throw new Error('expected a solo card in the fixture')
+  }
 
   return { ...view, cards: [{ ...card, known }] }
 }
@@ -172,7 +191,9 @@ describe('profile links', () => {
     const view = fixture('solo-ranked')
     const [card] = view.cards
 
-    if (card?.kind !== 'solo') throw new Error('expected a solo card in the fixture')
+    if (card?.kind !== 'solo') {
+      throw new Error('expected a solo card in the fixture')
+    }
 
     const opened: number[] = []
 
@@ -258,7 +279,9 @@ describe('overlay cards', () => {
     const view = withoutMemory(fixture('solo-failed'))
     const [card] = view.cards
 
-    if (card?.kind !== 'solo') throw new Error('expected a solo card in the fixture')
+    if (card?.kind !== 'solo') {
+      throw new Error('expected a solo card in the fixture')
+    }
 
     const opened: number[] = []
     const ignore = () => {}
@@ -313,7 +336,9 @@ describe('overlay cards', () => {
     const view = fixture('team')
     const [card] = view.cards
 
-    if (card?.kind !== 'team') throw new Error('expected a team card in the fixture')
+    if (card?.kind !== 'team') {
+      throw new Error('expected a team card in the fixture')
+    }
 
     const html = render({
       ...view,
@@ -372,7 +397,9 @@ describe('overlay cards', () => {
     const view = fixture('solo-ranked')
     const [card] = view.cards
 
-    if (card?.kind !== 'solo') throw new Error('expected a solo card in the fixture')
+    if (card?.kind !== 'solo') {
+      throw new Error('expected a solo card in the fixture')
+    }
 
     const html = render({ ...view, cards: [{ ...card, player: { ...card.player, legend: null } }] })
 

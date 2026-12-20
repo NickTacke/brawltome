@@ -109,6 +109,10 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/database-migrations': ['adapter', 'capability', 'foundation'],
     '@brawltome/site': ['contracts', 'browser'],
   },
+  workspacePackageDependencies: {
+    // the site's server logs through the shared logger, but stays away from the database and the rest of foundation
+    '@brawltome/site': ['@brawltome/telemetry'],
+  },
   deployedMigrations: deployedOrder,
   exceptions: [],
 }

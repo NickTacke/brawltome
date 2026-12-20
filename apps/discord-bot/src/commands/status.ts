@@ -1,6 +1,9 @@
-import { type TelemetryFetch, telemetryFetch } from '@brawltome/telemetry'
-import { type ChatInputCommandInteraction, Colors, EmbedBuilder, SlashCommandBuilder } from 'discord.js'
+import type { TelemetryFetch } from '@brawltome/telemetry'
+import { telemetryFetch } from '@brawltome/telemetry'
+import type { ChatInputCommandInteraction } from 'discord.js'
+import { Colors, EmbedBuilder, SlashCommandBuilder } from 'discord.js'
 import { runInteractionResponse } from '../interaction-response'
+import { healthStatusOf } from '../lib/health'
 import { discordTelemetry } from '../lib/telemetry'
 import type { Command } from './index'
 
@@ -31,17 +34,18 @@ async function probeHealth(
       signal: controller.signal,
     })
 
-    const body = (await response.json().catch(() => null)) as { status?: unknown } | null
+    const body: unknown = await response.json().catch(() => null)
+    const healthStatus = healthStatusOf(body)
 
-    if (path === '/health/live' && response.ok && body?.status === 'live') {
+    if (path === '/health/live' && response.ok && healthStatus === 'live') {
       return { state: 'available', label: 'Live' }
     }
 
-    if (path === '/health/ready' && response.ok && body?.status === 'ready') {
+    if (path === '/health/ready' && response.ok && healthStatus === 'ready') {
       return { state: 'available', label: 'Ready' }
     }
 
-    if (path === '/health/ready' && response.status === 503 && body?.status === 'unready') {
+    if (path === '/health/ready' && response.status === 503 && healthStatus === 'unready') {
       return { state: 'degraded', label: 'Degraded' }
     }
 
@@ -54,9 +58,13 @@ async function probeHealth(
 }
 
 function statusIcon(state: ProbeState): string {
-  if (state === 'available') return '✅'
+  if (state === 'available') {
+    return '✅'
+  }
 
-  if (state === 'degraded') return '⚠️'
+  if (state === 'degraded') {
+    return '⚠️'
+  }
 
   return '❌'
 }

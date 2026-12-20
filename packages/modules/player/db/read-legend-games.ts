@@ -7,10 +7,7 @@ export type SeasonLegendGames = { playerCount: number; legends: LegendGames[] }
 // sums are bigint, which the driver hands back as text
 type LegendGamesRow = { legend_name_key: string; games: string }
 
-/**
- * Ranked games per legend from every player whose ranked snapshot was taken at or after `startsAt`, most played first.
- * A snapshot holds the counts of the season it was taken in, so one taken before the start is last season's.
- */
+// a snapshot holds the counts of the season it was taken in, so one taken before startsAt is last season's
 export async function readLegendGames(database: Database, startsAt: string): Promise<SeasonLegendGames> {
   const [legendRows, [players]] = await Promise.all([
     database.sql<LegendGamesRow[]>`
@@ -21,7 +18,7 @@ export async function readLegendGames(database: Database, startsAt: string): Pro
       GROUP BY legend.legend_name_key
       ORDER BY games DESC, legend.legend_name_key
     `,
-    database.sql<{ player_count: number }[]>`
+    database.sql<Array<{ player_count: number }>>`
       SELECT count(*)::int AS player_count
       FROM players.ranked_profiles profile
       WHERE profile.last_success_at >= ${startsAt}

@@ -41,7 +41,9 @@ function buildSite(): void {
     stderr: 'pipe',
   })
 
-  if (build.exitCode !== 0) throw new Error(`build the site for the bundle check: ${build.stderr.toString()}`)
+  if (build.exitCode !== 0) {
+    throw new Error(`build the site for the bundle check: ${build.stderr.toString()}`)
+  }
 }
 
 describe('client bundle', () => {

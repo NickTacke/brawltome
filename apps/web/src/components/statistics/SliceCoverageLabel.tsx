@@ -6,7 +6,9 @@ type LegendMetaSliceCoverage = Exclude<LegendMetaOutput, { status: 'unavailable'
 export function SliceCoverageLabel({ coverage }: { coverage: LegendMetaSliceCoverage }) {
   const note = sliceCoverageNote(coverage)
 
-  if (!note) return null
+  if (!note) {
+    return null
+  }
 
   return <p className="text-sm text-muted-foreground">{note}</p>
 }

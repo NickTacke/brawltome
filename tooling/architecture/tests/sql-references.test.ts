@@ -25,7 +25,7 @@ describe('findSchemaReferences', () => {
   it('reads the text parts of a template literal and skips its substitutions', () => {
     const source = [
       'const query = `',
-      // biome-ignore lint/suspicious/noTemplateCurlyInString: scanner input is source text with literal substitutions
+      // scanner input is source text with literal substitutions
       '  SELECT 1 FROM ${players.length}',
       '  JOIN rankings.entries ON true',
       '`',
@@ -114,14 +114,14 @@ describe('findSchemaReferences', () => {
   })
 
   it('carries quote state across a template substitution', () => {
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: scanner input is source text with literal substitutions
+    // scanner input is source text with literal substitutions
     const source = "const query = `SELECT '${value}' -- players.profiles`"
 
     expect(findSchemaReferences(source, schemas)).toEqual([])
   })
 
   it('still reads a reference after a quoted substitution', () => {
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: scanner input is source text with literal substitutions
+    // scanner input is source text with literal substitutions
     const source = "const query = `SELECT '${value}', x FROM players.profiles`"
 
     expect(findSchemaReferences(source, schemas)).toEqual([{ schema: 'players', line: 1 }])
@@ -142,7 +142,7 @@ describe('findSchemaReferences', () => {
   })
 
   it('does not read substitution code as sql, but reads a literal nested in it', () => {
-    // biome-ignore lint/suspicious/noTemplateCurlyInString: scanner input is source text with literal substitutions
+    // scanner input is source text with literal substitutions
     const source = 'const query = `SELECT ${players.length} ${sql`FROM rankings.entries`}`'
 
     expect(findSchemaReferences(source, schemas)).toEqual([{ schema: 'rankings', line: 1 }])
@@ -193,7 +193,9 @@ describe('cross-module-sql rule', () => {
     const fixture = structuredClone(validFixture)
     const rankings = fixture.workspaces.find(({ name }) => name === '@fixture/rankings')
 
-    if (!rankings) throw new Error('Missing Rankings fixture')
+    if (!rankings) {
+      throw new Error('Missing Rankings fixture')
+    }
 
     rankings.sourceFiles.push({ path, imports: [], source })
 
@@ -243,7 +245,9 @@ describe('cross-module-sql rule', () => {
     const fixture = structuredClone(validFixture)
     const api = fixture.workspaces.find(({ name }) => name === '@fixture/api')
 
-    if (!api) throw new Error('Missing API fixture')
+    if (!api) {
+      throw new Error('Missing API fixture')
+    }
 
     api.sourceFiles.push({ path: 'apps/api/src/query.ts', imports: [], source: reachingIntoPlayers })
 
@@ -294,7 +298,9 @@ describe('cross-module-sql rule in migrations', () => {
     const players = fixture.workspaces.find(({ name }) => name === '@fixture/players')
     const rankings = fixture.workspaces.find(({ name }) => name === '@fixture/rankings')
 
-    if (!players || !rankings) throw new Error('Missing Players or Rankings fixture')
+    if (!players || !rankings) {
+      throw new Error('Missing Players or Rankings fixture')
+    }
 
     const playersMigration = migrationSource('players/0001').replace(/rankings\.entries/, 'players.names')
 

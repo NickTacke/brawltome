@@ -1,7 +1,5 @@
 import { z } from './zod'
 
-// what a match line says about each player: the game's own counters, and the loadout and movement read beside them
-
 const count = z.number().int().nonnegative()
 const slot = z.number().int().min(1)
 const timeMs = z.number().int().nonnegative()

@@ -11,7 +11,9 @@ const clientError = { ...tab, name: 'error.client', kind: 'unhandled', message: 
 
 describe('site event', () => {
   test('takes a search, a failed search and a picked result', () => {
-    for (const event of [search, failed, selected]) expect<unknown>(siteEventInputSchema.parse(event)).toEqual(event)
+    for (const event of [search, failed, selected]) {
+      expect<unknown>(siteEventInputSchema.parse(event)).toEqual(event)
+    }
   })
 
   test('takes each web vital the dashboards show, with a value that need not be whole', () => {

@@ -1,25 +1,14 @@
-import {
-  type AttemptOutcome,
-  allSectionsCommitted,
-  defineJob,
-  type JobDefinition,
-  type JobTools,
-  type Lease,
-  runSections,
-  type SectionRun,
-  type SourceAdmitter,
-} from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, SectionRun, SourceAdmitter } from '@brawltome/queue'
+import { allSectionsCommitted, defineJob, runSections } from '@brawltome/queue'
 import type { CanonicalCareerEffect, PostgresCareerPlayers } from '../career/postgres'
-import { refreshCanonicalCareerPlayer, type V0CareerSource } from '../career/refresh'
+import type { V0CareerSource } from '../career/refresh'
+import { refreshCanonicalCareerPlayer } from '../career/refresh'
 import type { CareerLegendResolver } from '../career/source'
 import type { CanonicalRankedEffect, PostgresRankedPlayers } from '../ranked/postgres'
-import { refreshCanonicalRankedPlayer, type V0RankedSource } from '../ranked/refresh'
-
-import {
-  type InteractivePlayerRefreshPayload,
-  interactivePlayerRefreshContract,
-  type PlayerRefreshSection,
-} from './interactive-player-refresh-contract'
+import type { V0RankedSource } from '../ranked/refresh'
+import { refreshCanonicalRankedPlayer } from '../ranked/refresh'
+import type { InteractivePlayerRefreshPayload, PlayerRefreshSection } from './interactive-player-refresh-contract'
+import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
 
 export type { InteractivePlayerRefreshPayload }
 
@@ -75,9 +64,13 @@ async function completeEndedAssignment(
 ): Promise<AttemptOutcome | null> {
   const assignmentId = accountAssignment(lease)
 
-  if (assignmentId === null) return null
+  if (assignmentId === null) {
+    return null
+  }
 
-  if (await dependencies.isPrimaryMonitoringTarget(assignmentId, lease.payload.brawlhallaId)) return null
+  if (await dependencies.isPrimaryMonitoringTarget(assignmentId, lease.payload.brawlhallaId)) {
+    return null
+  }
 
   return (await tools.queue.complete(lease)) === 'lease-lost' ? 'lease_lost' : 'succeeded'
 }
@@ -90,7 +83,9 @@ function guardAssignment(
 ): SourceAdmitter {
   const assignmentId = accountAssignment(lease)
 
-  if (assignmentId === null) return admitSource
+  if (assignmentId === null) {
+    return admitSource
+  }
 
   return async (domain) => {
     if (!(await dependencies.isPrimaryMonitoringTarget(assignmentId, lease.payload.brawlhallaId))) {

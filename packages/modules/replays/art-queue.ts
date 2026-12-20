@@ -6,19 +6,20 @@ import type { ReplaysDeps } from './model'
 // when it is claimed. a match whose line has no timeline is never queued: there is nothing to draw, so its art stays
 // none
 
-/** Queues an art export for a stored match and marks its art queued. */
 export async function queueArtJob(deps: Pick<ReplaysDeps, 'database' | 'artStore'>, matchId: string): Promise<void> {
-  if (!deps.artStore) return
+  if (!deps.artStore) {
+    return
+  }
 
   await queueMatchArt(deps.database.sql, matchId)
 }
 
-/**
- * Queues the drawing of a patch's pre-drawn sets, after its warm job and ahead of its matches. Nothing queues one on
- * its own: an operator does, once the sets are to be used.
- */
+// after its warm job and ahead of its matches. nothing queues one on its own: an operator does, once the sets are
+// to be used
 export async function queuePredrawJob(deps: Pick<ReplaysDeps, 'database' | 'artStore'>, patch: string): Promise<void> {
-  if (!deps.artStore) return
+  if (!deps.artStore) {
+    return
+  }
 
   await deps.database.sql`
     INSERT INTO replays.art_jobs (kind, patch) VALUES ('predraw', ${patch})
@@ -26,14 +27,15 @@ export async function queuePredrawJob(deps: Pick<ReplaysDeps, 'database' | 'artS
   `
 }
 
-/** Queues the export of a patch's maps and default looks, ahead of its matches. */
 export async function queueWarmJob(deps: Pick<ReplaysDeps, 'database' | 'artStore'>, patch: string): Promise<void> {
-  if (!deps.artStore) return
+  if (!deps.artStore) {
+    return
+  }
 
   await queueWarmArt(deps.database.sql, patch)
 }
 
-/** Queues a stored match's art export; false when one is active already or the match has nothing to draw. */
+// false when an export is active already or the match has nothing to draw
 export async function queueMatchArt(sql: Sql | TransactionSql, matchId: string): Promise<boolean> {
   const queued = await sql`
     WITH queued AS (
@@ -55,7 +57,7 @@ export async function queueWarmArt(sql: Sql, patch: string): Promise<void> {
   `
 }
 
-/** Queues a patch's warm job unless it ever had one, whatever became of it. */
+// unless it ever had one, whatever became of it
 export async function queueFirstWarmArt(sql: Sql, patch: string): Promise<void> {
   await sql`
     INSERT INTO replays.art_jobs (kind, patch)
@@ -65,7 +67,7 @@ export async function queueFirstWarmArt(sql: Sql, patch: string): Promise<void> 
   `
 }
 
-/** Queues an art export for every match with a line whose art was drawn in another format, or never. */
+// every match with a line whose art was drawn in another format, or never
 export async function queueArtForFormat(transaction: TransactionSql, format: number): Promise<void> {
   // the matches first, in id order: a re-parse locks its match before it queues art, so taking the job rows first
   // could leave each waiting on the other. a match nobody uploaded or opened is drawn when it is first opened instead

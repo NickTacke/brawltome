@@ -18,7 +18,9 @@ describe('LeaderboardErrorState', () => {
     expect(html).toContain('Try again')
     expect(html).not.toContain('transport')
     expect(retryButton).toBeDefined()
-    if (isValidElement<{ onClick?: () => void }>(retryButton)) retryButton.props.onClick?.()
+    if (isValidElement<{ onClick?: () => void }>(retryButton)) {
+      retryButton.props.onClick?.()
+    }
 
     expect(onRetryAction).toHaveBeenCalledTimes(1)
   })

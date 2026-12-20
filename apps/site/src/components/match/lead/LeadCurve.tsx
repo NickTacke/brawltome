@@ -21,7 +21,6 @@ function areaPath(samples: number[], scale: number, keep: (value: number) => num
   return `M${point(0, middle)} L${points.join(' L')} L${point(along, middle)} Z`
 }
 
-/** The lead as two areas either side of level: ahead in the picked player's colour, behind in grey. */
 export const LeadCurve = memo(function LeadCurve({ samples, colour, isUpright }: LeadCurveProps) {
   const peak = Math.max(smallestPeak, ...samples.map(Math.abs))
   const scale = (middle * reach) / peak

@@ -10,8 +10,11 @@ const previousToken = process.env.MATCHES_PREVIEW_TOKEN
 const token = 'matches-preview-test-token-at-least-32-bytes'
 
 afterEach(() => {
-  if (previousToken === undefined) Reflect.deleteProperty(process.env, 'MATCHES_PREVIEW_TOKEN')
-  else process.env.MATCHES_PREVIEW_TOKEN = previousToken
+  if (previousToken === undefined) {
+    Reflect.deleteProperty(process.env, 'MATCHES_PREVIEW_TOKEN')
+  } else {
+    process.env.MATCHES_PREVIEW_TOKEN = previousToken
+  }
 })
 
 describe('matches preview invite', () => {

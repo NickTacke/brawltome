@@ -22,7 +22,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params
   const { player } = await getPlayerPageData(Number(id))
 
-  if (!player) return { title: 'Player Not Found' }
+  if (!player) {
+    return { title: 'Player Not Found' }
+  }
 
   const playerName = fixEncoding(player.name)
   const matchTime = player.career?.snapshot?.combat.matchTime

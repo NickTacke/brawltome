@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
+import { silentLogger } from '@brawltome/foundation/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { trpcServer } from '@hono/trpc-server'
 import { createORPCClient } from '@orpc/client'
@@ -7,7 +8,8 @@ import { RPCLink } from '@orpc/client/fetch'
 import type { RouterClient } from '@orpc/server'
 import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
-import { createOrpcRouter, type OrpcRouter } from '../src/orpc/router'
+import type { OrpcRouter } from '../src/orpc/router'
+import { createOrpcRouter } from '../src/orpc/router'
 import { createStatusRouter } from '../src/router/status.router'
 import type { Context } from '../src/trpc/context'
 import { createDiscordBotProcedure, router } from '../src/trpc/trpc'
@@ -25,7 +27,7 @@ const trpcStatusRouter = router({
 function createApp() {
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
   // no modules: these tests cover the transport and the status procedure, which needs no database
-  const router = createOrpcRouter([], { database: {} as Database })
+  const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, {})
   const app = new Hono()
 
   app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
@@ -34,11 +36,10 @@ function createApp() {
     '/trpc/*',
     trpcServer({
       router: trpcStatusRouter,
-      createContext: async (_options, context) =>
-        ({
-          internalSecret: context.req.header('x-internal-secret'),
-          discordInternalSecret: context.req.header('x-discord-internal-secret'),
-        }) as unknown as Record<string, unknown>,
+      createContext: async (_options, context) => ({
+        internalSecret: context.req.header('x-internal-secret'),
+        discordInternalSecret: context.req.header('x-discord-internal-secret'),
+      }),
     }),
   )
 

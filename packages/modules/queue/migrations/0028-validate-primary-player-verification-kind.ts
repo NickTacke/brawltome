@@ -1,4 +1,4 @@
-// Validates the checks refresh-operations/0027 added NOT VALID, under SHARE UPDATE EXCLUSIVE in its own transaction.
+// validates the checks refresh-operations/0027 added NOT VALID, under SHARE UPDATE EXCLUSIVE in its own transaction
 const sql = `SET LOCAL lock_timeout = '5s';
 
 ALTER TABLE refresh_operations.operations VALIDATE CONSTRAINT operations_kind_check;

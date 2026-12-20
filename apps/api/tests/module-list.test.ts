@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { accountsModule } from '@brawltome/accounts'
 import { clanModule } from '@brawltome/clan'
-import { type BrawltomeModule, checkModuleList, type Database, type ModuleRuntime } from '@brawltome/foundation'
+import type { BrawltomeModule, Database, ModuleRuntime } from '@brawltome/foundation'
+import { checkModuleList } from '@brawltome/foundation'
+import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { replayAnalysisModule } from '@brawltome/replay-analysis'
 import { replayApiModule } from '@brawltome/replay-api'
@@ -10,9 +12,12 @@ import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { apiModules } from '../src/modules'
 import { createOrpcRoutes } from '../src/orpc/mount'
-import { createOrpcRouter, type OrpcRouter } from '../src/orpc/router'
-import { createVisitorRefreshProcedures, type VisitorRefreshDependencies } from '../src/orpc/visitor-refresh'
-import { createVisitorViewProcedures, type VisitorViewDependencies } from '../src/orpc/visitor-views'
+import type { OrpcRouter } from '../src/orpc/router'
+import { createOrpcRouter } from '../src/orpc/router'
+import type { VisitorRefreshDependencies } from '../src/orpc/visitor-refresh'
+import { createVisitorRefreshProcedures } from '../src/orpc/visitor-refresh'
+import type { VisitorViewDependencies } from '../src/orpc/visitor-views'
+import { createVisitorViewProcedures } from '../src/orpc/visitor-views'
 import { workerModules } from '../src/worker-modules'
 
 function without(modules: readonly BrawltomeModule[], left: BrawltomeModule): BrawltomeModule[] {
@@ -20,7 +25,12 @@ function without(modules: readonly BrawltomeModule[], left: BrawltomeModule): Br
 }
 
 // building the procedures only hands the database to them; nothing here calls a handler that would read it
-const runtime: ModuleRuntime = { database: {} as Database, admitApiClient: async () => ({ outcome: 'admitted' }) }
+const runtime: ModuleRuntime = {
+  database: {} as Database,
+  logger: silentLogger,
+  admitApiClient: async () => ({ outcome: 'admitted' }),
+}
+
 // the same goes for the api's own procedures and what they are handed
 const refresh = createVisitorRefreshProcedures({} as VisitorRefreshDependencies)
 const views = createVisitorViewProcedures({} as VisitorViewDependencies)
@@ -56,7 +66,7 @@ describe('module lists', () => {
 
 describe('oRPC router built from a module list', () => {
   test('puts the procedures of each module under its name', () => {
-    const router = createOrpcRouter(apiModules, runtime)
+    const router = createOrpcRouter(apiModules, runtime, {})
 
     expect(Object.keys(router).sort()).toEqual([
       'accounts',
@@ -118,7 +128,7 @@ describe('oRPC router built from a module list', () => {
   })
 
   test("puts the api's own procedures beside the modules", () => {
-    const moduleKeys = Object.keys(createOrpcRouter(apiModules, runtime))
+    const moduleKeys = Object.keys(createOrpcRouter(apiModules, runtime, {}))
     const router = createOrpcRouter(apiModules, runtime, { refresh, views })
 
     expect(Object.keys(router).sort()).toEqual([...moduleKeys, 'refresh', 'views'].sort())
@@ -135,7 +145,7 @@ describe('oRPC router built from a module list', () => {
   })
 
   test('types the router with exactly the served keys', () => {
-    const servedKeys: (keyof OrpcRouter)[] = ['status', 'refresh', 'views', 'accounts', 'clan', 'player']
+    const servedKeys: Array<keyof OrpcRouter> = ['status', 'refresh', 'views', 'accounts', 'clan', 'player']
 
     // @ts-expect-error a module name that widened to string would let any key through
     const unservedKey: keyof OrpcRouter = 'nothing'
@@ -144,7 +154,7 @@ describe('oRPC router built from a module list', () => {
   })
 
   test('has no clan key without the clan module, and still answers /v1/status', async () => {
-    const router = createOrpcRouter(without(apiModules, clanModule), runtime)
+    const router = createOrpcRouter(without(apiModules, clanModule), runtime, {})
     const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
     const app = new Hono()
 

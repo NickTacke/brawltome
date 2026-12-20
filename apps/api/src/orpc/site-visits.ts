@@ -1,8 +1,9 @@
 import { siteEventInputSchema, siteVisitInputSchema, siteVisitResponseSchema } from '@brawltome/contracts'
-import { recordSiteEvent, recordSiteVisit, type SiteVisitDependencies } from '../visits'
+import type { SiteVisitDependencies } from '../visits'
+import { recordSiteEvent, recordSiteVisit } from '../visits'
 import { internalApiProcedure } from './context'
 
-/** Page views and events the site counts for its visitors, keyed per day by the address the api trusts for them. */
+// keyed per day by the address the api trusts for the visitor
 export function createSiteVisitProcedures(dependencies: SiteVisitDependencies) {
   const page = internalApiProcedure
     .route({

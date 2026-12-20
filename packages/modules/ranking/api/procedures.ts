@@ -10,14 +10,14 @@ import {
   playerBoardRanksSchema,
   playerReferenceByIdInputSchema,
 } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { createPostgresPlayerReferences } from '@brawltome/player'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../postgres'
 import { readNamedLeaderboard } from './read-named-leaderboard'
 import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-recent-activity'
 
-/** The ranking reads the API serves under ranking, at /rpc/ranking/* and /v1. Only internal callers get them. */
 export function createRankingProcedures(runtime: ModuleRuntime) {
   const { queries } = createPostgresRanking(runtime.database)
   const references = createPostgresPlayerReferences(runtime.database)

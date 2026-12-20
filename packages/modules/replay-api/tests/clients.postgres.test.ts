@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { ClientCommandError, runClientCommand } from '../cli'
 import { authenticateClient, ClientNameTakenError, createClient } from '../clients'
 import { generateApiKey, hashApiKey, keyPrefixOf } from '../keys'
@@ -112,7 +113,7 @@ describe.skipIf(!connectionString)('replay-api clients', () => {
 
     await expect(stat(join(keyFolder, 'site-a.key'))).rejects.toThrow()
 
-    const [row] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replay_api.clients`
+    const [row] = await database.sql<Array<{ count: number }>>`SELECT count(*)::int AS count FROM replay_api.clients`
 
     expect(row?.count).toBe(1)
   })

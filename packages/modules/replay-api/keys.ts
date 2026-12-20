@@ -12,16 +12,28 @@ const keyPattern = /^bt_[0-9A-Za-z]{32}$/
 export function generateApiKey(): ApiKey {
   let key = 'bt_'
 
-  for (let index = 0; index < randomLength; index++) key += alphabet[randomInt(alphabet.length)]
+  for (let index = 0; index < randomLength; index++) {
+    key += alphabet[randomInt(alphabet.length)]
+  }
 
-  return key as ApiKey
+  if (!isApiKey(key)) {
+    throw new Error('generate replay-api key: the new key does not have the shape of a key')
+  }
+
+  return key
 }
 
-/** The key when the value has a key's shape, so a request with junk never reaches the database. */
+// checked for a key's shape, so a request with junk never reaches the database
 export function parseApiKey(value: string | undefined): ApiKey | null {
-  if (value === undefined || !keyPattern.test(value)) return null
+  if (value === undefined || !isApiKey(value)) {
+    return null
+  }
 
-  return value as ApiKey
+  return value
+}
+
+function isApiKey(value: string): value is ApiKey {
+  return keyPattern.test(value)
 }
 
 export function hashApiKey(key: ApiKey): string {

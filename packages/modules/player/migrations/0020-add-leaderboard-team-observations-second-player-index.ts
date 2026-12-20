@@ -1,4 +1,4 @@
-// Ranked profiles look up a player's fixed teams on either side of the pair; the primary key only covers the lower id.
+// ranked profiles look up a player's fixed teams on either side of the pair; the primary key only covers the lower id
 const sql = `SET LOCAL lock_timeout = '5s';
 
 CREATE INDEX IF NOT EXISTS players_leaderboard_team_observations_second_player

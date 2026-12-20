@@ -1,21 +1,14 @@
-import {
-  type LegendMetaInput,
-  type LegendMetaOutput,
-  legendMetaBrackets,
-  legendMetaRegions,
-} from '@brawltome/contracts'
+import type { LegendMetaInput, LegendMetaOutput } from '@brawltome/contracts'
+import { legendMetaBrackets, legendMetaRegions } from '@brawltome/contracts'
+import { isOneOf } from '@/lib/is-one-of'
 
 export function parseLegendMetaSearchParams(searchParams: URLSearchParams): LegendMetaInput {
   const region = searchParams.get('region')
   const bracket = searchParams.get('bracket')
 
   return {
-    region: legendMetaRegions.includes(region as LegendMetaInput['region'])
-      ? (region as LegendMetaInput['region'])
-      : 'all',
-    bracket: legendMetaBrackets.includes(bracket as LegendMetaInput['bracket'])
-      ? (bracket as LegendMetaInput['bracket'])
-      : 'all',
+    region: isOneOf(legendMetaRegions, region) ? region : 'all',
+    bracket: isOneOf(legendMetaBrackets, bracket) ? bracket : 'all',
   }
 }
 

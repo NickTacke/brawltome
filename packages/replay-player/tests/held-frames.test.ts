@@ -1,11 +1,12 @@
 // in a format 4 group a sprite frame past the end of a bone's row shows the row's last piece; in format 3 it shows
-// none. A bone a format 4 group has first is drawn from that group alone
+// none. a bone a format 4 group has first is drawn from that group alone
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { AnyArtGroup, ArtGroup, ArtGroupFormat4 } from '../src/format.ts'
+import type { AnyArtGroup, ArtGroupFormat4 } from '../src/format.ts'
 import { readPack } from '../src/pack.ts'
-import { Animations, ArtSet, eachDraw, groupOf, type Matrix } from '../src/placement.ts'
+import type { Matrix } from '../src/placement.ts'
+import { Animations, ArtSet, eachDraw, groupOf } from '../src/placement.ts'
 import { writePack } from './pack-writer.ts'
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
@@ -24,7 +25,7 @@ const pickup = readSet('2b6dca814eb474124bef818ad8395d4c')
 function groupOfFormat(format: 3 | 4, bones: Record<string, number[]>, weapons = {}): AnyArtGroup {
   const group = { sheets: [], pieces: [], bones, weapons }
 
-  return format === 3 ? ({ ...group, format } as ArtGroup) : ({ ...group, format } as ArtGroupFormat4)
+  return format === 3 ? { ...group, format } : { ...group, format }
 }
 
 type Shown = { weapon?: string; isLoaded?: (ref: number) => boolean }
@@ -45,7 +46,9 @@ function piecesShown(groups: AnyArtGroup[], bone: string, spriteFrame: number, s
   const frame = animations.frame(0, 0)
   const refs: number[] = []
 
-  if (!frame) throw new Error('expected the frame in the pack')
+  if (!frame) {
+    throw new Error('expected the frame in the pack')
+  }
 
   eachDraw(set, shown.weapon ?? '', frame, IDENTITY, shown.isLoaded ?? (() => true), (ref) => refs.push(ref))
 
@@ -63,7 +66,7 @@ describe('a sprite frame past the end of a row', () => {
     const row = pickup.bones.a_OrbPickupFX
 
     expect(piecesShown([pickup], 'a_OrbPickupFX', 3)).toEqual([row[3]])
-    expect(piecesShown([pickup], 'a_OrbPickupFX', 20)).toEqual([row[row.length - 1]])
+    expect(piecesShown([pickup], 'a_OrbPickupFX', 20)).toEqual(row.slice(-1))
   })
 
   test('shows nothing in a format 3 group', () => {

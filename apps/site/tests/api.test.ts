@@ -44,7 +44,7 @@ function jsonAnswer(body: unknown, status = 200): Response {
 async function readFailureMessage(request: Promise<unknown>): Promise<string> {
   const failure = await request.then(
     () => new Error('expected the request to fail'),
-    (error: Error) => error,
+    (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
   )
 
   return failure.message

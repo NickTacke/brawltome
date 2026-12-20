@@ -1,12 +1,5 @@
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { nextOptionIndex, panelVerticalShiftPx, viewportShiftPx } from './filter-select-logic'
 import { readRootFontSizePx } from './root-font-size'
 
@@ -17,15 +10,23 @@ function useDismiss(
   closeOnEscape: () => void,
 ) {
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      return
+    }
 
     function closeIfOutside(event: Event) {
-      if (!rootRef.current?.contains(event.target as Node)) close()
+      const isInside = event.target instanceof Node && rootRef.current?.contains(event.target)
+
+      if (!isInside) {
+        close()
+      }
     }
 
     // on the document, because safari doesn't focus a clicked button so the key never reaches the component
     function closeIfEscape(event: globalThis.KeyboardEvent) {
-      if (event.key === 'Escape') closeOnEscape()
+      if (event.key === 'Escape') {
+        closeOnEscape()
+      }
     }
 
     document.addEventListener('pointerdown', closeIfOutside)
@@ -46,12 +47,16 @@ function useKeepPanelOnScreen(
   triggerRef: RefObject<HTMLButtonElement | null>,
 ) {
   useLayoutEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) {
+      return
+    }
 
     function placePanel() {
       const panel = panelRef.current
 
-      if (!panel) return
+      if (!panel) {
+        return
+      }
 
       panel.style.transform = ''
       const { left, right, top, bottom } = panel.getBoundingClientRect()
@@ -92,7 +97,9 @@ function useOptionKeys(
   openFromKeyboard: () => void,
 ) {
   function openWithArrow(event: KeyboardEvent) {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return
+    }
 
     event.preventDefault()
     openFromKeyboard()
@@ -100,24 +107,30 @@ function useOptionKeys(
 
   function moveOptionFocus(event: KeyboardEvent) {
     const buttons = Array.from(panelRef.current?.querySelectorAll('button') ?? [])
-    const currentIndex = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    const focused = document.activeElement
+    const currentIndex = focused instanceof HTMLButtonElement ? buttons.indexOf(focused) : -1
     const nextIndex = nextOptionIndex(event.key, currentIndex, buttons.length, columns)
 
-    if (nextIndex === null) return
+    if (nextIndex === null) {
+      return
+    }
 
     event.preventDefault()
 
     // after a mouse open focus is still on the trigger, so arrows start from the selected option
     const startsFromSelected = currentIndex === -1 && event.key !== 'Home' && event.key !== 'End'
 
-    if (startsFromSelected) focusSelectedOption(panelRef.current)
-    else buttons[nextIndex]?.focus()
+    if (startsFromSelected) {
+      focusSelectedOption(panelRef.current)
+    } else {
+      buttons[nextIndex]?.focus()
+    }
   }
 
   return isOpen ? moveOptionFocus : openWithArrow
 }
 
-export function useFilterSelect(columns: number, onChange: (value: string) => void) {
+export function useFilterSelect<Value extends string>(columns: number, onChange: (value: Value) => void) {
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -139,7 +152,9 @@ export function useFilterSelect(columns: number, onChange: (value: string) => vo
   const handleKeyDown = useOptionKeys(isOpen, panelRef, columns, openFromKeyboard)
 
   useLayoutEffect(() => {
-    if (isOpen && shouldFocusOptionRef.current) focusSelectedOption(panelRef.current)
+    if (isOpen && shouldFocusOptionRef.current) {
+      focusSelectedOption(panelRef.current)
+    }
   }, [isOpen])
 
   // detail is 0 for a click made with enter or space, only those move focus into the panel
@@ -148,11 +163,13 @@ export function useFilterSelect(columns: number, onChange: (value: string) => vo
     setIsOpen((current) => !current)
   }
 
-  function select(event: MouseEvent, next: string) {
+  function select(event: MouseEvent, next: Value) {
     onChange(next)
     setIsOpen(false)
 
-    if (event.detail === 0) triggerRef.current?.focus()
+    if (event.detail === 0) {
+      triggerRef.current?.focus()
+    }
   }
 
   return { isOpen, rootRef, panelRef, triggerRef, toggle, handleKeyDown, select }

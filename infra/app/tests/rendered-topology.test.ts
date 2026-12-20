@@ -5,8 +5,8 @@ import { verifyAppRenderedTopology } from '../verify-rendered-topology'
 
 const root = resolve(import.meta.dir, '../../..')
 
-// `docker compose config` cold-starts in ~6 s on CI runners, past bun's 5 s test timeout. Render once (warmed in
-// beforeAll with a generous deadline) and hand every test its own parsed copy to mutate.
+// docker compose config cold-starts in ~6 s on CI runners, past bun's 5 s test timeout, so it renders once in beforeAll
+// and each test gets its own parsed copy to mutate
 let renderedJson: string | undefined
 
 function renderedTopology(): Record<string, unknown> {
@@ -251,7 +251,7 @@ describe('rendered application topology', () => {
     site.depends_on = {}
     site.stop_grace_period = '1s'
     environment.INTERNAL_API_URL = 'https://api.brawltome.app'
-    site.image = 'ghcr.io/nicktacke/brawltome-web:' + '0'.repeat(40)
+    site.image = `ghcr.io/nicktacke/brawltome-web:${'0'.repeat(40)}`
     site.deploy = { replicas: 2 }
 
     expect(verifyAppRenderedTopology(topology)).toEqual(

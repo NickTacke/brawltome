@@ -1,16 +1,16 @@
-const REGION_BY_ID = {
-  2: 'US-E',
-  3: 'EU',
-  4: 'SEA',
-  5: 'BRZ',
-  6: 'AUS',
-  7: 'US-W',
-  8: 'JPN',
-  9: 'ME',
-  10: 'SA',
-} as const
+const REGION_BY_ID: ReadonlyMap<number, string> = new Map([
+  [2, 'US-E'],
+  [3, 'EU'],
+  [4, 'SEA'],
+  [5, 'BRZ'],
+  [6, 'AUS'],
+  [7, 'US-W'],
+  [8, 'JPN'],
+  [9, 'ME'],
+  [10, 'SA'],
+])
 
-const PLAYER_REGIONS = new Set(Object.values(REGION_BY_ID))
+const PLAYER_REGIONS: ReadonlySet<string> = new Set(REGION_BY_ID.values())
 const INT32_MAX = 2_147_483_647
 
 type RecordValue = Record<string, unknown>
@@ -71,28 +71,38 @@ export type V0RankedSnapshot = {
   >
 }
 
-function record(value: unknown, path: string): RecordValue {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path} must be an object`)
+function isRecordValue(value: unknown): value is RecordValue {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
 
-  return value as RecordValue
+function record(value: unknown, path: string): RecordValue {
+  if (!isRecordValue(value)) {
+    throw new Error(`${path} must be an object`)
+  }
+
+  return value
 }
 
 function array(value: unknown, path: string): unknown[] {
-  if (!Array.isArray(value)) throw new Error(`${path} must be an array`)
+  if (!Array.isArray(value)) {
+    throw new Error(`${path} must be an array`)
+  }
 
   return value
 }
 
 function integer(value: unknown, path: string, minimum = 0): number {
-  if (!Number.isInteger(value) || (value as number) < minimum || (value as number) > INT32_MAX) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < minimum || value > INT32_MAX) {
     throw new Error(`${path} must be an integer between ${minimum} and ${INT32_MAX}`)
   }
 
-  return value as number
+  return value
 }
 
 function stringValue(value: unknown, path: string): string {
-  if (typeof value !== 'string') throw new Error(`${path} must be a string`)
+  if (typeof value !== 'string') {
+    throw new Error(`${path} must be a string`)
+  }
 
   return value
 }
@@ -126,13 +136,21 @@ function rankedValues(value: RecordValue, path: string): RankedValues {
 function rankedPulseValues(value: RecordValue, path: string): RankedPulseValues {
   const result: RankedPulseValues = {}
 
-  if (value.rating !== undefined) result.rating = integer(value.rating, `${path}.rating`)
+  if (value.rating !== undefined) {
+    result.rating = integer(value.rating, `${path}.rating`)
+  }
 
-  if (value.peak_rating !== undefined) result.peakRating = integer(value.peak_rating, `${path}.peak_rating`)
+  if (value.peak_rating !== undefined) {
+    result.peakRating = integer(value.peak_rating, `${path}.peak_rating`)
+  }
 
-  if (value.wins !== undefined) result.wins = integer(value.wins, `${path}.wins`)
+  if (value.wins !== undefined) {
+    result.wins = integer(value.wins, `${path}.wins`)
+  }
 
-  if (value.games !== undefined) result.games = integer(value.games, `${path}.games`)
+  if (value.games !== undefined) {
+    result.games = integer(value.games, `${path}.games`)
+  }
 
   return result
 }
@@ -151,7 +169,9 @@ export function decodeV1OneVsOnePulse(payload: unknown, requestedBrawlhallaId: n
 }
 
 export function decodeV1FixedTeamPulses(payload: unknown, requestedBrawlhallaId: number): V1FixedTeamPulse[] {
-  if (payload === null) return []
+  if (payload === null) {
+    return []
+  }
 
   const source = record(payload, 'ranked team pulse')
   const brawlhallaId = integer(source.brawlhalla_id, 'ranked team pulse.brawlhalla_id', 1)
@@ -160,11 +180,15 @@ export function decodeV1FixedTeamPulses(payload: unknown, requestedBrawlhallaId:
     throw new Error('ranked team pulse.brawlhalla_id does not match the requested player')
   }
 
-  if (source.teams === undefined) return []
+  if (source.teams === undefined) {
+    return []
+  }
 
   const teams = record(source.teams, 'ranked team pulse.teams')
 
-  if (teams.ranked_2v2 === undefined) return []
+  if (teams.ranked_2v2 === undefined) {
+    return []
+  }
 
   const seen = new Set<string>()
   const pulses: V1FixedTeamPulse[] = []
@@ -176,7 +200,9 @@ export function decodeV1FixedTeamPulses(payload: unknown, requestedBrawlhallaId:
     const second = integer(team.brawlhalla_id_two, `${path}.brawlhalla_id_two`)
 
     if (second === 0) {
-      if (first !== brawlhallaId) throw new Error(`${path} Solo Queue owner must be the first player`)
+      if (first !== brawlhallaId) {
+        throw new Error(`${path} Solo Queue owner must be the first player`)
+      }
 
       continue
     }
@@ -189,12 +215,16 @@ export function decodeV1FixedTeamPulses(payload: unknown, requestedBrawlhallaId:
     const brawlhallaIdTwo = Math.max(first, second)
     const key = `${brawlhallaIdOne}:${brawlhallaIdTwo}`
 
-    if (seen.has(key)) throw new Error(`ranked team pulse contains duplicate fixed team ${key}`)
+    if (seen.has(key)) {
+      throw new Error(`ranked team pulse contains duplicate fixed team ${key}`)
+    }
 
     seen.add(key)
     const values = rankedPulseValues(team, path)
 
-    if (Object.keys(values).length > 0) pulses.push({ brawlhallaIdOne, brawlhallaIdTwo, values })
+    if (Object.keys(values).length > 0) {
+      pulses.push({ brawlhallaIdOne, brawlhallaIdTwo, values })
+    }
   }
 
   return pulses
@@ -203,9 +233,11 @@ export function decodeV1FixedTeamPulses(payload: unknown, requestedBrawlhallaId:
 function playerRegion(value: unknown, path: string): string {
   const region = text(value, path)
 
-  if (region === 'none') return ''
+  if (region === 'none') {
+    return ''
+  }
 
-  if (!PLAYER_REGIONS.has(region as (typeof REGION_BY_ID)[keyof typeof REGION_BY_ID])) {
+  if (!PLAYER_REGIONS.has(region)) {
     throw new Error(`${path} is not a supported ranked region`)
   }
 
@@ -214,9 +246,11 @@ function playerRegion(value: unknown, path: string): string {
 
 function teamRegion(value: unknown, path: string): string {
   const regionId = integer(value, path)
-  const region = REGION_BY_ID[regionId as keyof typeof REGION_BY_ID]
+  const region = REGION_BY_ID.get(regionId)
 
-  if (!region) throw new Error(`${path} is not a proven V0 ranked region`)
+  if (!region) {
+    throw new Error(`${path} is not a proven V0 ranked region`)
+  }
 
   return region
 }
@@ -225,8 +259,9 @@ export function decodeV0RankedSnapshot(payload: unknown, requestedBrawlhallaId: 
   const source = record(payload, 'ranked')
   const brawlhallaId = integer(source.brawlhalla_id, 'ranked.brawlhalla_id', 1)
 
-  if (brawlhallaId !== requestedBrawlhallaId)
+  if (brawlhallaId !== requestedBrawlhallaId) {
     throw new Error('ranked.brawlhalla_id does not match the requested player')
+  }
 
   const legendIds = new Set<number>()
 
@@ -234,7 +269,9 @@ export function decodeV0RankedSnapshot(payload: unknown, requestedBrawlhallaId: 
     const legend = record(value, `ranked.legends[${index}]`)
     const legendId = integer(legend.legend_id, `ranked.legends[${index}].legend_id`, 1)
 
-    if (legendIds.has(legendId)) throw new Error(`ranked.legends contains duplicate legend ${legendId}`)
+    if (legendIds.has(legendId)) {
+      throw new Error(`ranked.legends contains duplicate legend ${legendId}`)
+    }
 
     legendIds.add(legendId)
 
@@ -264,14 +301,18 @@ export function decodeV0RankedSnapshot(payload: unknown, requestedBrawlhallaId: 
     const brawlhallaIdOne = integer(team.brawlhalla_id_one, `ranked.2v2[${index}].brawlhalla_id_one`, 1)
     const brawlhallaIdTwo = integer(team.brawlhalla_id_two, `ranked.2v2[${index}].brawlhalla_id_two`)
 
-    if (brawlhallaIdOne === brawlhallaId && brawlhallaIdTwo === brawlhallaId) continue
+    if (brawlhallaIdOne === brawlhallaId && brawlhallaIdTwo === brawlhallaId) {
+      continue
+    }
 
     const key =
       brawlhallaIdTwo === 0
         ? `solo:${index}`
         : `fixed:${Math.min(brawlhallaIdOne, brawlhallaIdTwo)}:${Math.max(brawlhallaIdOne, brawlhallaIdTwo)}`
 
-    if (teamKeys.has(key)) throw new Error(`ranked.2v2 contains duplicate team ${key}`)
+    if (teamKeys.has(key)) {
+      throw new Error(`ranked.2v2 contains duplicate team ${key}`)
+    }
 
     teamKeys.add(key)
 
@@ -284,7 +325,9 @@ export function decodeV0RankedSnapshot(payload: unknown, requestedBrawlhallaId: 
     }
 
     if (brawlhallaIdTwo === 0) {
-      if (brawlhallaIdOne !== brawlhallaId) throw new Error('ranked Solo Queue owner must be the first player')
+      if (brawlhallaIdOne !== brawlhallaId) {
+        throw new Error('ranked Solo Queue owner must be the first player')
+      }
 
       soloQueue.push({ secondPlayerId: 0, teamName, ...mapped })
       continue

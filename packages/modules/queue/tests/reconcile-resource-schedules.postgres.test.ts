@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { queueModule, type ResourceSchedule, reconcileResourceSchedules } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { ResourceSchedule } from '@brawltome/queue'
+import { queueModule, reconcileResourceSchedules } from '@brawltome/queue'
 import { createPassthroughJobContract } from '@brawltome/queue/testing'
 import { testWatermark } from './test-watermark'
 
@@ -52,7 +54,7 @@ function reconcile(schedules: ResourceSchedule[], observedAt: Date) {
 }
 
 function enabledCount() {
-  return database.sql<{ count: number }[]>`
+  return database.sql<Array<{ count: number }>>`
     SELECT count(*)::integer AS count FROM queue.schedules
     WHERE enabled AND provenance->>'source' = ${provenanceSource}
   `.then(([row]) => row.count)

@@ -1,7 +1,9 @@
 let registered = false
 
 export async function register() {
-  if (registered || process.env.NEXT_RUNTIME !== 'nodejs') return
+  if (registered || process.env.NEXT_RUNTIME !== 'nodejs') {
+    return
+  }
 
   registered = true
   const { registerNextNodeTelemetry } = await import('./lib/next-node-telemetry')
@@ -10,7 +12,9 @@ export async function register() {
 }
 
 export async function onRequestError(error: unknown) {
-  if (process.env.NEXT_RUNTIME !== 'nodejs') return
+  if (process.env.NEXT_RUNTIME !== 'nodejs') {
+    return
+  }
 
   const { recordNextRequestError } = await import('./lib/next-node-telemetry')
 

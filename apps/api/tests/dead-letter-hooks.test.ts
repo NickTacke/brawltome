@@ -14,18 +14,26 @@ function workspaceImports(entry: string): Set<string> {
   while (pending.length > 0) {
     const file = pending.pop() as string
 
-    if (seen.has(file)) continue
+    if (seen.has(file)) {
+      continue
+    }
 
     seen.add(file)
 
     for (const { path, kind } of transpiler.scanImports(readFileSync(file, 'utf8'))) {
-      if (kind !== 'import-statement') continue
+      if (kind !== 'import-statement') {
+        continue
+      }
 
-      if (!path.startsWith('.') && !path.startsWith('@brawltome/')) continue
+      if (!path.startsWith('.') && !path.startsWith('@brawltome/')) {
+        continue
+      }
 
       const resolved = Bun.resolveSync(path, dirname(file))
 
-      if (!resolved.includes('/node_modules/') && resolved.endsWith('.ts')) pending.push(resolved)
+      if (!resolved.includes('/node_modules/') && resolved.endsWith('.ts')) {
+        pending.push(resolved)
+      }
     }
   }
 
@@ -68,11 +76,10 @@ describe('dead letter hooks', () => {
 
     expect(appFiles).toEqual(['apps/api/src/dead-letter-cli.ts', 'apps/api/src/dead-letter-hooks.ts'])
 
-    const ownerRoots = ['accounts', 'clan', 'discovery', 'player', 'ranking', 'replay-analysis', 'statistics'].map(
-      (owner) => `packages/modules/${owner}/index.ts`,
-    )
+    const owners = ['accounts', 'clan', 'discovery', 'player', 'ranking', 'replay-analysis', 'statistics']
+    const ownerRoots = new Set(owners.map((owner) => `packages/modules/${owner}/index.ts`))
 
-    expect(reached.filter((file) => ownerRoots.includes(file))).toEqual([])
+    expect(reached.filter((file) => ownerRoots.has(file))).toEqual([])
     expect(reached.filter((file) => file.startsWith('packages/bhapi/'))).toEqual([])
   })
 })

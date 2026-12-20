@@ -1,19 +1,19 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 
 export type NameVerificationCandidate = { brawlhallaId: number; playerName: string; v0Name: string }
 export type NameVerificationBacklog = { rename_signal: number; demand: number; team_name: number; other: number }
 
 export type NameVerificationPolicy = {
-  // Defaults to the database clock.
+  // defaults to the database clock
   now?: Date
   perWindow: number
   windowMs: number
-  // Minimum gap between checks of one (player, leaderboard name) pair.
+  // minimum gap between checks of one player and leaderboard name pair
   dedupeMs: number
-  // A name V0 confirmed stale is rechecked after this long while the leaderboard keeps showing it, or once a team
-  // name shows it again.
+  // a name V0 confirmed stale is rechecked after this long while the leaderboard keeps showing it, or once a team
+  // name shows it again
   staleRecheckMs: number
-  // Pinned and Primary Players.
+  // pinned and primary players
   demandIds?: readonly number[]
 }
 
@@ -27,7 +27,7 @@ type CandidateRow = {
   brawlhalla_id: number
   player_name: string
   v0_name: string
-  // Text keeps microsecond precision for the round trip into the claim.
+  // text keeps microsecond precision for the round trip into the claim
   v0_observed_at: string
   observed_at: string
   rename_signal: number
@@ -37,12 +37,12 @@ type CandidateRow = {
 }
 
 const emptyBacklog: NameVerificationBacklog = { rename_signal: 0, demand: 0, team_name: 0, other: 0 }
-// Unspent claims outlive any queue delay; failed checks retry after 1h, 6h, then daily.
+// unspent claims outlive any queue delay; failed checks retry after 1h, 6h, then daily
 const pendingHoldMs = 24 * 60 * 60 * 1000
 
-// Candidates are computed from current state, so a normal V0 refresh (visit, monitoring) settles them for free.
+// candidates come from current state, so a normal V0 refresh (visit, monitoring) settles them for free
 async function selectCandidates(
-  sql: Sql,
+  sql: Queryable,
   policy: Omit<NameVerificationPolicy, 'perWindow' | 'windowMs'>,
   limit: number,
 ): Promise<CandidateRow[]> {
@@ -140,7 +140,9 @@ async function selectCandidates(
 function backlogOf(rows: CandidateRow[]): NameVerificationBacklog {
   const [row] = rows
 
-  if (!row) return { ...emptyBacklog }
+  if (!row) {
+    return { ...emptyBacklog }
+  }
 
   return { rename_signal: row.rename_signal, demand: row.demand, team_name: row.team_name, other: row.other }
 }
@@ -151,38 +153,38 @@ const toCandidate = (row: CandidateRow): NameVerificationCandidate => ({
   v0Name: row.v0_name,
 })
 
+// renamed when V0 moved off the name it had at claim time, confirmed stale when it kept it
+async function settle(
+  sql: Queryable,
+  brawlhallaId: number,
+  playerName: string,
+  spent: boolean,
+): Promise<NameVerificationOutcome> {
+  const [row] = await sql<Array<{ outcome: NameVerificationOutcome }>>`
+    WITH current AS (
+      SELECT (
+        SELECT player_name FROM players.ranked_profiles
+        WHERE brawlhalla_id = ${brawlhallaId} AND last_success_at IS NOT NULL
+      ) AS player_name
+    )
+    UPDATE players.name_verifications attempt
+    SET spent = ${spent},
+        outcome = CASE
+          WHEN current.player_name IS NULL THEN 'failed'
+          WHEN players.names_match(current.player_name, attempt.v0_name) THEN 'confirmed_stale'
+          ELSE 'renamed'
+        END,
+        failures = CASE WHEN current.player_name IS NULL THEN attempt.failures + 1 ELSE 0 END
+    FROM current
+    WHERE attempt.brawlhalla_id = ${brawlhallaId} AND attempt.player_name = ${playerName}
+    RETURNING attempt.outcome
+  `
+
+  return row?.outcome ?? 'failed'
+}
+
 export function createPostgresPlayerNameVerifications(database: Database) {
   const client = database.sql
-
-  // Renamed when V0 moved off the name it had at claim time, confirmed stale when it kept it.
-  async function settle(
-    sql: Sql,
-    brawlhallaId: number,
-    playerName: string,
-    spent: boolean,
-  ): Promise<NameVerificationOutcome> {
-    const [row] = await sql<{ outcome: NameVerificationOutcome }[]>`
-      WITH current AS (
-        SELECT (
-          SELECT player_name FROM players.ranked_profiles
-          WHERE brawlhalla_id = ${brawlhallaId} AND last_success_at IS NOT NULL
-        ) AS player_name
-      )
-      UPDATE players.name_verifications attempt
-      SET spent = ${spent},
-          outcome = CASE
-            WHEN current.player_name IS NULL THEN 'failed'
-            WHEN players.names_match(current.player_name, attempt.v0_name) THEN 'confirmed_stale'
-            ELSE 'renamed'
-          END,
-          failures = CASE WHEN current.player_name IS NULL THEN attempt.failures + 1 ELSE 0 END
-      FROM current
-      WHERE attempt.brawlhalla_id = ${brawlhallaId} AND attempt.player_name = ${playerName}
-      RETURNING attempt.outcome
-    `
-
-    return row?.outcome ?? 'failed'
-  }
 
   return {
     async candidates(
@@ -193,17 +195,16 @@ export function createPostgresPlayerNameVerifications(database: Database) {
       return { backlog: backlogOf(rows), candidates: rows.map(toCandidate) }
     },
 
-    // Atomically reserves up to the remaining per-window budget; spent checks and still-pending claims count toward the window.
+    // atomically reserves up to the remaining per-window budget; spent checks and pending claims count
+    // toward the window
     async claim(
       policy: NameVerificationPolicy,
     ): Promise<{ backlog: NameVerificationBacklog; usedInWindow: number; claimed: NameVerificationCandidate[] }> {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtext('players.name_verifications'))`
         const now = policy.now ?? null
 
-        const [window] = await sql<{ used: number }[]>`
+        const [window] = await sql<Array<{ used: number }>>`
           SELECT count(*)::integer AS used FROM players.name_verifications
           WHERE spent AND (
             checked_at > coalesce(${now}::timestamptz, clock_timestamp()) - ${policy.windowMs} * interval '1 millisecond'
@@ -241,7 +242,7 @@ export function createPostgresPlayerNameVerifications(database: Database) {
       })
     },
 
-    // Returns an unspent claim: no source call was made, so it neither counts nor dedupes.
+    // no source call was made, so a released claim neither counts nor dedupes
     async release(brawlhallaId: number, playerName: string): Promise<void> {
       await client`
         DELETE FROM players.name_verifications
@@ -249,12 +250,10 @@ export function createPostgresPlayerNameVerifications(database: Database) {
       `
     },
 
-    // Re-checked right before the call: another V0 refresh or a newer leaderboard or team name may have settled it.
+    // checked again right before the call: another V0 refresh or a newer leaderboard or team name may have settled it
     async prepare(brawlhallaId: number, playerName: string): Promise<NameVerificationPreparation> {
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as Sql
-
-        const [row] = await sql<{ observed: boolean; refreshed: boolean }[]>`
+      return client.begin(async (sql) => {
+        const [row] = await sql<Array<{ observed: boolean; refreshed: boolean }>>`
           SELECT (observation.player_name IS NOT DISTINCT FROM attempt.player_name
                    OR team_name.player_name IS NOT DISTINCT FROM attempt.player_name) AS observed,
                  coalesce(live.observed_at > attempt.v0_observed_at, false) AS refreshed
@@ -284,11 +283,15 @@ export function createPostgresPlayerNameVerifications(database: Database) {
           return { state: 'obsolete' as const }
         }
 
-        if (!row.refreshed) return { state: 'needed' as const }
+        if (!row.refreshed) {
+          return { state: 'needed' as const }
+        }
 
         const outcome = await settle(sql, brawlhallaId, playerName, false)
 
-        if (outcome === 'failed') return { state: 'obsolete' as const }
+        if (outcome === 'failed') {
+          return { state: 'obsolete' as const }
+        }
 
         return { state: 'resolved' as const, outcome }
       })

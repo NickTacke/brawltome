@@ -1,9 +1,9 @@
-import { BookBookmark, Cup, Gamepad, type IconProps, PieChart } from '@solar-icons/react'
+import type { IconProps } from '@solar-icons/react'
+import { BookBookmark, Cup, Gamepad, PieChart } from '@solar-icons/react'
 import type { ComponentType } from 'react'
 
 export type ComingSoonFeature = { title: string; tagline: string; description: string; icon: ComponentType<IconProps> }
 
-// the wording is the old site's, kept as it was
 export const comingSoonFeatures = {
   stats: {
     title: 'Statistics',

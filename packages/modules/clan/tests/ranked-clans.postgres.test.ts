@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { readRankedClans } from '../api/read-ranked-clans'
 import { readClanStanding } from '../db/read-clan-standing'
@@ -61,7 +62,9 @@ beforeAll(async () => {
   emptyDatabase = await createTestDatabase({ label: 'ranked_clans_empty', modules: [queueModule, clanModule] })
   database = await createTestDatabase({ label: 'ranked_clans', modules: [queueModule, clanModule] })
 
-  for (const guild of storedGuilds) await storeGuild(guild)
+  for (const guild of storedGuilds) {
+    await storeGuild(guild)
+  }
 
   await database.sql`INSERT INTO clans.clans (clan_id) VALUES (${identityOnlyClanId})`
 }, 20_000)

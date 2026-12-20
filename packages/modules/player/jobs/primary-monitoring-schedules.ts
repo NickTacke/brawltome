@@ -1,9 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import {
-  type ReconcileResourceSchedulesResult,
-  type ResourceSchedule,
-  reconcileResourceSchedules,
-} from '@brawltome/queue'
+import type { ReconcileResourceSchedulesResult, ResourceSchedule } from '@brawltome/queue'
+import { reconcileResourceSchedules } from '@brawltome/queue'
 import { primaryMonitoringWatermark } from '../db/primary-monitoring-watermark'
 import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
 
@@ -53,7 +50,7 @@ function monitoringSchedule(target: PrimaryMonitoringTarget): ResourceSchedule {
   }
 }
 
-/** Keeps one enabled refresh schedule per verified primary player, replacing a schedule whose assignment changed. */
+// one enabled schedule per verified primary player; a schedule whose assignment changed is replaced
 export async function reconcilePrimaryMonitoring(
   database: Database,
   snapshot: PrimaryMonitoringSnapshot,

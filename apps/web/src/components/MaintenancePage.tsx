@@ -8,7 +8,9 @@ import { BrandSocialPills } from './BrandSocialPills'
 function getTimeRemaining(endTime: string) {
   const total = new Date(endTime).getTime() - Date.now()
 
-  if (total <= 0) return null
+  if (total <= 0) {
+    return null
+  }
 
   return {
     days: Math.floor(total / (1000 * 60 * 60 * 24)),
@@ -26,13 +28,17 @@ function CountdownTimer({ endTime }: { endTime: string }) {
       const time = getTimeRemaining(endTime)
 
       setRemaining(time)
-      if (!time) clearInterval(interval)
+      if (!time) {
+        clearInterval(interval)
+      }
     }, 1000)
 
     return () => clearInterval(interval)
   }, [endTime])
 
-  if (!remaining) return null
+  if (!remaining) {
+    return null
+  }
 
   const segments = [
     { value: remaining.days, label: 'Days' },

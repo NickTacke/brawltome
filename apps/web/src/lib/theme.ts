@@ -14,7 +14,9 @@ export async function resolveInitialAccountTheme(
   hasSession: boolean,
   loadPreferences: () => Promise<Pick<AccountPreferencesContract, 'theme'>>,
 ): Promise<AccountTheme | undefined> {
-  if (!hasSession) return undefined
+  if (!hasSession) {
+    return undefined
+  }
 
   try {
     return (await loadPreferences()).theme === 'purple' ? 'purple' : undefined

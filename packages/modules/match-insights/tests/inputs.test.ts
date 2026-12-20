@@ -9,11 +9,11 @@ import { readFixtureLine } from './fixtures'
 
 type EditableLine = {
   stats: { GameDuration: number }
-  timeline: { inputBits?: Record<string, number>; state: Record<string, { input: [number, number][] }> }
+  timeline: { inputBits?: Record<string, number>; state: Record<string, { input: Array<[number, number]> }> }
 }
 
 // up (1) and the bit above taunt7 (16384), each pressed once, then everything at once
-const presses: [number, number][] = [
+const presses: Array<[number, number]> = [
   [0, 0],
   [500, 1],
   [510, 0],
@@ -21,11 +21,13 @@ const presses: [number, number][] = [
   [610, 0],
 ]
 
-function lineWithInput(input: [number, number][]): EditableLine {
+function lineWithInput(input: Array<[number, number]>): EditableLine {
   const line = readFixtureLine('duel-a') as EditableLine
   const state = line.timeline.state['1']
 
-  if (state) state.input = input
+  if (state) {
+    state.input = input
+  }
 
   return line
 }

@@ -41,7 +41,6 @@
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
 
-  /* Custom success/danger colors for wins/losses */
   --color-success: hsl(var(--success));
   --color-success-foreground: hsl(var(--success-foreground));
   --color-success-muted: hsl(var(--success-muted));
@@ -74,14 +73,7 @@
   }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+/* tailwind v4 defaults borders to currentcolor; this keeps the v3 gray-200 default */
 @layer base {
   *,
   ::after,
@@ -94,38 +86,30 @@
 
 @layer base {
   :root {
-    /* Soft neutral background with subtle warmth */
     --background: 220 15% 97%;
     --foreground: 220 12% 18%;
-    /* Cards blend with background */
     --card: 220 12% 98%;
     --card-foreground: 220 12% 18%;
     --popover: 220 10% 99%;
     --popover-foreground: 220 12% 18%;
-    /* Blue primary - softer than original */
     --primary: 212 75% 52%;
     --primary-foreground: 0 0% 100%;
-    /* Neutral muted tones */
     --secondary: 220 12% 93%;
     --secondary-foreground: 220 10% 25%;
     --muted: 220 10% 92%;
     --muted-foreground: 220 8% 40%;
     --accent: 220 10% 91%;
     --accent-foreground: 220 12% 18%;
-    /* Softer destructive red */
     --destructive: 0 60% 52%;
     --destructive-foreground: 0 0% 100%;
-    /* More visible borders for better definition */
     --border: 220 15% 75%;
     --input: 220 12% 85%;
     --ring: 212 75% 52%;
-    /* Chart colors */
     --chart-1: 212 75% 52%;
     --chart-2: 220 12% 25%;
     --chart-3: 199 80% 50%;
     --chart-4: 45 80% 50%;
     --chart-5: 220 8% 48%;
-    /* Sidebar */
     --sidebar: 220 12% 96%;
     --sidebar-foreground: 220 10% 25%;
     --sidebar-primary: 212 75% 52%;
@@ -134,7 +118,6 @@
     --sidebar-accent-foreground: 220 12% 18%;
     --sidebar-border: 220 15% 75%;
     --sidebar-ring: 212 75% 52%;
-    /* Success/danger colors - vibrant but refined */
     --success: 142 70% 38%;
     --success-foreground: 0 0% 100%;
     --success-muted: 142 45% 80%;
@@ -148,7 +131,6 @@
     --shadow-spread: 0px;
     --shadow-opacity: 0.08;
     --shadow-color: oklch(0.3 0.01 240);
-    /* Soft neutral shadows */
     --shadow-2xs: 0 1px 2px 0px hsl(220 15% 20% / 0.04);
     --shadow-xs: 0 1px 2px 0px hsl(220 15% 20% / 0.05);
     --shadow-sm: 0 1px 3px 0px hsl(220 15% 20% / 0.06), 0 1px 2px -1px hsl(220 15% 20% / 0.05);
@@ -194,7 +176,6 @@
     --sidebar-accent-foreground: 207.2727 21.5686% 90%;
     --sidebar-border: 222 19.6078% 20%;
     --sidebar-ring: 211.9565 90.1961% 60%;
-    /* Success/danger colors for dark mode */
     --success: 142 70% 45%;
     --success-foreground: 0 0% 100%;
     --success-muted: 142 50% 25%;
@@ -259,8 +240,6 @@
   body {
     @apply bg-background text-foreground;
   }
-  /* Give scrollspy section anchors breathing room from the top of the viewport
-     when jumped to via in-page links from the sidebar. */
   main [id] {
     scroll-margin-top: 1.5rem;
   }

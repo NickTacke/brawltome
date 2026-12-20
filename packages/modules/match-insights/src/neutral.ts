@@ -1,8 +1,7 @@
-import { type CauseRecord, type NeutralStats, type Punish, punishCauses } from '@brawltome/contracts'
+import type { CauseRecord, NeutralStats, Punish } from '@brawltome/contracts'
+import { punishCauses } from '@brawltome/contracts'
 import type { MatchFacts } from './facts'
 import { causeLabels } from './punish-cause'
-
-// a player's neutral and punish game, counted over the match's punishes
 
 // from here on the game draws a player's damage in red
 const killDamage = 150

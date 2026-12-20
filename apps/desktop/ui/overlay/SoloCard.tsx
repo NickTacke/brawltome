@@ -24,7 +24,6 @@ type SoloCardProps = {
   onRetry: () => void
 }
 
-// what the game's memory holds shows at once; the lookup adds the peak, the win rate and the region rank
 export function SoloCard({ player, known, data, onOpenProfile, onRetry }: SoloCardProps) {
   // the profile link doesn't need the lookup, so the head stays clickable beside the retry button
   if (data.state === 'failed' && known === null) {
@@ -55,25 +54,35 @@ export function SoloCard({ player, known, data, onOpenProfile, onRetry }: SoloCa
 }
 
 function cardClass(data: CardData, known: Known | null): string {
-  if (data.state === 'loading' && known === null) return 'card is-loading'
+  if (data.state === 'loading' && known === null) {
+    return 'card is-loading'
+  }
 
   // stored figures beside memory's live elo are worth showing plainly; the refresh only nudges them
-  if (data.state === 'ranked' && data.isRefreshing && known === null) return 'card is-refreshing'
+  if (data.state === 'ranked' && data.isRefreshing && known === null) {
+    return 'card is-refreshing'
+  }
 
   return 'card'
 }
 
 // the lookup's tier is the game's own, subdivision included; memory alone knows the base tier
 function bannerTier(ranked: Ranked | null, known: Known | null): string | null {
-  if (ranked !== null) return ranked.tier
+  if (ranked !== null) {
+    return ranked.tier
+  }
 
   return known === null ? null : knownTier(known)
 }
 
 function subLine(known: Known | null, data: CardData): ReactNode {
-  if (known === null && data.state === 'loading') return <span className="bar sub-bar" />
+  if (known === null && data.state === 'loading') {
+    return <span className="bar sub-bar" />
+  }
 
-  if (known === null && data.state === 'noRankedData') return 'No ranked data'
+  if (known === null && data.state === 'noRankedData') {
+    return 'No ranked data'
+  }
 
   return <SubParts parts={subParts(known, data)} />
 }
@@ -107,14 +116,18 @@ function SubParts({ parts }: { parts: SubPart[] }) {
 }
 
 function Figures({ known, data }: { known: Known | null; data: CardData }) {
-  if (data.state === 'ranked') return <RankedFigures data={data} rating={known?.rating ?? data.rating} />
+  if (data.state === 'ranked') {
+    return <RankedFigures data={data} rating={known?.rating ?? data.rating} />
+  }
 
-  if (known === null) return data.state === 'loading' ? <PlaceholderFigures /> : null
+  if (known === null) {
+    return data.state === 'loading' ? <PlaceholderFigures /> : null
+  }
 
   return <KnownFigures known={known} data={data} />
 }
 
-// the Elo and the peak read as one figure, the win rate beside it; memory's Elo is the live one
+// `rating` is memory's live Elo
 function RankedFigures({ data, rating }: { data: Ranked; rating: number }) {
   return (
     <span className="figures">
@@ -130,8 +143,6 @@ function RankedFigures({ data, rating }: { data: Ranked; rating: number }) {
   )
 }
 
-// the Elo and games from memory; while the lookup runs the peak and the win rate wait as bars, and a failed one
-// says why where the win rate would be
 function KnownFigures({ known, data }: { known: Known; data: Exclude<CardData, Ranked> }) {
   const isLoading = data.state === 'loading'
   const gamesText = `${formatCount(known.games)} ${known.games === 1 ? 'game' : 'games'}`

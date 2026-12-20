@@ -3,7 +3,6 @@ import type { ReactNode } from 'react'
 
 type DetailHeaderProps = { title: ReactNode; note?: ReactNode; onClose?: (() => void) | undefined }
 
-/** The top row of a details panel, the same as on the player page's legend and weapon panels. */
 export function DetailHeader({ title, note, onClose }: DetailHeaderProps) {
   return (
     <div className="flex items-center gap-3">

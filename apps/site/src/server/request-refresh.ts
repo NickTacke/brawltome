@@ -1,8 +1,9 @@
 import '@tanstack/react-start/server-only'
-import { type RefreshOutcomeContract, visitorRefreshResponseSchema } from '@brawltome/contracts'
+import type { RefreshOutcomeContract } from '@brawltome/contracts'
+import { visitorRefreshResponseSchema } from '@brawltome/contracts'
 import type { RefreshAnswer } from '../components/refresh/refresh-answer'
 import { postApi } from './api'
-import { failureText } from './optional-read'
+import { logFailure } from './telemetry'
 import type { Visitor } from './visitor-headers'
 
 export type RefreshTarget = 'players' | 'clans'
@@ -29,7 +30,7 @@ function toAnswer(refresh: RefreshOutcomeContract): RefreshAnswer {
   }
 }
 
-/** Asks the api to refresh a stale player or clan for this visitor. Never throws, the page is already on screen. */
+// never throws, the page is already on screen
 export async function requestRefresh(
   target: RefreshTarget,
   { id, turnstileToken }: RefreshRequest,
@@ -43,11 +44,13 @@ export async function requestRefresh(
       headers: visitor.headers,
     })
 
-    if (answer.refreshTrust) visitor.keepRefreshTrust(answer.refreshTrust)
+    if (answer.refreshTrust) {
+      visitor.keepRefreshTrust(answer.refreshTrust)
+    }
 
     return toAnswer(answer.refresh)
   } catch (error) {
-    console.error(failureText(error))
+    logFailure('site.refresh.request_failed', error)
 
     return unavailable
   }

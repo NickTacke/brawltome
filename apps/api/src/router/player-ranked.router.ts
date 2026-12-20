@@ -3,7 +3,8 @@ import {
   nullablePlayerRankedProfileSchema,
   playerReferenceByIdInputSchema,
 } from '@brawltome/contracts'
-import { mapPlayerRankedProfile, type RankedPlayerProfile } from '@brawltome/player'
+import type { RankedPlayerProfile } from '@brawltome/player'
+import { mapPlayerRankedProfile } from '@brawltome/player'
 import type { PlayerValhallanEvidence } from '@brawltome/ranking'
 import { internalProcedure, router } from '../trpc/trpc'
 
@@ -11,7 +12,9 @@ function withOfficialValhallanTier(
   profile: RankedPlayerProfile | null,
   evidence: PlayerValhallanEvidence | null,
 ): RankedPlayerProfile | null {
-  if (!profile?.snapshot || !evidence) return profile
+  if (!profile?.snapshot || !evidence) {
+    return profile
+  }
 
   const fixedTeams = new Set(
     evidence.fixedTwoVsTwoTeams.map(({ brawlhallaIdOne, brawlhallaIdTwo }) =>

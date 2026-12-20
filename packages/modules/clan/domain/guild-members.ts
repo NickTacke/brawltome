@@ -35,21 +35,22 @@ function parseMemberDetails(raw: Record<string, unknown>, index: number, brawlha
   }
 }
 
-/**
- * Checks a guild members payload for the clan and turns it into the roster to store. Only a complete, valid roster
- * passes, because publishing it removes every member it leaves out.
- */
+// only a complete, valid roster passes, because publishing it removes every member it leaves out
 export function parseGuildMembers(payload: unknown, clanId: number): ClanMemberWrite[] {
   if (!isSourceRecord(payload) || payload.guild_id !== clanId) {
     throw new Error('guild members payload has an unexpected guild ID')
   }
 
-  if (!Array.isArray(payload.guild_members)) throw new Error('guild_members must be a complete array')
+  if (!Array.isArray(payload.guild_members)) {
+    throw new Error('guild_members must be a complete array')
+  }
 
   const seenIds = new Set<number>()
 
   return payload.guild_members.map((raw, index) => {
-    if (!isSourceRecord(raw)) throw new Error(`guild member ${index} must be an object`)
+    if (!isSourceRecord(raw)) {
+      throw new Error(`guild member ${index} must be an object`)
+    }
 
     const brawlhallaId = parseNonNegativeInteger(raw.brawlhalla_id, memberField(index, 'brawlhalla_id'))
 

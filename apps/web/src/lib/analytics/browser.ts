@@ -4,10 +4,11 @@ import type { AnalyticsEventInput } from './schema'
 type BeaconNavigator = { sendBeacon?: (url: string, data: Blob) => boolean }
 type FetchLike = (url: string, init: RequestInit) => Promise<unknown>
 
-/** Sends via sendBeacon, falling back to a keepalive fetch. Never throws. */
 export function sendPayload(body: string, nav: BeaconNavigator, fetchFn: FetchLike | undefined): boolean {
   try {
-    if (nav.sendBeacon?.('/api/a', new Blob([body], { type: 'application/json' })) === true) return true
+    if (nav.sendBeacon?.('/api/a', new Blob([body], { type: 'application/json' })) === true) {
+      return true
+    }
   } catch {
     // fall through to fetch
   }
@@ -29,7 +30,9 @@ export function sendPayload(body: string, nav: BeaconNavigator, fetchFn: FetchLi
 }
 
 export function referrerDomain(referrer: string, ownHost: string): string | undefined {
-  if (!referrer) return 'direct'
+  if (!referrer) {
+    return 'direct'
+  }
 
   try {
     const host = new URL(referrer).hostname.replace(/^www\./, '')
@@ -43,7 +46,9 @@ export function referrerDomain(referrer: string, ownHost: string): string | unde
 let client: ReturnType<typeof createAnalyticsClient> | null = null
 
 function instance() {
-  if (typeof window === 'undefined') return null
+  if (typeof window === 'undefined') {
+    return null
+  }
 
   client ??= createAnalyticsClient({
     enabled: process.env.NEXT_PUBLIC_ANALYTICS_ENABLED === 'true',
@@ -66,7 +71,7 @@ export const track = (event: AnalyticsEventInput): void => {
   try {
     instance()?.track(event)
   } catch {
-    // Analytics must never break the page.
+    // analytics must never break the page
   }
 }
 
@@ -74,6 +79,6 @@ export const flushAnalytics = (): void => {
   try {
     instance()?.flush()
   } catch {
-    // Analytics must never break the page.
+    // analytics must never break the page
   }
 }

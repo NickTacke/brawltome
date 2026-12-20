@@ -6,7 +6,8 @@ import { MatchTimeline } from '../src/components/match/review/MatchTimeline'
 import { classLabels } from '../src/components/match/review/moment-class'
 import { ReviewCard } from '../src/components/match/review/ReviewCard'
 import { HitString } from '../src/components/match/review/ReviewFacts'
-import { type InsightsFixture, readInsights } from './match-fixtures'
+import type { InsightsFixture } from './match-fixtures'
+import { readInsights } from './match-fixtures'
 import { ReplayWithArt } from './replay-with-art'
 
 type Art = MatchDetailContract['art']
@@ -15,24 +16,25 @@ const queuedArt: Art = { state: 'queued', manifestUrl: null, baseUrl: null }
 const playbackPath = '/match/6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f/playback/main-1/1'
 const ignore = () => undefined
 
-// what a reader sees of some markup: its words, one space apart
+// words only, one space apart
 function textOf(markup: string): string {
   return markup
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/\s+/g, ' ')
+    .replaceAll(/<[^>]*>/g, ' ')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll(/\s+/g, ' ')
     .trim()
 }
 
 function momentOf(name: InsightsFixture, key: string): Moment {
   const moment = readInsights(name).insights.moments.find((entry) => entry.key === key)
 
-  if (!moment) throw new Error(`find moment ${key} in ${name}: not there`)
+  if (!moment) {
+    throw new Error(`find moment ${key} in ${name}: not there`)
+  }
 
   return moment
 }
 
-// the opening tag of every element carrying an attribute
 function tagsWith(markup: string, attribute: string): string[] {
   return [...markup.matchAll(new RegExp(`<[^>]*${attribute}[^>]*>`, 'g'))].map((match) => match[0])
 }
@@ -69,7 +71,9 @@ describe('the lanes', () => {
 
         expect(lanes).toHaveLength(insights.summary.players.length)
 
-        for (const lane of lanes) expect(lane).toContain('h-6')
+        for (const lane of lanes) {
+          expect(lane).toContain('h-6')
+        }
       }
     }
   })
@@ -81,7 +85,9 @@ describe('the lanes', () => {
 
     expect(bars).toHaveLength(stockCount)
 
-    for (const bar of bars) expect(bar).toContain('h-2 rounded-full')
+    for (const bar of bars) {
+      expect(bar).toContain('h-2 rounded-full')
+    }
   })
 
   test('the stage puts the lanes in its controls', () => {

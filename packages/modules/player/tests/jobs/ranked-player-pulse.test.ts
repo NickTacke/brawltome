@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort, SourceAdmitter } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import { createRankedPlayerPulseJob, type RankedPlayerPulseJobDependencies } from '../../jobs/ranked-player-pulse-job'
+import type { RankedPlayerPulseJobDependencies } from '../../jobs/ranked-player-pulse-job'
+import { createRankedPlayerPulseJob } from '../../jobs/ranked-player-pulse-job'
 
 function pulseLease(): Lease<unknown> {
   return {

@@ -1,8 +1,6 @@
 import type { LevelLayout, StageArt, StageBox, StageRect, StageSegment } from '@brawltome/contracts'
 import { toShare } from './stage-box'
 
-// a map's level layout drawn in the stage box
-
 type Bounds = { x: number; y: number; width: number; height: number }
 
 export function cameraBox(layout: LevelLayout): StageBox {

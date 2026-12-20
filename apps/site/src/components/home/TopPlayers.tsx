@@ -16,13 +16,17 @@ type TopPlayersProps = {
 }
 
 function TableBody({ entries, isLoading, avatarCount }: Omit<TopPlayersProps, 'filters'>) {
-  if (isLoading) return <TopPlayerSkeleton avatarCount={avatarCount} />
+  if (isLoading) {
+    return <TopPlayerSkeleton avatarCount={avatarCount} />
+  }
 
   if (entries === null) {
     return <TableMessage columnCount={playerColumnCount} text="The leaderboard couldn't be loaded" />
   }
 
-  if (entries.length === 0) return <TableMessage columnCount={playerColumnCount} text="Nobody on this board yet" />
+  if (entries.length === 0) {
+    return <TableMessage columnCount={playerColumnCount} text="Nobody on this board yet" />
+  }
 
   return entries.map((entry) => <TopPlayerRow key={entry.standing} entry={entry} />)
 }

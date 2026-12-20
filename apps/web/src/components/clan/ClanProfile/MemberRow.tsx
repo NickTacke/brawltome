@@ -41,7 +41,9 @@ export function MemberRow({ member, totalClanLifetimeXp }: MemberRowProps) {
   const total = BigInt(totalClanLifetimeXp)
 
   const contribution = (() => {
-    if (total === 0n) return null
+    if (total === 0n) {
+      return null
+    }
 
     const tenths = (BigInt(member.xp) * 1_000n + total / 2n) / total
 

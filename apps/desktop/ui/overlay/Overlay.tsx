@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import '../shared/tokens.css'
 import './overlay.css'
 import { cardScale } from './card-format'
@@ -46,9 +46,13 @@ function OverlayCard({ card, onOpenProfile, onRetry }: OverlayCardProps) {
   }
 
   // the card opens nothing until the app uploads replays and a match page exists
-  if (card.kind === 'postMatch') return <PostMatchCard match={card} onOpenMatchPage={() => {}} />
+  if (card.kind === 'postMatch') {
+    return <PostMatchCard match={card} onOpenMatchPage={() => {}} />
+  }
 
-  if (card.kind === 'status') return <StatusCard status={card.status} />
+  if (card.kind === 'status') {
+    return <StatusCard status={card.status} />
+  }
 
   if (card.kind === 'teammate') {
     return <TeammateCard player={card.player} known={card.known} onOpenProfile={onOpenProfile} />
@@ -66,29 +70,41 @@ function OverlayCard({ card, onOpenProfile, onRetry }: OverlayCardProps) {
 }
 
 function cardKey(card: Card): string {
-  if (card.kind === 'team') return `team-${card.team}`
+  if (card.kind === 'team') {
+    return `team-${card.team}`
+  }
 
-  if (card.kind === 'postMatch') return 'post-match'
+  if (card.kind === 'postMatch') {
+    return 'post-match'
+  }
 
-  if (card.kind === 'status') return 'status'
+  if (card.kind === 'status') {
+    return 'status'
+  }
 
-  if (card.kind === 'teammate') return `teammate-${card.player.brawlhallaId}`
+  if (card.kind === 'teammate') {
+    return `teammate-${card.player.brawlhallaId}`
+  }
 
   return `solo-${card.player.brawlhallaId}`
 }
 
-// reports the size the cards take on screen, so the window can be cut to exactly that
+// the window is cut to exactly the size the cards take on screen
 function useCardsSize(scale: number, onResize: OverlayProps['onResize']) {
   const cardsRef = useRef<HTMLDivElement>(null)
   const onResizeRef = useRef(onResize)
 
-  onResizeRef.current = onResize
+  useLayoutEffect(() => {
+    onResizeRef.current = onResize
+  }, [onResize])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new zoom resizes the cards on screen but not the box the observer watches, so it observes again
+  // a new zoom resizes the cards on screen but not the box the observer watches, so it observes again
   useEffect(() => {
     const cards = cardsRef.current
 
-    if (cards === null) return
+    if (cards === null) {
+      return
+    }
 
     // the bounding box includes the zoom, the observer's own sizes don't
     const observer = new ResizeObserver(() => {

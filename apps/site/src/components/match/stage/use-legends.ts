@@ -1,16 +1,15 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
-import { type CameraTrack, cameraOptions, cameraTrack, type Replay, type Timeline } from '@brawltome/replay-player'
+import type { CameraTrack, Replay, Timeline } from '@brawltome/replay-player'
+import { cameraOptions, cameraTrack } from '@brawltome/replay-player'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchPlaybackTimeline } from './playback-timeline'
 import { useStageTools } from './stage-tools'
 
-// what drawing the match's legends needs: the art the replay worker exported for it, and the playback timeline the
-// legends, the tokens and the game's camera are drawn from. the timeline loads whatever the art's state, as the
-// tokens that stand in for the legends play from it too
+// the timeline loads whatever the art's state, as the stand-in tokens play from it too
 
 type Art = MatchDetailContract['art']
 
-// drawing: the replay worker hasn't exported the match's art yet
+// drawing means the replay worker hasn't exported the match's art yet
 export type LegendsState = 'drawing' | 'loading' | 'ready' | 'unavailable'
 
 export type Legends = {
@@ -18,7 +17,7 @@ export type Legends = {
   timeline: Timeline | null
   track: CameraTrack | null
   state: LegendsState
-  // true while the art downloads; a match whose art is still being exported waits without it
+  // false while the art is still being exported
   isDownloading: boolean
 }
 
@@ -28,31 +27,36 @@ type Load<Value> =
   | { status: 'loaded'; value: Value }
   | { status: 'failed' }
 
-// the page draws a frame per display refresh, which is 60 a second on most screens; the game's camera updates once per
-// drawn frame, so it is played at that rate
+// one frame per display refresh on most screens, and the game's camera updates once per drawn frame
 const framesPerSecond = 60
 
-// a queued or failed export keeps the last good manifest, so art shows whenever there is one; without one, only a
-// match whose art is queued is still waiting for its legends. without a timeline nothing could play the art, so none
-// is downloaded
+// a queued or failed export keeps the last good manifest; without a timeline nothing could play the art, so none is
+// downloaded
 function manifestOf(art: Art, playbackPath: string | null): { manifestUrl: string; baseUrl: string } | null {
-  if (!playbackPath || !art.manifestUrl || !art.baseUrl) return null
+  if (!playbackPath || !art.manifestUrl || !art.baseUrl) {
+    return null
+  }
 
   return { manifestUrl: art.manifestUrl, baseUrl: art.baseUrl }
 }
 
-/** Whether the legends are on the way, drawn, or not coming, from how far the art and the timeline have loaded. */
 export function legendsStateOf(art: Art, replay: Load<Replay>, timeline: Load<Timeline>): LegendsState {
-  if (replay.status === 'failed' || timeline.status === 'failed') return 'unavailable'
+  if (replay.status === 'failed' || timeline.status === 'failed') {
+    return 'unavailable'
+  }
 
-  if (replay.status === 'idle') return art.state === 'queued' ? 'drawing' : 'unavailable'
+  if (replay.status === 'idle') {
+    return art.state === 'queued' ? 'drawing' : 'unavailable'
+  }
 
-  if (replay.status === 'loaded' && timeline.status === 'loaded') return 'ready'
+  if (replay.status === 'loaded' && timeline.status === 'loaded') {
+    return 'ready'
+  }
 
   return 'loading'
 }
 
-/** The legends before anything has loaded, as the server renders them. */
+// as the server renders them
 export function initialLegends(art: Art, playbackPath: string | null): Legends {
   const replay: Load<Replay> = manifestOf(art, playbackPath) ? { status: 'loading' } : { status: 'idle' }
   const timeline: Load<Timeline> = playbackPath ? { status: 'loading' } : { status: 'failed' }
@@ -61,7 +65,6 @@ export function initialLegends(art: Art, playbackPath: string | null): Legends {
   return { replay: null, timeline: null, track: null, state, isDownloading: replay.status === 'loading' }
 }
 
-/** Whether the players are drawn as their legends: the art and the timeline are in. Until then tokens stand in. */
 export function areLegendsDrawn(legends: Legends): boolean {
   return legends.state === 'ready' && legends.replay !== null && legends.timeline !== null
 }
@@ -72,7 +75,25 @@ function isAbort(error: unknown): boolean {
 
 // leaving the match aborts what it still loads, which isn't a failure
 function reportUnlessAborted(what: string, error: unknown): void {
-  if (!isAbort(error)) console.error(`${what}:`, error)
+  if (!isAbort(error)) {
+    console.error(`${what}:`, error)
+  }
+}
+
+// tagged with its address, so a new address reads as loading until its own answer is in
+type Answer<Value> = { source: string; load: Load<Value> }
+
+const idleLoad: Load<never> = { status: 'idle' }
+const loadingLoad: Load<never> = { status: 'loading' }
+const failedLoad: Load<never> = { status: 'failed' }
+
+function loadFor<Value>(answer: Answer<Value> | null, source: string): Load<Value> {
+  return answer?.source === source ? answer.load : loadingLoad
+}
+
+// art moved to a new base address is new art too, so both addresses tag its answer
+function artSourceOf(manifestUrl: string, baseUrl: string): string {
+  return JSON.stringify([manifestUrl, baseUrl])
 }
 
 function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
@@ -80,85 +101,107 @@ function useReplayArt(art: Art, playbackPath: string | null): Load<Replay> {
   const manifestUrl = manifest?.manifestUrl ?? null
   const baseUrl = manifest?.baseUrl ?? null
   const { loadReplay } = useStageTools()
-  const [load, setLoad] = useState<Load<Replay>>(manifest ? { status: 'loading' } : { status: 'idle' })
+  const [answer, setAnswer] = useState<Answer<Replay> | null>(null)
 
   useEffect(() => {
-    if (!manifestUrl || !baseUrl) return setLoad({ status: 'idle' })
+    if (!manifestUrl || !baseUrl) {
+      return
+    }
 
     const controller = new AbortController()
+    const source = artSourceOf(manifestUrl, baseUrl)
+    const answerWith = (load: Load<Replay>) => setAnswer({ source, load })
 
-    setLoad({ status: 'loading' })
-
-    // a player whose art can't load draws as nothing while the others play on, so it's only reported
+    // a player whose art can't load draws as nothing while the others play on
     const onMissing = (slot: string, error: Error) =>
       reportUnlessAborted(`load the art of player ${slot} at ${manifestUrl}`, error)
 
     loadReplay(manifestUrl, { baseUrl, signal: controller.signal, onMissing })
       .then((replay) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
 
-        // art that fails after the first seconds could never be drawn, so the portraits play instead of waiting on it
-        replay.loaded.catch((error) => {
-          if (controller.signal.aborted) return
+        // art that fails after the first seconds could never be drawn, so the portraits play instead
+        replay.loaded.catch((error: unknown) => {
+          if (controller.signal.aborted) {
+            return
+          }
 
           reportUnlessAborted(`load the rest of the art at ${manifestUrl}`, error)
-          setLoad({ status: 'failed' })
+          answerWith(failedLoad)
         })
 
-        setLoad({ status: 'loaded', value: replay })
+        answerWith({ status: 'loaded', value: replay })
       })
-      .catch((error) => {
-        if (controller.signal.aborted) return
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
 
         reportUnlessAborted(`load the art at ${manifestUrl}`, error)
-        setLoad({ status: 'failed' })
+        answerWith(failedLoad)
       })
 
     return () => controller.abort()
   }, [manifestUrl, baseUrl, loadReplay])
 
-  return load
+  if (!manifestUrl || !baseUrl) {
+    return idleLoad
+  }
+
+  return loadFor(answer, artSourceOf(manifestUrl, baseUrl))
 }
 
 function usePlaybackTimeline(playbackPath: string | null): Load<Timeline> {
-  const [load, setLoad] = useState<Load<Timeline>>(playbackPath ? { status: 'loading' } : { status: 'failed' })
+  const [answer, setAnswer] = useState<Answer<Timeline> | null>(null)
 
   useEffect(() => {
-    if (!playbackPath) return setLoad({ status: 'failed' })
+    if (!playbackPath) {
+      return
+    }
 
     const controller = new AbortController()
 
-    setLoad({ status: 'loading' })
-
     fetchPlaybackTimeline(playbackPath, controller.signal)
       .then((timeline) => {
-        if (controller.signal.aborted) return
+        if (controller.signal.aborted) {
+          return
+        }
 
-        setLoad({ status: 'loaded', value: timeline })
+        setAnswer({ source: playbackPath, load: { status: 'loaded', value: timeline } })
       })
-      .catch((error) => {
-        if (controller.signal.aborted) return
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
 
         reportUnlessAborted(`load the playback timeline at ${playbackPath}`, error)
-        setLoad({ status: 'failed' })
+        setAnswer({ source: playbackPath, load: failedLoad })
       })
 
     return () => controller.abort()
   }, [playbackPath])
 
-  return load
+  if (!playbackPath) {
+    return failedLoad
+  }
+
+  return loadFor(answer, playbackPath)
 }
 
-// the game's camera over the whole match, played once per match; an export without the level's bounds has none
+// an export without the level's bounds has no camera track
 function trackOf(replay: Replay | null, timeline: Timeline | null): CameraTrack | null {
   const bounds = replay?.manifest.cameraBounds
 
-  if (!replay || !timeline || !bounds) return null
+  if (!replay || !timeline || !bounds) {
+    return null
+  }
 
   return cameraTrack(timeline, bounds, { ...cameraOptions(replay.manifest), fps: framesPerSecond })
 }
 
-/** The match's legends and timeline, once the first seconds of the art can be drawn; the rest goes on loading after. */
+// ready once the first seconds of the art can be drawn; the rest keeps loading after
 export function useLegends(art: Art, playbackPath: string | null): Legends {
   const replayLoad = useReplayArt(art, playbackPath)
   const timelineLoad = usePlaybackTimeline(playbackPath)

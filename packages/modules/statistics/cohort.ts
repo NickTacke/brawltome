@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { type CurrentOneVsOneBracket, currentOneVsOneBracket } from '@brawltome/game-data'
+import type { CurrentOneVsOneBracket } from '@brawltome/game-data'
+import { currentOneVsOneBracket } from '@brawltome/game-data'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 
 export const LAUNCH_COHORT_REGION = 'EU' as const
@@ -83,7 +84,9 @@ export type LaunchGenerationPace = {
 }
 
 export function isLaunchGenerationDue(latest: LaunchGenerationPace, now: Date): boolean {
-  if (latest.methodologyVersion !== FULL_LAUNCH_COHORT_METHODOLOGY_VERSION) return true
+  if (latest.methodologyVersion !== FULL_LAUNCH_COHORT_METHODOLOGY_VERSION) {
+    return true
+  }
 
   const waitSeconds =
     latest.state === 'ready' ? LAUNCH_COHORT_GENERATION_INTERVAL_SECONDS : LAUNCH_COHORT_INSUFFICIENT_RETRY_SECONDS
@@ -99,7 +102,9 @@ export type LaunchGenerationDecisionState = LaunchGenerationPace & {
 // a generation missing a publication decision holds its place only for its window: a dead-lettered publication must
 // not stop new generations for good, and the window still limits replacements to one a week
 export function canReplaceLaunchGeneration(latest: LaunchGenerationDecisionState, now: Date): boolean {
-  if (latest.decisionCount >= 2) return isLaunchGenerationDue(latest, now)
+  if (latest.decisionCount >= 2) {
+    return isLaunchGenerationDue(latest, now)
+  }
 
   return now.getTime() >= latest.observationWindowEndsAt.getTime()
 }
@@ -147,7 +152,9 @@ export function selectLaunchCohortCell(
     throw new Error('launch cohort source must be a supported regional 1v1 snapshot')
   }
 
-  if (!launchCohortBrackets.includes(bracket)) throw new Error('launch cohort bracket is unsupported')
+  if (!launchCohortBrackets.includes(bracket)) {
+    throw new Error('launch cohort bracket is unsupported')
+  }
 
   validateMethodologyVersion(methodologyVersion)
 
@@ -161,9 +168,13 @@ export function selectLaunchCohortCell(
     selectionHash: selectionHash(methodologyVersion, brawlhallaId),
   }))
     .sort((left, right) => {
-      if (left.selectionHash < right.selectionHash) return -1
+      if (left.selectionHash < right.selectionHash) {
+        return -1
+      }
 
-      if (left.selectionHash > right.selectionHash) return 1
+      if (left.selectionHash > right.selectionHash) {
+        return 1
+      }
 
       return left.brawlhallaId - right.brawlhallaId
     })
@@ -226,16 +237,15 @@ function readRegionalSnapshots(snapshots: readonly CohortCandidateSnapshot[]): R
 
 type RegionalGeneration = { region: LaunchCohortRegion; generationId: string }
 
-/**
- * Names the launch source by the Ranking generations of all nine regions. Ranking publishes each region as its own
- * generation, so the source is a new one as soon as any region publishes. Boards that share one generation keep that
- * generation's id, so sources recorded before regions published apart still match.
- */
+// ranking publishes each region as its own generation, so the source is new as soon as any region publishes.
+// boards that share one generation keep its id, so sources recorded before regions published apart still match
 export function launchSourceGenerationId(regions: readonly RegionalGeneration[]): string {
   const generationIds = new Set(regions.map(({ generationId }) => generationId))
   const [onlyGenerationId] = generationIds
 
-  if (generationIds.size === 1 && onlyGenerationId) return onlyGenerationId
+  if (generationIds.size === 1 && onlyGenerationId) {
+    return onlyGenerationId
+  }
 
   const generationIdsByRegion = new Map(regions.map(({ region, generationId }) => [region, generationId]))
   const key = launchCohortRegions.map((region) => `${region}=${generationIdsByRegion.get(region) ?? ''}`).join('\n')
@@ -279,7 +289,9 @@ export function selectFullLaunchCohort(
   const evaluatedCells = launchCohortRegions.flatMap((region) => {
     const snapshot = byRegion.get(region)
 
-    if (!snapshot) throw new Error(`missing launch cohort region ${region}`)
+    if (!snapshot) {
+      throw new Error(`missing launch cohort region ${region}`)
+    }
 
     return launchCohortBrackets.map((bracket) => selectLaunchCohortCell(snapshot, bracket, methodologyVersion))
   })

@@ -49,7 +49,9 @@ function Home() {
   function changeRegion(picked: string) {
     const nextRegion = parseRegion(picked)
 
-    if (!nextRegion) return
+    if (!nextRegion) {
+      return
+    }
 
     rememberRegion(nextRegion)
     void navigate({ search: (previous) => ({ ...previous, region: nextRegion }), resetScroll: false })

@@ -31,14 +31,15 @@ export function RecentMatches({ matches, nowMs, onOpenProfile }: RecentMatchesPr
 
 type MatchRowProps = { recentMatch: RecentMatch; nowMs: number; onOpenProfile: (brawlhallaId: number) => void }
 
-// the result and the elo change are drawn once the app has read them from the results screen
 function MatchRow({ recentMatch, nowMs, onOpenProfile }: MatchRowProps) {
   const { opponents, isWin, ratingChange } = recentMatch
   const [firstOpponent] = opponents
   const names = opponents.map((opponent) => opponent.name).join(' + ')
 
   const openProfile = () => {
-    if (firstOpponent !== undefined) onOpenProfile(firstOpponent.brawlhallaId)
+    if (firstOpponent !== undefined) {
+      onOpenProfile(firstOpponent.brawlhallaId)
+    }
   }
 
   return (

@@ -5,10 +5,7 @@ import { dailySalts } from './tables'
 
 const saltBytes = 32
 
-/**
- * The salt of one utc day, the same for every process that asks. The first to ask creates it, and every call deletes
- * the salts of the days before, so a day's salt is gone once the next day has had a page view.
- */
+// the first caller of a utc day creates its salt, and every call deletes the salts of earlier days
 export async function ensureDailySalt(database: Database, day: string): Promise<Uint8Array> {
   // insert before reading: when two processes ask together one insert wins, and both read the winner's row
   await insertSaltIfAbsent(database, day)
@@ -19,7 +16,9 @@ export async function ensureDailySalt(database: Database, day: string): Promise<
 
   const [stored] = await database.db.select({ salt: dailySalts.salt }).from(dailySalts).where(eq(dailySalts.day, day))
 
-  if (!stored) throw new Error(`ensure daily salt for ${day}: the salt row is missing`)
+  if (!stored) {
+    throw new Error(`ensure daily salt for ${day}: the salt row is missing`)
+  }
 
   return Buffer.from(stored.salt, 'hex')
 }
@@ -40,7 +39,9 @@ function insertFailure(day: string, error: unknown): Error {
   const failure = new Error(`ensure daily salt for ${day}: the insert failed`)
   const code = driverErrorCode(error)
 
-  if (code === undefined) return failure
+  if (code === undefined) {
+    return failure
+  }
 
   return Object.assign(failure, { code })
 }

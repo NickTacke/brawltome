@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
-import { acceptOperation, countActive, type JobContract } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
+import { acceptOperation, countActive } from '@brawltome/queue'
 import { esportsRefreshContract } from './esports-refresh-contract'
 import { esportsSetsBackfillContract } from './esports-sets-backfill-contract'
 import type { EsportsPlayerPayload } from './player-payload'
@@ -30,7 +31,6 @@ async function enqueuePlayerJob(
   })
 }
 
-/** Asks for a refresh of a player's esports results, unless one is active already or too many are. */
 export async function enqueueEsportsRefresh(database: Database, brawlhallaId: number): Promise<void> {
   const activeRefreshes = await countActive(database, {
     kind: esportsRefreshContract.kind,
@@ -38,12 +38,13 @@ export async function enqueueEsportsRefresh(database: Database, brawlhallaId: nu
     payloadEquals: {},
   })
 
-  if (activeRefreshes >= maxActiveRefreshes) return
+  if (activeRefreshes >= maxActiveRefreshes) {
+    return
+  }
 
   await enqueuePlayerJob(database, esportsRefreshContract, brawlhallaId, 'esports-read')
 }
 
-/** Asks for the sets of a player's events that have none yet, unless a backfill is pending or running already. */
 export function enqueueEsportsSetsBackfill(database: Database, brawlhallaId: number): Promise<void> {
   return enqueuePlayerJob(database, esportsSetsBackfillContract, brawlhallaId, 'esports-refresh')
 }

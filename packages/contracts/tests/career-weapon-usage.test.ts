@@ -103,7 +103,9 @@ describe('Career Weapon Usage contract', () => {
   test('accepts exact metrics while preserving measured zero and unavailable rates', () => {
     const parsed = parseCareerWeaponUsageOutput(available)
 
-    if (parsed.status === 'unavailable') throw new Error('expected an available Career snapshot')
+    if (parsed.status === 'unavailable') {
+      throw new Error('expected an available Career snapshot')
+    }
 
     expect(parsed).toMatchObject({
       cohortMethodologyVersion: 'full-launch-cohort-v1',
