@@ -32,10 +32,14 @@ function runFrame(elapsedMs: number): void {
 // the hook's latest result, as the component last rendered it
 let playback: Playback
 
-function Clock() {
-  playback = usePlayback(durationMs)
+function Clock({ onRender }: { onRender: (latest: Playback) => void }) {
+  onRender(usePlayback(durationMs))
 
   return null
+}
+
+function keepPlayback(latest: Playback): void {
+  playback = latest
 }
 
 const swappedGlobals = ['requestAnimationFrame', 'cancelAnimationFrame', 'IS_REACT_ACT_ENVIRONMENT'] as const
@@ -76,7 +80,7 @@ afterAll(async () => {
 
 function mount(): void {
   root = createRoot(document.createElement('div'))
-  act(() => root.render(<Clock />))
+  act(() => root.render(<Clock onRender={keepPlayback} />))
 }
 
 // plays the match from the start to its end, a tenth of a second a frame
