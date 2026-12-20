@@ -57,7 +57,14 @@ async function artFor(deps: MatchReadDeps, row: StoredMatchRow): Promise<MatchDe
 
   const isQueued = await queueMatchArt(deps.database.sql, row.id)
 
-  return artOf(row, isQueued ? 'queued' : row.artState, deps.artBaseUrl)
+  if (isQueued) return artOf(row, 'queued', deps.artBaseUrl)
+
+  // another visit queued it first, or its art finished since the row was read
+  const [current] = await deps.database.sql<{ artState: ArtState }[]>`
+    SELECT art_state AS "artState" FROM replays.matches WHERE id = ${row.id}
+  `
+
+  return artOf(row, current?.artState ?? row.artState, deps.artBaseUrl)
 }
 
 // a match whose insights fail still has its page, without them

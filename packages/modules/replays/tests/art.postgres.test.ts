@@ -204,6 +204,16 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
   })
 
+  test('two visits opening a match nobody uploaded both read its art as queued', async () => {
+    const matchId = await apiMatch()
+    const readDeps = { ...deps, artBaseUrl: null, mapPictures: noPictures }
+
+    const visits = await Promise.all([getMatch(readDeps, matchId), getMatch(readDeps, matchId)])
+
+    expect(visits.map((visit) => visit?.art.state)).toEqual(['queued', 'queued'])
+    expect((await artJobs()).length).toBe(1)
+  })
+
   test('a re-parse of a match nobody waits on queues no art', async () => {
     const matchId = await apiMatch()
 
@@ -955,6 +965,20 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(pending.sort()).toEqual([outdated, never].sort())
     expect((await artOf(outdated))?.state).toBe('queued')
+  })
+
+  test('a report with a new art format leaves a match nobody uploaded or opened for its first visit', async () => {
+    const opened = await parsedMatch()
+    const unopened = await apiMatch()
+
+    await database.sql`UPDATE replays.art_jobs SET status = 'completed'`
+
+    await noteWorkerReport(deps, { ...report, artFormat: 3 })
+
+    const pending = (await artJobs()).filter((job) => job.status === 'pending').map((job) => job.matchId)
+
+    expect(pending).toEqual([opened])
+    expect((await artOf(unopened))?.state).toBe('none')
   })
 
   test('a report with a new art format queues no art for a match without a timeline', async () => {
