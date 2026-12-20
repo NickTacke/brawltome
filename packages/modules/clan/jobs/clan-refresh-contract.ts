@@ -19,7 +19,7 @@ function parseClanRefreshPayload(value: unknown): ClanRefreshPayload {
     throw new Error('clan refresh staleSections must list profile or roster')
   }
 
-  return value as ClanRefreshPayload
+  return { clanId: payload.clanId, staleSections: payload.staleSections }
 }
 
 export const clanRefreshContract: JobContract<ClanRefreshPayload> = {

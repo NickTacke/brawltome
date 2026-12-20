@@ -31,11 +31,11 @@ export function withoutNulCharacters(value: unknown): unknown {
 }
 
 export function parseNonNegativeInteger(value: unknown, field: string): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 0) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
     throw new Error(`${field} must be a non-negative safe integer`)
   }
 
-  return value as number
+  return value
 }
 
 type TextRules = { maximumLength?: number; isVisibleTextRequired?: boolean }
@@ -93,7 +93,7 @@ export function parseDecimal(value: unknown, field: string): string {
     return value
   }
 
-  if (Number.isSafeInteger(value) && (value as number) >= 0) {
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
     return String(value)
   }
 
