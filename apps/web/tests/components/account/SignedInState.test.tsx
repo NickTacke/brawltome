@@ -1,7 +1,7 @@
 import { describe, expect, mock, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-mock.module('@/lib/auth', () => ({
+await mock.module('@/lib/auth', () => ({
   linkSteam: () => {},
   saveAccountPreferences: async (_queryClient: unknown, _accountId: string, preferences: unknown) => preferences,
   signOut: () => {},
@@ -16,15 +16,15 @@ mock.module('@/lib/auth', () => ({
   }),
 }))
 
-mock.module('@/lib/pinnedPlayers', () => ({
+await mock.module('@/lib/pinnedPlayers', () => ({
   movePinnedPlayer: () => [],
   reorderPinnedPlayers: async () => [],
   unpinPlayer: async () => [],
   usePinnedPlayers: () => ({ isError: false, isLoading: false, pinnedPlayers: [] }),
 }))
 
-mock.module('@/lib/playerShortcuts', () => ({ invalidatePlayerNavigation: async () => {} }))
-mock.module('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
+await mock.module('@/lib/playerShortcuts', () => ({ invalidatePlayerNavigation: async () => {} }))
+await mock.module('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 
 const { SignedInState } = await import('../../../src/app/account/SignedInState')
 

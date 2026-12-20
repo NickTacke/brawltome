@@ -5,7 +5,7 @@ let preferenceMutation: (update: AccountPreferencesUpdateContract) => Promise<un
   throw new Error('preference mutation not configured')
 }
 
-mock.module('../../src/lib/trpc', () => ({
+await mock.module('../../src/lib/trpc', () => ({
   trpc: {
     account: {
       updatePreferences: { mutate: (update: AccountPreferencesUpdateContract) => preferenceMutation(update) },
