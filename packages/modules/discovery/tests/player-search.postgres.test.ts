@@ -63,7 +63,7 @@ describe('Discovery player search', () => {
       expect.objectContaining({ brawlhallaId: 30, matchedAlias: 'Alpha' }),
     ])
 
-    await expect(playerResults(discovery, ' %_\\ ')).resolves.toEqual([])
+    await expect(playerResults(discovery, String.raw` %_\ `)).resolves.toEqual([])
 
     await expect(playerResults(discovery, ' team|alpha ')).resolves.toEqual([
       expect.objectContaining({ brawlhallaId: 90, name: 'Team | Alpha Prime' }),

@@ -416,7 +416,7 @@ describe('observability deployment contract', () => {
     const missRate = dashboard.panels
       .flatMap((panel: { targets?: Array<{ expr?: string }> }) => panel.targets ?? [])
       .map((target: { expr?: string }) => target.expr ?? '')
-      .find((expr: string) => expr.includes('outcome=\\"miss\\"') || expr.includes('outcome="miss"'))
+      .find((expr: string) => expr.includes(String.raw`outcome=\"miss\"`) || expr.includes('outcome="miss"'))
 
     expect(missRate).toContain('outcome=~"hit|miss"')
   })

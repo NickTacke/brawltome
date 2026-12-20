@@ -243,7 +243,7 @@ describe('/clan canonical command', () => {
 
     await createClanCommand({ client: client as never, now: () => Date.parse(observedAt) }).execute(fake.value)
 
-    expect(fake.embed()?.title).toContain('\\[verify]')
+    expect(fake.embed()?.title).toContain(String.raw`\[verify]`)
     expect(fake.embed()?.title).toContain('@\u200beveryone')
   })
 

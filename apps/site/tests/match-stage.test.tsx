@@ -202,7 +202,7 @@ type FrameRect = { left: number; top: number; width: number; height: number }
 
 describe('the stage box on the playback frame', () => {
   const frame = { width: 1600, height: 1600 / frameAspect }
-  const share = '(-?[\\d.]+(?:e-?\\d+)?)'
+  const share = String.raw`(-?[\d.]+(?:e-?\d+)?)`
 
   // the duel played on a level of another shape, under the fixed camera
   function renderOn(box: StageBox, timeMs = bothInPlayMs, kos: StageKo[] = []): string {

@@ -730,7 +730,7 @@ function validLabels(definition: MetricDefinition, labels: MetricLabels): boolea
 }
 
 function escapePrometheus(value: string): string {
-  return value.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll('"', '\\"')
+  return value.replaceAll('\\', String.raw`\\`).replaceAll('\n', String.raw`\n`).replaceAll('"', String.raw`\"`)
 }
 
 function renderLabels(labels: MetricLabels, extra?: ReadonlyArray<[string, string]>): string {

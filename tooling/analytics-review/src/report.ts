@@ -8,7 +8,7 @@ const DAY_MS = 86_400_000
 const pct = (v: number | null) => (v === null ? 'n/a' : `${(v * 100).toFixed(1)}%`)
 const ms = (v: number | null) => (v === null ? 'n/a' : `${Math.round(v)} ms`)
 const num = (v: number | null) => (v === null ? 'n/a' : String(Math.round(v)))
-const cell = (v: string) => v.replaceAll('|', '\\|')
+const cell = (v: string) => v.replaceAll('|', String.raw`\|`)
 
 function ratioDelta({ current, previous }: PeriodValue): string {
   if (current === null || previous === null) {

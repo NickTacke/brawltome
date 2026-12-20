@@ -212,7 +212,7 @@ describe('/player canonical command', () => {
 
     await createPlayerCommand({ client: client.value as never }).execute(fake.value)
 
-    expect(embedJson(fake)?.title).toContain('\\[verify]')
+    expect(embedJson(fake)?.title).toContain(String.raw`\[verify]`)
     expect(embedJson(fake)?.title).toContain('@\u200beveryone')
   })
 
@@ -225,7 +225,7 @@ describe('/player canonical command', () => {
 
     await createPlayerCommand({ client: client as never }).execute(fake.value)
 
-    expect(embedJson(fake)?.description).toContain('\\[verify]')
+    expect(embedJson(fake)?.description).toContain(String.raw`\[verify]`)
     expect(embedJson(fake)?.description).toContain('@\u200beveryone')
   })
 
