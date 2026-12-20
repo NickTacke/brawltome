@@ -120,6 +120,7 @@ const replayArt = replayConfig.art
 
 const moduleRuntime: ModuleRuntime = {
   database,
+  logger: telemetry.logger,
   objectStore: replayFiles,
   replayOperatorAccountIds: replayConfig.operatorAccountIds,
   replaysOpen: replayConfig.isOpen,

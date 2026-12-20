@@ -3,6 +3,7 @@ import { accountsModule } from '@brawltome/accounts'
 import { clanModule } from '@brawltome/clan'
 import type { BrawltomeModule, Database, ModuleRuntime } from '@brawltome/foundation'
 import { checkModuleList } from '@brawltome/foundation'
+import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { replayAnalysisModule } from '@brawltome/replay-analysis'
 import { createTelemetry } from '@brawltome/telemetry'
@@ -22,7 +23,7 @@ function without(modules: readonly BrawltomeModule[], left: BrawltomeModule): Br
 }
 
 // building the procedures only hands the database to them; nothing here calls a handler that would read it
-const runtime: ModuleRuntime = { database: {} as Database }
+const runtime: ModuleRuntime = { database: {} as Database, logger: silentLogger }
 // the same goes for the api's own procedures and what they are handed
 const refresh = createVisitorRefreshProcedures({} as VisitorRefreshDependencies)
 const views = createVisitorViewProcedures({} as VisitorViewDependencies)

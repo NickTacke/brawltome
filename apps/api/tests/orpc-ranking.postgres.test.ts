@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
@@ -87,7 +87,7 @@ beforeAll(async () => {
 
   await publishOneVsOneBoards()
 
-  const router = createOrpcRouter([rankingModule], { database }, {})
+  const router = createOrpcRouter([rankingModule], { database, logger: silentLogger }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

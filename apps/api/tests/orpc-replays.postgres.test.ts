@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { createReplayJobs, replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -34,7 +34,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     sessionToken = signIn.sessionToken
 
     // the operator may upload any replay, so the test needs no Steam check
-    const runtime = { database, objectStore, replayOperatorAccountIds: [signIn.account.id] }
+    const runtime = { database, logger: silentLogger, objectStore, replayOperatorAccountIds: [signIn.account.id] }
     const router = createOrpcRouter([...accountsTestModules, replaysModule], runtime, {})
 
     app = new Hono()

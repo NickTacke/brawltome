@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -18,7 +18,7 @@ beforeAll(async () => {
   database = await createTestDatabase({ label: 'orpc_accounts', modules: [queueModule, accountsModule] })
   accounts = createPostgresAccounts(database).accounts
 
-  const router = createOrpcRouter([queueModule, accountsModule], { database }, {})
+  const router = createOrpcRouter([queueModule, accountsModule], { database, logger: silentLogger }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

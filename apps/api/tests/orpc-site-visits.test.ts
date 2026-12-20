@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { randomBytes } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
+import { silentLogger } from '@brawltome/foundation/testing'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { requestWithVerifiedClientIp } from '../src/client-ip'
@@ -37,7 +38,7 @@ function createHarness({ visitsPerMinute = 120, eventsPerMinute = 120, loadSalt 
   const limiter = createVisitLimiter(visitsPerMinute, Date.now)
   const eventLimiter = createVisitLimiter(eventsPerMinute, Date.now)
   const visits = createSiteVisitProcedures({ visitorKeys, limiter, eventLimiter })
-  const router = createOrpcRouter([], { database: {} as Database }, { visits })
+  const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { visits })
   const app = new Hono()
 
   app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))

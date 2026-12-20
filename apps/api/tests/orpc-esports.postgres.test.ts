@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { esportsModule } from '@brawltome/esports'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
@@ -65,7 +65,7 @@ beforeAll(async () => {
 
   await storePlayers()
 
-  const router = createOrpcRouter([esportsModule], { database }, {})
+  const router = createOrpcRouter([esportsModule], { database, logger: silentLogger }, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
+import { silentLogger } from '@brawltome/foundation/testing'
 import type { ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -96,7 +97,7 @@ function createHarness(options: HarnessOptions = {}) {
   const challengedIps: string[] = []
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
   const refresh = createVisitorRefreshProcedures(createDependencies(options, admitted, challengedIps))
-  const router = createOrpcRouter([], { database: {} as Database }, { refresh })
+  const router = createOrpcRouter([], { database: {} as Database, logger: silentLogger }, { refresh })
   const app = new Hono()
 
   app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
