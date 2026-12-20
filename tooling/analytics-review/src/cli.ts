@@ -30,7 +30,7 @@ let config: ReturnType<typeof resolveGrafanaConfig>
 try {
   config = resolveGrafanaConfig(process.env)
 } catch (error) {
-  console.error((error as Error).message)
+  console.error(error instanceof Error ? error.message : String(error))
   process.exit(1)
 }
 
