@@ -12,7 +12,7 @@ function parseProjectionPayload(value: unknown): ProjectionPayload {
     throw new Error(`discovery projection batchSize must be between 1 and ${maxBatchSize}`)
   }
 
-  return value as ProjectionPayload
+  return { batchSize }
 }
 
 function projectionContract(kind: string): JobContract<ProjectionPayload> {

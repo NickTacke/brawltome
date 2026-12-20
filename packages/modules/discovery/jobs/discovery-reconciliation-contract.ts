@@ -15,7 +15,7 @@ function parseReconciliationPayload(value: unknown): ReconciliationPayload {
     throw new Error('discovery reconciliation payload has unexpected fields')
   }
 
-  return value as ReconciliationPayload
+  return { owner: payload.owner }
 }
 
 export const discoveryReconciliationContract: JobContract<ReconciliationPayload> = {
