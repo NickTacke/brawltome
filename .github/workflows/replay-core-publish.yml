@@ -38,6 +38,7 @@ jobs:
           fi
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
       - run: bun test packages/replay-core
+      - run: bun run --filter @brawltome/replay-core typecheck
       - run: bun run --filter @brawltome/replay-core build
       # bun pm pack writes the real versions in place of workspace: ranges, which npm would publish as they are
       - run: bun pm pack --filename package.tgz
