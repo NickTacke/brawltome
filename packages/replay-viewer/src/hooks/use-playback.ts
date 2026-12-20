@@ -105,13 +105,14 @@ export function usePlayback(options: PlaybackOptions): Playback {
   }, [step])
 
   useFrameLoop(playing, (elapsedMs) => {
-    if (isWaitingRef.current && heldMsRef.current < longestHoldMs) {
+    // once the hold runs out, art that is still missing no longer stops the clock until some art arrives
+    if (!isWaitingRef.current) {
+      heldMsRef.current = 0
+    } else if (heldMsRef.current < longestHoldMs) {
       heldMsRef.current += elapsedMs
 
       return
     }
-
-    heldMsRef.current = 0
 
     const next = nextStep(timeline, stepRef.current, elapsedMs, speed, loop)
 

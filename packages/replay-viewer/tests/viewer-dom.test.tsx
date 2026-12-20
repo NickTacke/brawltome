@@ -332,13 +332,18 @@ describe('the art adapter', () => {
     expect(stepOf(handle)).toBeGreaterThan(0)
   })
 
-  test('art that never loads stops holding the clock after 3 seconds', () => {
+  test('art that never loads holds the clock for 3 seconds, then plays at game speed', () => {
     const { art } = recordingArt({ isReady: () => false })
     const { handle } = render({ art, defaultPlaying: true })
 
-    runFrames(35, 100)
+    // 3 s held, then half a second played: 31.25 steps
+    runFrames(36, 100)
 
-    expect(stepOf(handle)).toBeGreaterThan(0)
+    expect(stepOf(handle)).toBeCloseTo(31.25)
+
+    runFrames(20, 100)
+
+    expect(stepOf(handle)).toBeCloseTo(156.25)
   })
 })
 
