@@ -247,7 +247,7 @@ export default defineConfig({
     },
     {
       // responses are taken as typed until the clients parse them, see #609
-      files: ['packages/bhapi/src/client.ts', 'packages/modules/esports/source/brawltools-client.ts'],
+      files: ['packages/bhapi/src/client.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
     {
