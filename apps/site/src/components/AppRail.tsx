@@ -1,6 +1,7 @@
+import type { IconProps } from '@solar-icons/react'
 import { BookBookmark, Chart, Cup, Gamepad, PieChart, UsersGroupRounded } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
-import type { ComponentType, SVGProps } from 'react'
+import type { ComponentType } from 'react'
 import { RailAccountLink } from './rail/RailAccountLink'
 import { RailPlayers } from './rail/RailPlayers'
 import { railTooltipLook } from './rail/rail-tooltip'
@@ -8,17 +9,17 @@ import { useRailAccount } from './rail/use-rail-account'
 import { HouseOutline } from './rail-icons'
 import { socialLinks } from './social-links'
 
-type RailIcon = ComponentType<SVGProps<SVGSVGElement> & { weight?: string }>
+type RailIcon = ComponentType<IconProps>
 type RailItem = { to: string; label: string; icon: RailIcon; exact?: boolean; wip?: boolean }
 
 export const railItems: RailItem[] = [
   { to: '/', label: 'Home', icon: HouseOutline, exact: true },
-  { to: '/leaderboard', label: 'Leaderboards', icon: Chart as RailIcon },
-  { to: '/stats', label: 'Statistics', icon: PieChart as RailIcon, wip: true },
-  { to: '/matches', label: 'Matches', icon: Gamepad as RailIcon, wip: true },
-  { to: '/queue', label: 'Queue', icon: UsersGroupRounded as RailIcon },
-  { to: '/learn', label: 'Learn', icon: BookBookmark as RailIcon, wip: true },
-  { to: '/tournaments', label: 'Tournaments', icon: Cup as RailIcon, wip: true },
+  { to: '/leaderboard', label: 'Leaderboards', icon: Chart },
+  { to: '/stats', label: 'Statistics', icon: PieChart, wip: true },
+  { to: '/matches', label: 'Matches', icon: Gamepad, wip: true },
+  { to: '/queue', label: 'Queue', icon: UsersGroupRounded },
+  { to: '/learn', label: 'Learn', icon: BookBookmark, wip: true },
+  { to: '/tournaments', label: 'Tournaments', icon: Cup, wip: true },
 ]
 
 const tooltipStyle = `absolute left-full ml-3 ${railTooltipLook}`
