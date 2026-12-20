@@ -381,12 +381,13 @@
     },
     "packages/replay-viewer": {
       "name": "@brawltome/replay-viewer",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "dependencies": {
         "@brawltome/replay-core": "workspace:^",
       },
       "devDependencies": {
         "@brawltome/api-client": "workspace:*",
+        "@brawltome/replay-player": "workspace:*",
         "@happy-dom/global-registrator": "21.0.4",
         "@types/bun": "1.4.4",
         "@types/react": "^19.0.0",

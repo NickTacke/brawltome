@@ -5,11 +5,11 @@ on a canvas, drawn with your own art. It plays at game speed with a follow camer
 0.25x to 2x, keyboard shortcuts and overlays for inputs, paths and damage.
 
 It comes with plain art (slot-coloured figures that show facing and the held weapon), so it works before you write
-any art of your own.
+any art of your own, and with `brawltomeArt` for the real game art of a match BrawlTome has drawn.
 
 There is no stage yet: timelines don't carry the platforms, walls or blast zones, so the plain art draws the players
 over a grid. The stage will come as a new timeline field. The plain art draws it then with no change on your side; your
-own art gets it in `drawStage`.
+own art gets it in `drawStage`. `brawltomeArt` draws the level from the art store already.
 
 ## Install
 
@@ -72,6 +72,49 @@ export function MatchReplay({ parseId, players }: Props) {
 `players` is `data.match.players` from `getData`, as it is, for names in the HUD and the inputs.
 
 A timeline is a few hundred kilobytes to a few megabytes of JSON. It never changes once parsed, so cache it.
+
+## BrawlTome's art
+
+`brawltomeArt` draws the match with the art BrawlTome drew for it: the legends in their skins, the game's objects and
+effects, and the level.
+
+```tsx
+import { brawltomeArt, ReplayViewer } from '@brawltome/replay-viewer'
+import { useMemo } from 'react'
+
+export function MatchArt({ timeline, manifestUrl, baseUrl }: Props) {
+  const art = useMemo(() => brawltomeArt({ manifestUrl, baseUrl }), [manifestUrl, baseUrl])
+
+  return <ReplayViewer timeline={timeline} art={art} />
+}
+```
+
+`manifestUrl` and `baseUrl` come from the parse's art, `GET /v1/replay-api/parses/{id}/art`. A parse has art when its
+file is a BrawlTome match, which every ranked game is. The endpoint answers one of four states:
+
+| State | |
+| --- | --- |
+| `ready` | the art is drawn and `manifestUrl` and `baseUrl` are there |
+| `queued` | it is being drawn. Ask again about once a minute, and show the plain art meanwhile |
+| `none` | the match has no art and never will |
+| `failed` | drawing it did not work |
+
+`none` and `failed` are final, so stay with the plain art for those. A `queued` or `failed` parse that had art before
+still carries the addresses of that older export.
+
+| Option | |
+| --- | --- |
+| `manifestUrl` | the match's manifest, from the art endpoint |
+| `baseUrl` | the art store's root, which every path inside the manifest resolves against |
+| `fetch` | your own fetch, for a page that reads the art through a proxy of its own |
+| `onProgress` | `{ loaded, total, started }`: bytes in so far, bytes in all, and whether the first seconds can be drawn |
+| `onError` | art that fails after the match has started playing, which the viewer's own `onError` never sees |
+
+The first seconds load before the viewer draws the match; the rest arrives while it plays and the viewer draws the
+frame again as it does. While a player's art is on its way the viewer waits for it, as it does for any adapter. Once
+the rest of the art has arrived or failed, a player still without it is drawn as a plain figure instead, so the match
+never waits on art that isn't coming, and an object still without it is left out. A load that fails before the match
+starts goes to the viewer's `onError` and it plays with the plain art throughout.
 
 ## Your own art
 
