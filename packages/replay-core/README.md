@@ -190,8 +190,9 @@ When a player's feet are past an edge of the camera's view, by any amount, the g
 ## Publishing
 
 Bump `version` in `package.json`, merge, then push the tag `replay-core-v<version>` on that commit:
-`.github/workflows/replay-core-publish.yml` publishes it to npm with provenance. Publish it before a viewer release
-that needs the new version.
+`.github/workflows/replay-core-publish.yml` stages it on npm with provenance. It goes live once a maintainer approves it
+under Staged Packages on npmjs.com (or `npm stage approve <id>`), with 2FA. Publish it before a viewer release that
+needs the new version.
 
 ## License
 
