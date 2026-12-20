@@ -78,7 +78,10 @@ describe('verifyTurnstile', () => {
       const result = await verifyTurnstile('token', '1.2.3.4', logger)
 
       expect(result).toBe(false)
-      expect(logger.error).toHaveBeenCalledWith('turnstile.verification_failed', expect.any(Error))
+
+      expect(logger.error).toHaveBeenCalledWith('turnstile.verification_failed', expect.any(Error), {
+        failure: 'network error',
+      })
     } finally {
       globalThis.fetch = originalFetch
       Reflect.deleteProperty(process.env, 'TURNSTILE_SECRET_KEY')

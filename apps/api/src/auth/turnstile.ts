@@ -1,5 +1,6 @@
 import type { Telemetry } from '@brawltome/telemetry'
 import { z } from 'zod'
+import { failureMessageOf } from '../failure-message'
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
@@ -50,7 +51,7 @@ export async function verifyTurnstileResult(
 
     return 'unavailable'
   } catch (error) {
-    logger.error('turnstile.verification_failed', error)
+    logger.error('turnstile.verification_failed', error, { failure: failureMessageOf(error) })
 
     return 'unavailable'
   }

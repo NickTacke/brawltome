@@ -38,6 +38,7 @@ import { createApiDatabase } from './database-pools'
 import { readMinimumDesktopVersion } from './desktop/desktop-version'
 import { createDesktopRefresher } from './desktop/request-refresh'
 import { createHealthRoutes } from './health-routes'
+import { createModuleLogger } from './module-logger'
 import { apiModules } from './modules'
 import { createOrpcRoutes } from './orpc/mount'
 import { createOrpcRouter } from './orpc/router'
@@ -118,9 +119,11 @@ const replayArt = replayConfig.art
   ? { store: createS3ObjectStore(replayConfig.art.storage), baseUrl: replayConfig.art.baseUrl }
   : undefined
 
+const moduleLogger = createModuleLogger(telemetry.logger)
+
 const moduleRuntime: ModuleRuntime = {
   database,
-  logger: telemetry.logger,
+  logger: moduleLogger,
   objectStore: replayFiles,
   replayOperatorAccountIds: replayConfig.operatorAccountIds,
   replaysOpen: replayConfig.isOpen,
@@ -270,7 +273,7 @@ if (replayFiles) {
     objectStore: replayFiles,
     artStore: replayArt?.store ?? null,
     accounts,
-    logger: telemetry.logger,
+    logger: moduleLogger,
   })
 
   app.route('/internal/replays', createReplayWorkerRoutes({ jobs: replayJobs, token: replayConfig.workerToken }))
