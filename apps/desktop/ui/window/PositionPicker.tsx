@@ -11,8 +11,6 @@ type PositionPickerProps = {
   isInitiallyOpen?: boolean
 }
 
-// a button naming the spot, and the nine spots in a list that opens above it, as the settings sit at the
-// window's foot
 export function PositionPicker({ position, onChange, isInitiallyOpen = false }: PositionPickerProps) {
   const [isOpen, setIsOpen] = useState(isInitiallyOpen)
   const [activeIndex, setActiveIndex] = useState(() => spotIndex(position))

@@ -185,7 +185,6 @@ export function tierCells(): StateCell[] {
   }))
 }
 
-// the card that says the app found the game, in each of its states
 export function statusCells(): StateCell[] {
   const statuses: Array<{ title: string; status: StatusView }> = [
     { title: 'Connecting', status: { state: 'connecting' } },

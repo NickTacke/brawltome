@@ -111,13 +111,11 @@ export function isInPlacement(known: Known): boolean {
   return known.games < PLACEMENT_GAMES
 }
 
-// the tier memory alone can tell: the base tier of the elo, none while in placement
 export function knownTier(known: Known): string | null {
   return isInPlacement(known) ? null : baseTierFor(known.rating)
 }
 
-// a team without a stored rating, usually a new duo, is shown by the mean of the players' personal 2v2 elo, when
-// the game gave it for every player
+// a team without a stored rating, usually a new duo, gets the mean personal 2v2 elo when the game gave it for all
 export function teamAverage(players: TeamPlayer[]): number | null {
   const ratings = players.map((player) => player.known?.rating ?? null)
 

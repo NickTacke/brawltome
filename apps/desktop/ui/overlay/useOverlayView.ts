@@ -15,7 +15,6 @@ export type OverlayViewState = {
   reportSize: (lobbyId: number, widthPx: number, heightPx: number) => void
 }
 
-// the view the app shows right now, and the three things the page can tell the app
 export function useOverlayView(): OverlayViewState {
   const [envelope, setEnvelope] = useState<OverlayEnvelope | null>(null)
 

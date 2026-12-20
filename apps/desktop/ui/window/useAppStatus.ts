@@ -17,8 +17,7 @@ export type AppStatusState = {
   close: () => void
 }
 
-// what the app tells the window, and what the window can ask of it; the clock is read when something changes or
-// the window gets focus, so nothing ticks while the window sits there
+// the clock is read when something changes or the window gets focus, so nothing ticks while the window sits there
 export function useAppStatus(): AppStatusState {
   const [status, setStatus] = useState<AppStatus | null>(null)
   const [settings, setSettings] = useState<Settings | null>(null)

@@ -15,8 +15,8 @@ const OVERLAY_TOP_PX = 24
 type OverlayPreviewProps = { card: string; bannerSide: BannerSide }
 
 // ?page=overlay&card=<fixture> draws one fixture over a game frame, &card=states draws them all, &card=teams only the
-// 2v2 ones, &card=tiers one 1v1 card per tier, &card=status the app's status card, &card=memory what shows from the game's memory; &side=right puts the cards in the middle of the right edge, mirrored like
-// the app does there
+// 2v2 ones, &card=tiers one 1v1 card per tier, &card=status the app's status card, &card=memory what shows from the
+// game's memory; &side=right puts the cards in the middle of the right edge, mirrored like the app does there
 export function OverlayPreview({ card, bannerSide }: OverlayPreviewProps) {
   if (card === 'post-match') {
     return <PostMatchSheet bannerSide={bannerSide} />

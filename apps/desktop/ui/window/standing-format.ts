@@ -3,7 +3,7 @@ import type { OwnResult, OwnStanding } from './app-status'
 
 export type TodayResults = { wins: number; losses: number; ratingChange: number }
 
-// memory gives the elo and games, so the tier is the base tier of the elo, as on the overlay cards
+// memory gives only elo and games, so this is the base tier, as on the overlay cards
 export function ownTier(you: OwnStanding): string | null {
   return knownTier(you)
 }

@@ -1,7 +1,6 @@
 import { Spinner } from './CardHead'
 import type { StatusView } from './overlay-view'
 
-// shown when the game starts, so the player knows the app found it and whether it can read this patch
 export function StatusCard({ status }: { status: StatusView }) {
   return (
     <div className="card status-card">

@@ -89,12 +89,11 @@ function cardKey(card: Card): string {
   return `solo-${card.player.brawlhallaId}`
 }
 
-// reports the size the cards take on screen, so the window can be cut to exactly that
+// the window is cut to exactly the size the cards take on screen
 function useCardsSize(scale: number, onResize: OverlayProps['onResize']) {
   const cardsRef = useRef<HTMLDivElement>(null)
   const onResizeRef = useRef(onResize)
 
-  // the newest callback, for a resize after this render
   useLayoutEffect(() => {
     onResizeRef.current = onResize
   }, [onResize])

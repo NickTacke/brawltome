@@ -24,7 +24,6 @@ type SoloCardProps = {
   onRetry: () => void
 }
 
-// what the game's memory holds shows at once; the lookup adds the peak, the win rate and the region rank
 export function SoloCard({ player, known, data, onOpenProfile, onRetry }: SoloCardProps) {
   // the profile link doesn't need the lookup, so the head stays clickable beside the retry button
   if (data.state === 'failed' && known === null) {
@@ -128,7 +127,7 @@ function Figures({ known, data }: { known: Known | null; data: CardData }) {
   return <KnownFigures known={known} data={data} />
 }
 
-// the Elo and the peak read as one figure, the win rate beside it; memory's Elo is the live one
+// `rating` is memory's live Elo
 function RankedFigures({ data, rating }: { data: Ranked; rating: number }) {
   return (
     <span className="figures">
@@ -144,8 +143,6 @@ function RankedFigures({ data, rating }: { data: Ranked; rating: number }) {
   )
 }
 
-// the Elo and games from memory; while the lookup runs the peak and the win rate wait as bars, and a failed one
-// says why where the win rate would be
 function KnownFigures({ known, data }: { known: Known; data: Exclude<CardData, Ranked> }) {
   const isLoading = data.state === 'loading'
   const gamesText = `${formatCount(known.games)} ${known.games === 1 ? 'game' : 'games'}`

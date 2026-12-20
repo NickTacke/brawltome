@@ -7,8 +7,6 @@ import { signedChange } from './post-match'
 
 type PostMatchCardProps = { match: PostMatchView; onOpenMatchPage: () => void }
 
-// the result first, then what it did to the elo; the banner is already the new tier. Once the match page is ready
-// the whole card opens it, and its last row says so
 export function PostMatchCard({ match, onOpenMatchPage }: PostMatchCardProps) {
   const content = (
     <>
@@ -68,8 +66,7 @@ function Change({ change }: { change: number }) {
   return <span className={change < 0 ? 'change down' : 'change up'}>{signedChange(change)}</span>
 }
 
-// a new tier is the news when there is one; in a 2v2 the player's own elo comes next. It gets its own row, since
-// the elo above already takes the card's width
+// its own row, since the elo above already takes the card's width
 function SecondRow({ match }: { match: PostMatchView }) {
   if (match.tierChange !== null && match.tier !== null) {
     return (
