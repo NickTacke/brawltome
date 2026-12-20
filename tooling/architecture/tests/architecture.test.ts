@@ -93,10 +93,22 @@ describe('dependency architecture', () => {
     expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
 
+  it('lets browser packages use published packages', () => {
+    const fixture = withImport('@fixture/replay-player', '@fixture/api-client', { dependency: '@fixture/api-client' })
+
+    expect(checkArchitecture(fixture, policy).violations).toEqual([])
+  })
+
   it('keeps browser packages from depending on other workspaces', () => {
     const fixture = withImport('@fixture/replay-player', '@fixture/game-data', { dependency: '@fixture/game-data' })
 
     expect(rulesFor(fixture)).toContain('role-dependency')
+  })
+
+  it('lets published packages use other published packages', () => {
+    const fixture = withImport('@fixture/replay-viewer', '@fixture/api-client', { dependency: '@fixture/api-client' })
+
+    expect(checkArchitecture(fixture, policy).violations).toEqual([])
   })
 
   it('keeps published packages from depending on other workspaces', () => {
