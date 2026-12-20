@@ -88,6 +88,7 @@ async function retireSchedule(sql: Queryable, scheduleId: string): Promise<void>
 }
 
 async function insertSchedule(sql: Queryable, schedule: ResourceSchedule): Promise<void> {
+  // the payload goes as json text cast in sql, since postgres.js would store a bare string as a json string
   await sql`
     INSERT INTO queue.schedules
       (id, schedule_key, kind, resource_key, work_class, interval_ms, first_due_at, next_due_at,
@@ -95,7 +96,7 @@ async function insertSchedule(sql: Queryable, schedule: ResourceSchedule): Promi
     VALUES
       (${randomUUID()}, ${schedule.scheduleKey}, ${schedule.job.kind}, ${schedule.resourceKey},
        ${schedule.workClass}, ${schedule.intervalMs}, ${schedule.firstDueAt}, ${schedule.firstDueAt},
-       ${schedule.operationKeyPrefix}, ${sql.json(schedule.payload as never)},
+       ${schedule.operationKeyPrefix}, ${JSON.stringify(schedule.payload)}::text::jsonb,
        ${sql.json(schedule.provenance)}, ${schedule.maxAttempts})
   `
 }

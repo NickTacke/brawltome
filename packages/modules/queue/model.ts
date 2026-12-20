@@ -492,7 +492,8 @@ export type DeadLetterAuditAction = {
 export type DeadLetterInspection = {
   operation: DeadLetterListItem & {
     dedupeKey: string
-    payload: OperationLease['payload']
+    // stored json as it is, since a dead letter may hold a payload its job no longer parses
+    payload: unknown
     payloadVersion: number
     replayedFromOperationId: string | null
   }

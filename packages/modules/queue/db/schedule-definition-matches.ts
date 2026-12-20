@@ -1,6 +1,6 @@
 import type { SQL } from 'drizzle-orm'
 import { and, eq } from 'drizzle-orm'
-import type { OperationLease, OperationProvenance, WorkClass } from '../model'
+import type { OperationProvenance, WorkClass } from '../model'
 import { schedules } from './tables'
 
 export type ScheduleDefinition = {
@@ -9,7 +9,7 @@ export type ScheduleDefinition = {
   intervalMs: number
   firstDueAt: Date
   operationKeyPrefix: string
-  payload: OperationLease['payload']
+  payload: unknown
   provenance: OperationProvenance
   maxAttempts: number
 }

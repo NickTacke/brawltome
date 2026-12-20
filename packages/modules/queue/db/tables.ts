@@ -1,7 +1,7 @@
 import { jsonb } from '@brawltome/foundation'
 import { sql } from 'drizzle-orm'
 import { bigint, boolean, integer, pgSchema, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
-import type { AdmissionConfig, OperationFailure, OperationLease, OperationProvenance, WorkClass } from '../model'
+import type { AdmissionConfig, OperationFailure, OperationProvenance, WorkClass } from '../model'
 
 // every column of each table the code uses, since tests/tables.test.ts compares them all with the database;
 // defaults, checks, indexes and triggers stay in the migrations
@@ -26,7 +26,7 @@ export const operations = refreshOperationsSchema.table('operations', {
   resourceKey: text('resource_key'),
   workClass: text('work_class').$type<WorkClass>().notNull().default('interactive'),
   payloadVersion: integer('payload_version').notNull().default(1),
-  payload: jsonb<OperationLease['payload']>('payload').notNull(),
+  payload: jsonb<unknown>('payload').notNull(),
   provenance: jsonb<OperationProvenance>('provenance').notNull(),
   status: text('status').$type<OperationStatus>().notNull().default('pending'),
   attemptCount: integer('attempt_count').notNull().default(0),
@@ -82,7 +82,7 @@ export const schedules = refreshOperationsSchema.table('schedules', {
   nextDueAt: timestamp('next_due_at', { withTimezone: true }).notNull(),
   operationKeyPrefix: text('operation_key_prefix').notNull(),
   payloadVersion: integer('payload_version').notNull().default(1),
-  payload: jsonb<OperationLease['payload']>('payload').notNull(),
+  payload: jsonb<unknown>('payload').notNull(),
   provenance: jsonb<OperationProvenance>('provenance').notNull(),
   maxAttempts: integer('max_attempts').notNull(),
   enabled: boolean('enabled').notNull().default(true),

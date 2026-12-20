@@ -3,7 +3,7 @@ import type { Database } from '@brawltome/foundation'
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import { validateSchedule } from '../domain/schedule-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type { CreateSchedule, CreateScheduleResult, OperationLease } from '../model'
+import type { CreateSchedule, CreateScheduleResult } from '../model'
 import type { ScheduleDefinition } from './schedule-definition-matches'
 import { scheduleDefinitionMatches } from './schedule-definition-matches'
 import { schedules } from './tables'
@@ -22,7 +22,7 @@ export async function createSchedule(database: Database, input: CreateSchedule):
     intervalMs: input.intervalMs,
     firstDueAt,
     operationKeyPrefix: input.operationKeyPrefix,
-    payload: input.payload as OperationLease['payload'],
+    payload: input.payload,
     provenance: input.provenance,
     maxAttempts: input.maxAttempts ?? defaultMaxAttempts,
   }

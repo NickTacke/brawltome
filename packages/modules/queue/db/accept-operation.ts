@@ -3,7 +3,7 @@ import type { Database } from '@brawltome/foundation'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type { AcceptOperationResult, OperationLease, OperationProvenance, WorkClass } from '../model'
+import type { AcceptOperationResult, OperationProvenance, WorkClass } from '../model'
 import { readActiveOperation } from './find-operations'
 import { operations } from './tables'
 import type { Transaction } from './transaction'
@@ -85,7 +85,7 @@ export async function acceptOperation<Payload>(
           operationKey: input.operationKey,
           resourceKey: input.resourceKey,
           workClass: input.workClass,
-          payload: input.payload as OperationLease['payload'],
+          payload: input.payload,
           provenance: input.provenance,
           maxAttempts: input.maxAttempts ?? defaultMaxAttempts,
         })

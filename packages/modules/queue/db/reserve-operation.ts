@@ -3,13 +3,7 @@ import type { Database } from '@brawltome/foundation'
 import { and, eq, inArray, isNull, lte, sql } from 'drizzle-orm'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type {
-  AcceptOperationResult,
-  OperationLease,
-  OperationProvenance,
-  ReserveInteractiveRefreshResult,
-  WorkClass,
-} from '../model'
+import type { AcceptOperationResult, OperationProvenance, ReserveInteractiveRefreshResult, WorkClass } from '../model'
 import { readActiveOperation } from './find-operations'
 import { deadLetterReservation, reservationExpiredFailure } from './reservation-failure'
 import { operations } from './tables'
@@ -98,7 +92,7 @@ async function insertReservation<Payload>(
       operationKey: input.operationKey,
       resourceKey: input.resourceKey,
       workClass: input.workClass,
-      payload: input.payload as OperationLease['payload'],
+      payload: input.payload,
       provenance: input.provenance,
       status: 'awaiting_admission',
       maxAttempts: input.maxAttempts,
@@ -168,7 +162,7 @@ export async function reserveForBinding<Payload>(
       dedupeKey: input.dedupeKey,
       operationKey: input.operationKey,
       workClass: input.workClass,
-      payload: input.payload as OperationLease['payload'],
+      payload: input.payload,
       provenance: input.provenance,
       maxAttempts: input.maxAttempts ?? defaultMaxAttempts,
       status: 'awaiting_binding',
@@ -184,7 +178,7 @@ async function readBoundDefinition<Payload>(transaction: Transaction, input: Res
     eq(operations.kind, input.job.kind),
     eq(operations.dedupeKey, input.dedupeKey),
     eq(operations.workClass, input.workClass),
-    eq(operations.payload, input.payload as OperationLease['payload']),
+    eq(operations.payload, input.payload),
     eq(operations.provenance, input.provenance),
     eq(operations.maxAttempts, input.maxAttempts ?? defaultMaxAttempts),
   )
