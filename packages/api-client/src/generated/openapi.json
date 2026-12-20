@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\nClient: `npm i @brawltome/api-client`\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code."
+    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\nPackages:\n\n- `@brawltome/api-client`: typed client for these endpoints\n- `@brawltome/replay-viewer`: React player for a parse's timeline\n- `@brawltome/replay-core`: the timeline helpers the viewer uses, for building your own player\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code."
   },
   "servers": [
     {
