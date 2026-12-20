@@ -9,7 +9,7 @@ import type { OrpcContext } from './context'
 import { internalApiProcedure } from './context'
 
 // what each request brings: who the visitor is and whether they passed the challenge before
-type VisitorFields = 'telemetry' | 'clientIp' | 'account' | 'refreshTrust'
+type VisitorFields = 'telemetry' | 'clientIp' | 'refreshTrust'
 
 export type VisitorRefreshDependencies = Omit<PlayerRefreshContext & ClanRefreshContext, VisitorFields> & {
   refreshTrustSecret: string
@@ -35,13 +35,11 @@ function createVisitor(context: OrpcContext, input: VisitorRefreshInputContract,
   return {
     telemetry: context.telemetry,
     clientIp: context.clientIp,
-    account: null,
     refreshTrust,
     grantedTrust: () => grantedTrust,
   }
 }
 
-// same admission, challenge and budget as tRPC's
 export function createVisitorRefreshProcedures(dependencies: VisitorRefreshDependencies) {
   const { refreshTrustSecret, now = Date.now } = dependencies
 

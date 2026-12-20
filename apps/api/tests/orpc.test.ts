@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import type { Database } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-import { trpcServer } from '@hono/trpc-server'
 import { createORPCClient } from '@orpc/client'
 import { RPCLink } from '@orpc/client/fetch'
 import type { RouterClient } from '@orpc/server'
@@ -11,19 +10,8 @@ import { procedure } from '../src/orpc/context'
 import { createOrpcRoutes } from '../src/orpc/mount'
 import type { OrpcRouter } from '../src/orpc/router'
 import { createOrpcRouter } from '../src/orpc/router'
-import { createStatusRouter } from '../src/router/status.router'
-import type { Context } from '../src/trpc/context'
-import { createDiscordBotProcedure, router } from '../src/trpc/trpc'
 
 const internalSecret = 'orpc-test-internal-secret'
-const discordSecret = 'orpc-test-discord-secret'
-const secretHeaders = { 'x-internal-secret': internalSecret, 'x-discord-internal-secret': discordSecret }
-// status reads only the two secrets, so the rest of the tRPC context is left out
-const trpcContext = { internalSecret, discordInternalSecret: discordSecret } as unknown as Context
-
-const trpcStatusRouter = router({
-  status: createStatusRouter(createDiscordBotProcedure(internalSecret, discordSecret)),
-})
 
 function createApp() {
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
@@ -32,17 +20,6 @@ function createApp() {
   const app = new Hono()
 
   app.route('/', createOrpcRoutes({ telemetry, internalSecret, router }))
-
-  app.use(
-    '/trpc/*',
-    trpcServer({
-      router: trpcStatusRouter,
-      createContext: async (_options, context) => ({
-        internalSecret: context.req.header('x-internal-secret'),
-        discordInternalSecret: context.req.header('x-discord-internal-secret'),
-      }),
-    }),
-  )
 
   return app
 }
@@ -56,29 +33,11 @@ function createRpcClient(app: Hono): RouterClient<OrpcRouter> {
   return createORPCClient(link)
 }
 
-describe('oRPC next to tRPC', () => {
-  test('the rpc status procedure answers with the payload that tRPC status.discordReady also returns', async () => {
-    const app = createApp()
-    const trpcCaller = trpcStatusRouter.createCaller(trpcContext)
-    const trpcStatus = await trpcCaller.status.discordReady()
-
-    const rpcStatus = await createRpcClient(app).status()
-
-    expect(rpcStatus).toEqual(trpcStatus)
-    expect(rpcStatus).toEqual({ status: 'ready' })
-  })
-
-  test('tRPC still answers beside it', async () => {
+describe('the oRPC routes', () => {
+  test('the rpc status procedure answers that the api is ready', async () => {
     const app = createApp()
 
-    const response = await app.fetch(
-      new Request('http://api.test/trpc/status.discordReady', { headers: secretHeaders }),
-    )
-
-    expect(response.status).toBe(200)
-    const body = (await response.json()) as { result: { data: { json: unknown } } }
-
-    expect(body.result.data.json).toEqual({ status: 'ready' })
+    expect(await createRpcClient(app).status()).toEqual({ status: 'ready' })
   })
 
   test('serves an OpenAPI 3.1 document that describes the status operation', async () => {

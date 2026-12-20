@@ -1,6 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 
-export const REFRESH_TRUST_COOKIE = 'brawltome_refresh_trust'
 export const REFRESH_TRUST_TTL_SECONDS = 24 * 60 * 60
 
 function validateSecret(secret: string): void {
@@ -59,15 +58,4 @@ export function verifyRefreshTrust(token: string | null | undefined, secret: str
   const provided = Buffer.from(parts[4])
 
   return expected.length === provided.length && timingSafeEqual(expected, provided)
-}
-
-export function buildRefreshTrustCookie(token: string): string {
-  return [
-    `${REFRESH_TRUST_COOKIE}=${encodeURIComponent(token)}`,
-    'Path=/',
-    'HttpOnly',
-    'Secure',
-    'SameSite=Lax',
-    `Max-Age=${REFRESH_TRUST_TTL_SECONDS}`,
-  ].join('; ')
 }

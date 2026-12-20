@@ -2,7 +2,6 @@ import { createPostgresAccounts } from '@brawltome/accounts'
 import { createPostgresDailySalts } from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
-import { createPostgresDiscovery } from '@brawltome/discovery'
 import type { Migration, ModuleRuntime } from '@brawltome/foundation'
 import { checkModuleList, createS3ObjectStore, listPublicApiSections } from '@brawltome/foundation'
 import {
@@ -14,26 +13,16 @@ import {
   createPostgresRankedPlayers,
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
-import { createPostgresRanking, readPlayerBoardRanks } from '@brawltome/ranking'
+import { readPlayerBoardRanks } from '@brawltome/ranking'
 import { createReplayJobs, inspectReplayQueue } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
-import { createPostgresStatistics } from '@brawltome/statistics'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
-import { trpcServer } from '@hono/trpc-server'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { buildSessionCookie, parseCookies, SESSION_COOKIE, SESSION_COOKIE_TTL_SEC } from './auth/cookies'
 import { internalSecretValid } from './auth/internal-secret'
-import {
-  buildRefreshTrustCookie,
-  issueRefreshTrust,
-  REFRESH_TRUST_COOKIE,
-  verifyRefreshTrust,
-} from './auth/refresh-trust-cookie'
 import { createAuthRoutes } from './auth/routes'
 import { verifyTurnstileResult } from './auth/turnstile'
-import { isBotUserAgent } from './bot-user-agent'
-import { readClientIp, requestWithVerifiedClientIp } from './client-ip'
+import { requestWithVerifiedClientIp } from './client-ip'
 import { createApiDatabase } from './database-pools'
 import { readMinimumDesktopVersion } from './desktop/desktop-version'
 import { createDesktopRefresher } from './desktop/request-refresh'
@@ -49,7 +38,6 @@ import { createVisitorViewProcedures } from './orpc/visitor-views'
 import { createPostgresReadiness } from './postgres-readiness'
 import { createRefreshEventStreams } from './refresh-event-streams'
 import { readReplayConfig } from './replay-config'
-import { appRouter } from './router'
 import { createDesktopRankedRoutes } from './routes/desktop-ranked.routes'
 import { createDesktopV1Routes, lobbiesPerMinute } from './routes/desktop-v1.routes'
 import { createRefreshEventRoutes } from './routes/refresh-events.routes'
@@ -95,7 +83,6 @@ const rankedPlayerQueries = createPostgresRankedPlayers(database, {
 
 const profileViews = createPostgresProfileViews(database)
 const leaderboardStandings = createPostgresLeaderboardRanked(database)
-const discovery = createPostgresDiscovery(database)
 
 const playerReferenceQueries = createPostgresPlayerReferences(database)
 
@@ -107,8 +94,6 @@ const requestAdmission = createPostgresRequestAdmission(database, {
   sourceLimits: { 'brawlhalla-v0': brawlhallaV0RequestLimit },
 })
 
-const ranking = createPostgresRanking(database)
-const statistics = createPostgresStatistics(database)
 const clanRepo = createPostgresClans(database)
 const clanRefreshReservations = createClanRefreshReservations(database)
 const playerRefreshReservations = createPlayerRefreshReservations(database)
@@ -161,28 +146,20 @@ const lifecycle = createRuntimeLifecycle({
   ],
 })
 
-const sharedCtx = {
-  telemetry,
-  database,
+const refreshDependencies = {
   playerReferenceQueries,
-  discoveryQueries: discovery,
   rankedPlayerQueries,
   careerPlayerQueries,
   playerRefreshReservations,
   requestAdmission,
   verifyRefreshChallenge: (token: string, remoteIp: string) =>
     observeSourceCall(telemetry, 'turnstile', () => verifyTurnstileResult(token, remoteIp, telemetry.logger)),
-  rankingQueries: ranking.queries,
-  statisticsQueries: statistics,
   clanRepo,
   clanRefreshReservations,
-  accounts,
-  profileViews,
-  leaderboardStandings,
 }
 
-const discordBot = createDiscordBotProcedures(sharedCtx)
-const visitorRefresh = createVisitorRefreshProcedures({ ...sharedCtx, refreshTrustSecret })
+const discordBot = createDiscordBotProcedures(refreshDependencies)
+const visitorRefresh = createVisitorRefreshProcedures({ ...refreshDependencies, refreshTrustSecret })
 const visitorViews = createVisitorViewProcedures({ requestAdmission, profileViews })
 
 // the salt has no secret of its own: any value that stays the same across restarts and lives only in the
@@ -283,49 +260,7 @@ if (replayFiles) {
   app.route('/internal/replays', createReplayWorkerRoutes({ jobs: replayJobs, token: replayConfig.workerToken }))
 }
 
-app.use(
-  '/trpc/*',
-  trpcServer({
-    router: appRouter,
-    createContext: async (_opts, c) => {
-      const clientIp = readClientIp(c.req.raw.headers)
-      const ua = c.req.header('x-original-ua') ?? c.req.header('user-agent') ?? ''
-      const isBot = isBotUserAgent(ua)
-
-      const internalSecret = c.req.header('x-internal-secret') ?? undefined
-      const discordInternalSecret = c.req.header('x-discord-internal-secret') ?? undefined
-
-      const cookies = parseCookies(c.req.header('cookie'))
-      const rawToken = cookies[SESSION_COOKIE] ?? null
-      const authentication = await accounts.authenticate(rawToken)
-      const refreshTrustToken = cookies[REFRESH_TRUST_COOKIE]
-      const refreshTrusted = verifyRefreshTrust(refreshTrustToken, refreshTrustSecret)
-
-      if (authentication.status === 'signedIn' && authentication.extended && rawToken) {
-        c.header('Set-Cookie', buildSessionCookie(rawToken, SESSION_COOKIE_TTL_SEC), { append: true })
-      }
-
-      return {
-        ...sharedCtx,
-        clientIp,
-        isBot,
-        internalSecret,
-        discordInternalSecret,
-        account: authentication.status === 'signedIn' ? authentication.account : null,
-        refreshTrust: {
-          trusted: refreshTrusted,
-          grant: () => {
-            if (!refreshTrusted && authentication.status !== 'signedIn') {
-              c.header('Set-Cookie', buildRefreshTrustCookie(issueRefreshTrust(refreshTrustSecret)), { append: true })
-            }
-          },
-        },
-      }
-    },
-  }),
-)
-
-// oRPC is served next to tRPC while the modules move over one by one: /rpc/*, /v1/*, /openapi.json and /docs
+// serves /rpc/*, /v1/*, /openapi.json and /docs
 app.route(
   '/',
   createOrpcRoutes({
