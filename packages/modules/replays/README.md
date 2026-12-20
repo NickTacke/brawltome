@@ -12,12 +12,17 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 - `uploads`: a BrawlTome player's upload of a file.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay-api parse, `reparse` for a match
   on a new bh-native build. The worker claims them in that order.
-- `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator.
-- `extracts`: a parsed file no BrawlTome player uploaded, kept for 7 days after the replay API last asked for it.
+- `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
+  a ranked game the replay API sent, which has no upload.
+- `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws.
 
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
-(or an operator) waits on it, else an extract if the replay API waits on it, else the job fails with `not-your-match`.
+(or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
+on it, else the job fails with `not-your-match`.
+
+A match somebody waits on has its art queued as it is stored. A match the replay API alone brought in waits for the
+first visitor who opens it, so a partner's files don't fill the worker's queue with art nobody looks at.
 
 ## What it exposes
 

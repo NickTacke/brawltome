@@ -3,11 +3,9 @@
 Send a Brawlhalla `.replay` file to BrawlTome and get the parsed match back: the players, the game's own counters and
 a timeline of positions, state and events. It's free and by invitation.
 
-The price is a link. Wherever you show data from this API, show "Parsed by BrawlTome" linking to
-<https://brawltome.app>.
-
-A file you send stays yours. It doesn't become a BrawlTome match and doesn't show on any player page. If a player
-also uploads the same replay to BrawlTome themselves, it becomes a match there, like any upload.
+A ranked game you send becomes a match on BrawlTome and shows on the pages of the players in it, like any match.
+Tell your users that. A game outside ranked, a custom room included, stays yours: it becomes no match, shows
+nowhere, and we keep it for 7 days after you last send the file.
 
 ## Your key
 
@@ -82,7 +80,8 @@ The body is JSON. Send `Accept-Encoding: gzip` and it comes gzipped, with `Conte
 clients ask for that and unpack it for you, and with curl you pass `--compressed`. Without it you get the plain
 JSON. A 1v1 is about 50 KB gzipped and 2v2 about 100 KB.
 
-Data is kept for at least 7 days after you last sent the file. After that the parse reads as `expired`.
+Data is kept for at least 7 days after you last sent the file. After that the parse reads as `expired`. A ranked
+game's data is kept as long as its match, so it doesn't expire.
 
 ## The data, version 1
 
