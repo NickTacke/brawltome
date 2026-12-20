@@ -2,7 +2,7 @@
 
 export type CameraMode = 'game' | 'stage'
 
-export const cameraModeOptions: { value: CameraMode; label: string }[] = [
+export const cameraModeOptions: Array<{ value: CameraMode; label: string }> = [
   { value: 'game', label: 'Game' },
   { value: 'stage', label: 'Fixed' },
 ]

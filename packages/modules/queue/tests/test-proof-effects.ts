@@ -5,7 +5,7 @@ import { sql as sqlFragment } from 'drizzle-orm'
 // a queue-only test database keeps this table in the queue's schema; only accounts' migration moves it
 
 async function testWriteProofEffect(sql: Sql, effect: ProofEffectWrite) {
-  const inserted = await sql<{ operation_key: string }[]>`
+  const inserted = await sql<Array<{ operation_key: string }>>`
     INSERT INTO queue.proof_effects (operation_key, operation_id, lease_token, effect_value)
     VALUES (${effect.operationKey}, ${effect.effectOperationId}, ${effect.leaseToken}, ${sql.json(effect.payload)})
     ON CONFLICT (operation_key) DO NOTHING

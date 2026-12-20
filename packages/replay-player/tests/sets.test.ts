@@ -292,7 +292,7 @@ describe('loading a match drawn from sets', () => {
   })
 
   test('counts the sets’ sheets into the progress, as the set files give their sizes', async () => {
-    const progress: { loaded: number; total: number }[] = []
+    const progress: Array<{ loaded: number; total: number }> = []
     const store = stubStore(manifestOf())
 
     const replay = await loadReplay(manifestUrl, {
@@ -383,7 +383,7 @@ describe('a player whose art cannot load', () => {
 
   test('is told of once, at load and mid-match, with why', async () => {
     const manifest = manifestOf()
-    const told: [string, string][] = []
+    const told: Array<[string, string]> = []
 
     manifest.players['2'].art = [katarPath, 'art/dddddddddddddddddddddddddddddddd.json', ownPath]
 

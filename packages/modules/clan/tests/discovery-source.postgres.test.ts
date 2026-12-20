@@ -134,7 +134,7 @@ describe('Clans discovery fact source', () => {
 
       await source.acknowledgeEvents(['00000000-0000-4000-8000-000000000000'])
 
-      const remaining = await control<{ event_id: string }[]>`SELECT event_id FROM clans.discovery_outbox`
+      const remaining = await control<Array<{ event_id: string }>>`SELECT event_id FROM clans.discovery_outbox`
 
       expect(new Set(remaining.map(({ event_id }) => event_id))).toEqual(new Set([recent.eventId, pending.eventId]))
       expect(await source.lag()).toBe(1)

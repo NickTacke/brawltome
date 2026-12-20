@@ -12,12 +12,12 @@ export type Group = {
   url: string
   json: AnyArtGroup
   // each sheet as drawImage draws it, once loaded: a weighted sheet composed in the group's colours
-  sheets: (ImageBitmap | undefined)[]
+  sheets: Array<ImageBitmap | undefined>
   // per piece, the colours its weights take in this group; empty for a group without weights
   colors: number[][]
 }
 
-export type WeightedSheet = SetSheet & { weights: { src: string; bytes: number }[] }
+export type WeightedSheet = SetSheet & { weights: Array<{ src: string; bytes: number }> }
 
 // isSetGroup says whether a group is a pre-drawn set, which holds far more than one match draws
 export function isSetGroup(json: AnyArtGroup): boolean {

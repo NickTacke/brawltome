@@ -68,7 +68,7 @@ type QueueOptions = { usedV0Calls?: number; isUsageUnreadable?: boolean }
 
 // in-memory reservations and admission behind a real refresher, recording what each was handed
 function fakeRefreshQueue({ usedV0Calls = 0, isUsageUnreadable = false }: QueueOptions = {}) {
-  const reserved: Parameters<PlayerRefreshReservations['reserveInteractivePlayerRefresh']>[0][] = []
+  const reserved: Array<Parameters<PlayerRefreshReservations['reserveInteractivePlayerRefresh']>[0]> = []
   const admittedActors: unknown[] = []
 
   const playerRefreshReservations = {

@@ -18,7 +18,7 @@ type ActorResolution = AdmissionActor | RefreshOutcomeContract
 interface InteractivePlayerRefreshRequest {
   brawlhallaId: number
   dedupeKey: string
-  staleSections: ('ranked' | 'stats')[]
+  staleSections: Array<'ranked' | 'stats'>
   provenance: { source: string; requestedBy?: string }
   playerRefreshReservations: PlayerRefreshReservations
   requestAdmission: ActorAdmission

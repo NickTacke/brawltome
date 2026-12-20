@@ -50,7 +50,7 @@ describeWithDatabase('createDatabase', () => {
     const database = open({ maxConnections: 1, applicationName: 'foundation-test' })
     const at = new Date('2026-11-04T12:00:00.000Z')
 
-    const [row] = await database.sql<{ at: Date; document: { value: number } }[]>`
+    const [row] = await database.sql<Array<{ at: Date; document: { value: number } }>>`
       select ${at}::timestamptz as at, ${database.sql.json({ value: 1 })}::jsonb as document
     `
 
@@ -132,7 +132,7 @@ describeWithDatabase('drizzle columns on the shared client', () => {
   })
 
   // postgres.js infers a parameter type for booleans, Dates, bytes and bigints, so these are the values to watch
-  const topLevelValues: [string, unknown][] = [
+  const topLevelValues: Array<[string, unknown]> = [
     ['boolean', false],
     ['array', [true, 1]],
     ['string', 'text'],

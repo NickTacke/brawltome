@@ -139,7 +139,7 @@ async function existingPublication(
   operationId: string,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult | null> {
-  const [existing] = await sql<{ operation_id: string; mode: LeaderboardMode }[]>`
+  const [existing] = await sql<Array<{ operation_id: string; mode: LeaderboardMode }>>`
     SELECT operation_id, mode
     FROM rankings.generations
     WHERE operation_key = ${candidate.operationKey}

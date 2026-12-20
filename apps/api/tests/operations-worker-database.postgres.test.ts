@@ -13,9 +13,9 @@ describe('operations worker database sessions', () => {
     const defaults = postgres(workerDatabaseUrl(baseUrl, readOperationsWorkerConfig({}).database), { max: 1 })
 
     try {
-      const [statement] = await defaults<{ statement_timeout: string }[]>`SHOW statement_timeout`
+      const [statement] = await defaults<Array<{ statement_timeout: string }>>`SHOW statement_timeout`
 
-      const [idle] = await defaults<{ idle_in_transaction_session_timeout: string }[]>`
+      const [idle] = await defaults<Array<{ idle_in_transaction_session_timeout: string }>>`
         SHOW idle_in_transaction_session_timeout
       `
 

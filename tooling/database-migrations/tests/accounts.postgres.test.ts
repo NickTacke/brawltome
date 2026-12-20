@@ -120,7 +120,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
 
       try {
         const [{ user_count, identity_count, session_count, legacy_user_count }] = await client<
-          { user_count: number; identity_count: number; session_count: number; legacy_user_count: number }[]
+          Array<{ user_count: number; identity_count: number; session_count: number; legacy_user_count: number }>
         >`
           SELECT
             (SELECT count(*)::int FROM accounts.users) AS user_count,
@@ -271,7 +271,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
       const lateLegacy = postgres(databaseUrl.toString(), { max: 1 })
 
       try {
-        const [databaseSession] = await lateLegacy<{ timezone: string }[]>`
+        const [databaseSession] = await lateLegacy<Array<{ timezone: string }>>`
           SELECT current_setting('TimeZone') AS timezone
         `
 
@@ -394,7 +394,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
         const legacy = postgres(databaseUrl.toString(), { max: 1 })
 
         try {
-          const [{ unreconciled_count }] = await legacy<{ unreconciled_count: number }[]>`
+          const [{ unreconciled_count }] = await legacy<Array<{ unreconciled_count: number }>>`
             SELECT count(*)::int AS unreconciled_count
             FROM accounts.sessions
             WHERE id = ${unreconciledSessionId}
@@ -447,7 +447,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
         const anonymousClient = postgres(databaseUrl.toString(), { max: 1 })
 
         try {
-          const [{ preference_count }] = await anonymousClient<{ preference_count: number }[]>`
+          const [{ preference_count }] = await anonymousClient<Array<{ preference_count: number }>>`
             SELECT count(*)::int AS preference_count FROM accounts.preferences
           `
 
@@ -523,7 +523,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
 
         try {
           const [stored] = await client<
-            { schema_version: number; leaderboard_bracket: string; leaderboard_region: string; theme: string }[]
+            Array<{ schema_version: number; leaderboard_bracket: string; leaderboard_region: string; theme: string }>
           >`
             SELECT schema_version, leaderboard_bracket, leaderboard_region, theme
             FROM accounts.preferences

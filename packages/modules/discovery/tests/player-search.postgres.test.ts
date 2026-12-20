@@ -72,7 +72,7 @@ describe('Discovery player search', () => {
     const explain = postgres(connectionString, { max: 1 })
 
     try {
-      const [generation] = await explain<{ generation_id: string }[]>`
+      const [generation] = await explain<Array<{ generation_id: string }>>`
         SELECT generation_id FROM discovery.generations WHERE entity_kind = 'player' AND active
       `
 

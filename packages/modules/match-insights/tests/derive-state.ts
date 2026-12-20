@@ -106,7 +106,7 @@ export function pressesOf(
   let stunnedPresses = 0
   let previousBits = 0
 
-  for (const [step, bits] of stateSeries(line, slot, 'input') as [number, number][]) {
+  for (const [step, bits] of stateSeries(line, slot, 'input') as Array<[number, number]>) {
     const pressed = pressedBits(previousBits, bits, knownButtons(line))
 
     presses += pressed

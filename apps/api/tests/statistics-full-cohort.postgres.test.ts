@@ -78,7 +78,7 @@ async function observedSourceRatingAverage(generationId: string): Promise<number
   const sql = postgres(connectionString, { max: 1 })
 
   try {
-    const [row] = await sql<{ average: number }[]>`
+    const [row] = await sql<Array<{ average: number }>>`
       SELECT round(avg(member.source_rating))::integer AS average
       FROM statistics.observations observation
       JOIN statistics.cohorts cohort ON cohort.id = observation.cohort_id
@@ -362,7 +362,7 @@ describe('Statistics full launch cohort publication', () => {
 
     try {
       const bindings = await replayControl<
-        { cohort_id: string; brawlhalla_id: string | number; operation_id: string }[]
+        Array<{ cohort_id: string; brawlhalla_id: string | number; operation_id: string }>
       >`
         SELECT collection.cohort_id, collection.brawlhalla_id, collection.operation_id
         FROM statistics.collection_operations collection
@@ -388,7 +388,7 @@ describe('Statistics full launch cohort publication', () => {
         `
       }, 'publication operation identity conflicts')
 
-      const [rankedRoot] = await replayControl<{ id: string }[]>`
+      const [rankedRoot] = await replayControl<Array<{ id: string }>>`
         SELECT operation.id
         FROM queue.operations operation
         JOIN statistics.collection_operations collection ON collection.operation_id = operation.effect_operation_id
@@ -479,7 +479,7 @@ describe('Statistics full launch cohort publication', () => {
 
     const sealedControl = postgres(connectionString, { max: 1 })
 
-    const [lifetimePublication] = await sealedControl<{ operation_id: string }[]>`
+    const [lifetimePublication] = await sealedControl<Array<{ operation_id: string }>>`
       SELECT operation_id FROM statistics.publication_operations
       WHERE generation_id = ${first.generationId} AND product = 'lifetime'
     `
@@ -495,7 +495,7 @@ describe('Statistics full launch cohort publication', () => {
       `
     }, 'publication decision operation identity conflicts')
 
-    const [sealedCollection] = await sealedControl<{ id: string }[]>`
+    const [sealedCollection] = await sealedControl<Array<{ id: string }>>`
       SELECT operation.id
       FROM queue.operations operation
       JOIN statistics.collection_operations collection ON collection.operation_id = operation.effect_operation_id

@@ -75,7 +75,7 @@ type GroupRow = { group: number; frames: number[]; holdsLast: boolean }
 
 // Table is each bone's candidates per sprite frame, and, for a bone a format 4 group draws, the candidates a frame
 // past the end of its row shows
-type Table = { rows: Int32Array[]; tails: (Int32Array | undefined)[] }
+type Table = { rows: Int32Array[]; tails: Array<Int32Array | undefined> }
 
 // heldTo is a format 4 group's row stretched to a length, its last piece shown in the frames past its end
 function heldTo(frames: number[], length: number): number[] {

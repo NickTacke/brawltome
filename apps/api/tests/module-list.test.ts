@@ -129,7 +129,7 @@ describe('oRPC router built from a module list', () => {
   })
 
   test('types the router with exactly the served keys', () => {
-    const servedKeys: (keyof OrpcRouter)[] = ['status', 'refresh', 'views', 'accounts', 'clan', 'player']
+    const servedKeys: Array<keyof OrpcRouter> = ['status', 'refresh', 'views', 'accounts', 'clan', 'player']
 
     // @ts-expect-error a module name that widened to string would let any key through
     const unservedKey: keyof OrpcRouter = 'nothing'

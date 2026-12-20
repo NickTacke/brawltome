@@ -65,7 +65,7 @@ function zigzagTimeline(): Timeline {
     climber.y.push(600 - (out % 50) * 12)
   }
 
-  const knockedOut: [number, string][] = [
+  const knockedOut: Array<[number, string]> = [
     [0, 'live'],
     [1400, 'ko'],
     [1500, 'respawning'],
@@ -265,8 +265,8 @@ describe('cameraTrack at a speed', () => {
 
 // the frames the game draws on a screen whose frames last frameMs: each frame that runs a step, its last step, and
 // its time on the track's scale of steps (its replay clock in steps, less the one step a step takes to show)
-function framesDrawn(timeline: Timeline, frameMs: number, speed: number): { lastStep: number; time: number }[] {
-  const frames: { lastStep: number; time: number }[] = []
+function framesDrawn(timeline: Timeline, frameMs: number, speed: number): Array<{ lastStep: number; time: number }> {
+  const frames: Array<{ lastStep: number; time: number }> = []
   let run = 0
 
   for (let frame = 1; run <= timeline.endStep; frame++) {

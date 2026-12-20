@@ -13,7 +13,7 @@ type FakeOptions = {
 // answers come in order, the last one repeats; time only moves when the run waits
 function fakeRun({ answers, challengeToken = 'token', refreshedAfterReloads = 1, failingReloads }: FakeOptions) {
   const statuses: RefreshStatus[] = []
-  const tokens: (string | undefined)[] = []
+  const tokens: Array<string | undefined> = []
   const waitsMs: number[] = []
   let reloads = 0
 

@@ -1,7 +1,7 @@
 // Reads a line's [step, ...] lists, which hold each change at the step it happened, in order
 
 // lastAt is the index of the last [step, ...] entry at or before step, or -1
-export function lastAt(list: readonly (readonly [number, ...unknown[]])[], step: number): number {
+export function lastAt(list: ReadonlyArray<readonly [number, ...unknown[]]>, step: number): number {
   let low = 0
   let high = list.length - 1
   let found = -1
@@ -21,7 +21,7 @@ export function lastAt(list: readonly (readonly [number, ...unknown[]])[], step:
 }
 
 // valueAt is the value of the last [step, value] entry at or before step
-export function valueAt<T>(list: [number, T][] | undefined, step: number): T | undefined {
+export function valueAt<T>(list: Array<[number, T]> | undefined, step: number): T | undefined {
   if (!list) {
     return undefined
   }

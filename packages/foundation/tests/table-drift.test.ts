@@ -258,7 +258,7 @@ describeWithDatabase('expectTablesMatchDatabase', () => {
   })
 
   describe('compares types exactly', () => {
-    const mismatches: [string, string, PgColumnBuilderBase, string][] = [
+    const mismatches: Array<[string, string, PgColumnBuilderBase, string]> = [
       [
         'numeric precision',
         'a_numeric_scale',

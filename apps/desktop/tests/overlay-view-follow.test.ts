@@ -49,7 +49,7 @@ async function settle() {
 }
 
 function follow() {
-  const shown: (OverlayEnvelope | null)[] = []
+  const shown: Array<OverlayEnvelope | null> = []
   const stop = followTheApp((next) => shown.push(next))
 
   return { shown, stop }

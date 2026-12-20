@@ -363,20 +363,20 @@ describe('Ranking mode migrations', () => {
       await client.unsafe(rankingModule.migrations[1].sql)
 
       const [row] = await client<
-        { mode: string; identity_kind: string; player_one_id: number; player_two_id: number | null }[]
+        Array<{ mode: string; identity_kind: string; player_one_id: number; player_two_id: number | null }>
       >`
         SELECT mode, identity_kind, player_one_id, player_two_id FROM rankings.snapshot_rows
       `
 
-      const [effect] = await client<{ operation_kind: string }[]>`
+      const [effect] = await client<Array<{ operation_kind: string }>>`
         SELECT operation_kind FROM refresh_operations.leaderboard_effects
       `
 
-      const [failure] = await client<{ mode: string; scope: string }[]>`
+      const [failure] = await client<Array<{ mode: string; scope: string }>>`
         SELECT mode, scope FROM rankings.collection_failures
       `
 
-      const [generation] = await client<{ finalized: boolean }[]>`
+      const [generation] = await client<Array<{ finalized: boolean }>>`
         SELECT finalized FROM rankings.generations WHERE id = ${generationId}
       `
 
@@ -385,13 +385,13 @@ describe('Ranking mode migrations', () => {
       expect(failure).toEqual({ mode: '1v1', scope: 'all' })
       expect(generation.finalized).toBe(true)
 
-      const [scopeColumn] = await client<{ is_nullable: string; column_default: string | null }[]>`
+      const [scopeColumn] = await client<Array<{ is_nullable: string; column_default: string | null }>>`
         SELECT is_nullable, column_default
         FROM information_schema.columns
         WHERE table_schema = 'rankings' AND table_name = 'collection_failures' AND column_name = 'scope'
       `
 
-      const [scopeConstraint] = await client<{ definition: string }[]>`
+      const [scopeConstraint] = await client<Array<{ definition: string }>>`
         SELECT pg_get_constraintdef(oid) AS definition
         FROM pg_constraint
         WHERE conrelid = 'rankings.collection_failures'::regclass
@@ -1212,7 +1212,7 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const control = postgres(connectionString, { max: 1 })
 
-    const [published] = await control<{ operation_id: string; mode: string }[]>`
+    const [published] = await control<Array<{ operation_id: string; mode: string }>>`
       SELECT operation_id, mode FROM rankings.generations WHERE operation_key = ${original.operationKey}
     `
 
@@ -1238,7 +1238,7 @@ describe('immutable Ranking snapshots for every mode', () => {
 
     const failed = await leaseOperation(operations, '3v3', 'isolation-failure')
     // published_at comes from the database clock, which may run ahead of this process when Postgres is in a VM
-    const [{ checkedAt }] = await admin<{ checkedAt: Date }[]>`SELECT clock_timestamp() AS "checkedAt"`
+    const [{ checkedAt }] = await admin<Array<{ checkedAt: Date }>>`SELECT clock_timestamp() AS "checkedAt"`
 
     expect(
       await ranking.recordCollectionFailure(
@@ -1304,7 +1304,7 @@ describe('immutable Ranking snapshots for every mode', () => {
     await expect(ranking.publishGeneration(authorization(rollback), malformed)).rejects.toThrow()
     const control = postgres(connectionString, { max: 1 })
 
-    const [counts] = await control<{ generations: number; effects: number }[]>`
+    const [counts] = await control<Array<{ generations: number; effects: number }>>`
       SELECT
         (SELECT count(*)::int FROM rankings.generations WHERE operation_id = ${rollback.operationId}) AS generations,
         (SELECT count(*)::int FROM rankings.leaderboard_effects WHERE operation_id = ${rollback.operationId}) AS effects
@@ -1401,7 +1401,7 @@ describe('immutable Ranking snapshots for every mode', () => {
       pageSize: 20,
     })
 
-    const [stored] = await control<{ finalized: boolean; row_count: number }[]>`
+    const [stored] = await control<Array<{ finalized: boolean; row_count: number }>>`
       SELECT generation.finalized, snapshot.row_count
       FROM rankings.generations generation
       JOIN rankings.snapshots snapshot ON snapshot.generation_id = generation.id
@@ -1643,7 +1643,7 @@ describe('durable multi-mode collection operations', () => {
 
     const control = postgres(connectionString, { max: 1 })
 
-    const rows = await control<{ kind: string; work_class: string; first_due_at: Date }[]>`
+    const rows = await control<Array<{ kind: string; work_class: string; first_due_at: Date }>>`
       SELECT kind, work_class, first_due_at FROM queue.schedules
       WHERE schedule_key LIKE 'test-schedule:%'
     `
@@ -1744,7 +1744,7 @@ describe('durable multi-mode collection operations', () => {
     expect(sourceCalls).toEqual(regionalLeaderboardScopes.map((region) => `solo2v2:${region}:1`))
     const control = postgres(connectionString, { max: 1 })
 
-    const reservations = await control<{ domain: string; reservation_key: string }[]>`
+    const reservations = await control<Array<{ domain: string; reservation_key: string }>>`
       SELECT domain, reservation_key FROM request_admission.source_reservations
       WHERE reservation_key LIKE ${`${accepted.operationId}:%`}
       ORDER BY reservation_key
@@ -1836,7 +1836,7 @@ describe('durable multi-mode collection operations', () => {
     expect(admissionCalls).toBe(2)
     expect(sourceCalls).toEqual(['1v1:US-E:1'])
 
-    const [counts] = await control<{ generations: number; effects: number }[]>`
+    const [counts] = await control<Array<{ generations: number; effects: number }>>`
       SELECT
         (SELECT count(*)::int FROM rankings.generations WHERE operation_id = ${accepted.operationId}) AS generations,
         (SELECT count(*)::int FROM rankings.leaderboard_effects

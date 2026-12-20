@@ -175,7 +175,7 @@ describe('the tier breaks a tie', () => {
   })
 
   test('the tie-break never reorders two different scores', () => {
-    const names: [string, boolean][] = [
+    const names: Array<[string, boolean]> = [
       ['Brawlhalla World Championship Expo 2026 - 1v1', true],
       [champsName, true],
       ['Trial of Frigg - Europe (Brawl League)', true],

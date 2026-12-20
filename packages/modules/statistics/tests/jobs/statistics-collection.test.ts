@@ -311,7 +311,7 @@ describe('statistics collection job', () => {
     retryable: false,
   }
 
-  const terminalCases: [string, StatisticsStub, OperationFailure][] = [
+  const terminalCases: Array<[string, StatisticsStub, OperationFailure]> = [
     [
       'an effect conflict in the preflight',
       { preflightCollection: async () => 'effect-conflict' },
@@ -349,7 +349,7 @@ describe('statistics collection job', () => {
     expect(spy.completions()).toBe(0)
   })
 
-  const lostCases: [string, StatisticsStub][] = [
+  const lostCases: Array<[string, StatisticsStub]> = [
     ['the attempt preflight', { preflightCollectionAttempt: async () => 'lease-lost' }],
     ['recording', { recordCollectionAttempt: async () => 'lease-lost' }],
     ['the commit', { commitObservation: async () => 'lease-lost' }],

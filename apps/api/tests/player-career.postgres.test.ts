@@ -233,7 +233,7 @@ describe('Players-owned canonical career state', () => {
       }
 
       expect([
-        ...(await control<{ normalized_alias: string; display_alias: string }[]>`
+        ...(await control<Array<{ normalized_alias: string; display_alias: string }>>`
           SELECT normalized_alias, display_alias
           FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
         `),
@@ -287,7 +287,7 @@ describe('Players-owned canonical career state', () => {
 
       await operations.complete(repairLease)
 
-      const [profile] = await control<{ player_name: string }[]>`
+      const [profile] = await control<Array<{ player_name: string }>>`
         SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
       `
 
@@ -322,7 +322,7 @@ describe('Players-owned canonical career state', () => {
       await operations.complete(renamedLease)
 
       expect([
-        ...(await control<{ normalized_alias: string; display_alias: string }[]>`
+        ...(await control<Array<{ normalized_alias: string; display_alias: string }>>`
           SELECT normalized_alias, display_alias
           FROM players.discovery_aliases WHERE brawlhalla_id = ${brawlhallaId}
           ORDER BY normalized_alias
@@ -342,7 +342,7 @@ describe('Players-owned canonical career state', () => {
 
       await operations.complete(ambiguousLease)
 
-      const [ambiguousProfile] = await control<{ player_name: string }[]>`
+      const [ambiguousProfile] = await control<Array<{ player_name: string }>>`
         SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
       `
 
@@ -366,7 +366,7 @@ describe('Players-owned canonical career state', () => {
 
       await operations.complete(corroboratedAmbiguousLease)
 
-      const [corroboratedAmbiguousProfile] = await control<{ player_name: string }[]>`
+      const [corroboratedAmbiguousProfile] = await control<Array<{ player_name: string }>>`
         SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
       `
 
@@ -425,7 +425,7 @@ describe('Players-owned canonical career state', () => {
     const outbox = postgres(connectionString, { max: 1 })
 
     try {
-      const [events] = await outbox<{ count: number }[]>`
+      const [events] = await outbox<Array<{ count: number }>>`
         SELECT count(*)::integer AS count
         FROM players.discovery_outbox
         WHERE brawlhalla_id = ${brawlhallaId}
@@ -579,7 +579,7 @@ describe('Players-owned canonical career state', () => {
 
       expect((await players.byId(brawlhallaId))?.snapshot?.legends).toHaveLength(1)
 
-      const [effect] = await control<{ effect_version: number | null }[]>`
+      const [effect] = await control<Array<{ effect_version: number | null }>>`
         SELECT effect_version
         FROM players.interactive_refresh_effects
         WHERE operation_id = ${lease.operationId}::uuid AND section = 'stats'
@@ -631,7 +631,7 @@ describe('Players-owned canonical career state', () => {
       expect(newWriter).toEqual({ status: 'fulfilled', value: 'applied' })
       expect(await operations.complete(newLease)).toBe('transitioned')
 
-      const [profile] = await control<{ player_name: string }[]>`
+      const [profile] = await control<Array<{ player_name: string }>>`
         SELECT player_name FROM players.career_profiles WHERE brawlhalla_id = ${brawlhallaId}
       `
 

@@ -88,7 +88,7 @@ describe.each(fixtures())('stage of $name without a layout', (fixture) => {
   test('places every hit mark where its first hit landed in the box', () => {
     const { box } = stage
     const share = (value: number) => Math.round(Math.min(Math.max(value, 0), 1) * 1000) / 1000
-    const hits = eventsOf(line, 'hit') as (RawEvent & { x: number; y: number })[]
+    const hits = eventsOf(line, 'hit') as Array<RawEvent & { x: number; y: number }>
 
     for (const mark of stage.marks.hits) {
       const first = hits.find(

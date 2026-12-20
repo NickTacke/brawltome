@@ -12,7 +12,7 @@ const cases = fixtures().flatMap((fixture) =>
 )
 
 // a stock starts on the step its player went live with no stock in play
-function liveStarts(series: [number, unknown][]): number[] {
+function liveStarts(series: Array<[number, unknown]>): number[] {
   const starts: number[] = []
   let isInPlay = false
 

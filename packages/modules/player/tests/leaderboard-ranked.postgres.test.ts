@@ -55,7 +55,7 @@ describe('Ranked standings observed on leaderboards', () => {
     const outboxFor = async (brawlhallaId: number) =>
       Number(
         (
-          await control<{ count: string }[]>`
+          await control<Array<{ count: string }>>`
             SELECT count(*) AS count FROM players.discovery_outbox WHERE brawlhalla_id = ${brawlhallaId}
           `
         )[0].count,
@@ -93,7 +93,7 @@ describe('Ranked standings observed on leaderboards', () => {
         { changed: 0 },
       )
 
-      const [row] = await control<{ rating: number; observed_at: Date }[]>`
+      const [row] = await control<Array<{ rating: number; observed_at: Date }>>`
         SELECT rating, observed_at FROM players.leaderboard_ranked_observations WHERE brawlhalla_id = 200
       `
 

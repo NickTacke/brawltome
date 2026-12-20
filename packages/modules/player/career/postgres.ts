@@ -97,13 +97,13 @@ export function createPostgresCareerPlayers(
   return {
     async referenceById(brawlhallaId) {
       const [profile] = await client<
-        {
+        Array<{
           brawlhalla_id: number
           player_name: string
           last_success_at: Date
           snapshot_source: string
           legend_name_key: string | null
-        }[]
+        }>
       >`
         SELECT profile.brawlhalla_id, profile.player_name, profile.last_success_at, profile.snapshot_source,
           legend.legend_name_key
@@ -130,7 +130,7 @@ export function createPostgresCareerPlayers(
     },
 
     async mainLegendById(brawlhallaId) {
-      const [legend] = await client<{ legend_id: number; legend_name_key: string }[]>`
+      const [legend] = await client<Array<{ legend_id: number; legend_name_key: string }>>`
         SELECT legend_id, legend_name_key
         FROM players.career_legends
         WHERE brawlhalla_id = ${brawlhallaId}
@@ -293,7 +293,7 @@ export function createPostgresCareerPlayers(
           return 'lease-lost' as const
         }
 
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token, effect_version)
           VALUES (${effect.effectOperationId ?? effect.operationId}::uuid, ${effect.section}, ${effect.leaseToken}, 1)
           ON CONFLICT (operation_id, section) DO UPDATE SET
@@ -307,15 +307,15 @@ export function createPostgresCareerPlayers(
           return 'already-applied' as const
         }
 
-        const [clock] = await sql<{ observed_at: Date }[]>`SELECT clock_timestamp() AS observed_at`
+        const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
         const observedAt = clock.observed_at
 
-        const [previous] = await sql<{ player_name: string | null }[]>`
+        const [previous] = await sql<Array<{ player_name: string | null }>>`
           SELECT player_name FROM players.career_profiles
           WHERE brawlhalla_id = ${snapshot.brawlhallaId} FOR UPDATE
         `
 
-        const evidenceRows = await sql<{ player_name: string }[]>`
+        const evidenceRows = await sql<Array<{ player_name: string }>>`
           SELECT player_name FROM players.ranked_profiles
           WHERE brawlhalla_id = ${snapshot.brawlhallaId} AND last_success_at IS NOT NULL AND player_name IS NOT NULL
           UNION ALL

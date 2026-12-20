@@ -86,7 +86,7 @@ const partialSnapshots = [
 type WeeklySnapshotFixture = {
   weekStarting: string
   completed: boolean
-  points: readonly (readonly [number, string])[]
+  points: ReadonlyArray<readonly [number, string]>
 }
 
 let database: TestDatabase

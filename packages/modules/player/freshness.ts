@@ -14,7 +14,7 @@ export function createPostgresPlayerFreshness(database: Database) {
         return refreshed
       }
 
-      const rows = await client<{ brawlhalla_id: number; refreshed_at: Date | null }[]>`
+      const rows = await client<Array<{ brawlhalla_id: number; refreshed_at: Date | null }>>`
         SELECT requested.brawlhalla_id,
                CASE
                  WHEN ranked.last_success_at IS NULL OR career.last_success_at IS NULL
@@ -42,7 +42,7 @@ export function createPostgresPlayerFreshness(database: Database) {
         return new Map()
       }
 
-      const rows = await client<{ brawlhalla_id: number; observed_at: Date }[]>`
+      const rows = await client<Array<{ brawlhalla_id: number; observed_at: Date }>>`
         SELECT brawlhalla_id, observed_at
         FROM players.leaderboard_ranked_observations
         WHERE brawlhalla_id = ANY(${ids}::integer[])

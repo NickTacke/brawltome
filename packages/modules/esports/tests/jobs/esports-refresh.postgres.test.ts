@@ -57,7 +57,7 @@ async function readBackfills(): Promise<QueuedBackfill[]> {
 }
 
 async function readLastError(kind: string): Promise<string | undefined> {
-  const [operation] = await database.sql<{ message: string }[]>`
+  const [operation] = await database.sql<Array<{ message: string }>>`
     SELECT last_error->>'message' AS message FROM queue.operations WHERE kind = ${kind}
   `
 

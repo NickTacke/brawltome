@@ -35,16 +35,16 @@ export type PreviewMatch = {
   readonly durationMs: number
   readonly winningTeamId: string
   readonly participants: readonly PreviewParticipant[]
-  readonly knockouts: readonly {
+  readonly knockouts: ReadonlyArray<{
     readonly timestampMs: number
     readonly scorerPlayerId: string | null
     readonly victimPlayerId: string
-  }[]
-  readonly events: readonly {
+  }>
+  readonly events: ReadonlyArray<{
     readonly timestampMs: number
     readonly kind: 'unsupported'
     readonly label: 'Unsupported event'
-  }[]
+  }>
 }
 
 export const previewPlayers = [

@@ -6,7 +6,7 @@ import { swingsOf, thrownHits } from './derive-swings'
 // the game keys its own counters, so the uses can be checked against them
 
 // the internal name starts with the weapon in the game's naming; the rest is checked in this order
-const keyPrefixes: [string, string][] = [
+const keyPrefixes: Array<[string, string]> = [
   ['SmashNeutral', 'nHeavy'],
   ['SmashUp', 'nHeavy'],
   ['SmashSide', 'sHeavy'],

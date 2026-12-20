@@ -22,12 +22,12 @@ export async function commitProofEffect(
     const sql = transaction as unknown as typeof client
 
     const [owned] = await sql<
-      {
+      Array<{
         id: string
         effect_operation_id: string
         operation_key: string
         payload: { value: string }
-      }[]
+      }>
     >`
       SELECT id, effect_operation_id, operation_key, payload FROM queue.operations
       WHERE id = ${lease.operationId} AND kind = ${lease.kind} AND status = 'leased'

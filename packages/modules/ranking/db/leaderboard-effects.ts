@@ -24,7 +24,7 @@ export const leaderboardEffects = rankingsSchema.table('leaderboard_effects', {
 type EffectLookup = { effectOperationId: string }
 
 export async function leaderboardEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
-  const [effect] = await sql<{ operation_id: string }[]>`
+  const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM rankings.leaderboard_effects
     WHERE operation_id = ${lease.effectOperationId}
   `
@@ -69,7 +69,7 @@ export async function recordLeaderboardEffect(
   transaction: Sql,
   lease: HeldLeaderboardLease,
 ): Promise<LeaderboardEffectResult> {
-  const [result] = await transaction<{ result: LeaderboardEffectResult }[]>`
+  const [result] = await transaction<Array<{ result: LeaderboardEffectResult }>>`
     SELECT rankings.record_leaderboard_effect(
       ${lease.operationId},
       ${lease.operationKey},

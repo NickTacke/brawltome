@@ -199,7 +199,7 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
     async referenceById(
       brawlhallaId: number,
     ): Promise<{ brawlhallaId: number; name: string; observedAt: Date } | null> {
-      const [observation] = await client<{ brawlhalla_id: number; player_name: string; observed_at: Date }[]>`
+      const [observation] = await client<Array<{ brawlhalla_id: number; player_name: string; observed_at: Date }>>`
         SELECT brawlhalla_id, player_name, observed_at
         FROM players.leaderboard_name_observations
         WHERE brawlhalla_id = ${brawlhallaId}

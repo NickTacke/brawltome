@@ -49,7 +49,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     await database.sql`INSERT INTO replays.worker_reports (patch) VALUES ('11.00')`
     await database.sql`INSERT INTO replays.builds (build) VALUES ('dev-1')`
 
-    const [warmed] = await database.sql<{ id: string }[]>`
+    const [warmed] = await database.sql<Array<{ id: string }>>`
       INSERT INTO replays.art_jobs (kind, patch, status) VALUES ('warm', '11.00', 'completed') RETURNING id
     `
 
@@ -81,7 +81,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(outcome).toBe('completed')
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
@@ -97,7 +97,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
   async function artOf(matchId: string) {
     const [match] = await database.sql<
-      { state: string; manifestKey: string | null; format: number | null; failure: { code: string } | null }[]
+      Array<{ state: string; manifestKey: string | null; format: number | null; failure: { code: string } | null }>
     >`
       SELECT art_state AS state, art_manifest_key AS "manifestKey", art_format AS format, art_failure AS failure
       FROM replays.matches WHERE id = ${matchId}
@@ -108,7 +108,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
   // the jobs this test queued
   async function artJobs() {
-    const jobs = await database.sql<{ kind: string; matchId: string | null; patch: string; status: string }[]>`
+    const jobs = await database.sql<Array<{ kind: string; matchId: string | null; patch: string; status: string }>>`
       SELECT kind, match_id AS "matchId", patch, status FROM replays.art_jobs WHERE id <> ${earlierWarmJobId}
       ORDER BY created_at
     `
@@ -117,7 +117,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   }
 
   async function mapFiles() {
-    const maps = await database.sql<{ patch: string; mapId: number; path: string }[]>`
+    const maps = await database.sql<Array<{ patch: string; mapId: number; path: string }>>`
       SELECT patch, map_id AS "mapId", path FROM replays.map_files
     `
 
@@ -796,7 +796,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const matchId = await parsedMatch()
     const objectStore = deps.objectStore
 
-    const [{ oldKey }] = await database.sql<{ oldKey: string }[]>`
+    const [{ oldKey }] = await database.sql<Array<{ oldKey: string }>>`
       SELECT timeline_key AS "oldKey" FROM replays.matches WHERE id = ${matchId}
     `
 

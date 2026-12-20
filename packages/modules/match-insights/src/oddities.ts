@@ -13,7 +13,7 @@ function countGravityCancels(facts: MatchFacts, slot: number): number {
   return moves.reduce((total, [, counters]) => total + counters.GCUses, 0)
 }
 
-function stunnedSteps(hitstun: [number, boolean][]): number {
+function stunnedSteps(hitstun: Array<[number, boolean]>): number {
   return hitstun.reduce((total, [step, isStunned], index) => {
     const until = hitstun[index + 1]?.[0] ?? step
 

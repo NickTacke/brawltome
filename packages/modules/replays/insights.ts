@@ -68,7 +68,7 @@ async function layoutPathOf(deps: InsightsDeps, match: InsightsMatch): Promise<s
     return null
   }
 
-  const [mapFile] = await deps.database.sql<{ path: string }[]>`
+  const [mapFile] = await deps.database.sql<Array<{ path: string }>>`
     SELECT path FROM replays.map_files WHERE patch = ${match.patch} AND map_id = ${match.mapId}
   `
 

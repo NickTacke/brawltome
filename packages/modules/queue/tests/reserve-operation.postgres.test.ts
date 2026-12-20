@@ -59,13 +59,13 @@ function bindingInput(overrides: { payload?: { value: string } } = {}) {
 
 async function readRow(operationId: string) {
   const [row] = await database.sql<
-    {
+    Array<{
       status: string
       work_class: string
       reservation_token: string | null
       reservation_expires_at: Date | null
       last_error: { code: string } | null
-    }[]
+    }>
   >`
     SELECT status, work_class, reservation_token, reservation_expires_at, last_error
     FROM queue.operations WHERE id = ${operationId}

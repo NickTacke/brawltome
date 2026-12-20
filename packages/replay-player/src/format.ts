@@ -23,8 +23,8 @@ export type Manifest = {
   background?: { asset: string; width: number; height: number }
   // the line's timeline.animations and timeline.objectAnimations, for reference: [class, name] by index; the objects'
   // can have the off-screen bubble's after them
-  animations: [string, string][]
-  objectAnimations: [string, string][]
+  animations: Array<[string, string]>
+  objectAnimations: Array<[string, string]>
   // the off-screen bubble's animation among the objects' (src/offscreen.ts), drawn with no look ("-"); it follows the
   // line's own objectAnimations, in an export that has it
   offscreenBubble?: number
@@ -71,7 +71,7 @@ export type PieceRow = [number, number, number, number, number, number, number, 
 // its size
 export type ArtGroup = {
   format: typeof FORMAT
-  sheets: { src: string; w: number; h: number; bytes: number }[]
+  sheets: Array<{ src: string; w: number; h: number; bytes: number }>
   pieces: PieceRow[]
   // bone name -> piece per sprite frame (0-based), without a weapon skin; a timeline animation's frames are under "$"
   // and its symbol
@@ -94,7 +94,13 @@ export type SetKind = 'skin' | 'weaponSkin' | 'class'
 // SetSheet is a format 4 group's sheet. A sheet with weights is lossless, its swappable fills drawn black, and each
 // weight sheet is the same size: a piece's colour k (0-based) is channel k % 3 of weights[floor(k / 3)], how much of
 // the pixel that colour covers times 255. A sheet holds pieces with weights or pieces without, never both
-export type SetSheet = { src: string; w: number; h: number; bytes: number; weights?: { src: string; bytes: number }[] }
+export type SetSheet = {
+  src: string
+  w: number
+  h: number
+  bytes: number
+  weights?: Array<{ src: string; bytes: number }>
+}
 
 // ArtGroupFormat4 is art/<fingerprint>.json in format 4: a set, or a match's own group beside sets. A sprite frame
 // past the end of a bone's row shows the row's last piece
@@ -118,7 +124,7 @@ export type AnyArtGroup = ArtGroup | ArtGroupFormat4
 // ManifestLook is one look a player has in a match: the held weapon, the index into the line's playerLooks when it
 // records them, the player's art groups it's drawn from in lookup order (weapon skin set, skin set, class sets, then
 // the match's own groups), and its swaps, [from, to, art type], in the game's order
-export type ManifestLook = { weapon: string; look?: number; art: number[]; swaps: [number, number, number][] }
+export type ManifestLook = { weapon: string; look?: number; art: number[]; swaps: Array<[number, number, number]> }
 
 export type ManifestPlayerFormat4 = ManifestPlayer & { looks: ManifestLook[] }
 

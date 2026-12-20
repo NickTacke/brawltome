@@ -3,7 +3,7 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui'
 import type { WeaponSortKey } from './utils'
 
-const WEAPON_SORT_OPTIONS: { value: WeaponSortKey; label: string }[] = [
+const WEAPON_SORT_OPTIONS: Array<{ value: WeaponSortKey; label: string }> = [
   { value: 'timePlayed', label: 'Time Played' },
   { value: 'games', label: 'Games' },
   { value: 'winrate', label: 'Win Rate' },

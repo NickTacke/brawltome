@@ -51,7 +51,7 @@ afterAll(async () => {
 })
 
 type VisitorOptions = {
-  staleSections?: ('ranked' | 'stats')[]
+  staleSections?: Array<'ranked' | 'stats'>
   resolveActor?: Parameters<typeof requestInteractivePlayerRefresh>[0]['resolveActor']
   admission?: ActorAdmissionResult
   // collects the reservation keys the actor was charged under
@@ -83,7 +83,7 @@ function visitorRefresh(brawlhallaId: number, options: VisitorOptions = {}) {
 }
 
 async function readOperation(operationId: string) {
-  const [row] = await database.sql<{ work_class: string; status: string; payload: unknown }[]>`
+  const [row] = await database.sql<Array<{ work_class: string; status: string; payload: unknown }>>`
     SELECT work_class, status, payload FROM queue.operations WHERE id = ${operationId}
   `
 
@@ -93,7 +93,7 @@ async function readOperation(operationId: string) {
 async function queueCoverage(brawlhallaId: number): Promise<string> {
   expect(await createRankedCoverageRefreshes(database).enqueueRankedCoverageRefresh(brawlhallaId)).toBe(true)
 
-  const [row] = await database.sql<{ id: string }[]>`
+  const [row] = await database.sql<Array<{ id: string }>>`
     SELECT id FROM queue.operations
     WHERE provenance->>'source' = 'ranked-coverage' AND payload->>'brawlhallaId' = ${String(brawlhallaId)}
   `

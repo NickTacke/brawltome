@@ -9,7 +9,7 @@ const maximumTitleLength = 22
 // a region word counts on its own only, "SEA-food Saturdays" keeps its name
 const word = (pattern: string) => new RegExp(`(?<![\\w-])(?:${pattern})(?![\\w-])`, 'i')
 
-const regionNames: [RegExp, string][] = [
+const regionNames: Array<[RegExp, string]> = [
   [word('North America|NA|US-E|US-W'), 'NA'],
   [word('South ?East Asia|Southeast Asia|SEA'), 'SEA'],
   [word('Europe|EU'), 'EU'],

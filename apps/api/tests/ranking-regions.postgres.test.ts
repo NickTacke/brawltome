@@ -170,7 +170,7 @@ function minutesAfter(time: Date, minutes: number): Date {
 }
 
 async function failuresFor(windowAt: Date) {
-  const failures = await database.sql<{ scope: string; code: string }[]>`
+  const failures = await database.sql<Array<{ scope: string; code: string }>>`
     SELECT scope, code FROM rankings.collection_failures
     WHERE mode = '1v1' AND schedule_window_at = ${windowAt}
     ORDER BY scope
@@ -353,7 +353,7 @@ describe('leaderboard regions publish apart', () => {
       last_error: { code: 'superseded_scheduled_operation' },
     })
 
-    const published = await database.sql<{ operation_key: string; scope: string }[]>`
+    const published = await database.sql<Array<{ operation_key: string; scope: string }>>`
       SELECT generation.operation_key, snapshot.scope
       FROM rankings.generations generation
       JOIN rankings.snapshots snapshot ON snapshot.generation_id = generation.id AND snapshot.mode = generation.mode

@@ -11,9 +11,9 @@ type OperationKind = OperationLease['kind']
 
 export type TelemetryReadings = {
   observedAt: Date
-  oldestPending: { workClass: WorkClass; ageMs: number }[]
-  deadLetters: { workClass: WorkClass; kind: string; reason: DeadLetterReason; cohort: string; count: number }[]
-  scheduleLateness: { kind: string; latenessMs: number }[]
+  oldestPending: Array<{ workClass: WorkClass; ageMs: number }>
+  deadLetters: Array<{ workClass: WorkClass; kind: string; reason: DeadLetterReason; cohort: string; count: number }>
+  scheduleLateness: Array<{ kind: string; latenessMs: number }>
 }
 
 const allOperationKinds: OperationKind[] = [

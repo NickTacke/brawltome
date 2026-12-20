@@ -89,7 +89,7 @@ export function cardScale(monitorHeightPx: number, devicePixelRatio: number): nu
 }
 
 // the floors the site's rating graph uses, matched to the banner art
-const tierFloors: [string, number][] = [
+const tierFloors: Array<[string, number]> = [
   ['Diamond', 2000],
   ['Platinum', 1680],
   ['Gold', 1390],

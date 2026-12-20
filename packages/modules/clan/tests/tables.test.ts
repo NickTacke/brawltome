@@ -34,7 +34,7 @@ describe('clan drizzle tables', () => {
   })
 
   test('cover every clans table the code uses', async () => {
-    const rows = await database.sql<{ name: string }[]>`
+    const rows = await database.sql<Array<{ name: string }>>`
       SELECT table_name AS name FROM information_schema.tables
       WHERE table_schema = 'clans' AND table_type = 'BASE TABLE'
       ORDER BY table_name

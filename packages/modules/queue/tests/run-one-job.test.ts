@@ -59,7 +59,7 @@ async function waitForRenewals(renewals: readonly string[], method: string): Pro
 }
 
 function createSourceAdmissionSpy() {
-  const paused: { domain: string; seconds: number }[] = []
+  const paused: Array<{ domain: string; seconds: number }> = []
 
   return {
     paused,
@@ -102,7 +102,7 @@ async function acceptProofOperation(): Promise<{
 }
 
 async function readOperation(operationId: string) {
-  const [row] = await database.sql<{ status: string; attempt_count: number }[]>`
+  const [row] = await database.sql<Array<{ status: string; attempt_count: number }>>`
     SELECT status, attempt_count FROM queue.operations WHERE id = ${operationId}
   `
 
@@ -175,7 +175,7 @@ describe('runOneJob', () => {
 
   test('runOneJob traces the attempt with its kind, class and provenance source', async () => {
     const { operations } = await acceptProofOperation()
-    const spans: { name: string; attributes: unknown }[] = []
+    const spans: Array<{ name: string; attributes: unknown }> = []
 
     const tracer = {
       startSpan(name: string, options: { attributes?: unknown }) {

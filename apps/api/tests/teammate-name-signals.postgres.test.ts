@@ -174,7 +174,7 @@ describe('A teammate renamed since their last refresh', () => {
     await visit(operations, visitedPayload)
 
     const signals = async () => [
-      ...(await control<{ brawlhalla_id: number; player_name: string; profile_brawlhalla_id: number }[]>`
+      ...(await control<Array<{ brawlhalla_id: number; player_name: string; profile_brawlhalla_id: number }>>`
         SELECT brawlhalla_id, player_name, profile_brawlhalla_id FROM players.teammate_name_signals
       `),
     ]

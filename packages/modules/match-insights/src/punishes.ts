@@ -94,7 +94,7 @@ function koPunishOf(event: KoEvent, punishes: Punish[], taken: Set<number>): num
 }
 
 // one entry per KO of the match, in order: the index of the punish that ended in it, or null
-function linkKos(record: MatchRecord, punishes: Punish[]): (number | null)[] {
+function linkKos(record: MatchRecord, punishes: Punish[]): Array<number | null> {
   const taken = new Set<number>()
 
   return kosOf(record).map((event) => {
@@ -113,7 +113,7 @@ function linkKos(record: MatchRecord, punishes: Punish[]): (number | null)[] {
   })
 }
 
-export type PunishReading = { punishes: Punish[]; koPunishes: (number | null)[] }
+export type PunishReading = { punishes: Punish[]; koPunishes: Array<number | null> }
 
 /** Every punish in the match, in the order they began, and which one each KO ended. */
 export function readPunishes(record: MatchRecord, blows: Blow[]): PunishReading {

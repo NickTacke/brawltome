@@ -72,7 +72,7 @@ async function publishGeneration(mode: Mode, windowAt: Date, boards: Partial<Rec
       ${windowAt}, ${nextPublicationAt}, 1, 'brawlhalla-v1-ranked-leaderboard', 2, false, ${sql.json(provenance)})
   `
 
-  for (const [region, standings] of Object.entries(boards) as [Region, Standing[]][]) {
+  for (const [region, standings] of Object.entries(boards) as Array<[Region, Standing[]]>) {
     const snapshotId = randomUUID()
 
     await sql`

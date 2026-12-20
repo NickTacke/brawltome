@@ -87,7 +87,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       new Request('http://api.test/v1/replays', { method: 'POST', headers: siteHeaders(), body: form }),
     )
 
-    const body = (await response.json()) as { outcomes: { status: string; fileName: string }[] }
+    const body = (await response.json()) as { outcomes: Array<{ status: string; fileName: string }> }
 
     expect(response.status).toBe(200)
 
@@ -120,7 +120,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     }
 
     const [match] = await database.sql<
-      { id: string }[]
+      Array<{ id: string }>
     >`SELECT id FROM replays.matches ORDER BY created_at DESC LIMIT 1`
 
     const response = await app.fetch(
@@ -153,7 +153,7 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
       line: realLine(),
     })
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT id FROM replays.matches ORDER BY created_at DESC LIMIT 1
     `
 

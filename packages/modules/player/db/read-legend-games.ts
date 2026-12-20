@@ -21,7 +21,7 @@ export async function readLegendGames(database: Database, startsAt: string): Pro
       GROUP BY legend.legend_name_key
       ORDER BY games DESC, legend.legend_name_key
     `,
-    database.sql<{ player_count: number }[]>`
+    database.sql<Array<{ player_count: number }>>`
       SELECT count(*)::int AS player_count
       FROM players.ranked_profiles profile
       WHERE profile.last_success_at >= ${startsAt}

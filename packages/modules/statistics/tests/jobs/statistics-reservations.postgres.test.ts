@@ -69,7 +69,7 @@ function legendMetaInput(
 }
 
 async function readStatus(operationId: string): Promise<string> {
-  const [row] = await database.sql<{ status: string }[]>`
+  const [row] = await database.sql<Array<{ status: string }>>`
     SELECT status FROM queue.operations WHERE id = ${operationId}
   `
 

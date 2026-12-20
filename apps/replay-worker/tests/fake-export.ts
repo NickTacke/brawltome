@@ -55,7 +55,7 @@ export function fakeSetIndex(
 }
 
 /** A set's two sheets, the base and its weights, named by their content. */
-export function fakeSetSheets(path: string): { path: string; bytes: Uint8Array }[] {
+export function fakeSetSheets(path: string): Array<{ path: string; bytes: Uint8Array }> {
   return [fakeSheet(`${path} base`), fakeSheet(`${path} weights`)]
 }
 

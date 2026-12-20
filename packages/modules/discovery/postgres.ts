@@ -110,7 +110,7 @@ async function replaceGenerationFromStream(
   owner: ProjectionOwner,
   snapshot: ReconciliationSnapshot,
 ): Promise<void> {
-  const [generation] = await sql<{ generation_id: string }[]>`
+  const [generation] = await sql<Array<{ generation_id: string }>>`
     INSERT INTO discovery.generations (entity_kind, source_version)
     VALUES (${owner}, ${snapshot.sourceVersion}) RETURNING generation_id
   `
@@ -341,12 +341,12 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
 
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`discovery:${owner}`}, 200))`
 
-      const [generation] = await sql<{ generation_id: string; source_version: string | number }[]>`
+      const [generation] = await sql<Array<{ generation_id: string; source_version: string | number }>>`
         SELECT generation_id, source_version
         FROM discovery.generations WHERE entity_kind = ${owner} AND active FOR UPDATE
       `
 
-      const insertedReceipts = await sql<{ event_id: string }[]>`
+      const insertedReceipts = await sql<Array<{ event_id: string }>>`
         INSERT INTO discovery.event_receipts (entity_kind, event_id)
         SELECT ${owner}, event_id
         FROM unnest(${events.map(({ eventId }) => eventId)}::uuid[]) AS receipt(event_id)
@@ -435,7 +435,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
 
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`discovery:${owner}`}, 200))`
 
-      const [active] = await sql<{ source_version: string | number }[]>`
+      const [active] = await sql<Array<{ source_version: string | number }>>`
         SELECT source_version
         FROM discovery.generations WHERE entity_kind = ${owner} AND active FOR UPDATE
       `
@@ -745,7 +745,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       return null
     }
 
-    const differences = await sql<{ entity_id: number; difference_kind: ReconciliationDifference['kind'] }[]>`
+    const differences = await sql<Array<{ entity_id: number; difference_kind: ReconciliationDifference['kind'] }>>`
       SELECT entity_id, difference_kind FROM discovery.reconciliation_differences
       WHERE run_id = ${run.run_id} ORDER BY entity_id
     `
@@ -811,7 +811,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
               }
             }
 
-            const [active] = await sql<{ generation_id: string; source_version: string | number }[]>`
+            const [active] = await sql<Array<{ generation_id: string; source_version: string | number }>>`
               SELECT generation_id, source_version FROM discovery.generations
               WHERE entity_kind = ${owner} AND active FOR UPDATE
             `
@@ -847,7 +847,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
               projectedAfterCount = repaired.projectedCount
             }
 
-            const [run] = await sql<{ run_id: string }[]>`
+            const [run] = await sql<Array<{ run_id: string }>>`
               INSERT INTO discovery.reconciliation_runs
                 (operation_id, entity_kind, observed_source_version,
                  projected_version_before, projected_version_after,
@@ -918,7 +918,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       throw new Error('Discovery reconciliation interval must be a positive safe integer')
     }
 
-    const [result] = await client<{ due: boolean }[]>`
+    const [result] = await client<Array<{ due: boolean }>>`
       SELECT NOT EXISTS (
         SELECT 1 FROM discovery.reconciliation_runs
         WHERE entity_kind = ${owner}
@@ -930,7 +930,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
   }
 
   async function reconciliationEffectApplied(operationId: string): Promise<boolean> {
-    const [result] = await client<{ applied: boolean }[]>`
+    const [result] = await client<Array<{ applied: boolean }>>`
       SELECT EXISTS (
         SELECT 1 FROM discovery.reconciliation_runs WHERE operation_id = ${operationId}::uuid
       ) AS applied
@@ -940,7 +940,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
   }
 
   async function projectionEffectState(owner: ProjectionOwner, operationId: string) {
-    const [effect] = await client<{ acknowledged_at: Date | null }[]>`
+    const [effect] = await client<Array<{ acknowledged_at: Date | null }>>`
       SELECT acknowledged_at
       FROM discovery.projection_effects
       WHERE operation_id = ${operationId}::uuid AND entity_kind = ${owner}

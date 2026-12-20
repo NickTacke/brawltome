@@ -52,7 +52,7 @@ export type WeaponCounters = {
   heldMs: number
   damageTaken: number | null
   // the game's own move keys, such as nLight or GroundPound
-  moves: [string, MoveCounters][]
+  moves: Array<[string, MoveCounters]>
 }
 
 export type PlayerStats = z.infer<typeof countersSchema> & { weapons: WeaponCounters[] }

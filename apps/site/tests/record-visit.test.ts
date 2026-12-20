@@ -26,7 +26,7 @@ describe('recordVisit', () => {
   test('passes a browser visit to the api, for the visitor it came from', async () => {
     const calls: RequestInit[] = []
     const urls = stubFetch(() => ({ status: 200, body: { recorded: true } }))
-    const fetchSpy = globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }
+    const fetchSpy = globalThis.fetch as unknown as { mock: { calls: Array<[string, RequestInit]> } }
 
     await recordVisit(visit, { signals, visitor })
     calls.push(...fetchSpy.mock.calls.map(([, init]) => init))
@@ -70,7 +70,7 @@ describe('recordSiteEvent', () => {
 
   test('passes a search to the api, for the visitor it came from', async () => {
     const urls = stubFetch(() => ({ status: 200, body: { recorded: true } }))
-    const fetchSpy = globalThis.fetch as unknown as { mock: { calls: [string, RequestInit][] } }
+    const fetchSpy = globalThis.fetch as unknown as { mock: { calls: Array<[string, RequestInit]> } }
 
     await recordSiteEvent(search, { signals, visitor })
 

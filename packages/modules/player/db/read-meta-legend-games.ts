@@ -12,7 +12,7 @@ export type MetaLegendGames = { legendNameKey: string; games: number; wins: numb
 type MetaLegendGamesRow = { legend_name_key: string; games: string; wins: string; player_count: number }
 
 async function countHighRatedPlayers(database: Database, startsAt: string): Promise<number> {
-  const [players] = await database.sql<{ player_count: number }[]>`
+  const [players] = await database.sql<Array<{ player_count: number }>>`
     SELECT count(*)::int AS player_count
     FROM players.ranked_profiles profile
     WHERE profile.last_success_at >= ${startsAt}

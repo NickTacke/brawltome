@@ -100,7 +100,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
 /** The visitor's own uploads, newest first, with where each one stands. */
 export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Promise<MyReplayContract[]> {
   const rows = await sql<
-    {
+    Array<{
       uploadId: string
       fileName: string | null
       status: string
@@ -108,7 +108,7 @@ export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Pr
       matchId: string | null
       parsing: boolean
       createdAt: Date
-    }[]
+    }>
   >`
     SELECT upload.id AS "uploadId", upload.file_name AS "fileName", upload.status,
       upload.rejection->>'code' AS code, link.match_id AS "matchId", upload.created_at AS "createdAt",

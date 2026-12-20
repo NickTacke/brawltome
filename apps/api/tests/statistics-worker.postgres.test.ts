@@ -233,7 +233,7 @@ describe('Statistics durable production worker', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const attempts = await sql<{ kind: string; attempt_count: number; status: string }[]>`
+      const attempts = await sql<Array<{ kind: string; attempt_count: number; status: string }>>`
         SELECT kind, attempt_count, status FROM queue.operations
         WHERE kind IN ('statistics-ranked-collection', 'statistics-lifetime-collection')
         ORDER BY kind
@@ -244,14 +244,14 @@ describe('Statistics durable production worker', () => {
         { kind: 'statistics-ranked-collection', attempt_count: 1, status: 'succeeded' },
       ])
 
-      const [reservations] = await sql<{ count: string }[]>`
+      const [reservations] = await sql<Array<{ count: string }>>`
         SELECT count(*)::text AS count FROM request_admission.source_reservations
         WHERE domain = 'brawlhalla-v1'
       `
 
       expect(reservations.count).toBe('3')
 
-      const [rankedOperation] = await sql<{ id: string }[]>`
+      const [rankedOperation] = await sql<Array<{ id: string }>>`
         UPDATE queue.operations
         SET status = 'dead_letter', completed_at = clock_timestamp()
         WHERE kind = 'statistics-ranked-collection'
@@ -285,21 +285,21 @@ describe('Statistics durable production worker', () => {
 
       expect(replaySourceCalls).toBe(0)
 
-      const [replayOperation] = await sql<{ status: string }[]>`
+      const [replayOperation] = await sql<Array<{ status: string }>>`
         SELECT status FROM queue.operations
         WHERE replayed_from_operation_id = ${rankedOperation.id}
       `
 
       expect(replayOperation.status).toBe('succeeded')
 
-      const [reservationsAfterReplay] = await sql<{ count: string }[]>`
+      const [reservationsAfterReplay] = await sql<Array<{ count: string }>>`
         SELECT count(*)::text AS count FROM request_admission.source_reservations
         WHERE domain = 'brawlhalla-v1'
       `
 
       expect(reservationsAfterReplay.count).toBe('3')
 
-      const [sourceAttempts] = await sql<{ count: string }[]>`
+      const [sourceAttempts] = await sql<Array<{ count: string }>>`
         SELECT count(*)::text AS count FROM statistics.collection_attempts
       `
 

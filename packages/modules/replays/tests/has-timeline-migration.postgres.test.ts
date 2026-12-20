@@ -38,7 +38,7 @@ describe.skipIf(!connectionString)('replays 0006 has_timeline migration', () => 
 
     await database.sql`INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, 64)`
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       INSERT INTO replays.matches (digest, candidate_key, patch, format, build, map_id, map_name, mode_name,
         is_ranked, is_custom, has_teams, has_team_damage, duration_ms, is_reliable, failed_checks, unchecked,
         timeline_key, art_state, art_failure, art_manifest_key)

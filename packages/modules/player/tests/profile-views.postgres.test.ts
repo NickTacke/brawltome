@@ -44,7 +44,7 @@ describe('Profile view demand', () => {
                ((clock_timestamp() AT TIME ZONE 'UTC')::date - 40, 4, 1)
       `
 
-      const [today] = await control<{ views: number }[]>`
+      const [today] = await control<Array<{ views: number }>>`
         SELECT views FROM players.profile_view_days
         WHERE brawlhalla_id = 1 AND day = (clock_timestamp() AT TIME ZONE 'UTC')::date
       `
@@ -65,7 +65,7 @@ describe('Profile view demand', () => {
       expect(await views.trim({ keepDays: 30 })).toBe(1)
 
       expect(
-        (await control<{ brawlhalla_id: number }[]>`SELECT brawlhalla_id FROM players.profile_view_days`).map(
+        (await control<Array<{ brawlhalla_id: number }>>`SELECT brawlhalla_id FROM players.profile_view_days`).map(
           ({ brawlhalla_id }) => brawlhalla_id,
         ),
       ).not.toContain(4)
@@ -108,7 +108,7 @@ describe('Profile view demand', () => {
         await views.recordView(brawlhallaId)
       }
 
-      const recorded = await control<{ brawlhalla_id: number }[]>`
+      const recorded = await control<Array<{ brawlhalla_id: number }>>`
         SELECT brawlhalla_id FROM players.profile_view_days WHERE brawlhalla_id > 100 ORDER BY brawlhalla_id
       `
 

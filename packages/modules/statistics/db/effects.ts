@@ -42,7 +42,7 @@ export const statisticsLegendMetaPublicationEffects = statisticsSchema.table(
 type EffectLookup = { effectOperationId: string }
 
 export async function statisticsCollectionEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
-  const [effect] = await sql<{ operation_id: string }[]>`
+  const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM statistics.statistics_collection_effects
     WHERE operation_id = ${lease.effectOperationId}
   `
@@ -51,7 +51,7 @@ export async function statisticsCollectionEffectState(sql: Sql, lease: EffectLoo
 }
 
 export async function statisticsPublicationEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
-  const [effect] = await sql<{ operation_id: string }[]>`
+  const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM statistics.statistics_publication_effects
     WHERE operation_id = ${lease.effectOperationId}
   `
@@ -60,7 +60,7 @@ export async function statisticsPublicationEffectState(sql: Sql, lease: EffectLo
 }
 
 export async function legendMetaPublicationEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
-  const [effect] = await sql<{ operation_id: string }[]>`
+  const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id
     FROM statistics.statistics_legend_meta_publication_effects
     WHERE operation_id = ${lease.effectOperationId}

@@ -104,8 +104,8 @@ function coveredCellsKey({ cohortCells, scope }: StatisticsHistoryContractSnapsh
 export function expectedCompatibilityReasonCodes(
   newer: StatisticsHistoryContractSnapshot,
   older: StatisticsHistoryContractSnapshot,
-): StatisticsHistoryCompatibilityReasonContract['code'][] {
-  const reasons: StatisticsHistoryCompatibilityReasonContract['code'][] = []
+): Array<StatisticsHistoryCompatibilityReasonContract['code']> {
+  const reasons: Array<StatisticsHistoryCompatibilityReasonContract['code']> = []
 
   if (newer.season !== null || older.season !== null) {
     if (newer.season === null || older.season === null) {
@@ -174,14 +174,14 @@ export function validateExactHistoryDeltaKeys(
 }
 
 export function validateHistoryStructure(
-  entries: readonly {
+  entries: ReadonlyArray<{
     snapshot: StatisticsHistoryContractSnapshot
     comparisonToPrevious: null | {
       status: 'available' | 'incompatible'
       previousSnapshotId: string
       reasons?: readonly StatisticsHistoryCompatibilityReasonContract[]
     }
-  }[],
+  }>,
   context: {
     addIssue(issue: { code: 'custom'; message: string; path?: PropertyKey[] }): void
   },

@@ -54,7 +54,7 @@ export function createPostgresPlayerReferences(database: Database): PlayerRefere
 
 // one alias per normalized spelling, the current one before the legacy import's, newest first
 async function readAliases(database: Database, brawlhallaId: number): Promise<string[]> {
-  const rows = await database.sql<{ display_alias: string }[]>`
+  const rows = await database.sql<Array<{ display_alias: string }>>`
     SELECT display_alias
     FROM (
       SELECT DISTINCT ON (normalized_alias) normalized_alias, display_alias, observed_at, source_rank

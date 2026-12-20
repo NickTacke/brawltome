@@ -4,7 +4,7 @@ import type { LeaseAuthorityResult, RenewResult } from '../model'
 
 /** Extends a lease the worker still holds. Run on the renewals pool, so a busy main pool cannot let it expire. */
 export async function renewLease(renewals: Database, lease: Lease<unknown>, leaseMs: number): Promise<RenewResult> {
-  const renewed = await renewals.sql<{ id: string }[]>`
+  const renewed = await renewals.sql<Array<{ id: string }>>`
     UPDATE queue.operations
     SET lease_expires_at = clock_timestamp() + (${leaseMs} * interval '1 millisecond'),
         updated_at = clock_timestamp()
@@ -23,7 +23,7 @@ export async function renewLeaseWithAuthority(
   lease: Lease<unknown>,
   leaseMs: number,
 ): Promise<LeaseAuthorityResult> {
-  const [renewed] = await renewals.sql<{ lease_expires_at: Date }[]>`
+  const [renewed] = await renewals.sql<Array<{ lease_expires_at: Date }>>`
     UPDATE queue.operations
     SET lease_expires_at = clock_timestamp() + (${leaseMs} * interval '1 millisecond'),
         updated_at = clock_timestamp()

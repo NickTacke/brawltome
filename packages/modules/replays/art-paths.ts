@@ -7,7 +7,7 @@ import { MAX_ART_FILE_BYTES } from './limits'
 
 export type ArtFileKind = 'art' | 'sheet' | 'anim' | 'map' | 'set-index'
 
-const artPathRules: { pattern: RegExp; kind: ArtFileKind; contentType: string }[] = [
+const artPathRules: Array<{ pattern: RegExp; kind: ArtFileKind; contentType: string }> = [
   { pattern: /^art\/[0-9a-f]{32}\.json$/, kind: 'art', contentType: 'application/json' },
   { pattern: /^maps\/[0-9a-f]{32}\.json$/, kind: 'map', contentType: 'application/json' },
   { pattern: /^sheets\/[0-9a-f]{16}\.webp$/, kind: 'sheet', contentType: 'image/webp' },

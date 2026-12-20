@@ -72,7 +72,7 @@ export function rawPlacement(
 
 export function createSourceAdmission() {
   const admitted: SourceDomain[] = []
-  const pauses: { domain: SourceDomain; seconds: number }[] = []
+  const pauses: Array<{ domain: SourceDomain; seconds: number }> = []
 
   const sourceAdmission: SourceAdmissionPort = {
     admitSource: async ({ domain }) => {
@@ -111,7 +111,7 @@ export async function enqueue(
 
 export async function readOperation(database: TestDatabase, kind: string) {
   const [operation] = await database.sql<
-    { status: string; attemptCount: number; waitSeconds: number; errorCode: string | null }[]
+    Array<{ status: string; attemptCount: number; waitSeconds: number; errorCode: string | null }>
   >`
     SELECT status, attempt_count AS "attemptCount", last_error->>'code' AS "errorCode",
       round(extract(epoch FROM available_at - clock_timestamp()))::int AS "waitSeconds"

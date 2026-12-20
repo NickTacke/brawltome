@@ -5,7 +5,7 @@ import type { MatchInsights, Moment, ReviewScope } from '@brawltome/contracts'
 
 export type ReviewChoice = { key: ReviewScope; label: string; stops: Moment[] }
 
-const scopeLabels: [ReviewScope, string][] = [
+const scopeLabels: Array<[ReviewScope, string]> = [
   ['key', 'Key moments'],
   ['taken', 'Hits taken'],
   ['dealt', 'Punishes landed'],

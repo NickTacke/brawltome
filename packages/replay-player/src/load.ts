@@ -687,8 +687,8 @@ const setsOf = (drawable: Drawable) => [...new Set(drawable.sets.values())]
 
 // startFramesOf is every frame a player (in each of their looks) or the objects (by look) show in the first seconds,
 // with the set it's drawn with
-function startFramesOf(art: ManifestArt, drawable: Drawable): [ArtSet, Frame][] {
-  const starts: [ArtSet | undefined, number[]][] = art.startByLook
+function startFramesOf(art: ManifestArt, drawable: Drawable): Array<[ArtSet, Frame]> {
+  const starts: Array<[ArtSet | undefined, number[]]> = art.startByLook
     ? Object.entries(art.startByLook).map(([look, indexes]) => [drawable.sets.get(look), indexes])
     : setsOf(drawable).map((set) => [set, art.startAnimations])
 
@@ -727,7 +727,7 @@ function sheetsDrawn(set: ArtSet, frame: Frame, sheets: Sheets, into: Set<string
 }
 
 // firstSheetsOf is the sheets the first seconds draw: each start animation's pieces, the first candidate of each
-function firstSheetsOf(drawables: [ManifestArt, Drawable][], sheets: Sheets): Set<string> {
+function firstSheetsOf(drawables: Array<[ManifestArt, Drawable]>, sheets: Sheets): Set<string> {
   const firstSheets = new Set<string>()
 
   for (const [art, drawable] of drawables) {
@@ -764,7 +764,7 @@ function setSheetsDrawnOf(drawables: Drawable[], groups: Group[], sheets: Sheets
 
 // loadRest loads, in the background, the other animations, then every sheet in the order playback first needs it, then
 // the sets' sheets the animations draw from
-async function loadRest(store: Store, drawables: [ManifestArt, Drawable][], sheets: Sheets, groups: Group[]) {
+async function loadRest(store: Store, drawables: Array<[ManifestArt, Drawable]>, sheets: Sheets, groups: Group[]) {
   await Promise.all(
     drawables.map(async ([art, drawable]) => {
       if (art.rest) {
@@ -862,7 +862,7 @@ export async function loadReplay(manifestUrl: string | URL, options: LoadOptions
     }
   }
 
-  const drawables: [ManifestArt, Drawable][] = [...players.values()].map((player) => [player.info, player])
+  const drawables: Array<[ManifestArt, Drawable]> = [...players.values()].map((player) => [player.info, player])
 
   if (manifest.objects && objects) {
     drawables.push([manifest.objects, objects])

@@ -33,7 +33,7 @@ export function fixtureNowMs(status: AppStatus): number {
   return newestMs + FIXTURE_CLOCK_AHEAD_MS
 }
 
-function recentMatch(minutesAgo: number, names: [string, string][], ratingChange: number): RecentMatch {
+function recentMatch(minutesAgo: number, names: Array<[string, string]>, ratingChange: number): RecentMatch {
   const opponents = names.map(([name, legend], index) => ({ brawlhallaId: 91913800 + index, name, legend }))
 
   return { startedAtMs: EVENING_MS - minutesAgo * MINUTE_MS, opponents, isWin: ratingChange > 0, ratingChange }

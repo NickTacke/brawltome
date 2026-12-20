@@ -103,7 +103,7 @@ async function storeAlias(brawlhallaId: number, alias: string) {
 }
 
 // career legends in the order given, each with its games; the read ranks them by games, not by this order
-async function storeCareerLegends(brawlhallaId: number, name: string, legends: { key: string; games: number }[]) {
+async function storeCareerLegends(brawlhallaId: number, name: string, legends: Array<{ key: string; games: number }>) {
   await database.sql`
     INSERT INTO players.career_profiles
       (brawlhalla_id, player_name, checked_at, last_success_at, snapshot_source, xp, level, xp_percentage,

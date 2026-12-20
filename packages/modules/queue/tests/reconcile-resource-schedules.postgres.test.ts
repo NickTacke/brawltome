@@ -54,7 +54,7 @@ function reconcile(schedules: ResourceSchedule[], observedAt: Date) {
 }
 
 function enabledCount() {
-  return database.sql<{ count: number }[]>`
+  return database.sql<Array<{ count: number }>>`
     SELECT count(*)::integer AS count FROM queue.schedules
     WHERE enabled AND provenance->>'source' = ${provenanceSource}
   `.then(([row]) => row.count)

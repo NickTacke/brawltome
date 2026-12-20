@@ -61,25 +61,25 @@ export const CAMERA = {
 // the parts of a line's timeline the camera reads
 export type CameraTimeline = {
   endStep: number
-  state: Record<string, { status?: [number, string][] }>
+  state: Record<string, { status?: Array<[number, string]> }>
   positions: { every: number } & Record<string, { from: number; x: number[]; y: number[] } | number>
-  objects?: {
+  objects?: Array<{
     from: number
     to: number
     class: string
     owner: number | null
-    transform: [number, number, number, number, number, number, number][]
-    alpha?: [number, number][]
-  }[]
+    transform: Array<[number, number, number, number, number, number, number]>
+    alpha?: Array<[number, number]>
+  }>
 }
 
 // what the camera frames at one update: each player's position (their feet) and whether they're on the spawn bot,
 // and the items that pull at it
 export type CameraInput = {
-  players: { x: number; y: number; onSpawnBot: boolean }[]
+  players: Array<{ x: number; y: number; onSpawnBot: boolean }>
   // hard: the view takes its room whole, but none below it (a thrown weapon in flight, in a match of two players);
   // soft: the view grows towards its room by no more than itemReach an update
-  items: { x: number; y: number; hard: boolean }[]
+  items: Array<{ x: number; y: number; hard: boolean }>
 }
 
 export type CameraOptions = {
@@ -551,11 +551,11 @@ function botStartAfterKo(samples: Samples, every: number, koStep: number, until:
 
 // spawnBotSpansOf is when a player is on the spawn bot (its states 2 and 3): from where a KO'd player starts back to
 // the respawn point, through respawning; before that they wait where they were knocked out (state 1)
-function spawnBotSpansOf(timeline: CameraTimeline, slot: string): [number, number][] {
+function spawnBotSpansOf(timeline: CameraTimeline, slot: string): Array<[number, number]> {
   const status = timeline.state[slot].status ?? []
   const samples = samplesOf(timeline, slot)
   const every = timeline.positions.every
-  const spans: [number, number][] = []
+  const spans: Array<[number, number]> = []
 
   for (let i = 0; i < status.length; i++) {
     const [from, name] = status[i]

@@ -163,7 +163,7 @@ export function createPostgresPlayerNameVerifications(database: Database) {
     playerName: string,
     spent: boolean,
   ): Promise<NameVerificationOutcome> {
-    const [row] = await sql<{ outcome: NameVerificationOutcome }[]>`
+    const [row] = await sql<Array<{ outcome: NameVerificationOutcome }>>`
       WITH current AS (
         SELECT (
           SELECT player_name FROM players.ranked_profiles
@@ -205,7 +205,7 @@ export function createPostgresPlayerNameVerifications(database: Database) {
         await sql`SELECT pg_advisory_xact_lock(hashtext('players.name_verifications'))`
         const now = policy.now ?? null
 
-        const [window] = await sql<{ used: number }[]>`
+        const [window] = await sql<Array<{ used: number }>>`
           SELECT count(*)::integer AS used FROM players.name_verifications
           WHERE spent AND (
             checked_at > coalesce(${now}::timestamptz, clock_timestamp()) - ${policy.windowMs} * interval '1 millisecond'
@@ -256,7 +256,7 @@ export function createPostgresPlayerNameVerifications(database: Database) {
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as Sql
 
-        const [row] = await sql<{ observed: boolean; refreshed: boolean }[]>`
+        const [row] = await sql<Array<{ observed: boolean; refreshed: boolean }>>`
           SELECT (observation.player_name IS NOT DISTINCT FROM attempt.player_name
                    OR team_name.player_name IS NOT DISTINCT FROM attempt.player_name) AS observed,
                  coalesce(live.observed_at > attempt.v0_observed_at, false) AS refreshed

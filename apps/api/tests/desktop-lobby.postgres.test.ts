@@ -82,7 +82,7 @@ function standing(rating: number) {
 }
 
 async function countRefreshes(brawlhallaId: number): Promise<number> {
-  const [row] = await database.sql<{ count: number }[]>`
+  const [row] = await database.sql<Array<{ count: number }>>`
     SELECT count(*)::integer AS count FROM queue.operations
     WHERE kind = 'interactive-player-refresh' AND resource_key = ${`player:${brawlhallaId}`}
   `

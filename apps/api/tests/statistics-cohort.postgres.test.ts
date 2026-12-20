@@ -359,7 +359,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [failed] = await sql<{ status: string; attempt_count: number }[]>`
+      const [failed] = await sql<Array<{ status: string; attempt_count: number }>>`
         SELECT status, attempt_count FROM queue.operations WHERE id = ${retry.operationId}
       `
 
@@ -451,7 +451,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [attempts] = await sql<{ count: string }[]>`
+      const [attempts] = await sql<Array<{ count: string }>>`
         SELECT count(*)::text AS count FROM statistics.collection_attempts
         WHERE cohort_id = ${replayLease.payload.cohortId}
           AND brawlhalla_id = ${replayLease.payload.brawlhallaId} AND product = 'ranked'
@@ -501,7 +501,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [stored] = await sql<{ count: string; rating: number }[]>`
+      const [stored] = await sql<Array<{ count: string; rating: number }>>`
         SELECT count(*)::text AS count, max((evidence->>'rating')::integer) AS rating
         FROM statistics.observations
         WHERE effect_operation_id = ${lease.effectOperationId}
@@ -565,7 +565,7 @@ describe('Statistics EU Diamond+ production tracer', () => {
 
     const setup = postgres(connectionString, { max: 1 })
 
-    const [finalAttempt] = await setup<{ id: string }[]>`
+    const [finalAttempt] = await setup<Array<{ id: string }>>`
       WITH selected AS (
         SELECT id FROM queue.operations
         WHERE kind = 'statistics-ranked-collection' AND status = 'pending'
@@ -613,11 +613,11 @@ describe('Statistics EU Diamond+ production tracer', () => {
     const sql = postgres(connectionString, { max: 1 })
 
     try {
-      const [operation] = await sql<{ status: string; attempt_count: number }[]>`
+      const [operation] = await sql<Array<{ status: string; attempt_count: number }>>`
         SELECT status, attempt_count FROM queue.operations WHERE id = ${lease.operationId}
       `
 
-      const [count] = await sql<{ count: string }[]>`
+      const [count] = await sql<Array<{ count: string }>>`
         SELECT count(*)::text AS count FROM statistics.observations
         WHERE effect_operation_id = ${lease.effectOperationId}
       `

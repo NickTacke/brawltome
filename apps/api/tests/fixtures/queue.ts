@@ -126,12 +126,12 @@ export function createLeaderboardTestJob(
 export function createStatisticsTestJobs(
   statistics: WorkerStatisticsDependencies['statistics'],
   overrides: Partial<WorkerStatisticsDependencies> = {},
-): JobDefinition<unknown>[] {
+): Array<JobDefinition<unknown>> {
   return createStatisticsJobs({ ...idleStatisticsDependencies, statistics, ...overrides })
 }
 
 // the job list only runs these when a job executes, and these tests are about what the jobs tell claim
-function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): JobDefinition<unknown>[] {
+function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): Array<JobDefinition<unknown>> {
   return createWorkerJobs({
     ranking: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
     leaderboards: idleLeaderboardDependencies,
@@ -195,7 +195,7 @@ const testProofEffectStore: ProofEffectStore = {
   ...proofEffectStore,
   async readRows(database, operationId) {
     const [{ table }] = await database.sql<
-      { table: string | null }[]
+      Array<{ table: string | null }>
     >`SELECT to_regclass('accounts.proof_effects') AS table`
 
     return table ? proofEffectStore.readRows(database, operationId) : []
@@ -217,7 +217,7 @@ export function createTestDeadLetters(database: Database) {
 }
 
 // the worker's job list with no dependencies wired, for tests about which jobs exist rather than what they do
-export function createTestJobs(): JobDefinition<unknown>[] {
+export function createTestJobs(): Array<JobDefinition<unknown>> {
   return [...createIdleWorkerJobs(noDiscoveryEffects), testJob]
 }
 
@@ -225,7 +225,7 @@ export function createTestJobs(): JobDefinition<unknown>[] {
 export function runOneWithJobs(
   queue: QueueWorker,
   workerId: string,
-  { jobs, ...options }: RunOneJobOptions & { jobs: readonly JobDefinition<unknown>[] },
+  { jobs, ...options }: RunOneJobOptions & { jobs: ReadonlyArray<JobDefinition<unknown>> },
 ): Promise<boolean> {
   return runOneJob(queue, workerId, createJobRegistry(jobs), options)
 }

@@ -43,7 +43,7 @@ type NameDetailsProps = { aliases: string[]; region: string | null; playerId: nu
 /** The row under the name: aliases, region and the pin button, whichever apply, with a dot between each. */
 export function NameDetails({ aliases, region, playerId }: NameDetailsProps) {
   const account = useRailAccount()
-  const parts: { key: string; content: ReactNode }[] = []
+  const parts: Array<{ key: string; content: ReactNode }> = []
 
   if (aliases.length > 0) {
     parts.push({ key: 'aliases', content: <AliasesButton aliases={aliases} /> })

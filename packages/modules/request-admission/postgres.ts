@@ -126,7 +126,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`actor:${reservationKey}`}, 0))`
 
-      const [existing] = await sql<{ reservation_key: string }[]>`
+      const [existing] = await sql<Array<{ reservation_key: string }>>`
         SELECT reservation_key FROM request_admission.actor_reservations
         WHERE reservation_key = ${reservationKey}
       `
@@ -279,7 +279,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     admitActorOnce,
 
     async hasActorReservation(reservationKey: string): Promise<boolean> {
-      const [existing] = await client<{ exists: boolean }[]>`
+      const [existing] = await client<Array<{ exists: boolean }>>`
         SELECT EXISTS (
           SELECT 1 FROM request_admission.actor_reservations WHERE reservation_key = ${reservationKey}
         ) AS exists
@@ -348,7 +348,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
           WHERE domain = ${input.domain} AND window_started_at < ${window.windowStartedAt}
         `
 
-        const [existing] = await sql<{ units: number }[]>`
+        const [existing] = await sql<Array<{ units: number }>>`
           SELECT units FROM request_admission.source_reservations
           WHERE domain = ${input.domain} AND reservation_key = ${input.reservationKey}
         `
@@ -433,7 +433,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
         throw new Error(`Unknown source admission domain: ${domain}`)
       }
 
-      const [state] = await client<{ paused_until: Date }[]>`
+      const [state] = await client<Array<{ paused_until: Date }>>`
         SELECT paused_until FROM request_admission.source_backoffs
         WHERE domain = ${domain} AND paused_until > clock_timestamp()
       `
@@ -447,7 +447,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
       const maximumWindow = Math.max(...domains.map((domain) => sourceWindowSeconds[domain] ?? windowSeconds))
       const rollingStartedAt = new Date(window.now.getTime() - maximumWindow * 1_000)
 
-      const rows = await client<{ domain: SourceDomain; admitted_at: Date; units: number }[]>`
+      const rows = await client<Array<{ domain: SourceDomain; admitted_at: Date; units: number }>>`
         SELECT domain, admitted_at, units
         FROM request_admission.source_reservations
         WHERE admitted_at > ${rollingStartedAt}
@@ -472,16 +472,16 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
     },
 
     async inspectUsage() {
-      const [actors] = await client<{ units: number }[]>`
+      const [actors] = await client<Array<{ units: number }>>`
         SELECT coalesce(sum(units), 0)::integer AS units FROM request_admission.actor_windows
       `
 
-      const sources = await client<{ domain: SourceDomain; units: number }[]>`
+      const sources = await client<Array<{ domain: SourceDomain; units: number }>>`
         SELECT domain, coalesce(sum(units), 0)::integer AS units
         FROM request_admission.source_windows GROUP BY domain
       `
 
-      const [reservations] = await client<{ count: number }[]>`
+      const [reservations] = await client<Array<{ count: number }>>`
         SELECT count(*)::integer AS count FROM request_admission.source_reservations
       `
 

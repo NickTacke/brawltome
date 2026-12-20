@@ -80,7 +80,7 @@ export async function recordTeammateNameSignals(
   const brawlhallaIds = input.names.map(({ brawlhallaId }) => brawlhallaId)
   const playerNames = input.names.map(({ playerName }) => playerName)
 
-  const recorded = await sql<{ brawlhalla_id: number }[]>`
+  const recorded = await sql<Array<{ brawlhalla_id: number }>>`
     WITH input AS (
       SELECT DISTINCT ON (brawlhalla_id) brawlhalla_id, player_name
       FROM unnest(${brawlhallaIds}::integer[], ${playerNames}::text[]) AS input(brawlhalla_id, player_name)

@@ -7,7 +7,7 @@ export type Life = {
   startMs: number
   endMs: number
   // [ms, damage taken so far in this life]
-  damage: [number, number][]
+  damage: Array<[number, number]>
   isKo: boolean
 }
 

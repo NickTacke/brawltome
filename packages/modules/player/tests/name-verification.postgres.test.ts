@@ -307,7 +307,7 @@ describe('Player name verification suppression', () => {
     await disprove('Second Half', 2)
 
     // each refresh of one of the two teammates flips the signal, also after the 14 day dedupe
-    const flips: [string, number][] = [
+    const flips: Array<[string, number]> = [
       ['First Half', 3],
       ['Second Half', 17],
       ['First Half', 18],
@@ -337,7 +337,7 @@ describe('Player name verification suppression', () => {
   })
 
   test('failed checks back off for 1h, 6h, then 24h; pending claims hold for a day', async () => {
-    const cases: [number, number, number, boolean][] = [
+    const cases: Array<[number, number, number, boolean]> = [
       // [id, failures, hours since check, eligible]
       [1, 1, 0.5, false],
       [2, 1, 2, true],
@@ -443,7 +443,7 @@ describe('Player name verification claims', () => {
     expect(await verifications.recordChecked(2, 'Cached Two')).toBe('confirmed_stale')
     expect(await verifications.recordFailed(3, 'New Three')).toBe('failed')
 
-    const rows = await control<{ outcome: string; failures: number; spent: boolean }[]>`
+    const rows = await control<Array<{ outcome: string; failures: number; spent: boolean }>>`
       SELECT outcome, failures, spent FROM players.name_verifications ORDER BY brawlhalla_id
     `
 
@@ -477,7 +477,7 @@ describe('Player name verification claims', () => {
     expect(await verifications.prepare(3, 'New')).toEqual({ state: 'obsolete' })
     expect(await verifications.prepare(4, 'New')).toEqual({ state: 'needed' })
 
-    const rows = await control<{ brawlhalla_id: number; outcome: string; spent: boolean }[]>`
+    const rows = await control<Array<{ brawlhalla_id: number; outcome: string; spent: boolean }>>`
       SELECT brawlhalla_id, outcome, spent FROM players.name_verifications ORDER BY brawlhalla_id
     `
 
@@ -514,7 +514,7 @@ describe('Player name verification claims', () => {
     await names.applyLeaderboardNames({ observedAt: ago(hourMs), players: [{ brawlhallaId: 1, name: 'First' }] })
     await names.applyLeaderboardNames({ observedAt: now, players: [{ brawlhallaId: 1, name: 'Second' }] })
 
-    const [row] = await control<{ player_name: string; previous_player_name: string | null }[]>`
+    const [row] = await control<Array<{ player_name: string; previous_player_name: string | null }>>`
       SELECT player_name, previous_player_name FROM players.leaderboard_name_observations
     `
 

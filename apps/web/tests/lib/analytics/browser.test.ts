@@ -61,7 +61,7 @@ describe('sendPayload', () => {
 
   test('falls back to keepalive fetch when sendBeacon is missing or refuses', () => {
     for (const nav of [{}, { sendBeacon: () => false }]) {
-      const calls: [string, RequestInit][] = []
+      const calls: Array<[string, RequestInit]> = []
 
       const ok = sendPayload(
         '{"a":1}',

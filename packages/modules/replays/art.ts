@@ -87,7 +87,7 @@ export async function claimArtJob(deps: ReplaysDeps, report: WorkerReport): Prom
 
 // a pending job that waits for its patch's sets is passed by until its wait is over
 async function takeNextArtJob(sql: Sql, canDrawSets: boolean): Promise<(LiveArtJob & { leaseToken: string }) | null> {
-  const [job] = await sql<(LiveArtJob & { leaseToken: string })[]>`
+  const [job] = await sql<Array<LiveArtJob & { leaseToken: string }>>`
     WITH candidate AS (
       SELECT job.id FROM replays.art_jobs AS job
       LEFT JOIN replays.matches AS match ON match.id = job.match_id
@@ -120,7 +120,7 @@ async function setIndexOf(sql: Sql, patch: string, setFormat: number | null): Pr
     return null
   }
 
-  const [index] = await sql<{ path: string }[]>`
+  const [index] = await sql<Array<{ path: string }>>`
     SELECT path FROM replays.set_indexes WHERE patch = ${patch} AND format = ${setFormat}
   `
 

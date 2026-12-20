@@ -223,7 +223,7 @@ describe('Statistics immutable Ranking adapter', () => {
     { name: 'reloads every region once a newer generation is published', current: newerGenerationId },
   ]) {
     test(scenario.name, async () => {
-      const requests: { pageSize?: number }[] = []
+      const requests: Array<{ pageSize?: number }> = []
       let launchReconciliations = 0
 
       const statistics = {
@@ -287,7 +287,7 @@ describe('Statistics immutable Ranking adapter', () => {
   }
 
   test('reconciles a launch source with one generation per region once, then only probes it', async () => {
-    const requests: { pageSize?: number }[] = []
+    const requests: Array<{ pageSize?: number }> = []
     let launchReconciliations = 0
     let sourceGenerationId = generationId
 

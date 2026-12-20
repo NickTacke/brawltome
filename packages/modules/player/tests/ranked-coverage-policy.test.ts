@@ -17,7 +17,7 @@ function agedBy(ageMs: number): Date {
 }
 
 function dueIds(
-  candidates: { brawlhallaId: number; rating: number; lastSuccessAt: Date | null }[],
+  candidates: Array<{ brawlhallaId: number; rating: number; lastSuccessAt: Date | null }>,
   attempts: ReadonlyMap<number, RankedCoverageAttempt> = new Map(),
 ): number[] {
   return dueCoverageRefreshes({ candidates, attempts, now }).map(({ brawlhallaId }) => brawlhallaId)

@@ -16,7 +16,7 @@ export type RawEvent = {
   direction?: string
 }
 
-type Series = [number, unknown][]
+type Series = Array<[number, unknown]>
 
 type RawPlayer = { slot: number; team: number; name: string }
 

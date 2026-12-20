@@ -58,7 +58,13 @@ type StepOutput = { kind: 'done'; stdout: string } | Failure
 
 // what the runner reads of the export's plan (ExportPlan in the export's scripts/export-plan.ts); with --sets, the
 // sets its manifest will name, which the art bucket must hold before the manifest is sent
-type ExportPlan = { patch: string; mapId: number; groups: { path: string }[]; map: { path: string }; sets?: string[] }
+type ExportPlan = {
+  patch: string
+  mapId: number
+  groups: Array<{ path: string }>
+  map: { path: string }
+  sets?: string[]
+}
 
 export class ArtRunner {
   constructor(private readonly deps: ArtRunnerDeps) {}

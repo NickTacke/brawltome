@@ -146,12 +146,12 @@ async function startCollection(
 
   const readOperation = async () => {
     const [operation] = await sql<
-      {
+      Array<{
         status: string
         attempt_count: number
         wait_ms: number
         error_code: string | null
-      }[]
+      }>
     >`
       SELECT status, attempt_count, last_error ->> 'code' AS error_code,
              (extract(epoch FROM available_at - clock_timestamp()) * 1000)::integer AS wait_ms
@@ -167,7 +167,7 @@ async function startCollection(
   `
 
   const readAttemptNumbers = async () => {
-    const rows = await sql<{ attempt_number: number }[]>`
+    const rows = await sql<Array<{ attempt_number: number }>>`
       SELECT attempt_number FROM statistics.collection_attempts ORDER BY attempt_number
     `
 

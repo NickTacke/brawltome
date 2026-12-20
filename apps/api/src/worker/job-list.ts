@@ -124,7 +124,7 @@ export type WorkerJobDependencies = {
   esports: WorkerEsportsDependencies
 }
 
-function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): JobDefinition<unknown>[] {
+function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): Array<JobDefinition<unknown>> {
   const { work, checks, playerSource, clanSource, leaseActive } = discovery
 
   const playerProjection = createPlayerDiscoveryProjectionJob({
@@ -153,7 +153,7 @@ function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): JobDefinit
   return [playerProjection, clanProjection, reconciliation]
 }
 
-function createClanJobs(clan: WorkerClanDependencies): JobDefinition<unknown>[] {
+function createClanJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {
   const { clans, createBrawlhallaClient, weeklySnapshot } = clan
 
   const createAdmittedSource: ClanRefreshJobDependencies['createAdmittedSource'] = (admitSource) =>
@@ -168,7 +168,7 @@ function createClanJobs(clan: WorkerClanDependencies): JobDefinition<unknown>[] 
 function createPlayerJobs(
   player: WorkerPlayerDependencies,
   primaryMonitoring: WorkerAccountsDependencies['primaryMonitoring'],
-): JobDefinition<unknown>[] {
+): Array<JobDefinition<unknown>> {
   const { rankedPlayers, careerPlayers, createBrawlhallaClient, resolveLegendReference, verifyName } = player
 
   const interactiveRefresh = createInteractivePlayerRefreshJob({
@@ -209,13 +209,13 @@ function createPlayerJobs(
   return [interactiveRefresh, rankedPulse, nameVerification]
 }
 
-function createLeaderboardJobs(leaderboards: WorkerLeaderboardDependencies): JobDefinition<unknown>[] {
+function createLeaderboardJobs(leaderboards: WorkerLeaderboardDependencies): Array<JobDefinition<unknown>> {
   const collections = leaderboardOperationKinds.map((kind) => createLeaderboardCollectionJob(kind, leaderboards))
 
   return [...collections, createLeaderboardDeepCrawlJob(leaderboards)]
 }
 
-export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): JobDefinition<unknown>[] {
+export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): Array<JobDefinition<unknown>> {
   return [
     createStatisticsRankedCollectionJob(statistics),
     createStatisticsLifetimeCollectionJob(statistics),
@@ -224,7 +224,7 @@ export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): 
   ]
 }
 
-function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Telemetry): JobDefinition<unknown>[] {
+function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Telemetry): Array<JobDefinition<unknown>> {
   const { database } = esports
 
   // through telemetry, so source_calls_total counts every brawltools call
@@ -256,7 +256,7 @@ function createProofJob(
   })
 }
 
-export function createWorkerJobs(dependencies: WorkerJobDependencies): JobDefinition<unknown>[] {
+export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<JobDefinition<unknown>> {
   const rankingRetention = createRankingRetentionJob({
     store: dependencies.ranking,
     isEnabled: dependencies.isRankingRetentionEnabled,

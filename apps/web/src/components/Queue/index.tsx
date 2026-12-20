@@ -32,7 +32,7 @@ type AvailableActivity = Extract<LeaderboardRecentActivityOutput, { status: 'fre
 type Contestant = LeaderboardRecentActivityEntry['identity'] extends infer Identity
   ? Identity extends { player: infer Player }
     ? Player
-    : Identity extends { players: readonly (infer Player)[] }
+    : Identity extends { players: ReadonlyArray<infer Player> }
       ? Player
       : never
   : never

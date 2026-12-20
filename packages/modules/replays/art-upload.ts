@@ -126,7 +126,7 @@ async function claimPath(sql: Sql, path: string, byteSize: number, uploader: Upl
 }
 
 async function heldOutcome(sql: Sql, path: string): Promise<StoreArtOutcome> {
-  const [file] = await sql<{ state: string }[]>`SELECT state FROM replays.art_files WHERE path = ${path}`
+  const [file] = await sql<Array<{ state: string }>>`SELECT state FROM replays.art_files WHERE path = ${path}`
 
   if (file?.state === 'stored') {
     return { status: 'exists' }

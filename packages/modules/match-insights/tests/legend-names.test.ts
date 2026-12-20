@@ -3,7 +3,7 @@ import { readMatchInsights } from '../index'
 import { readFixtureLine } from './fixtures'
 
 type Legend = { id: number; name: string }
-type LineWithLegends = { match: { players: { legend: Legend }[] } }
+type LineWithLegends = { match: { players: Array<{ legend: Legend }> } }
 
 // the legend the duel's first player played, as the line names it, and how the page names it after
 function summaryLegendOf(legend: Legend) {

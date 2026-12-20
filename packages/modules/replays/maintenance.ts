@@ -101,7 +101,7 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
   const cutoff = new Date(now.getTime() - FILE_GRACE_DAYS * 24 * 60 * 60 * 1000)
   const keptPatches = await newestPatches(deps.database.sql)
 
-  const expired = await deps.database.sql<{ digest: string }[]>`
+  const expired = await deps.database.sql<Array<{ digest: string }>>`
     SELECT file.digest FROM replays.replay_files AS file
     WHERE file.deleted_at IS NULL
       AND (
@@ -122,7 +122,7 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
 }
 
 async function newestPatches(sql: Sql): Promise<string[]> {
-  const reports = await sql<{ patch: string }[]>`SELECT patch FROM replays.worker_reports`
+  const reports = await sql<Array<{ patch: string }>>`SELECT patch FROM replays.worker_reports`
   const patches = reports.map((report) => report.patch).sort(comparePatchesNewestFirst)
 
   return patches.slice(0, KEPT_PATCHES)
@@ -136,11 +136,11 @@ export type ReplayQueueInspection = {
 
 /** What /metrics reports about the replay queue. */
 export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspection> {
-  const counts = await sql<{ status: keyof ReplayQueueInspection['jobsByStatus']; count: number }[]>`
+  const counts = await sql<Array<{ status: keyof ReplayQueueInspection['jobsByStatus']; count: number }>>`
     SELECT status, count(*)::int AS count FROM replays.jobs GROUP BY status
   `
 
-  const [oldest] = await sql<{ ageMs: number | null }[]>`
+  const [oldest] = await sql<Array<{ ageMs: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
     -- re-parses after a new build may wait for hours by design; only uploads waiting to be read count
     FROM replays.jobs WHERE status = 'pending' AND kind = 'parse'

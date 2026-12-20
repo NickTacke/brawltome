@@ -9,7 +9,7 @@ export type HabitVersus = { key: string; situation: string; own: Habit; lines: H
 
 export type VersusSortKey = 'watch' | 'differs' | 'share' | 'cost' | 'times'
 
-export const versusSortOptions: { value: VersusSortKey; label: string }[] = [
+export const versusSortOptions: Array<{ value: VersusSortKey; label: string }> = [
   { value: 'watch', label: 'To watch' },
   { value: 'differs', label: 'Most different' },
   { value: 'share', label: 'Share' },

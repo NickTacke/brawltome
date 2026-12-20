@@ -32,7 +32,7 @@ export function resolveExtractRoot(input: string | undefined): string {
   return input
 }
 
-function readManifest(extractRoot: string, dir: string): { i: number; sniff: string }[] {
+function readManifest(extractRoot: string, dir: string): Array<{ i: number; sniff: string }> {
   try {
     return JSON.parse(readFileSync(join(extractRoot, dir, '_manifest.json'), 'utf8'))
   } catch (error) {
@@ -86,9 +86,9 @@ function decodeEntities(s: string): string {
     .replace(/&amp;/g, '&')
 }
 
-function extractRecords(xml: string, tag: string): Map<string, string>[] {
+function extractRecords(xml: string, tag: string): Array<Map<string, string>> {
   const open = new RegExp(`<${tag}\\s+[^>]*>`, 'g')
-  const records: Map<string, string>[] = []
+  const records: Array<Map<string, string>> = []
   let match: RegExpExecArray | null = open.exec(xml)
 
   while (match) {
@@ -406,7 +406,7 @@ const assertRows = (name: string, rows: readonly unknown[]): void => {
   }
 }
 
-const assertUnique = (name: string, values: readonly (string | number)[]): void => {
+const assertUnique = (name: string, values: ReadonlyArray<string | number>): void => {
   const seen = new Set<string | number>()
 
   for (const value of values) {

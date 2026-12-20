@@ -76,7 +76,7 @@ describe('Leaderboard deep crawl operations', () => {
     const control = postgres(connectionString, { max: 1 })
 
     try {
-      const keys = await control<{ dedupe_key: string; schedule_id: string }[]>`
+      const keys = await control<Array<{ dedupe_key: string; schedule_id: string }>>`
         SELECT operation.dedupe_key, occurrence.schedule_id
         FROM queue.operations operation
         JOIN queue.schedule_occurrences occurrence

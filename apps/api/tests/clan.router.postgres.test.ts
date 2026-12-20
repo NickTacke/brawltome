@@ -62,7 +62,7 @@ afterAll(async () => {
 
 function createCaller() {
   const operationId = crypto.randomUUID()
-  const reservations: { dedupeKey: string; clanId: number; staleSections: string[] }[] = []
+  const reservations: Array<{ dedupeKey: string; clanId: number; staleSections: string[] }> = []
 
   const context = {
     internalSecret: secret,

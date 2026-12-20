@@ -52,7 +52,7 @@ export type OperationIdentity = {
 }
 
 export async function operationMatches(sql: Sql, identity: OperationIdentity): Promise<boolean> {
-  const [operation] = await sql<{ matches: boolean }[]>`
+  const [operation] = await sql<Array<{ matches: boolean }>>`
     SELECT effect_operation_id = ${identity.effectOperationId}
        AND operation_key = ${identity.operationKey}
        AND kind = ${identity.kind} AS matches

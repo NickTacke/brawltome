@@ -64,7 +64,9 @@ const record = (names: TeammateName[], observedAt = firstVisit) =>
   recordTeammateNameSignals(database.sql, { profileBrawlhallaId: ownerId, observedAt, names })
 
 const signals = async () => [
-  ...(await control<{ brawlhalla_id: number; player_name: string; profile_brawlhalla_id: number; observed_at: Date }[]>`
+  ...(await control<
+    Array<{ brawlhalla_id: number; player_name: string; profile_brawlhalla_id: number; observed_at: Date }>
+  >`
     SELECT brawlhalla_id, player_name, profile_brawlhalla_id, observed_at
     FROM players.teammate_name_signals ORDER BY brawlhalla_id
   `),
@@ -203,7 +205,7 @@ describe('Teammate name signals', () => {
     })
 
     const boardRows = async () => [
-      ...(await control<{ player_name: string; previous_player_name: string | null }[]>`
+      ...(await control<Array<{ player_name: string; previous_player_name: string | null }>>`
         SELECT player_name, previous_player_name FROM players.leaderboard_name_observations
       `),
     ]

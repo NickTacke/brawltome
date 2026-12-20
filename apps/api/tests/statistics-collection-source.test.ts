@@ -112,7 +112,7 @@ describe('Statistics collection worker wiring', () => {
     legends: [],
   })
 
-  const outages: [string, () => Promise<Response> | Response][] = [
+  const outages: Array<[string, () => Promise<Response> | Response]> = [
     ['a 503', () => new Response('down', { status: 503 })],
     ['a plain 500', () => new Response('broken', { status: 500 })],
     ['a timeout', () => new Promise<Response>(() => {})],

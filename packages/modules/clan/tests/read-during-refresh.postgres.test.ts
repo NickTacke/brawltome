@@ -125,7 +125,7 @@ async function lockMembersTable(): Promise<MembersTableLock> {
 
 async function pollForLockWait(signal: AbortSignal): Promise<void> {
   while (!signal.aborted) {
-    const [row] = await database.sql<{ waiting: number }[]>`
+    const [row] = await database.sql<Array<{ waiting: number }>>`
       SELECT count(*)::integer AS waiting FROM pg_stat_activity
       WHERE datname = current_database() AND wait_event_type = 'Lock'
     `

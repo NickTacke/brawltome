@@ -153,7 +153,7 @@ describe('the level on the stage', () => {
     url: 'https://art.test/sheets/10a43fccdae5677c.webp',
   }
 
-  const renderPicture = (art: (typeof platform)[]) =>
+  const renderPicture = (art: Array<typeof platform>) =>
     renderToStaticMarkup(<StagePicture stage={withLines} art={art} trails={[]} shownSlots={[]} window={null} />)
 
   test('a platform with art is drawn as its image over its box, under the collision lines', () => {

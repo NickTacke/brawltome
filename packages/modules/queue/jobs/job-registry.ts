@@ -15,7 +15,7 @@ function assertKnownWorkClasses(job: JobDefinition<unknown>): void {
   }
 }
 
-export function createJobRegistry(jobs: readonly JobDefinition<unknown>[]): JobRegistry {
+export function createJobRegistry(jobs: ReadonlyArray<JobDefinition<unknown>>): JobRegistry {
   const jobsByKind = new Map<string, JobDefinition<unknown>>()
 
   for (const job of jobs) {

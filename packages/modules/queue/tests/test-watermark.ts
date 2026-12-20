@@ -4,7 +4,7 @@ import type { ReconcileObservationWatermark } from '@brawltome/queue'
 // a queue-only test database keeps this table in the queue's schema; only player's migration moves it
 export const testWatermark: ReconcileObservationWatermark = {
   async isSuperseded(sql: Sql, observedAt: Date): Promise<boolean> {
-    const [previous] = await sql<{ observed_at: Date }[]>`
+    const [previous] = await sql<Array<{ observed_at: Date }>>`
       SELECT observed_at FROM queue.primary_monitoring_reconciliation WHERE singleton FOR UPDATE
     `
 

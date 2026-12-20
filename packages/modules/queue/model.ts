@@ -246,7 +246,7 @@ export type CreateScheduleResult = {
 
 export type MaterializeSchedulesResult = {
   occurrencesCreated: number
-  occurrences: {
+  occurrences: Array<{
     scheduleId: string
     occurrenceId: string
     operationId: string
@@ -254,7 +254,7 @@ export type MaterializeSchedulesResult = {
     workClass: WorkClass
     latenessMs: number
     missedWindowCount: number
-  }[]
+  }>
 }
 
 // Admission rejections reuse the dead_letter status but are expected user-facing outcomes, not failed work.
@@ -263,15 +263,15 @@ export type DeadLetterReason = 'execution' | 'admission_rejected'
 
 export type OperationsTelemetrySnapshot = {
   observedAt: string
-  oldestPending: { workClass: WorkClass; ageMs: number }[]
-  deadLetters: {
+  oldestPending: Array<{ workClass: WorkClass; ageMs: number }>
+  deadLetters: Array<{
     workClass: WorkClass
     kind: OperationLease['kind']
     reason: DeadLetterReason
     cohort: OperationCohort
     count: number
-  }[]
-  scheduleLateness: { kind: OperationLease['kind']; latenessMs: number }[]
+  }>
+  scheduleLateness: Array<{ kind: OperationLease['kind']; latenessMs: number }>
 }
 
 // Published by refresh-operations/0026 whenever a player refresh reaches a terminal status.
@@ -348,7 +348,7 @@ export type OperationLease =
   | (LeaseFields & {
       kind: 'interactive-player-refresh'
       workClass: 'interactive'
-      payload: { brawlhallaId: number; staleSections: ('ranked' | 'stats')[] }
+      payload: { brawlhallaId: number; staleSections: Array<'ranked' | 'stats'> }
     })
   | (LeaseFields & {
       kind: 'interactive-player-refresh'
@@ -395,7 +395,7 @@ export type OperationLease =
   | (LeaseFields & {
       kind: 'clan-refresh'
       workClass: 'interactive'
-      payload: { clanId: number; staleSections: ('profile' | 'roster')[] }
+      payload: { clanId: number; staleSections: Array<'profile' | 'roster'> }
     })
   | (LeaseFields & {
       kind: typeof clanWeeklySnapshotKind
@@ -496,7 +496,7 @@ export type DeadLetterInspection = {
     payloadVersion: number
     replayedFromOperationId: string | null
   }
-  attempts: {
+  attempts: Array<{
     attemptNumber: number
     leaseToken: number
     leaseOwner: string
@@ -504,33 +504,33 @@ export type DeadLetterInspection = {
     finishedAt: string | null
     outcome: 'succeeded' | 'retry' | 'dead_letter' | 'lease_expired' | null
     error: OperationFailure | null
-  }[]
-  proofEffects: {
+  }>
+  proofEffects: Array<{
     operationKey: string
     effectValue: { value: string }
     createdAt: string
-  }[]
-  interactiveEffects: {
+  }>
+  interactiveEffects: Array<{
     section: 'ranked' | 'stats' | 'profile' | 'roster'
     leaseToken: number
     completedAt: string
-  }[]
-  leaderboardEffects: {
+  }>
+  leaderboardEffects: Array<{
     operationKey: string
     leaseToken: number
     createdAt: string
-  }[]
-  statisticsEffects: {
+  }>
+  statisticsEffects: Array<{
     operationKey: string
     kind: StatisticsCollectionKind
     leaseToken: number
     createdAt: string
-  }[]
-  statisticsPublicationEffects: {
+  }>
+  statisticsPublicationEffects: Array<{
     operationKey: string
     leaseToken: number
     createdAt: string
-  }[]
+  }>
   schedule: {
     scheduleId: string
     scheduleKey: string

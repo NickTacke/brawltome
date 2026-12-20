@@ -43,7 +43,7 @@ function reservationInput(key: string = randomUUID(), brawlhallaId = nextBrawlha
     dedupeKey: `player:${key}`,
     operationKey: `player:${key}`,
     brawlhallaId,
-    staleSections: ['ranked', 'stats'] as ('ranked' | 'stats')[],
+    staleSections: ['ranked', 'stats'] as Array<'ranked' | 'stats'>,
     provenance: { source: 'integration-test' },
     reservationTtlSeconds: 30,
   }

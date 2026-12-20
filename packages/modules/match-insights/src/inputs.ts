@@ -25,7 +25,7 @@ export function pressesBetween(previousBits: number, bits: number, buttonMask: n
   return countSetBits(bits & ~previousBits & buttonMask)
 }
 
-export function countPresses(input: [number, number][], buttonMask: number): number {
+export function countPresses(input: Array<[number, number]>, buttonMask: number): number {
   let presses = 0
   let previousBits = 0
 

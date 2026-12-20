@@ -272,7 +272,7 @@ async function readCarriedSnapshotIds(sql: Sql, mode: LeaderboardMode, carried: 
   const windows = carried.map(({ windowAt }) => windowAt.toISOString())
   const regions = carried.map(({ region }) => region)
 
-  const rows = await sql<{ snapshot_id: string }[]>`
+  const rows = await sql<Array<{ snapshot_id: string }>>`
     SELECT DISTINCT ON (carried.window_at, carried.scope) snapshot.id AS snapshot_id
     FROM unnest(${windows}::timestamptz[], ${regions}::text[]) AS carried(window_at, scope)
     JOIN rankings.snapshots snapshot ON snapshot.mode = ${mode} AND snapshot.scope = carried.scope
@@ -504,7 +504,7 @@ export function createPostgresRanking(
       let totalRows = entries[0]?.total_count ?? 0
 
       if (entries.length === 0 && offset > 0) {
-        const [count] = await sql<{ total_count: number }[]>`
+        const [count] = await sql<Array<{ total_count: number }>>`
         SELECT count(*)::integer AS total_count
         ${playedRows(sql, compared)}
       `
@@ -623,7 +623,7 @@ export function createPostgresRanking(
           return { outcome: 'lease-lost' as const }
         }
 
-        const [expired] = await sql<{ deleted_generations: number; expirable_generations: number }[]>`
+        const [expired] = await sql<Array<{ deleted_generations: number; expirable_generations: number }>>`
           SELECT deleted_generations, expirable_generations
           FROM rankings.expire_v1_generations(
             clock_timestamp() - make_interval(hours => ${retentionHours}::integer),

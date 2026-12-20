@@ -39,7 +39,7 @@ export async function migratePostgres(connectionString: string, migrations: read
     appliedCount = await runMigrations({
       migrations,
       loadApplied: async () => {
-        const rows = await client<{ identity: string; checksum: string }[]>`
+        const rows = await client<Array<{ identity: string; checksum: string }>>`
           SELECT identity, checksum
           FROM brawltome_migrations.history
           ORDER BY ordinal

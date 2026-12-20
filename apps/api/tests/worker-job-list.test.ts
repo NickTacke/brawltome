@@ -97,7 +97,7 @@ function createRecordingJobs(
   return { calls, jobs }
 }
 
-function jobOfKind(jobs: JobDefinition<unknown>[], kind: string): JobDefinition<unknown> {
+function jobOfKind(jobs: Array<JobDefinition<unknown>>, kind: string): JobDefinition<unknown> {
   const job = jobs.find((candidate) => candidate.kind === kind)
 
   if (!job) {

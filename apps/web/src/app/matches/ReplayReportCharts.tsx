@@ -41,7 +41,7 @@ export function ComparisonBars({
   percentage = false,
 }: {
   label: string
-  values: readonly { id: string | number; name: string; value: number | null }[]
+  values: ReadonlyArray<{ id: string | number; name: string; value: number | null }>
   percentage?: boolean
 }): React.ReactNode {
   const denominator = Math.max(...values.map(({ value }) => value ?? 0), 1)

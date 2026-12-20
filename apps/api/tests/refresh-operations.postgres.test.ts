@@ -1901,7 +1901,7 @@ const allKindsWithEffects = [
   'player-name-verification',
   'player-discovery-projection',
   'discovery-reconciliation',
-] as const satisfies readonly OperationLease['kind'][]
+] as const satisfies ReadonlyArray<OperationLease['kind']>
 
 type KindWithEffects = (typeof allKindsWithEffects)[number]
 

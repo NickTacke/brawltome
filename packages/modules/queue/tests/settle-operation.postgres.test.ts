@@ -80,7 +80,7 @@ async function claimNewOperation(): Promise<OperationLease> {
 }
 
 async function readOperation(operationId: string) {
-  const [row] = await database.sql<{ status: string; last_error: unknown }[]>`
+  const [row] = await database.sql<Array<{ status: string; last_error: unknown }>>`
     SELECT status, last_error FROM queue.operations WHERE id = ${operationId}
   `
 
@@ -88,7 +88,7 @@ async function readOperation(operationId: string) {
 }
 
 async function readAttemptErrors(operationId: string): Promise<unknown[]> {
-  const rows = await database.sql<{ error: unknown }[]>`
+  const rows = await database.sql<Array<{ error: unknown }>>`
     SELECT error FROM queue.attempts WHERE operation_id = ${operationId}
   `
 

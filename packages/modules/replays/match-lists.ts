@@ -39,7 +39,7 @@ async function listMatches(deps: MatchListDeps, brawlhallaId: number | null, cur
       : sql`AND EXISTS (SELECT 1 FROM replays.match_players AS player
           WHERE player.match_id = match.id AND player.brawlhalla_id = ${brawlhallaId})`
 
-  const rows = await sql<(SummaryRow & { parsedAtMicros: string })[]>`
+  const rows = await sql<Array<SummaryRow & { parsedAtMicros: string }>>`
     SELECT match.id, match.patch, match.map_id AS "mapId", match.map_name AS "mapName", match.mode_name AS "modeName",
       match.queue, match.is_ranked AS "isRanked", match.is_custom AS "isCustom", match.has_teams AS "hasTeams",
       match.stocks, match.duration_ms AS "durationMs", match.parsed_at AS "parsedAt",

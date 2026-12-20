@@ -48,8 +48,8 @@ async function upsertStandings(
   table: ReturnType<Sql>,
   observations: readonly LeaderboardRankedObservation[],
   observedAt: Date,
-): Promise<{ brawlhalla_id: number }[]> {
-  return sql<{ brawlhalla_id: number }[]>`
+): Promise<Array<{ brawlhalla_id: number }>> {
+  return sql<Array<{ brawlhalla_id: number }>>`
     INSERT INTO ${table} AS current
       (brawlhalla_id, region, rating, peak_rating, tier, wins, games, observed_at)
     SELECT brawlhalla_id, region, rating, peak_rating, NULLIF(tier, ''), wins, games, ${observedAt}
@@ -177,7 +177,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
     // The player's latest 1v1 leaderboard standing, for profiles that have no V0 ranked snapshot yet.
     async standingById(brawlhallaId: number): Promise<LeaderboardRankedStanding | null> {
       const [row] = await client<
-        {
+        Array<{
           region: string
           rating: number
           peak_rating: number
@@ -185,7 +185,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
           wins: number
           games: number
           observed_at: Date
-        }[]
+        }>
       >`
         SELECT region, rating, peak_rating, tier, wins, games, observed_at
         FROM players.leaderboard_ranked_observations
@@ -220,7 +220,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
       const higherId = Math.max(brawlhallaIdOne, brawlhallaIdTwo)
 
       const [row] = await client<
-        {
+        Array<{
           region: string
           rating: number
           peak_rating: number
@@ -228,7 +228,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
           wins: number
           games: number
           observed_at: Date
-        }[]
+        }>
       >`
         SELECT region, rating, peak_rating, tier, wins, games, observed_at
         FROM players.leaderboard_team_observations
@@ -282,7 +282,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
         return { changed: 0 }
       }
 
-      const changed = await client<{ brawlhalla_id_one: number }[]>`
+      const changed = await client<Array<{ brawlhalla_id_one: number }>>`
         INSERT INTO players.leaderboard_team_observations AS current
           (brawlhalla_id_one, brawlhalla_id_two, region, rating, peak_rating, tier, wins, games, observed_at)
         SELECT one, two, region, rating, peak_rating, NULLIF(tier, ''), wins, games, ${input.observedAt}

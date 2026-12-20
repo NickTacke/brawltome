@@ -55,7 +55,7 @@ class FakeEventSource implements RefreshEventSource {
   static instances: FakeEventSource[] = []
   readyState = 0
   closed = false
-  private listeners = new Map<string, ((event: MessageEvent<string>) => void)[]>()
+  private listeners = new Map<string, Array<(event: MessageEvent<string>) => void>>()
   constructor(readonly url: string) {
     FakeEventSource.instances.push(this)
   }
@@ -258,7 +258,7 @@ describe('player refresh completion push', () => {
   test('queues one refetch when the stream fires during an in-flight request', async () => {
     FakeEventSource.instances = []
     const clock = fakeClock()
-    const resolvers: ((value: Profile) => void)[] = []
+    const resolvers: Array<(value: Profile) => void> = []
     const push = createRefreshEventPush('https://api/events/player/1/refresh', (url) => new FakeEventSource(url))
 
     const stop = startRefreshRun<Profile>({

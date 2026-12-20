@@ -12,7 +12,7 @@ export function retryAppliedEffect(
   return database.sql.begin(async (transaction) => {
     const sql = transaction as unknown as Sql
 
-    const [updated] = await sql<{ id: string }[]>`
+    const [updated] = await sql<Array<{ id: string }>>`
       UPDATE queue.operations
       SET status = 'pending', lease_owner = NULL, lease_expires_at = NULL,
           available_at = clock_timestamp() + (${retryDelayMs} * interval '1 millisecond'),
@@ -59,7 +59,7 @@ export async function deferOperation(
   return database.sql.begin(async (transaction) => {
     const sql = transaction as unknown as Sql
 
-    const [owned] = await sql<{ attempt_count: number }[]>`
+    const [owned] = await sql<Array<{ attempt_count: number }>>`
       SELECT attempt_count FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
@@ -71,7 +71,7 @@ export async function deferOperation(
       return 'lease-lost' as const
     }
 
-    const [removed] = await sql<{ operation_id: string }[]>`
+    const [removed] = await sql<Array<{ operation_id: string }>>`
       DELETE FROM queue.attempts
       WHERE operation_id = ${lease.operationId} AND attempt_number = ${lease.attemptNumber}
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
@@ -102,7 +102,7 @@ export function completeOperation(database: Database, lease: Lease<unknown>): Pr
   return database.sql.begin(async (transaction) => {
     const sql = transaction as unknown as Sql
 
-    const updated = await sql<{ id: string }[]>`
+    const updated = await sql<Array<{ id: string }>>`
       UPDATE queue.operations
       SET status = 'succeeded', lease_owner = NULL, lease_expires_at = NULL,
           completed_at = clock_timestamp(), updated_at = clock_timestamp()
@@ -136,7 +136,7 @@ export function failOperation(
   return database.sql.begin(async (transaction) => {
     const sql = transaction as unknown as Sql
 
-    const [owned] = await sql<{ attempt_count: number; max_attempts: number }[]>`
+    const [owned] = await sql<Array<{ attempt_count: number; max_attempts: number }>>`
       SELECT attempt_count, max_attempts FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}

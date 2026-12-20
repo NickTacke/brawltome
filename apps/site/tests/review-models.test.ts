@@ -38,7 +38,7 @@ function poseAt(slot: number, x: number, y: number): Pose {
 const frame = { width: 1000, height: 560 }
 
 // every pair of tags lifted over their players, as laid out in the frame's pixels
-function overlappingPairs(poses: Pose[]): [number, number][] {
+function overlappingPairs(poses: Pose[]): Array<[number, number]> {
   const lifts = tagLifts(poses, frame)
 
   const tags = poses.map((pose) => ({

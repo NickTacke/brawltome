@@ -360,7 +360,7 @@ describe('dead-letter CLI', () => {
 
     try {
       for (const secret of [rawToken, tokenHash]) {
-        const [stored] = await control<{ found: boolean }[]>`
+        const [stored] = await control<Array<{ found: boolean }>>`
           SELECT EXISTS (
             SELECT 1 FROM queue.operations
             WHERE payload::text LIKE ${`%${secret}%`} OR provenance::text LIKE ${`%${secret}%`}

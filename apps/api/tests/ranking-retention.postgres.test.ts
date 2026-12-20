@@ -92,7 +92,7 @@ async function migratedDatabase() {
 type Sql = ReturnType<typeof postgres>
 
 async function databaseNow(sql: Sql): Promise<Date> {
-  const [row] = await sql<{ now: Date }[]>`SELECT clock_timestamp() AS now`
+  const [row] = await sql<Array<{ now: Date }>>`SELECT clock_timestamp() AS now`
 
   if (!row) {
     throw new Error('Expected database time')
@@ -239,19 +239,19 @@ async function referenceFromLegacyImportSet(
 }
 
 async function storedGenerationIds(sql: Sql): Promise<string[]> {
-  return (await sql<{ id: string }[]>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`).map(
+  return (await sql<Array<{ id: string }>>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`).map(
     ({ id }) => id,
   )
 }
 
 async function storedGenerationIdsVisibleTo(transaction: postgres.TransactionSql): Promise<string[]> {
-  return (await transaction<{ id: string }[]>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`).map(
-    ({ id }) => id,
-  )
+  return (
+    await transaction<Array<{ id: string }>>`SELECT id FROM rankings.generations ORDER BY schedule_window_at, id`
+  ).map(({ id }) => id)
 }
 
 async function orphanCounts(sql: Sql, generationIds: string[]) {
-  const [counts] = await sql<{ snapshots: number; rows: number }[]>`
+  const [counts] = await sql<Array<{ snapshots: number; rows: number }>>`
     SELECT
       (SELECT count(*)::int FROM rankings.snapshots WHERE generation_id = ANY(${sql.array(generationIds)}::uuid[]))
         AS snapshots,
@@ -264,7 +264,7 @@ async function orphanCounts(sql: Sql, generationIds: string[]) {
 }
 
 async function expireWithBacklog(sql: Sql, cutoff: Date, maxGenerations: number) {
-  const [row] = await sql<{ deleted_generations: number; expirable_generations: number }[]>`
+  const [row] = await sql<Array<{ deleted_generations: number; expirable_generations: number }>>`
     SELECT deleted_generations, expirable_generations
     FROM rankings.expire_v1_generations(${cutoff}, ${maxGenerations})
   `
@@ -460,7 +460,7 @@ describe('Ranking snapshot retention', () => {
       const before = await storedGenerationIds(sql)
 
       const first = sql.begin(async (transaction) => {
-        const [row] = await transaction<{ deleted: number }[]>`
+        const [row] = await transaction<Array<{ deleted: number }>>`
           SELECT deleted_generations AS deleted FROM rankings.expire_v1_generations(${cutoff}, 3)
         `
 
@@ -475,7 +475,7 @@ describe('Ranking snapshot retention', () => {
       await started
 
       const second = await sql.begin(async (transaction) => {
-        const [row] = await transaction<{ deleted: number }[]>`
+        const [row] = await transaction<Array<{ deleted: number }>>`
           SELECT deleted_generations AS deleted FROM rankings.expire_v1_generations(${cutoff}, 3)
         `
 
@@ -565,7 +565,7 @@ describe('Ranking snapshot retention', () => {
       expect(remaining).toContain(published.generationId)
       expect(await orphanCounts(sql, [published.generationId])).toEqual({ snapshots: 2, rows: 4 })
 
-      const [finalized] = await sql<{ finalized: boolean }[]>`
+      const [finalized] = await sql<Array<{ finalized: boolean }>>`
         SELECT finalized FROM rankings.generations WHERE id = ${published.generationId}
       `
 
@@ -658,7 +658,7 @@ describe('Ranking snapshot retention', () => {
     const { sql } = await migratedDatabase()
 
     try {
-      const [definition] = await sql<{ config: string[] | null }[]>`
+      const [definition] = await sql<Array<{ config: string[] | null }>>`
         SELECT proconfig AS config
         FROM pg_proc
         WHERE oid = 'rankings.expire_v1_generations(timestamptz, integer)'::regprocedure
@@ -678,7 +678,7 @@ describe('Ranking snapshot retention', () => {
     const { sql } = await migratedDatabase()
 
     try {
-      const [trigger] = await sql<{ rowLevel: boolean }[]>`
+      const [trigger] = await sql<Array<{ rowLevel: boolean }>>`
         SELECT (tgtype & 1) = 1 AS "rowLevel"
         FROM pg_trigger
         WHERE tgrelid = 'rankings.snapshot_rows'::regclass AND tgname = 'snapshot_rows_are_immutable'
@@ -705,7 +705,7 @@ describe('Ranking snapshot retention', () => {
         expect((await connection`SHOW enable_indexscan`)[0]?.enable_indexscan).toBe('on')
         expect((await connection`SHOW enable_seqscan`)[0]?.enable_seqscan).toBe('on')
 
-        const [row] = await connection<{ deleted_generations: number }[]>`
+        const [row] = await connection<Array<{ deleted_generations: number }>>`
           SELECT deleted_generations FROM rankings.expire_v1_generations(clock_timestamp() - interval '24 hours', 5)
         `
 
@@ -830,7 +830,7 @@ describe('Ranking snapshot retention', () => {
         await insertGeneration(sql, { mode: '2v2', windowAt: at(39 * hour) }),
       ]
 
-      const [before] = await sql<{ rows: number }[]>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
+      const [before] = await sql<Array<{ rows: number }>>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
 
       expect(before?.rows).toBe(5 * bulkScopes.length * rowsPerSnapshot + keepers.length * 4)
 
@@ -845,7 +845,7 @@ describe('Ranking snapshot retention', () => {
         rows: kept.length * bulkScopes.length * rowsPerSnapshot,
       })
 
-      const [after] = await sql<{ rows: number }[]>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
+      const [after] = await sql<Array<{ rows: number }>>`SELECT count(*)::int AS rows FROM rankings.snapshot_rows`
 
       expect(after?.rows).toBe(2 * bulkScopes.length * rowsPerSnapshot + keepers.length * 4)
 
@@ -870,7 +870,7 @@ describe('Ranking snapshot retention', () => {
       await sql.unsafe(`GRANT USAGE ON SCHEMA rankings TO ${runtimeRole}`)
       await sql.unsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA rankings TO ${runtimeRole}`)
 
-      const [definition] = await sql<{ security_definer: boolean; config: string[] | null }[]>`
+      const [definition] = await sql<Array<{ security_definer: boolean; config: string[] | null }>>`
         SELECT prosecdef AS security_definer, proconfig AS config
         FROM pg_proc
         WHERE oid = 'rankings.expire_v1_generations(timestamptz, integer)'::regprocedure
@@ -880,7 +880,7 @@ describe('Ranking snapshot retention', () => {
       expect(definition?.config).toContain('search_path=pg_catalog, pg_temp')
 
       // The trigger helper runs inside the definer function's deletes, so it pins its own search_path too.
-      const [helper] = await sql<{ config: string[] | null }[]>`
+      const [helper] = await sql<Array<{ config: string[] | null }>>`
         SELECT proconfig AS config
         FROM pg_proc
         WHERE oid = 'rankings.retention_delete_authorized(oid)'::regprocedure
@@ -888,7 +888,7 @@ describe('Ranking snapshot retention', () => {
 
       expect(helper?.config).toContain('search_path=pg_catalog, pg_temp')
 
-      const [privileges] = await sql<{ runtime: boolean; public: boolean }[]>`
+      const [privileges] = await sql<Array<{ runtime: boolean; public: boolean }>>`
         SELECT
           has_function_privilege(${runtimeRole}, 'rankings.expire_v1_generations(timestamptz, integer)', 'EXECUTE')
             AS runtime,
@@ -920,7 +920,7 @@ describe('Ranking snapshot retention', () => {
       ).toContain('published ranking snapshots are immutable')
 
       const deleted = await asRuntime(async (transaction) => {
-        const [row] = await transaction<{ deleted: number }[]>`
+        const [row] = await transaction<Array<{ deleted: number }>>`
           SELECT deleted_generations AS deleted
           FROM rankings.expire_v1_generations(clock_timestamp() - interval '24 hours', 10)
         `
@@ -1289,7 +1289,7 @@ describe('Ranking snapshot retention', () => {
         }),
       ).toBe('succeeded')
 
-      const [operation] = await sql<{ id: string; status: string }[]>`
+      const [operation] = await sql<Array<{ id: string; status: string }>>`
         SELECT id, status FROM queue.operations WHERE kind = 'ranking-retention'
       `
 
@@ -1306,7 +1306,7 @@ describe('Ranking snapshot retention', () => {
       // Turning retention back on re-enables the same schedule.
       expect((await reconcileRankingRetentionSchedule(database, definition)).outcome).toBe('reconciled')
 
-      const [enabled] = await sql<{ enabled: boolean }[]>`
+      const [enabled] = await sql<Array<{ enabled: boolean }>>`
         SELECT enabled FROM queue.schedules WHERE id = ${schedule.scheduleId}
       `
 
@@ -1373,13 +1373,13 @@ describe('Ranking snapshot retention', () => {
       await blocker
       expect(await run).toBe('succeeded')
 
-      const [operation] = await sql<{ id: string; status: string }[]>`
+      const [operation] = await sql<Array<{ id: string; status: string }>>`
         SELECT id, status FROM queue.operations WHERE kind = 'ranking-retention'
       `
 
       expect(operation?.status).toBe('succeeded')
 
-      const attempts = await sql<{ outcome: string | null }[]>`
+      const attempts = await sql<Array<{ outcome: string | null }>>`
         SELECT outcome FROM queue.attempts WHERE operation_id = ${operation?.id as string}
       `
 
@@ -1418,7 +1418,7 @@ describe('Ranking snapshot retention', () => {
       }
 
       const constraints = async () =>
-        sql<{ name: string; validated: boolean }[]>`
+        sql<Array<{ name: string; validated: boolean }>>`
           SELECT conname AS name, convalidated AS validated
           FROM pg_constraint
           WHERE conname IN (
@@ -1446,7 +1446,7 @@ describe('Ranking snapshot retention', () => {
       const locks = await sql.begin(async (transaction) => {
         await transaction.unsafe(validation?.sql as string)
 
-        return transaction<{ relation: string; mode: string }[]>`
+        return transaction<Array<{ relation: string; mode: string }>>`
           SELECT relation::regclass::text AS relation, mode
           FROM pg_locks
           WHERE pid = pg_backend_pid()

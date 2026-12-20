@@ -11,7 +11,7 @@ function ofKinds(kinds: readonly string[]): SQL {
   return inArray(operations.kind, kinds)
 }
 
-async function makePending(transaction: Transaction, operationId: string, conditions: (SQL | undefined)[]) {
+async function makePending(transaction: Transaction, operationId: string, conditions: Array<SQL | undefined>) {
   const [updated] = await transaction
     .update(operations)
     .set({ status: 'pending', reservationToken: null, reservationExpiresAt: null, updatedAt: sql`clock_timestamp()` })

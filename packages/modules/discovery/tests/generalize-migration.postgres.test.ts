@@ -29,7 +29,7 @@ describe('Discovery generalized migration', () => {
     try {
       await setup.unsafe(initializeDiscovery.sql)
 
-      const [generation] = await setup<{ generation_id: string }[]>`
+      const [generation] = await setup<Array<{ generation_id: string }>>`
         UPDATE discovery.player_generations SET source_version = 7
         WHERE active RETURNING generation_id
       `

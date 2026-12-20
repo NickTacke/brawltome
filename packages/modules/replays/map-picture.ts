@@ -57,7 +57,7 @@ export function createMapPictures({ sql, artStore, artBaseUrl }: MapPictureDeps)
     const patches = maps.map((map) => map.patch)
     const mapIds = maps.map((map) => map.mapId)
 
-    const files = await sql<{ patch: string; mapId: number; path: string }[]>`
+    const files = await sql<Array<{ patch: string; mapId: number; path: string }>>`
       SELECT file.patch, file.map_id AS "mapId", file.path
       FROM replays.map_files AS file
       JOIN unnest(${patches}::text[], ${mapIds}::int[]) AS wanted (patch, map_id)

@@ -10,33 +10,33 @@ export type Timeline = {
   stepMs?: number
   startStep: number
   endStep: number
-  animations: [string, string][]
+  animations: Array<[string, string]>
   state: Record<
     string,
     {
-      animation: [number, number | null, number, number][]
-      facingRight?: [number, boolean][]
-      weapon?: [number, string][]
+      animation: Array<[number, number | null, number, number]>
+      facingRight?: Array<[number, boolean]>
+      weapon?: Array<[number, string]>
       // the index into the line's playerLooks the player is drawn in, in lines that record them
-      look?: [number, number][]
-      status?: [number, string][]
+      look?: Array<[number, number]>
+      status?: Array<[number, string]>
       // what the game's drawing tints a player by (src/tint.ts), in lines that record it
-      damage?: [number, number][]
-      airJumpsUsed?: [number, number][]
-      invulnerable?: [number, boolean][]
-      afterRespawn?: [number, boolean][]
-      lastHit?: [number, number][]
+      damage?: Array<[number, number]>
+      airJumpsUsed?: Array<[number, number]>
+      invulnerable?: Array<[number, boolean]>
+      afterRespawn?: Array<[number, boolean]>
+      lastHit?: Array<[number, number]>
     }
   >
   // the game's clock at step 0, in ms, in lines that record the tint's state
   stepZeroTime?: number
   positions: { every: number } & Record<string, { from: number; x: number[]; y: number[] } | number>
   // the objects, in lines from bh-native that record them
-  objectAnimations?: [string, string][]
-  objectLooks?: {
-    customArt: ([string, string, number] | [string, string, number, boolean])[]
-    colorSwaps: [number, number, number][]
-  }[]
+  objectAnimations?: Array<[string, string]>
+  objectLooks?: Array<{
+    customArt: Array<[string, string, number] | [string, string, number, boolean]>
+    colorSwaps: Array<[number, number, number]>
+  }>
   objects?: LineObject[]
 }
 
@@ -49,9 +49,9 @@ export type LineObject = {
   class: string
   look?: number
   behind?: boolean
-  animation: [number, number | null, number, number][]
-  transform: [number, number, number, number, number, number, number][]
-  alpha?: [number, number][]
+  animation: Array<[number, number | null, number, number]>
+  transform: Array<[number, number, number, number, number, number, number]>
+  alpha?: Array<[number, number]>
 }
 
 export type ObjectPose = {
@@ -147,12 +147,12 @@ export function poseAt(
 
 // keyAt interpolates [step, ...values] keys in a straight line between the two around a step (steps may be
 // fractional); before the first and after the last it holds
-function keyAt(keys: readonly (readonly number[])[], step: number, into: number[]): boolean {
+function keyAt(keys: ReadonlyArray<readonly number[]>, step: number, into: number[]): boolean {
   if (keys.length === 0) {
     return false
   }
 
-  const i = lastAt(keys as unknown as [number][], step)
+  const i = lastAt(keys as unknown as Array<[number]>, step)
   const a = keys[Math.max(0, i)]
   const b = keys[Math.min(keys.length - 1, i + 1)]
   const t = i < 0 || b[0] === a[0] ? 0 : Math.min(1, (step - a[0]) / (b[0] - a[0]))

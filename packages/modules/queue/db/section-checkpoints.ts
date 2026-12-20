@@ -8,7 +8,7 @@ export async function beginSection(
   lease: Lease<unknown>,
   section: string,
 ): Promise<SectionCheckpointResult> {
-  const [owned] = await database.sql<{ completed: boolean }[]>`
+  const [owned] = await database.sql<Array<{ completed: boolean }>>`
     SELECT EXISTS (
       SELECT 1 FROM queue.interactive_refresh_effects
       WHERE operation_id = ${lease.effectOperationId} AND section = ${section}
@@ -31,7 +31,7 @@ export function commitSection(database: Database, lease: Lease<unknown>, section
   return database.sql.begin(async (transaction) => {
     const sql = transaction as unknown as Sql
 
-    const [owned] = await sql<{ id: string }[]>`
+    const [owned] = await sql<Array<{ id: string }>>`
       SELECT id FROM queue.operations
       WHERE id = ${lease.operationId} AND status = 'leased'
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
@@ -59,7 +59,7 @@ export async function allSectionsCommitted(
   lease: Pick<Lease<unknown>, 'effectOperationId'>,
   sections: readonly string[],
 ): Promise<EffectState> {
-  const [effect] = await transaction<{ complete: boolean }[]>`
+  const [effect] = await transaction<Array<{ complete: boolean }>>`
     SELECT NOT EXISTS (
       SELECT 1
       FROM unnest(${[...sections]}::text[]) AS required(section)

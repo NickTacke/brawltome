@@ -74,7 +74,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
       line: makeLine(),
     })
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
@@ -104,7 +104,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   }
 
   async function setIndexes() {
-    const rows = await database.sql<{ patch: string; path: string; format: number }[]>`
+    const rows = await database.sql<Array<{ patch: string; path: string; format: number }>>`
       SELECT patch, path, format FROM replays.set_indexes
     `
 
@@ -112,7 +112,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   }
 
   async function jobOf(jobId: string) {
-    const [job] = await database.sql<{ status: string; attempts: number; waiting: boolean }[]>`
+    const [job] = await database.sql<Array<{ status: string; attempts: number; waiting: boolean }>>`
       SELECT status, attempts, coalesce(wait_until > clock_timestamp(), false) AS waiting
       FROM replays.art_jobs WHERE id = ${jobId}
     `

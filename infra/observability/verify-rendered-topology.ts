@@ -424,7 +424,7 @@ function sameStringRecords(left: Record<string, string>, right: Record<string, s
   return sameValues(keys, Object.keys(right)) && keys.every((key) => left[key] === right[key])
 }
 
-function traefikEntries(labels: Record<string, string>): [string, string][] {
+function traefikEntries(labels: Record<string, string>): Array<[string, string]> {
   return Object.entries(labels).filter(([key]) => key.toLowerCase().startsWith('traefik.'))
 }
 

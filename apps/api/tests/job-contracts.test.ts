@@ -29,7 +29,7 @@ type Sample = { name: string; workClass: WorkClass; payload: unknown }
 const uuid = '5f8b2c1a-3f4e-4a6b-8c9d-0e1f2a3b4c5d'
 
 // the shapes the database's own checks accepted and refused before these contracts replaced them
-const cases: { job: JobContract<unknown>; accepted: Sample[]; rejected: Sample[] }[] = [
+const cases: Array<{ job: JobContract<unknown>; accepted: Sample[]; rejected: Sample[] }> = [
   {
     job: proofContract,
     accepted: [{ name: 'any work class', workClass: 'projection', payload: { value: 'x' } }],

@@ -31,7 +31,7 @@ function target(overrides: { brawlhallaId?: number; assignmentId?: string; verif
 
 function schedules() {
   return database.sql<
-    {
+    Array<{
       schedule_key: string
       resource_key: string
       kind: string
@@ -42,7 +42,7 @@ function schedules() {
       provenance: Record<string, unknown>
       max_attempts: number
       enabled: boolean
-    }[]
+    }>
   >`SELECT * FROM queue.schedules WHERE provenance->>'source' = 'primary-player-monitoring'`
 }
 

@@ -93,7 +93,7 @@ describe('database pool sizes', () => {
     const slope = runtimeWorstCase(1) - intercept
 
     expect(section).toContain(`| ${apiMaxConnections} + ${listenerConnections} listener |`)
-    for (const client of Object.keys(workerPoolSizes(0)) as (keyof WorkerPoolSizes)[]) {
+    for (const client of Object.keys(workerPoolSizes(0)) as Array<keyof WorkerPoolSizes>) {
       const formula = sizeFormula((totalConcurrency) => workerPoolSizes(totalConcurrency)[client])
       const cell = listeningWorkerClients.has(client) ? `${formula}, + ${listenerConnections} listener` : formula
 

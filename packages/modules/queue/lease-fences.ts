@@ -19,7 +19,7 @@ export type HeldLeaderboardLease = HeldLease & {
 export type LeaderboardEffectResult = 'applied' | 'already-applied' | 'effect-conflict' | 'lease-lost'
 
 export async function acquireActiveLease(transaction: Sql, lease: HeldLease): Promise<boolean> {
-  const [result] = await transaction<{ active: boolean }[]>`
+  const [result] = await transaction<Array<{ active: boolean }>>`
     SELECT queue.acquire_active_lease(
       ${lease.operationId}::uuid,
       ${lease.leaseOwner},
@@ -47,7 +47,7 @@ export async function commitInteractiveSection(
   transaction: Sql,
   lease: HeldLease & { section: 'ranked' | 'stats' },
 ): Promise<boolean> {
-  const [result] = await transaction<{ committed: boolean }[]>`
+  const [result] = await transaction<Array<{ committed: boolean }>>`
     SELECT queue.commit_interactive_section_if_owned(
       ${lease.operationId}::uuid,
       ${lease.leaseOwner},
@@ -60,7 +60,7 @@ export async function commitInteractiveSection(
 }
 
 export async function lockActiveLeaderboardLease(transaction: Sql, lease: HeldLeaderboardLease): Promise<boolean> {
-  const [result] = await transaction<{ active: boolean }[]>`
+  const [result] = await transaction<Array<{ active: boolean }>>`
     SELECT queue.lock_active_leaderboard_lease(
       ${lease.operationId},
       ${lease.operationKey},
@@ -74,7 +74,7 @@ export async function lockActiveLeaderboardLease(transaction: Sql, lease: HeldLe
 }
 
 export async function lockActiveRankingRetentionLease(transaction: Sql, lease: HeldLease): Promise<boolean> {
-  const [result] = await transaction<{ active: boolean }[]>`
+  const [result] = await transaction<Array<{ active: boolean }>>`
     SELECT queue.lock_active_ranking_retention_lease(
       ${lease.operationId},
       ${lease.leaseOwner},
@@ -86,7 +86,7 @@ export async function lockActiveRankingRetentionLease(transaction: Sql, lease: H
 }
 
 export async function completeRankingRetentionLease(transaction: Sql, lease: HeldLease): Promise<boolean> {
-  const [result] = await transaction<{ completed: boolean }[]>`
+  const [result] = await transaction<Array<{ completed: boolean }>>`
     SELECT queue.complete_ranking_retention_lease(
       ${lease.operationId},
       ${lease.leaseOwner},

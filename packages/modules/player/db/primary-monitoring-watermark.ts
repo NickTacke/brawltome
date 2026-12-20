@@ -4,7 +4,7 @@ import type { ReconcileObservationWatermark } from '@brawltome/queue'
 // one row: the snapshot time primary monitoring was last reconciled against, so a slow replica can't undo a newer one
 export const primaryMonitoringWatermark: ReconcileObservationWatermark = {
   async isSuperseded(sql: Sql, observedAt: Date): Promise<boolean> {
-    const [previous] = await sql<{ observed_at: Date }[]>`
+    const [previous] = await sql<Array<{ observed_at: Date }>>`
       SELECT observed_at
       FROM players.primary_monitoring_reconciliation
       WHERE singleton

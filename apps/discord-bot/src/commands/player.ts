@@ -239,8 +239,8 @@ export function createPlayerCommand({
         const embed = buildCanonicalPlayerEmbed(loaded.player, loaded.refresh, now())
 
         const responseOptions: {
-          embeds: ReturnType<typeof buildCanonicalPlayerEmbed>[]
-          components?: ReturnType<typeof buildPlayerSelectMenu>[]
+          embeds: Array<ReturnType<typeof buildCanonicalPlayerEmbed>>
+          components?: Array<ReturnType<typeof buildPlayerSelectMenu>>
         } = { embeds: [embed] }
 
         // Add select menu if there are multiple search results

@@ -202,7 +202,7 @@ describe('Player name verification through durable operations', () => {
     expect(v0Calls.sort()).toEqual([501, 502])
     expect((await sourceAdmission.inspectUsage()).sourceUnits).toEqual({ 'brawlhalla-v0': 2 })
 
-    const outcomes = await control<{ brawlhalla_id: number; outcome: string }[]>`
+    const outcomes = await control<Array<{ brawlhalla_id: number; outcome: string }>>`
       SELECT brawlhalla_id, outcome FROM players.name_verifications ORDER BY brawlhalla_id
     `
 
@@ -212,7 +212,7 @@ describe('Player name verification through durable operations', () => {
       { brawlhalla_id: 503, outcome: 'confirmed_stale' },
     ])
 
-    const statuses = await control<{ status: string }[]>`
+    const statuses = await control<Array<{ status: string }>>`
       SELECT status FROM queue.operations WHERE kind = 'player-name-verification'
     `
 

@@ -283,14 +283,14 @@ export function createPostgresRankedPlayers(
   return {
     async referenceById(brawlhallaId) {
       const [profile] = await client<
-        {
+        Array<{
           brawlhalla_id: number
           player_name: string
           observed_at: Date | null
           legend_name_key: string | null
           best_legend: number | null
           legacy_rating: number | null
-        }[]
+        }>
       >`
         SELECT identity.brawlhalla_id, identity.player_name, identity.observed_at, identity.legend_name_key,
                profile.best_legend, profile.rating AS legacy_rating
@@ -687,7 +687,7 @@ export function createPostgresRankedPlayers(
 
         await lockRankedPlayer(sql, brawlhallaId)
 
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
           VALUES (${effect.effectOperationId ?? effect.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
           ON CONFLICT (operation_id, section) DO NOTHING
@@ -698,7 +698,7 @@ export function createPostgresRankedPlayers(
           return 'already-applied' as const
         }
 
-        const recorded = await sql<{ brawlhalla_id: number }[]>`
+        const recorded = await sql<Array<{ brawlhalla_id: number }>>`
           INSERT INTO players.ranked_v1_pulse_state (brawlhalla_id, checked_at)
           SELECT brawlhalla_id, clock_timestamp()
           FROM players.ranked_profiles
@@ -712,7 +712,7 @@ export function createPostgresRankedPlayers(
     },
 
     async pulseStatusById(brawlhallaId) {
-      const [status] = await client<{ checked_at: Date; last_success_at: Date | null }[]>`
+      const [status] = await client<Array<{ checked_at: Date; last_success_at: Date | null }>>`
         SELECT checked_at, last_success_at
         FROM players.ranked_v1_pulse_state
         WHERE brawlhalla_id = ${brawlhallaId}
@@ -731,7 +731,7 @@ export function createPostgresRankedPlayers(
 
         await lockRankedPlayer(sql, snapshot.brawlhallaId)
 
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
           VALUES (${effect.effectOperationId ?? effect.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
           ON CONFLICT (operation_id, section) DO NOTHING
@@ -742,7 +742,9 @@ export function createPostgresRankedPlayers(
           return 'already-applied' as const
         }
 
-        const [current] = await sql<{ v0_effect_created_at: string | null; v0_effect_operation_id: string | null }[]>`
+        const [current] = await sql<
+          Array<{ v0_effect_created_at: string | null; v0_effect_operation_id: string | null }>
+        >`
           SELECT to_char(v0_effect_created_at AT TIME ZONE 'UTC',
                    'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS v0_effect_created_at,
                  v0_effect_operation_id
@@ -761,16 +763,16 @@ export function createPostgresRankedPlayers(
           return 'stale' as const
         }
 
-        const [clock] = await sql<{ observed_at: Date }[]>`SELECT clock_timestamp() AS observed_at`
+        const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
         const observedAt = clock.observed_at
 
-        const [previous] = await sql<{ player_name: string | null }[]>`
+        const [previous] = await sql<Array<{ player_name: string | null }>>`
           SELECT player_name FROM players.ranked_profiles WHERE brawlhalla_id = ${snapshot.brawlhallaId}
         `
 
         const [reference] = snapshot.name
           ? []
-          : await sql<{ player_name: string | null }[]>`
+          : await sql<Array<{ player_name: string | null }>>`
               SELECT player_name, 0 AS source_rank FROM players.career_profiles
               WHERE brawlhalla_id = ${snapshot.brawlhallaId} AND last_success_at IS NOT NULL
               UNION ALL
@@ -912,7 +914,7 @@ export function createPostgresRankedPlayers(
         })
 
         if (one.rating > 0) {
-          const [last] = await sql<{ rating: number; games: number }[]>`
+          const [last] = await sql<Array<{ rating: number; games: number }>>`
             SELECT rating, games
             FROM players.ranked_rating_history
             WHERE brawlhalla_id = ${snapshot.brawlhallaId}
@@ -977,7 +979,7 @@ export function createPostgresRankedPlayers(
           operationId: effect.effectOperationId ?? effect.operationId,
         }
 
-        const [existingEffect] = await sql<{ operation_id: string }[]>`
+        const [existingEffect] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id
           FROM players.interactive_refresh_effects
           WHERE operation_id = ${incomingOrder.operationId}::uuid AND section = ${effect.section}
@@ -987,7 +989,7 @@ export function createPostgresRankedPlayers(
           return 'already-applied' as const
         }
 
-        const inserted = await sql<{ operation_id: string }[]>`
+        const inserted = await sql<Array<{ operation_id: string }>>`
           INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
           VALUES (${incomingOrder.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
           ON CONFLICT (operation_id, section) DO NOTHING
@@ -1013,7 +1015,7 @@ export function createPostgresRankedPlayers(
         const oneVsOneApplied =
           pulse.oneVsOne !== null && newerThanCanonical && isNewer(incomingOrder, previousPulseOrder)
 
-        const [clock] = await sql<{ observed_at: Date }[]>`SELECT clock_timestamp() AS observed_at`
+        const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
         const observedAt = clock.observed_at
 
         if (oneVsOneApplied && pulse.oneVsOne) {
@@ -1042,7 +1044,7 @@ export function createPostgresRankedPlayers(
         const teamResults = newerThanCanonical
           ? await Promise.all(
               pulse.fixedTeams.map(
-                (team) => sql<{ brawlhalla_id: number }[]>`
+                (team) => sql<Array<{ brawlhalla_id: number }>>`
                 INSERT INTO players.ranked_v1_fixed_team_pulses
                   (brawlhalla_id, brawlhalla_id_one, brawlhalla_id_two, rating, peak_rating, wins, games,
                    effect_created_at, effect_operation_id, observed_at)

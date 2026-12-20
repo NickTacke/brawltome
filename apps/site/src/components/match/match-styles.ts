@@ -7,7 +7,7 @@ export function slotColour(slot: number): string {
 }
 
 // the game tints a player from white through yellow and orange to dark red as their damage climbs
-const damageStops: [number, [number, number, number]][] = [
+const damageStops: Array<[number, [number, number, number]]> = [
   [0, [226, 232, 240]],
   [45, [245, 208, 66]],
   [100, [240, 132, 44]],

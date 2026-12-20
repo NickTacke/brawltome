@@ -4,7 +4,7 @@ import type { Lease } from '../jobs/job-definition'
 export async function discoveryLeaseActive(database: Database, lease: Lease<unknown>): Promise<boolean> {
   const client = database.sql
 
-  const [result] = await client<{ active: boolean }[]>`
+  const [result] = await client<Array<{ active: boolean }>>`
     SELECT EXISTS (
       SELECT 1 FROM queue.operations
       WHERE id = ${lease.operationId} AND kind = ${lease.kind} AND status = 'leased'

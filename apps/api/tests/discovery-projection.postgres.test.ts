@@ -60,7 +60,7 @@ const playerResults = async (discovery: ReturnType<typeof createPostgresDiscover
   (await discovery.search(query)).players
 
 async function enqueueImportedPlayers(client: ReturnType<typeof postgres>, brawlhallaIds: number[]): Promise<void> {
-  const [state] = await client<{ source_version: string }[]>`
+  const [state] = await client<Array<{ source_version: string }>>`
     UPDATE players.discovery_state SET source_version = source_version + 1
     WHERE singleton RETURNING source_version
   `

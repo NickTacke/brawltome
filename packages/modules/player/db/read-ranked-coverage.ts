@@ -28,7 +28,7 @@ export async function readRankedCoverageCandidates(
 
 /** When the player's V0 ranked profile last refreshed, by any path; null when it never did. */
 export async function readLastRankedSuccess(database: Database, brawlhallaId: number): Promise<Date | null> {
-  const [row] = await database.sql<{ last_success_at: Date | null }[]>`
+  const [row] = await database.sql<Array<{ last_success_at: Date | null }>>`
     SELECT last_success_at FROM players.ranked_profiles WHERE brawlhalla_id = ${brawlhallaId}
   `
 

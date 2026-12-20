@@ -37,7 +37,7 @@ describe('refresh operations drizzle tables', () => {
   })
 
   test('cover every queue table', async () => {
-    const rows = await database.sql<{ name: string }[]>`
+    const rows = await database.sql<Array<{ name: string }>>`
       SELECT table_name AS name FROM information_schema.tables
       WHERE table_schema = 'queue' AND table_type = 'BASE TABLE'
       ORDER BY table_name

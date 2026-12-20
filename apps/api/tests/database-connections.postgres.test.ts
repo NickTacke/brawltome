@@ -42,7 +42,7 @@ type ConnectionCounts = Record<string, number>
 // every connection to the test database except the test's own client, by application name. a connection that is
 // still starting up shows no state and no application name yet, so it is skipped until its name is set
 async function connectionCounts(): Promise<ConnectionCounts> {
-  const rows = await database.sql<{ application_name: string; count: number }[]>`
+  const rows = await database.sql<Array<{ application_name: string; count: number }>>`
     SELECT application_name, count(*)::int AS count
     FROM pg_stat_activity
     WHERE datname = current_database() AND backend_type = 'client backend' AND state IS NOT NULL
@@ -207,7 +207,7 @@ describe('one database client per process', () => {
     try {
       const timeouts = await Promise.all(
         [databases.main, databases.renewals, databases.discovery].map(async ({ sql }) => {
-          const [row] = await sql<{ statement_timeout: string }[]>`SHOW statement_timeout`
+          const [row] = await sql<Array<{ statement_timeout: string }>>`SHOW statement_timeout`
 
           return row.statement_timeout
         }),

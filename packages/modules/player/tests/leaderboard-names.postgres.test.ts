@@ -54,7 +54,7 @@ describe('Player names observed on leaderboards', () => {
     const names = createPostgresLeaderboardPlayerNames(database)
 
     const outboxCount = async () =>
-      Number((await control<{ count: string }[]>`SELECT count(*) AS count FROM players.discovery_outbox`)[0].count)
+      Number((await control<Array<{ count: string }>>`SELECT count(*) AS count FROM players.discovery_outbox`)[0].count)
 
     const factsById = async () => new Map((await source.snapshot()).facts.map((fact) => [fact.brawlhallaId, fact]))
 
@@ -97,7 +97,7 @@ describe('Player names observed on leaderboards', () => {
       // A cached V1 name never replaces a live V0 name, but stays searchable as an alias.
       expect(facts.get(107)).toMatchObject({ name: 'Current V0', aliases: ['Cached Old'] })
 
-      const recordedAliases = await control<{ brawlhalla_id: number; display_alias: string }[]>`
+      const recordedAliases = await control<Array<{ brawlhalla_id: number; display_alias: string }>>`
         SELECT brawlhalla_id, display_alias FROM players.discovery_aliases ORDER BY brawlhalla_id, display_alias
       `
 
@@ -162,7 +162,7 @@ describe('Player names observed on leaderboards', () => {
       expect(fact?.aliases).toEqual(expect.arrayContaining(['Old Board', 'New Board']))
       expect(fact?.aliases).not.toContain('Current V0')
 
-      const recorded = await control<{ display_alias: string }[]>`
+      const recorded = await control<Array<{ display_alias: string }>>`
         SELECT display_alias FROM players.discovery_aliases WHERE brawlhalla_id = 110
       `
 
@@ -201,7 +201,7 @@ describe('Player names observed on leaderboards', () => {
         names.applyLeaderboardNames({ observedAt: new Date('2026-10-05T00:15:00Z'), players }),
       ).resolves.toEqual({ changed: 0 })
 
-      const [counts] = await control<{ aliases: number; events: number }[]>`
+      const [counts] = await control<Array<{ aliases: number; events: number }>>`
         SELECT
           (SELECT count(*)::integer FROM players.discovery_aliases WHERE brawlhalla_id >= 1000000) AS aliases,
           (SELECT count(*)::integer FROM players.discovery_outbox WHERE brawlhalla_id >= 1000000) AS events

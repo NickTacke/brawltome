@@ -80,13 +80,15 @@ async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFil
 
 // a file that was already parsed needs no job: its new uploader joins the match if they played in it
 async function joinExistingMatch(deps: UploadDeps, digest: string): Promise<void> {
-  const [match] = await deps.database.sql<{ id: string }[]>`SELECT id FROM replays.matches WHERE digest = ${digest}`
+  const [match] = await deps.database.sql<
+    Array<{ id: string }>
+  >`SELECT id FROM replays.matches WHERE digest = ${digest}`
 
   if (!match) {
     return
   }
 
-  const players = await deps.database.sql<{ brawlhallaId: number }[]>`
+  const players = await deps.database.sql<Array<{ brawlhallaId: number }>>`
     SELECT brawlhalla_id AS "brawlhallaId" FROM replays.match_players WHERE match_id = ${match.id}
   `
 
@@ -124,7 +126,7 @@ async function findUpload(
   digest: string,
 ): Promise<Omit<UploadOutcome, 'fileName'> | null> {
   const [row] = await sql<
-    { id: string; status: UploadOutcome['status']; matchId: string | null; code: string | null }[]
+    Array<{ id: string; status: UploadOutcome['status']; matchId: string | null; code: string | null }>
   >`
     SELECT upload.id, upload.status, link.match_id AS "matchId", upload.rejection->>'code' AS code
     FROM replays.uploads AS upload
@@ -145,7 +147,7 @@ async function findUpload(
 }
 
 async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promise<UploadRejectionCode | null> {
-  const [counts] = await sql<{ pending: number; today: number }[]>`
+  const [counts] = await sql<Array<{ pending: number; today: number }>>`
     SELECT
       (SELECT count(*)::int FROM replays.uploads AS upload
         WHERE upload.account_id = ${accountId} AND upload.status = 'queued') AS pending,
@@ -168,7 +170,7 @@ async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promis
 // the file goes to the bucket before its row exists, so a row always has its file; a file without a row is
 // harmless and the next upload of the same bytes reuses it
 async function storeFile(deps: UploadDeps, digest: string, bytes: Uint8Array): Promise<void> {
-  const [file] = await deps.database.sql<{ deleted: boolean }[]>`
+  const [file] = await deps.database.sql<Array<{ deleted: boolean }>>`
     SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${digest}
   `
 

@@ -733,7 +733,7 @@ function escapePrometheus(value: string): string {
   return value.replaceAll('\\', '\\\\').replaceAll('\n', '\\n').replaceAll('"', '\\"')
 }
 
-function renderLabels(labels: MetricLabels, extra?: readonly [string, string][]): string {
+function renderLabels(labels: MetricLabels, extra?: ReadonlyArray<[string, string]>): string {
   const entries = [...Object.entries(labels), ...(extra ?? [])].sort(([a], [b]) => a.localeCompare(b))
 
   return entries.length === 0

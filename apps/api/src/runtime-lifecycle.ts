@@ -26,7 +26,7 @@ export type ReadinessResult =
 export type ShutdownResult = {
   drained: boolean
   cleanupCompleted: boolean
-  errors: readonly { resource: string; error: unknown }[]
+  errors: ReadonlyArray<{ resource: string; error: unknown }>
 }
 
 export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
@@ -192,7 +192,7 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
       const drained = await waitUntilIdle(Math.max(0, drainDeadlineAt - now()))
 
       const cleanup = (async () => {
-        const results: ({ resource: string; error: unknown } | null)[] = []
+        const results: Array<{ resource: string; error: unknown } | null> = []
 
         for (const { name, close } of options.closers ?? []) {
           try {

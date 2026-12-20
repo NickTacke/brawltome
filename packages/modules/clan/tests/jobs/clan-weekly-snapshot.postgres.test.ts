@@ -183,7 +183,7 @@ async function scheduleWeek(queue: PostgresRefreshOperations, name: string, firs
 }
 
 async function readSnapshots(weekStarting: string) {
-  const rows = await database.sql<{ clanId: number; guildPoints: string }[]>`
+  const rows = await database.sql<Array<{ clanId: number; guildPoints: string }>>`
     SELECT clan_id AS "clanId", guild_points::text AS "guildPoints"
     FROM clans.weekly_snapshots
     WHERE week_starting = ${weekStarting}
@@ -194,7 +194,7 @@ async function readSnapshots(weekStarting: string) {
 }
 
 async function isWeekCompleted(weekStarting: string): Promise<boolean> {
-  const [run] = await database.sql<{ isCompleted: boolean }[]>`
+  const [run] = await database.sql<Array<{ isCompleted: boolean }>>`
     SELECT completed_at IS NOT NULL AS "isCompleted" FROM clans.weekly_snapshot_runs WHERE week_starting = ${weekStarting}
   `
 
@@ -202,7 +202,7 @@ async function isWeekCompleted(weekStarting: string): Promise<boolean> {
 }
 
 async function readProfileCheck(clanId: number) {
-  const [check] = await database.sql<{ checkProvenance: unknown; lastSuccessProvenance: unknown }[]>`
+  const [check] = await database.sql<Array<{ checkProvenance: unknown; lastSuccessProvenance: unknown }>>`
     SELECT check_provenance AS "checkProvenance", last_success_provenance AS "lastSuccessProvenance"
     FROM clans.profile_state WHERE clan_id = ${clanId}
   `
@@ -211,7 +211,7 @@ async function readProfileCheck(clanId: number) {
 }
 
 async function readOperation() {
-  const [operation] = await database.sql<{ attemptCount: number; status: string; errorCode: string | null }[]>`
+  const [operation] = await database.sql<Array<{ attemptCount: number; status: string; errorCode: string | null }>>`
     SELECT attempt_count AS "attemptCount", status, last_error->>'code' AS "errorCode"
     FROM queue.operations WHERE kind = 'clan-weekly-snapshot' ORDER BY created_at DESC LIMIT 1
   `
@@ -229,7 +229,7 @@ async function backdateSourceDown(weekStarting: string, hours: number): Promise<
 }
 
 async function readSourceDownMinutes(weekStarting: string): Promise<number | null> {
-  const [run] = await database.sql<{ minutes: number | null }[]>`
+  const [run] = await database.sql<Array<{ minutes: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - source_down_since) / 60)::float8 AS minutes
     FROM clans.weekly_snapshot_runs WHERE week_starting = ${weekStarting}
   `
@@ -254,7 +254,7 @@ async function expireLease(): Promise<void> {
 }
 
 async function readStoredGuildPoints(clanId: number): Promise<string | null> {
-  const [profile] = await database.sql<{ guildPoints: string | null }[]>`
+  const [profile] = await database.sql<Array<{ guildPoints: string | null }>>`
     SELECT guild_points::text AS "guildPoints" FROM clans.profiles WHERE clan_id = ${clanId}
   `
 
@@ -262,7 +262,7 @@ async function readStoredGuildPoints(clanId: number): Promise<string | null> {
 }
 
 async function readLastClanId(weekStarting: string): Promise<number | null> {
-  const [run] = await database.sql<{ lastClanId: number }[]>`
+  const [run] = await database.sql<Array<{ lastClanId: number }>>`
     SELECT last_clan_id AS "lastClanId" FROM clans.weekly_snapshot_runs WHERE week_starting = ${weekStarting}
   `
 
@@ -340,7 +340,7 @@ describe('clan weekly snapshot job', () => {
       { clanId: 102, guildPoints: '20' },
     ])
 
-    const [profile] = await database.sql<{ clanName: string; guildPoints: string; lifetimeXp: string }[]>`
+    const [profile] = await database.sql<Array<{ clanName: string; guildPoints: string; lifetimeXp: string }>>`
       SELECT clan_name AS "clanName", guild_points::text AS "guildPoints", clan_lifetime_xp::text AS "lifetimeXp"
       FROM clans.profiles WHERE clan_id = 102
     `
@@ -366,7 +366,7 @@ describe('clan weekly snapshot job', () => {
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
 
-    const ranks = await database.sql<{ clanId: number; sourceRank: number | null }[]>`
+    const ranks = await database.sql<Array<{ clanId: number; sourceRank: number | null }>>`
       SELECT clan_id AS "clanId", source_rank AS "sourceRank"
       FROM clans.weekly_snapshots WHERE week_starting = ${week} ORDER BY clan_id
     `
@@ -463,7 +463,7 @@ describe('clan weekly snapshot job', () => {
       { clanId: 312, guildPoints: '9' },
     ])
 
-    const [profile] = await database.sql<{ notice: string; tags: string[] }[]>`
+    const [profile] = await database.sql<Array<{ notice: string; tags: string[] }>>`
       SELECT notice, tags FROM clans.profiles WHERE clan_id = 311
     `
 
@@ -839,7 +839,7 @@ describe('clan weekly snapshot job', () => {
       describeEffects: new Map(),
     })
 
-    const [deadLetter] = await database.sql<{ id: string }[]>`
+    const [deadLetter] = await database.sql<Array<{ id: string }>>`
       SELECT id FROM queue.operations WHERE kind = 'clan-weekly-snapshot' AND status = 'dead_letter'
     `
 

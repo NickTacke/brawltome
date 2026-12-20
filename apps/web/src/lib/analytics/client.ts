@@ -19,7 +19,7 @@ export function createAnalyticsClient(env: ClientEnv) {
   const enabled = env.enabled && env.doNotTrack !== '1' && env.globalPrivacyControl !== true
   const tabId = enabled ? env.randomHex(16) : ''
   const startedAt = enabled ? env.now() : 0
-  const queue: Record<string, unknown>[] = []
+  const queue: Array<Record<string, unknown>> = []
 
   function flush(): void {
     if (!enabled || queue.length === 0) {

@@ -17,7 +17,7 @@ const counterLabels: Record<string, string> = {
 }
 
 // first match wins, so the longer prefixes come first
-const moveShapes: [RegExp, string][] = [
+const moveShapes: Array<[RegExp, string]> = [
   [/^SmashNeutral/, 'Neutral sig'],
   // a neutral sig some legends throw upwards; the game counts it as one
   [/^SmashUp/, 'Neutral sig'],

@@ -36,7 +36,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
     return accountId
   }
 
-  function upload(accountId: string, files: { name: string; bytes: Uint8Array }[]) {
+  function upload(accountId: string, files: Array<{ name: string; bytes: Uint8Array }>) {
     return uploadFiles(
       accountId,
       files.map((file) => new File([new Uint8Array(file.bytes)], file.name)),
@@ -48,7 +48,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
   }
 
   async function jobCount(digest: string): Promise<number> {
-    const [row] = await database.sql<{ count: number }[]>`
+    const [row] = await database.sql<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM replays.jobs WHERE digest = ${digest}
     `
 
@@ -75,7 +75,7 @@ describe.skipIf(!connectionString)('uploading replays', () => {
     expect(outcome).toMatchObject({ uploadId: null, status: 'rejected', rejection: 'not-a-replay' })
     expect(objectStore.keys()).toEqual([])
 
-    const [row] = await database.sql<{ count: number }[]>`
+    const [row] = await database.sql<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM replays.uploads WHERE account_id = ${accountId}
     `
 

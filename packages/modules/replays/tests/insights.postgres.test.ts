@@ -77,7 +77,7 @@ describe.skipIf(!connectionString)('match insights', () => {
 
     expect(outcome).toBe('completed')
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 

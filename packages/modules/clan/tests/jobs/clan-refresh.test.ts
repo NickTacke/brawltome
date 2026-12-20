@@ -35,8 +35,8 @@ function renewedLease(): Renewal {
 
 function createQueueSpy(lease: Lease<unknown>, nextRenewal: () => Renewal = renewedLease) {
   const committed: string[] = []
-  const deferred: { failure: OperationFailure; retryDelayMs: number }[] = []
-  const failed: { failure: OperationFailure; retryDelayMs: number }[] = []
+  const deferred: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
+  const failed: Array<{ failure: OperationFailure; retryDelayMs: number }> = []
   let completions = 0
 
   const queue = {

@@ -21,7 +21,7 @@ export type Pose = {
   stocksLeft: number
 }
 
-type Changes<Value> = [number, Value][]
+type Changes<Value> = Array<[number, Value]>
 
 // the state the trimmed timeline keeps for each player, besides what the replay player itself reads
 type PlayerState = {

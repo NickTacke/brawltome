@@ -18,7 +18,7 @@ export function PositionPicker({ position, onChange, isInitiallyOpen = false }: 
   const [activeIndex, setActiveIndex] = useState(() => spotIndex(position))
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  const optionRefs = useRef<(HTMLDivElement | null)[]>([])
+  const optionRefs = useRef<Array<HTMLDivElement | null>>([])
   const listId = useId()
   const label = spotLabel(position)
 

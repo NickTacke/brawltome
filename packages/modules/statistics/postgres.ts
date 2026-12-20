@@ -205,7 +205,7 @@ async function readCollectionOperationPage(
   row: UnpublishedGenerationRow,
   afterOperationId: string | null,
 ): Promise<string[]> {
-  const page = await client<{ operation_id: string }[]>`
+  const page = await client<Array<{ operation_id: string }>>`
     SELECT collection.operation_id
     FROM statistics.cohorts cohort
     JOIN statistics.cohort_members member ON member.cohort_id = cohort.id
@@ -551,7 +551,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     generationId: string,
     product: CollectionProduct,
   ): Promise<Map<string, Date>> {
-    const bindings = await sql<{ cohort_id: string; operation_id: string }[]>`
+    const bindings = await sql<Array<{ cohort_id: string; operation_id: string }>>`
       SELECT collection.cohort_id, collection.operation_id
       FROM statistics.collection_operations collection
       JOIN statistics.cohorts cohort ON cohort.id = collection.cohort_id
@@ -583,7 +583,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     product: CollectionProduct,
   ): Promise<CellCollectionProgress[]> {
     const rows = await sql<
-      {
+      Array<{
         cohort_id: string
         region: LaunchCohortRegion
         bracket: 'Platinum' | 'Diamond+'
@@ -593,7 +593,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         maximum_player_attempts: string | number
         successes: string | number
         first_attempt_at: Date | null
-      }[]
+      }>
     >`
       SELECT cohort.id AS cohort_id, cohort.region, cohort.bracket, cohort.selected_players,
              count(DISTINCT collection.operation_id)::bigint AS operations,
@@ -638,7 +638,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
   }
 
   async function careerScopeAggregates(sql: typeof client, generationId: string): Promise<CareerScopeAggregate[]> {
-    const [duplicatePlayer] = await sql<{ brawlhalla_id: string }[]>`
+    const [duplicatePlayer] = await sql<Array<{ brawlhalla_id: string }>>`
       SELECT member.brawlhalla_id
       FROM statistics.cohort_members member
       JOIN statistics.cohorts cohort ON cohort.id = member.cohort_id
@@ -660,7 +660,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     }
 
     const cells = await sql<
-      { region: LaunchCohortRegion; bracket: 'Platinum' | 'Diamond+'; selected_players: number }[]
+      Array<{ region: LaunchCohortRegion; bracket: 'Platinum' | 'Diamond+'; selected_players: number }>
     >`
       SELECT region, bracket, selected_players
       FROM statistics.cohorts
@@ -704,7 +704,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
   ): Promise<void> {
     const snapshotId = randomUUID()
 
-    const inserted = await sql<{ id: string }[]>`
+    const inserted = await sql<Array<{ id: string }>>`
       INSERT INTO statistics.career_weapon_usage_snapshots
         (id, generation_id, cohort_methodology_version, methodology_version,
          publication_decision_id, published_at)
@@ -804,7 +804,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
     const product = productFromKind(authorization.kind)
 
-    const [bound] = await sql<{ operation_id: string }[]>`
+    const [bound] = await sql<Array<{ operation_id: string }>>`
       SELECT operation_id FROM statistics.collection_operations
       WHERE cohort_id = ${authorization.cohortId} AND brawlhalla_id = ${authorization.brawlhallaId}
         AND product = ${product}
@@ -818,7 +818,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       return 'effect-conflict'
     }
 
-    const [existing] = await sql<{ matches: boolean }[]>`
+    const [existing] = await sql<Array<{ matches: boolean }>>`
       SELECT effect_operation_id = ${authorization.effectOperationId}
          AND lease_token = ${authorization.leaseToken} AS matches
       FROM statistics.collection_attempts
@@ -829,7 +829,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       return existing.matches ? 'already-recorded' : 'effect-conflict'
     }
 
-    const [capacity] = await sql<{ attempts: number }[]>`
+    const [capacity] = await sql<Array<{ attempts: number }>>`
       SELECT count(*)::integer AS attempts
       FROM statistics.collection_attempts
       WHERE cohort_id = ${authorization.cohortId}
@@ -924,7 +924,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${selected.methodologyVersion}, 210))`
 
-        const [existing] = await sql<{ id: string }[]>`
+        const [existing] = await sql<Array<{ id: string }>>`
           SELECT id FROM statistics.cohort_generations
           WHERE methodology_version = ${selected.methodologyVersion}
             AND source_generation_id = ${selected.sourceGenerationId}
@@ -1015,13 +1015,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
     async reconciliationState() {
       const [legacy, launch] = await Promise.all([
-        client<{ exists: boolean }[]>`
+        client<Array<{ exists: boolean }>>`
           SELECT EXISTS (
             SELECT 1 FROM statistics.cohorts WHERE generation_id IS NULL
           ) AS exists
         `,
         client<
-          {
+          Array<{
             generation_id: string
             source_generation_id: string
             decision_count: string | number
@@ -1030,7 +1030,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
             evidence_state: 'ready' | 'insufficient-evidence'
             observation_window_starts_at: Date
             observation_window_ends_at: Date
-          }[]
+          }>
         >`
           SELECT generation.id AS generation_id, generation.source_generation_id,
                  generation.methodology_version, generation.evidence_state,
@@ -1075,7 +1075,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         throw new Error('Statistics collection intent limit must be an integer between 1 and 500')
       }
 
-      const rows = await client<{ cohort_id: string; brawlhalla_id: string | number; product: CollectionProduct }[]>`
+      const rows = await client<
+        Array<{ cohort_id: string; brawlhalla_id: string | number; product: CollectionProduct }>
+      >`
         SELECT member.cohort_id, member.brawlhalla_id, product.product
         FROM statistics.cohort_members member
         JOIN statistics.cohorts cohort ON cohort.id = member.cohort_id
@@ -1112,7 +1114,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         return []
       }
 
-      const rows = await client<{ operation_id: string }[]>`
+      const rows = await client<Array<{ operation_id: string }>>`
         SELECT operation_id FROM statistics.collection_operations
         WHERE operation_id = ANY(${operationIds}::uuid[])
         ORDER BY operation_id
@@ -1135,7 +1137,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         ON CONFLICT (cohort_id, brawlhalla_id, product) DO NOTHING
       `
 
-      const [recorded] = await client<{ operation_id: string }[]>`
+      const [recorded] = await client<Array<{ operation_id: string }>>`
         SELECT operation_id FROM statistics.collection_operations
         WHERE cohort_id = ${intent.cohortId} AND brawlhalla_id = ${intent.brawlhallaId}
           AND product = ${intent.product}
@@ -1182,14 +1184,14 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       const product = productFromKind(authorization.kind)
 
       const identities = await client<
-        {
+        Array<{
           bound_operation_id: string
           observation_effect_operation_id: string | null
           observation_operation_key: string | null
           effect_operation_id: string | null
           effect_operation_key: string | null
           effect_kind: string | null
-        }[]
+        }>
       >`
         SELECT collection.operation_id AS bound_operation_id,
                observation.effect_operation_id AS observation_effect_operation_id,
@@ -1244,7 +1246,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as typeof client
 
-        const [bound] = await sql<{ operation_id: string }[]>`
+        const [bound] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.collection_operations
           WHERE cohort_id = ${authorization.cohortId} AND brawlhalla_id = ${authorization.brawlhallaId}
             AND product = ${product} FOR SHARE
@@ -1254,7 +1256,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           return 'effect-conflict'
         }
 
-        const [effect] = await sql<{ result: CollectionCommitResult }[]>`
+        const [effect] = await sql<Array<{ result: CollectionCommitResult }>>`
           SELECT statistics.record_statistics_collection_effect(
             ${authorization.operationId}, ${authorization.operationKey}, ${authorization.kind},
             ${authorization.leaseOwner}, ${authorization.leaseToken}
@@ -1268,7 +1270,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         }
 
         const existingIdentity = async () => {
-          const [existing] = await sql<{ matches: boolean }[]>`
+          const [existing] = await sql<Array<{ matches: boolean }>>`
             SELECT effect_operation_id = ${authorization.effectOperationId}
                AND operation_key = ${authorization.operationKey} AS matches
             FROM statistics.observations
@@ -1288,7 +1290,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
             ? validateRankedEvidence(observation.evidence, authorization.brawlhallaId)
             : validateLifetimeEvidence(observation.evidence, authorization.brawlhallaId)
 
-        const inserted = await sql<{ effect_operation_id: string }[]>`
+        const inserted = await sql<Array<{ effect_operation_id: string }>>`
           INSERT INTO statistics.observations
             (cohort_id, brawlhalla_id, product, effect_operation_id, operation_key,
              lease_token, observed_at, evidence_version, evidence)
@@ -1353,7 +1355,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         return []
       }
 
-      const rows = await client<{ operation_id: string }[]>`
+      const rows = await client<Array<{ operation_id: string }>>`
         SELECT operation_id FROM statistics.publication_operations
         WHERE operation_id = ANY(${operationIds}::uuid[])
         ORDER BY operation_id
@@ -1373,7 +1375,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as typeof client
 
-        const [existingBinding] = await sql<{ operation_id: string }[]>`
+        const [existingBinding] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.publication_operations
           WHERE generation_id = ${intent.generationId} AND product = ${intent.product}
         `
@@ -1386,7 +1388,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           return 'recorded'
         }
 
-        const [seal] = await sql<{ result: 'sealed' | 'collection-active' | 'effect-conflict' }[]>`
+        const [seal] = await sql<Array<{ result: 'sealed' | 'collection-active' | 'effect-conflict' }>>`
           SELECT statistics.seal_statistics_collections_for_publication(
             ${operationId},
             ARRAY(
@@ -1414,7 +1416,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           ON CONFLICT (generation_id, product) DO NOTHING
         `
 
-        const [recorded] = await sql<{ operation_id: string }[]>`
+        const [recorded] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.publication_operations
           WHERE generation_id = ${intent.generationId} AND product = ${intent.product}
         `
@@ -1429,13 +1431,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
     async preflightPublication(authorization): Promise<CollectionPreflightResult> {
       const [identity] = await client<
-        {
+        Array<{
           bound_operation_id: string
           decision_effect_operation_id: string | null
           decision_operation_key: string | null
           effect_operation_id: string | null
           effect_operation_key: string | null
-        }[]
+        }>
       >`
         SELECT publication.operation_id AS bound_operation_id,
                decision.effect_operation_id AS decision_effect_operation_id,
@@ -1474,7 +1476,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as typeof client
 
-        const [bound] = await sql<{ operation_id: string }[]>`
+        const [bound] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.publication_operations
           WHERE generation_id = ${authorization.generationId} AND product = ${authorization.product} FOR SHARE
         `
@@ -1483,7 +1485,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           return { result: 'effect-conflict', decision: null }
         }
 
-        const [effect] = await sql<{ result: PublicationCommitResult }[]>`
+        const [effect] = await sql<Array<{ result: PublicationCommitResult }>>`
           SELECT statistics.record_statistics_publication_effect(
             ${authorization.operationId}, ${authorization.operationKey},
             ${authorization.leaseOwner}, ${authorization.leaseToken},
@@ -1592,7 +1594,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     },
 
     async legendMetaPublicationIntents(): Promise<LegendMetaPublicationIntent[]> {
-      const rows = await client<{ generation_id: string }[]>`
+      const rows = await client<Array<{ generation_id: string }>>`
         SELECT ranked.generation_id
         FROM statistics.publication_decisions ranked
         LEFT JOIN statistics.legend_meta_publication_operations legend_meta
@@ -1617,7 +1619,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         return []
       }
 
-      const rows = await client<{ operation_id: string }[]>`
+      const rows = await client<Array<{ operation_id: string }>>`
         SELECT operation_id FROM statistics.legend_meta_publication_operations
         WHERE operation_id = ANY(${operationIds}::uuid[])
         ORDER BY operation_id
@@ -1640,7 +1642,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
         ON CONFLICT (generation_id) DO NOTHING
       `
 
-      const [recorded] = await client<{ operation_id: string }[]>`
+      const [recorded] = await client<Array<{ operation_id: string }>>`
         SELECT operation_id FROM statistics.legend_meta_publication_operations
         WHERE generation_id = ${intent.generationId}
       `
@@ -1652,13 +1654,13 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
 
     async preflightLegendMetaPublication(authorization): Promise<CollectionPreflightResult> {
       const [identity] = await client<
-        {
+        Array<{
           bound_operation_id: string
           decision_effect_operation_id: string | null
           decision_operation_key: string | null
           effect_operation_id: string | null
           effect_operation_key: string | null
-        }[]
+        }>
       >`
         SELECT publication.operation_id AS bound_operation_id,
                decision.effect_operation_id AS decision_effect_operation_id,
@@ -1696,7 +1698,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
       return client.begin(async (transaction) => {
         const sql = transaction as unknown as typeof client
 
-        const [bound] = await sql<{ operation_id: string }[]>`
+        const [bound] = await sql<Array<{ operation_id: string }>>`
           SELECT operation_id FROM statistics.legend_meta_publication_operations
           WHERE generation_id = ${authorization.generationId} FOR SHARE
         `
@@ -1705,7 +1707,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           return { result: 'effect-conflict', decision: null }
         }
 
-        const [effect] = await sql<{ result: LegendMetaPublicationCommitResult }[]>`
+        const [effect] = await sql<Array<{ result: LegendMetaPublicationCommitResult }>>`
           SELECT statistics.record_statistics_legend_meta_publication_effect(
             ${authorization.operationId}, ${authorization.operationKey},
             ${authorization.leaseOwner}, ${authorization.leaseToken}
@@ -1737,7 +1739,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           throw new Error('Legend Meta decision exists without its durable effect')
         }
 
-        const [rankedDecision] = await sql<{ decision: 'accepted' | 'rejected' }[]>`
+        const [rankedDecision] = await sql<Array<{ decision: 'accepted' | 'rejected' }>>`
           SELECT decision FROM statistics.publication_decisions
           WHERE generation_id = ${authorization.generationId} AND product = 'ranked'
         `
@@ -1761,20 +1763,20 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
           }
 
           const cohortRows = await sql<
-            {
+            Array<{
               id: string
               region: LaunchCohortRegion
               bracket: 'Platinum' | 'Diamond+'
               eligible_players: number
               selected_players: number
-            }[]
+            }>
           >`
             SELECT id, region, bracket, eligible_players, selected_players
             FROM statistics.cohorts WHERE generation_id = ${authorization.generationId}
             ORDER BY region, bracket
           `
 
-          const [duplicateMember] = await sql<{ brawlhalla_id: string | number }[]>`
+          const [duplicateMember] = await sql<Array<{ brawlhalla_id: string | number }>>`
             SELECT member.brawlhalla_id
             FROM statistics.cohort_members member
             JOIN statistics.cohorts cohort ON cohort.id = member.cohort_id
@@ -1783,7 +1785,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
             LIMIT 1
           `
 
-          const observations = await sql<{ cohort_id: string; brawlhalla_id: string | number; evidence: unknown }[]>`
+          const observations = await sql<
+            Array<{ cohort_id: string; brawlhalla_id: string | number; evidence: unknown }>
+          >`
             SELECT observation.cohort_id, observation.brawlhalla_id, observation.evidence
             FROM statistics.observations observation
             JOIN statistics.cohorts cohort ON cohort.id = observation.cohort_id
@@ -1868,7 +1872,9 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     },
 
     async getLegendMetaHistory(input): Promise<LegendMetaHistoryView> {
-      const publications = await client<{ artifact: LegendMetaArtifact; sequence_at: Date; sequence_id: string }[]>`
+      const publications = await client<
+        Array<{ artifact: LegendMetaArtifact; sequence_at: Date; sequence_id: string }>
+      >`
         SELECT decision.artifact, generation.created_at AS sequence_at, generation.id AS sequence_id
         FROM statistics.legend_meta_publication_decisions decision
         JOIN statistics.cohort_generations generation ON generation.id = decision.generation_id
@@ -1988,7 +1994,7 @@ export function createPostgresStatistics(database: Database, options: { now?: ()
     getLaunchCohort: (generationId) => auditLaunch(client, generationId),
 
     async getCareerWeaponUsageHistory(filters): Promise<CareerWeaponUsageHistoryView> {
-      const snapshots = await client<(CareerSnapshotRow & { cohort_cells: LegendMetaCohortCell[] })[]>`
+      const snapshots = await client<Array<CareerSnapshotRow & { cohort_cells: LegendMetaCohortCell[] }>>`
         SELECT snapshot.id AS snapshot_id, snapshot.generation_id,
                snapshot.cohort_methodology_version, snapshot.methodology_version,
                generation.observation_window_starts_at, generation.observation_window_ends_at,

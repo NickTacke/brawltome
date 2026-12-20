@@ -39,7 +39,7 @@ function reservationInput(key: string = randomUUID()) {
     dedupeKey: `clan:${key}`,
     operationKey: `clan:${key}`,
     clanId: 77,
-    staleSections: ['profile', 'roster'] as ('profile' | 'roster')[],
+    staleSections: ['profile', 'roster'] as Array<'profile' | 'roster'>,
     provenance: { source: 'integration-test' },
     reservationTtlSeconds: 30,
   }

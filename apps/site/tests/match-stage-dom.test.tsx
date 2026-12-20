@@ -40,7 +40,7 @@ const platformImage = 'sheets/10a43fccdae5677c.webp'
 const mapFileJson = JSON.stringify({ artAssets: { 'Space.Platform_Space1.png': platformImage } })
 
 // the page's checks on art still being drawn, each waiting for the test to answer it
-const artChecks: ((art: Art) => void)[] = []
+const artChecks: Array<(art: Art) => void> = []
 
 // the stage loads and draws through these instead of the real ones, so the test sees which art it loaded and drew
 const tools: StageTools = {

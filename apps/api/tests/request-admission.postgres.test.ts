@@ -549,7 +549,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     const control = postgres(connectionString, { max: 1 })
 
     try {
-      const [window] = await control<{ window_started_at: Date }[]>`
+      const [window] = await control<Array<{ window_started_at: Date }>>`
         SELECT window_started_at FROM request_admission.actor_windows
         WHERE domain = 'anonymous-refresh'
       `

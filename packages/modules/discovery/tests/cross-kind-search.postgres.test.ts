@@ -108,7 +108,7 @@ describe('Discovery cross-kind search', () => {
     const client = postgres(connectionString, { max: 1 })
 
     try {
-      const [generation] = await client<{ generation_id: string }[]>`
+      const [generation] = await client<Array<{ generation_id: string }>>`
         SELECT generation_id FROM discovery.generations WHERE entity_kind = 'clan' AND active
       `
 

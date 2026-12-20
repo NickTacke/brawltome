@@ -34,7 +34,7 @@ async function acceptPending(payload: Record<string, unknown>): Promise<string> 
 
 async function readOperation(operationId: string) {
   const [row] = await database.sql<
-    { work_class: string; payload: unknown; available_at: Date; attempt_count: number; updated_at: Date }[]
+    Array<{ work_class: string; payload: unknown; available_at: Date; attempt_count: number; updated_at: Date }>
   >`
     SELECT work_class, payload, available_at, attempt_count, updated_at FROM queue.operations WHERE id = ${operationId}
   `

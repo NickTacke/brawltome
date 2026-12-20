@@ -12,7 +12,7 @@ type FakeOptions = {
 // answers come in order, the last one repeats; time only moves when the run waits
 function fakeLookup({ answers, challengeToken = 'token', foundAfterLoads = 1 }: FakeOptions) {
   const statuses: LookupStatus[] = []
-  const tokens: (string | undefined)[] = []
+  const tokens: Array<string | undefined> = []
   const waitsMs: number[] = []
   let loads = 0
 

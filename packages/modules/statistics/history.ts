@@ -148,10 +148,10 @@ function chronologicalDescending<Snapshot extends HistorySnapshot>(snapshots: re
 function buildHistory<Snapshot extends HistorySnapshot, Delta>(
   snapshots: readonly Snapshot[],
   deltas: (newer: Snapshot, older: Snapshot) => Delta[],
-): StatisticsHistoryEntry<Snapshot, Delta>[] {
+): Array<StatisticsHistoryEntry<Snapshot, Delta>> {
   const entries = chronologicalDescending(snapshots)
     .slice(0, STATISTICS_HISTORY_LIMIT)
-    .map((snapshot) => ({ snapshot, comparisonToPrevious: null })) as StatisticsHistoryEntry<Snapshot, Delta>[]
+    .map((snapshot) => ({ snapshot, comparisonToPrevious: null })) as Array<StatisticsHistoryEntry<Snapshot, Delta>>
 
   for (let index = 0; index < entries.length - 1; index += 1) {
     const current = entries[index]
@@ -260,7 +260,7 @@ function legendMetaDeltas(
 
 export function buildLegendMetaHistory<Snapshot extends LegendMetaHistorySnapshot>(
   snapshots: readonly Snapshot[],
-): StatisticsHistoryEntry<Snapshot, LegendMetaHistoryDelta>[] {
+): Array<StatisticsHistoryEntry<Snapshot, LegendMetaHistoryDelta>> {
   return buildHistory(snapshots, legendMetaDeltas)
 }
 
@@ -372,6 +372,6 @@ function careerWeaponDeltas(
 
 export function buildCareerWeaponUsageHistory<Snapshot extends CareerWeaponHistorySnapshot>(
   snapshots: readonly Snapshot[],
-): StatisticsHistoryEntry<Snapshot, CareerWeaponHistoryDelta>[] {
+): Array<StatisticsHistoryEntry<Snapshot, CareerWeaponHistoryDelta>> {
   return buildHistory(snapshots, careerWeaponDeltas)
 }

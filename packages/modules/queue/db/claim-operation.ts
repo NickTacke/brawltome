@@ -36,7 +36,7 @@ async function checkAdmissionPolicy(sql: Sql, policy: AdmissionPolicy): Promise<
     ON CONFLICT (singleton) DO NOTHING
   `
 
-  const [storedPolicy] = await sql<{ config_hash: string }[]>`
+  const [storedPolicy] = await sql<Array<{ config_hash: string }>>`
     SELECT config_hash FROM queue.admission_policy WHERE singleton FOR UPDATE
   `
 
@@ -46,7 +46,7 @@ async function checkAdmissionPolicy(sql: Sql, policy: AdmissionPolicy): Promise<
 }
 
 async function readActiveCounts(sql: Sql): Promise<ActiveCounts> {
-  const rows = await sql<{ work_class: WorkClass; count: string | number }[]>`
+  const rows = await sql<Array<{ work_class: WorkClass; count: string | number }>>`
     SELECT work_class, count(*)::bigint AS count
     FROM queue.operations
     WHERE status = 'leased' AND lease_expires_at > clock_timestamp()
@@ -62,7 +62,7 @@ async function readActiveCounts(sql: Sql): Promise<ActiveCounts> {
 async function readDueClasses(sql: Sql, kind: string | undefined): Promise<Set<WorkClass>> {
   const kindFilter = kind ? sql`AND kind = ${kind}` : sql``
 
-  const rows = await sql<{ work_class: WorkClass }[]>`
+  const rows = await sql<Array<{ work_class: WorkClass }>>`
     SELECT DISTINCT work_class
     FROM queue.operations
     WHERE ((status = 'pending' AND available_at <= clock_timestamp())

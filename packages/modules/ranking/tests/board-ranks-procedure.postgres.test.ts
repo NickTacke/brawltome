@@ -168,7 +168,7 @@ async function publishGeneration({ mode, windowAt, isFinalized = true, boards }:
       ${sql.json(provenance)})
   `
 
-  for (const [scope, board] of Object.entries(boards) as [Scope, Listed[]][]) {
+  for (const [scope, board] of Object.entries(boards) as Array<[Scope, Listed[]]>) {
     await publishBoard(generationId, mode, scope, board)
   }
 

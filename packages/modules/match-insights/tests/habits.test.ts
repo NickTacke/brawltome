@@ -146,7 +146,7 @@ describe.each(cases)('habits of $label counted again from the events', ({ fixtur
   test('the first thing done after each hit, landing and dodge', () => {
     const dodgeEnds = switchesOff(fixture.line, slot, 'dodging').filter((step) => isLiveAt(fixture.line, slot, step))
 
-    const situations: [string, number[], number][] = [
+    const situations: Array<[string, number[], number]> = [
       ['after-hit', stunExits(fixture, slot), 10],
       ['landing', landings(fixture, slot), 8],
       ['after-dodge', dodgeEnds, 10],

@@ -13,7 +13,7 @@ const internalHeaders = { 'x-internal-secret': secret }
 const rankedPlayerId = 42
 const checkedAt = '2026-11-01T12:30:00.000Z'
 
-const refusedCallers: { caller: string; headers: Record<string, string> }[] = [
+const refusedCallers: Array<{ caller: string; headers: Record<string, string> }> = [
   { caller: 'no secret', headers: {} },
   { caller: 'a wrong secret', headers: { 'x-internal-secret': `${secret}-wrong` } },
 ]

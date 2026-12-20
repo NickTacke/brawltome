@@ -87,7 +87,7 @@ async function createCollectionDeadLetter() {
     await operations.claim('statistics-original', 10_000, admission, 'statistics-ranked-collection'),
   )
 
-  const [effect] = await database.sql<{ result: string }[]>`
+  const [effect] = await database.sql<Array<{ result: string }>>`
     SELECT statistics.record_statistics_collection_effect(
       ${original.operationId}, ${original.operationKey}, ${original.kind},
       ${original.leaseOwner}, ${original.leaseToken}

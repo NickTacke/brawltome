@@ -103,7 +103,7 @@ export function createPostgresAccountsStore(database: Database): {
     store: postgresAccountsStore(client),
     // Players someone pinned or linked as their Primary Player.
     readDemandedPlayerIds: async () => {
-      const rows = await client.unsafe<{ brawlhalla_id: number }[]>(
+      const rows = await client.unsafe<Array<{ brawlhalla_id: number }>>(
         `SELECT brawlhalla_id::int FROM accounts.pinned_players
          UNION
          SELECT brawlhalla_id::int FROM accounts.primary_players
@@ -167,7 +167,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
           return mapAccount(updated[0])
         }
 
-        const [createdUser] = await transaction.unsafe<{ id: string; created_at: Date }[]>(
+        const [createdUser] = await transaction.unsafe<Array<{ id: string; created_at: Date }>>(
           'INSERT INTO accounts.users DEFAULT VALUES RETURNING id, created_at',
         )
 
@@ -434,7 +434,9 @@ function postgresAccountsStore(client: Sql): AccountsStore {
 
     async readPrimaryMonitoringSnapshot() {
       return client.begin('ISOLATION LEVEL REPEATABLE READ READ ONLY', async (transaction) => {
-        const [clock] = await transaction.unsafe<{ observed_at: Date }[]>('SELECT clock_timestamp() AS observed_at')
+        const [clock] = await transaction.unsafe<Array<{ observed_at: Date }>>(
+          'SELECT clock_timestamp() AS observed_at',
+        )
 
         const rows = await transaction.unsafe<PrimaryPlayerRow[]>(
           `SELECT account_id, brawlhalla_id::int, player_name, verified_at, verification_attempt_id
@@ -461,7 +463,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
       return inTransaction(client, async (transaction) => {
         await lockPinnedPlayers(transaction, accountId)
 
-        const [primaryPlayer] = await transaction.unsafe<{ brawlhalla_id: number }[]>(
+        const [primaryPlayer] = await transaction.unsafe<Array<{ brawlhalla_id: number }>>(
           `SELECT brawlhalla_id::int
            FROM accounts.primary_players
            WHERE account_id = $1`,
@@ -502,7 +504,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
       await inTransaction(client, async (transaction) => {
         await lockPinnedPlayers(transaction, accountId)
 
-        const [removed] = await transaction.unsafe<{ position: number }[]>(
+        const [removed] = await transaction.unsafe<Array<{ position: number }>>(
           `DELETE FROM accounts.pinned_players
            WHERE account_id = $1 AND brawlhalla_id = $2
            RETURNING position`,
@@ -536,7 +538,7 @@ function postgresAccountsStore(client: Sql): AccountsStore {
           throw new InvalidPinnedPlayerError('Pinned Player order must contain the complete pinned collection')
         }
 
-        const [primaryPlayer] = await transaction.unsafe<{ brawlhalla_id: number }[]>(
+        const [primaryPlayer] = await transaction.unsafe<Array<{ brawlhalla_id: number }>>(
           `SELECT brawlhalla_id::int
            FROM accounts.primary_players
            WHERE account_id = $1`,

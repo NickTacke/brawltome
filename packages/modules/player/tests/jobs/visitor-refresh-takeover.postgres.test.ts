@@ -37,7 +37,7 @@ afterAll(async () => {
 })
 
 async function readCoverage(brawlhallaId: number) {
-  const [row] = await database.sql<{ id: string; work_class: string; status: string; payload: unknown }[]>`
+  const [row] = await database.sql<Array<{ id: string; work_class: string; status: string; payload: unknown }>>`
     SELECT id, work_class, status, payload FROM queue.operations
     WHERE provenance->>'source' = 'ranked-coverage' AND payload->>'brawlhallaId' = ${String(brawlhallaId)}
   `

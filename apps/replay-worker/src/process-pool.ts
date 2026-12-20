@@ -61,7 +61,7 @@ export class ProcessPool {
       throw new Error(`no game folders in ${config.gameRoot}`)
     }
 
-    const plan: [string, number][] = [[newest, config.newestProcesses]]
+    const plan: Array<[string, number]> = [[newest, config.newestProcesses]]
 
     if (previous && config.previousProcesses > 0) {
       plan.push([previous, config.previousProcesses])

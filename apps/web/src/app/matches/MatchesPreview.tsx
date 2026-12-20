@@ -69,7 +69,7 @@ function winnerNames(match: PreviewMatch): string {
 }
 
 function matchTeams(match: PreviewMatch) {
-  const teams = new Map<string, PreviewMatch['participants'][number][]>()
+  const teams = new Map<string, Array<PreviewMatch['participants'][number]>>()
 
   for (const participant of match.participants) {
     teams.set(participant.teamId, [...(teams.get(participant.teamId) ?? []), participant])

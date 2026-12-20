@@ -67,7 +67,7 @@ describe('reading the playback timeline', () => {
 
 describe('poses', () => {
   test('a list of changes holds its last value at or before a step', () => {
-    const changes: [number, string][] = [
+    const changes: Array<[number, string]> = [
       [10, 'a'],
       [20, 'b'],
     ]

@@ -37,7 +37,7 @@ export function createPostgresProfileViews(database: Database) {
 
     // Players viewed within the window, with the number of distinct days they were viewed on.
     async viewDemand(input: { days: number }): Promise<ProfileViewDemand[]> {
-      const rows = await client<{ brawlhalla_id: number; view_days: number; last_viewed_on: string }[]>`
+      const rows = await client<Array<{ brawlhalla_id: number; view_days: number; last_viewed_on: string }>>`
         SELECT brawlhalla_id, count(*)::integer AS view_days, max(day)::text AS last_viewed_on
         FROM players.profile_view_days
         WHERE day > (clock_timestamp() AT TIME ZONE 'UTC')::date - ${input.days}::integer

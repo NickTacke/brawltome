@@ -14,7 +14,7 @@ export type MatchFacts = {
   blows: Blow[]
   punishes: Punish[]
   // one entry per KO of the match, in order: the index of the punish that ended in it, or null
-  koPunishes: (number | null)[]
+  koPunishes: Array<number | null>
 }
 
 export function readFacts(record: MatchRecord): MatchFacts {

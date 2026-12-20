@@ -12,7 +12,7 @@ const leaseToken = '9d3c1f0e-0a51-4f6c-9a43-5d1e2f3a4b5c'
 
 type Received = {
   results: string[]
-  failures: { code: string; message: string }[]
+  failures: Array<{ code: string; message: string }>
   renewals: number
   authorizations: string[]
   claims: unknown[]

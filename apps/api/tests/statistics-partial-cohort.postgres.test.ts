@@ -220,7 +220,7 @@ describe('Statistics history when the covered cells change', () => {
     return statistics
   }
 
-  function reasonCodes(comparison: { status: string; reasons?: { code: string }[] } | null | undefined) {
+  function reasonCodes(comparison: { status: string; reasons?: Array<{ code: string }> } | null | undefined) {
     if (!comparison) {
       throw new Error('history comparison missing')
     }

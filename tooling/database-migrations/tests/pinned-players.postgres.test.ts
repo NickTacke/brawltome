@@ -105,7 +105,7 @@ describe('Pinned Players PostgreSQL', () => {
           reorderedLegacyIds,
         )
 
-        const [tables] = await inspect<{ pinned: string | null; saved: string | null; pins: string | null }[]>`
+        const [tables] = await inspect<Array<{ pinned: string | null; saved: string | null; pins: string | null }>>`
           SELECT
             to_regclass('accounts.pinned_players')::text AS pinned,
             to_regclass('accounts.saved_players')::text AS saved,

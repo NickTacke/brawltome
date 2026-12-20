@@ -24,7 +24,7 @@ export type InteractivePlayerRefreshReservation = {
   dedupeKey: string
   operationKey: string
   brawlhallaId: number
-  staleSections: ('ranked' | 'stats')[]
+  staleSections: Array<'ranked' | 'stats'>
   provenance: OperationProvenance
   reservationTtlSeconds: number
 }

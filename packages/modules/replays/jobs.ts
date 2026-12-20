@@ -77,7 +77,7 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
 }
 
 async function failExhaustedJobs(sql: Sql): Promise<void> {
-  const exhausted = await sql<{ digest: string }[]>`
+  const exhausted = await sql<Array<{ digest: string }>>`
     UPDATE replays.jobs SET status = 'failed', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp(),
       failure = ${JSON.stringify({ code: 'worker-error', message: `no answer after ${MAX_ATTEMPTS} attempts` })}::text::jsonb
     WHERE status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts >= ${MAX_ATTEMPTS}
@@ -90,7 +90,7 @@ async function failExhaustedJobs(sql: Sql): Promise<void> {
 }
 
 async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'replayBytes'> | null> {
-  const [job] = await sql<Omit<ClaimedJob, 'replayBytes'>[]>`
+  const [job] = await sql<Array<Omit<ClaimedJob, 'replayBytes'>>>`
     WITH candidate AS (
       SELECT id FROM replays.jobs
       WHERE status = 'pending'
@@ -163,7 +163,7 @@ async function storeMatch(
   const sql = deps.database.sql
   const playerIds = line.players.map((player) => player.brawlhallaId)
 
-  const [existing] = await sql<{ id: string; timelineKey: string | null }[]>`
+  const [existing] = await sql<Array<{ id: string; timelineKey: string | null }>>`
     SELECT id, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
   `
 
@@ -174,7 +174,7 @@ async function storeMatch(
   await deps.objectStore.put(key, Bun.gzipSync(new TextEncoder().encode(rawLine)), 'application/gzip')
 
   const outcome = await sql.begin(async (transaction) => {
-    const [locked] = await transaction<{ ok: boolean }[]>`
+    const [locked] = await transaction<Array<{ ok: boolean }>>`
       SELECT (status = 'processing' AND lease_token = ${leaseToken} AND lease_expires_at > clock_timestamp()) AS ok
       FROM replays.jobs WHERE id = ${job.id} FOR UPDATE
     `
@@ -290,7 +290,7 @@ async function writeMatch(
 }
 
 async function findLiveJob(sql: Sql, jobId: string, leaseToken: string): Promise<LiveJob | 'not-found' | 'lease-lost'> {
-  const [job] = await sql<(LiveJob & { live: boolean })[]>`
+  const [job] = await sql<Array<LiveJob & { live: boolean }>>`
     SELECT id, digest, build, attempts,
       (status = 'processing' AND lease_token = ${leaseToken} AND lease_expires_at > clock_timestamp()) AS live
     FROM replays.jobs WHERE id = ${jobId}

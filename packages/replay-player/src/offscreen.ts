@@ -189,7 +189,7 @@ export function bubblesAt(view: Rect, players: OffscreenPlayer[]): Bubble[] {
 
 // koStepAt is the step of a player's last KO at or before a step, while nothing has happened to them since: the step
 // their status went from in play ("live" or "held") to "ko", or to "eliminated" for their last stock
-function koStepAt(status: [number, string][], step: number): number | undefined {
+function koStepAt(status: Array<[number, string]>, step: number): number | undefined {
   let last: number | undefined
 
   for (let i = 1; i < status.length && status[i][0] <= step; i++) {
@@ -203,7 +203,7 @@ function koStepAt(status: [number, string][], step: number): number | undefined 
 }
 
 // statusAt is a player's status at a step
-function statusAt(status: [number, string][], step: number): string | undefined {
+function statusAt(status: Array<[number, string]>, step: number): string | undefined {
   let found: string | undefined
 
   for (const [from, name] of status) {

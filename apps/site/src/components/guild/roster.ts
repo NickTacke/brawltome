@@ -14,7 +14,7 @@ export type RankedMember = Member & {
   elo: number | null
 }
 
-export const roleGroups: { group: RoleGroup; label: string }[] = [
+export const roleGroups: Array<{ group: RoleGroup; label: string }> = [
   { group: 'leader', label: 'Leader' },
   { group: 'officer', label: 'Officers' },
   { group: 'member', label: 'Members' },

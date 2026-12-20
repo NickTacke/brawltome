@@ -130,7 +130,7 @@ describe('Recently viewed freshness operations', () => {
       expect(await enqueueRecentlyViewedRefreshes(database, [20])).toEqual([])
       expect(await activeRecentlyViewedRefreshes(database)).toBe(2)
 
-      const [row] = await control<{ work_class: string; payload: unknown; resource_key: string }[]>`
+      const [row] = await control<Array<{ work_class: string; payload: unknown; resource_key: string }>>`
         SELECT work_class, payload, resource_key FROM queue.operations
         WHERE provenance->>'source' = 'freshness-planner' AND payload->>'brawlhallaId' = '20'
       `
@@ -184,7 +184,7 @@ describe('Recently viewed freshness operations', () => {
         reservationTtlSeconds: 30,
       })
 
-      const [background] = await control<{ id: string }[]>`
+      const [background] = await control<Array<{ id: string }>>`
         SELECT id FROM queue.operations
         WHERE provenance->>'source' = 'freshness-planner' AND payload->>'brawlhallaId' = '50'
       `
@@ -197,7 +197,7 @@ describe('Recently viewed freshness operations', () => {
       })
 
       // it already covers ranked, so the visitor waits on it as it is
-      const [unchanged] = await control<{ work_class: string }[]>`
+      const [unchanged] = await control<Array<{ work_class: string }>>`
         SELECT work_class FROM queue.operations WHERE id = ${background.id}
       `
 

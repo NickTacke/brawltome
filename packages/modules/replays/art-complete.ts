@@ -291,7 +291,7 @@ async function markReady(
 ): Promise<{ replacedKeys: string[]; isOutdated: boolean } | 'line-replaced'> {
   const matchIds = [...new Set([job.matchId, job.survivorId])]
 
-  const matches = await transaction<{ id: string; timelineKey: string | null; manifestKey: string | null }[]>`
+  const matches = await transaction<Array<{ id: string; timelineKey: string | null; manifestKey: string | null }>>`
     SELECT id, timeline_key AS "timelineKey", art_manifest_key AS "manifestKey" FROM replays.matches
     WHERE id = ANY(${matchIds}::uuid[])
     ORDER BY id
@@ -325,7 +325,7 @@ async function markReady(
 // only a newer format first reported after the claim counts: one reported before it is a format the worker no longer
 // runs (a rollback), and comparing with it would export the match again forever
 async function isOutdatedWhileRunning(transaction: TransactionSql, jobId: string, format: number): Promise<boolean> {
-  const [outdated] = await transaction<{ isOutdated: boolean }[]>`
+  const [outdated] = await transaction<Array<{ isOutdated: boolean }>>`
     SELECT EXISTS (
       SELECT 1 FROM replays.art_formats AS newer, replays.art_jobs AS job
       WHERE job.id = ${jobId} AND newer.format > ${format} AND newer.first_seen_at > job.claimed_at
@@ -348,7 +348,7 @@ async function survivingMatchId(sql: Sql, matchId: string): Promise<string> {
   let currentId = matchId
 
   for (let hop = 0; hop < MAX_MERGE_HOPS; hop++) {
-    const [row] = await sql<{ mergedInto: string | null }[]>`
+    const [row] = await sql<Array<{ mergedInto: string | null }>>`
       SELECT merged_into AS "mergedInto" FROM replays.matches WHERE id = ${currentId}
     `
 
@@ -382,7 +382,7 @@ async function finishJob(
   write: (transaction: TransactionSql) => Promise<Written>,
 ): Promise<CompleteOutcome> {
   return sql.begin(async (transaction) => {
-    const [locked] = await transaction<{ ok: boolean }[]>`
+    const [locked] = await transaction<Array<{ ok: boolean }>>`
       SELECT (status = 'processing' AND lease_token = ${job.leaseToken} AND lease_expires_at > clock_timestamp()) AS ok
       FROM replays.art_jobs WHERE id = ${job.id} FOR UPDATE
     `

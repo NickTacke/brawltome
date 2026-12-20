@@ -8,7 +8,9 @@ import { readFixtureLine } from './fixtures'
 // doubles-b has two players clash on one step, each in a swing. the game names no weapon for a clash, so with the
 // clashing player's swings taken out of the line, nothing tells what they hit with but the weapon they held
 
-type EditableLine = { timeline: { events: RawEvent[]; state: Record<string, Record<string, [number, unknown][]>> } }
+type EditableLine = {
+  timeline: { events: RawEvent[]; state: Record<string, Record<string, Array<[number, unknown]>>> }
+}
 
 const clashStep = 996
 const clashing = 1

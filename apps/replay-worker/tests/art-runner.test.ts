@@ -40,8 +40,8 @@ type Received = {
   exports: string[][]
   claims: unknown[]
   puts: string[]
-  results: { manifest: unknown; maps: unknown[]; artFormat: number; setIndex?: string }[]
-  failures: { code: string; message: string }[]
+  results: Array<{ manifest: unknown; maps: unknown[]; artFormat: number; setIndex?: string }>
+  failures: Array<{ code: string; message: string }>
   renewals: number
   authorizations: string[]
 }

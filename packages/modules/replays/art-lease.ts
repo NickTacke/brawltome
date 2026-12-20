@@ -25,7 +25,7 @@ export async function findLiveArtJob(
   jobId: string,
   leaseToken: string,
 ): Promise<LiveArtJob | 'not-found' | 'lease-lost'> {
-  const [job] = await sql<(LiveArtJob & { live: boolean })[]>`
+  const [job] = await sql<Array<LiveArtJob & { live: boolean }>>`
     SELECT id, kind, match_id AS "matchId", patch, attempts, timeline_key AS "timelineKey",
       (status = 'processing' AND lease_token = ${leaseToken} AND lease_expires_at > clock_timestamp()) AS live
     FROM replays.art_jobs WHERE id = ${jobId}
@@ -101,7 +101,7 @@ async function failUnlessLineReplaced(
 // locks the match row before the job row is touched, the order a re-parse takes them in, so neither waits on the
 // other. a warm or predraw job has no match, and no line to replace
 async function lockIsLineReplaced(transaction: TransactionSql, jobId: string): Promise<boolean> {
-  const [line] = await transaction<{ isReplaced: boolean }[]>`
+  const [line] = await transaction<Array<{ isReplaced: boolean }>>`
     SELECT match.timeline_key IS DISTINCT FROM job.timeline_key AS "isReplaced"
     FROM replays.art_jobs AS job
     JOIN replays.matches AS match ON match.id = job.match_id
@@ -121,7 +121,7 @@ async function failJobAndArt(
 ): Promise<boolean> {
   const failureJson = JSON.stringify(failure)
 
-  const [failed] = await transaction<{ count: number }[]>`
+  const [failed] = await transaction<Array<{ count: number }>>`
     WITH failed AS (
       UPDATE replays.art_jobs SET status = 'failed', lease_token = NULL, lease_expires_at = NULL,
         updated_at = clock_timestamp(), failure = ${failureJson}::text::jsonb

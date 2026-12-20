@@ -113,7 +113,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
   })
 
   test('the queue schema exists, refresh_operations does not, and every function body that named the old schema names the new one', async () => {
-    const schemas = await client<{ name: string }[]>`
+    const schemas = await client<Array<{ name: string }>>`
       SELECT nspname AS name FROM pg_catalog.pg_namespace
       WHERE nspname IN ('queue', 'refresh_operations')
     `
@@ -135,7 +135,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
   })
 
   test('grants made on the old schema still apply', async () => {
-    const [privileges] = await client<{ usage: boolean; select: boolean }[]>`
+    const [privileges] = await client<Array<{ usage: boolean; select: boolean }>>`
       SELECT
         has_schema_privilege(${operatorRole}, 'queue', 'USAGE') AS usage,
         has_table_privilege(${operatorRole}, 'queue.operations', 'SELECT') AS select
@@ -232,7 +232,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
 
       expect(await claimOutcome).toContain('relation "refresh_operations.operations" does not exist')
 
-      const [operation] = await worker<{ status: string; attempts: number }[]>`
+      const [operation] = await worker<Array<{ status: string; attempts: number }>>`
         SELECT status, attempt_count AS attempts FROM queue.operations WHERE id = ${operationId}
       `
 

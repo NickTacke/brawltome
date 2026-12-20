@@ -116,7 +116,7 @@ function Filters({ filters }: { filters: CareerWeaponUsageOutputContract['filter
   )
 }
 
-function StaleNotice({ reasons }: { reasons: ('newer_publication_rejected' | 'weekly_publication_overdue')[] }) {
+function StaleNotice({ reasons }: { reasons: Array<'newer_publication_rejected' | 'weekly_publication_overdue'> }) {
   const details = [
     reasons.includes('newer_publication_rejected') ? 'A newer weekly snapshot did not pass validation.' : null,
     reasons.includes('weekly_publication_overdue') ? 'The next weekly publication is overdue.' : null,

@@ -21,7 +21,7 @@ export async function listRankedClans(database: Database, input: ListRankedClans
   const offset = (input.page - 1) * input.pageSize
 
   return database.sql.begin('isolation level repeatable read read only', async (transaction) => {
-    const [total] = await transaction<{ totalRows: number }[]>`
+    const [total] = await transaction<Array<{ totalRows: number }>>`
       SELECT count(*)::integer AS "totalRows" FROM clans.profiles
     `
 

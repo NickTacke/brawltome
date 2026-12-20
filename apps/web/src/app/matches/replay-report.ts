@@ -102,7 +102,7 @@ export type ReplayReport = {
     dodgeDirections: boolean
     engagements: boolean
   }
-  limitations: readonly { code: string; text: string }[]
+  limitations: ReadonlyArray<{ code: string; text: string }>
 }
 
 export function safeRatio(numerator: number, denominator: number): number | null {

@@ -80,7 +80,7 @@ function toRanking(mode: EsportsMode, raw: RawPr | null): PowerRanking | null {
 }
 
 // ties go to the legend seen first
-function mostCommon(legendKeys: (string | null)[]): string | null {
+function mostCommon(legendKeys: Array<string | null>): string | null {
   const counts = new Map<string, number>()
 
   for (const key of legendKeys) {

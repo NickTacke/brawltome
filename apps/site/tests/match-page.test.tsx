@@ -219,7 +219,7 @@ describe.each(fixtures)('the match page of %s', (name) => {
   })
 
   test('shows every movement row with each player’s value', () => {
-    const rows: [string, (slot: number) => string][] = [
+    const rows: Array<[string, (slot: number) => string]> = [
       ['Dashes', (slot) => String(insightOf(insights, slot).extras.dashes)],
       ['Jumps', (slot) => String(insightOf(insights, slot).extras.jumps)],
       ['Air jumps', (slot) => String(insightOf(insights, slot).extras.airJumps)],

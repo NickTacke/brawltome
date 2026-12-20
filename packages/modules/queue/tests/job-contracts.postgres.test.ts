@@ -51,7 +51,7 @@ afterAll(async () => {
 })
 
 function createQueue(
-  jobs: readonly JobContract<unknown>[] = [testJobContract],
+  jobs: ReadonlyArray<JobContract<unknown>> = [testJobContract],
   onInvalidRow?: (row: InvalidRow) => void,
 ) {
   return createPostgresRefreshOperations({ database }, { jobs, onInvalidRow })
@@ -82,11 +82,11 @@ async function insertRow({
 
 async function readOperation(operationId: string) {
   const [row] = await database.sql<
-    {
+    Array<{
       status: string
       attempt_count: number
       last_error: { code: string; message: string; retryable: boolean } | null
-    }[]
+    }>
   >`
     SELECT status, attempt_count, last_error FROM queue.operations WHERE id = ${operationId}
   `
@@ -224,7 +224,7 @@ describe('claim on a row its release cannot run', () => {
     expect(await createQueue().claim('worker', 10_000, admission)).toBeNull()
     expect((await readOperation(expired)).last_error?.code).toBe('invalid_payload')
 
-    const [attempt] = await database.sql<{ outcome: string; finished_at: Date | null }[]>`
+    const [attempt] = await database.sql<Array<{ outcome: string; finished_at: Date | null }>>`
       SELECT outcome, finished_at FROM queue.attempts WHERE operation_id = ${expired}
     `
 
@@ -298,7 +298,7 @@ describe('write paths', () => {
   }
 
   async function countRows(dedupeKey: string): Promise<number> {
-    const [row] = await database.sql<{ count: string }[]>`
+    const [row] = await database.sql<Array<{ count: string }>>`
       SELECT count(*)::text AS count FROM queue.operations WHERE dedupe_key = ${dedupeKey}
     `
 
@@ -429,7 +429,7 @@ describe('write paths', () => {
       VALUES (${operationId}, 'a-section-with-no-migration', 1)
     `
 
-    const [row] = await database.sql<{ section: string }[]>`
+    const [row] = await database.sql<Array<{ section: string }>>`
       SELECT section FROM queue.interactive_refresh_effects WHERE operation_id = ${operationId}
     `
 
@@ -437,7 +437,7 @@ describe('write paths', () => {
   })
 
   test('the kind, payload and section checks are gone', async () => {
-    const constraints = await database.sql<{ conname: string }[]>`
+    const constraints = await database.sql<Array<{ conname: string }>>`
       SELECT conname FROM pg_constraint
       WHERE conrelid IN ('queue.operations'::regclass, 'queue.schedules'::regclass,
                          'queue.interactive_refresh_effects'::regclass)

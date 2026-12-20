@@ -16,7 +16,10 @@ export function isUsablePlayerName(name: string, brawlhallaId: number): boolean 
   return name !== `Player ${brawlhallaId}` && [...name].length <= 256 && /[^\p{Separator}\p{Format}]/u.test(name)
 }
 
-function newestUsable<T extends CanonicalPlayerNameEvidence>(brawlhallaId: number, candidates: (T | null)[]): T | null {
+function newestUsable<T extends CanonicalPlayerNameEvidence>(
+  brawlhallaId: number,
+  candidates: Array<T | null>,
+): T | null {
   let selected: T | null = null
   let selectedAt = Number.NEGATIVE_INFINITY
 

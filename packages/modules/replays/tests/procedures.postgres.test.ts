@@ -110,7 +110,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     })
 
     const [match] = await database.sql<
-      { id: string }[]
+      Array<{ id: string }>
     >`SELECT id FROM replays.matches ORDER BY created_at DESC LIMIT 1`
 
     return match?.id as string
@@ -133,7 +133,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
       line: insightLine(),
     })
 
-    const [match] = await database.sql<{ id: string }[]>`
+    const [match] = await database.sql<Array<{ id: string }>>`
       SELECT match_id AS id FROM replays.match_uploads WHERE upload_id = ${upload?.uploadId as string}
     `
 
