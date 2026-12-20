@@ -238,10 +238,11 @@ describe('freshness planner', () => {
     expect(enqueued).toEqual([[2]])
   })
 
-  test('refuses to start when it would read further back than player refreshes are kept', () => {
-    expect(() =>
+  // the longest look-back the config allows has to fit, and one day more must not
+  test('starts at the longest window the config allows and refuses one day more', () => {
+    const create = (windowDays: number) =>
       createFreshnessPlanner({
-        config: { ...config, windowDays: 31 },
+        config: { ...config, windowDays, refreshIntervalMs: 7 * 24 * hour },
         readSourceUsage: async () => ({ used: 0, limit: 180 }),
         operations: {
           refreshRequestDemand: async () => [],
@@ -251,8 +252,15 @@ describe('freshness planner', () => {
         },
         profileViews: { viewDemand: async () => [], trim: async () => 0 },
         freshness: { lastRefreshedById: async () => new Map() },
-      }),
-    ).toThrow('freshness planner reads 31 days of player refreshes, but succeeded ones are kept for 30')
+      })
+
+    const longest = readFreshnessPlannerConfig({ FRESHNESS_WINDOW_DAYS: '30', FRESHNESS_REFRESH_HOURS: '168' })
+
+    expect(() => create(longest.windowDays)).not.toThrow()
+
+    expect(() => create(31)).toThrow(
+      'freshness planner reads 31 days of player refreshes, but succeeded ones are kept for 30',
+    )
   })
 
   test('never throws from a failed plan', async () => {
