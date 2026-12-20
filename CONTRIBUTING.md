@@ -22,7 +22,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
 | `tooling/database-migrations` | `migrate` command and the list of modules it migrates |
 | `tooling/analytics-review` | Weekly product analytics review from Loki |
-| `infra/app` | Production compose, zero-downtime `deploy.sh`, Postgres storage, backup verifier |
+| `infra/app` | Production compose, zero-downtime `deploy.sh`, Postgres storage, pgBackRest backups, backup verifier |
 | `infra/observability` | Prometheus, Alertmanager, Loki, Tempo, Grafana, OTel collector |
 | `docker-compose.yml` | Local development Postgres only (production is `infra/app/compose.yml`) |
 
@@ -35,6 +35,7 @@ bun test                # Postgres-backed tests need Docker
 bun run architecture:check
 bun run infra:app:check
 bun run infra:observability:check   # slow; run when touching infra/observability or packages/telemetry
+bash infra/app/tests/pgbackrest-end-to-end.sh   # backup and restore test against a local S3; run when touching them
 ```
 
 Lint is oxlint with Cloudflare's rule set (`oxlint.config.mts`), including the type-aware rules and the blank-line rule
@@ -74,7 +75,9 @@ the failed job before looking for a cause in the change.
   care is in [`docs/operations/deploys.md`](docs/operations/deploys.md).
 - The observability stack deploys separately from an immutable `observability-<sha>` tag:
   `bun run infra:observability:deploy` (see `infra/observability/deploy-via-dokploy.sh` for the required env).
-- Backup verifier and storage helpers are host installs (`infra/app/backups/install.sh`), not part of a deploy.
+- Backup timers, the backup verifier and storage helpers are host installs (`infra/app/backups/install-pgbackrest.sh`,
+  `infra/app/backups/install.sh`), not part of a deploy. Restores and the backup setup are in
+  [`docs/operations/restore.md`](docs/operations/restore.md).
 - Alerting: see [`docs/operations/alerts.md`](docs/operations/alerts.md).
 - Database connections: the API shares one client between its modules and the worker opens three by role (main, lease
   renewals, discovery), sized in `apps/api/src/database-pools.ts`. postgres.js adds one LISTEN connection beside the
@@ -103,7 +106,8 @@ the failed job before looking for a cause in the change.
 - **Migrations must be backward compatible** with the release still serving during the swap: add first, drop or rename
   only in a later release.
 - **Never let a deploy recreate Postgres.** `deploy.sh` uses `--no-recreate` for it; image or config changes need a
-  deliberate maintenance-window restart.
+  deliberate maintenance-window restart. Postgres does not start without its pgBackRest secret file
+  (`/var/lib/brawltome-secrets/pgbackrest-repo.conf`).
 - Traefik labels in `infra/app/compose.yml` hard-code Dokploy's generated router names. Recreating a domain in
   Dokploy means updating those labels.
 - Postgres `max_connections` is 100 and a deploy briefly runs two APIs; see the connection budget under Production

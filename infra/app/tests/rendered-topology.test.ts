@@ -301,6 +301,20 @@ describe('rendered application topology', () => {
     )
   })
 
+  test('rejects pgBackRest secrets mounted where pgBackRest does not read them', () => {
+    const topology = renderedTopology()
+    const postgresSecrets = services(topology).postgres.secrets as Array<{ source: string; target: string }>
+    const repository = postgresSecrets.find((secret) => secret.source === 'pgbackrest_repo')
+
+    if (!repository) {
+      throw new Error('postgres has no pgbackrest_repo secret')
+    }
+
+    repository.target = '/run/secrets/pgbackrest_repo'
+
+    expect(verifyAppRenderedTopology(topology)).toContain('postgres secrets must match approved attachments exactly')
+  })
+
   test('rejects an image from a lookalike registry', () => {
     const topology = renderedTopology()
     const current = services(topology)

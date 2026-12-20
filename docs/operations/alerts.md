@@ -462,6 +462,84 @@ systemctl start brawltome-backup-integrity.service
 
 The verifier and its installer live in `infra/app/backups/`.
 
+### PostgresWalArchiveFailing
+
+**Severity:** critical. Data at risk: WAL that has not reached R2 is lost with the server, and a restore stops at the
+last archived WAL.
+
+**Meaning:** no `pgbackrest check` has passed for 45 minutes, or the check is not reported. The monitor
+(`brawltome-pgbackrest-monitor.timer`, every 15 minutes) runs the check inside the PostgreSQL container: it switches to
+a new WAL file and waits until R2 has it.
+
+**Likely causes:** R2 is unreachable or the key was revoked (pgBackRest logs the HTTP error); PostgreSQL is not
+running; the timer is not running, or node-exporter cannot read its textfile directory. While archiving fails, WAL
+waits in `pg_wal` on the PostgreSQL filesystem. Past 32 GiB pgBackRest drops it so the disk does not fill up, and
+point-in-time recovery then has a gap until the next full backup.
+
+**First steps:**
+
+```sh
+ssh dokploy
+systemctl status brawltome-pgbackrest-monitor.service brawltome-pgbackrest-monitor.timer --no-pager
+journalctl -u brawltome-pgbackrest-monitor.service --since -2h --no-pager | tail -50
+brawltome-pgbackrest check
+docker logs --since 1h compose-program-virtual-microchip-uqxbrw-postgres-1 2>&1 | grep -i archive | tail -20
+```
+
+If the PostgreSQL log says WAL was dropped, take a full backup once archiving works again:
+`systemctl start brawltome-pgbackrest-backup.service`. How backups work is in [restore.md](restore.md).
+
+### PostgresBackupStale
+
+**Severity:** warning after 30 hours, critical after 54 hours.
+
+**Meaning:** the latest full backup in R2 finished more than 30 hours ago (one nightly backup missed) or more than 54
+hours ago (two missed). `brawltome-pgbackrest-backup.timer` takes one every night at 04:30 UTC. Restores still work
+from an older backup plus WAL, but take longer.
+
+**Likely causes:** the backup failed (R2, PostgreSQL down, a stuck pgBackRest lock); the timer is not running; the
+monitor cannot read the repository, in which case PostgresWalArchiveFailing usually fires too.
+
+**First steps:**
+
+```sh
+ssh dokploy
+systemctl status brawltome-pgbackrest-backup.service brawltome-pgbackrest-backup.timer --no-pager
+journalctl -u brawltome-pgbackrest-backup.service --since -3d --no-pager | tail -50
+brawltome-pgbackrest info
+# Take one now, after fixing the cause:
+systemctl start brawltome-pgbackrest-backup.service
+```
+
+### PostgresRestoreTestFailed
+
+**Severity:** warning when the latest weekly restore test failed, critical when none has passed for 15 days.
+
+**Meaning:** the restore test (`brawltome-pgbackrest-restore-test.timer`, Sundays 02:00 UTC) restores the latest full
+backup from R2 into a throwaway container, replays WAL until the copy is within 15 minutes of production, compares the
+rows of `players.ranked_profiles`, `clans.clans` and `accounts.users` with production, and reads every row with
+`pg_dump`. The summary names the step that failed.
+
+**Likely causes by reason:** `config` (the restore test secrets file, free space in `/var/lib/brawltome-restore-test`,
+or PostgreSQL not running); `restore` (R2, the read-only key or the passphrase); `start` (the copy did not start,
+its last log lines are in the journal); `replay` (WAL missing from R2, see PostgresWalArchiveFailing, or replay took
+more than four hours); `rows` (a core table is empty or has less than 80 percent of production's rows); `dump`
+(`pg_dump` hit data it cannot read); `not reported` (the timer never ran, or node-exporter cannot read its textfile
+directory).
+
+**First steps:**
+
+```sh
+ssh dokploy
+journalctl -u brawltome-pgbackrest-restore-test.service --since -8d --no-pager | tail -80
+cat /srv/brawltome-observability/backup-integrity/brawltome-restore-test.prom
+# Run it again after fixing the cause; it takes as long as a real restore:
+systemctl start brawltome-pgbackrest-restore-test.service
+```
+
+Each run removes its container and data, also when it fails. After a `rows` or `dump` failure, take a full backup and
+run the test again before trusting the backups.
+
 ### TelemetryStorageNearQuota
 
 **Severity:** warning.

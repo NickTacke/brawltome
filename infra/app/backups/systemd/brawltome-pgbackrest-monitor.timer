@@ -1,0 +1,10 @@
+[Unit]
+Description=Check BrawlTome WAL archiving every 15 minutes
+
+[Timer]
+OnCalendar=*:00/15
+AccuracySec=1min
+Unit=brawltome-pgbackrest-monitor.service
+
+[Install]
+WantedBy=timers.target

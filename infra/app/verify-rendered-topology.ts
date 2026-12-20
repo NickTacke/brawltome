@@ -52,6 +52,7 @@ const expectedSecretFiles: Record<string, string> = {
   matches_preview_token: 'matches-preview-token',
   metrics_scrape_secret: 'metrics-scrape-secret',
   otel_authorization: 'otel-authorization',
+  pgbackrest_repo: 'pgbackrest-repo.conf',
   postgres_owner_password: 'postgres-owner-password',
   postgres_runtime_password: 'postgres-runtime-password',
   art_r2_access_key_id: 'art-r2-access-key-id',
@@ -62,6 +63,15 @@ const expectedSecretFiles: Record<string, string> = {
   replay_worker_token: 'replay-worker-token',
   runtime_database_url: 'runtime-database-url',
   turnstile_secret_key: 'turnstile-secret-key',
+}
+
+// pgBackRest reads extra settings only from its conf.d directory; every other secret mounts at /run/secrets/<name>
+const secretTargets: Record<string, string> = {
+  pgbackrest_repo: '/etc/pgbackrest/conf.d/repo-secrets.conf',
+}
+
+function secretTarget(secret: string): string {
+  return secretTargets[secret] ?? `/run/secrets/${secret}`
 }
 
 const expectedServiceSecrets: Record<string, string[]> = {
@@ -82,7 +92,7 @@ const expectedServiceSecrets: Record<string, string[]> = {
   ],
   migration: ['migration_database_url'],
   'operations-worker': ['brawlhalla_api_key', 'metrics_scrape_secret', 'otel_authorization', 'runtime_database_url'],
-  postgres: ['postgres_owner_password', 'postgres_runtime_password'],
+  postgres: ['pgbackrest_repo', 'postgres_owner_password', 'postgres_runtime_password'],
   site: ['internal_api_secret'],
   web: ['internal_api_secret', 'matches_preview_token', 'metrics_scrape_secret', 'otel_authorization'],
 }
@@ -178,12 +188,7 @@ export function verifyAppRenderedTopology(document: unknown): string[] {
     checkRuntimeHardening(violations, name, service)
     checkSecretEnvironment(violations, name, service.environment)
 
-    checkSecretMountShadowing(
-      violations,
-      name,
-      service,
-      expectedServiceSecrets[name].map((secret) => `/run/secrets/${secret}`),
-    )
+    checkSecretMountShadowing(violations, name, service, expectedServiceSecrets[name].map(secretTarget))
   }
 
   const worker = services['operations-worker']
@@ -569,11 +574,11 @@ function sameSecretAttachments(value: unknown, expected: string[]): boolean {
 
   const actual = attachments.map((attachment) => String(attachment.source))
 
-  const isMountedByName = attachments.every(
-    (attachment) => attachment.target === `/run/secrets/${String(attachment.source)}`,
+  const isMountedAtTarget = attachments.every(
+    (attachment) => attachment.target === secretTarget(String(attachment.source)),
   )
 
-  return sameValues(actual, expected) && isMountedByName
+  return sameValues(actual, expected) && isMountedAtTarget
 }
 
 function sameLabels(actual: Record<string, unknown>, expected: Record<string, string>): boolean {

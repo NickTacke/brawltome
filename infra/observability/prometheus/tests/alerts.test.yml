@@ -638,6 +638,187 @@ tests:
               description: "The recurring backup checksum is missing, mismatched, stale, or has not been verified within eight hours."
               runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupintegrityfailed"
 
+  - name: WAL archive alert fires after 45 minutes without a passing check and recovers
+    interval: 1m
+    input_series:
+      - series: 'brawltome_pgbackrest_check_last_success_timestamp_seconds'
+        values: "0x54 3300x10"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: PostgresWalArchiveFailing
+        exp_alerts: []
+      - eval_time: 52m
+        alertname: PostgresWalArchiveFailing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: brawltome
+              signal: wal-archive
+            exp_annotations:
+              summary: "PostgreSQL WAL is not reaching R2"
+              description: "No pgbackrest check has passed for 45 minutes. Without archived WAL, a restore loses everything written since the last full backup."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgreswalarchivefailing"
+      - eval_time: 56m
+        alertname: PostgresWalArchiveFailing
+        exp_alerts: []
+
+  - name: WAL archive alert fires when the check is not reported
+    interval: 1m
+    input_series:
+      - series: 'brawltome_pgbackrest_full_backup_last_stop_timestamp_seconds'
+        values: "0x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PostgresWalArchiveFailing
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: brawltome
+              signal: wal-archive
+            exp_annotations:
+              summary: "PostgreSQL WAL is not reaching R2"
+              description: "No pgbackrest check has passed for 45 minutes. Without archived WAL, a restore loses everything written since the last full backup."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgreswalarchivefailing"
+
+  # a backup time below 0 finished before the test starts: -105000 is 29 hours 10 minutes earlier
+  - name: stale full backup warns after 30 hours
+    interval: 1m
+    input_series:
+      - series: 'brawltome_pgbackrest_full_backup_last_stop_timestamp_seconds'
+        values: "-105000x60"
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: PostgresBackupStale
+        exp_alerts: []
+      - eval_time: 60m
+        alertname: PostgresBackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: brawltome
+              signal: postgres-backup
+            exp_annotations:
+              summary: "The latest full PostgreSQL backup is older than 30 hours"
+              description: "The nightly pgBackRest full backup did not finish. Restores still work from the previous backup and archived WAL, but take longer."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupstale"
+
+  # -191000 is 53 hours 3 minutes before the test starts; a new backup finishes at 80 minutes
+  - name: stale full backup pages after 54 hours and recovers
+    interval: 1m
+    input_series:
+      - series: 'brawltome_pgbackrest_full_backup_last_stop_timestamp_seconds'
+        values: "-191000x80 4800x10"
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: PostgresBackupStale
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: brawltome
+              signal: postgres-backup
+            exp_annotations:
+              summary: "The latest full PostgreSQL backup is older than 30 hours"
+              description: "The nightly pgBackRest full backup did not finish. Restores still work from the previous backup and archived WAL, but take longer."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupstale"
+          - exp_labels:
+              severity: critical
+              service: brawltome
+              signal: postgres-backup
+            exp_annotations:
+              summary: "The latest full PostgreSQL backup is older than 54 hours"
+              description: "Two nightly pgBackRest full backups did not finish. A restore has to replay more than two days of WAL."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresbackupstale"
+      - eval_time: 85m
+        alertname: PostgresBackupStale
+        exp_alerts: []
+
+  - name: failed restore test warns with its reason
+    interval: 1m
+    input_series:
+      - series: 'brawltome_postgres_restore_test_ok'
+        values: "1x10 0x10"
+      - series: 'brawltome_postgres_restore_test_last_success_timestamp_seconds'
+        values: "0x20"
+      - series: 'brawltome_postgres_restore_test_failure_reason{reason="replay"}'
+        values: "0x10 1x10"
+      - series: 'brawltome_postgres_restore_test_failure_reason{reason="dump"}'
+        values: "0x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PostgresRestoreTestFailed
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: PostgresRestoreTestFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: brawltome
+              signal: restore-test
+            exp_annotations:
+              summary: "The weekly PostgreSQL restore test failed (reason: replay)"
+              description: "Restoring the latest backup from R2 into a throwaway copy failed. The next test runs in a week."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresrestoretestfailed"
+
+  # the last pass was 14 days 22 hours 20 minutes before the test starts
+  - name: restore test pages after 15 days without a pass
+    interval: 1m
+    input_series:
+      - series: 'brawltome_postgres_restore_test_ok'
+        values: "0x130"
+      - series: 'brawltome_postgres_restore_test_last_success_timestamp_seconds'
+        values: "-1290000x130"
+      - series: 'brawltome_postgres_restore_test_failure_reason{reason="dump"}'
+        values: "1x130"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: PostgresRestoreTestFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: brawltome
+              signal: restore-test
+            exp_annotations:
+              summary: "The weekly PostgreSQL restore test failed (reason: dump)"
+              description: "Restoring the latest backup from R2 into a throwaway copy failed. The next test runs in a week."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresrestoretestfailed"
+      - eval_time: 110m
+        alertname: PostgresRestoreTestFailed
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: brawltome
+              signal: restore-test
+            exp_annotations:
+              summary: "The weekly PostgreSQL restore test failed (reason: dump)"
+              description: "Restoring the latest backup from R2 into a throwaway copy failed. The next test runs in a week."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresrestoretestfailed"
+          - exp_labels:
+              severity: critical
+              service: brawltome
+              signal: restore-test
+            exp_annotations:
+              summary: "No PostgreSQL restore test has passed for 15 days"
+              description: "Two weekly restore tests in a row failed or did not run, so nothing proves the backups in R2 can be restored."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresrestoretestfailed"
+
+  - name: restore test pages when it has never reported a pass
+    interval: 1m
+    input_series:
+      - series: 'brawltome_pgbackrest_check_last_success_timestamp_seconds'
+        values: "0x10"
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PostgresRestoreTestFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: brawltome
+              signal: restore-test
+            exp_annotations:
+              summary: "No PostgreSQL restore test has passed for 15 days"
+              description: "Two weekly restore tests in a row failed or did not run, so nothing proves the backups in R2 can be restored."
+              runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#postgresrestoretestfailed"
+
   - name: telemetry storage firing and recovery
     interval: 1m
     input_series:

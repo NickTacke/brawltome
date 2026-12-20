@@ -1,0 +1,24 @@
+[Unit]
+Description=Check that BrawlTome WAL reaches R2 and publish pgBackRest metrics
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/brawltome/pgbackrest.env
+ExecStart=/usr/local/libexec/brawltome-pgbackrest-monitor
+TimeoutStartSec=10min
+LockPersonality=true
+MemoryDenyWriteExecute=true
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectHome=read-only
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+ReadWritePaths=/srv/brawltome-observability/backup-integrity
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=true
+SystemCallArchitectures=native
