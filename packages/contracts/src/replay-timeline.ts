@@ -1,4 +1,12 @@
-import { attackEventSchema, dodgeEventSchema, hitEventSchema, koEventSchema } from './replay-api'
+import {
+  attackEventSchema,
+  dodgeEventSchema,
+  hitEventSchema,
+  jumpEventSchema,
+  koEventSchema,
+  plainEventSchema,
+  weaponEventSchema,
+} from './replay-api'
 import { z } from './zod'
 
 // everything in bh-native's timeline that describes a match: each step of every player and game object, the
@@ -112,34 +120,15 @@ const objectSchema = z.object({
   alpha: seriesOf(z.number()).describe('Opacity from 0 to 1, 1 when empty'),
 })
 
-const jumpEventSchema = z.object({
-  step,
-  type: z.literal('jump'),
-  player: slot,
-  air: z.boolean().describe('An air jump'),
-})
-
-const plainEventSchema = z.object({
-  step,
-  type: z.enum(['dash', 'respawn']),
-  player: slot,
-})
-
-const weaponEventSchema = z.object({
-  step,
-  type: z.enum(['pickup', 'throw', 'drop']),
-  player: slot,
-  weapon: z.string(),
-})
-
+// the same events as ReplayData's, each with its step described for this document
 export const replayTimelineEventSchema = z.union([
   attackEventSchema.extend({ step }),
-  hitEventSchema.extend({ step, teamDamage: z.boolean().describe('A hit on a teammate') }),
+  hitEventSchema.extend({ step }),
   koEventSchema.extend({ step }),
-  dodgeEventSchema.extend({ step, air: z.boolean() }),
-  jumpEventSchema,
-  plainEventSchema,
-  weaponEventSchema,
+  dodgeEventSchema.extend({ step }),
+  jumpEventSchema.extend({ step }),
+  plainEventSchema.extend({ step }),
+  weaponEventSchema.extend({ step }),
 ])
 
 const trackSchema = z.object({

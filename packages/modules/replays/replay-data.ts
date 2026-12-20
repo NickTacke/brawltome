@@ -1,13 +1,16 @@
 import type { ReplayDataContract } from '@brawltome/contracts'
-import { REPLAY_DATA_VERSION, replayDataSchema, replayEventSchema } from '@brawltome/contracts'
-import { isRealWeapon } from '@brawltome/match-insights'
+import { REPLAY_DATA_VERSION, replayDataSchema } from '@brawltome/contracts'
+import { isRealWeapon, legendNamesOf } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { findStoredLine } from './extracts'
-import { replayDataKey } from './keys'
+import { REPLAY_DATA_TRIM, replayDataKey } from './keys'
 import type { PlayedLine } from './line'
 import { readReplayLine } from './line'
+import { resultOf, sideOf } from './match-result'
 import type { ReplaysDeps } from './model'
+import { readEvents } from './replay-events'
 import { gzipJson, readStoredLine } from './stored-json'
+import { weaponStatsOf } from './weapon-stats'
 
 // the replay api's data for one replay, trimmed from its line. only what the schemas below name is kept: no looks,
 // animations, game objects or inputs, which the full timeline (replay-timeline.ts) carries
@@ -35,24 +38,13 @@ const stateSchema = z.object({
   lastHit: seriesOf(step),
 })
 
-// an event the schema can't read is left out, whether its type is one a newer bh-native added or a field is
-// missing, so one odd event never costs the whole replay its data
-const eventsSchema = z.preprocess(
-  (events) => (Array.isArray(events) ? events.filter(isReadableEvent) : events),
-  z.array(replayEventSchema),
-)
-
-function isReadableEvent(event: unknown): boolean {
-  return replayEventSchema.safeParse(event).success
-}
-
 const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
 
 const timelineSchema = z.object({
   stepMs: z.number().int().positive(),
   startStep: step,
   endStep: step,
-  events: eventsSchema,
+  events: z.array(z.unknown()),
   state: z.record(z.string(), stateSchema),
   positions: z.object({ every: z.number().int().positive() }).catchall(trackSchema),
 })
@@ -67,7 +59,9 @@ export function trimReplayData(raw: unknown, build: string): ReplayDataContract 
     throw new Error(`trim replay data: the replay didn't play (bh-native exit ${line.exit})`)
   }
 
-  const { timeline } = z.object({ timeline: timelineSchema.optional() }).parse(raw)
+  const { timeline, stats } = z
+    .object({ timeline: timelineSchema.optional(), stats: z.record(z.string(), z.unknown()) })
+    .parse(raw)
 
   const data = {
     version: REPLAY_DATA_VERSION,
@@ -75,8 +69,8 @@ export function trimReplayData(raw: unknown, build: string): ReplayDataContract 
     patch: line.patch,
     isReliable: line.reliability.isReliable,
     match: matchOf(line),
-    stats: line.players.map(statsOf),
-    timeline: timeline ? timelineOf(timeline) : null,
+    stats: line.players.map((player) => statsOf(player, stats[`Player${player.slot}`])),
+    timeline: timeline ? timelineOf(timeline, line) : null,
   }
 
   // the contract is what leaves BrawlTome, so it says what the data is, not the shapes above
@@ -89,10 +83,12 @@ function matchOf(line: PlayedLine): ReplayDataContract['match'] {
   const players = line.players.map((player) => ({
     slot: player.slot,
     team: player.team,
+    side: sideOf(player, match.hasTeams),
     brawlhallaId: player.brawlhallaId,
     name: player.name,
     legendId: player.legendId,
     legendName: player.legendName,
+    legendDisplayName: legendNamesOf({ id: player.legendId, name: player.legendName }).legendName,
   }))
 
   return {
@@ -106,10 +102,12 @@ function matchOf(line: PlayedLine): ReplayDataContract['match'] {
     stocks: match.stocks,
     durationMs: match.durationMs,
     players,
+    result: resultOf(line.players, match.hasTeams, match.stocks),
   }
 }
 
-function statsOf(player: PlayedLine['players'][number]): ReplayDataContract['stats'][number] {
+// dump: the player's block of the line's stats, which has the counters per move that the line player leaves out
+function statsOf(player: PlayedLine['players'][number], dump: unknown): ReplayDataContract['stats'][number] {
   return {
     slot: player.slot,
     damageDealt: player.damageDealt,
@@ -130,6 +128,7 @@ function statsOf(player: PlayedLine['players'][number]): ReplayDataContract['sta
     timeOnWallMs: player.timeOnWallMs,
     score: player.score,
     weapons: realWeaponsOf(player.weapons),
+    weaponStats: weaponStatsOf(dump),
   }
 }
 
@@ -139,7 +138,7 @@ function realWeaponsOf(weapons: PlayedLine['players'][number]['weapons']): Recor
   return Object.fromEntries(Object.entries(weapons).filter(([weapon]) => isRealWeapon(weapon)))
 }
 
-function timelineOf(timeline: Timeline): NonNullable<ReplayDataContract['timeline']> {
+function timelineOf(timeline: Timeline, line: PlayedLine): NonNullable<ReplayDataContract['timeline']> {
   const { every, ...tracks } = timeline.positions
 
   const slots = Object.entries(tracks)
@@ -154,7 +153,7 @@ function timelineOf(timeline: Timeline): NonNullable<ReplayDataContract['timelin
     stepMs: timeline.stepMs,
     startStep: timeline.startStep,
     endStep: timeline.endStep,
-    events: timeline.events,
+    events: readEvents(timeline.events, line),
     positions: { every, slots },
     state,
   }
@@ -178,7 +177,7 @@ export async function readReplayData(
     return null
   }
 
-  const key = replayDataKey(digest, stored.build, REPLAY_DATA_VERSION)
+  const key = replayDataKey(digest, stored.build, REPLAY_DATA_TRIM)
   const kept = await deps.objectStore.get(key)
 
   if (kept) {

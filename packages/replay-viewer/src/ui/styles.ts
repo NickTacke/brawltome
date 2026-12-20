@@ -58,14 +58,14 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-hud-damage { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .btv-hud-stocks { color: var(--btv-muted); font-variant-numeric: tabular-nums; }
 .btv-hud-out { opacity: 0.5; }
-.btv-inputs {
-  position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px;
-  pointer-events: none;
-}
-.btv-input-player { background: var(--btv-surface); border-radius: 4px; padding: 4px 6px; }
-.btv-input-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 3px; }
-.btv-input-move { color: var(--btv-muted); font-size: 12px; min-width: 7em; }
-.btv-keys { display: flex; gap: 3px; }
+.btv-inputs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid var(--btv-line); }
+.btv-input-player { background: var(--btv-control); border-radius: 4px; padding: 4px 6px; width: max-content; }
+/* the head adds no width, so each panel is as wide as its keys and never changes size mid-playback */
+.btv-input-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 3px; width: 0; min-width: 100%; }
+.btv-input-name, .btv-input-move { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btv-input-name { flex: 1 1 auto; min-width: 0; }
+.btv-input-move { color: var(--btv-muted); font-size: 12px; flex: 0 1 9em; }
+.btv-keys { display: flex; gap: 3px; white-space: nowrap; }
 .btv-key {
   min-width: 18px; padding: 1px 4px; border-radius: 3px; text-align: center; font-size: 11px;
   color: var(--btv-muted); opacity: 0.45;

@@ -1,7 +1,6 @@
-import { REPLAY_DATA_VERSION, REPLAY_TIMELINE_VERSION } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { queueArtForFormat, queueFirstWarmArt } from './art-queue'
-import { replayDataKey, replayKey, replayTimelineKey } from './keys'
+import { REPLAY_DATA_TRIM, REPLAY_TIMELINE_TRIM, replayDataKey, replayKey, replayTimelineKey } from './keys'
 import { FILE_GRACE_DAYS } from './limits'
 import type { ReplaysDeps, WorkerReport } from './model'
 import { comparePatchesNewestFirst } from './patches'
@@ -177,8 +176,15 @@ async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
     }
 
     await deps.objectStore.delete(lineKey)
-    await deps.objectStore.delete(replayDataKey(digest, build, REPLAY_DATA_VERSION))
-    await deps.objectStore.delete(replayTimelineKey(digest, build, REPLAY_TIMELINE_VERSION))
+
+    // an extract read before a trim went up keeps the older trim's copy too
+    for (let trim = 1; trim <= REPLAY_DATA_TRIM; trim++) {
+      await deps.objectStore.delete(replayDataKey(digest, build, trim))
+    }
+
+    for (let trim = 1; trim <= REPLAY_TIMELINE_TRIM; trim++) {
+      await deps.objectStore.delete(replayTimelineKey(digest, build, trim))
+    }
   }
 }
 

@@ -1,10 +1,11 @@
 import type { ReplayTimelineContract } from '@brawltome/contracts'
-import { REPLAY_TIMELINE_VERSION, replayTimelineEventSchema, replayTimelineSchema } from '@brawltome/contracts'
+import { REPLAY_TIMELINE_VERSION, replayTimelineSchema } from '@brawltome/contracts'
 import { z } from 'zod'
 import { findStoredLine } from './extracts'
-import { replayTimelineKey } from './keys'
+import { REPLAY_TIMELINE_TRIM, replayTimelineKey } from './keys'
 import { readReplayLine } from './line'
 import type { ReplaysDeps } from './model'
+import { readEvents } from './replay-events'
 import { gzipJson, readStoredLine } from './stored-json'
 
 // the replay api's full timeline for one replay: everything the line's timeline says about the match, the animations,
@@ -71,25 +72,6 @@ const objectSchema = z.object({
   alpha: seriesOf(z.number()),
 })
 
-// the line names a hit on a teammate only when it is one. an event the contract can't read is left out, whether its
-// type is one a newer bh-native added or a field is missing, so one odd event never costs the replay its timeline
-const eventsSchema = z.preprocess(
-  (events) => (Array.isArray(events) ? events.map(withTeamDamage).filter(isReadableEvent) : events),
-  z.array(replayTimelineEventSchema),
-)
-
-function withTeamDamage(event: unknown): unknown {
-  if (typeof event !== 'object' || event === null || !('type' in event) || event.type !== 'hit') {
-    return event
-  }
-
-  return { teamDamage: false, ...event }
-}
-
-function isReadableEvent(event: unknown): boolean {
-  return replayTimelineEventSchema.safeParse(event).success
-}
-
 const trackSchema = z.object({ from: step, x: z.array(z.number()), y: z.array(z.number()) })
 
 const timelineSchema = z.object({
@@ -98,7 +80,7 @@ const timelineSchema = z.object({
   endStep: step,
   stepZeroTime: z.number().optional(),
   inputBits: z.record(z.string(), z.number().int()).optional(),
-  events: eventsSchema,
+  events: z.array(z.unknown()),
   state: z.record(z.string(), stateSchema),
   positions: z.object({ every: z.number().int().positive() }).catchall(trackSchema),
   animations: animationNamesSchema,
@@ -140,7 +122,7 @@ export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineC
     startStep: timeline.startStep,
     endStep: timeline.endStep,
     stepZeroTime: timeline.stepZeroTime ?? null,
-    events: timeline.events,
+    events: readEvents(timeline.events, line),
     positions: positionsOf(timeline.positions),
     state: stateOf(timeline),
     animations: timeline.animations.map(animationNameOf),
@@ -245,7 +227,7 @@ export async function readReplayTimeline(
     return { status: 'not-done' }
   }
 
-  const key = replayTimelineKey(digest, stored.build, REPLAY_TIMELINE_VERSION)
+  const key = replayTimelineKey(digest, stored.build, REPLAY_TIMELINE_TRIM)
   const kept = await deps.objectStore.get(key)
 
   if (kept) {
