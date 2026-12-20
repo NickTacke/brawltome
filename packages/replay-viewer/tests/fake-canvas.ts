@@ -1,10 +1,18 @@
-type Counter = { depth: number; moves: Array<[number, number]>; arcs: Array<[number, number]> }
+type Matrix = [number, number, number, number, number, number]
+
+type Counter = {
+  depth: number
+  moves: Array<[number, number]>
+  arcs: Array<[number, number]>
+  transform: Matrix
+}
 
 const counters = new WeakMap<CanvasRenderingContext2D, Counter>()
 
-// a 2d context that draws nothing, counts save() against restore() and keeps where each line and arc started
+// a 2d context that draws nothing, counts save() against restore(), keeps where each line and arc started, and holds
+// the transform an adapter reads back with getTransform()
 export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  const counter: Counter = { depth: 0, moves: [], arcs: [] }
+  const counter: Counter = { depth: 0, moves: [], arcs: [], transform: [1, 0, 0, 1, 0, 0] }
 
   const state: Record<string | symbol, unknown> = {
     canvas,
@@ -19,6 +27,14 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     arc: (x: number, y: number) => {
       counter.arcs.push([x, y])
+    },
+    setTransform: (...matrix: Matrix) => {
+      counter.transform = matrix
+    },
+    getTransform: () => {
+      const [a, b, c, d, e, f] = counter.transform
+
+      return { a, b, c, d, e, f }
     },
   }
 
