@@ -77,8 +77,9 @@ curl --compressed -H "Authorization: Bearer $BRAWLTOME_KEY" \
   https://api.brawltome.app/v1/replay-api/parses/<id>/data
 ```
 
-The body is JSON sent with `Content-Encoding: gzip`. Most HTTP clients unpack it for you; with curl, pass
-`--compressed`. A 1v1 is about 50 KB gzipped and 2v2 about 100 KB.
+The body is JSON. Send `Accept-Encoding: gzip` and it comes gzipped, with `Content-Encoding: gzip`; most HTTP
+clients ask for that and unpack it for you, and with curl you pass `--compressed`. Without it you get the plain
+JSON. A 1v1 is about 50 KB gzipped and 2v2 about 100 KB.
 
 Data is kept for at least 7 days after you last sent the file. After that the parse reads as `expired`.
 
