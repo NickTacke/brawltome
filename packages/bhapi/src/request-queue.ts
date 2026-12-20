@@ -84,10 +84,10 @@ export class RequestQueue {
   }
 
   async acquire(caller: Caller): Promise<number> {
-    return new Promise<number>((resolve) => {
+    return new Promise<number>((resolve, reject) => {
       this.pending.push({ resolve, enqueuedAt: Date.now(), caller })
       this.wakeForNewRequest?.()
-      this.processNext()
+      this.processNext().catch(reject)
     })
   }
 
@@ -102,6 +102,14 @@ export class RequestQueue {
 
     this.processing = true
 
+    try {
+      await this.grantPending()
+    } finally {
+      this.processing = false
+    }
+  }
+
+  private async grantPending(): Promise<void> {
     while (this.pending.length > 0) {
       await this.waitForPauseAndSpacing()
 
@@ -120,8 +128,6 @@ export class RequestQueue {
       this.timestamps.push(now)
       granted.resolve(now - granted.enqueuedAt)
     }
-
-    this.processing = false
   }
 
   private hasBudget(caller: Caller): boolean {
