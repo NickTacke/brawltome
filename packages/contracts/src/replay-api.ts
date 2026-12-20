@@ -36,8 +36,9 @@ const replayResultSchema = z.object({
   endedBy: z
     .enum(replayEndings)
     .describe(
-      '`stocks`: a side lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ' +
-        'ended before any side lost its last stock, as when a player leaves; the side that fell least won',
+      '`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock ' +
+        'match that ended before that, because a player left or the time limit ran out. The winner of a cut-short ' +
+        "match is the side that fell least, which can differ from the game's own result when a player left",
     ),
 })
 
@@ -59,8 +60,8 @@ const replayWeaponStatsSchema = z.object({
   weapon: z.string().describe("The game's own name, like `Fists`, as in `weapons` and the events"),
   displayName: z.string().describe('The name players know, like `Gauntlets`'),
   timeHeldMs: z.number().int().describe('Time the player held it'),
-  damageDealt: z.number().describe('Damage it dealt to opponents'),
-  damageTaken: z.number().describe('Damage the player took while holding it'),
+  damageDealt: z.number().describe('Damage it dealt to opponents, not teammates'),
+  damageTaken: z.number().describe('Damage the player took while holding it, from anyone, teammates included'),
   kos: z.number().int().describe("Opponents it KO'd"),
 })
 

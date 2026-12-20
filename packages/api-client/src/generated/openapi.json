@@ -987,7 +987,7 @@
                                 "cut-short"
                               ],
                               "type": "string",
-                              "description": "`stocks`: a side lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before any side lost its last stock, as when a player leaves; the side that fell least won"
+                              "description": "`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before that, because a player left or the time limit ran out. The winner of a cut-short match is the side that fell least, which can differ from the game's own result when a player left"
                             }
                           },
                           "required": [
@@ -1114,11 +1114,11 @@
                                 },
                                 "damageDealt": {
                                   "type": "number",
-                                  "description": "Damage it dealt to opponents"
+                                  "description": "Damage it dealt to opponents, not teammates"
                                 },
                                 "damageTaken": {
                                   "type": "number",
-                                  "description": "Damage the player took while holding it"
+                                  "description": "Damage the player took while holding it, from anyone, teammates included"
                                 },
                                 "kos": {
                                   "type": "integer",

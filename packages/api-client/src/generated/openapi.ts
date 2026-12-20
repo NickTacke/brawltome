@@ -458,7 +458,7 @@ export interface operations {
                                 /** @description The players on the winning side. Empty on a draw */
                                 winningSlots: number[];
                                 /**
-                                 * @description `stocks`: a side lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before any side lost its last stock, as when a player leaves; the side that fell least won
+                                 * @description `stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before that, because a player left or the time limit ran out. The winner of a cut-short match is the side that fell least, which can differ from the game's own result when a player left
                                  * @enum {string}
                                  */
                                 endedBy: "stocks" | "time" | "cut-short";
@@ -498,9 +498,9 @@ export interface operations {
                                 displayName: string;
                                 /** @description Time the player held it */
                                 timeHeldMs: number;
-                                /** @description Damage it dealt to opponents */
+                                /** @description Damage it dealt to opponents, not teammates */
                                 damageDealt: number;
-                                /** @description Damage the player took while holding it */
+                                /** @description Damage the player took while holding it, from anyone, teammates included */
                                 damageTaken: number;
                                 /** @description Opponents it KO'd */
                                 kos: number;

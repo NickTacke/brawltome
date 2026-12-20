@@ -34,9 +34,10 @@ export function winningSlots(lines: ResultLine[], hasTeams: boolean): Set<number
   return new Set(winners.map((line) => line.slot))
 }
 
-// a stock match that ended with no side out of stocks was cut short: a player left, or the clock ran out
+// played out when every side but one lost its last stock. a stock match that ended before that was cut short: a
+// player left, or the clock ran out. a line with no stock count is a timed match
 export function endingOf(lines: ResultLine[], hasTeams: boolean, stocks: number | null): ReplayEnding {
-  if (isTimed(lines)) {
+  if (stocks === null || isTimed(lines)) {
     return 'time'
   }
 
@@ -44,12 +45,13 @@ export function endingOf(lines: ResultLine[], hasTeams: boolean, stocks: number 
 
   for (const line of lines) {
     const side = sideOf(line, hasTeams)
-    const isOut = stocks !== null && line.deaths >= stocks
 
-    isOutBySide.set(side, (isOutBySide.get(side) ?? true) && isOut)
+    isOutBySide.set(side, (isOutBySide.get(side) ?? true) && line.deaths >= stocks)
   }
 
-  return [...isOutBySide.values()].some(Boolean) ? 'stocks' : 'cut-short'
+  const sidesLeft = [...isOutBySide.values()].filter((isOut) => !isOut).length
+
+  return sidesLeft <= 1 ? 'stocks' : 'cut-short'
 }
 
 // a tie is a draw: no winning side and no winning slots

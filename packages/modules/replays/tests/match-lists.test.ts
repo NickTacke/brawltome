@@ -57,6 +57,18 @@ describe('the result the replay api sends', () => {
     expect(resultOf(lines, true, 3)).toEqual({ winningSide: 1, winningSlots: [1, 2], endedBy: 'cut-short' })
   })
 
+  test('a free for all ends on stocks only when every player but one is out', () => {
+    const played = [line(1, 3), line(2, 3), line(3, 1), line(4, 3)]
+    const closed = [line(1, 3), line(2, 1), line(3, 2), line(4, 2)]
+
+    expect(resultOf(played, false, 3)).toMatchObject({ winningSide: 3, endedBy: 'stocks' })
+    expect(resultOf(closed, false, 3)).toMatchObject({ winningSide: 2, endedBy: 'cut-short' })
+  })
+
+  test('a match with no stock count ends on time', () => {
+    expect(resultOf([line(1, 2), line(2, 1)], false, null)).toMatchObject({ endedBy: 'time' })
+  })
+
   test('a timed free for all ends on time and goes to the highest score', () => {
     const lines = [line(1, 4, 0, 38), line(2, 2, 0, 58), line(3, 3, 0, 52), line(4, 1, 0, 85)]
 
