@@ -76,15 +76,13 @@ export function usePanelPlace(panelRef: RefObject<HTMLElement | null>, study: Pa
   const bandPx = box ? box.element.height + panelGapPx : 0
 
   // while it plays the panel is back along the bottom, unless the pointer rests on it: then it stays where it is
-  useLayoutEffect(() => {
-    if (study.key === null && !isHeld) {
-      setPlaced(null)
-    }
-  }, [study.key, isHeld])
+  if (study.key === null && !isHeld && placed !== null) {
+    setPlaced(null)
+  }
 
-  // not while the bottom is the only edge: unfolding the lanes or leaving fullscreen at a stop decides it then. the
-  // band is measured now, as it may have just grown from a thin bar back to the lanes before the box heard of it
-  // biome-ignore lint/correctness/useExhaustiveDependencies: decided once per frame, when it is first measured
+  // decided once per frame, when it is first measured, and not while the bottom is the only edge: unfolding the lanes
+  // or leaving fullscreen at a stop decides it then. the band is measured now, as it may have just grown from a thin
+  // bar back to the lanes before the box heard of it
   useLayoutEffect(() => {
     if (study.key === null || study.isBottomOnly || !box || placed?.key === study.key) {
       return
@@ -94,7 +92,7 @@ export function usePanelPlace(panelRef: RefObject<HTMLElement | null>, study: Pa
     const edge = edgeFor({ study, stage: box.stage, bandPx: bandNowPx, heldEdge: placed?.edge ?? null, isHeld })
 
     setPlaced({ key: study.key, edge })
-  }, [study.key, study.isBottomOnly, box !== null])
+  }, [study, box, placed, isHeld, panelRef])
 
   const edge: Edge = study.isBottomOnly ? 'bottom' : (placed?.edge ?? 'bottom')
 
