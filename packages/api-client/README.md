@@ -75,6 +75,7 @@ try {
 | `TOO_MANY_PENDING` | 429 | 50 of your files wait on their parse |
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |
 | `NOT_A_REPLAY` | 422 | the file isn't a Brawlhalla replay |
+| `INVALID_ID` | 400 | the id isn't a parse id (a UUID) |
 | `NOT_FOUND` | 404 | you have no parse with this id |
 | `NOT_DONE` | 409 | the parse isn't done yet |
 | `NO_TIMELINE` | 404 | a custom room records no timeline |

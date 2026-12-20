@@ -38,7 +38,8 @@ site a new key, revoke the old one and create again.
 ## Procedures
 
 All four take the key as a bearer token, and each counts against the request budget on the client's row
-(`admitApiClient`).
+(`admitApiClient`). The three that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
+key is checked.
 
 - `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
   the pending cap (50 files waiting on their parse). The limits are checked again under a lock on the client's row,
