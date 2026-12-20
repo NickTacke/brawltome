@@ -89,9 +89,11 @@ export async function readExtract(sql: Sql, digest: string): Promise<ExtractStat
 
   if (stored) return { status: 'done', build: stored.build, patch: stored.patch, isReliable: stored.isReliable }
 
+  // a job only speaks for a request the cleanup hasn't expired yet
   const [job] = await sql<{ status: string; code: JobFailureCode | null }[]>`
-    SELECT status, failure->>'code' AS code FROM replays.jobs WHERE digest = ${digest}
-    ORDER BY created_at DESC LIMIT 1
+    SELECT job.status, job.failure->>'code' AS code FROM replays.jobs AS job
+    WHERE job.digest = ${digest} AND EXISTS (SELECT 1 FROM replays.extracts WHERE digest = job.digest)
+    ORDER BY job.created_at DESC LIMIT 1
   `
 
   if (job?.status === 'pending' || job?.status === 'processing') return { status: 'queued' }
