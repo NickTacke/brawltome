@@ -8,8 +8,6 @@ import { sideOf, statsOf, toMs } from './record'
 import type { SideResult } from './sides'
 import { isWinningSide, readSideResult } from './sides'
 
-// the game's own counters per player, with the few shares and rates the page shows beside them
-
 function readKos(record: MatchRecord): SummaryKo[] {
   return record.events.flatMap((event): SummaryKo[] =>
     event.type === 'ko'

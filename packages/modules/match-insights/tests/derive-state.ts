@@ -1,8 +1,6 @@
 import type { RawLine } from './derive'
 import { fallsOf, sideOf, stateSeries, stepAt, valueAt } from './derive'
 
-// what a player's state series say over the match: where they were, when a flag switched, their damage and standing
-
 export function isLiveAt(line: RawLine, slot: number, step: number): boolean {
   return valueAt<string>(stateSeries(line, slot, 'status'), step, '') === 'live'
 }
@@ -31,7 +29,7 @@ export function secondsByPlace(line: RawLine, slot: number): { air: number; grou
   return { air: seconds(samples.air), ground: seconds(samples.ground), wall: seconds(samples.wall) }
 }
 
-/** The steps at which a state flag switched to false, leaving out the first entry, which is no switch. */
+// the first entry is no switch
 export function switchesOff(line: RawLine, slot: number, name: string): number[] {
   const series = stateSeries(line, slot, name)
 
@@ -62,7 +60,7 @@ export function standingAt(line: RawLine, slot: number, timeMs: number): number 
   return stocks - lost - spent
 }
 
-/** Every half second from the start, and the end of the match when it falls between two. */
+// and the end of the match when it falls between two samples
 export function leadTimes(durationMs: number, sampleMs: number): number[] {
   const times: number[] = []
 
@@ -96,7 +94,6 @@ function pressedBits(previousBits: number, bits: number, buttons: number): numbe
   return ((bits & ~previousBits & buttons) >>> 0).toString(2).replaceAll('0', '').length
 }
 
-/** Buttons pressed over the match, and while stunned, with the seconds spent stunned. */
 export function pressesOf(
   line: RawLine,
   slot: number,
@@ -122,7 +119,7 @@ export function pressesOf(
   return { presses, stunnedPresses, stunnedSeconds: (stunnedSteps * line.timeline.stepMs) / 1000 }
 }
 
-/** The longest stretch in the air between two changes, while in play at both ends. */
+// only stretches in play at both ends count
 export function longestAirMs(line: RawLine, slot: number): number {
   const inAir = stateSeries(line, slot, 'inAir')
   let longest = 0

@@ -77,7 +77,6 @@ function weaponOf(weapon: string, counters: Record<string, unknown>): WeaponCoun
   }
 }
 
-/** A player's counters, with every object in their dump that isn't the loadout read as a weapon. */
 export function readPlayerStats(line: Line, slot: number): PlayerStats {
   const dump = line.stats[`Player${slot}`]
 

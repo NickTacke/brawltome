@@ -1,8 +1,6 @@
 import type { RawLine } from './derive'
 import { eventsOf, statsOf } from './derive'
 
-// the game's own counters per move and weapon, read straight from a player's stats, and the events counted beside them
-
 type MoveCounters = { Uses?: number; EnemyDamage?: number; EnemyKOs?: number; GCUses?: number }
 
 export type CountedMove = { key: string; uses: number; damage: number; kos: number }

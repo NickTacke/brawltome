@@ -9,7 +9,7 @@ export type Fixture = { name: FixtureName; line: RawLine; insights: MatchInsight
 
 const cache = new Map<FixtureName, Fixture>()
 
-/** Each fixture's raw line beside the insights read from it without a level layout, worked out once per test run. */
+// read without a level layout, once per test run
 export function fixtures(): Fixture[] {
   return fixtureNames.map((name) => {
     const cached = cache.get(name)

@@ -1,7 +1,5 @@
 import type { Habit, HabitMoment, HabitOption } from '@brawltome/contracts'
 
-// a habit is how often a player picked each option in one situation, and what the pick cost them
-
 export type HabitSpec = {
   key: string
   situation: string

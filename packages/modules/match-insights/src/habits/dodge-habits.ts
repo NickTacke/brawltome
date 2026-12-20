@@ -10,8 +10,6 @@ import { directionKey, directionLabels } from './dodge-direction'
 import { makeHabit, minimumSample } from './habit'
 import { stunExits } from './reaction-habits'
 
-// where a player dodges and when: the direction relative to the nearest enemy, and what was going on
-
 const timingLabels = {
   'after-hit': 'Right after a hit',
   threat: 'Against an attack',

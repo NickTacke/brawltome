@@ -44,7 +44,6 @@ function verticalPart(dodge: DodgeEvent): string {
   return dodge.direction.includes('down') ? 'down' : 'mid'
 }
 
-/** The key of the pad cell a dodge goes in, or null when its direction can't be told. */
 export function directionKey(record: MatchRecord, slot: number, dodge: DodgeEvent): string | null {
   const horizontal = horizontalPart(record, slot, dodge)
 

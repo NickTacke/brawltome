@@ -8,8 +8,6 @@ import type { Strike } from '../strikes'
 import { weaponLabel } from '../weapon-names'
 import { makeHabit, minimumSample } from './habit'
 
-// what a player swings with: the move they open neutral with, how many swings miss, and their signatures
-
 const swingLabels = { hit: 'Hit', missed: 'Missed' }
 
 // a swing opens neutral when the player had neither hit nor been hit for a while and wasn't already swinging

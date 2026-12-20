@@ -4,8 +4,6 @@ import type { MatchRecord } from './record'
 import { stateOf } from './record'
 import { valueAt } from './series'
 
-// where a strike comes from: an attack a player started, something they threw, or a clash that met no swing of theirs
-
 export type StrikeHit = { step: number; target: number; damage: number }
 
 export type Strike = {

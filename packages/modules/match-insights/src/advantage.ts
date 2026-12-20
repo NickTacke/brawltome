@@ -42,7 +42,6 @@ function sampleTimes(durationMs: number): number[] {
   return times.at(-1) === durationMs ? times : [...times, durationMs]
 }
 
-/** One side's standing minus the other side's, sampled along the match. */
 export function readAdvantage(standings: Standing[], side: number, stockCount: number, durationMs: number): number[] {
   return sampleTimes(durationMs).map((timeMs) =>
     standings.reduce((lead, standing) => {

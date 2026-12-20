@@ -1,11 +1,9 @@
 import type { RawEvent, RawLine } from './derive'
 import { areEnemies, enemyHits } from './derive'
 
-// which swings landed, told apart from thrown weapons and items, from the attack and hit events
-
 export type Swing = { attack: RawEvent; isLanded: boolean }
 
-/** Whether a hit came from the swing itself: its own weapon, or a clash, which names none. */
+// its own weapon, or a clash, which names none
 export function isFromSwing(hit: RawEvent, attack: RawEvent | undefined): boolean {
   return attack !== undefined && (hit.weapon === attack.weapon || isClash(hit))
 }
@@ -34,7 +32,6 @@ export function swingsOf(line: RawLine, slot: number): Swing[] {
   })
 }
 
-/** The share of the larger part of a split, as a habit's top option has it. */
 export function topShare(first: number, second: number): number | null {
   const total = first + second
 
@@ -45,7 +42,7 @@ export function isClash(hit: RawEvent): boolean {
   return String(hit.move).startsWith('Clash')
 }
 
-/** The enemy hits a player landed with something thrown rather than the swing in play; a clash is never thrown. */
+// a clash is never thrown
 export function thrownHits(line: RawLine, slot: number): RawEvent[] {
   const events = line.timeline.events
 

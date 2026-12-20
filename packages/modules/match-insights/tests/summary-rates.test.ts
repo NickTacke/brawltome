@@ -4,8 +4,6 @@ import { longestAirMs, pressesOf } from './derive-state'
 import type { Fixture } from './insights'
 import { fixtures, insightOf } from './insights'
 
-// the rates, shares and odd counts beside the game's counters
-
 function playerOf(fixture: Fixture, slot: number) {
   const player = fixture.insights.summary.players.find((entry) => entry.slot === slot)
 

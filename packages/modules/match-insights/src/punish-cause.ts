@@ -4,8 +4,6 @@ import type { MatchRecord } from './record'
 import { stateOf } from './record'
 import { lastBecameWithin, valueAt } from './series'
 
-// how an opening came about, from the target's state at the step of the first hit
-
 export const causeLabels: Record<PunishCause, string> = {
   whiff: 'Whiff punish',
   dodge: 'Dodge punish',

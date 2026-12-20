@@ -2,7 +2,7 @@ import type { Series } from './line'
 
 // the timeline keeps each player's state as change lists: [step, value from then on], in step order
 
-/** The value a change list holds at a step: the last change at or before it. */
+// the last change at or before the step
 export function valueAt<Value>(series: Series<Value>, step: number, fallback: Value): Value {
   let low = 0
   let high = series.length - 1
@@ -22,12 +22,12 @@ export function valueAt<Value>(series: Series<Value>, step: number, fallback: Va
   return found < 0 ? fallback : (series[found]?.[1] ?? fallback)
 }
 
-/** The steps at which a change list switched to the given value; its first entry is where it starts, not a switch. */
+// the first entry is where the list starts, not a switch
 export function stepsWhereBecame<Value>(series: Series<Value>, value: Value): number[] {
   return series.flatMap(([step, current], index) => (index > 0 && current === value ? [step] : []))
 }
 
-/** The last step in [from, to] at which the list switched to the value, or null. */
+// from and to are inclusive
 export function lastBecameWithin<Value>(series: Series<Value>, value: Value, from: number, to: number): number | null {
   let found: number | null = null
 

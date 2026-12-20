@@ -7,8 +7,7 @@ import type { MatchRecord } from '../record'
 import { isLive, toMs } from '../record'
 import { toShare } from './stage-box'
 
-// what the one-map view draws on the stage, each with the time it happened so the view can filter by stock: moves
-// that landed, KOs, dodges and where every player was
+// every mark carries its time, so the one-map view can filter by stock
 
 const trackEverySteps = 8
 

@@ -77,7 +77,6 @@ function ownerOf(record: MatchRecord, strikes: Strike[], open: Map<number, Strik
   return clash
 }
 
-/** Every attack, throw and clash in the match, in time order, with the enemy hits each one landed. */
 export function readStrikes(record: MatchRecord): Strike[] {
   const strikes: Strike[] = []
   const open = new Map<number, Strike>()

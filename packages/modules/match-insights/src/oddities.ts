@@ -5,8 +5,6 @@ import { pressesBetween } from './inputs'
 import { isLive, sideOf, stateOf, statsOf } from './record'
 import { valueAt } from './series'
 
-// the small counts that are fun to know: mashing in hitstun, chase dodges, gravity cancels, the longest airtime
-
 function countGravityCancels(facts: MatchFacts, slot: number): number {
   const moves = statsOf(facts.record, slot).weapons.flatMap((weapon) => weapon.moves)
 

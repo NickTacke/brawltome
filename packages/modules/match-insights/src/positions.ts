@@ -3,7 +3,7 @@ import { areEnemies, isLive } from './record'
 
 export type Position = { x: number; y: number }
 
-/** Where a player stood at a step, from the position sample nearest to it. */
+// from the position sample nearest to the step
 export function positionAt(record: MatchRecord, slot: number, step: number): Position | null {
   const track = record.tracks.get(slot)
 
@@ -23,7 +23,6 @@ export function positionAt(record: MatchRecord, slot: number, step: number): Pos
   return { x, y }
 }
 
-/** The enemy closest to a player at a step, or null when none is in play. */
 export function nearestEnemy(record: MatchRecord, slot: number, step: number): number | null {
   const own = positionAt(record, slot, step)
   let nearest: number | null = null

@@ -5,7 +5,6 @@ import { BIG_PUNISH_DAMAGE, EARLY_KO_DAMAGE } from '@brawltome/contracts'
 
 type Classified = { lead: Lead | null; knockout: Knockout | null; damage: number }
 
-/** Whether the game credits the KO to someone other than the victim. */
 export function hasKiller(knockout: Knockout): boolean {
   return knockout.killer !== null && knockout.killer !== knockout.victim
 }
@@ -23,7 +22,7 @@ function unpunishedClass(knockout: Knockout | null): MomentClass {
   return knockout.damage < EARLY_KO_DAMAGE ? 'early-ko' : 'ko'
 }
 
-/** One class per exchange: a KO or a big punish says more than how it began, so those come first. */
+// a KO or a big punish says more than how it began, so those come first
 export function classOf(moment: Classified): MomentClass {
   if (!moment.lead) {
     return unpunishedClass(moment.knockout)

@@ -5,8 +5,6 @@ import type { MatchRecord } from './record'
 import { stateOf, statsOf, toMs } from './record'
 import { weaponLabel } from './weapon-names'
 
-// what the game's counters leave out: movement counts, inputs and the loadout each player brought
-
 const stanceNames: Record<string, string> = {
   Base: 'Base',
   Str: 'Strength',

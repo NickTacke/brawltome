@@ -7,7 +7,6 @@ import { isFromSwing } from './derive-swings'
 
 export type PunishSpan = { attacker: number; target: number; startStep: number; endStep: number }
 
-/** Every enemy hit from the attacker on the target from the first step of a punish to its last. */
 export function hitsWithin(line: RawLine, span: PunishSpan): RawEvent[] {
   return eventsOf(line, 'hit').filter(
     (hit) =>
@@ -34,12 +33,11 @@ function ownerOf(line: RawLine, hit: RawEvent): string {
   return `throw@${hit.step}@${hit.weapon}`
 }
 
-/** How many separate swings and throws the hits came from: a multi-hit move counts once. */
+// a multi-hit move counts once
 export function swingCount(line: RawLine, hits: RawEvent[]): number {
   return new Set(hits.map((hit) => ownerOf(line, hit))).size
 }
 
-/** The target's damage just before the punish's first hit. */
 export function damageBefore(line: RawLine, span: PunishSpan): number {
   return damageAt(line, span.target, span.startStep - 1)
 }
@@ -48,15 +46,11 @@ export function damageBefore(line: RawLine, span: PunishSpan): number {
 // after a punish's last hit and still be its KO
 export const resetSteps = 90
 
-/** The step of the last hit from the attacker on the target inside a punish, from the hit events. */
 export function lastHitStep(line: RawLine, span: PunishSpan): number {
   return Math.max(...hitsWithin(line, span).map((hit) => hit.step))
 }
 
-/**
- * Whether the attacker KO'd the target within the reset gap after the punish's last hit, with no later punish of
- * theirs on the target landing in between.
- */
+// within the reset gap after the punish's last hit, with no later punish of theirs on the target in between
 export function endsInKo(line: RawLine, span: PunishSpan, spans: PunishSpan[]): boolean {
   const lastStep = lastHitStep(line, span)
 
@@ -81,7 +75,6 @@ export function endsInKo(line: RawLine, span: PunishSpan, spans: PunishSpan[]): 
   })
 }
 
-/** Whether any enemy hit at all lands from one player on another. */
 export function isEnemyHit(line: RawLine, hit: RawEvent): boolean {
   return areEnemies(line, hit.attacker ?? 0, hit.target ?? 0)
 }

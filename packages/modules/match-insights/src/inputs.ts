@@ -12,7 +12,7 @@ export function countSetBits(bits: number): number {
   return count
 }
 
-/** The bits of every button the line's inputBits map names, or every bit when the line has no map. */
+// every bit when the line has no inputBits map
 export function buttonMaskOf(inputBits: Record<string, number> | undefined): number {
   if (!inputBits) {
     return 0xffff_ffff

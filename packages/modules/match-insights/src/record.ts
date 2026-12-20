@@ -4,8 +4,6 @@ import type { PlayerStats } from './player-stats'
 import { readPlayerStats } from './player-stats'
 import { valueAt } from './series'
 
-// one match line, read once into what every reading of it starts from
-
 export type MatchRecord = {
   line: Line
   // whether the line names the animations its state points at, so the legends can be drawn
@@ -82,7 +80,7 @@ export function statsOf(record: MatchRecord, slot: number): PlayerStats {
   return stats
 }
 
-/** The team in a team match, the player's own slot otherwise. */
+// the team in a team match, the player's own slot otherwise
 export function sideOf(record: MatchRecord, slot: number): number {
   const player = record.players.find((entry) => entry.slot === slot)
 

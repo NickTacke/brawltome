@@ -8,8 +8,6 @@ import type { MatchRecord } from './record'
 import { areEnemies, isLive, stateOf, toMs } from './record'
 import { valueAt } from './series'
 
-// what was going on at each KO: the move, where the victim went out, and the punish that led to it
-
 const positionSampleSteps = 16
 
 type Centre = Position & { halfWidth: number; halfHeight: number }

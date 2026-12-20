@@ -127,7 +127,6 @@ function findLead(facts: MatchFacts, punish: Punish): Found {
   return swingLead(facts, punish) ?? dodgeLead(facts, punish) ?? landingLead(facts, punish) ?? freeLead(facts, punish)
 }
 
-/** What the target was doing when the first hit of a punish landed. */
 export function readLead(facts: MatchFacts, punish: Punish): Lead {
   const hitStep = punish.startStep
   const isThrown = punish.cause === 'throw'

@@ -48,7 +48,7 @@ function add(counts: CountedUses, key: string, uses: number, landed: number) {
   counts.set(key, { uses: current.uses + uses, landed: current.landed + landed })
 }
 
-/** Uses and uses landed per `Weapon.key`, throws under `Weapon.Throw`. */
+// keyed `Weapon.key`, throws under `Weapon.Throw`
 export function countedUses(line: RawLine, slot: number): CountedUses {
   const counts: CountedUses = new Map()
 

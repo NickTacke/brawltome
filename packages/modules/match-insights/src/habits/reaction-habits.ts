@@ -43,7 +43,6 @@ function isRepeatedAction(top: HabitOption, share: number, total: number): boole
   return top.key !== 'none' && share >= dominantShare && total >= minimumSample
 }
 
-/** The steps at which a player left hitstun and could act again. */
 export function stunExits(facts: MatchFacts, slot: number): number[] {
   const stun = stateOf(facts.record, slot).hitstun
 
