@@ -44,11 +44,25 @@ console.log(data.match.mapName, timeline.events.length)
 | `waitForParse(id, { intervalMs?, timeoutMs?, signal? })` | the parse once it's `done`, `failed` or `expired` |
 | `getData(id)` | `ReplayData`: players and end-of-match stats |
 | `getTimeline(id)` | `ReplayTimeline`: every step of the players and game objects |
+| `getArt(id)` | `ReplayArt`: where BrawlTome's own art for the match is served, once its file is a match |
 
 `waitForParse` polls every 10 seconds by default. On `RATE_LIMITED` it waits `retryAfterSeconds` and goes on. It
 rejects with a `TimeoutError` after `timeoutMs`, or with the signal's reason when `signal` aborts.
 
-The response types (`ReplayParse`, `ReplayData`, `ReplayTimeline`) are generated from the
+`getArt` answers a `state` of `queued`, `ready`, `none` or `failed`. A parse has art once its file is a BrawlTome
+match, which every ranked game is. The first call for a match nothing has drawn yet starts the export.
+
+| State | What to do |
+| --- | --- |
+| `queued` | poll, about once a minute, until the state changes |
+| `ready` | `manifestUrl` points at the manifest, under `baseUrl` |
+| `none` | nothing is drawn for this parse and nothing will be; both addresses are `null` |
+| `failed` | the last export failed; it is drawn again the next time BrawlTome rebuilds its art |
+
+Only `queued` is worth polling. Sending the file again starts no new export, so `none` and `failed` stay as they
+are until BrawlTome itself redraws.
+
+The response types (`ReplayParse`, `ReplayData`, `ReplayTimeline`, `ReplayArt`) are generated from the
 [OpenAPI document](https://api.brawltome.app/docs/openapi.json). Version 1 only adds fields. Their parts have names
 too:
 

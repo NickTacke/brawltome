@@ -22,7 +22,12 @@ A job doesn't know who asked for it. When it finishes, the file becomes a match 
 on it, else the job fails with `not-your-match`.
 
 A match somebody waits on has its art queued as it is stored. A match the replay API alone brought in waits for the
-first visitor who opens it, so a partner's files don't fill the worker's queue with art nobody looks at.
+first visitor who opens it or the first art read of its parse, so a partner's files don't fill the worker's queue
+with art nobody looks at.
+
+That means a partner can queue exports too, by reading the art of each parse. A match is exported once, so a
+client queues at most one export for each ranked file it sent, but it can hold its reads and ask for many days of
+files at once.
 
 ## What it exposes
 
@@ -33,6 +38,9 @@ first visitor who opens it, so a partner's files don't fill the worker's queue w
   `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. Both
   are trimmed once per build and trim, kept in the object store, and deleted with their extract. The trims
   (`REPLAY_DATA_TRIM`, `REPLAY_TIMELINE_TRIM` in `keys.ts`) go up one whenever a trim keeps something new.
+- `readParseArt`, where a parse's art is served, by digest. It is the read the match page does, so both queue the
+  export the same way and follow a merge to the match that holds the art. A file that is no BrawlTome match has no
+  art, and then no addresses either.
 
 ## What it needs
 

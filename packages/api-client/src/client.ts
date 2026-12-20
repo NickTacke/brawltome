@@ -1,6 +1,6 @@
 import { readErrorResponse } from './errors'
 import { readJson } from './read-json'
-import type { ParseStatus, ReplayData, ReplayParse, ReplayTimeline } from './types'
+import type { ParseStatus, ReplayArt, ReplayData, ReplayParse, ReplayTimeline } from './types'
 import type { WaitOptions } from './wait'
 import { waitUntilFinished } from './wait'
 
@@ -26,6 +26,8 @@ export type BrawltomeClient = {
   waitForParse(id: string, options?: WaitOptions): Promise<ReplayParse>
   getData(id: string): Promise<ReplayData>
   getTimeline(id: string): Promise<ReplayTimeline>
+  /** where BrawlTome's own art for this match is served, once its file is a match; poll while `queued` */
+  getArt(id: string): Promise<ReplayArt>
 }
 
 const finishedStatuses: ReadonlySet<ParseStatus> = new Set(['done', 'failed', 'expired'])
@@ -87,5 +89,6 @@ export function createClient(options: ClientOptions): BrawltomeClient {
     },
     getData: (id) => requestJson<ReplayData>(parsePath(id, '/data')),
     getTimeline: (id) => requestJson<ReplayTimeline>(parsePath(id, '/timeline')),
+    getArt: (id) => requestJson<ReplayArt>(parsePath(id, '/art')),
   }
 }
