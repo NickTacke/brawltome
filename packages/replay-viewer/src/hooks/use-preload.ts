@@ -21,14 +21,20 @@ export function usePreload(
     }
 
     const controller = new AbortController()
-    const finish = () => setLoaded({ art, timeline })
+    const { signal } = controller
 
-    art.preload(timeline, controller.signal).then(finish, (error: unknown) => {
-      if (controller.signal.aborted) {
-        return
+    const finish = () => {
+      // a preload for an art or timeline the viewer no longer shows settles into nothing
+      if (!signal.aborted) {
+        setLoaded({ art, timeline })
+      }
+    }
+
+    art.preload(timeline, signal).then(finish, (error: unknown) => {
+      if (!signal.aborted) {
+        reportError(onErrorRef.current, toError(error, 'preload the art'))
       }
 
-      reportError(onErrorRef.current, toError(error, 'preload the art'))
       finish()
     })
 
