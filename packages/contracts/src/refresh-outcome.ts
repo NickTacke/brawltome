@@ -38,7 +38,8 @@ const MAX_DISCORD_SNOWFLAKE = 18_446_744_073_709_551_615n
 
 export const discordUserIdSchema = z
   .string()
-  .regex(/^\d{17,20}$/, 'must be a Discord snowflake')
+  // abort, so the refine below never hands BigInt a value that isn't all digits
+  .regex(/^\d{17,20}$/, { error: 'must be a Discord snowflake', abort: true })
   .refine((value) => {
     const snowflake = BigInt(value)
 

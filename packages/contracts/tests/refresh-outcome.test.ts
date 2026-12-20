@@ -71,10 +71,10 @@ describe('canonical refresh outcome', () => {
       discordUserId: '123456789012345678',
     })
 
-    expect(() => discordPlayerRefreshInputSchema.parse({ id: 42, discordUserId: '' })).toThrow()
-    expect(() => discordPlayerRefreshInputSchema.parse({ id: 42, discordUserId: 'invented-user' })).toThrow()
-    expect(() => discordPlayerRefreshInputSchema.parse({ id: 42, discordUserId: '00000000000000000' })).toThrow()
-    expect(() => discordPlayerRefreshInputSchema.parse({ id: 42, discordUserId: '18446744073709551616' })).toThrow()
+    // a validation failure, never another error: a server answers that with 500 instead of 400
+    for (const discordUserId of ['', 'invented-user', '00000000000000000', '18446744073709551616']) {
+      expect(discordPlayerRefreshInputSchema.safeParse({ id: 42, discordUserId }).success).toBe(false)
+    }
 
     expect(discordPlayerRefreshInputSchema.parse({ id: 42, discordUserId: '18446744073709551615' }).discordUserId).toBe(
       '18446744073709551615',
