@@ -60,9 +60,10 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
   beforeEach(async () => {
     admission = { outcome: 'admitted' }
 
+    // the files stay: their rows are what a later test reads back, and every test sends bytes of its own
     await database.sql`
       TRUNCATE replay_api.parses, replay_api.clients, replays.jobs, replays.extracts, replays.match_players,
-        replays.matches, replays.replay_files CASCADE
+        replays.matches CASCADE
     `
   })
 

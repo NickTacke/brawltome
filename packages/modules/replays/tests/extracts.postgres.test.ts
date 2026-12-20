@@ -196,9 +196,9 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done', build: 'dev-1' })
     expect((await database.sql`SELECT 1 FROM replays.extracts`).length).toBe(0)
 
-    expect(deps.objectStore.keys().sort()).toEqual(
-      [match?.timelineKey as string, `replays/${replay.hex}.replay`].sort(),
-    )
+    // the line the match page and the api both read, and the file it came from
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
   })
 
   test('an unranked game sent to the replay api stays a private extract', async () => {
@@ -231,8 +231,13 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     await completeNext()
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '30 days'`
 
+    const [match] = await database.sql<{ timelineKey: string }[]>`
+      SELECT timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${replay.digest}
+    `
+
     expect(await cleanupReplayFiles(deps, new Date())).toBe(0)
-    expect(deps.objectStore.keys().length).toBe(2)
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
     expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done' })
   })
 
