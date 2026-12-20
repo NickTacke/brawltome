@@ -92,17 +92,16 @@ function commitEvidence(
   authorization: CollectionAttemptAuthorization,
   evidence: RankedEvidence | LifetimeEvidence,
 ) {
-  if (lease.kind === 'statistics-ranked-collection') {
-    return statistics.commitObservation({
-      authorization: { ...authorization, kind: lease.kind },
-      evidence: evidence as RankedEvidence,
-    })
+  // only lifetime evidence has combat facts
+  if (lease.kind === 'statistics-ranked-collection' && !('combat' in evidence)) {
+    return statistics.commitObservation({ authorization: { ...authorization, kind: lease.kind }, evidence })
   }
 
-  return statistics.commitObservation({
-    authorization: { ...authorization, kind: lease.kind },
-    evidence: evidence as LifetimeEvidence,
-  })
+  if (lease.kind === 'statistics-lifetime-collection' && 'combat' in evidence) {
+    return statistics.commitObservation({ authorization: { ...authorization, kind: lease.kind }, evidence })
+  }
+
+  throw new Error(`commit ${lease.kind} for player ${lease.payload.brawlhallaId}: the evidence is of the other kind`)
 }
 
 // a 5xx comes after the attempt is recorded, and handing the attempt back would make the retry look like a different
@@ -139,7 +138,7 @@ async function runCollection(
   { queue, leaseMs }: JobTools,
   dependencies: StatisticsCollectionJobDependencies,
 ): Promise<AttemptOutcome> {
-  const { statistics, sourceAdmission, collectEvidence, collectionPace } = dependencies
+  const { statistics, sourceAdmission, collectionPace } = dependencies
 
   if ((await queue.renew(lease, leaseMs)) === 'lease-lost') {
     return 'lease_lost'
@@ -188,7 +187,7 @@ async function runCollection(
     return recordRefused
   }
 
-  const evidence = await collectEvidence(lease)
+  const evidence = await dependencies.collectEvidence(lease)
   const committed = await commitEvidence(statistics, lease, authorization, evidence)
 
   if (committed === 'lease-lost') {

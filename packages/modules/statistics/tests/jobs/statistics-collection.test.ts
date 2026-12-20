@@ -185,7 +185,10 @@ describe('statistics collection job', () => {
     const collectEvidence: StatisticsCollectionJobDependencies['collectEvidence'] = async (lease) => {
       collected.push(lease.kind)
 
-      return { evidenceFor: lease.kind } as never
+      // only lifetime evidence has combat facts
+      const combat = lease.kind === 'statistics-lifetime-collection' ? { combat: {} } : {}
+
+      return { evidenceFor: lease.kind, ...combat } as never
     }
 
     const rankedSpy = createQueueSpy(rankedLease())
@@ -220,6 +223,32 @@ describe('statistics collection job', () => {
 
     expect(rankedSpy.completions()).toBe(1)
     expect(lifetimeSpy.completions()).toBe(1)
+  })
+
+  test('commits no evidence of the other kind', async () => {
+    const commits: unknown[] = []
+
+    const statistics: StatisticsStub = {
+      commitObservation: async (observation: unknown) => {
+        commits.push(observation)
+
+        return 'applied'
+      },
+    }
+
+    const collectEvidence: StatisticsCollectionJobDependencies['collectEvidence'] = async () =>
+      ({ combat: {} }) as never
+
+    const spy = createQueueSpy(rankedLease())
+
+    expect(
+      await runJobOnce(
+        spy.queue as never,
+        createStatisticsRankedCollectionJob(dependencies(statistics, { collectEvidence })),
+      ),
+    ).toBe('retry')
+
+    expect(commits).toEqual([])
   })
 
   test('admits one source call per attempt under its own reservation key', async () => {
