@@ -48,7 +48,7 @@ export function createPostgresReadiness(
   { timeoutMs = readinessTimeoutMs }: PostgresReadinessOptions = {},
 ) {
   return {
-    async check(): Promise<void> {
+    check: async (): Promise<void> => {
       const rows = await withinTimeout(
         sql<AppliedMigration[]>`
           SELECT identity, checksum

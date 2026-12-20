@@ -61,13 +61,13 @@ export type WorkerDiscoveryDependencies = {
   checks: Pick<PostgresDiscovery, 'projectionEffectState' | 'reconciliationEffectApplied'>
   playerSource: PlayerProjectionSource
   clanSource: ClanProjectionSource
-  leaseActive(lease: Lease<unknown>): Promise<boolean>
+  leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
 export type WorkerClanDependencies = {
   clans: ClanRefreshJobDependencies['clans']
   // the worker's Brawlhalla client, built around one section's source admission
-  createBrawlhallaClient(beforeRequest: BhApiClientOptions['beforeRequest']): ClanSource
+  createBrawlhallaClient: (beforeRequest: BhApiClientOptions['beforeRequest']) => ClanSource
   weeklySnapshot: Pick<
     ClanWeeklySnapshotJobDependencies,
     | 'snapshots'
@@ -94,7 +94,7 @@ export type WorkerPlayerDependencies = {
   rankedPlayers: PostgresRankedPlayers
   careerPlayers: PostgresCareerPlayers
   // the worker's Brawlhalla client, built around one section's source admission
-  createBrawlhallaClient(beforeRequest: BhApiClientOptions['beforeRequest']): PlayerBrawlhallaClient
+  createBrawlhallaClient: (beforeRequest: BhApiClientOptions['beforeRequest']) => PlayerBrawlhallaClient
   resolveLegendReference: CareerLegendResolver
   verifyName: PlayerNameVerificationJobDependencies['verifyName']
 }

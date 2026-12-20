@@ -148,7 +148,7 @@ const lifecycle = createRuntimeLifecycle({
     },
     { name: 'refresh-events', close: refreshEvents.close },
     // after the server and the event streams: nothing uses the database once they have stopped
-    { name: 'database', close: database.close },
+    { name: 'database', close: () => database.close() },
     { name: 'telemetry', close: () => telemetry.shutdown(runtimeConfig.cleanupReserveMs) },
   ],
 })

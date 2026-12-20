@@ -355,9 +355,9 @@ const lifecycle = createRuntimeLifecycle({
       },
     },
     // after the job loops have drained and the listener is gone: nothing uses the databases any more
-    { name: 'database-main', close: databases.main.close },
-    { name: 'database-renewals', close: databases.renewals.close },
-    { name: 'database-discovery', close: databases.discovery.close },
+    { name: 'database-main', close: () => databases.main.close() },
+    { name: 'database-renewals', close: () => databases.renewals.close() },
+    { name: 'database-discovery', close: () => databases.discovery.close() },
     { name: 'telemetry', close: () => telemetry.shutdown(runtimeConfig.cleanupReserveMs) },
   ],
 })
