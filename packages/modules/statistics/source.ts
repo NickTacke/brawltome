@@ -2,20 +2,24 @@ type SourceRecord = Record<string, unknown>
 
 const MAX_LEGENDS = 100
 
+function isSourceRecord(value: unknown): value is SourceRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
 function record(value: unknown, path: string): SourceRecord {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!isSourceRecord(value)) {
     throw new Error(`${path} must be an object`)
   }
 
-  return value as SourceRecord
+  return value
 }
 
 function integer(value: unknown, path: string): number {
-  if (!Number.isSafeInteger(value) || (value as number) < 0) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
     throw new Error(`${path} must be a non-negative safe integer`)
   }
 
-  return value as number
+  return value
 }
 
 function positiveInteger(value: unknown, path: string): number {
@@ -145,45 +149,23 @@ export function decodeRankedEvidence(payload: unknown, requestedBrawlhallaId: nu
   }
 }
 
-const lifetimeCombatFields = [
-  'damage_bomb',
-  'damage_mine',
-  'damage_spikeball',
-  'damage_sidekick',
-  'hit_snowball',
-  'ko_bomb',
-  'ko_mine',
-  'ko_sidekick',
-  'ko_snowball',
-  'ko_spikeball',
-] as const
-
-const lifetimeLegendFields = [
-  'damage_dealt',
-  'damage_taken',
-  'kos',
-  'falls',
-  'suicides',
-  'team_kos',
-  'match_time',
-  'damage_unarmed',
-  'damage_thrown_item',
-  'damage_weapon_one',
-  'damage_weapon_two',
-  'damage_gadgets',
-  'ko_unarmed',
-  'ko_weapon_one',
-  'ko_weapon_two',
-  'ko_gadgets',
-  'time_held_weapon_one',
-  'time_held_weapon_two',
-] as const
+type LifetimeCombatField =
+  | 'damage_bomb'
+  | 'damage_mine'
+  | 'damage_spikeball'
+  | 'damage_sidekick'
+  | 'hit_snowball'
+  | 'ko_bomb'
+  | 'ko_mine'
+  | 'ko_sidekick'
+  | 'ko_snowball'
+  | 'ko_spikeball'
 
 export type LifetimeEvidence = {
   brawlhallaId: number
   games: number
   wins: number
-  combat: Record<(typeof lifetimeCombatFields)[number], number>
+  combat: Record<LifetimeCombatField, number>
   legends: Array<{
     legendId: number
     games: number
@@ -209,15 +191,30 @@ export type LifetimeEvidence = {
   }>
 }
 
+function combatOf(source: SourceRecord, path: string): LifetimeEvidence['combat'] {
+  const field = (name: LifetimeCombatField) => integer(source[name], `${path}.${name}`)
+
+  return {
+    damage_bomb: field('damage_bomb'),
+    damage_mine: field('damage_mine'),
+    damage_spikeball: field('damage_spikeball'),
+    damage_sidekick: field('damage_sidekick'),
+    hit_snowball: field('hit_snowball'),
+    ko_bomb: field('ko_bomb'),
+    ko_mine: field('ko_mine'),
+    ko_sidekick: field('ko_sidekick'),
+    ko_snowball: field('ko_snowball'),
+    ko_spikeball: field('ko_spikeball'),
+  }
+}
+
 export function decodeLifetimeEvidence(payload: unknown, requestedBrawlhallaId: number): LifetimeEvidence {
   const source = record(payload, 'lifetime evidence')
   const brawlhallaId = player(source, requestedBrawlhallaId, 'lifetime evidence')
 
   array(source.region_ranks, 'lifetime evidence.region_ranks')
 
-  const combat = Object.fromEntries(
-    lifetimeCombatFields.map((field) => [field, integer(source[field], `lifetime evidence.${field}`)]),
-  ) as LifetimeEvidence['combat']
+  const combat = combatOf(source, 'lifetime evidence')
 
   const legendIds = new Set<number>()
 
@@ -232,32 +229,28 @@ export function decodeLifetimeEvidence(payload: unknown, requestedBrawlhallaId: 
 
     legendIds.add(legendId)
 
-    const facts = Object.fromEntries(
-      lifetimeLegendFields.map((field) => [field, integer(legend[field], `${path}.${field}`)]),
-    ) as Record<(typeof lifetimeLegendFields)[number], number>
-
-    return {
-      legendId,
-      ...gamesAndWins(legend, path),
-      damageDealt: facts.damage_dealt,
-      damageTaken: facts.damage_taken,
-      kos: facts.kos,
-      falls: facts.falls,
-      suicides: facts.suicides,
-      teamKos: facts.team_kos,
-      matchTime: facts.match_time,
-      damageUnarmed: facts.damage_unarmed,
-      damageThrownItem: facts.damage_thrown_item,
-      damageWeaponOne: facts.damage_weapon_one,
-      damageWeaponTwo: facts.damage_weapon_two,
-      damageGadgets: facts.damage_gadgets,
-      koUnarmed: facts.ko_unarmed,
-      koWeaponOne: facts.ko_weapon_one,
-      koWeaponTwo: facts.ko_weapon_two,
-      koGadgets: facts.ko_gadgets,
-      timeHeldWeaponOne: facts.time_held_weapon_one,
-      timeHeldWeaponTwo: facts.time_held_weapon_two,
+    const facts = {
+      damageDealt: integer(legend.damage_dealt, `${path}.damage_dealt`),
+      damageTaken: integer(legend.damage_taken, `${path}.damage_taken`),
+      kos: integer(legend.kos, `${path}.kos`),
+      falls: integer(legend.falls, `${path}.falls`),
+      suicides: integer(legend.suicides, `${path}.suicides`),
+      teamKos: integer(legend.team_kos, `${path}.team_kos`),
+      matchTime: integer(legend.match_time, `${path}.match_time`),
+      damageUnarmed: integer(legend.damage_unarmed, `${path}.damage_unarmed`),
+      damageThrownItem: integer(legend.damage_thrown_item, `${path}.damage_thrown_item`),
+      damageWeaponOne: integer(legend.damage_weapon_one, `${path}.damage_weapon_one`),
+      damageWeaponTwo: integer(legend.damage_weapon_two, `${path}.damage_weapon_two`),
+      damageGadgets: integer(legend.damage_gadgets, `${path}.damage_gadgets`),
+      koUnarmed: integer(legend.ko_unarmed, `${path}.ko_unarmed`),
+      koWeaponOne: integer(legend.ko_weapon_one, `${path}.ko_weapon_one`),
+      koWeaponTwo: integer(legend.ko_weapon_two, `${path}.ko_weapon_two`),
+      koGadgets: integer(legend.ko_gadgets, `${path}.ko_gadgets`),
+      timeHeldWeaponOne: integer(legend.time_held_weapon_one, `${path}.time_held_weapon_one`),
+      timeHeldWeaponTwo: integer(legend.time_held_weapon_two, `${path}.time_held_weapon_two`),
     }
+
+    return { legendId, ...gamesAndWins(legend, path), ...facts }
   })
 
   return { brawlhallaId, ...gamesAndWins(source, 'lifetime evidence'), combat, legends }
@@ -312,11 +305,7 @@ export function validateLifetimeEvidence(evidence: unknown, requestedBrawlhallaI
     throw new Error('lifetime evidence has an unexpected player ID')
   }
 
-  const combatValue = record(value.combat, 'lifetime evidence.combat')
-
-  const combat = Object.fromEntries(
-    lifetimeCombatFields.map((field) => [field, integer(combatValue[field], `lifetime evidence.combat.${field}`)]),
-  ) as LifetimeEvidence['combat']
+  const combat = combatOf(record(value.combat, 'lifetime evidence.combat'), 'lifetime evidence.combat')
 
   const legendIds = new Set<number>()
 
