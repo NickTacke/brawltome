@@ -34,6 +34,7 @@ import { renameSchemaToQueue } from './migrations/0032-rename-schema-to-queue'
 import { indexAwaitingBinding } from './migrations/0033-index-awaiting-binding'
 import { indexDeadLetters } from './migrations/0034-index-dead-letters'
 import { indexOperationKeys } from './migrations/0035-index-operation-keys'
+import { cascadeOccurrences } from './migrations/0036-cascade-occurrences'
 
 export { type AcceptOperationInput, acceptOperation } from './db/accept-operation'
 export {
@@ -209,6 +210,7 @@ const migrations = [
   indexAwaitingBinding,
   indexDeadLetters,
   indexOperationKeys,
+  cascadeOccurrences,
 ] as const
 
 export type { InvalidRow } from './db/claim-operation'
