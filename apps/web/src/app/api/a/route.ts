@@ -21,7 +21,7 @@ function clientIp(request: Request): string {
 }
 
 export async function POST(request: Request): Promise<Response> {
-  let body: unknown = null
+  let body: unknown
 
   try {
     const text = await readBoundedText(request)

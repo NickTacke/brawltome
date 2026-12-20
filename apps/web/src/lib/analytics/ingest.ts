@@ -191,6 +191,8 @@ export function ingestBatch(input: { body: unknown; ip: string; userAgent: strin
   } catch {
     try {
       metrics.add('analytics_events_dropped_total', 1, { reason: 'invalid' })
-    } catch {}
+    } catch {
+      // counting the drop is best effort, ingest must never throw
+    }
   }
 }
