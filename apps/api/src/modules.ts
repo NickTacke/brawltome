@@ -8,6 +8,7 @@ import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
 import { replayAnalysisModule } from '@brawltome/replay-analysis'
+import { replayApiModule } from '@brawltome/replay-api'
 import { replaysModule } from '@brawltome/replays'
 import { requestAdmissionModule } from '@brawltome/request-admission'
 import { statisticsModule } from '@brawltome/statistics'
@@ -25,5 +26,6 @@ export const apiModules = [
   statisticsModule,
   replayAnalysisModule,
   replaysModule,
+  replayApiModule,
   analyticsModule,
 ] as const satisfies readonly BrawltomeModule[]

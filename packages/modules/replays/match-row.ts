@@ -27,6 +27,7 @@ export type StoredMatchRow = MatchRow & {
   build: string
   mapId: number
   timelineKey: string | null
+  hasTimeline: boolean
   artState: ArtState
   artManifestKey: string | null
 }
@@ -42,8 +43,8 @@ export async function findMatchRow(sql: Sql, id: string): Promise<StoredMatchRow
         match.has_teams AS "hasTeams", match.has_team_damage AS "hasTeamDamage", match.stocks,
         match.duration_ms AS "durationMs", match.is_reliable AS "isReliable", match.failed_checks AS "failedChecks",
         match.parsed_at AS "parsedAt", file.deleted_at IS NOT NULL AS "fileDeleted", match.build,
-        match.map_id AS "mapId", match.timeline_key AS "timelineKey", match.art_state AS "artState",
-        match.art_manifest_key AS "artManifestKey"
+        match.map_id AS "mapId", match.timeline_key AS "timelineKey", match.has_timeline AS "hasTimeline",
+        match.art_state AS "artState", match.art_manifest_key AS "artManifestKey"
       FROM replays.matches AS match
       JOIN replays.replay_files AS file ON file.digest = match.digest
       WHERE match.id = ${currentId}

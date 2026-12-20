@@ -125,6 +125,8 @@ const moduleRuntime: ModuleRuntime = {
   replayOperatorAccountIds: replayConfig.operatorAccountIds,
   replaysOpen: replayConfig.isOpen,
   replayArt,
+  admitApiClient: ({ clientId, requestLimitPerWindow }) =>
+    requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),
 }
 
 const postgresReadiness = createPostgresReadiness(

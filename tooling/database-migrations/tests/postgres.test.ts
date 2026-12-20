@@ -789,7 +789,9 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
             id uuid PRIMARY KEY,
             kind text NOT NULL CONSTRAINT operations_kind_check CHECK (true),
             work_class text NOT NULL,
-            payload jsonb NOT NULL CONSTRAINT operations_payload_by_kind CHECK (true)
+            payload jsonb NOT NULL CONSTRAINT operations_payload_by_kind CHECK (true),
+            status text NOT NULL,
+            created_at timestamptz NOT NULL
           )
         `
 

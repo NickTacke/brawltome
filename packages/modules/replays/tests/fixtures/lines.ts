@@ -11,7 +11,8 @@ export type FakeLineOptions = {
   seconds?: number
   firstKoStep?: number
   isReliable?: boolean
-  custom?: boolean
+  // matchmaking records a timeline, a custom room doesn't
+  queue?: 'ranked' | 'unranked' | 'custom'
   // a timed match, whose stats dump scores each player; stock dumps have no score
   timed?: boolean
 }
@@ -66,6 +67,7 @@ const standingState = {
 export function makeLine(options: FakeLineOptions = {}): string {
   const players = options.players ?? defaultPlayers
   const exit = options.exit ?? 0
+  const queue = options.queue ?? 'ranked'
 
   if (exit !== 0) {
     return JSON.stringify({
@@ -95,9 +97,9 @@ export function makeLine(options: FakeLineOptions = {}): string {
     map: { id: 136, name: 'Big Crystal Temple' },
     rules: {
       mode: options.timed ? { id: 1, name: 'Timed' } : { id: 2, name: 'Stock' },
-      queue: options.custom ? 'custom' : 'ranked',
-      isRanked: !options.custom,
-      isCustom: options.custom ?? false,
+      queue,
+      isRanked: queue === 'ranked',
+      isCustom: queue === 'custom',
       hasTeams: false,
       hasTeamDamage: false,
       stocks: 3,
@@ -111,22 +113,23 @@ export function makeLine(options: FakeLineOptions = {}): string {
     })),
   }
 
-  const timeline = options.custom
-    ? undefined
-    : {
-        stepMs: 16,
-        startStep: 375,
-        endStep: 4343,
-        events: [
-          { step: 579, type: 'hit', attacker: 2, target: 1, move: 'AxeSide', weapon: 'Axe', damage: 9.7, x: 1, y: 2 },
-          { step: options.firstKoStep ?? 1328, type: 'ko', player: 1, killer: 2, damage: 83.04 },
-        ],
-        state: Object.fromEntries(players.map((player) => [player.slot, standingState])),
-        positions: {
-          every: 4,
-          ...Object.fromEntries(players.map((player) => [player.slot, { from: 375, x: [0], y: [0] }])),
-        },
-      }
+  const timeline =
+    queue === 'custom'
+      ? undefined
+      : {
+          stepMs: 16,
+          startStep: 375,
+          endStep: 4343,
+          events: [
+            { step: 579, type: 'hit', attacker: 2, target: 1, move: 'AxeSide', weapon: 'Axe', damage: 9.7, x: 1, y: 2 },
+            { step: options.firstKoStep ?? 1328, type: 'ko', player: 1, killer: 2, damage: 83.04 },
+          ],
+          state: Object.fromEntries(players.map((player) => [player.slot, standingState])),
+          positions: {
+            every: 4,
+            ...Object.fromEntries(players.map((player) => [player.slot, { from: 375, x: [0], y: [0] }])),
+          },
+        }
 
   const isReliable = options.isReliable ?? true
 

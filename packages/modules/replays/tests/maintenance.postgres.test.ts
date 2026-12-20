@@ -31,7 +31,7 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
   beforeEach(async () => {
     await database.sql`
       TRUNCATE replays.art_jobs, replays.jobs, replays.match_uploads, replays.match_players, replays.matches, replays.uploads,
-        replays.replay_files, replays.worker_reports, replays.builds
+        replays.extracts, replays.replay_files, replays.worker_reports, replays.builds
     `
 
     await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch'`

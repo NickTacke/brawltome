@@ -7,18 +7,21 @@ import { allowNoScore } from './migrations/0004-allow-no-score'
 import { indexRecentMatches } from './migrations/0005-index-recent-matches'
 import { addHasTimeline } from './migrations/0006-add-has-timeline'
 import { addSetIndexes } from './migrations/0007-add-set-indexes'
+import { addExtracts } from './migrations/0008-add-extracts'
 
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
 export type { ArtMap, ArtResult } from './art-complete'
 export type { ArtFailure, ArtFailureCode, ArtJobKind } from './art-lease'
 export { parseArtPath } from './art-paths'
 export type { StoreArtOutcome } from './art-upload'
+export { type ExtractState, listPendingExtracts, queueExtract, readExtract } from './extracts'
 export { readMatchInsightsFor } from './insights'
 export {
   type ClaimedJob,
   type CompleteOutcome,
   createReplayJobs,
   type JobFailureCode,
+  type JobKind,
   type ReplayJobs,
 } from './jobs'
 export * from './keys'
@@ -26,6 +29,15 @@ export * from './limits'
 export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export type { ReplaysDeps, WorkerReport } from './model'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
+export { readReplayData, trimReplayData } from './replay-data'
+export {
+  type FileRejection,
+  type ReadReplayFile,
+  type ReplayFile,
+  readReplayFile,
+  storeReplayFile,
+  trackReplayFile,
+} from './replay-files'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
 const migrations = [
@@ -36,6 +48,7 @@ const migrations = [
   indexRecentMatches,
   addHasTimeline,
   addSetIndexes,
+  addExtracts,
 ] as const
 
 export const replaysModule = {

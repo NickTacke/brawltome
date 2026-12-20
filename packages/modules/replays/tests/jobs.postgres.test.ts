@@ -29,7 +29,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
   beforeEach(async () => {
     // each test starts with an empty queue, so "the next job" is always one this test made
-    await database.sql`TRUNCATE replays.art_jobs, replays.jobs, replays.match_uploads, replays.match_players, replays.matches, replays.uploads, replays.replay_files`
+    await database.sql`TRUNCATE replays.art_jobs, replays.jobs, replays.match_uploads, replays.match_players, replays.matches, replays.uploads, replays.extracts, replays.replay_files`
 
     const accounts = {
       getPrimaryPlayerVerificationState: async (accountId: string) => {
@@ -95,7 +95,8 @@ describe.skipIf(!connectionString)('replay jobs', () => {
   })
 
   test('a completed parse creates one match with its players and a timeline object', async () => {
-    const outcome = await uploadAs(await playerAccount(1001))
+    const replay = fakeReplay()
+    const outcome = await uploadAs(await playerAccount(1001), replay.bytes)
     const claimed = await claimJob(deps, report)
 
     const result = await completeJob(deps, {
@@ -113,7 +114,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     `
 
     expect(match).toMatchObject({ build: 'dev-1', players: 2 })
-    expect(match?.timelineKey).toBe(`timelines/${match?.id}/dev-1-${claimed?.leaseToken}.json.gz`)
+    expect(match?.timelineKey).toBe(`lines/${replay.hex}/dev-1-${claimed?.leaseToken}.json.gz`)
     expect(deps.objectStore.keys()).toContain(match?.timelineKey)
     expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'done', code: null })
   })
@@ -246,7 +247,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     })
 
     expect(result).toBe('lease-lost')
-    expect(deps.objectStore.keys().filter((key) => key.startsWith('timelines/'))).toEqual([])
+    expect(deps.objectStore.keys().filter((key) => key.startsWith('lines/'))).toEqual([])
   })
 
   test('renewing keeps a lease and releasing gives the job back without using an attempt', async () => {
@@ -296,8 +297,8 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(match).toMatchObject({ build: 'dev-2', isReliable: false })
 
-    expect(deps.objectStore.keys().filter((key) => key.startsWith('timelines/'))).toEqual([
-      `timelines/${match?.id}/dev-2-${second?.leaseToken}.json.gz`,
+    expect(deps.objectStore.keys().filter((key) => key.startsWith('lines/'))).toEqual([
+      `lines/${replay.hex}/dev-2-${second?.leaseToken}.json.gz`,
     ])
   })
 
@@ -445,7 +446,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
         put: async (key, body, contentType) => {
           await objectStore.put(key, body, contentType)
 
-          if (key.startsWith('timelines/') && isFirstTimelineWrite) {
+          if (key.startsWith('lines/') && isFirstTimelineWrite) {
             isFirstTimelineWrite = false
             markOldWriteStalled()
             await oldWriteMayFinish

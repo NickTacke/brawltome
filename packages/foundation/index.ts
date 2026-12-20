@@ -11,8 +11,14 @@ export type { MigrationRunner } from './migrations/run'
 export { runMigrations } from './migrations/run'
 export type { BrawltomeModule } from './module'
 export { checkModuleList } from './module'
-export type { ModuleLogger, ModuleRuntime } from './module-runtime'
+export type { ApiClientAdmission, ModuleLogger, ModuleRuntime } from './module-runtime'
 export { createS3ObjectStore, type ObjectStore, type S3ObjectStoreOptions } from './object-store'
-export { internalProcedure, internalSecuritySchemeName, publicProcedure, type RequestContext } from './procedures'
+export {
+  apiKeySecuritySchemeName,
+  internalProcedure,
+  internalSecuritySchemeName,
+  publicProcedure,
+  type RequestContext,
+} from './procedures'
 export type { ParseBoundedIntegerOptions, ParsePositiveIntegerOptions } from './validation'
 export { parseBoundedInteger, parsePositiveInteger, requirePositiveInteger } from './validation'

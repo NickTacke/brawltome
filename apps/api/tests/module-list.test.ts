@@ -6,6 +6,8 @@ import { checkModuleList } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { replayAnalysisModule } from '@brawltome/replay-analysis'
+import { replayApiModule } from '@brawltome/replay-api'
+import { replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { apiModules } from '../src/modules'
@@ -23,7 +25,11 @@ function without(modules: readonly BrawltomeModule[], left: BrawltomeModule): Br
 }
 
 // building the procedures only hands the database to them; nothing here calls a handler that would read it
-const runtime: ModuleRuntime = { database: {} as Database, logger: silentLogger }
+const runtime: ModuleRuntime = {
+  database: {} as Database,
+  logger: silentLogger,
+  admitApiClient: async () => ({ outcome: 'admitted' }),
+}
 // the same goes for the api's own procedures and what they are handed
 const refresh = createVisitorRefreshProcedures({} as VisitorRefreshDependencies)
 const views = createVisitorViewProcedures({} as VisitorViewDependencies)
@@ -39,6 +45,7 @@ describe('module lists', () => {
 
   test('leaving out a module nothing depends on still passes', () => {
     expect(() => checkModuleList(without(apiModules, replayAnalysisModule))).not.toThrow()
+    expect(() => checkModuleList(without(apiModules, replayApiModule))).not.toThrow()
   })
 
   test('leaving out a module others depend on names a dependant', () => {
@@ -48,6 +55,10 @@ describe('module lists', () => {
 
     expect(() => checkModuleList(without(apiModules, accountsModule))).toThrow(
       'module replay-analysis depends on accounts, which is not loaded',
+    )
+
+    expect(() => checkModuleList(without(apiModules, replaysModule))).toThrow(
+      'module replay-api depends on replays, which is not loaded',
     )
   })
 })
@@ -63,6 +74,7 @@ describe('oRPC router built from a module list', () => {
       'esports',
       'player',
       'ranking',
+      'replay-api',
       'replays',
       'status',
     ])
@@ -92,6 +104,8 @@ describe('oRPC router built from a module list', () => {
       'playback',
       'mine',
     ])
+
+    expect(Object.keys(router['replay-api'])).toEqual(['submit', 'parse', 'data'])
 
     expect(Object.keys(router.player)).toEqual([
       'rankedSummaries',
@@ -155,6 +169,7 @@ describe('oRPC router built from a module list', () => {
       'esports',
       'player',
       'ranking',
+      'replay-api',
       'replays',
       'status',
     ])

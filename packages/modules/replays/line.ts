@@ -138,7 +138,11 @@ export type ParsedLine = FailedLine | PlayedLine
 
 // throws UnknownFormatError for a line shape this code doesn't know, and a zod error for a malformed one
 export function parseReplayLine(json: string): ParsedLine {
-  const raw: unknown = JSON.parse(json)
+  return readReplayLine(JSON.parse(json))
+}
+
+/** parseReplayLine for a line that is parsed already, such as a stored one. */
+export function readReplayLine(raw: unknown): ParsedLine {
   const failed = errorLineSchema.safeParse(raw)
 
   if (failed.success) {

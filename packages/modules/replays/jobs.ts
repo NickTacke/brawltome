@@ -3,24 +3,28 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { ReplayArtJobs } from './art'
 import { createReplayArtJobs } from './art'
 import { queueMatchArt } from './art-queue'
+import { dropPendingExtract, isExtractPending, storeExtract } from './extracts'
 import { logInsightsFailure, readMatchInsightsFor } from './insights'
-import { replayKey, timelineKey } from './keys'
+import { lineKey, replayKey } from './keys'
 import { LEASE_SECONDS, MAX_ATTEMPTS } from './limits'
 import type { PlayedLine } from './line'
 import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
 import type { ReplaysDeps, WorkerReport } from './model'
-import { owningUploads, rejectWaitingUploads, settleUploads, waitingUploads } from './ownership'
+import { owningUploads, rejectWaitingUploads, settleUploads, type WaitingUpload, waitingUploads } from './ownership'
 
 // the worker on VM 106 claims a job, plays the replay with bh-native, and answers with the line or a failure.
 // every answer is fenced by the lease, so a worker that lost its lease can't overwrite a newer attempt
 
 export type { WorkerReport } from './model'
 
+// parse: a site upload. extract: a replay-api parse. reparse: a match's file again, after a new build
+export type JobKind = 'parse' | 'extract' | 'reparse'
+
 export type ClaimedJob = {
   jobId: string
   leaseToken: string
-  kind: 'parse' | 'reparse'
+  kind: JobKind
   digest: string
   replayBytes: Uint8Array
 }
@@ -36,7 +40,11 @@ export type JobFailureCode =
 
 export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found'
 
-type LiveJob = { id: string; digest: string; build: string; attempts: number }
+type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
+
+// what a played line became. a match: it was one already, an uploader played in it, or the replay api asked for a
+// ranked game. an extract: a replay-api parse waits on a game outside ranked. nothing: neither
+type Kept = 'match' | 'extract' | 'nothing' | 'lease-lost'
 
 // bh-native's exit codes for a replay it couldn't play
 const exitFailures: Record<number, JobFailureCode> = {
@@ -46,7 +54,7 @@ const exitFailures: Record<number, JobFailureCode> = {
   4: 'never-ended',
 }
 
-// oldest parse first, then re-parses
+// site uploads, then replay-api parses, then re-parses
 export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise<ClaimedJob | null> {
   await noteWorkerReport(deps, report)
   await cleanupIfDue(deps, new Date())
@@ -65,7 +73,8 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
       return { ...job, replayBytes }
     }
 
-    // the file is gone (expired with its patch), so this job can never run
+    // the file is gone (expired with its patch), so this job can never run. marked deleted, so the next request
+    // with the same bytes stores them again instead of queueing another job without a file
     await finishWithFailure(
       deps.database.sql,
       { id: job.jobId, digest: job.digest, leaseToken: job.leaseToken },
@@ -73,6 +82,10 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
       'the replay file is no longer stored',
       true,
     )
+
+    await deps.database.sql`
+      UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${job.digest} AND deleted_at IS NULL
+    `
   }
 }
 
@@ -95,7 +108,7 @@ async function takeNextJob(sql: Sql, build: string): Promise<Omit<ClaimedJob, 'r
       SELECT id FROM replays.jobs
       WHERE status = 'pending'
         OR (status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts < ${MAX_ATTEMPTS})
-      ORDER BY kind = 'parse' DESC, created_at, id
+      ORDER BY CASE kind WHEN 'parse' THEN 0 WHEN 'extract' THEN 1 ELSE 2 END, created_at, id
       FOR UPDATE SKIP LOCKED
       LIMIT 1
     )
@@ -134,7 +147,7 @@ export async function completeJob(
     return isRecorded ? 'failed' : 'lease-lost'
   }
 
-  return storeMatch(deps, job, input.leaseToken, parsed.line, input.line)
+  return storeLine(deps, { ...job, leaseToken: input.leaseToken }, parsed.line, input.line)
 }
 
 function readLine(text: string): { line: PlayedLine } | { failure: JobFailureCode; message: string } {
@@ -153,85 +166,39 @@ function readLine(text: string): { line: PlayedLine } | { failure: JobFailureCod
   }
 }
 
-async function storeMatch(
+async function storeLine(
   deps: ReplaysDeps,
-  job: LiveJob,
-  leaseToken: string,
+  job: LeasedJob,
   line: PlayedLine,
   rawLine: string,
 ): Promise<CompleteOutcome> {
-  const sql = deps.database.sql
-  const playerIds = line.players.map((player) => player.brawlhallaId)
-
-  const [existing] = await sql<Array<{ id: string; timelineKey: string | null }>>`
+  const [existing] = await deps.database.sql<Array<{ id: string; timelineKey: string | null }>>`
     SELECT id, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
   `
 
-  const matchId = existing?.id ?? randomUUID()
-  const key = timelineKey(matchId, job.build, leaseToken)
+  const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, job.leaseToken) }
 
-  // written first, so a stored match always has its timeline; dropped again below if nothing is stored
-  await deps.objectStore.put(key, Bun.gzipSync(new TextEncoder().encode(rawLine)), 'application/gzip')
+  // written first, so a stored match or extract always has its line; dropped again below if nothing keeps it
+  await deps.objectStore.put(stored.lineKey, Bun.gzipSync(new TextEncoder().encode(rawLine)), 'application/gzip')
 
-  const outcome = await sql.begin(async (transaction) => {
-    const [locked] = await transaction<Array<{ ok: boolean }>>`
-      SELECT (status = 'processing' AND lease_token = ${leaseToken} AND lease_expires_at > clock_timestamp()) AS ok
-      FROM replays.jobs WHERE id = ${job.id} FOR UPDATE
-    `
+  const kept = await deps.database.sql.begin((transaction) =>
+    keepLine(deps, transaction, job, line, { ...stored, isMatch: existing !== undefined }),
+  )
 
-    if (!locked?.ok) {
-      return 'lease-lost' as const
-    }
-
-    // an upload of the same file takes this row too, so one arriving now is either read here or, once this
-    // commits, finds the match itself
-    await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${job.digest} FOR UPDATE`
-
-    const uploads = await waitingUploads(transaction, job.digest)
-    const owners = await owningUploads(deps, uploads, playerIds)
-
-    if (!existing && owners.size === 0) {
-      await finishWithFailure(
-        transaction,
-        { ...job, leaseToken },
-        'not-your-match',
-        'no uploader played in this match',
-        true,
-      )
-
-      await transaction`UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${job.digest}`
-
-      return 'nobody-owns-it' as const
-    }
-
-    await writeMatch(transaction, { matchId, timelineKey: key }, job, line)
-    await settleUploads(transaction, uploads, owners, matchId)
-
-    if (deps.artStore && line.hasTimeline) {
-      await queueMatchArt(transaction, matchId)
-    }
-
-    await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`
-
-    await transaction`
-      UPDATE replays.jobs SET status = 'completed', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp()
-      WHERE id = ${job.id}
-    `
-
-    return 'stored' as const
-  })
-
-  if (outcome === 'lease-lost') {
-    await deps.objectStore.delete(key)
+  if (kept === 'lease-lost') {
+    await deps.objectStore.delete(stored.lineKey)
 
     return 'lease-lost'
   }
 
-  if (outcome === 'nobody-owns-it') {
-    await deps.objectStore.delete(key)
-    await deps.objectStore.delete(replayKey(job.digest))
+  if (kept === 'nothing') {
+    await deps.objectStore.delete(stored.lineKey)
 
     return 'failed'
+  }
+
+  if (kept === 'extract') {
+    return 'completed'
   }
 
   if (existing?.timelineKey) {
@@ -239,9 +206,101 @@ async function storeMatch(
   }
 
   // best effort, outside the transaction: a match whose insights fail is still stored, and its next read tries again
-  await readMatchInsightsFor(deps, matchId).catch((error: unknown) => logInsightsFailure(deps.logger, matchId, error))
+  await readMatchInsightsFor(deps, stored.matchId).catch((error: unknown) =>
+    logInsightsFailure(deps.logger, stored.matchId, error),
+  )
 
   return 'completed'
+}
+
+type LeasedJob = LiveJob & { leaseToken: string }
+
+type StoredLine = { matchId: string; lineKey: string; isMatch: boolean }
+
+async function keepLine(
+  deps: ReplaysDeps,
+  transaction: TransactionSql,
+  job: LeasedJob,
+  line: PlayedLine,
+  stored: StoredLine,
+): Promise<Kept> {
+  const [locked] = await transaction<{ ok: boolean }[]>`
+    SELECT (status = 'processing' AND lease_token = ${job.leaseToken} AND lease_expires_at > clock_timestamp()) AS ok
+    FROM replays.jobs WHERE id = ${job.id} FOR UPDATE
+  `
+
+  if (!locked?.ok) return 'lease-lost'
+
+  // an upload or a replay-api parse of the same file takes this row too, so one arriving now is either read here
+  // or, once this commits, finds the match or the extract itself
+  await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${job.digest} FOR UPDATE`
+
+  const playerIds = line.players.map((player) => player.brawlhallaId)
+  const uploads = await waitingUploads(transaction, job.digest)
+  const owners = await owningUploads(deps, uploads, playerIds)
+  const isRequested = job.kind === 'extract' || (await isExtractPending(transaction, job.digest))
+
+  // a ranked game the replay api sent is public, so it becomes a match with nobody as its uploader; settling the
+  // uploads turns away anyone who didn't play in it, as the extract below would
+  if (stored.isMatch || owners.size > 0 || (isRequested && line.match.isRanked)) {
+    await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
+    await markCompleted(transaction, job.id)
+
+    return 'match'
+  }
+
+  // an extract job keeps its line whatever became of its request, so it never ends as not-your-match
+  if (isRequested) {
+    await rejectWaitingUploads(transaction, job.digest, 'not-your-match')
+    await storeExtract(transaction, { digest: job.digest, build: job.build, lineKey: stored.lineKey }, line)
+    await markCompleted(transaction, job.id)
+
+    return 'extract'
+  }
+
+  await finishWithFailure(transaction, job, 'not-your-match', 'no uploader played in this match', true)
+  await transaction`UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${job.digest}`
+
+  // last, still under the row's lock above: a request reviving this file waits for the commit and puts the bytes back
+  await deps.objectStore.delete(replayKey(job.digest))
+
+  return 'nothing'
+}
+
+async function keepAsMatch(
+  deps: ReplaysDeps,
+  transaction: TransactionSql,
+  kept: { job: LeasedJob; line: PlayedLine; stored: StoredLine; uploads: WaitingUpload[]; owners: Set<string> },
+): Promise<void> {
+  const { job, line, stored } = kept
+
+  await writeMatch(transaction, { matchId: stored.matchId, timelineKey: stored.lineKey }, job, line)
+  await settleUploads(transaction, kept.uploads, kept.owners, stored.matchId)
+
+  if (deps.artStore && line.hasTimeline && (await isArtWanted(transaction, stored.matchId, kept.owners.size > 0))) {
+    await queueMatchArt(transaction, stored.matchId)
+  }
+
+  await transaction`UPDATE replays.replay_files SET patch = ${line.patch} WHERE digest = ${job.digest}`
+  await dropPendingExtract(transaction, job.digest)
+}
+
+// art is drawn up front for a match somebody waits on: one a player uploaded, or one whose art was asked for
+// before. a match the replay api alone brought in waits for the visitor who opens it, so a partner's files don't
+// fill the worker's queue with art nobody looks at
+async function isArtWanted(transaction: TransactionSql, matchId: string, hasOwner: boolean): Promise<boolean> {
+  if (hasOwner) return true
+
+  const [match] = await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state <> 'none'`
+
+  return match !== undefined
+}
+
+async function markCompleted(transaction: TransactionSql, jobId: string): Promise<void> {
+  await transaction`
+    UPDATE replays.jobs SET status = 'completed', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp()
+    WHERE id = ${jobId}
+  `
 }
 
 async function writeMatch(
@@ -291,7 +350,7 @@ async function writeMatch(
 
 async function findLiveJob(sql: Sql, jobId: string, leaseToken: string): Promise<LiveJob | 'not-found' | 'lease-lost'> {
   const [job] = await sql<Array<LiveJob & { live: boolean }>>`
-    SELECT id, digest, build, attempts,
+    SELECT id, digest, kind, build, attempts,
       (status = 'processing' AND lease_token = ${leaseToken} AND lease_expires_at > clock_timestamp()) AS live
     FROM replays.jobs WHERE id = ${jobId}
   `

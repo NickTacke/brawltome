@@ -7,7 +7,7 @@ import {
   activateBound,
   activateReserved,
   findActiveOperation,
-  listAwaiting,
+  listAwaitingBinding,
   queueModule,
   rejectReserved,
   reserveForAdmission,
@@ -253,7 +253,7 @@ describe('reserveForBinding', () => {
     expect(second).toEqual({ outcome: 'already-active', operationId: first.operationId })
     expect((await readRow(first.operationId)).status).toBe('awaiting_binding')
 
-    const awaiting = await listAwaiting(database, { kinds: ['test-job'], status: 'awaiting_binding', limit: 500 })
+    const awaiting = await listAwaitingBinding(database, { kinds: ['test-job'], limit: 500 })
 
     expect(awaiting).toContain(first.operationId)
 
@@ -263,6 +263,7 @@ describe('reserveForBinding', () => {
 
     expect(wakeups).toEqual([first.operationId])
     expect((await readRow(first.operationId)).status).toBe('pending')
+    expect(await listAwaitingBinding(database, { kinds: ['test-job'], limit: 500 })).not.toContain(first.operationId)
     expect(await activateBound(database, first.operationId, { kinds: ['test-job'] })).toBe('transitioned')
     expect(await activateBound(database, randomUUID(), { kinds: ['test-job'] })).toBe('lease-lost')
   })
@@ -281,7 +282,7 @@ describe('reserveForBinding', () => {
     await reserveForBinding(database, bindingInput())
     await reserveForBinding(database, bindingInput())
 
-    const awaiting = await listAwaiting(database, { kinds: ['test-job'], status: 'awaiting_binding', limit: 1 })
+    const awaiting = await listAwaitingBinding(database, { kinds: ['test-job'], limit: 1 })
 
     expect(awaiting).toHaveLength(1)
   })

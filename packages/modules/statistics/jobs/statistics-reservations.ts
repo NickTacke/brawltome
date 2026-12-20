@@ -11,7 +11,7 @@ import type {
 import {
   activateBound,
   countActive,
-  listAwaiting,
+  listAwaitingBinding,
   reserveForBinding,
   statisticsCollectionKinds,
 } from '@brawltome/queue'
@@ -164,7 +164,7 @@ export function createStatisticsReservations(database: Database): StatisticsRese
     reserveStatisticsCollection: async (input) => reserveStatisticsCollection(database, input),
 
     listAwaitingStatisticsCollections: () =>
-      listAwaiting(database, { kinds: statisticsCollectionKinds, status: 'awaiting_binding', limit: 500 }),
+      listAwaitingBinding(database, { kinds: statisticsCollectionKinds, limit: 500 }),
 
     countQueuedStatisticsCollections: () => countQueuedStatisticsCollections(database),
 
@@ -173,15 +173,14 @@ export function createStatisticsReservations(database: Database): StatisticsRese
 
     reserveStatisticsPublication: async (input) => reserveStatisticsPublication(database, input),
 
-    listAwaitingStatisticsPublications: () =>
-      listAwaiting(database, { kinds: publicationKinds, status: 'awaiting_binding', limit: 100 }),
+    listAwaitingStatisticsPublications: () => listAwaitingBinding(database, { kinds: publicationKinds, limit: 100 }),
 
     activateStatisticsPublication: (operationId) => activateBound(database, operationId, { kinds: publicationKinds }),
 
     reserveStatisticsLegendMetaPublication: async (input) => reserveStatisticsLegendMetaPublication(database, input),
 
     listAwaitingStatisticsLegendMetaPublications: () =>
-      listAwaiting(database, { kinds: legendMetaPublicationKinds, status: 'awaiting_binding', limit: 100 }),
+      listAwaitingBinding(database, { kinds: legendMetaPublicationKinds, limit: 100 }),
 
     activateStatisticsLegendMetaPublication: (operationId) =>
       activateBound(database, operationId, { kinds: legendMetaPublicationKinds }),

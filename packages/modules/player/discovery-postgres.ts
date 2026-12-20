@@ -319,18 +319,24 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
             let afterId = 0
 
             while (true) {
+              // each table gives at most one page, so the union dedupes five pages instead of every id above the cursor
               const rows = await sql<Array<{ brawlhalla_id: number }>>`
                 SELECT brawlhalla_id
                 FROM (
-                  SELECT brawlhalla_id FROM players.ranked_profiles WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.ranked_profiles
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.career_profiles WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.career_profiles
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.leaderboard_name_observations WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.leaderboard_name_observations
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.legacy_discovery_profiles WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.legacy_discovery_profiles
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                   UNION
-                  SELECT brawlhalla_id FROM players.legacy_profile_discovery WHERE brawlhalla_id > ${afterId}
+                  (SELECT brawlhalla_id FROM players.legacy_profile_discovery
+                   WHERE brawlhalla_id > ${afterId} ORDER BY brawlhalla_id LIMIT ${snapshotBatchSize})
                 ) candidate
                 ORDER BY brawlhalla_id
                 LIMIT ${snapshotBatchSize}

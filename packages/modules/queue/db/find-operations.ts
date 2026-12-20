@@ -97,18 +97,19 @@ export async function findActiveOperationDetails(
   return { ...active, status: active.status }
 }
 
-export type ListAwaitingInput = {
-  kinds: readonly string[]
-  status: OperationStatus
-  limit: number
-}
-
 // oldest first
-export async function listAwaiting(database: Database, input: ListAwaitingInput): Promise<string[]> {
+export async function listAwaitingBinding(
+  database: Database,
+  input: { kinds: readonly string[]; limit: number },
+): Promise<string[]> {
+  // written into the statement rather than bound, so a cached generic plan still sees it and can use the partial
+  // index of refresh-operations/0033
+  const isAwaitingBinding = sql`${operations.status} = 'awaiting_binding'`
+
   const rows = await database.db
     .select({ id: operations.id })
     .from(operations)
-    .where(and(inArray(operations.kind, input.kinds), eq(operations.status, input.status)))
+    .where(and(inArray(operations.kind, input.kinds), isAwaitingBinding))
     .orderBy(asc(operations.createdAt), asc(operations.id))
     .limit(input.limit)
 

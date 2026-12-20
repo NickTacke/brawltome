@@ -67,7 +67,11 @@ const describeWithDatabase = serverUrl ? describe : describe.skip
 const databaseName = `queue_schema_rename_${process.pid}_${randomUUID().replaceAll('-', '')}`.slice(0, 63)
 const operatorRole = `queue_rename_${randomUUID().replaceAll('-', '')}`.slice(0, 63)
 
-const migrationsBeforeRename: Migration[] = orderedMigrations.filter(({ identity }) => identity !== renameIdentity)
+const renameOrdinal = orderedMigrations.findIndex(({ identity }) => identity === renameIdentity)
+
+// the migrations after the rename name the new schema
+const migrationsBeforeRename: Migration[] = orderedMigrations.slice(0, renameOrdinal)
+const migrationsThroughRename: Migration[] = orderedMigrations.slice(0, renameOrdinal + 1)
 
 function urlForDatabase(name: string): string {
   const url = new URL(serverUrl as string)
@@ -225,7 +229,7 @@ describeWithDatabase('renaming the refresh_operations schema to queue', () => {
       await Promise.race([claiming, claimOutcome])
 
       try {
-        expect(await migratePostgres(lockUrl, orderedMigrations)).toBe(1)
+        expect(await migratePostgres(lockUrl, migrationsThroughRename)).toBe(1)
       } finally {
         release()
       }

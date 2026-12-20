@@ -66,14 +66,7 @@ function EveryonesMatches({ recent, now, action }: EveryonesMatchesProps) {
         <h1 className="text-4xl leading-[1.15] font-black tracking-tight text-strong">Matches</h1>
         {action}
       </div>
-      <MatchList
-        title="Recently uploaded"
-        list="recent"
-        page={recent}
-        yourId={null}
-        now={now}
-        empty={<NoMatchesYet />}
-      />
+      <MatchList title="Recent matches" list="recent" page={recent} yourId={null} now={now} empty={<NoMatchesYet />} />
     </div>
   )
 }
@@ -99,7 +92,7 @@ function YourMatches({ page, now }: { page: Extract<MatchesPage, { kind: 'signed
             empty={<DropHere upload={upload} />}
           />
           <MatchList
-            title="Recently uploaded"
+            title="Recent matches"
             list="recent"
             page={page.recent}
             yourId={yourId}

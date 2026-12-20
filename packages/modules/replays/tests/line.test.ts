@@ -64,7 +64,7 @@ describe('reading a bh-native line', () => {
   })
 
   test('reads a custom room without a timeline', () => {
-    const line = played(makeLine({ custom: true }))
+    const line = played(makeLine({ queue: 'custom' }))
 
     expect(line.match.isCustom).toBe(true)
     expect(line.hasTimeline).toBe(false)

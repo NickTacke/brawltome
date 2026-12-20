@@ -194,6 +194,42 @@ describe('PostgreSQL interactive refresh admission', () => {
     })
   })
 
+  test('a replay-api client spends the budget its key carries, apart from every other client', async () => {
+    const admission = createPostgresRequestAdmission(database, {
+      authenticatedIpLimit: 120,
+      sourceLimits: { 'brawlhalla-v0': 180 },
+    })
+
+    const client = { kind: 'api-client', clientId: randomUUID(), requestLimitPerWindow: 3 } as const
+    const busier = { kind: 'api-client', clientId: randomUUID(), requestLimitPerWindow: 5 } as const
+
+    for (let request = 0; request < 3; request++) {
+      expect(await admission.admitActorOnce(client)).toEqual({ outcome: 'admitted' })
+    }
+
+    expect(await admission.admitActorOnce(client)).toMatchObject({
+      outcome: 'rate-limited',
+      retryAfterSeconds: expect.any(Number),
+    })
+
+    for (let request = 0; request < 5; request++) {
+      expect(await admission.admitActorOnce(busier)).toEqual({ outcome: 'admitted' })
+    }
+
+    expect(await admission.admitActorOnce(busier)).toMatchObject({ outcome: 'rate-limited' })
+  })
+
+  test('a replay-api client with a budget that is not a whole number above zero is refused outright', async () => {
+    const admission = createPostgresRequestAdmission(database, {
+      authenticatedIpLimit: 120,
+      sourceLimits: { 'brawlhalla-v0': 180 },
+    })
+
+    const client = { kind: 'api-client', clientId: randomUUID(), requestLimitPerWindow: 0 } as const
+
+    await expect(admission.admitActorOnce(client)).rejects.toThrow('api-client requestLimitPerWindow')
+  })
+
   test('removes actor reservations after their reconciliation retention period', async () => {
     const admission = createPostgresRequestAdmission(database, {
       authenticatedIpLimit: 120,

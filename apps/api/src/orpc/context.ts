@@ -43,7 +43,22 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
     context.visitorSessionToken = visitorSessionToken
   }
 
+  // a replay-api client's key; replay-api checks it, and only its procedures read it
+  const apiKey = readBearerToken(request.headers.get('authorization'))
+
+  if (apiKey) context.apiKey = apiKey
+
+  const acceptEncoding = request.headers.get('accept-encoding')
+
+  if (acceptEncoding !== null) context.acceptEncoding = acceptEncoding
+
   return context
+}
+
+function readBearerToken(authorization: string | null): string | null {
+  const match = authorization?.match(/^Bearer (\S+)$/)
+
+  return match?.[1] ?? null
 }
 
 export const procedure = os.$context<OrpcContext>()
