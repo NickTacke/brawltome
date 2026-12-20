@@ -1,10 +1,10 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import type { DeadLetterInspection, ProofEffectStore, ProofEffectWrite, Transaction } from '@brawltome/queue'
 import { sql as sqlFragment } from 'drizzle-orm'
 
 // a queue-only test database keeps this table in the queue's schema; only accounts' migration moves it
 
-async function testWriteProofEffect(sql: Sql, effect: ProofEffectWrite) {
+async function testWriteProofEffect(sql: Queryable, effect: ProofEffectWrite) {
   const inserted = await sql<Array<{ operation_key: string }>>`
     INSERT INTO queue.proof_effects (operation_key, operation_id, lease_token, effect_value)
     VALUES (${effect.operationKey}, ${effect.effectOperationId}, ${effect.leaseToken}, ${sql.json(effect.payload)})
