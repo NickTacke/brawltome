@@ -22,22 +22,6 @@ jobs:
 
   infrastructure:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16.8-alpine@sha256:3b057e1c2c6dfee60a30950096f3fab33be141dbb0fdd7af3d477083de94166c
-        env:
-          POSTGRES_USER: brawltome
-          POSTGRES_PASSWORD: brawltome
-          POSTGRES_DB: brawltome
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      DATABASE_URL: postgres://brawltome:brawltome@localhost:5432/brawltome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,6 +35,9 @@ jobs:
       # on master the images job builds the app targets, so only pull requests build here
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: github.event_name == 'pull_request'
+        with:
+          # the runner is thrown away after the job
+          cleanup: false
       - name: Build every image target
         if: github.event_name == 'pull_request'
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
@@ -86,9 +73,13 @@ jobs:
 
   check:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16.8-alpine@sha256:3b057e1c2c6dfee60a30950096f3fab33be141dbb0fdd7af3d477083de94166c
         env:
           POSTGRES_USER: brawltome_test
           POSTGRES_PASSWORD: brawltome_test
@@ -97,9 +88,9 @@ jobs:
           - 55436:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 30
     env:
       DATABASE_URL: postgres://brawltome_test:brawltome_test@127.0.0.1:55436/brawltome_test
     steps:
@@ -111,7 +102,7 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile --network-concurrency 16 || bun install --frozen-lockfile --network-concurrency 16
       - run: bun run db:migrate
-      - run: bun test --parallel
+      - run: bun test --parallel --shard=${{ matrix.shard }}/3
 
   images:
     if: github.event_name == 'push'
