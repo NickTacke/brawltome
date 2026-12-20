@@ -143,8 +143,7 @@ is registered for these checks, along with that test and the three module lists 
 The API is Hono. oRPC (`apps/api/src/orpc`) serves the site and the bot: `/rpc/*` speaks the oRPC protocol, `/v1/*` is
 the same router as plain HTTP, and `/openapi.json` is the generated OpenAPI document, which lists only what `/v1`
 serves. The site and the bot call `/v1` and parse each answer with the `@brawltome/contracts` schemas. A few plain
-routes live in `apps/api/src/routes`. The old tRPC router (`apps/api/src/router`, `apps/api/src/trpc`) still answers
-at `/trpc/*`, but nothing calls it any more.
+routes live in `apps/api/src/routes`.
 
 `/docs` is the public API reference (Scalar, pinned in `apps/api/src/orpc/reference.ts`), read from
 `/docs/openapi.json`. That document holds only the procedures tagged with the name of a module that sets
@@ -158,8 +157,10 @@ names the app version in `X-Desktop-Version`; an app older than `DESKTOP_MINIMUM
 are only added, and the generated Rust types ignore fields they don't know. `/api/overlay` is the route app 0.1.4
 uses and stays as it is until that version is gone.
 
-The API's own `status` procedure lives in `apps/api/src/orpc`. Everything else comes from the modules. A module
-contributes procedures through its module object:
+The API's own procedures live in `apps/api/src/orpc`: `status`, the bot's `discord.*`, the visitor's `refresh.*` and
+`views.player`, and `visits.*`. The refresh and view procedures call the request handlers in `apps/api/src`
+(`player-refresh-request.ts`, `clan-refresh-request.ts`, `profile-view-request.ts`). Everything else comes from the
+modules. A module contributes procedures through its module object:
 
 ```ts
 export const clanModule = {
@@ -170,7 +171,8 @@ export const clanModule = {
 } satisfies BrawltomeModule
 ```
 
-`routes(runtime)` gets a `ModuleRuntime` (for now only the shared `database`; modules don't see the process env) and
+`routes(runtime)` gets a `ModuleRuntime` (the shared `database`, the process's `logger` and `metrics`, and a named field
+for each config value a module needs; modules don't see the process env) and
 returns the module's oRPC procedures, keyed by name. Its type is an oRPC router over foundation's `RequestContext`, so
 `satisfies BrawltomeModule` catches a procedure that expects more from the request than the API gives modules. The
 procedures live in the module's `api/` folder and take their input and output schemas from `@brawltome/contracts`.
@@ -181,12 +183,11 @@ literal (`'clan' as const`), so `OrpcRouter` (in `router.ts`) keeps every proced
 the literal the router type would accept any key.
 
 A module builds each procedure on one of two bases from `@brawltome/foundation`: `publicProcedure` for what anyone
-may call, or `internalProcedure` for what only the site and the bot may call, like tRPC's `internalProcedure`. The
+may call, or `internalProcedure` for what only the site and the bot may call. The
 API works out `isInternalCaller` once per request from the `x-internal-secret` header, compared in constant time
 against `INTERNAL_API_SECRET`, so modules never see the secret. An internal procedure answers anyone else with
-`FORBIDDEN` (403 over `/v1`), and `/openapi.json` marks it with the `internalSecret` header scheme. Pick the same
-access the tRPC procedure has; opening a read to the public is a separate decision. `status` is public, and the clan
-reads are internal.
+`FORBIDDEN` (403 over `/v1`), and `/openapi.json` marks it with the `internalSecret` header scheme. Opening an internal
+read to the public is a separate decision. `status` is public, and the clan reads are internal.
 
 The bot's own procedures (`discord.*`, in `apps/api/src/orpc/discord-bot.ts`) name the Discord user a refresh is
 charged to, so they take `discordBotApiProcedure`: besides the internal secret, the caller must send
@@ -195,7 +196,3 @@ charged to, so they take `discordBotApiProcedure`: besides the internal secret, 
 Don't pass `spec` to `.route()` on an internal procedure. oRPC merges route options shallowly, so a procedure's own
 `spec` replaces the one that adds the `internalSecret` marker. The `FORBIDDEN` check still runs, but `/openapi.json`
 would show the procedure as open.
-
-Until the tRPC router is removed, a moved read is served twice. The tRPC procedure in `apps/api/src/router` is a thin
-adapter: it calls the same exported module function as the oRPC procedure, such as `readClanProfile`, so both answer
-with one implementation.

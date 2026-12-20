@@ -1,19 +1,16 @@
+import type { ClanQueries, ClanRefreshReservations } from '@brawltome/clan'
 import { toClanProfileContract } from '@brawltome/clan'
 import type { ClanRefreshInputContract, ClanRefreshResponseContract } from '@brawltome/contracts'
-import type { Context } from './trpc/context'
+import type { PlayerRefreshContext } from './player-refresh-request'
 
-// so tRPC and oRPC can both make a clan refresh request
 export type ClanRefreshContext = Pick<
-  Context,
-  | 'telemetry'
-  | 'clanRepo'
-  | 'clanRefreshReservations'
-  | 'requestAdmission'
-  | 'refreshTrust'
-  | 'verifyRefreshChallenge'
-  | 'account'
-  | 'clientIp'
->
+  PlayerRefreshContext,
+  'telemetry' | 'requestAdmission' | 'refreshTrust' | 'verifyRefreshChallenge' | 'clientIp'
+> & {
+  // the refresh still reads through the old closure until the refresh queue is replaced
+  clanRepo: ClanQueries
+  clanRefreshReservations: ClanRefreshReservations
+}
 
 const CLAN_TTL_MS = 60 * 60 * 1_000
 const unavailable = { outcome: 'temporarilyUnavailable' as const, retry: { kind: 'after' as const, afterSeconds: 30 } }
@@ -101,8 +98,6 @@ async function resolveClanRefresh(
 
     if (discordUserId) {
       actor = { kind: 'discord', discordUserId }
-    } else if (ctx.account) {
-      actor = { kind: 'authenticated', accountId: ctx.account.id, ip: ctx.clientIp }
     } else {
       if (!ctx.refreshTrust.trusted) {
         if (!input.turnstileToken) {
@@ -132,7 +127,7 @@ async function resolveClanRefresh(
       staleSections,
       provenance: {
         source: discordUserId ? 'discord' : 'interactive-api',
-        requestedBy: discordUserId ?? ctx.account?.id,
+        requestedBy: discordUserId,
       },
       reservationTtlSeconds: 30,
     })

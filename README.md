@@ -33,7 +33,7 @@
 
 ```mermaid
 flowchart LR
-  Site[Site / TanStack Start] -->|HTTP| API[Hono + tRPC API]
+  Site[Site / TanStack Start] -->|HTTP| API[Hono + oRPC API]
   Desktop[Windows desktop overlay] -->|HTTP| API
   Discord[Discord bot] -->|HTTP| API
   Bridge[Replay bridge] <-->|claims and results| API
@@ -53,7 +53,7 @@ flowchart LR
 | Area | Technology |
 | --- | --- |
 | Runtime | Bun 1.4.4 |
-| API | Hono 4 + tRPC 11 |
+| API | Hono 4 + oRPC 1 |
 | Site | TanStack Start + React 19 |
 | Desktop | Tauri 2 |
 | Discord | discord.js 14 |

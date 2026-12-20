@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { ReplayArt } from '../src'
 import { BrawltomeApiError, createClient } from '../src'
 import { createFetchMock, jsonResponse, parseBody, parseId } from './fetch-mock'
 
@@ -45,6 +46,20 @@ describe('createClient', () => {
       `/v1/replay-api/parses/${parseId}/data`,
       `/v1/replay-api/parses/${parseId}/timeline`,
     ])
+  })
+
+  test('fetches where the match art is served', async () => {
+    const art: ReplayArt = {
+      state: 'ready',
+      manifestUrl: 'https://art.test/matches/a/manifest.json',
+      baseUrl: 'https://art.test',
+    }
+
+    const mock = createFetchMock([jsonResponse(art)])
+    const client = createClient({ key, fetch: mock.fetch })
+
+    expect(await client.getArt(parseId)).toEqual(art)
+    expect(new URL(mock.requests[0]?.url).pathname).toBe(`/v1/replay-api/parses/${parseId}/art`)
   })
 })
 

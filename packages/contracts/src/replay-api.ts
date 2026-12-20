@@ -1,3 +1,4 @@
+import { replayArtStates } from './replay-art'
 import { z } from './zod'
 
 // what the replay api sends a site for one parsed replay: the match, the game's own counters and the timeline,
@@ -253,3 +254,35 @@ export const replayParseIdSchema = z.object({ id: z.uuid() })
 
 export type ReplayParseContract = z.infer<typeof replayParseSchema>
 export type ReplayParseFailure = (typeof replayParseFailures)[number]
+
+// where the art BrawlTome drew for a parse is served. a parse has art once its file is a BrawlTome match, which
+// every ranked game is, and the first read of one that has none yet starts the export
+export const replayArtSchema = z
+  .object({
+    state: z
+      .enum(replayArtStates)
+      .describe(
+        'Poll while this is `queued`: the art is being drawn, so ask again in a minute. `ready`: it is drawn and ' +
+          '`manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. ' +
+          '`failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and ' +
+          'sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome ' +
+          'rebuilds its art',
+      ),
+    manifestUrl: z
+      .string()
+      .url()
+      .nullable()
+      .describe(
+        'The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has ' +
+          'finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state ' +
+          'is `none`',
+      ),
+    baseUrl: z
+      .string()
+      .url()
+      .nullable()
+      .describe('Where the files the manifest names are served. Always null when the state is `none`'),
+  })
+  .meta({ id: 'ReplayArt' })
+
+export type ReplayArtContract = z.infer<typeof replayArtSchema>

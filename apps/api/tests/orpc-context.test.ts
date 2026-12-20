@@ -28,7 +28,7 @@ describe('the visitor session an internal caller forwards', () => {
     expect(context.visitorSessionToken).toBeUndefined()
   })
 
-  // a browser calling the api directly sends its cookie, which only tRPC and the auth routes read
+  // a browser calling the api directly sends its cookie, which only the auth routes read
   test('is never taken from a cookie', () => {
     const context = contextFor({ 'x-internal-secret': internalSecret, cookie: 'brawltome_session=raw-token' })
 

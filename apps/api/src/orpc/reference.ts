@@ -27,6 +27,7 @@ const introduction = [
   '   `expired`. A parse takes under a minute when the queue is quiet.',
   "3. `GET /replay-api/parses/{id}/data`: the match, each player's stats and the events.",
   '4. `GET /replay-api/parses/{id}/timeline`: every step of the match, for a replay player.',
+  '5. `GET /replay-api/parses/{id}/art`: where the match art is served, once the file is a BrawlTome match.',
   '',
   'With the packages, the key stays on your server and the page gets the timeline and the players:',
   '',

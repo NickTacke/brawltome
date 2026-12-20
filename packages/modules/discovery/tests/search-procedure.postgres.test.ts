@@ -3,6 +3,7 @@ import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
+import { createTelemetry } from '@brawltome/telemetry'
 import { call } from '@orpc/server'
 import { createDiscoveryProcedures } from '../api/procedures'
 
@@ -76,6 +77,34 @@ describe('discovery.search', () => {
         },
       ],
       clans: [{ clanId: 401, clanName: 'Comet Guild', clanXp: '900719925474099312345', memberCount: 12 }],
+    })
+  })
+
+  test('counts each search as a hit or a miss', async () => {
+    const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
+    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, metrics: telemetry.metrics })
+
+    await call(search, { query: 'nobody' }, internalCaller)
+    await call(search, { query: 'comet' }, internalCaller)
+    await call(search, { query: 'renamed' }, internalCaller)
+
+    const counter = telemetry.metrics.snapshot().find(({ name }) => name === 'search_requests_total')
+    const counts = Object.fromEntries((counter?.series ?? []).map(({ labels, value }) => [labels.outcome, value]))
+
+    expect(counts).toEqual({ hit: 2, miss: 1 })
+  })
+
+  test('answers the search when the count fails', async () => {
+    const metrics = {
+      add: () => {
+        throw new Error('metrics unavailable')
+      },
+    }
+
+    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, metrics })
+
+    expect(await call(search, { query: 'comet guild' }, internalCaller)).toMatchObject({
+      clans: [{ clanId: 401 }],
     })
   })
 

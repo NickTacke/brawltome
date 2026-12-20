@@ -6,10 +6,20 @@ export type ModuleLogger = {
   error(event: string, error?: unknown, attributes?: Readonly<Record<string, unknown>>): void
 }
 
+// the counters modules report. a property, not a method, so filling this with the process's telemetry metrics only
+// typechecks while their catalog defines every name here
+type ModuleMetricName = 'search_requests_total'
+
+type ModuleMetrics = {
+  add: (name: ModuleMetricName, value: number, labels: Readonly<Record<string, string>>) => void
+}
+
 export type ModuleRuntime = {
   // no env: a module gets config through a named field here once it needs some, never the whole process env
   database: Database
   logger: ModuleLogger
+  // absent where nothing reads the counts
+  metrics?: ModuleMetrics
   // where modules keep files outside Postgres (replay files and timelines); absent where no module needs it
   objectStore?: ObjectStore
   // accounts allowed to upload any replay, for testing (REPLAY_OPERATOR_ACCOUNTS)

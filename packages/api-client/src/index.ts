@@ -4,7 +4,9 @@ export type { BrawltomeErrorCode } from './errors'
 export { BrawltomeApiError } from './errors'
 export type {
   ApiErrorCode,
+  ArtState,
   ParseStatus,
+  ReplayArt,
   ReplayData,
   ReplayEvent,
   ReplayEventOf,

@@ -118,9 +118,6 @@ export function buildReport(data: ReviewData, meta: { days: number; end: Date })
     `## Broken\n\nClient errors:\n\n${table(
       ['Kind', 'Route', 'Count'],
       data.clientErrors.map((e) => [e.kind, e.route, num(e.count)]),
-    )}\n\ntRPC failures:\n\n${table(
-      ['Procedure', 'Code', 'Count'],
-      data.trpcFailures.map((f) => [f.procedure, f.code, num(f.count)]),
     )}\n\nDead ends:\n\n${table(
       ['Kind', 'Count'],
       data.deadEnds.map((d) => [d.kind, num(d.count)]),

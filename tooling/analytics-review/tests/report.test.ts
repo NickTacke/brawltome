@@ -14,7 +14,6 @@ const empty: ReviewData = {
   backgroundRefreshes: { current: 6000, previous: null },
   lcpP75Ms: [{ route: '/player/[id]', device: 'mobile', value: 3_100 }],
   clientErrors: [{ kind: 'unhandled', route: '/', count: 12 }],
-  trpcFailures: [],
   deadEnds: [{ kind: 'player_not_found', count: 30 }],
   topMissQueries: [{ query: 'boomie', count: 14 }],
   pageviewsByRoute: [{ route: '/player/[id]', count: 5000 }],

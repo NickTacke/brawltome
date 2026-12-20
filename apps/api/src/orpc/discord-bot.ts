@@ -12,18 +12,17 @@ import { requestPlayerRefresh } from '../player-refresh-request'
 import type { OrpcContext } from './context'
 import { discordBotApiProcedure } from './context'
 
-type CallerFields = 'telemetry' | 'clientIp' | 'account' | 'refreshTrust'
+type CallerFields = 'telemetry' | 'clientIp' | 'refreshTrust'
 
 export type DiscordBotDependencies = Omit<PlayerRefreshContext & ClanRefreshContext, CallerFields> & {
   now?: () => number
 }
 
-// a refresh for a Discord user is charged to that user, so the visitor's account, trust and challenge are never read
+// a refresh for a Discord user is charged to that user, so the visitor's trust and challenge are never read
 function discordCaller(context: OrpcContext): Pick<PlayerRefreshContext, CallerFields> {
   return {
     telemetry: context.telemetry,
     clientIp: context.clientIp,
-    account: null,
     refreshTrust: { trusted: false, grant: () => undefined },
   }
 }

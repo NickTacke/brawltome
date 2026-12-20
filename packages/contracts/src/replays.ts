@@ -1,5 +1,6 @@
 import { matchInsightsSchema } from './match-insights'
 import { brawlhallaIdSchema } from './player-reference'
+import { replayArtStates } from './replay-art'
 import { z } from './zod'
 
 // matches parsed from uploaded replays, in the shape /v1 serves them; key holders of the public api will get the same
@@ -88,7 +89,7 @@ const matchPlayerSchema = matchPlayerSummarySchema
 // the last good manifest, so its address is there whatever the state; both addresses are null without a bucket
 const matchArtSchema = z
   .object({
-    state: z.enum(['none', 'queued', 'ready', 'failed']),
+    state: z.enum(replayArtStates),
     manifestUrl: z.string().url().nullable(),
     baseUrl: z.string().url().nullable(),
   })

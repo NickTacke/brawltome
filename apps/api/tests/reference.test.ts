@@ -57,6 +57,7 @@ describe('public API reference', () => {
     expect(Object.keys(document.paths).sort()).toEqual([
       '/replay-api/parses',
       '/replay-api/parses/{id}',
+      '/replay-api/parses/{id}/art',
       '/replay-api/parses/{id}/data',
       '/replay-api/parses/{id}/timeline',
     ])
