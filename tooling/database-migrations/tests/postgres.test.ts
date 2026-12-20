@@ -823,7 +823,8 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         await client`
           CREATE TABLE refresh_operations.schedule_occurrences (
             id uuid PRIMARY KEY,
-            deduplicated_to_operation_id uuid
+            operation_id uuid REFERENCES refresh_operations.operations (id),
+            deduplicated_to_operation_id uuid REFERENCES refresh_operations.operations (id)
           )
         `
 
@@ -862,7 +863,7 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         await client`
           CREATE TABLE refresh_operations.leaderboard_effects (
             operation_key text PRIMARY KEY,
-            operation_id uuid NOT NULL,
+            operation_id uuid NOT NULL REFERENCES refresh_operations.operations (id),
             operation_kind text NOT NULL,
             lease_token bigint NOT NULL,
             created_at timestamptz NOT NULL DEFAULT clock_timestamp()
