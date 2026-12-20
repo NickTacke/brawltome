@@ -99,7 +99,7 @@ function useCardsSize(scale: number, onResize: OverlayProps['onResize']) {
     onResizeRef.current = onResize
   }, [onResize])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new zoom resizes the cards on screen but not the box the observer watches, so it observes again
+  // a new zoom resizes the cards on screen but not the box the observer watches, so it observes again
   useEffect(() => {
     const cards = cardsRef.current
 

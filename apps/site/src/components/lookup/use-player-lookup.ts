@@ -27,7 +27,7 @@ export function usePlayerLookup(options: PlayerLookupOptions) {
     optionsRef.current = options
   }, [options])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a retry bumps the attempt to start a new lookup
+  // a retry bumps the attempt to start a new lookup
   useEffect(() => {
     let isCancelled = false
     let isFound = false

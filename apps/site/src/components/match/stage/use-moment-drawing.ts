@@ -27,7 +27,7 @@ export function useMomentDrawing({ canvasRef, canvasSize, match, camera, timeMs 
   const [isBuffering, setIsBuffering] = useState(false)
   const [retries, setRetries] = useState(0)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a resize or a retry means drawing the same moment again
+  // a resize or a retry means drawing the same moment again
   useLayoutEffect(() => {
     const canvas = canvasRef.current
 

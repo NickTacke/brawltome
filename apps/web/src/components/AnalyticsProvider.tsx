@@ -19,7 +19,7 @@ export function AnalyticsProvider() {
   const pathname = usePathname()
   const first = useRef(true)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname change is the trigger
+  // pathname change is the trigger
   useEffect(() => {
     const referrer = first.current ? referrerDomain(document.referrer, window.location.hostname) : undefined
 

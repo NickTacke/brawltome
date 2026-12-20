@@ -28,7 +28,7 @@ export function useFoldFocus(
     return () => group.removeEventListener('focusin', remember)
   }, [groupRef])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only a fold takes controls away under the focus
+  // only a fold takes controls away under the focus
   useLayoutEffect(() => {
     const focused = lastFocused.current
     // focus that moved on somewhere else on the page stays there

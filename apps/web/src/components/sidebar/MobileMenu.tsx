@@ -44,7 +44,7 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
     }
   }, [isMobileOpen])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: isMobileOpen is a trigger, not read; the ref only populates on the render where it's true, so the effect must re-run then to call showModal.
+  // isMobileOpen is a trigger, not read; the ref only populates on the render where it's true, so the effect must re-run then to call showModal.
   useLayoutEffect(() => {
     const dialog = dialogRef.current
 
@@ -55,7 +55,7 @@ export function MobileMenu({ account, playerShortcuts, shortcutsLoading, shortcu
     dialog.showModal()
   }, [isMobileOpen])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: same trigger pattern as the showModal effect above.
+  // same trigger pattern as the showModal effect above.
   useEffect(() => {
     const dialog = dialogRef.current
 

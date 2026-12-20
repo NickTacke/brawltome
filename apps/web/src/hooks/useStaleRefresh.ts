@@ -85,7 +85,7 @@ export function useStaleRefresh<T>(opts: UseStaleRefreshOptions<T>): UseStaleRef
     push: opts.push,
   }))
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runKey intentionally restarts polling.
+  // runKey intentionally restarts polling.
   useEffect(() => {
     if (opts.startSignal === false || !shouldStart(dataRef.current)) {
       return

@@ -10,7 +10,7 @@ export type StageBox = { element: Size; stage: Size }
 export function useStageBox(elementRef: RefObject<HTMLElement | null>, key: string): StageBox | null {
   const [box, setBox] = useState<StageBox | null>(null)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for content that changes the element's size
+  // the key stands for content that changes the element's size
   useLayoutEffect(() => {
     const element = elementRef.current
     const stage = element?.offsetParent

@@ -240,7 +240,7 @@ export function RatingChart({ points, heightClass }: { points: ChartPoint[]; hei
 
   return (
     <div className="min-w-0">
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: a pointer-only readout, the markers and axis carry the same numbers */}
+      {/* a pointer-only readout, the markers and axis carry the same numbers */}
       <div
         className={`relative ml-12 border-b border-line/70 ${heightClass}`}
         onMouseMove={hoverNearestPoint}

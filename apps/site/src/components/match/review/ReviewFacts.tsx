@@ -50,7 +50,7 @@ export function HitString({ moment }: { moment: Moment }) {
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[0.8125rem]">
       {moment.hits.map((hit, index) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: the hits of a moment never change order
+          // the hits of a moment never change order
           key={index}
           className="flex items-center gap-1.5 whitespace-nowrap"
         >

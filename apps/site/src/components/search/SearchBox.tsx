@@ -91,7 +91,7 @@ export function SearchBox() {
 
   return (
     // focus leaving any part of the search, field or result, closes it
-    // biome-ignore lint/a11y/noStaticElementInteractions: blur bubbles up from the field and the result links
+    // blur bubbles up from the field and the result links
     <div ref={rootRef} onBlur={closeWhenFocusLeaves} className="relative z-50 mt-5 w-full max-w-xl">
       <SearchField
         inputRef={inputRef}

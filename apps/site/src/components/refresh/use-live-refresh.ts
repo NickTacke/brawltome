@@ -117,7 +117,7 @@ export function useLiveRefresh<T>(options: LiveRefreshOptions<T>) {
   const { loadKey } = options
 
   // a new load of the page, such as navigating to it again, replaces what a run loaded before and starts over
-  // biome-ignore lint/correctness/useExhaustiveDependencies: loadKey marks a new load, the data is read from the ref
+  // loadKey marks a new load, the data is read from the ref
   useEffect(() => {
     const { initial } = optionsRef.current
 
@@ -127,7 +127,7 @@ export function useLiveRefresh<T>(options: LiveRefreshOptions<T>) {
     setChallenge(null)
   }, [loadKey])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: loadKey marks a new load, the data is read from the ref
+  // loadKey marks a new load, the data is read from the ref
   useEffect(() => {
     // a retry always asks, the api knows best whether the data is still stale
     if (attempt === 0 && !optionsRef.current.isStale(optionsRef.current.initial)) {

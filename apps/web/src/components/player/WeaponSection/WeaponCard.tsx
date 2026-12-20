@@ -20,7 +20,7 @@ export function WeaponCard({ weapon: w, isExpanded, onToggle }: WeaponCardProps)
   return (
     <div
       className={`transition-all duration-200 cursor-pointer hover:bg-accent/30 ${isExpanded ? 'bg-accent/20' : ''}`}
-      // biome-ignore lint/a11y/useSemanticElements: complex expandable card layout
+      // complex expandable card layout
       role="button"
       tabIndex={0}
       aria-expanded={isExpanded}

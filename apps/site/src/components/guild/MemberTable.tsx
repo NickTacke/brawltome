@@ -201,7 +201,7 @@ function useRosterPage() {
   const pagerTopBeforeChange = useRef<number | null>(null)
 
   // on phones a short last page changes the height, so scroll to keep the pager under the finger
-  // biome-ignore lint/correctness/useExhaustiveDependencies: page is the trigger, the refs hold the positions
+  // page is the trigger, the refs hold the positions
   useLayoutEffect(() => {
     const previousTop = pagerTopBeforeChange.current
 

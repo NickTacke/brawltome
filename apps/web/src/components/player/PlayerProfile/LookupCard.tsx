@@ -19,7 +19,7 @@ export function LookupCard({ id, notice, onAction, turnstile }: LookupCardProps)
   return (
     <Card className="w-full max-w-md">
       <CardContent
-        // biome-ignore lint/a11y/useSemanticElements: role="status" with aria-live is the conventional non-form lookup pattern; <output> is for form result values.
+        // role="status" with aria-live is the conventional non-form lookup pattern; <output> is for form result values.
         role="status"
         aria-live="polite"
         className="flex flex-col items-center gap-4 p-8 text-center"

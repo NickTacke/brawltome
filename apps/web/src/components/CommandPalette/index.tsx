@@ -174,7 +174,7 @@ export function CommandPalette() {
         className={`relative w-full max-w-xl mx-4 bg-card border-border shadow-2xl overflow-hidden transition-[opacity,transform] duration-200 ease-out ${
           open ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-3 scale-[0.98] opacity-0'
         }`}
-        // biome-ignore lint/a11y/useSemanticElements: native <dialog> incompatible with the always-mounted opacity transition; migration needs @starting-style/allow-discrete CSS.
+        // native <dialog> incompatible with the always-mounted opacity transition; migration needs @starting-style/allow-discrete CSS.
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
