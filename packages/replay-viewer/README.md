@@ -89,9 +89,18 @@ export function MatchArt({ timeline, manifestUrl, baseUrl }: Props) {
 }
 ```
 
-`manifestUrl` and `baseUrl` come from the parse's art, `GET /v1/replay-api/parses/{id}/art`. Art is drawn after a
-replay is parsed, so a parse that has just come in answers `queued` with no `manifestUrl`: ask again every few seconds
-until the state is `ready`, and show the plain art until it is.
+`manifestUrl` and `baseUrl` come from the parse's art, `GET /v1/replay-api/parses/{id}/art`. A parse has art when its
+file is a BrawlTome match, which every ranked game is. The endpoint answers one of four states:
+
+| State | |
+| --- | --- |
+| `ready` | the art is drawn and `manifestUrl` and `baseUrl` are there |
+| `queued` | it is being drawn. Ask again about once a minute, and show the plain art meanwhile |
+| `none` | the match has no art and never will |
+| `failed` | drawing it did not work |
+
+`none` and `failed` are final, so stay with the plain art for those. A `queued` or `failed` parse that had art before
+still carries the addresses of that older export.
 
 | Option | |
 | --- | --- |
@@ -99,10 +108,13 @@ until the state is `ready`, and show the plain art until it is.
 | `baseUrl` | the art store's root, which every path inside the manifest resolves against |
 | `fetch` | your own fetch, for a page that reads the art through a proxy of its own |
 | `onProgress` | `{ loaded, total, started }`: bytes in so far, bytes in all, and whether the first seconds can be drawn |
+| `onError` | art that fails after the match has started playing, which the viewer's own `onError` never sees |
 
 The first seconds load before the viewer draws the match; the rest arrives while it plays and the viewer draws the
-frame again as it does. A player the match has no art for is drawn as a plain figure, so playback never waits for art
-that isn't coming. A load that fails goes to `onError` and the match plays with the plain art.
+frame again as it does. While a player's art is on its way the viewer waits for it, as it does for any adapter. Once
+the rest of the art has arrived or failed, a player still without it is drawn as a plain figure instead, so the match
+never waits on art that isn't coming, and an object still without it is left out. A load that fails before the match
+starts goes to the viewer's `onError` and it plays with the plain art throughout.
 
 ## Your own art
 
