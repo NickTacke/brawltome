@@ -28,12 +28,17 @@ export function useMatchArt(matchId: string, firstArt: Art): Art {
 
     let isStopped = false
     let checksLeft = artChecks
-    let timer = setTimeout(check, artCheckEveryMs)
+    let timer = setTimeout(startCheck, artCheckEveryMs)
+
+    // a failed read counts as a check inside, so the check itself never fails
+    function startCheck() {
+      void check()
+    }
 
     async function check() {
       checksLeft--
 
-      const next = await readMatchArt(matchId).catch((error) => {
+      const next = await readMatchArt(matchId).catch((error: unknown) => {
         console.error(`check the art of match ${matchId}:`, error)
 
         return null
@@ -48,7 +53,7 @@ export function useMatchArt(matchId: string, firstArt: Art): Art {
       }
 
       if (checksLeft > 0) {
-        timer = setTimeout(check, artCheckEveryMs)
+        timer = setTimeout(startCheck, artCheckEveryMs)
       }
     }
 
