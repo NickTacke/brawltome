@@ -12,6 +12,9 @@ type Place = 'air' | 'ground' | 'wall'
 
 const placeLabels: Record<Place, string> = { air: 'In the air', ground: 'On the ground', wall: 'On a wall' }
 
+// the air first: it is the option this habit is about
+const places: Place[] = ['air', 'ground', 'wall']
+
 function placeAt(facts: MatchFacts, slot: number, step: number): Place {
   const state = stateOf(facts.record, slot)
 
@@ -59,7 +62,6 @@ function placeOption(facts: MatchFacts, slot: number, place: Place, seconds: num
 // the air is the option this habit is about, so it is the top one whatever its share
 export function airHabit(facts: MatchFacts, slot: number): Habit {
   const seconds = secondsByPlace(facts, slot)
-  const places = Object.keys(placeLabels) as Place[]
   const options = places.map((place) => placeOption(facts, slot, place, seconds[place]))
   const total = options.reduce((sum, option) => sum + option.count, 0)
   const air = options[0]
