@@ -34,9 +34,12 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",
+    "@cloudflare/oxlint-config": "0.3.0",
     "@stylistic/eslint-plugin": "5.10.0",
     "@typescript-eslint/parser": "8.72.1",
     "eslint": "10.14.0",
+    "oxlint": "1.98.0",
+    "tsrs": "7.1.0",
     "vite": "8.3.6"
   }
 }
