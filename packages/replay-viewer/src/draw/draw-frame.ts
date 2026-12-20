@@ -193,19 +193,21 @@ function drawPaths(frame: Frame): void {
   }
 }
 
-function drawLaunches(frame: Frame): void {
+// the arrows stay where the player was hit; the stun ring goes with them
+function drawLaunches(frame: Frame, poses: Map<number, PlayerPose>): void {
   const { match, step, scale, overlays } = frame
   const launches = launchesAt(match.timeline, step)
 
   for (const { launch, progress } of launches) {
     const color = match.colors.get(launch.target) ?? '#888888'
+    const target = poses.get(launch.target)
 
     if (overlays.launches) {
       inLevel(frame, 'a launch', () => drawLaunch(frame.ctx, launch, color, scale))
     }
 
-    if (overlays.stun) {
-      inLevel(frame, 'stun', () => drawStun(frame.ctx, launch, progress, color, scale))
+    if (overlays.stun && target) {
+      inLevel(frame, 'stun', () => drawStun(frame.ctx, target, progress, color, scale))
     }
   }
 }
@@ -291,7 +293,7 @@ function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void
     inLevel(frame, 'hitboxes', () => drawBoxes(frame.ctx, hitboxesAt(match.timeline, step), HITBOX_STYLE, scale))
   }
 
-  drawLaunches(frame)
+  drawLaunches(frame, poses)
 
   if (overlays.stun) {
     drawHitstun(frame, poses)

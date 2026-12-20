@@ -1,10 +1,10 @@
-type Counter = { depth: number; moves: Array<[number, number]> }
+type Counter = { depth: number; moves: Array<[number, number]>; arcs: Array<[number, number]> }
 
 const counters = new WeakMap<CanvasRenderingContext2D, Counter>()
 
-// a 2d context that draws nothing, counts save() against restore() and keeps where each line started
+// a 2d context that draws nothing, counts save() against restore() and keeps where each line and arc started
 export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  const counter: Counter = { depth: 0, moves: [] }
+  const counter: Counter = { depth: 0, moves: [], arcs: [] }
 
   const state: Record<string | symbol, unknown> = {
     canvas,
@@ -16,6 +16,9 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     moveTo: (x: number, y: number) => {
       counter.moves.push([x, y])
+    },
+    arc: (x: number, y: number) => {
+      counter.arcs.push([x, y])
     },
   }
 
@@ -43,4 +46,9 @@ export function saveDepthOf(ctx: CanvasRenderingContext2D): number {
 // the points moveTo() was called with, in order
 export function movesOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
   return counters.get(ctx)?.moves ?? []
+}
+
+// the middles arc() was called with, in order
+export function arcsOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
+  return counters.get(ctx)?.arcs ?? []
 }
