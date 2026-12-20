@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable, Sql } from '@brawltome/foundation'
 import type {
   DeadLetterInspection,
   EffectState,
@@ -23,7 +23,7 @@ export const leaderboardEffects = rankingsSchema.table('leaderboard_effects', {
 
 type EffectLookup = { effectOperationId: string }
 
-export async function leaderboardEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
+export async function leaderboardEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM rankings.leaderboard_effects
     WHERE operation_id = ${lease.effectOperationId}
