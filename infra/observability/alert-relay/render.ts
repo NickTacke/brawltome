@@ -14,7 +14,7 @@ const RED = 0xe5484d
 const ORANGE = 0xf5a524
 const GREEN = 0x30a46c
 
-// Labels that tell an operator which part of the system broke. Everything else is either constant or noise.
+// labels that tell an operator which part of the system broke; everything else is constant or noise
 const contextLabels = ['runtime', 'kind', 'work_class', 'failure_category', 'mountpoint', 'domain'] as const
 
 const boardSectionLimit = 20
@@ -61,8 +61,8 @@ function summary(alert: Alert): string {
   return alert.annotations.summary ?? alert.annotations.description ?? 'no summary'
 }
 
-// Rewrites Prometheus' generatorURL (which points at an internal container host) into Grafana Explore on the public
-// observability host, keeping the alert expression.
+// Prometheus' generatorURL points at an internal container host, so it becomes Grafana Explore on the public
+// observability host, keeping the alert expression
 export function grafanaLink(grafanaUrl: string, generatorURL: string | undefined): string {
   const base = grafanaUrl.replace(/\/$/, '')
   const isReadable = generatorURL !== undefined && URL.canParse(generatorURL)
@@ -82,7 +82,7 @@ export function grafanaLink(grafanaUrl: string, generatorURL: string | undefined
 
   const link = `${base}/explore?schemaVersion=1&orgId=1&panes=${encodeURIComponent(JSON.stringify(panes))}`
 
-  // Discord rejects oversized URLs; very long expressions fall back to the Grafana home page.
+  // Discord rejects oversized URLs; very long expressions fall back to the Grafana home page
   return link.length <= 1_800 ? link : base
 }
 
@@ -102,7 +102,7 @@ function labelFields(alert: Alert): Embed['fields'] {
     .map((label) => ({ name: label, value: truncate(alert.labels[label], 1_024), inline: true }))
 }
 
-// The content line is what a phone push notification shows, so it names the alert and what broke.
+// the content line is what a phone push notification shows, so it names the alert and what broke
 export function pageMessage(alert: Alert, mention: string, grafanaUrl: string): MessageBody {
   const headline = `🔴 **${name(alert)}**: ${summary(alert)}`
 
@@ -153,7 +153,7 @@ export function resolvedEdit(alert: Alert, resolvedAt: number, grafanaUrl: strin
   }
 }
 
-// Used when the original page message is unknown (state lost): a short note that never pings.
+// for when the original page message is unknown (state lost): a short note that never pings
 export function resolvedNotice(alert: Alert, resolvedAt: number): MessageBody {
   const duration = formatDuration(resolvedAt - Date.parse(alert.startsAt))
 
@@ -171,14 +171,14 @@ export type BoardInput = {
   now: number
 }
 
-// Discord allows 4,096 characters in an embed description; the rest is headroom for the "Updated" line.
+// Discord allows 4,096 characters in an embed description; the rest is headroom for the Updated line
 const boardLimit = 3_900
-// Room kept for an "…and N more" line, so the omitted count is never cut off.
+// room for an "…and N more" line, so the omitted count is never cut off
 const omittedReserve = 24
-// Room kept for the warning section's header when critical alerts already fill the board.
+// room for the warning section's header when critical alerts already fill the board
 const sectionReserve = 64
 
-// Fits as many alert lines as the budget allows, oldest first, and counts the rest accurately.
+// fits as many alert lines as the budget allows, oldest first, and counts the rest
 function section(title: string, alerts: Alert[], budget: number): string {
   const sorted = [...alerts].sort((left, right) => Date.parse(left.startsAt) - Date.parse(right.startsAt))
   const lines = [title]
@@ -204,12 +204,12 @@ function section(title: string, alerts: Alert[], budget: number): string {
   return lines.join('\n')
 }
 
-// Renders the status board. The "Updated" line is kept separate so callers can detect content changes without it.
+// the Updated line is kept separate so callers can detect content changes without it
 export function renderBoard(input: BoardInput): { body: MessageBody; fingerprint: string } {
   const critical = input.alerts.filter((alert) => alert.labels.severity === 'critical')
   const warning = input.alerts.filter((alert) => alert.labels.severity === 'warning')
 
-  // The heartbeat line is placed first in the budget so a busy board can never push it out.
+  // the heartbeat line comes first in the budget so a busy board can never push it out
   const heartbeat = input.watchdogFiring
     ? '📡 Prometheus → Alertmanager heartbeat OK'
     : '⚠️ No Prometheus heartbeat (Watchdog): rules may not be evaluated, so this board may be missing alerts'

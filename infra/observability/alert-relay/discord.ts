@@ -1,8 +1,7 @@
 import { isRecord } from './parse'
 
-// Minimal Discord webhook client: post (with ?wait=true to learn the message id) and edit in place. Retries 429s
-// after the advertised delay and 5xx/network failures with backoff. The webhook URL carries its token, so it never
-// appears in errors or logs.
+// post asks with ?wait=true to learn the message id. 429s are retried after the advertised delay, 5xx and network
+// failures with backoff. the webhook URL carries its token, so it never appears in errors or logs
 
 export type AllowedMentions = { parse: Array<'everyone' | 'users' | 'roles'>; users?: string[]; roles?: string[] }
 
@@ -23,7 +22,7 @@ export type MessageBody = {
   flags?: number
 }
 
-// Delivers the message without a push or desktop notification.
+// delivers the message without a push or desktop notification
 export const SUPPRESS_NOTIFICATIONS = 1 << 12
 
 export class DiscordError extends Error {
@@ -74,12 +73,12 @@ export class DiscordClient {
     return messageId
   }
 
-  // Returns false when the message no longer exists, so the caller can post a replacement.
+  // false when the message no longer exists, so the caller can post a replacement
   async edit(messageId: string, body: MessageBody): Promise<boolean> {
     const url = new URL(this.options.webhookUrl)
 
     url.pathname = `${url.pathname.replace(/\/$/, '')}/messages/${encodeURIComponent(messageId)}`
-    // Edits may only toggle SUPPRESS_EMBEDS, so creation-only flags are dropped.
+    // edits may only toggle SUPPRESS_EMBEDS, so creation-only flags are dropped
     const { flags: _flags, ...edit } = body
 
     try {
@@ -156,7 +155,7 @@ export class DiscordClient {
         continue
       }
 
-      // Other 4xx responses will not succeed on retry. The body explains why, without echoing the token.
+      // other 4xx responses won't succeed on retry; the body says why, without echoing the token
       const detail = (await response.text().catch(() => '')).slice(0, 300)
 
       throw new DiscordError(response.status, `Discord ${method} rejected with ${response.status}: ${detail}`)
@@ -171,7 +170,7 @@ function backoff(attempt: number): number {
 async function retryAfterMs(response: Response): Promise<number> {
   const seconds = (await retryAfterFromBody(response)) ?? retryAfterFromHeader(response)
 
-  // A small margin past the advertised reset avoids hitting the same bucket again.
+  // a small margin past the advertised reset avoids hitting the same bucket again
   return Math.min(Math.max((seconds ?? 1) * 1_000, 0) + 100, 60_000)
 }
 
@@ -188,7 +187,7 @@ function retryAfterFromHeader(response: Response): number | undefined {
   return Number.isFinite(header) ? header : undefined
 }
 
-// Turns DISCORD_PAGE_MENTION into the allowed_mentions that let exactly that mention ping.
+// the allowed_mentions that let exactly DISCORD_PAGE_MENTION ping
 export function pageMentions(mention: string): AllowedMentions {
   const users = [...mention.matchAll(/<@!?(\d+)>/g)].map((match) => match[1])
   const roles = [...mention.matchAll(/<@&(\d+)>/g)].map((match) => match[1])

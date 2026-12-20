@@ -266,7 +266,7 @@ describe('observability deployment contract', () => {
 
     const declaredAlerts = Array.from(rules.matchAll(/^\s+- alert: (\S+)$/gm), ([, alert]) => alert)
 
-    // PostgresDiskSpaceLow is declared once per severity tier.
+    // PostgresDiskSpaceLow is declared once per severity tier
     expect([...new Set(declaredAlerts)]).toEqual([...requiredAlerts])
     for (const alert of requiredAlerts) {
       expect(evidence).toContain(`alertname: ${alert}`)

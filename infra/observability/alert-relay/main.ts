@@ -115,7 +115,7 @@ Bun.serve({
 
         return new Response(null, { status: 204 })
       } catch {
-        // Alertmanager retries failed webhooks, which retries the page.
+        // Alertmanager retries failed webhooks, which retries the page
         return new Response('delivery failed', { status: 503 })
       }
     }
@@ -124,8 +124,8 @@ Bun.serve({
   },
 })
 
-// The next poll is scheduled only after the current one finishes, so a slow Discord never stacks polls in the queue
-// ahead of incoming webhooks.
+// the next poll is scheduled only after the current one finishes, so a slow Discord never stacks polls in the queue
+// ahead of incoming webhooks
 const poll = async () => {
   await relay.sync().catch((error: unknown) => log('error', 'alertmanager sync failed', { error: String(error) }))
   setTimeout(() => void poll(), pollIntervalMs)

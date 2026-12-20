@@ -16,9 +16,9 @@ export type RelayState = {
   boardFingerprint?: string
   boardEditedAt?: number
   clearSince?: number
-  // Open critical pages by Alertmanager fingerprint.
+  // open critical pages by Alertmanager fingerprint
   pages: Record<string, PageRecord>
-  // Recently resolved fingerprints and when, so a late resolved webhook after a poll-side resolve stays quiet.
+  // recently resolved fingerprints and when, so a late resolved webhook after a poll-side resolve stays quiet
   resolved?: Record<string, number>
 }
 
@@ -61,8 +61,8 @@ export class FileStateStore implements StateStore {
     return state
   }
 
-  // Atomic replace, so a crash mid-write never leaves a truncated file. A failed write is logged and the relay keeps
-  // working from memory; the cost is a duplicate board or page after the next restart.
+  // atomic replace, so a crash mid-write never leaves a truncated file. a failed write is logged and the relay keeps
+  // working from memory; the cost is a duplicate board or page after the next restart
   save(state: RelayState): void {
     try {
       mkdirSync(dirname(this.path), { recursive: true })
@@ -76,7 +76,7 @@ export class FileStateStore implements StateStore {
 
       this.writeFailing = false
     } catch (error) {
-      // Logged once per outage rather than on every board refresh.
+      // logged once per outage rather than on every board refresh
       if (!this.writeFailing) {
         this.log('error', 'state file not writable; board and page ids will not survive a restart', {
           error: String(error),
@@ -91,12 +91,12 @@ export class FileStateStore implements StateStore {
 export type RelayConfig = {
   mention: string
   grafanaUrl: string
-  // Re-edit an unchanged board this often so its "Updated" stamp proves the relay is alive.
+  // an unchanged board is edited again this often so its Updated stamp proves the relay is alive
   boardRefreshMs: number
-  // A critical alert active in Alertmanager this long without a page gets paged by the poll (missed webhook).
+  // a critical alert active in Alertmanager this long without a page gets paged by the poll (missed webhook)
   unnotifiedPageGraceMs: number
-  // A paged alert must be absent from Alertmanager this long before the poll resolves it. Alertmanager keeps alerts
-  // in memory, so this rides out its restarts until Prometheus re-sends.
+  // a paged alert must be absent from Alertmanager this long before the poll resolves it. Alertmanager keeps alerts in
+  // memory, so this rides out its restarts until Prometheus sends them again
   missingResolveGraceMs: number
 }
 
@@ -104,7 +104,7 @@ export type RelayDeps = {
   discord: Pick<DiscordClient, 'post' | 'edit'>
   alertmanager: () => Promise<ApiAlert[]>
   store: StateStore
-  // Pings the external dead man's switch; a missing ping is how a dead VM, stack or network still gets noticed.
+  // pings the external dead man's switch; a missing ping is how a dead VM, stack or network still gets noticed
   heartbeat?: () => Promise<void>
   config: RelayConfig
   now?: () => number
@@ -131,8 +131,8 @@ export class AlertRelay {
     return structuredClone(this.state)
   }
 
-  // Webhook path: page new critical alerts and resolve their messages immediately, then refresh the board. Throws if
-  // a page could not be delivered so Alertmanager retries the notification.
+  // pages new critical alerts and resolves their messages at once, then refreshes the board. throws if a page couldn't
+  // be delivered, so Alertmanager retries the notification
   handleWebhook(payload: WebhookPayload): Promise<void> {
     return this.serialize(async () => {
       const failures: unknown[] = []
@@ -169,8 +169,8 @@ export class AlertRelay {
     })
   }
 
-  // Poll path: Alertmanager's API is the source of truth. Pages critical alerts that never reached us, resolves pages
-  // whose alerts are gone, and redraws the board.
+  // Alertmanager's API is the source of truth: pages critical alerts that never reached us, resolves pages whose alerts
+  // are gone, and redraws the board
   sync(): Promise<void> {
     return this.serialize(async () => {
       const alerts = await this.deps.alertmanager()
@@ -250,7 +250,7 @@ export class AlertRelay {
     return Number.isFinite(endsAt) && endsAt > 0 && endsAt <= this.now() ? endsAt : this.now()
   }
 
-  // A late resolved webhook for an earlier episode must not close the page of the episode that followed it.
+  // a late resolved webhook for an earlier episode must not close the page of the episode that followed it
   private isNewerEpisodeThan(alert: Alert): boolean {
     const record = this.state.pages[alert.fingerprint]
 
@@ -260,12 +260,12 @@ export class AlertRelay {
   private async page(alert: Alert): Promise<void> {
     const existing = this.state.pages[alert.fingerprint]
 
-    // The same episode, or a retried webhook for an earlier one: the current page already covers it.
+    // the same episode, or a retried webhook for an earlier one: the current page already covers it
     if (existing && Date.parse(existing.alert.startsAt) >= Date.parse(alert.startsAt)) {
       return
     }
 
-    // The same series fired again after a resolution we never saw: close the old page, then page the new episode.
+    // the same series fired again after a resolution we never saw: close the old page, then page the new episode
     if (existing) {
       await this.resolve(alert.fingerprint, existing.alert, Date.parse(alert.startsAt))
     }
@@ -366,7 +366,7 @@ function pruneResolved(resolved: Record<string, number>, now: number): Record<st
   return Object.fromEntries(Object.entries(resolved).filter(([, at]) => now - at < resolvedMemoryMs))
 }
 
-// Keeps only what rendering a resolved page needs, so the state file stays small.
+// keeps only what rendering a resolved page needs, so the state file stays small
 function compact(alert: Alert): Alert {
   return {
     fingerprint: alert.fingerprint,

@@ -1,13 +1,10 @@
 import type { ApiAlert, PageRecord, RelayState, WebhookAlert, WebhookPayload } from './relay'
 import type { Alert } from './render'
 
-// checks for the json the relay reads from Alertmanager, Discord and its own state file
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-/** The webhook's payload, or null when it or one of its alerts isn't shaped like Alertmanager's. */
 export function readWebhookPayload(value: unknown): WebhookPayload | null {
   if (!isRecord(value)) {
     return null
@@ -22,12 +19,10 @@ export function readWebhookPayload(value: unknown): WebhookPayload | null {
   return alerts ? { alerts } : null
 }
 
-/** The alerts Alertmanager's API answered with, or null when one isn't shaped like an alert. */
 export function readApiAlerts(value: unknown): ApiAlert[] | null {
   return readList(value, isApiAlert)
 }
 
-/** The saved state, or null when the file holds something else. */
 export function readRelayState(value: unknown): RelayState | null {
   if (!isRecord(value)) {
     return null

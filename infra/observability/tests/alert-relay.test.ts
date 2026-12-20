@@ -353,7 +353,7 @@ describe('edit versus post', () => {
 
     expect(secondPage?.alert.startsAt).toBe(second.startsAt)
 
-    // The first episode's resolution or a retried firing webhook arriving late must not touch the second page.
+    // the first episode's resolution or a retried firing webhook arriving late must not touch the second page
     const before = discord.calls.length
 
     await relay.handleWebhook({ alerts: [alert({ status: 'resolved' })] })

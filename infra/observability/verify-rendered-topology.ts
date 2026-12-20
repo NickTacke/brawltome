@@ -65,8 +65,8 @@ const expectedSecretFiles: Record<string, string> = {
   otel_ingest_token: '/var/lib/brawltome-observability-secrets/otel-ingest-token',
 }
 
-// Dokploy attaches the project's internal default network to the service it routes the domain to. Tolerate exactly
-// that: a non-external `default` network that grafana alone joins. Anything else still fails the exact checks.
+// Dokploy attaches the project's internal default network to the service it routes the domain to. tolerate exactly
+// that: a non-external default network that grafana alone joins. anything else still fails the exact checks
 function withoutInjectedDefaultNetwork(
   services: Record<string, unknown>,
   networks: Record<string, unknown>,
@@ -226,7 +226,7 @@ function checkNodeExporter(violations: string[], nodeExporter: Record<string, un
   }
 }
 
-// The relay holds the Discord webhook and egress, so it may only see its own code (read-only) and its state directory.
+// the relay holds the Discord webhook and egress, so it may only see its own code (read-only) and its state directory
 function checkAlertRelay(violations: string[], relay: Record<string, unknown>): void {
   const volumes = Array.isArray(relay.volumes) ? relay.volumes : []
   const bind = (volume: unknown): volume is Record<string, unknown> => isRecord(volume) && volume.type === 'bind'
@@ -249,8 +249,8 @@ function checkAlertRelay(violations: string[], relay: Record<string, unknown>): 
     violations.push('alert-relay volumes must be exactly its read-only code and the state directory')
   }
 
-  // Docker cannot start a container whose primary network is the endpoint-less notifications overlay, so the
-  // always-attached observability network must win the primary slot.
+  // Docker can't start a container whose primary network is the endpoint-less notifications overlay, so the
+  // always-attached observability network must win the primary slot
   const networks = isRecord(relay.networks) ? relay.networks : {}
 
   const priority = (network: unknown) =>

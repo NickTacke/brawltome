@@ -1,5 +1,5 @@
-// Fake Discord webhook API for the synthetic alerting test: records every request, assigns message ids for
-// ?wait=true posts, supports editing messages in place, and can answer the next request with a 429.
+// fake Discord webhook API for the synthetic alerting test: records every request, assigns message ids for ?wait=true
+// posts, edits messages in place, and can answer the next request with a 429
 type RecordedRequest = { method: string; path: string; query: string; body: unknown; status?: number }
 
 const events: RecordedRequest[] = []
