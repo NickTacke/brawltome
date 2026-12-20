@@ -8,7 +8,8 @@ match. The guide for the sites is `docs/replay-api.md`.
 
 The `replay_api` schema, described in `db/tables.ts`:
 
-- `clients`: one row per key. The key itself is never stored, only its sha256 (`key_hash`) and its first 8
+- `clients`: one row per key, with the limits that key may spend (`daily_parse_limit` and
+  `request_limit_per_window`). The key itself is never stored, only its sha256 (`key_hash`) and its first 8
   characters (`key_prefix`), to tell keys apart in logs. A site has one live key at a time; a revoked key keeps its
   row.
 - `parses`: one row per file a client sent, by digest. A file sent again is the same parse, with `requested_at`
@@ -20,10 +21,14 @@ API's CORS rules allow only BrawlTome's own site and not the `Authorization` hea
 ## Keys
 
 ```bash
-DATABASE_URL=... bun run replay-api-client create --name <site> --daily-limit 500
+DATABASE_URL=... bun run replay-api-client create --name <site> --daily-limit 500 --request-limit 100
+DATABASE_URL=... bun run replay-api-client set-limits --name <site> --request-limit 400
 DATABASE_URL=... bun run replay-api-client revoke --name <site>
 DATABASE_URL=... bun run replay-api-client list
 ```
+
+Both limits are optional on `create`: a key made without them gets the defaults in `limits.ts`. `set-limits`
+changes either one on the live key and keeps the one it does not name.
 
 `create` writes the key to `~/.config/brawltome/replay-api-keys/<site>.key` (or `--folder <dir>`), readable by its
 owner only, and prints the path, never the key. Hand it over with `pbcopy < <file>`, then delete the file. To give a
@@ -31,7 +36,8 @@ site a new key, revoke the old one and create again.
 
 ## Procedures
 
-All three take the key as a bearer token, and each counts against the client's request budget (`admitApiClient`).
+All three take the key as a bearer token, and each counts against the request budget on the client's row
+(`admitApiClient`).
 
 - `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
   the pending cap (50 files waiting on their parse). The limits are checked again under a lock on the client's row,
@@ -45,8 +51,9 @@ All three take the key as a bearer token, and each counts against the client's r
 
 - `replays`, for storing and queueing files and reading where they stand.
 - The API reads the bearer token into the request context (`apiKey`).
-- `admitApiClient` on the module runtime: request-admission's `api-client` actor, 100 requests per client per
-  15 minutes.
+- `admitApiClient` on the module runtime: request-admission's `api-client` actor, which counts the request against
+  the client's `request_limit_per_window`. The window is request-admission's, 15 minutes, and is the same for every
+  client.
 
 ## Layout
 
