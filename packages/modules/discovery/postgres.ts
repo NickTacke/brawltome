@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import type {
   ClanDiscoveryFact,
   ClanProjectionEvent,
@@ -60,7 +60,12 @@ function playerTermRows(generationId: string, fact: PlayerDiscoveryFact): TermRo
   }))
 }
 
-async function replacePlayer(sql: Sql, generationId: string, fact: PlayerDiscoveryFact | null, brawlhallaId: number) {
+async function replacePlayer(
+  sql: Queryable,
+  generationId: string,
+  fact: PlayerDiscoveryFact | null,
+  brawlhallaId: number,
+) {
   await sql`
     DELETE FROM discovery.terms
     WHERE entity_kind = 'player' AND generation_id = ${generationId} AND entity_id = ${brawlhallaId}
@@ -79,7 +84,7 @@ async function replacePlayer(sql: Sql, generationId: string, fact: PlayerDiscove
 
 const maxPersistedReconciliationDifferences = 1_000
 
-async function replaceClan(sql: Sql, generationId: string, fact: ClanDiscoveryFact | null, clanId: number) {
+async function replaceClan(sql: Queryable, generationId: string, fact: ClanDiscoveryFact | null, clanId: number) {
   await sql`
     DELETE FROM discovery.terms
     WHERE entity_kind = 'clan' AND generation_id = ${generationId} AND entity_id = ${clanId}
@@ -106,7 +111,7 @@ async function replaceClan(sql: Sql, generationId: string, fact: ClanDiscoveryFa
 }
 
 async function replaceGenerationFromStream(
-  sql: Sql,
+  sql: Queryable,
   owner: ProjectionOwner,
   snapshot: ReconciliationSnapshot,
 ): Promise<void> {
@@ -171,7 +176,7 @@ function eagerSnapshot(
 }
 
 async function replaceGeneration(
-  sql: Sql,
+  sql: Queryable,
   owner: ProjectionOwner,
   snapshot: PlayerProjectionSnapshot | ClanProjectionSnapshot,
 ): Promise<void> {
@@ -329,9 +334,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
       return { appliedEvents: 0 }
     }
 
-    return client.begin(async (transaction) => {
-      const sql = transaction as unknown as Sql
-
+    return client.begin(async (sql) => {
       if (operationId) {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`discovery-effect:${operationId}`}, 200))`
         if (authorizeEffect && !(await authorizeEffect())) {
@@ -430,9 +433,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     owner: ProjectionOwner,
     snapshot: PlayerProjectionSnapshot | ClanProjectionSnapshot,
   ): Promise<void> {
-    await client.begin(async (transaction) => {
-      const sql = transaction as unknown as Sql
-
+    await client.begin(async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`discovery:${owner}`}, 200))`
 
       const [active] = await sql<Array<{ source_version: string | number }>>`
@@ -591,7 +592,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     memberCount: row.member_count,
   })
 
-  async function* projectedTermGroups(sql: Sql, owner: ProjectionOwner): AsyncGenerator<TermGroup> {
+  async function* projectedTermGroups(sql: Queryable, owner: ProjectionOwner): AsyncGenerator<TermGroup> {
     let entityId: number | null = null
     let terms: ComparableTerm[] = []
 
@@ -649,7 +650,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
   const sameTerms = (left: ComparableTerm[], right: ComparableTerm[]) =>
     left.length === right.length && left.every((term, index) => JSON.stringify(term) === JSON.stringify(right[index]))
 
-  async function compareProjection(sql: Sql, owner: ProjectionOwner, snapshot: ReconciliationSnapshot) {
+  async function compareProjection(sql: Queryable, owner: ProjectionOwner, snapshot: ReconciliationSnapshot) {
     let sourceFactCount = 0
     const expected = expectedTermGroups(owner, snapshot, () => sourceFactCount++)[Symbol.asyncIterator]()
     const projected = projectedTermGroups(sql, owner)[Symbol.asyncIterator]()
@@ -717,7 +718,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     }
   }
 
-  async function existingReconciliation(sql: Sql, operationId: string): Promise<ReconciliationResult | null> {
+  async function existingReconciliation(sql: Queryable, operationId: string): Promise<ReconciliationResult | null> {
     const [run] = await sql<
       Array<{
         run_id: string
@@ -792,9 +793,7 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
           const pendingEventCount = snapshot.pendingEventCount
           const oldestPendingAt = snapshot.oldestPendingAt
 
-          return client.begin(async (transaction) => {
-            const sql = transaction as unknown as Sql
-
+          return client.begin(async (sql) => {
             if (operationId) {
               await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`discovery-effect:${operationId}`}, 200))`
               if (authorizeEffect && !(await authorizeEffect())) {
