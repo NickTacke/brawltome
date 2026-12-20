@@ -14,7 +14,7 @@ import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
-import { noteWorkerReport } from '../maintenance'
+import { inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
 import { getMatch } from '../reads'
 import { storeReplayFile } from '../replay-files'
@@ -344,6 +344,25 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await readParseArt(artReadDeps(), replay.digest)).toMatchObject({ state: 'failed' })
     expect((await artJobs()).filter((job) => job.status === 'pending')).toEqual([])
+  })
+
+  test('the art queue is as old as the match that has waited longest for its art', async () => {
+    const matchId = await apiMatch()
+
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, match_id, patch, created_at)
+      VALUES ('match', ${matchId}, '11.00', clock_timestamp() - interval '2 hours')
+    `
+
+    expect((await inspectReplayQueue(database.sql)).oldestArtPendingAgeMs).toBeGreaterThanOrEqual(2 * 60 * 60 * 1000)
+  })
+
+  test('background art jobs do not age the art queue', async () => {
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, patch, created_at) VALUES ('predraw', '11.00', clock_timestamp() - interval '3 hours')
+    `
+
+    expect((await inspectReplayQueue(database.sql)).oldestArtPendingAgeMs).toBe(0)
   })
 
   test('a parse whose file became no match has no art and no addresses', async () => {

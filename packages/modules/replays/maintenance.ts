@@ -199,6 +199,8 @@ export type ReplayQueueInspection = {
   jobsByStatus: Record<'pending' | 'processing' | 'completed' | 'failed', number>
   // 0 when nothing waits
   oldestPendingAgeMs: number
+  // the oldest match whose art waits to be drawn; 0 when none does
+  oldestArtPendingAgeMs: number
 }
 
 export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspection> {
@@ -212,11 +214,21 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
     FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract')
   `
 
+  // a visitor or a replay-api art read is waiting on these; predraws and warms run in the background
+  const [oldestArt] = await sql<Array<{ ageMs: number | null }>>`
+    SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
+    FROM replays.art_jobs WHERE status = 'pending' AND kind = 'match'
+  `
+
   const jobsByStatus = { pending: 0, processing: 0, completed: 0, failed: 0 }
 
   for (const { status, count } of counts) {
     jobsByStatus[status] = count
   }
 
-  return { jobsByStatus, oldestPendingAgeMs: Number(oldest?.ageMs ?? 0) }
+  return {
+    jobsByStatus,
+    oldestPendingAgeMs: Number(oldest?.ageMs ?? 0),
+    oldestArtPendingAgeMs: Number(oldestArt?.ageMs ?? 0),
+  }
 }
