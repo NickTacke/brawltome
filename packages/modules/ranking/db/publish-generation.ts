@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import { lockActiveLeaderboardLease } from '@brawltome/queue'
 import type {
   LeaderboardGenerationCandidate,
@@ -47,7 +47,7 @@ function effectOperationIdOf(authorization: RankingPublicationAuthorization): st
 }
 
 async function insertSnapshot(
-  sql: Sql,
+  sql: Queryable,
   generationId: string,
   mode: LeaderboardMode,
   scope: LeaderboardScope,
@@ -102,7 +102,7 @@ async function insertSnapshot(
 
 // snapshots can only join an unfinalized generation, so readers never see one half written
 async function insertFinalizedGeneration(
-  sql: Sql,
+  sql: Queryable,
   operationId: string,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<void> {
@@ -135,7 +135,7 @@ async function insertFinalizedGeneration(
 
 // a publication is identified by its key; the same key under another operation or mode is someone else's effect
 async function existingPublication(
-  sql: Sql,
+  sql: Queryable,
   operationId: string,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult | null> {
@@ -171,7 +171,7 @@ function validateWindowScopes(candidate: LeaderboardGenerationCandidate): void {
  * newer window no longer supersedes it. Regional boards usually publish on their own first, but may come along.
  */
 export async function publishWindowGeneration(
-  sql: Sql,
+  sql: Queryable,
   authorization: RankingPublicationAuthorization,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult> {
@@ -220,7 +220,7 @@ function regionOf(candidate: LeaderboardGenerationCandidate) {
  * stays published even when the scan later fails or a newer window supersedes it.
  */
 export async function publishRegionGeneration(
-  sql: Sql,
+  sql: Queryable,
   authorization: RankingPublicationAuthorization,
   candidate: LeaderboardGenerationCandidate,
 ): Promise<PublicationResult> {

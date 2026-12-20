@@ -1,5 +1,5 @@
 import { leaderboardRecentMoverCount } from '@brawltome/contracts'
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type { RecentActivityEntry } from '../leaderboard'
 import type { ActivityRow, ComparedSnapshots } from './activity-rows'
 import { activityColumns, activityEntry, playedRows } from './activity-rows'
@@ -21,7 +21,7 @@ function entriesOf(rows: MoverRow[], list: MoverList): RecentActivityEntry[] {
  * Ranks everyone who played between the two snapshots, so a big climber further down the board still shows. Ties
  * go to the higher rating, then to the stored identity, so the lists never shuffle between reads.
  */
-export async function readRecentMovers(sql: Sql, snapshots: ComparedSnapshots): Promise<RecentMovers> {
+export async function readRecentMovers(sql: Queryable, snapshots: ComparedSnapshots): Promise<RecentMovers> {
   const rows = await sql<MoverRow[]>`
     WITH played AS (
       SELECT ${activityColumns(sql)}

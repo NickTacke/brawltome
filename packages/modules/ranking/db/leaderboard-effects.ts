@@ -1,4 +1,4 @@
-import type { Queryable, Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type {
   DeadLetterInspection,
   EffectState,
@@ -66,7 +66,7 @@ export async function readAppliedLeaderboardEffects(
 }
 
 export async function recordLeaderboardEffect(
-  transaction: Sql,
+  transaction: Queryable,
   lease: HeldLeaderboardLease,
 ): Promise<LeaderboardEffectResult> {
   const [result] = await transaction<Array<{ result: LeaderboardEffectResult }>>`

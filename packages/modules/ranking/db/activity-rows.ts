@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type { RecentActivityEntry } from '../leaderboard'
 import type { RegionalLeaderboardScope } from '../v1-leaderboard-source'
 import { rowsByRating } from './rows-by-rating'
@@ -23,7 +23,7 @@ export type ComparedSnapshots = {
 }
 
 /** The columns of an ActivityRow, read from `current` and `previous` rows joined by playedRows. */
-export function activityColumns(sql: Sql) {
+export function activityColumns(sql: Queryable) {
   return sql`
     current.rating_standing AS standing, current.identity_kind, current.player_one_id, current.player_one_name,
     current.player_two_id, current.player_two_name, current.region, current.rating,
@@ -37,7 +37,7 @@ export function activityColumns(sql: Sql) {
 
 // a row whose counters went down was reset, and one with only a rating change played no game we can count. a player
 // listed on a carried board is left out, whichever board their global row came from
-export function playedRows(sql: Sql, compared: ComparedSnapshots) {
+export function playedRows(sql: Queryable, compared: ComparedSnapshots) {
   const { currentSnapshotId, previousSnapshotId, carriedSnapshotIds } = compared
 
   return sql`
