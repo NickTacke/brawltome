@@ -50,6 +50,9 @@ jobs:
             echo "the bundle imports @brawltome/replay-player, which is not published"
             exit 1
           fi
+      # the bundled player has no version for pack to write, and nobody installing the viewer needs it
+      - run: npm pkg delete 'devDependencies.@brawltome/replay-player'
+        working-directory: packages/replay-viewer
       # bun pm pack writes the real versions in place of workspace: ranges, which npm would publish as they are
       - run: bun pm pack --filename package.tgz
         working-directory: packages/replay-viewer
