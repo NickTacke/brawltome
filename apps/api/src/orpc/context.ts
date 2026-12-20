@@ -45,6 +45,10 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
 
   if (apiKey) context.apiKey = apiKey
 
+  const acceptEncoding = request.headers.get('accept-encoding')
+
+  if (acceptEncoding !== null) context.acceptEncoding = acceptEncoding
+
   return context
 }
 

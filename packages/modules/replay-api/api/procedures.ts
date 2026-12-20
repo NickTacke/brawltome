@@ -5,6 +5,7 @@ import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
+import { acceptsGzip } from '../accept-encoding'
 import { authenticateClient } from '../clients'
 import { secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
@@ -41,10 +42,18 @@ const submitErrors = {
 const [, replayDataJsonSchema] = new ZodToJsonSchemaConverter().convert(replayDataSchema, { strategy: 'output' })
 
 const replayDataResponse = {
-  description: 'The parsed replay, gzip-encoded JSON',
-  headers: { 'content-encoding': { schema: { type: 'string' as const, const: 'gzip' } } },
+  description: 'The parsed replay as JSON, gzip-encoded for a caller whose Accept-Encoding takes gzip',
+  headers: {
+    'content-encoding': { schema: { type: 'string' as const, const: 'gzip' } },
+    vary: { schema: { type: 'string' as const, const: 'Accept-Encoding' } },
+  },
   content: { 'application/json': { schema: toOpenAPISchema(replayDataJsonSchema) } },
 }
+
+const replayDataHeaders = z.object({
+  vary: z.literal('Accept-Encoding'),
+  'content-encoding': z.literal('gzip').optional(),
+})
 
 // what the sites we invite call with their key, server to server
 export function createReplayApiProcedures(runtime: ModuleRuntime) {
@@ -129,19 +138,23 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       NOT_DONE: { status: 409, message: 'This parse is not done; fetch its data once its status is done' },
     })
     .input(replayParseIdSchema)
-    .output(z.object({ headers: z.object({ 'content-encoding': z.literal('gzip') }), body: z.file() }))
+    .output(z.object({ headers: replayDataHeaders, body: z.file() }))
     .handler(async ({ context, input, errors }) => {
       const digest = await findParseDigest(database.sql, context.client.id, input.id)
 
       if (!digest) throw errors.NOT_FOUND()
 
-      const bytes = await readReplayData({ database, objectStore: objectStore() }, digest)
+      const gzipped = await readReplayData({ database, objectStore: objectStore() }, digest)
 
-      if (!bytes) throw errors.NOT_DONE()
+      if (!gzipped) throw errors.NOT_DONE()
 
+      const isGzipped = acceptsGzip(context.acceptEncoding)
+      const bytes = isGzipped ? gzipped : Bun.gunzipSync(new Uint8Array(gzipped))
       const body = new File([new Uint8Array(bytes)], `${input.id}.json`, { type: 'application/json' })
 
-      return { headers: { 'content-encoding': 'gzip' }, body } as const
+      if (!isGzipped) return { headers: { vary: 'Accept-Encoding' }, body } as const
+
+      return { headers: { vary: 'Accept-Encoding', 'content-encoding': 'gzip' }, body } as const
     })
 
   return { submit, parse, data }

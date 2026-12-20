@@ -96,10 +96,12 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     return app.fetch(new Request('http://api.test/v1/replay-api/parses', { method: 'POST', headers, body: form }))
   }
 
-  async function read(key: string, path: string): Promise<Response> {
-    return app.fetch(
-      new Request(`http://api.test/v1/replay-api/parses/${path}`, { headers: { authorization: `Bearer ${key}` } }),
-    )
+  async function read(key: string, path: string, acceptEncoding?: string): Promise<Response> {
+    const headers: Record<string, string> = { authorization: `Bearer ${key}` }
+
+    if (acceptEncoding !== undefined) headers['accept-encoding'] = acceptEncoding
+
+    return app.fetch(new Request(`http://api.test/v1/replay-api/parses/${path}`, { headers }))
   }
 
   async function sent(key: string, bytes?: Uint8Array<ArrayBuffer>): Promise<Parse> {
@@ -192,6 +194,26 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect(responses.map((response) => response.status)).toEqual([429, 429, 429])
 
     for (const body of bodies) expect(body).toMatchObject({ code: 'RATE_LIMITED', data: { retryAfterSeconds: 42 } })
+  })
+
+  test('the data comes as plain json for a client that does not take gzip', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+
+    const plain = await read(key, `${parse.id}/data`, 'identity')
+    const data = replayDataSchema.parse(JSON.parse(await plain.text()))
+
+    expect(plain.headers.get('content-encoding')).toBeNull()
+    expect(plain.headers.get('vary')).toBe('Accept-Encoding')
+    expect(data).toMatchObject({ version: 1, build: 'dev-1' })
+
+    const gzipped = await read(key, `${parse.id}/data`, 'gzip, deflate')
+
+    expect(gzipped.headers.get('content-encoding')).toBe('gzip')
+    expect(gzipped.headers.get('vary')).toBe('Accept-Encoding')
+    expect(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await gzipped.bytes())))).toEqual(data)
   })
 
   test('the daily limit counts files sent today, and sending one of them again is free', async () => {

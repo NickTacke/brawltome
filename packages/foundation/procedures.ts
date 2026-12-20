@@ -7,6 +7,8 @@ export type RequestContext = {
   visitorSessionToken?: string
   // the raw key a replay-api client sends as a bearer token, so replay-api can check it
   apiKey?: string
+  // the caller's Accept-Encoding, for a procedure that answers with an encoded body; absent when they sent none
+  acceptEncoding?: string
 }
 
 /** The name the API's OpenAPI document gives the internal secret scheme. */
