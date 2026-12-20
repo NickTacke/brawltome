@@ -55,6 +55,47 @@ export async function createTestDatabase({ label, modules }: CreateTestDatabaseO
   }
 }
 
+// the roles production creates before any migration runs, which some migrations grant to
+const serverRoles = ['brawltome_runtime', 'brawltome_dead_letter'] as const
+
+const duplicateObject = '42710'
+const uniqueViolation = '23505'
+
+// roles belong to the whole server, so test files running in parallel share them: they are created once and never
+// dropped, because a drop races the grants another file's migrations make
+export async function ensureServerRoles(): Promise<void> {
+  const serverUrl = process.env.DATABASE_URL
+
+  if (!serverUrl) {
+    throw new Error('DATABASE_URL is required to create the production roles')
+  }
+
+  for (const role of serverRoles) {
+    await ensureServerRole(serverUrl, role)
+  }
+}
+
+async function ensureServerRole(serverUrl: string, role: string): Promise<void> {
+  const statement = `CREATE ROLE ${role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`
+
+  try {
+    await runAsAdmin(serverUrl, statement)
+  } catch (error) {
+    if (isCreatedByAnotherFile(error)) {
+      return
+    }
+
+    throw new Error(`create the ${role} role: ${errorMessage(error)}`, { cause: error })
+  }
+}
+
+// a concurrent CREATE ROLE can fail on the catalog's unique index instead of the duplicate check
+function isCreatedByAnotherFile(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+
+  return code === duplicateObject || code === uniqueViolation
+}
+
 // another client on a test database, like the one a separate or restarted process opens; the caller closes it
 export function openTestClient(connectionString: string): Database {
   return createDatabase(connectionString, { maxConnections: clientConnections, applicationName: testApplicationName })
