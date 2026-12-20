@@ -1,5 +1,6 @@
 import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { useEffect, useState } from 'react'
+import { useAttempt } from './useAttempt'
 import { track } from '@/lib/analytics/browser'
 import type { AnalyticsEventInput } from '@/lib/analytics/schema'
 import { trpc } from '@/lib/trpc'
@@ -22,10 +23,11 @@ type SearchOptions = { isActive: boolean; isEnabled?: boolean }
 // the last result stays up while a newer query runs, and a failed search keeps the previous hits
 export function useLocalSearch(query: string, source: SearchSource, options: SearchOptions) {
   const { isActive, isEnabled = true } = options
-  const [result, setResult] = useState<LocalSearchResult | null>(null)
+  const attemptId = useAttempt(isActive && isEnabled ? query : null)
+  const [answer, setAnswer] = useState<{ attemptId: number; result: LocalSearchResult } | null>(null)
 
-  if (!isActive && result !== null) {
-    setResult(null)
+  if (!isActive && answer !== null) {
+    setAnswer(null)
   }
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function useLocalSearch(query: string, source: SearchSource, options: Sea
           latencyMs: latencyMs(),
         })
 
-        setResult({ query, players: data.players, clans: data.clans, failed: false })
+        setAnswer({ attemptId, result: { query, players: data.players, clans: data.clans, failed: false } })
       })
       .catch(() => {
         if (cancelled) {
@@ -62,20 +64,24 @@ export function useLocalSearch(query: string, source: SearchSource, options: Sea
 
         track({ name: 'search.failed', source, latencyMs: latencyMs() })
 
-        setResult((previous) => ({
-          query,
-          players: previous?.players ?? [],
-          clans: previous?.clans ?? [],
-          failed: true,
+        setAnswer((previous) => ({
+          attemptId,
+          result: {
+            query,
+            players: previous?.result.players ?? [],
+            clans: previous?.result.clans ?? [],
+            failed: true,
+          },
         }))
       })
 
     return () => {
       cancelled = true
     }
-  }, [query, source, isActive, isEnabled])
+  }, [query, source, isActive, isEnabled, attemptId])
 
-  const isSearching = isActive && isEnabled && result?.query !== query
+  const result = answer?.result ?? null
+  const isSearching = isActive && isEnabled && answer?.attemptId !== attemptId
 
   return { result, isSearching }
 }

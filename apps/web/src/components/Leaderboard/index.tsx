@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui'
+import { useAttempt } from '@/hooks/useAttempt'
 import { track } from '@/lib/analytics/browser'
 import { saveAccountPreferences, useAccount, useAccountPreferences } from '@/lib/auth'
 import { isOneOf } from '@/lib/is-one-of'
@@ -80,7 +81,9 @@ export function Leaderboard() {
   const [preferencesSaving, setPreferencesSaving] = useState(false)
   const [requestVersion, setRequestVersion] = useState(0)
   const scopeKey = `${bracket}:${region}`
-  const requestKey = `${scopeKey}:${page}:${requestVersion}`
+  const pageKey = `${scopeKey}:${page}:${requestVersion}`
+  const attemptId = useAttempt(waitForPreferences ? null : pageKey)
+  const requestKey = `${pageKey}:${attemptId}`
 
   const updateFilters = useCallback(
     (next: Partial<LeaderboardFilters>) => {
