@@ -93,12 +93,12 @@ export class ProcessPool {
     return pool
   }
 
-  /** Whether a process for the newest patch is running; the worker claims nothing while none is. */
+  // whether a process for the newest patch is running
   isReady(): boolean {
     return this.groups[0]?.some((slot) => slot.live !== null) ?? false
   }
 
-  /** Plays a replay on the newest patch, and on the previous one when bh-native says it's from there. */
+  // on the newest patch, and on the previous one when bh-native says it's from there
   async play(replayPath: string): Promise<PlayAnswer> {
     let lastVersion = 'unknown'
 
@@ -125,10 +125,8 @@ export class ProcessPool {
     }
   }
 
-  /**
-   * What the worker tells the api when it claims: its bh-native build and the patches it runs. A process that hasn't
-   * answered yet counts by its folder's name, so a restarted worker still reports the patch it can play.
-   */
+  // a process that hasn't answered yet counts by its folder's name, so a restarted worker still reports the patch it
+  // can play
   report(): { build: string; patches: string[] } {
     const patches = new Set<string>()
 
@@ -142,15 +140,12 @@ export class ProcessPool {
     return { build: this.config.build, patches: [...patches] }
   }
 
-  /** How many bh-native processes are running now. */
   runningCount(): number {
     return this.groups.flat().filter((slot) => slot.live !== null).length
   }
 
-  /**
-   * Stops every process past the first count, newest patch first, once the replays it was given are answered, so an
-   * art export has the memory. A replay for a patch left with no process waits until unlimit.
-   */
+  // stops every process past the first count, newest patch first, once its replays are answered, so an art export has
+  // the memory. a replay for a patch left with no process waits until unlimit
   async limitTo(count: number): Promise<void> {
     const stopped = this.groups.flat().slice(count)
 
@@ -165,7 +160,6 @@ export class ProcessPool {
     await Promise.all(stopped.map((slot) => this.stopWhenIdle(slot)))
   }
 
-  /** Starts the processes limitTo stopped again. */
   unlimit(): void {
     for (const slot of this.groups.flat()) {
       if (!slot.isParked) {

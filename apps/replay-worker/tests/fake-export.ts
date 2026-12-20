@@ -1,10 +1,9 @@
-// stands in for the brawlhalla-anims export (`export.ts plan|render|warm|predraw`, see its README) in tests. The
-// line's `fake` field says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render. A warm for
-// patch 11.01 never ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level
-// out, 11.04 with a very long reason. A predraw names three sets; its draw for 11.01 draws the first and never ends,
-// and the one for 11.03 fails the last. With --sets, plan and render name every set of the index, and refuse an index
-// of another set format or game file as the export does. It writes files named the way the export names them, with
-// tiny bodies
+// stands in for the brawlhalla-anims export (export.ts plan|render|warm|predraw, see its README). the line's fake field
+// says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render. a warm for patch 11.01 never
+// ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very
+// long reason. a predraw names three sets; its draw for 11.01 draws the first and never ends, and the one for 11.03
+// fails the last. with --sets, plan and render name every set of the index, and refuse an index of another set format
+// or game file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -31,7 +30,7 @@ export const fakeSets = [`art/${'a'.repeat(32)}.json`, `art/${'b'.repeat(32)}.js
 export const fakeSetFormat = 4
 export const fakeGameFile = new TextEncoder().encode('FWS fake BrawlhallaAir.swf')
 
-/** The set index predraw name writes for a patch, and its store path; a test may name it in another format or game. */
+// the set index predraw name writes for a patch, and its store path
 export function fakeSetIndex(
   patch: string,
   origin: { format?: number; game?: string } = {},
@@ -54,19 +53,19 @@ export function fakeSetIndex(
   return { path: `sets/${createHash('sha256').update(text).digest('hex').slice(0, 32)}.json`, text }
 }
 
-/** A set's two sheets, the base and its weights, named by their content. */
+// the base and its weights, named by their content
 export function fakeSetSheets(path: string): Array<{ path: string; bytes: Uint8Array }> {
   return [fakeSheet(`${path} base`), fakeSheet(`${path} weights`)]
 }
 
-/** The sheet the fake draws an art group or map on, named by its content as the export names it. */
+// named by its content, as the export names it
 export function fakeSheet(path: string): { path: string; bytes: Uint8Array } {
   const bytes = new TextEncoder().encode(`RIFF\0\0\0\0WEBP${path}`)
 
   return { path: `sheets/${sha1Name(bytes)}.webp`, bytes }
 }
 
-/** The animation pack every fake render writes. */
+// the animation pack every fake render writes
 export function fakePack(): { path: string; bytes: Uint8Array } {
   const bytes = new TextEncoder().encode('pack')
 

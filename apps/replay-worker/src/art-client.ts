@@ -2,8 +2,7 @@ import type { WorkerReport } from './api-client'
 import { isSetIndexPath } from './art-files'
 import { isRecord, isStringArray } from './json'
 
-// the api's /internal/replays/art routes, as the worker calls them. the worker holds no storage keys: every art file
-// goes through the api, which checks it before it reaches the bucket
+// the worker holds no storage keys: every art file goes through the api, which checks it before it reaches the bucket
 
 const REQUEST_TIMEOUT_MS = 30_000
 // a result writes the manifest to the bucket before it answers, so it gets longer
@@ -13,8 +12,7 @@ const PATHS_PER_CALL = 2000
 // the job id names the job's files under the work folder, so it must be nothing but an id
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-// what the art loop reports with each claim: the parse report, the art format, and the format of the pre-drawn sets
-// its export draws, null when it draws none
+// setFormat is the format of the pre-drawn sets the export draws, null when it draws none
 export type ArtReport = WorkerReport & { setFormat: number | null }
 
 // a match job draws one match, a warm job a patch's maps and default looks, a predraw job a patch's pre-drawn sets
@@ -49,16 +47,14 @@ export type ArtResult = {
 }
 export type ArtFailureCode = 'no-animations' | 'export-failed' | 'worker-error'
 
-/** The api answered 409: the attempt lost its lease, so nothing more it sends about the job counts. */
+// 409: the attempt lost its lease, so nothing more it sends about the job counts
 export class LeaseLostError extends Error {}
 
-/**
- * A result got no answer: the api may have stored it or not. It is never sent again, nor followed by a failure: a
- * second complete or a failure racing the first could undo it. The lease running out settles it.
- */
+// the api may have stored the result or not. it is never sent again nor followed by a failure, which could undo it; the
+// lease running out settles it
 export class ResultUnansweredError extends Error {}
 
-/** The api answered 422: it won't take a file or the manifest, so the export made something it can't store. */
+// 422: the api won't store a file or manifest the export made
 export class ArtRefusedError extends Error {}
 
 export type ArtClient = {

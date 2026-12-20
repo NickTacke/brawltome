@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 
-/** The patch folders under the game root (`/srv/brawlhalla/11.00`), newest first. */
+// newest first, each a folder like /srv/brawlhalla/11.00
 export function listPatches(gameRoot: string): string[] {
   return readdirSync(gameRoot, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && /^\d+(\.\d+)*$/.test(entry.name))

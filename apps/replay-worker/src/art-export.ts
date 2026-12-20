@@ -1,5 +1,5 @@
-// the brawlhalla-anims export bundle, run as a child process: `plan`, `render` and `warm` (see "Export format" in its
-// README). Each run is one process, which is killed once it runs out of the time it was given or its signal aborts
+// the brawlhalla-anims export bundle, see "Export format" in its README. each run is one process, killed once it runs
+// out of time or its signal aborts
 
 // stopped: killed because its signal aborted
 export type ExportRun =
@@ -16,7 +16,6 @@ export type ExporterConfig = {
   command: string[]
 }
 
-/** The node command that runs the bundle at animsPath. */
 export function exportCommand(animsPath: string): string[] {
   // a 2v2 render peaks near 1.2 GB; the cap stops a runaway one before it takes the game processes' memory
   return [`${animsPath}/node/bin/node`, '--max-old-space-size=3072', `${animsPath}/scripts/export.ts`]

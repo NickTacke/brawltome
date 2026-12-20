@@ -1,5 +1,3 @@
-// the api's /internal/replays routes, as the worker calls them
-
 const REQUEST_TIMEOUT_MS = 30_000
 
 export type ClaimedReplay = { jobId: string; leaseToken: string; kind: string; bytes: Uint8Array }

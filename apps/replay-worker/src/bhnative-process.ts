@@ -41,7 +41,7 @@ export class BhnativeProcess {
     })
   }
 
-  /** Starts the game and resolves once it says it's ready; rejects if it exits or takes longer than readyTimeoutMs. */
+  // resolves once the game says it's ready, rejects if it exits or takes longer than readyTimeoutMs
   static async start(command: string[], gameFolder: string, readyTimeoutMs = 300_000): Promise<BhnativeProcess> {
     const child = Bun.spawn([...command, 'replay', gameFolder, '--stdin'], {
       stdin: 'pipe',
@@ -74,10 +74,8 @@ export class BhnativeProcess {
     return started
   }
 
-  /**
-   * Plays one replay; calls are answered one at a time, in the order they were made. The timeout starts when the
-   * replay reaches the game, not while it waits behind others; a replay that runs out of time kills the process.
-   */
+  // calls are answered one at a time, in order. the timeout starts when the replay reaches the game, not while it waits
+  // behind others; a replay that runs out of time kills the process
   play(replayPath: string, timeoutMs: number): Promise<ReplayAnswer | 'timed-out'> {
     const answer = this.queue.then(() => this.send(replayPath, timeoutMs))
 

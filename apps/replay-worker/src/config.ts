@@ -36,7 +36,7 @@ export type WorkerConfig = {
 
 type Env = Record<string, string | undefined>
 
-/** The worker's settings; the defaults match what the replay role in ax42-infra mounts into the container. */
+// the defaults match what the replay role in ax42-infra mounts into the container
 export function readConfig(env: Env): WorkerConfig {
   const token = env.REPLAY_WORKER_TOKEN
 
@@ -66,10 +66,8 @@ export function readConfig(env: Env): WorkerConfig {
   }
 }
 
-/**
- * The art format the export bundle writes, which the worker reports with each claim; null turns art off, for a
- * worker without the bundle. Read from the bundle's source, since asking the export itself means loading the game.
- */
+// null turns art off, for a worker without the bundle. read from the bundle's source, since asking the export means
+// loading the game
 export function readArtFormat(animsPath: string): number | null {
   if (!existsSync(join(animsPath, 'scripts', 'export.ts'))) {
     return null
@@ -86,11 +84,7 @@ export function readArtFormat(animsPath: string): number | null {
   return format === undefined ? null : Number(format)
 }
 
-/**
- * The format of the pre-drawn sets the export bundle draws and draws matches from; null for a bundle from before
- * `render --sets`, whose worker then gets no predraw job and no set index. Read from the bundle's source like the art
- * format.
- */
+// null for a bundle from before render --sets, whose worker then gets no predraw job and no set index
 export function readSetFormat(animsPath: string): number | null {
   const scripts = ['predraw-draw.ts', 'export-sets.ts'].map((name) => join(animsPath, 'scripts', name))
 

@@ -1,5 +1,3 @@
-// checks for json the worker reads from the export and the api
-
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

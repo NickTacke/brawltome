@@ -38,7 +38,6 @@ export type ArtRunnerDeps = {
   // bh-native processes left running while the export draws
   processesDuringArt: number
   renewEveryMs: number
-  // how long a plan or render may take, and how long a warm may
   exportTimeoutMs: number
   warmTimeoutMs: number
   // how long naming a patch's sets may take, and how long drawing them may
@@ -95,7 +94,7 @@ function readExportPlan(stdout: string): ExportPlan | null {
 export class ArtRunner {
   constructor(private readonly deps: ArtRunnerDeps) {}
 
-  /** Claims one art job, exports its art and answers; 'idle' when the api had nothing to do. */
+  // claims one art job, exports its art and answers
   async runOnce(): Promise<'idle' | 'done'> {
     const report = { ...this.deps.pool.report(), artFormat: this.deps.artFormat, setFormat: this.deps.setFormat }
     const job = await this.deps.art.claim(report)

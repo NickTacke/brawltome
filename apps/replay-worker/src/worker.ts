@@ -13,7 +13,7 @@ export type WorkerDeps = {
   artFormat: number | null
 }
 
-/** Claims one replay, plays it and sends the answer; 'idle' when the api had nothing to do. */
+// claims one replay, plays it and sends the answer
 export async function runOnce(deps: WorkerDeps): Promise<'idle' | 'done'> {
   // with no bh-native running every claim would fail its job, so nothing is claimed until one is back
   if (!deps.pool.isReady()) {
