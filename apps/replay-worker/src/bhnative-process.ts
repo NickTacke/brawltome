@@ -68,7 +68,7 @@ export class BhnativeProcess {
       throw error
     }
 
-    // it rejects the waiting replays itself when the answers stop
+    // never rejects: a failed read rejects the waiting replays itself, and an exit rejects them through exited
     void started.readAnswers()
 
     return started
