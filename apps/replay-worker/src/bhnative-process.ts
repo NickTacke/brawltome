@@ -1,4 +1,5 @@
 import type { Subprocess } from 'bun'
+import { isRecord } from './json'
 
 // one `bhnative replay <game folder> --stdin` process: it starts the game once, then answers each replay path it
 // reads on stdin with one JSON line on stdout, in order
@@ -113,32 +114,29 @@ export class BhnativeProcess {
   }
 
   private learnFrom(raw: string): ReplayAnswer {
-    const parsed = JSON.parse(raw) as {
-      exit: number
-      patch?: string
-      replayVersion?: string
-      gameVersion?: string
-      stats?: { ReplayVersion?: number }
+    const parsed: unknown = JSON.parse(raw)
+
+    if (!isRecord(parsed) || typeof parsed.exit !== 'number') {
+      throw new Error(`bhnative for ${this.gameFolder} answered without an exit code: ${raw.slice(0, 200)}`)
     }
 
-    if (parsed.exit === 0 && parsed.patch) {
-      this.patch = parsed.patch
-      if (parsed.stats?.ReplayVersion !== undefined) {
-        this.gameVersion = String(parsed.stats.ReplayVersion)
+    const patch = typeof parsed.patch === 'string' ? parsed.patch : undefined
+    const replayVersion = versionText(parsed.replayVersion)
+    const gameVersion = versionText(parsed.gameVersion)
+    const statsReplayVersion = isRecord(parsed.stats) ? versionText(parsed.stats.ReplayVersion) : undefined
+
+    if (parsed.exit === 0 && patch) {
+      this.patch = patch
+      if (statsReplayVersion !== undefined) {
+        this.gameVersion = statsReplayVersion
       }
     }
 
-    if (parsed.exit === 3 && parsed.gameVersion) {
-      this.gameVersion = String(parsed.gameVersion)
+    if (parsed.exit === 3 && gameVersion) {
+      this.gameVersion = gameVersion
     }
 
-    return {
-      exit: parsed.exit,
-      patch: parsed.patch,
-      replayVersion: parsed.replayVersion === undefined ? undefined : String(parsed.replayVersion),
-      gameVersion: parsed.gameVersion === undefined ? undefined : String(parsed.gameVersion),
-      raw,
-    }
+    return { exit: parsed.exit, patch, replayVersion, gameVersion, raw }
   }
 
   private async readAnswers(): Promise<void> {
@@ -146,6 +144,11 @@ export class BhnativeProcess {
       this.waiters.shift()?.resolve(line)
     }
   }
+}
+
+// the versions come as numbers or text; either reads as text
+function versionText(value: unknown): string | undefined {
+  return typeof value === 'number' || typeof value === 'string' ? String(value) : undefined
 }
 
 async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: string): Promise<void> {
