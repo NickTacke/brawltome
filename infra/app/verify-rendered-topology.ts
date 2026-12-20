@@ -554,13 +554,24 @@ function isPresent(value: unknown): boolean {
 }
 
 function sameSecretAttachments(value: unknown, expected: string[]): boolean {
-  if (!Array.isArray(value) || value.some((item) => !isRecord(item))) {
+  if (!Array.isArray(value)) {
     return false
   }
 
-  const actual = value.map((item) => String(item.source))
+  const items: unknown[] = value
+  const attachments = items.filter(isRecord)
 
-  return sameValues(actual, expected) && value.every((item) => item.target === `/run/secrets/${String(item.source)}`)
+  if (attachments.length !== items.length) {
+    return false
+  }
+
+  const actual = attachments.map((attachment) => String(attachment.source))
+
+  const isMountedByName = attachments.every(
+    (attachment) => attachment.target === `/run/secrets/${String(attachment.source)}`,
+  )
+
+  return sameValues(actual, expected) && isMountedByName
 }
 
 function sameLabels(actual: Record<string, unknown>, expected: Record<string, string>): boolean {
