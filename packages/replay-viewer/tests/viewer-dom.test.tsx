@@ -365,10 +365,16 @@ test('overlay toggles change what the viewer shows', () => {
   expect(container.textContent).toContain('Jump')
 })
 
-test('the inputs sit under the stage, not over it', () => {
+test('the inputs sit under the controls, not over the stage', () => {
   render({ defaultOverlays: { inputs: true } })
 
   expect(container.querySelector('.btv-stage .btv-inputs')).toBeNull()
+  expect(container.querySelector('.btv-controls + .btv-inputs')).not.toBeNull()
+})
+
+test('the inputs sit under the stage when the controls are off', () => {
+  render({ controls: false, defaultOverlays: { inputs: true } })
+
   expect(container.querySelector('.btv-stage + .btv-inputs')).not.toBeNull()
 })
 

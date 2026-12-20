@@ -7,8 +7,9 @@ on a canvas, drawn with your own art. It plays at game speed with a follow camer
 It comes with plain art (slot-coloured figures that show facing and the held weapon), so it works before you write
 any art of your own.
 
-There is no stage yet: timelines don't carry the platforms, walls or blast zones, so the players move over a grid. The
-stage will come as a new timeline field, and the viewer draws it once it does, with no change on your side.
+There is no stage yet: timelines don't carry the platforms, walls or blast zones, so the plain art draws the players
+over a grid. The stage will come as a new timeline field. The plain art draws it then with no change on your side; your
+own art gets it in `drawStage`.
 
 ## Install
 
@@ -39,11 +40,13 @@ Then play it:
 
 ```tsx
 // browser
-import type { ReplayTimeline } from '@brawltome/api-client'
+import type { ReplayData, ReplayTimeline } from '@brawltome/api-client'
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import { useEffect, useState } from 'react'
 
-export function MatchReplay({ parseId }: { parseId: string }) {
+type Props = { parseId: string; players: ReplayData['match']['players'] }
+
+export function MatchReplay({ parseId, players }: Props) {
   const [timeline, setTimeline] = useState<ReplayTimeline>()
 
   useEffect(() => {
@@ -59,17 +62,14 @@ export function MatchReplay({ parseId }: { parseId: string }) {
   return (
     <ReplayViewer
       timeline={timeline}
-      players={[
-        { slot: 1, name: 'Player A' },
-        { slot: 2, name: 'Player B' },
-      ]}
+      players={players}
       defaultOverlays={{ inputs: true, trail: true }}
     />
   )
 }
 ```
 
-`players` takes `data.match.players` from `getData` as it is, for names in the HUD and the inputs.
+`players` is `data.match.players` from `getData`, as it is, for names in the HUD and the inputs.
 
 A timeline is a few hundred kilobytes to a few megabytes of JSON. It never changes once parsed, so cache it.
 
@@ -190,7 +190,7 @@ To change the plain art's colours, pass options: `plainArt({ background: '#000',
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
 | `controls` | `boolean` | `true` | the control bar under the stage |
 | `keyboard` | `boolean` | `true` | the shortcuts below |
-| `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent |
+| `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar and the inputs row add height below it |
 | `onError` | `(error: Error) => void` | `reportError` | a failed preload or a draw call that throws |
 | `className`, `style` | | | on the outer element |
 
@@ -215,7 +215,7 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | Name | Shows |
 | --- | --- |
 | `hud` | each player's name, damage and stocks, over the top of the stage. Its toggle reads "Damage and stocks" |
-| `inputs` | the buttons each player holds and their move, in a row under the stage |
+| `inputs` | the buttons each player holds and their move, in a row under the control bar |
 | `trail` | the last `trailSteps` of each player's path |
 | `path` | each player's path through their current stock, from their latest spawn up to the step shown |
 | `stun` | a ring on players in hitstun |

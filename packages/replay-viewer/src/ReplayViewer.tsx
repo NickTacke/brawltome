@@ -230,8 +230,6 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
         {preload === 'loading' ? <div className="btv-status">Loading art</div> : null}
         {overlays.hud ? <Hud match={match} step={playback.step} /> : null}
       </div>
-      {/* under the stage, so the panels never cover the bottom of the level */}
-      {overlays.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
       {controls ? (
         <Controls
           match={match}
@@ -242,6 +240,8 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
           onOverlaysChange={setOverlays}
         />
       ) : null}
+      {/* under the controls, so the panels never cover the level and the toggle never moves when they appear */}
+      {overlays.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
     </div>
   )
 }
