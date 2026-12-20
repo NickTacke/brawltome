@@ -32,7 +32,7 @@ describe('telemetry foundation', () => {
     await telemetry.run(context, async () => {
       await Promise.resolve()
       expect(telemetry.current()).toEqual(context)
-      telemetry.logger.info('request.completed', { route: 'trpc' })
+      telemetry.logger.info('request.completed', { route: 'orpc' })
     })
 
     await telemetry.flush(50)
@@ -520,7 +520,7 @@ describe('telemetry foundation', () => {
     telemetry.metrics.add('http_server_requests_total', 1, {
       runtime: 'api',
       method: 'GET',
-      route: 'trpc',
+      route: 'orpc',
       status_class: '2xx',
     })
 
@@ -536,7 +536,7 @@ describe('telemetry foundation', () => {
     telemetry.metrics.observe('http_server_duration_ms', 125, {
       runtime: 'api',
       method: 'GET',
-      route: 'trpc',
+      route: 'orpc',
       status_class: '2xx',
     })
 
@@ -573,7 +573,7 @@ describe('telemetry foundation', () => {
 
     const output = renderPrometheus([...telemetry.metrics.snapshot(), ...operationTelemetry.metrics.snapshot()])
 
-    expect(output).toContain('http_server_requests_total{method="GET",route="trpc",runtime="api",status_class="2xx"} 1')
+    expect(output).toContain('http_server_requests_total{method="GET",route="orpc",runtime="api",status_class="2xx"} 1')
     expect(output).toContain('http_server_duration_ms_bucket')
     expect(output).not.toContain('unknown-id-123')
     expect(output).toContain('kind="ranked-player-pulse"')
