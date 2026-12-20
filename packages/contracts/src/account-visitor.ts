@@ -7,7 +7,7 @@ const utcDateTime = z.iso
   .regex(/Z$/, 'date-time must use the UTC Z suffix')
   .meta({ format: 'date-time' })
 
-// the same ceiling as the tRPC pinned players read, which keeps legacy accounts above the pin limit readable
+// accounts that pinned more before the limit of 20 stay readable
 const maximumPinnedPlayers = 100
 
 const anonymousSessionSchema = z.object({ status: z.literal('anonymous') }).strict()

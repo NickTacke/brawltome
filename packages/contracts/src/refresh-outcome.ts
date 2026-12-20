@@ -67,5 +67,4 @@ export const playerRefreshResponseSchema = z
 
 export type RefreshOutcomeContract = z.infer<typeof refreshOutcomeSchema>
 export type PlayerRefreshInputContract = z.infer<typeof playerRefreshInputSchema>
-export type DiscordPlayerRefreshInputContract = z.infer<typeof discordPlayerRefreshInputSchema>
 export type PlayerRefreshResponseContract = z.infer<typeof playerRefreshResponseSchema>

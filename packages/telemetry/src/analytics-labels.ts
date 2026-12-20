@@ -35,46 +35,6 @@ export const analyticsFeatures = [
   'command_palette.open',
 ] as const
 
-export const analyticsTrpcProcedure = [
-  'account.current',
-  'account.preferences',
-  'account.updatePreferences',
-  'account.primaryPlayer',
-  'account.playerShortcuts',
-  'account.pinnedPlayers',
-  'account.pinPlayer',
-  'account.unpinPlayer',
-  'account.reorderPinnedPlayers',
-  'status.discordReady',
-  'player.referenceById',
-  'player.rankedById',
-  'player.careerById',
-  'player.requestRefresh',
-  'player.refresh',
-  'clan.byId',
-  'clan.membershipByPlayerId',
-  'clan.refresh',
-  'search.local',
-  'leaderboard.get',
-  'leaderboard.recentActivity',
-  'statistics.legendMeta',
-  'statistics.legendMetaHistory',
-  'statistics.careerWeaponUsage',
-  'statistics.careerWeaponUsageHistory',
-  'other',
-] as const
-export const analyticsTrpcCode = [
-  'BAD_REQUEST',
-  'UNAUTHORIZED',
-  'FORBIDDEN',
-  'NOT_FOUND',
-  'TIMEOUT',
-  'TOO_MANY_REQUESTS',
-  'INTERNAL_SERVER_ERROR',
-  'NETWORK',
-  'OTHER',
-] as const
-
 // what visitors type and what errors say can name a person, so analytics text goes through these before it is logged
 const stripSecrets = (text: string): string =>
   text

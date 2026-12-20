@@ -75,25 +75,20 @@ async function peakConnectionsDuring(work: Promise<unknown>): Promise<Connection
   return peak
 }
 
-function trpcUrl(port: number, procedure: string, input: unknown): string {
-  const encoded = encodeURIComponent(JSON.stringify({ json: input }))
-
-  return `http://127.0.0.1:${port}/trpc/${procedure}?input=${encoded}`
-}
-
 // reads that land in different modules: ranking, discovery, player, clan, refresh operations and admission
 function apiRequests(port: number): Array<() => Promise<Response>> {
+  const api = `http://127.0.0.1:${port}`
   const internal = { headers: { 'x-internal-secret': internalSecret } }
   const metrics = { headers: { 'x-metrics-secret': metricsSecret } }
 
   return [
-    () => fetch(trpcUrl(port, 'leaderboard.get', { mode: '1v1', region: 'all', page: 1 })),
-    () => fetch(trpcUrl(port, 'search.local', { query: 'connection burst' })),
-    () => fetch(trpcUrl(port, 'player.rankedById', { id: 1 }), internal),
-    () => fetch(trpcUrl(port, 'player.careerById', { id: 1 }), internal),
-    () => fetch(trpcUrl(port, 'player.referenceById', { id: 1 }), internal),
-    () => fetch(trpcUrl(port, 'clan.byId', { id: 1 }), internal),
-    () => fetch(`http://127.0.0.1:${port}/metrics`, metrics),
+    () => fetch(`${api}/v1/leaderboards/1v1/EU?page=1`, internal),
+    () => fetch(`${api}/v1/search?query=connection%20burst`, internal),
+    () => fetch(`${api}/v1/players/1/ranked`, internal),
+    () => fetch(`${api}/v1/players/1/career`, internal),
+    () => fetch(`${api}/v1/players/1/reference`, internal),
+    () => fetch(`${api}/v1/clans/1`, internal),
+    () => fetch(`${api}/metrics`, metrics),
   ]
 }
 

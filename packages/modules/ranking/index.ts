@@ -18,8 +18,6 @@ import { publishRegionsApart } from './migrations/0015-publish-regions-apart'
 import { cascadeLeaderboardEffects } from './migrations/0016-cascade-leaderboard-effects'
 
 export { enrichLeaderboardEntries } from './api/enrich-leaderboard-entries'
-export { readNamedLeaderboard } from './api/read-named-leaderboard'
-export { readNamedRecentActivity } from './api/read-named-recent-activity'
 export { readAppliedLeaderboardEffects } from './db/leaderboard-effects'
 export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
 export { createLeaderboardDeepCrawlProgress } from './jobs/deep-crawl-progress'

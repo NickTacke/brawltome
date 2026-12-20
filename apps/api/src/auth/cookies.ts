@@ -34,10 +34,6 @@ function serialize(name: string, value: string, opts: CookieOptions): string {
   return parts.join('; ')
 }
 
-export function buildSessionCookie(rawToken: string, maxAgeSec: number): string {
-  return serialize(SESSION_COOKIE, rawToken, { maxAgeSec, domain: sessionCookieDomain })
-}
-
 // also clears the host-only copy from before SESSION_COOKIE_DOMAIN was set
 export function clearSessionCookies(domain: string | undefined): string[] {
   const clearHostOnly = serialize(SESSION_COOKIE, '', { maxAgeSec: 0 })

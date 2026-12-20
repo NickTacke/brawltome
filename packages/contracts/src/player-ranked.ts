@@ -173,23 +173,6 @@ export function parsePlayerRankedProfileOutput(value: unknown): PlayerRankedProf
   return nullablePlayerRankedProfileSchema.parse(value)
 }
 
-// the latest 1v1 standing seen on the V1 leaderboard, for players whose profile has no V0 ranked snapshot yet
-// kept apart from PlayerRankedProfile, which the desktop overlay deserializes strictly
-const leaderboardStandingSchema = z
-  .object({
-    brawlhallaId: brawlhallaIdSchema,
-    region: visibleText,
-    rating: int32,
-    peakRating: int32,
-    tier: visibleText.nullable(),
-    wins: int32,
-    games: int32,
-    observedAt: utcDateTime,
-  })
-  .strict()
-
-export const nullableLeaderboardStandingSchema = leaderboardStandingSchema.nullable()
-
 export const playerRankedSummariesInputSchema = z.object({ ids: z.array(brawlhallaIdSchema).min(1).max(250) }).strict()
 
 const playerRankedSummarySchema = z

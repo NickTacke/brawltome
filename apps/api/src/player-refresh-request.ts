@@ -1,22 +1,28 @@
 import type { PlayerRefreshInputContract, PlayerRefreshResponseContract } from '@brawltome/contracts'
+import type {
+  CareerPlayerQueries,
+  PlayerReferenceQueries,
+  PlayerRefreshReservations,
+  RankedPlayerQueries,
+} from '@brawltome/player'
 import { CAREER_FRESHNESS_SECONDS, RANKED_FRESHNESS_SECONDS } from '@brawltome/player'
+import type { ActorAdmission } from '@brawltome/request-admission'
+import type { Telemetry } from '@brawltome/telemetry'
+import type { TurnstileVerification } from './auth/turnstile'
 import { requestInteractivePlayerRefresh } from './interactive-player-refresh'
-import type { Context } from './trpc/context'
 
-// so tRPC and oRPC can both make a player refresh request
-export type PlayerRefreshContext = Pick<
-  Context,
-  | 'telemetry'
-  | 'playerReferenceQueries'
-  | 'rankedPlayerQueries'
-  | 'careerPlayerQueries'
-  | 'playerRefreshReservations'
-  | 'requestAdmission'
-  | 'refreshTrust'
-  | 'verifyRefreshChallenge'
-  | 'account'
-  | 'clientIp'
->
+export type PlayerRefreshContext = {
+  telemetry: Telemetry
+  playerReferenceQueries: PlayerReferenceQueries
+  rankedPlayerQueries: RankedPlayerQueries
+  careerPlayerQueries: CareerPlayerQueries
+  playerRefreshReservations: PlayerRefreshReservations
+  requestAdmission: ActorAdmission
+  // whether the visitor passed the challenge before, and how to remember that they just did
+  refreshTrust: { trusted: boolean; grant(): void }
+  verifyRefreshChallenge(token: string, remoteIp: string): Promise<TurnstileVerification>
+  clientIp: string
+}
 
 const temporarilyUnavailable = {
   outcome: 'temporarilyUnavailable' as const,
@@ -101,17 +107,13 @@ async function resolvePlayerRefresh(
     staleSections,
     provenance: {
       source: discordUserId ? 'discord' : 'interactive-api',
-      requestedBy: discordUserId ?? ctx.account?.id,
+      requestedBy: discordUserId,
     },
     playerRefreshReservations: ctx.playerRefreshReservations,
     requestAdmission: ctx.requestAdmission,
     resolveActor: async () => {
       if (discordUserId) {
         return { kind: 'discord', discordUserId }
-      }
-
-      if (ctx.account) {
-        return { kind: 'authenticated', accountId: ctx.account.id, ip: ctx.clientIp }
       }
 
       if (!ctx.refreshTrust.trusted) {

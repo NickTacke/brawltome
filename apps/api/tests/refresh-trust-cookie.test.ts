@@ -1,25 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  buildRefreshTrustCookie,
-  issueRefreshTrust,
-  REFRESH_TRUST_COOKIE,
-  REFRESH_TRUST_TTL_SECONDS,
-  verifyRefreshTrust,
-} from '../src/auth/refresh-trust-cookie'
+import { issueRefreshTrust, REFRESH_TRUST_TTL_SECONDS, verifyRefreshTrust } from '../src/auth/refresh-trust-cookie'
 
 const secret = 'refresh-trust-cookie-test-secret-at-least-32-bytes'
 const issuedAt = new Date('2026-03-01T12:00:00Z')
 
-describe('anonymous refresh trust cookie', () => {
-  test('is signed, Secure, HttpOnly, exact 24 hours, and fixed', () => {
+describe('anonymous refresh trust token', () => {
+  test('is signed and lasts exactly 24 hours', () => {
     const token = issueRefreshTrust(secret, issuedAt, () => 'fixed-nonce')
 
     expect(verifyRefreshTrust(token, secret, new Date('2026-03-02T11:59:59Z'))).toBe(true)
     expect(verifyRefreshTrust(token, secret, new Date('2026-03-02T12:00:00Z'))).toBe(false)
-
-    expect(buildRefreshTrustCookie(token)).toBe(
-      `${REFRESH_TRUST_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${REFRESH_TRUST_TTL_SECONDS}`,
-    )
 
     const parts = token.split('.')
 

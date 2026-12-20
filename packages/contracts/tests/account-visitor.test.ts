@@ -30,6 +30,24 @@ describe('account session', () => {
 
     expect(accountSessionSchema.safeParse(withToken).success).toBe(false)
   })
+
+  test('accepts an avatar url and refuses non-UTC timestamps and stored-only fields', () => {
+    const sessionExpiresAt = '2026-09-08T18:42:01.000Z'
+    const withAvatar = { ...account, avatarUrl: 'https://cdn.discordapp.com/avatar.png' }
+
+    expect(accountSessionSchema.parse({ status: 'signedIn', account: withAvatar, sessionExpiresAt })).toMatchObject({
+      account: { avatarUrl: 'https://cdn.discordapp.com/avatar.png' },
+    })
+
+    const offsetCreatedAt = { ...account, createdAt: '2026-08-09T19:42:01+01:00' }
+    const withProvider = { ...account, providerAccountId: 'discord-42' }
+
+    for (const invalid of [offsetCreatedAt, withProvider]) {
+      expect(accountSessionSchema.safeParse({ status: 'signedIn', account: invalid, sessionExpiresAt }).success).toBe(
+        false,
+      )
+    }
+  })
 })
 
 describe('account pinned players', () => {
@@ -47,6 +65,18 @@ describe('account pinned players', () => {
 
     expect(accountPinnedPlayersSchema.safeParse([{ brawlhallaId: 0, order: 0, pinnedAt }]).success).toBe(false)
     expect(accountPinnedPlayersSchema.safeParse([{ brawlhallaId: 7, order: 0, pinnedAt, x: 1 }]).success).toBe(false)
+  })
+
+  test('reads accounts that pinned more than 20 before the limit, up to 100', () => {
+    const pinsOf = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        brawlhallaId: index + 1,
+        order: index,
+        pinnedAt: '2026-08-09T18:42:01.000Z',
+      }))
+
+    expect(accountPinnedPlayersSchema.parse(pinsOf(21))).toHaveLength(21)
+    expect(accountPinnedPlayersSchema.safeParse(pinsOf(101)).success).toBe(false)
   })
 })
 

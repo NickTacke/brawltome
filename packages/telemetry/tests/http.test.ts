@@ -14,7 +14,7 @@ describe('HTTP telemetry adapters', () => {
     const fetch = instrumentHttpHandler(telemetry, 'api', async () => new Response('ok', { status: 201 }))
 
     const response = await fetch(
-      new Request('http://service/trpc/player.byId?private=value', {
+      new Request('http://service/v1/players/42?private=value', {
         headers: { 'x-request-id': 'request-42' },
       }),
     )
@@ -28,7 +28,7 @@ describe('HTTP telemetry adapters', () => {
     expect(
       telemetry.metrics.snapshot().find(({ name }) => name === 'http_server_requests_total')?.series[0],
     ).toMatchObject({
-      labels: { runtime: 'api', method: 'GET', route: 'trpc', status_class: '2xx' },
+      labels: { runtime: 'api', method: 'GET', route: 'orpc', status_class: '2xx' },
       value: 1,
     })
 
@@ -41,11 +41,10 @@ describe('HTTP telemetry adapters', () => {
     expect(normalizeHttpRoute('/health/ready')).toBe('health_ready')
   })
 
-  test('labels oRPC calls and the OpenAPI document apart from tRPC', () => {
+  test('labels oRPC calls and the OpenAPI document as one route', () => {
     expect(normalizeHttpRoute('/rpc/status')).toBe('orpc')
     expect(normalizeHttpRoute('/v1/status')).toBe('orpc')
     expect(normalizeHttpRoute('/openapi.json')).toBe('orpc')
-    expect(normalizeHttpRoute('/trpc/status.discordReady')).toBe('trpc')
   })
 
   test('labels the versioned desktop api apart from the frozen overlay route', () => {
@@ -66,7 +65,7 @@ describe('HTTP telemetry adapters', () => {
     })
 
     const response = await fetch(
-      new Request('http://service/trpc/status', {
+      new Request('http://service/v1/status', {
         headers: {
           'x-request-id': 'internal-request',
           traceparent: `00-${'a'.repeat(32)}-${'b'.repeat(16)}-01`,

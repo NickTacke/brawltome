@@ -1,10 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { LegendMetaInput } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { AdmissionConfig } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
-import type { CohortCandidateSnapshot, LaunchCohortRegion } from '@brawltome/statistics'
+import type {
+  CohortCandidateSnapshot,
+  LaunchCohortRegion,
+  LegendMetaFilterBracket,
+  LegendMetaFilterRegion,
+} from '@brawltome/statistics'
 import {
   createPostgresStatistics,
   createStatisticsReservations,
@@ -237,6 +241,8 @@ describe('Statistics history when the covered cells change', () => {
   }
 
   test('breaks a series only when a covered cell inside its own scope changed', async () => {
+    type LegendMetaInput = { region: LegendMetaFilterRegion; bracket: LegendMetaFilterBracket }
+
     await publishGeneration(1, 'EU', 0)
     const statistics = await publishGeneration(2, null, 7)
 

@@ -11,9 +11,6 @@ import { Hono } from 'hono'
 import { createOrpcRoutes } from '../src/orpc/mount'
 import type { OrpcRouter } from '../src/orpc/router'
 import { createOrpcRouter } from '../src/orpc/router'
-import { createClanRouter } from '../src/router/clan.router'
-import type { Context } from '../src/trpc/context'
-import { createDiscordBotProcedure, createInternalProcedure } from '../src/trpc/trpc'
 import type { ClanScenario } from './fixtures/clans'
 import {
   completeClan,
@@ -26,7 +23,6 @@ import {
 } from './fixtures/clans'
 
 const secret = 'orpc-clan-test-secret'
-const discordSecret = 'discord-orpc-clan-test-secret'
 const unknownClanId = 999_999
 const internalHeaders = { 'x-internal-secret': secret }
 const wrongSecretHeaders = { 'x-internal-secret': `${secret}-wrong` }
@@ -41,7 +37,11 @@ const nullScenarios = [identityOnlyClan, unpublishedProfileClan]
 const scenarios: ClanScenario[] = [...storedScenarios, ...nullScenarios]
 
 // a member of a stored clan, a player in no clan, and a member of a clan that has no profile
-const playerIds = [30, 8_888_888, 61]
+const memberships = [
+  { playerId: 30, membership: { clanId: 101, clanName: 'Complete Clan' } },
+  { playerId: 8_888_888, membership: null },
+  { playerId: 61, membership: null },
+]
 
 let database: TestDatabase
 let app: Hono
@@ -64,19 +64,7 @@ afterAll(async () => {
   await database?.drop()
 })
 
-function createTrpcCaller() {
-  const context = {
-    internalSecret: secret,
-    discordInternalSecret: discordSecret,
-    database,
-  } as unknown as Context
-
-  const router = createClanRouter(createInternalProcedure(secret), createDiscordBotProcedure(secret, discordSecret))
-
-  return router.createCaller(context)
-}
-
-// the clan reads are internal like on tRPC, so callers send the secret unless a test says otherwise
+// the clan reads are internal, so callers send the secret unless a test says otherwise
 function createRpcClient(headers: Record<string, string> = internalHeaders): RouterClient<OrpcRouter> {
   const link = new RPCLink({
     url: 'http://api.test/rpc',
@@ -97,37 +85,30 @@ async function fetchJson(
 }
 
 describe('clan.byId over oRPC', () => {
-  test('returns the payload tRPC clan.byId returns for every stored clan', async () => {
-    const trpc = createTrpcCaller()
+  test('returns every stored clan with its members ordered by xp, then player id', async () => {
     const client = createRpcClient()
 
     for (const scenario of storedScenarios) {
-      const trpcProfile = await trpc.byId({ id: scenario.clan.clanId })
       const rpcProfile = await client.clan.byId({ id: scenario.clan.clanId })
 
       expect(rpcProfile).not.toBeNull()
-      expect(rpcProfile).toEqual(trpcProfile)
       expect(rpcProfile).toEqual(scenario.expected)
     }
   })
 
-  test('returns null where tRPC clan.byId returns null', async () => {
-    const trpc = createTrpcCaller()
+  test('returns null for a clan never stored, never fetched, or stored without a profile', async () => {
     const client = createRpcClient()
 
     for (const clanId of [...nullScenarios.map(({ clan }) => clan.clanId), unknownClanId]) {
-      expect(await trpc.byId({ id: clanId })).toBeNull()
       expect(await client.clan.byId({ id: clanId })).toBeNull()
     }
   })
 
   test('serves the same payload at GET /v1/clans/{id}', async () => {
-    const trpc = createTrpcCaller()
+    const answers = scenarios.map(({ clan, expected }) => ({ clanId: clan.clanId, expected }))
 
-    for (const clanId of [...scenarios.map(({ clan }) => clan.clanId), unknownClanId]) {
-      const trpcProfile = await trpc.byId({ id: clanId })
-
-      expect(await fetchJson(`/v1/clans/${clanId}`)).toEqual({ status: 200, body: trpcProfile })
+    for (const { clanId, expected } of [...answers, { clanId: unknownClanId, expected: null }]) {
+      expect(await fetchJson(`/v1/clans/${clanId}`)).toEqual({ status: 200, body: expected })
     }
   })
 
@@ -142,27 +123,17 @@ describe('clan.byId over oRPC', () => {
 })
 
 describe('clan.membershipByPlayerId over oRPC', () => {
-  test('returns the payload tRPC clan.membershipByPlayerId returns, null included', async () => {
-    const trpc = createTrpcCaller()
+  test('returns the clan of a member, and null for a player in no clan or in a clan without a profile', async () => {
     const client = createRpcClient()
 
-    for (const playerId of playerIds) {
-      const trpcMembership = await trpc.membershipByPlayerId({ id: playerId })
-      const rpcMembership = await client.clan.membershipByPlayerId({ id: playerId })
-
-      expect(rpcMembership).toEqual(trpcMembership)
+    for (const { playerId, membership } of memberships) {
+      expect(await client.clan.membershipByPlayerId({ id: playerId })).toEqual(membership)
     }
-
-    expect(await client.clan.membershipByPlayerId({ id: 30 })).toEqual({ clanId: 101, clanName: 'Complete Clan' })
   })
 
   test('serves the same payload at GET /v1/players/{id}/clan', async () => {
-    const trpc = createTrpcCaller()
-
-    for (const playerId of playerIds) {
-      const trpcMembership = await trpc.membershipByPlayerId({ id: playerId })
-
-      expect(await fetchJson(`/v1/players/${playerId}/clan`)).toEqual({ status: 200, body: trpcMembership })
+    for (const { playerId, membership } of memberships) {
+      expect(await fetchJson(`/v1/players/${playerId}/clan`)).toEqual({ status: 200, body: membership })
     }
   })
 })

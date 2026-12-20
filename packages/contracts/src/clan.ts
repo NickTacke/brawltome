@@ -113,5 +113,4 @@ export type ClanProfileContract = z.infer<typeof clanProfileSchema>
 export type ClanStandingContract = z.infer<typeof clanStandingSchema>
 export type RankedClanListContract = z.infer<typeof rankedClanListSchema>
 export type ClanRefreshInputContract = z.infer<typeof clanRefreshInputSchema>
-export type DiscordClanRefreshInputContract = z.infer<typeof discordClanRefreshInputSchema>
 export type ClanRefreshResponseContract = z.infer<typeof clanRefreshResponseSchema>

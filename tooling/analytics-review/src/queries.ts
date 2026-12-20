@@ -13,7 +13,6 @@ export type ReviewData = {
   backgroundRefreshes: PeriodValue // background V0 refreshes the freshness planner enqueued
   lcpP75Ms: Array<{ route: string; device: string; value: number }>
   clientErrors: Array<{ kind: string; route: string; count: number }>
-  trpcFailures: Array<{ procedure: string; code: string; count: number }>
   deadEnds: Array<{ kind: string; count: number }>
   topMissQueries: Array<{ query: string; count: number }>
   pageviewsByRoute: Array<{ route: string; count: number }>
@@ -100,7 +99,6 @@ export async function collectReview(api: GrafanaApi, days: number, end: Date): P
     backgroundRefreshes,
     lcp,
     clientErrors,
-    trpcFailures,
     deadEnds,
     topMiss,
     pageviews,
@@ -137,7 +135,6 @@ export async function collectReview(api: GrafanaApi, days: number, end: Date): P
       `histogram_quantile(0.75, sum by (le, route, device) (increase(analytics_web_vitals_bucket{name="LCP"}[${w}])))`,
     ),
     prom(`sum by (kind, route) (increase(analytics_client_errors_total[${w}]))`),
-    prom(`sum by (procedure, code) (increase(analytics_trpc_failures_total[${w}]))`),
     prom(`sum by (kind) (increase(analytics_deadends_total[${w}]))`),
     loki(
       `topk(25, sum by (attributes_query) (count_over_time({service_name=~"web|api"} |= "analytics.search.performed" | json | event="analytics.search.performed" | attributes_results="0" [${w}])))`,
@@ -172,11 +169,6 @@ export async function collectReview(api: GrafanaApi, days: number, end: Date): P
     backgroundRefreshes,
     lcpP75Ms: counts(lcp, (r) => ({ route: label(r, 'route'), device: label(r, 'device'), value: r.value })),
     clientErrors: counts(clientErrors, (r) => ({ kind: label(r, 'kind'), route: label(r, 'route'), count: r.value })),
-    trpcFailures: counts(trpcFailures, (r) => ({
-      procedure: label(r, 'procedure'),
-      code: label(r, 'code'),
-      count: r.value,
-    })),
     deadEnds: counts(deadEnds, (r) => ({ kind: label(r, 'kind'), count: r.value })),
     topMissQueries: counts(topMiss, (r) => ({ query: label(r, 'attributes_query'), count: r.value })),
     pageviewsByRoute: counts(pageviews, (r) => ({ route: label(r, 'route'), count: r.value })),

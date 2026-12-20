@@ -5,7 +5,6 @@ import { internalApiProcedure } from './context'
 
 export type VisitorViewDependencies = Pick<ProfileViewContext, 'requestAdmission' | 'profileViews'>
 
-// same bot check and view budget as tRPC's
 export function createVisitorViewProcedures(dependencies: VisitorViewDependencies) {
   const player = internalApiProcedure
     .route({
