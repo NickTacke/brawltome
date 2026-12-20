@@ -272,6 +272,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
       code: 'patch-not-supported',
       message: 'replay version 260',
     })
+
     await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
     await cleanupReplayFiles(deps, new Date())
 

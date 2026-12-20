@@ -218,6 +218,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       .keys()
       .filter((objectKey) => /^replays\/[0-9a-f]{64}\.replay$/.test(objectKey))
       .map((objectKey) => `sha256:${objectKey.slice('replays/'.length, -'.replay'.length)}`)
+
     const [tracked] = await database.sql<{ count: number }[]>`
       SELECT count(*)::int AS count FROM replays.replay_files WHERE digest = ANY(${digests}::text[])
     `
