@@ -76,8 +76,7 @@ function validateDependencies(migrations: readonly Migration[]): void {
 
 function orderDeployed(migrations: readonly Migration[]): Migration[] {
   const byIdentity = new Map(migrations.map((migration) => [migration.identity, migration]))
-  const presentIdentities = deployedOrder.filter((identity) => byIdentity.has(identity))
-  const present = presentIdentities.map((identity) => byIdentity.get(identity) as Migration)
+  const present = deployedOrder.flatMap((identity) => byIdentity.get(identity) ?? [])
   const placed = new Set<string>()
 
   for (const migration of present) {
@@ -102,13 +101,13 @@ function orderByDependencies(migrations: readonly Migration[], placed: ReadonlyS
   const ordered: Migration[] = []
 
   while (remaining.size > 0) {
-    const ready = readyIdentities(remaining, done)
+    const ready = readyMigrations(remaining, done)
 
     if (ready.length === 0) {
       throw new Error(`migrations depend on each other in a cycle: ${findCycle(remaining).join(' -> ')}`)
     }
 
-    const next = remaining.get(ready[0]) as Migration
+    const next = ready[0]
 
     ordered.push(next)
     done.add(next.identity)
@@ -118,25 +117,42 @@ function orderByDependencies(migrations: readonly Migration[], placed: ReadonlyS
   return ordered
 }
 
-function readyIdentities(remaining: ReadonlyMap<string, Migration>, done: ReadonlySet<string>): string[] {
+function readyMigrations(remaining: ReadonlyMap<string, Migration>, done: ReadonlySet<string>): Migration[] {
   const ready = [...remaining.values()].filter((migration) =>
     dependenciesOf(migration).every((identity) => done.has(identity)),
   )
 
-  return ready.map(({ identity }) => identity).sort()
+  return sortByIdentity(ready)
 }
 
 // every remaining migration waits on another remaining one, so following those waits must loop
 function findCycle(remaining: ReadonlyMap<string, Migration>): string[] {
   const path: string[] = []
-  let current = [...remaining.keys()].sort()[0]
+  let current = sortByIdentity([...remaining.values()])[0]
 
-  while (!path.includes(current)) {
-    path.push(current)
-    const waitingOn = dependenciesOf(remaining.get(current) as Migration).filter((identity) => remaining.has(identity))
+  while (!path.includes(current.identity)) {
+    path.push(current.identity)
+    const waitingOn = dependenciesOf(current).flatMap((identity) => remaining.get(identity) ?? [])
 
-    current = waitingOn.sort()[0]
+    current = sortByIdentity(waitingOn)[0]
   }
 
-  return [...path.slice(path.indexOf(current)), current]
+  return [...path.slice(path.indexOf(current.identity)), current.identity]
+}
+
+// code unit order, as a plain sort() of the identities would give
+function sortByIdentity(migrations: readonly Migration[]): Migration[] {
+  return [...migrations].sort((left, right) => compareCodeUnits(left.identity, right.identity))
+}
+
+function compareCodeUnits(left: string, right: string): number {
+  if (left < right) {
+    return -1
+  }
+
+  if (left > right) {
+    return 1
+  }
+
+  return 0
 }
