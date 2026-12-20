@@ -76,6 +76,20 @@ groups:
           description: "The oldest uploaded replay has waited more than an hour for the replay worker on VM 106."
           runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#replayqueuestuck"
 
+      # art is drawn when a visitor or a replay-api client first asks for it, by the same worker; one worker draws
+      # about two matches a minute
+      - alert: ReplayArtQueueBackedUp
+        expr: max(replay_art_oldest_pending_age_ms) > 3600000
+        for: 5m
+        labels:
+          severity: warning
+          service: brawltome
+          signal: replay-art-queue
+        annotations:
+          summary: "Match art has waited over an hour"
+          description: "The oldest match waiting for its art has waited more than an hour for the replay worker on VM 106."
+          runbook_url: "https://github.com/NickTacke/brawltome/blob/master/docs/operations/alerts.md#replayartqueuebackedup"
+
       # The leaderboard deep crawl runs for hours by design, so its schedule is always "late" while it works.
       - alert: ScheduleMaterializationLate
         expr: max by (kind) (schedule_lateness_ms{kind!="leaderboard-deep-crawl"}) > 300000

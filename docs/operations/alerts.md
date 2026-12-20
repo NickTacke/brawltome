@@ -205,6 +205,26 @@ journalctl -u replay-worker --since -1h | tail -50
 
 A 401 in the log means the tokens differ; a 403 with `cf-mitigated` means Cloudflare is blocking the VM again.
 
+### ReplayArtQueueBackedUp
+
+**Severity:** warning.
+
+**Meaning:** a match has waited over an hour for its art. Art is drawn when a visitor opens a match or a replay-api
+client reads a parse's art, by the replay worker on VM 106, newest match first. One worker draws about two matches a
+minute.
+
+**Likely causes:** a replay-api client asking for the art of every parse faster than the worker draws; an art
+format bump, which queues every match again; the worker stopped (then `ReplayQueueStuck` usually fires too).
+
+**First steps:** see which jobs wait and since when.
+
+```sql
+SELECT kind, count(*), min(created_at) FROM replays.art_jobs WHERE status = 'pending' GROUP BY kind;
+```
+
+A backlog from one client can be eased with a second worker VM, or by asking the client to read the art only when
+one of its users opens the match.
+
 ### RuntimeNotReady
 
 **Severity:** critical.
