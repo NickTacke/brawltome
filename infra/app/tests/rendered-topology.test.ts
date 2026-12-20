@@ -193,7 +193,11 @@ describe('rendered application topology', () => {
     ['a plain http entrypoint', 'traefik.http.routers.brawltome-site.entrypoints', 'web'],
     ['an extra router', 'traefik.http.routers.brawltome-site-extra.rule', 'PathPrefix(`/`)'],
     ['an extra middleware', 'traefik.http.middlewares.brawltome-site.headers.customrequestheaders.x', 'y'],
-    ['a redirect that is not permanent', 'traefik.http.middlewares.brawltome-site-https.redirectscheme.permanent', 'false'],
+    [
+      'a redirect that is not permanent',
+      'traefik.http.middlewares.brawltome-site-https.redirectscheme.permanent',
+      'false',
+    ],
     ['a serving check on another path', 'traefik.http.services.brawltome-site.loadbalancer.healthcheck.path', '/'],
   ])('rejects site routing drift: %s', (_drift, label, value) => {
     const topology = renderedTopology()
