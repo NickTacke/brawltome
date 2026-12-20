@@ -140,10 +140,11 @@ is registered for these checks, along with that test and the three module lists 
 
 ## API
 
-The API is Hono. tRPC (`apps/api/src/router`, `apps/api/src/trpc`) serves the site and the bot at `/trpc/*`, and a few
-plain routes live in `apps/api/src/routes`. oRPC (`apps/api/src/orpc`) runs beside it while the modules move over one
-at a time: `/rpc/*` speaks the oRPC protocol, `/v1/*` is the same router as plain HTTP, and `/openapi.json` is the
-generated OpenAPI document, which lists only what `/v1` serves. tRPC stays until each module's routes have moved.
+The API is Hono. oRPC (`apps/api/src/orpc`) serves the site and the bot: `/rpc/*` speaks the oRPC protocol, `/v1/*` is
+the same router as plain HTTP, and `/openapi.json` is the generated OpenAPI document, which lists only what `/v1`
+serves. The site and the bot call `/v1` and parse each answer with the `@brawltome/contracts` schemas. A few plain
+routes live in `apps/api/src/routes`. The old tRPC router (`apps/api/src/router`, `apps/api/src/trpc`) still answers
+at `/trpc/*`, but nothing calls it any more.
 
 `/docs` is the public API reference (Scalar, pinned in `apps/api/src/orpc/reference.ts`), read from
 `/docs/openapi.json`. That document holds only the procedures tagged with the name of a module that sets
@@ -187,10 +188,14 @@ against `INTERNAL_API_SECRET`, so modules never see the secret. An internal proc
 access the tRPC procedure has; opening a read to the public is a separate decision. `status` is public, and the clan
 reads are internal.
 
+The bot's own procedures (`discord.*`, in `apps/api/src/orpc/discord-bot.ts`) name the Discord user a refresh is
+charged to, so they take `discordBotApiProcedure`: besides the internal secret, the caller must send
+`x-discord-internal-secret`, which matches `DISCORD_INTERNAL_API_SECRET` and which only the bot has.
+
 Don't pass `spec` to `.route()` on an internal procedure. oRPC merges route options shallowly, so a procedure's own
 `spec` replaces the one that adds the `internalSecret` marker. The `FORBIDDEN` check still runs, but `/openapi.json`
 would show the procedure as open.
 
-While the website still calls tRPC, a moved read is served twice. The tRPC procedure in `apps/api/src/router` becomes
-a thin adapter: it calls the same exported module function as the oRPC procedure, such as `readClanProfile`, so both
-answer with one implementation. The adapters go once the website has switched to oRPC.
+Until the tRPC router is removed, a moved read is served twice. The tRPC procedure in `apps/api/src/router` is a thin
+adapter: it calls the same exported module function as the oRPC procedure, such as `readClanProfile`, so both answer
+with one implementation.
