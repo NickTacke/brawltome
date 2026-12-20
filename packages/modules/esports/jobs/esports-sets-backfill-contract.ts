@@ -8,4 +8,5 @@ export const esportsSetsBackfillContract: JobContract<EsportsSetsBackfillPayload
   kind: 'esports-sets-backfill',
   workClasses: ['maintenance'],
   parsePayload: (value) => parseEsportsPlayerPayload(value, 'esports sets backfill'),
+  keepSucceededDays: 7,
 }
