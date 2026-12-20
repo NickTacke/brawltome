@@ -242,7 +242,9 @@ describe('loadGuild', () => {
     delete process.env.INTERNAL_API_SECRET
     stubApi((call) => healthyAnswer(2, call))
 
-    const failure = await loadGuild(42).catch((error: Error) => error.message)
+    const failure = await loadGuild(42).catch((error: unknown) =>
+      error instanceof Error ? error.message : String(error),
+    )
 
     expect(failure).toBe('load guild 42: the guild could not be read')
   })

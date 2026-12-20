@@ -106,7 +106,7 @@ function sessionWith(sessionToken: string | undefined) {
 async function failureOf(work: Promise<unknown>): Promise<Error> {
   return work.then(
     () => new Error('expected the load to fail'),
-    (error: Error) => error,
+    (error: unknown) => (error instanceof Error ? error : new Error(String(error))),
   )
 }
 
