@@ -34,7 +34,7 @@ describe('legal pages', () => {
   // the theme lives in the browser, the account keeps only pins
   test('signing in lists only what the account keeps', () => {
     const signingIn = privacySections.find(({ title }) => title === 'Signing in')
-    const text = renderToStaticMarkup(<>{signingIn?.body}</>)
+    const text = renderToStaticMarkup(signingIn?.body)
 
     expect(text).toContain('the players you pin')
     expect(text).not.toContain('theme')
