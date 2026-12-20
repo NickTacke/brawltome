@@ -296,9 +296,8 @@ async function startCrawl(
   }
 }
 
-// reads every V1 leaderboard page of one mode and region in slices, writing each chunk of pages straight to Players
-// without publishing a ranking generation; progress is saved per chunk so a yielded, failed or interrupted crawl
-// resumes
+// writes each chunk of pages straight to Players without publishing a ranking generation; progress is saved per
+// chunk so a yielded, failed or interrupted crawl resumes
 async function runDeepCrawl(
   lease: LeaderboardDeepCrawlLease,
   dependencies: LeaderboardDeepCrawlJobDependencies,

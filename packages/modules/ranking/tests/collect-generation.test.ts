@@ -672,7 +672,7 @@ describe('collectAndPublishLeaderboardGeneration', () => {
       }),
     ).rejects.toMatchObject({
       name: 'LeaderboardCandidateError',
-      // The source resized mid-collection (total_pages 3 then 4): a retry re-collects a consistent leaderboard.
+      // the source resized mid-collection (total_pages 3 then 4): a retry re-collects a consistent leaderboard
       retryable: true,
     })
 

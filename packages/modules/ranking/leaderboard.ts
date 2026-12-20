@@ -49,12 +49,11 @@ export type LeaderboardGenerationCandidate = {
   expectedNextPublicationAt: Date
   pageDepth: number
   scopePageDepths?: Partial<Record<LeaderboardScope, number>>
-  /** Regions whose rows on the global board come from an earlier scan, because this one could not collect them. */
+  // regions whose rows on the global board come from an earlier scan, because this one couldn't collect them
   staleRegions?: readonly RegionalLeaderboardScope[]
   snapshots: ReadonlyMap<LeaderboardScope, readonly PublishedLeaderboardRow[]>
 }
 
-/** The newest board a region has published, and the publication that holds it. */
 export type PublishedRegionalBoard = {
   operationKey: string
   rows: readonly PublishedLeaderboardRow[]
@@ -99,7 +98,7 @@ export type LeaderboardView =
       pageSize: number
       hasMore: boolean
       totalRows: number
-      /** Ordered by rating, with `standing` as the place by rating rather than the stored one. */
+      // ordered by rating, standing is the place by rating rather than the stored one
       entries: Array<Omit<PublishedLeaderboardRow, 'peakRating'> & { peakRating: number | null; games: number }>
     }
   | {
@@ -111,7 +110,7 @@ export type LeaderboardView =
     }
 
 export type RecentActivityEntry = {
-  /** Place on the whole board by rating, not the stored standing. */
+  // the place on the whole board by rating, not the stored standing
   standing: number
   identity: PublishedLeaderboardIdentity
   region: RegionalLeaderboardScope
@@ -172,7 +171,6 @@ export type RecentMoversView =
     }
 
 export type RecentMoversQueries = {
-  /** The hour's biggest climbers, drops and most games, each ranked across everyone who played in it. */
   getRecentMovers(input: { mode: LeaderboardMode; region: LeaderboardScope }): Promise<RecentMoversView>
 }
 
@@ -209,12 +207,12 @@ export type RankingPublicationStore = {
   readLatestRegionalBoards(
     mode: LeaderboardMode,
   ): Promise<ReadonlyMap<RegionalLeaderboardScope, PublishedRegionalBoard>>
-  /** Publishes one region's board as soon as it is collected, without closing the window. */
+  // publishes as soon as the region is collected, without closing the window
   publishRegion(
     authorization: RankingPublicationAuthorization,
     candidate: LeaderboardGenerationCandidate,
   ): Promise<PublicationResult>
-  /** Publishes the global board and records the window's effect, which closes the window. */
+  // also records the window's effect, which closes the window
   publishGeneration(
     authorization: RankingPublicationAuthorization,
     candidate: LeaderboardGenerationCandidate,
@@ -276,7 +274,6 @@ export function leaderboardModeFromOperationKind(kind: LeaderboardOperationKind)
   return leaderboardModeByOperationKind[kind]
 }
 
-/** The key of one region's publication within a scan, next to the scan's own key on the global board. */
 export function regionPublicationKey(operationKey: string, region: RegionalLeaderboardScope): string {
   return `${operationKey}:${region}`
 }
@@ -312,9 +309,8 @@ export type LeaderboardDeepCrawlStanding = {
   games: number
 }
 
-// The deep crawl feeds Players directly rather than publishing a generation: one standing per 1v1 or solo 2v2 player
-// row, with the
-// tier resolved the same way publication does.
+// the deep crawl feeds Players directly instead of publishing a generation, with the tier resolved as publication
+// does
 export function leaderboardDeepCrawlStandings(page: SourceLeaderboardPage): LeaderboardDeepCrawlStanding[] {
   return page.rankings.flatMap((row) => {
     if (row.identity.type !== 'one-vs-one-player' && row.identity.type !== 'solo-two-vs-two-player') {
@@ -341,7 +337,7 @@ export type LeaderboardDeepCrawlTeam = Omit<LeaderboardDeepCrawlStanding, 'brawl
   brawlhallaIdTwo: number
 }
 
-// Fixed 2v2 rows carry the usernames from when the team formed, so only the team's numbers are kept.
+// fixed 2v2 rows carry the usernames from when the team formed, so only the team's numbers are kept
 export function leaderboardDeepCrawlTeams(page: SourceLeaderboardPage): LeaderboardDeepCrawlTeam[] {
   return page.rankings.flatMap((row) => {
     if (row.identity.type !== 'fixed-two-vs-two-team') {
@@ -423,7 +419,7 @@ function validateRegionRows(
 
   const totalPages = pages[0]?.totalPages
 
-  // Zero source pages is an empty region; it publishes an empty regional snapshot.
+  // zero source pages is an empty region, which publishes an empty snapshot
   if (totalPages === 0 && pages.length === 1 && pages[0]?.rankings.length === 0) {
     return []
   }
@@ -438,7 +434,7 @@ function validateRegionRows(
 
   for (const [pageIndex, page] of pages.entries()) {
     if (page.totalPages !== totalPages) {
-      // The live leaderboard grew or shrank between page reads; a fresh collection will see one consistent size.
+      // the live leaderboard grew or shrank between page reads; a fresh collection sees one consistent size
       throw new LeaderboardCandidateError(`${mode}/${region} total_pages changed during collection`, true)
     }
 
@@ -471,7 +467,7 @@ function validateRegionRows(
         standing: row.rank,
         sourceRank: row.rank,
         identity,
-        // Requested scope controls roster membership; row region is current-player metadata.
+        // the requested scope decides roster membership; the row's region is current-player metadata
         region: row.region,
         rating: row.rating,
         peakRating: row.best_rating,
@@ -657,7 +653,6 @@ async function recordFailure(run: CollectionRun, scope: LeaderboardScope, error:
 }
 
 async function fetchRegionPages(run: CollectionRun, region: RegionalLeaderboardScope) {
-  // ponytail: partial pages stay in memory; persist staging only if restart waste prevents hourly publication.
   const pages: SourceLeaderboardPage[] = []
 
   for (let page = 1; page <= run.depth; page += 1) {
@@ -762,14 +757,10 @@ async function publishGlobalBoard(
   return result
 }
 
-/**
- * Scans every region of one mode. Each region's board publishes as soon as it is collected, so a region the source
- * keeps failing holds back no other region. A failed region keeps its last published board, and the global board
- * carries those rows and names the region stale. Publishing the global board closes the window.
- *
- * Only a lost lease, a rate limit or a window where no region could be collected fails the scan. Its retry skips the
- * regions this window already published.
- */
+// each region publishes as soon as it is collected, so a region the source keeps failing holds back no other. a
+// failed region keeps its last board, which the global board carries and names stale. publishing the global board
+// closes the window. only a lost lease, a rate limit or a window with no region collected fails the scan, and its
+// retry skips the regions this window already published
 export async function collectAndPublishLeaderboardGeneration(input: CollectionInput): Promise<PublicationResult> {
   const run = startCollectionRun(input)
   const earlierBoards = await run.publication.readLatestRegionalBoards(run.mode)

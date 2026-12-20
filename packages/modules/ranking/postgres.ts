@@ -179,12 +179,9 @@ const longestComparedSpan = '2 hours'
 // scans this old only show the board had history, not that the collector skipped a scan
 const scanGapLookback = '6 hours'
 
-/**
- * Finds the board's latest snapshot between 45 minutes and 2 hours before its newest one. Each region publishes on its
- * own, so only scans of the asked board count: a region the source keeps failing compares its own last scans and
- * keeps its own age. Scans before that range, up to six hours back, mean the collector skipped scans, which clears up
- * after the next scan. Without them the board is too new to compare.
- */
+// each region publishes on its own, so only scans of the asked board count and a failing region keeps its own age.
+// scans before the range, up to six hours back, mean the collector skipped scans; without them the board is too
+// new to compare
 async function readActivityInterval(sql: Queryable, input: ActivityIntervalInput): Promise<ActivityInterval> {
   const [row] = await sql<ActivityIntervalLookupRow[]>`
     WITH board_scans AS (
@@ -310,7 +307,7 @@ async function readComparedSnapshots(sql: Queryable, interval: ActivityIntervalR
 
 export function createPostgresRanking(
   database: Database,
-  // Test seam: runs inside the read transaction after the snapshot metadata is selected.
+  // test seam, runs inside the read transaction after the snapshot metadata is selected
   options: { afterMetadataRead?: () => Promise<void> } = {},
 ) {
   const client = database.sql
@@ -375,8 +372,8 @@ export function createPostgresRanking(
     validateScope(input.region)
     const { page, pageSize } = boundedPagination(input.page, input.pageSize)
 
-    // One repeatable-read snapshot so retention cannot delete the selected snapshot between the
-    // metadata read and the row read.
+    // one repeatable-read snapshot, so retention can't delete the selected snapshot between the metadata read and
+    // the row read
     return client.begin('isolation level repeatable read read only', async (sql) => {
       const [snapshot] = await sql<SnapshotRow[]>`
       SELECT snapshot.id AS snapshot_id, snapshot.generation_id, snapshot.mode, snapshot.scope,
@@ -476,8 +473,8 @@ export function createPostgresRanking(
     validateScope(input.region)
     const { page, pageSize } = boundedPagination(input.page, input.pageSize)
 
-    // One repeatable-read snapshot so retention cannot delete the selected snapshot between the
-    // metadata read and the row read.
+    // one repeatable-read snapshot, so retention can't delete the selected snapshot between the metadata read and
+    // the row read
     return client.begin('isolation level repeatable read read only', async (sql) => {
       const lookup = await readActivityInterval(sql, input)
 
@@ -607,9 +604,9 @@ export function createPostgresRanking(
       return client.begin((transaction) => publishWindowGeneration(transaction, authorization, candidate))
     },
 
-    // The retention delete commits only while this worker still holds the maintenance lease: the lease row stays
-    // locked until commit, so an expired or replaced lease cannot delete a batch twice or after a takeover. The
-    // operation is completed in the same transaction, so a batch that outlives the lease is not re-run.
+    // the retention delete commits only while this worker still holds the maintenance lease: the lease row stays
+    // locked until commit, so an expired or replaced lease can't delete a batch twice or after a takeover. the
+    // operation completes in the same transaction, so a batch that outlives the lease is not re-run
     async expireGenerations(
       authorization: RankingRetentionAuthorization,
       input: RankingRetentionInput,
@@ -631,7 +628,7 @@ export function createPostgresRanking(
 
         const isCompleted = await completeRankingRetentionLease(sql, authorization)
 
-        // The lease row has been locked since the check above, so completion cannot lose it; fail loudly if it did.
+        // the lease row has been locked since the check above, so completion can't lose it; fail loudly if it did
         if (!isCompleted) {
           throw new Error('ranking retention lease changed while its row was locked')
         }

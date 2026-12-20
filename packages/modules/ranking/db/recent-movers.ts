@@ -17,10 +17,8 @@ function entriesOf(rows: MoverRow[], list: MoverList): RecentActivityEntry[] {
   return rows.filter((row) => row.list === list).map(activityEntry)
 }
 
-/**
- * Ranks everyone who played between the two snapshots, so a big climber further down the board still shows. Ties
- * go to the higher rating, then to the stored identity, so the lists never shuffle between reads.
- */
+// ranks everyone who played between the snapshots, so a big climber further down still shows. ties go to the
+// higher rating, then the stored identity, so the lists never shuffle between reads
 export async function readRecentMovers(sql: Queryable, snapshots: ComparedSnapshots): Promise<RecentMovers> {
   const rows = await sql<MoverRow[]>`
     WITH played AS (

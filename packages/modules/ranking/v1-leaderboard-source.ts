@@ -8,7 +8,6 @@ export type RegionalLeaderboardScope = RankedRegion
 export const leaderboardModes = rankedModes
 export type LeaderboardMode = RankedMode
 
-/** The rows the source is asked for per page, so a scan of `depth` pages lists at most this many times `depth`. */
 export const leaderboardSourcePageSize = 50
 
 export type SourcePlayer = { id: number; username: string }
@@ -169,8 +168,8 @@ function decodeRow(value: unknown, mode: LeaderboardMode, index: number): Source
 
   const rating = requiredInteger(value.rating, `rankings[${index}].rating`, 0)
   const bestRating = requiredInteger(value.best_rating, `rankings[${index}].best_rating`, 0)
-  // Live V1 rows sometimes report a season peak below the current rating (several per deep US-E page range). Rejecting
-  // them cost whole 50-row pages, so the peak is raised to the current rating instead: it can never be lower.
+  // live V1 rows sometimes report a season peak below the current rating (several per deep US-E page range).
+  // rejecting them cost whole 50-row pages, so the peak is raised to the current rating instead
   const peakRating = Math.max(bestRating, rating)
   const wins = requiredInteger(value.wins, `rankings[${index}].wins`, 0)
   const losses = requiredInteger(value.losses, `rankings[${index}].losses`, 0)
@@ -213,7 +212,7 @@ export function decodeLeaderboardPage(
 
   const totalPages = requiredInteger(value.total_pages, 'total_pages', 0)
 
-  // Empty regions report zero pages, e.g. after a season reset.
+  // empty regions report zero pages, e.g. after a season reset
   if (totalPages === 0 && value.rankings.length > 0) {
     invalid('total_pages 0 cannot contain rankings')
   }

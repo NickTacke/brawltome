@@ -19,14 +19,9 @@ type PlacedOn = {
 // players under the cut-off of a bigger region are missing, and a place is better than the player's real one
 const lastExactGlobalPlace = 1_000
 
-/**
- * A player's place on the latest published 1v1 board of each scope asked for. The board is picked as the leaderboard
- * page picks it and ranked by the same rowsByRating, so both show one number. A board the player is not on gives no
- * row.
- *
- * The scan filled a regional board when the last row Brawlhalla lists has the rank a full scan ends at. The row
- * count would not do: a full scan that drops a duplicate row comes up one short.
- */
+// picks and ranks the board as the leaderboard page does, so both show one number; a board the player is not on
+// gives no row. a regional board counts as filled when its last row has the rank a full scan ends at: a full scan
+// that drops a duplicate row comes up one short, so the row count would not do
 async function readPlaces(sql: Sql, brawlhallaId: number, scopes: LeaderboardScope[]): Promise<PlacedOn[]> {
   return sql<PlacedOn[]>`
     SELECT board.scope, ranked.rating_standing, ranked.rating, last_listed.rating AS cut_off_rating
@@ -83,10 +78,7 @@ function regionRankOf(place: PlacedOn | null): number | null {
   return isBelowCutOff ? null : place.rating_standing
 }
 
-/**
- * Where a player stands on the global 1v1 board and on the board of `region`. Null for a board they are not on, and
- * for a place the board cannot vouch for.
- */
+// null for a board they are not on, and for a place the board can't vouch for
 export async function readPlayerBoardRanks(
   sql: Sql,
   input: { brawlhallaId: number; region: RegionalLeaderboardScope | null },

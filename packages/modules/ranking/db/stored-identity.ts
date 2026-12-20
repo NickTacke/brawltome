@@ -8,7 +8,6 @@ export type StoredIdentityRow = {
   player_two_name: string | null
 }
 
-/** Turns the identity columns a board row stores back into the identity it was published with. */
 export function publishedIdentity(row: StoredIdentityRow): PublishedLeaderboardIdentity {
   const first = { brawlhallaId: row.player_one_id, name: row.player_one_name }
 

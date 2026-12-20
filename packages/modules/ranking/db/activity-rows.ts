@@ -15,14 +15,14 @@ export type ActivityRow = StoredIdentityRow & {
   games_delta: number
 }
 
-/** The two snapshots of one board an hour apart, and the regional boards either one carried from an earlier scan. */
+// the two snapshots of one board an hour apart, and the regional boards either one carried from an earlier scan
 export type ComparedSnapshots = {
   currentSnapshotId: string
   previousSnapshotId: string
   carriedSnapshotIds: readonly string[]
 }
 
-/** The columns of an ActivityRow, read from `current` and `previous` rows joined by playedRows. */
+// reads from the current and previous rows playedRows joins
 export function activityColumns(sql: Queryable) {
   return sql`
     current.rating_standing AS standing, current.identity_kind, current.player_one_id, current.player_one_name,

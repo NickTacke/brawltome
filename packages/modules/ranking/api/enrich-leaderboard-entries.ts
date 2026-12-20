@@ -61,7 +61,7 @@ function enrichIdentity(identity: LeaderboardIdentity, referenceById: ReferenceB
   return { ...identity, player: enrichContestant(identity.player, referenceById) }
 }
 
-/** Swaps the name each board row captured for the player's current one, and adds their best legend. */
+// swaps each row's captured name for the player's current one and adds their best legend
 export async function enrichLeaderboardEntries(
   entries: readonly EnrichableEntry[],
   references: PlayerReferenceQueries,

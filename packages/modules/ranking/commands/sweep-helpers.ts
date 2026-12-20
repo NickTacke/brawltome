@@ -1,12 +1,10 @@
-// New endpoint returns 'JPS' for Japan; the rest of the codebase uses 'JPN'.
+// the V1 endpoint returns 'JPS' for Japan, the rest of the codebase uses 'JPN'
 export function normalizeRegion(region: string): string {
   return region === 'JPS' ? 'JPN' : region
 }
 
 export type TierFallbackKind = 'none' | 'diamond' | 'unexpected_null'
 
-// Defensive rating-bucket fallback. Only fires when api tier is missing AND
-// best_rating < 2000, a case we have not observed in 5,000+ sampled rows per bracket.
 function ratingBucket(rating: number): string {
   if (rating >= 2000) {
     return 'Diamond'

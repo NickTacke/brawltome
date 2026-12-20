@@ -104,8 +104,6 @@ async function fetchPageWithRetries(input: PageRequest, context: PageFetchContex
   }
 }
 
-// fetches one V1 leaderboard page with background source admission, renewing the lease around each wait and retrying
-// transient page failures in place
 export function createAdmittedPageFetch(
   lease: Lease<unknown>,
   tools: PageFetchContext['tools'],

@@ -166,10 +166,8 @@ function validateWindowScopes(candidate: LeaderboardGenerationCandidate): void {
   }
 }
 
-/**
- * Publishes the global board under the scan's own key and records the leaderboard effect, which closes the window: a
- * newer window no longer supersedes it. Regional boards usually publish on their own first, but may come along.
- */
+// records the leaderboard effect, which closes the window: a newer window no longer supersedes it. regional boards
+// usually publish on their own first, but may come along
 export async function publishWindowGeneration(
   sql: Queryable,
   authorization: RankingPublicationAuthorization,
@@ -215,10 +213,8 @@ function regionOf(candidate: LeaderboardGenerationCandidate) {
   return scope
 }
 
-/**
- * Publishes one region's board while the scan holds its lease, without recording the window's effect. The board
- * stays published even when the scan later fails or a newer window supersedes it.
- */
+// leaves the window's effect unrecorded; the board stays published even when the scan later fails or a newer
+// window supersedes it
 export async function publishRegionGeneration(
   sql: Queryable,
   authorization: RankingPublicationAuthorization,
