@@ -25,6 +25,9 @@ function recordingArt(calls: Call[], options: { isReady?: boolean } = {}): ArtAd
     drawBubble: () => {
       calls.push({ kind: 'bubble' })
     },
+    drawBubbleCover: () => {
+      calls.push({ kind: 'cover' })
+    },
   }
 }
 
@@ -104,15 +107,15 @@ describe('drawFrame', () => {
     expect(player?.animation.frame).toBe(9)
   })
 
-  test('moves a player out of view into a bubble at the edge, drawn last', () => {
+  test('moves a player out of view into a bubble at the edge, drawn last and covered', () => {
     const calls: Call[] = []
     // player 2 at x 800 is right of this view, player 1 at x 0 well inside
     const view = { x: -800, y: -700, width: 1400, height: 788 }
 
     drawFrame(frameAt(0, recordingArt(calls), view))
 
-    expect(calls.map((call) => call.kind)).toEqual(['stage', 'player', 'bubble', 'player'])
-    expect(calls.at(-1)?.drawing).toMatchObject({ slot: 2, inBubble: true })
+    expect(calls.map((call) => call.kind)).toEqual(['stage', 'player', 'bubble', 'player', 'cover'])
+    expect(calls.at(-2)?.drawing).toMatchObject({ slot: 2, inBubble: true })
   })
 
   test('says the frame is not whole while the art is still loading', () => {

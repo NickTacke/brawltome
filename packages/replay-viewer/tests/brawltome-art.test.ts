@@ -43,6 +43,8 @@ let onProgressCalls: number
 let abortOnLoad: AbortController | undefined
 // players the loader marks missing as it loads, the way it reports a player whose art group or sheet failed
 let missingOnLoad: Array<[string, Error]>
+// the looks the adapter asked readiness for
+const readyLooks: Array<string | undefined> = []
 
 function fakeReplay() {
   return {
@@ -121,6 +123,15 @@ await mock.module('@brawltome/replay-art', () => ({
     drawnPlayers.push({ slot: drawable.slot, pose, levelToCanvas, replay: from })
 
     return isPlayerDrawn
+  },
+  isReady: (from: FakeReplay, drawable: unknown, animationIndex: number, look?: string) => {
+    if (!isFaked) {
+      return realPlayer.isReady(from as never, drawable as never, animationIndex, look)
+    }
+
+    readyLooks.push(look)
+
+    return isObjectDrawn
   },
   drawObject: (ctx: CanvasRenderingContext2D, from: FakeReplay, pose: ObjectPose, levelToCanvas: Matrix) => {
     if (!isFaked) {
@@ -217,6 +228,7 @@ beforeEach(() => {
   onProgressCalls = 0
   abortOnLoad = undefined
   missingOnLoad = []
+  readyLooks.length = 0
   rest = restOfTheArt()
   replay = fakeReplay()
 })
@@ -492,19 +504,23 @@ describe('drawObject', () => {
   })
 })
 
-describe('drawBubble', () => {
+describe('the bubble', () => {
   const bubble = { slot: 1, color: '#ff0000', x: 10, y: 20, radius: 165, angle: 0, alpha: 1, scale: 0.5 }
 
-  test('draws the game’s own bubble art', async () => {
+  test('draws the game’s own bubble art over the player, and nothing under them', async () => {
     const art = await loadedArt()
+    const under = contextAt([1, 0, 0, 1, 0, 0])
 
-    art.drawBubble?.(contextAt([1, 0, 0, 1, 0, 0]), bubble)
+    art.drawBubble?.(under, bubble)
+    art.drawBubbleCover?.(contextAt([1, 0, 0, 1, 0, 0]), bubble)
 
+    expect(arcsOf(under)).toEqual([])
     expect(drawnObjects).toHaveLength(1)
     expect(drawnObjects[0].pose.animationIndex).toBe(5)
+    expect(new Set(readyLooks)).toEqual(new Set([drawnObjects[0].pose.look]))
   })
 
-  test('draws the plain ring when the export has no bubble art', async () => {
+  test('draws the plain ring under the player when the export has no bubble art', async () => {
     replay = fakeReplay()
     replay.manifest.offscreenBubble = undefined
 
@@ -512,19 +528,21 @@ describe('drawBubble', () => {
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 
     art.drawBubble?.(ctx, bubble)
+    art.drawBubbleCover?.(ctx, bubble)
 
     expect(drawnObjects).toHaveLength(0)
     expect(arcsOf(ctx)).toEqual([[10, 20]])
   })
 
-  test('draws the plain ring when the bubble’s own art has not arrived', async () => {
+  test('draws the plain ring under the player while the bubble’s own art has not arrived', async () => {
     const art = await loadedArt()
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 
     isObjectDrawn = false
     art.drawBubble?.(ctx, bubble)
+    art.drawBubbleCover?.(ctx, bubble)
 
-    expect(drawnObjects).toHaveLength(1)
+    expect(drawnObjects).toHaveLength(0)
     expect(arcsOf(ctx)).toEqual([[10, 20]])
   })
 })

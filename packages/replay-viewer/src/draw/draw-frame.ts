@@ -14,7 +14,7 @@ import {
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
-import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
+import type { ArtAdapter, BubbleDrawing, PlayerDrawing } from '../art-adapter'
 import { toError } from '../errors'
 import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
@@ -166,12 +166,11 @@ function drawPlayer(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble
   return inLevel(frame, `player ${slot}`, () => frame.art.drawPlayer(frame.ctx, drawing))
 }
 
-function drawBubble(frame: Frame, bubble: Bubble): void {
+function bubbleDrawing(frame: Frame, bubble: Bubble): BubbleDrawing {
   const slot = Number(bubble.slot)
   const color = frame.match.colors.get(slot) ?? '#888888'
-  const drawing = { ...bubble, slot, color, scale: frame.scale }
 
-  inLevel(frame, `the bubble of player ${slot}`, () => frame.art.drawBubble?.(frame.ctx, drawing))
+  return { ...bubble, slot, color, scale: frame.scale }
 }
 
 function drawPaths(frame: Frame): void {
@@ -271,12 +270,16 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
 
   for (const bubble of bubbles.values()) {
     const pose = poses.get(Number(bubble.slot))
+    const drawing = bubbleDrawing(frame, bubble)
+    const what = `the bubble of player ${drawing.slot}`
 
-    drawBubble(frame, bubble)
+    inLevel(frame, what, () => frame.art.drawBubble?.(frame.ctx, drawing))
 
     if (pose) {
-      isWhole = drawPlayer(frame, Number(bubble.slot), pose, bubble) && isWhole
+      isWhole = drawPlayer(frame, drawing.slot, pose, bubble) && isWhole
     }
+
+    inLevel(frame, what, () => frame.art.drawBubbleCover?.(frame.ctx, drawing))
   }
 
   return isWhole
