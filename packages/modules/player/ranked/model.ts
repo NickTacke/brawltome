@@ -70,13 +70,14 @@ export function deriveObservedRatingDirection(
   }
 
   const currentSeasonHistory = chronologicalHistory.slice(segmentStart)
+  const [from, ...laterHistory] = currentSeasonHistory
+  const to = laterHistory.at(-1)
 
-  if (currentSeasonHistory.length < 2) {
+  // a direction needs two observations in the current season
+  if (!to) {
     return null
   }
 
-  const from = currentSeasonHistory[0]
-  const to = currentSeasonHistory[currentSeasonHistory.length - 1]
   const ratingChange = to.rating - from.rating
 
   return {

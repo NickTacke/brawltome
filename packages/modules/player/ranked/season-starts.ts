@@ -44,17 +44,17 @@ function isFarEnoughFrom(previous: SeasonStartContract, day: string): boolean {
 /** Season starts, oldest first, from how many stored game counts fell on each day. Days must be in order. */
 export function detectSeasonStarts(days: DailyGameCountDrops[]): SeasonStartContract[] {
   const seasons = [firstKnownSeason]
+  let previous = firstKnownSeason
 
   for (const day of days) {
-    const previous = seasons[seasons.length - 1]
-
     if (!isResetDay(day) || !isFarEnoughFrom(previous, day.day)) {
       continue
     }
 
     const season = previous.season === firstKnownSeason.season ? firstDetectedSeason : previous.season + 1
 
-    seasons.push({ season, startsAt: wednesdayStartOnOrBefore(day.day) })
+    previous = { season, startsAt: wednesdayStartOnOrBefore(day.day) }
+    seasons.push(previous)
   }
 
   return seasons
