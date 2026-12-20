@@ -221,11 +221,13 @@ export {
 export {
   REPLAY_DATA_VERSION,
   type ReplayDataContract,
+  type ReplayEnding,
   type ReplayEventContract,
   type ReplayParseContract,
   type ReplayParseFailure,
   type ReplayStateContract,
   replayDataSchema,
+  replayEndings,
   replayEventSchema,
   replayParseFailures,
   replayParseIdSchema,

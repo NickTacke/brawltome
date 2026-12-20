@@ -16,11 +16,30 @@ function seriesOf<Value extends z.ZodType>(value: Value) {
 
 const replayPlayerSchema = z.object({
   slot,
-  team: z.number().int(),
+  team: z
+    .number()
+    .int()
+    .describe("The game's team number: 1 or 2 in a team match, 0 for every player otherwise. Group by `side`"),
+  side: z.number().int().describe('Group players by this: the team in a team match, the slot otherwise'),
   brawlhallaId: z.number().int(),
   name: z.string(),
   legendId: z.number().int(),
-  legendName: z.string(),
+  legendName: z.string().describe("The game's own name, like `WU SHANG`"),
+  legendDisplayName: z.string().describe('The name players know, like `Wu Shang`'),
+})
+
+export const replayEndings = ['stocks', 'time', 'cut-short'] as const
+
+const replayResultSchema = z.object({
+  winningSide: z.number().int().nullable().describe('The `side` that won. Null on a draw'),
+  winningSlots: z.array(slot).describe('The players on the winning side. Empty on a draw'),
+  endedBy: z
+    .enum(replayEndings)
+    .describe(
+      '`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock ' +
+        'match that ended before that, because a player left or the time limit ran out. The winner of a cut-short ' +
+        "match is the side that fell least, which can differ from the game's own result when a player left",
+    ),
 })
 
 const replayMatchSchema = z.object({
@@ -34,6 +53,16 @@ const replayMatchSchema = z.object({
   stocks: z.number().int().nullable().describe('Null for a timed match'),
   durationMs: z.number().int().nonnegative(),
   players: z.array(replayPlayerSchema),
+  result: replayResultSchema,
+})
+
+const replayWeaponStatsSchema = z.object({
+  weapon: z.string().describe("The game's own name, like `Fists`, as in `weapons` and the events"),
+  displayName: z.string().describe('The name players know, like `Gauntlets`'),
+  timeHeldMs: z.number().int().describe('Time the player held it'),
+  damageDealt: z.number().describe('Damage it dealt to opponents, not teammates'),
+  damageTaken: z.number().describe('Damage the player took while holding it, from anyone, teammates included'),
+  kos: z.number().int().describe("Opponents it KO'd"),
 })
 
 // the game's own end-of-match counters for one player
@@ -58,7 +87,16 @@ const replayStatsSchema = z.object({
   score: z.number().int().nullable().describe('Null for a stock match'),
   weapons: z
     .record(z.string(), z.record(z.string(), z.number()))
-    .describe("Per weapon, the game's own counters under its own names. Game weapons only, no items"),
+    .describe(
+      "Per weapon by the game's own name, the game's own counters: `TimeHeld` (ms) and `DamageTaken` (damage taken " +
+        'while holding it). Game weapons and `Unarmed`, no items. `weaponStats` has these with display names',
+    ),
+  weaponStats: z
+    .array(replayWeaponStatsSchema)
+    .describe(
+      "Per weapon, from the game's own counters, most held first. Game weapons and `Unarmed`. Items like bombs " +
+        'have no row, so what was done with them only counts in the totals above',
+    ),
 })
 
 export const attackEventSchema = z.object({
@@ -81,6 +119,7 @@ export const hitEventSchema = z.object({
   damage: z.number(),
   x: z.number().describe('Where the hit landed'),
   y: z.number().describe('Where the hit landed'),
+  teamDamage: z.boolean().describe('A hit on a teammate'),
 })
 
 export const koEventSchema = z.object({
@@ -88,7 +127,8 @@ export const koEventSchema = z.object({
   type: z.literal('ko'),
   player: slot,
   killer: slot.nullable().describe('Null when the player went out on their own'),
-  damage: z.number(),
+  damage: z.number().describe('Damage the player had taken this stock when they went out'),
+  teamKo: z.boolean().describe("KO'd by a teammate"),
 })
 
 export const dodgeEventSchema = z.object({
@@ -97,12 +137,27 @@ export const dodgeEventSchema = z.object({
   player: slot,
   kind: z.string().describe('Starts with `Fast` for the chase dodge after landing a hit'),
   direction: z.string().describe('Empty for a dodge on the spot'),
+  air: z.boolean().describe('A dodge in the air'),
 })
 
-const movementEventSchema = z.object({
+export const jumpEventSchema = z.object({
   step,
-  type: z.enum(['jump', 'dash', 'pickup', 'throw', 'drop', 'respawn']),
+  type: z.literal('jump'),
   player: slot,
+  air: z.boolean().describe('An air jump'),
+})
+
+export const plainEventSchema = z.object({
+  step,
+  type: z.enum(['dash', 'respawn']),
+  player: slot,
+})
+
+export const weaponEventSchema = z.object({
+  step,
+  type: z.enum(['pickup', 'throw', 'drop']),
+  player: slot,
+  weapon: z.string().describe("The game's own name, like `Fists`"),
 })
 
 export const replayEventSchema = z.union([
@@ -110,7 +165,9 @@ export const replayEventSchema = z.union([
   hitEventSchema,
   koEventSchema,
   dodgeEventSchema,
-  movementEventSchema,
+  jumpEventSchema,
+  plainEventSchema,
+  weaponEventSchema,
 ])
 
 const replayTrackSchema = z.object({
@@ -166,6 +223,7 @@ export const replayDataSchema = z
 export type ReplayDataContract = z.infer<typeof replayDataSchema>
 export type ReplayEventContract = z.infer<typeof replayEventSchema>
 export type ReplayStateContract = z.infer<typeof replayStateSchema>
+export type ReplayEnding = (typeof replayEndings)[number]
 
 // patch-not-supported: bh-native doesn't play this patch yet. parse-failed: anything else went wrong
 export const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
