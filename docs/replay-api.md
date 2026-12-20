@@ -94,7 +94,8 @@ The full schema is `ReplayData` in <https://api.brawltome.app/openapi.json>, und
 - `match`: map, mode, queue, whether it was ranked, custom or in teams, the number of stocks (null for a timed match),
   `durationMs`, and each player's `slot`, `team`, `brawlhallaId`, `name` and legend.
 - `stats`: the game's own end-of-match counters per slot: damage, KOs, deaths, dodges, jumps, dashes, time in the air,
-  on the ground and on walls, and counters per weapon.
+  on the ground and on walls, and counters per weapon. Only the game's own weapons are listed, not items like
+  mines or bombs.
 - `timeline`: null for a custom room, which the game records no timeline for. Otherwise:
   - `stepMs`, `startStep`, `endStep`: the match runs in steps of `stepMs` milliseconds. Every time below is a step.
   - `events`: attacks, hits (with damage and where they landed), KOs, dodges, jumps, dashes, weapon pickups, throws
