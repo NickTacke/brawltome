@@ -214,10 +214,13 @@ export async function inspectReplayQueue(sql: Sql): Promise<ReplayQueueInspectio
     FROM replays.jobs WHERE status = 'pending' AND kind IN ('parse', 'extract')
   `
 
-  // a visitor or a replay-api art read is waiting on these; predraws and warms run in the background
+  // someone is waiting on a match's art; predraws and warms run in the background. a job whose worker died keeps
+  // its claim until another worker takes it, so an expired lease counts as waiting
   const [oldestArt] = await sql<Array<{ ageMs: number | null }>>`
     SELECT (extract(epoch FROM clock_timestamp() - min(created_at)) * 1000)::bigint AS "ageMs"
-    FROM replays.art_jobs WHERE status = 'pending' AND kind = 'match'
+    FROM replays.art_jobs
+    WHERE kind = 'match'
+      AND (status = 'pending' OR (status = 'processing' AND lease_expires_at <= clock_timestamp()))
   `
 
   const jobsByStatus = { pending: 0, processing: 0, completed: 0, failed: 0 }

@@ -357,6 +357,30 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await inspectReplayQueue(database.sql)).oldestArtPendingAgeMs).toBeGreaterThanOrEqual(2 * 60 * 60 * 1000)
   })
 
+  test('a match whose worker died ages the art queue too', async () => {
+    const matchId = await apiMatch()
+
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, match_id, patch, status, lease_token, lease_expires_at, created_at)
+      VALUES ('match', ${matchId}, '11.00', 'processing', ${randomUUID()}, clock_timestamp() - interval '1 minute',
+        clock_timestamp() - interval '2 hours')
+    `
+
+    expect((await inspectReplayQueue(database.sql)).oldestArtPendingAgeMs).toBeGreaterThanOrEqual(2 * 60 * 60 * 1000)
+  })
+
+  test('a match being drawn does not age the art queue', async () => {
+    const matchId = await apiMatch()
+
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, match_id, patch, status, lease_token, lease_expires_at, created_at)
+      VALUES ('match', ${matchId}, '11.00', 'processing', ${randomUUID()}, clock_timestamp() + interval '5 minutes',
+        clock_timestamp() - interval '2 hours')
+    `
+
+    expect((await inspectReplayQueue(database.sql)).oldestArtPendingAgeMs).toBe(0)
+  })
+
   test('background art jobs do not age the art queue', async () => {
     await database.sql`
       INSERT INTO replays.art_jobs (kind, patch, created_at) VALUES ('predraw', '11.00', clock_timestamp() - interval '3 hours')
