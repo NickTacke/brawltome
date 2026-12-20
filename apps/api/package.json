@@ -10,7 +10,7 @@
     "dev:operations-worker": "bun run --watch src/operations-worker.ts",
     "dead-letters": "bun src/dead-letter-cli.ts",
     "build": "bun build src/serve.ts src/operations-worker.ts --outdir dist --target bun",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "@brawltome/accounts": "workspace:*",

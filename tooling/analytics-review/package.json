@@ -5,7 +5,7 @@
   "scripts": {
     "review": "bun src/cli.ts",
     "test": "bun test tests",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "bun check --no-script"
   },
   "dependencies": {
     "typescript": "^5.7.0"

@@ -5,7 +5,7 @@ import type { Database } from '../database'
 import type { Migration } from '../migration'
 import { checksumSql } from '../migrations/plan'
 import type { BrawltomeModule } from '../module'
-import { createTestDatabase, openTestClient, type TestDatabase } from '../testing'
+import { createTestDatabase, ensureServerRoles, openTestClient, type TestDatabase } from '../testing'
 
 const connectionString = process.env.DATABASE_URL
 const describeWithDatabase = connectionString ? describe : describe.skip
@@ -178,5 +178,29 @@ describeWithDatabase('createTestDatabase', () => {
     )
 
     expect(await existingDatabaseNames(`bt_broken_${process.pid}_%`)).toEqual([])
+  })
+})
+
+describeWithDatabase('ensureServerRoles', () => {
+  test('creates the production roles once when parallel files ask for them at the same time', async () => {
+    await Promise.all([ensureServerRoles(), ensureServerRoles()])
+    await ensureServerRoles()
+
+    const admin = postgres(connectionString ?? '', { max: 1 })
+
+    try {
+      const rows = await admin<{ rolname: string; rolcanlogin: boolean }[]>`
+        SELECT rolname, rolcanlogin FROM pg_roles
+        WHERE rolname IN ('brawltome_runtime', 'brawltome_dead_letter')
+        ORDER BY rolname
+      `
+
+      expect([...rows]).toEqual([
+        { rolname: 'brawltome_dead_letter', rolcanlogin: true },
+        { rolname: 'brawltome_runtime', rolcanlogin: true },
+      ])
+    } finally {
+      await admin.end()
+    }
   })
 })
