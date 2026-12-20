@@ -1,46 +1,52 @@
 // turns what the viewer hands an art adapter into the poses the art is drawn from, and lines the viewer's animations
-// up with the art's. the manifest lists a match's animations in the timeline's own order, so the two indexes agree;
-// the viewer names an animation rather than numbering it, so the names are what the lookup is keyed by
+// up with the art's. the manifest lists a match's animations in the timeline's own order, so the two agree in an
+// export drawn from the same line; the name decides where they don't
 import type { AnimationName, ObjectPose, PlayerPose, ReplayTimelineInput } from '@brawltome/replay-core'
 import type { AnimationFrame, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
 
-export type AnimationIndexes = Map<string, number>
+// the animations an art pack draws: the manifest's list, and where each name first appears in it
+export type ArtAnimations = { names: Array<[string, string]>; byName: Map<string, number> }
 
 export const animationKey = (animation: AnimationName) => `${animation.class}\n${animation.name}`
 
-// the first of a name's indexes: an animation listed twice is the same art either time
-export function animationIndexes(names: Array<[string, string]>): AnimationIndexes {
-  const indexes: AnimationIndexes = new Map()
+// an animation listed twice is the same art either time, so the first of its indexes answers for the name
+export function artAnimations(names: Array<[string, string]>): ArtAnimations {
+  const byName = new Map<string, number>()
 
   names.forEach(([animationClass, name], index) => {
     const key = animationKey({ class: animationClass, name })
 
-    if (!indexes.has(key)) {
-      indexes.set(key, index)
+    if (!byName.has(key)) {
+      byName.set(key, index)
     }
   })
 
-  return indexes
+  return { names, byName }
 }
 
-// animationIndexOf is the index the art packs know a drawing's animation by: the manifest's own, falling back to the
-// timeline's for a name the manifest doesn't list
-export function animationIndexOf(indexes: AnimationIndexes, animation: AnimationFrame): number {
-  return indexes.get(animationKey(animation)) ?? animation.index
+// animationIndexOf is the index the art packs know a drawing's animation by: the drawing's own, as long as the
+// manifest names the same animation there, so an animation the line lists twice keeps its own entry. only a manifest
+// that numbers them differently falls back to the name
+export function animationIndexOf(animations: ArtAnimations, animation: AnimationFrame): number {
+  const named = animations.names[animation.index]
+
+  if (named && named[0] === animation.class && named[1] === animation.name) {
+    return animation.index
+  }
+
+  return animations.byName.get(animationKey(animation)) ?? animation.index
 }
 
-// objectLooksOf is the look each object is drawn in, by its index in the timeline. the viewer reads an object's look
-// out of the timeline's objectLooks, which the site's trimmed playback leaves empty, so an ObjectDrawing can't carry
-// it and the objects' own entries are what's left to read it from
-export function objectLooksOf(timeline: ReplayTimelineInput): string[] {
-  return (timeline.objects ?? []).map((object) =>
-    object.look === undefined || object.look === null ? '-' : String(object.look),
-  )
+// objectLooksOf is the look each object is drawn in, by its place in the timeline. the replay api's timeline carries
+// the looks and the viewer passes each drawing its own; the site's trimmed playback drops them, and then the objects'
+// own entries are the only place left to read them from
+export function objectLooksOf(timeline: ReplayTimelineInput): Array<number | null> {
+  return (timeline.objects ?? []).map((object) => object.look ?? null)
 }
 
-export function playerPoseOf(drawing: PlayerDrawing, indexes: AnimationIndexes): PlayerPose {
+export function playerPoseOf(drawing: PlayerDrawing, animations: ArtAnimations): PlayerPose {
   return {
-    animationIndex: animationIndexOf(indexes, drawing.animation),
+    animationIndex: animationIndexOf(animations, drawing.animation),
     frame: Math.floor(drawing.animation.frame),
     facingRight: drawing.facingRight,
     x: drawing.x,
@@ -51,11 +57,17 @@ export function playerPoseOf(drawing: PlayerDrawing, indexes: AnimationIndexes):
   }
 }
 
-export function objectPoseOf(drawing: ObjectDrawing, indexes: AnimationIndexes, looks: string[]): ObjectPose {
+export function objectPoseOf(
+  drawing: ObjectDrawing,
+  animations: ArtAnimations,
+  looks: Array<number | null>,
+): ObjectPose {
+  const look = drawing.look?.index ?? looks[drawing.index] ?? null
+
   return {
     index: drawing.index,
-    animationIndex: animationIndexOf(indexes, drawing.animation),
-    look: looks[drawing.index] ?? '-',
+    animationIndex: animationIndexOf(animations, drawing.animation),
+    look: look === null ? '-' : String(look),
     frame: Math.floor(drawing.animation.frame),
     matrix: drawing.matrix,
     alpha: drawing.alpha,

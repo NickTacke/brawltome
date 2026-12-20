@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import type { BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../src/art-adapter'
 import {
-  animationIndexes,
   animationIndexOf,
+  artAnimations,
   bubblePoseOf,
   objectLooksOf,
   objectPoseOf,
@@ -17,7 +17,7 @@ const names: Array<[string, string]> = [
   ['a__AnimationWuShang', 'Run'],
 ]
 
-const indexes = animationIndexes(names)
+const animations = artAnimations(names)
 
 function playerDrawing(over: Partial<PlayerDrawing> = {}): PlayerDrawing {
   return {
@@ -57,26 +57,32 @@ function objectDrawing(over: Partial<ObjectDrawing> = {}): ObjectDrawing {
 }
 
 describe('the animation index', () => {
-  test('comes from the manifest, which lists the match in the timeline order', () => {
-    expect(animationIndexOf(indexes, playerDrawing().animation)).toBe(0)
-    expect(animationIndexOf(indexes, { index: 9, class: 'a__AnimationWuShang', name: 'Run', frame: 0 })).toBe(2)
+  test("is the drawing's own where the manifest names the same animation", () => {
+    expect(animationIndexOf(animations, playerDrawing().animation)).toBe(0)
   })
 
-  test('keeps a name listed twice on its first index', () => {
-    const twice = animationIndexes([...names, ['a__AnimationJaeyun', 'Run']])
+  test('keeps an animation listed twice on the entry the drawing names', () => {
+    const twice = artAnimations([...names, ['a__AnimationJaeyun', 'Run']])
+    const second = { index: 3, class: 'a__AnimationJaeyun', name: 'Run', frame: 0 }
 
-    expect(twice.get('a__AnimationJaeyun\nRun')).toBe(0)
+    expect(animationIndexOf(twice, second)).toBe(3)
+    expect(animationIndexOf(twice, { ...second, index: 9 })).toBe(0)
+  })
+
+  test('comes from the name where the manifest numbers the animations differently', () => {
+    expect(animationIndexOf(animations, { index: 9, class: 'a__AnimationWuShang', name: 'Run', frame: 0 })).toBe(2)
+    expect(animationIndexOf(animations, { index: 1, class: 'a__AnimationWuShang', name: 'Run', frame: 0 })).toBe(2)
   })
 
   test("falls back to the timeline's own index for a name the manifest does not list", () => {
-    expect(animationIndexOf(indexes, { index: 7, class: 'a__AnimationOrb', name: 'Spin', frame: 0 })).toBe(7)
+    expect(animationIndexOf(animations, { index: 7, class: 'a__AnimationOrb', name: 'Spin', frame: 0 })).toBe(7)
   })
 })
 
 describe('an object look', () => {
-  // the viewer reads a look out of the timeline's objectLooks, which the site's playback leaves empty, so the look
-  // has to come off the object itself or every object draws with the art of no look at all
-  test('comes off the timeline object, not its empty objectLooks', () => {
+  // the replay api's timeline carries objectLooks and the viewer reads the look out of them; the site's trimmed
+  // playback drops them, and then the look has to come off the object itself or every object draws in no look
+  test('comes off the timeline object for a timeline without objectLooks', () => {
     const timeline: ReplayTimelineInput = viewerTimeline()
     const first = (timeline.objects ?? [])[0]
 
@@ -86,12 +92,18 @@ describe('an object look', () => {
       { ...first, look: undefined },
     ]
 
-    expect(objectLooksOf({ ...timeline, objects })).toEqual(['4', '-', '-'])
+    expect(objectLooksOf({ ...timeline, objects })).toEqual([4, null, null])
   })
 
-  test('is the one the pose is drawn with', () => {
-    expect(objectPoseOf(objectDrawing(), indexes, ['-', '-', '6']).look).toBe('6')
-    expect(objectPoseOf(objectDrawing({ index: 11 }), indexes, ['-']).look).toBe('-')
+  test('is the one the viewer passes on, where the timeline has the looks', () => {
+    const drawing = objectDrawing({ look: { index: 1, look: { customArt: [], colorSwaps: [] } } })
+
+    expect(objectPoseOf(drawing, animations, [null, null, 6]).look).toBe('1')
+  })
+
+  test('falls back to the timeline object, and to no look at all', () => {
+    expect(objectPoseOf(objectDrawing(), animations, [null, null, 6]).look).toBe('6')
+    expect(objectPoseOf(objectDrawing({ index: 11 }), animations, [null]).look).toBe('-')
   })
 })
 
@@ -100,7 +112,7 @@ describe('a player pose', () => {
     const tint = { multiply: [0.5, 0.5, 0.5], add: [10, 0, 0] } as PlayerDrawing['tint']
     const drawing = playerDrawing({ look: { index: 2, look: { customArt: [], colorSwaps: [] } }, tint })
 
-    expect(playerPoseOf(drawing, indexes)).toEqual({
+    expect(playerPoseOf(drawing, animations)).toEqual({
       animationIndex: 0,
       frame: 3,
       facingRight: true,
@@ -113,18 +125,18 @@ describe('a player pose', () => {
   })
 
   test('has no look when the timeline records none', () => {
-    expect(playerPoseOf(playerDrawing(), indexes).look).toBeUndefined()
+    expect(playerPoseOf(playerDrawing(), animations).look).toBeUndefined()
   })
 
   test('holds a part-way frame on the frame the art has', () => {
     const drawing = playerDrawing({ animation: { index: 0, class: 'a__AnimationJaeyun', name: 'Run', frame: 3.75 } })
 
-    expect(playerPoseOf(drawing, indexes).frame).toBe(3)
+    expect(playerPoseOf(drawing, animations).frame).toBe(3)
   })
 })
 
 test('an object pose keeps its matrix, alpha, owner and layer', () => {
-  expect(objectPoseOf(objectDrawing(), indexes, [])).toEqual({
+  expect(objectPoseOf(objectDrawing(), animations, [])).toEqual({
     index: 2,
     animationIndex: 2,
     look: '-',

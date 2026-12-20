@@ -9,16 +9,16 @@ import { drawObject, drawPlayer, loadReplay } from '@brawltome/replay-player'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
 import { plainArt } from '../plain-art/plain-art'
 import type { BrawltomeArtOptions } from './art-options'
-import type { AnimationIndexes } from './poses'
-import { animationIndexes, animationKey, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
+import type { ArtAnimations } from './poses'
+import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
 import type { StageArt } from './stage-art'
 import { drawStageArt, isStageDrawn, loadStageArt, noStageArt } from './stage-art'
 
 type LoadedArt = {
   replay: Replay
-  playerAnimations: AnimationIndexes
-  objectAnimations: AnimationIndexes
-  objectLooks: string[]
+  playerAnimations: ArtAnimations
+  objectAnimations: ArtAnimations
+  objectLooks: Array<number | null>
 }
 
 // the viewer hands each draw call a canvas already in level units, so the canvas's own transform is the matrix
@@ -85,8 +85,8 @@ async function loadArt(
 
   return {
     replay,
-    playerAnimations: animationIndexes(replay.manifest.animations),
-    objectAnimations: animationIndexes(replay.manifest.objectAnimations),
+    playerAnimations: artAnimations(replay.manifest.animations),
+    objectAnimations: artAnimations(replay.manifest.objectAnimations),
     objectLooks: objectLooksOf(timeline),
   }
 }
@@ -109,12 +109,12 @@ function frameCountOf(art: LoadedArt, animation: AnimationName, kind: 'player' |
   const key = animationKey(animation)
 
   if (kind === 'player') {
-    const index = art.playerAnimations.get(key)
+    const index = art.playerAnimations.byName.get(key)
 
     return index === undefined ? undefined : playerFrameCount(art, index)
   }
 
-  const index = art.objectAnimations.get(key)
+  const index = art.objectAnimations.byName.get(key)
   const objects = art.replay.objects
 
   return index === undefined || !objects?.animations.has(index) ? undefined : objects.animations.frameCount(index)
