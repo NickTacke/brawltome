@@ -41,3 +41,14 @@ describe('the visitor session an internal caller forwards', () => {
     expect(context.visitorSessionToken).toBeUndefined()
   })
 })
+
+describe('the key a replay-api client sends', () => {
+  test('reaches the procedures from a bearer token', () => {
+    expect(contextFor({ authorization: 'Bearer bt_key' }).apiKey).toBe('bt_key')
+  })
+
+  test('is left out without one, or with another scheme', () => {
+    expect(contextFor({}).apiKey).toBeUndefined()
+    expect(contextFor({ authorization: 'Basic dXNlcjpwYXNz' }).apiKey).toBeUndefined()
+  })
+})
