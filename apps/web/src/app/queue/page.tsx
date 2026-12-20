@@ -9,7 +9,7 @@ import {
   parseQueueSearchParams,
   QUEUE_PREFERENCE_COOKIE,
 } from '@/components/Queue/utils'
-import { webTelemetry } from '@/lib/telemetry'
+import { logFailure } from '@/lib/telemetry'
 import { getServerTrpc } from '@/lib/trpc-server'
 
 export const dynamic = 'force-dynamic'
@@ -35,7 +35,7 @@ async function loadRecentActivity(filters: QueueFilters): Promise<LeaderboardRec
       snapshotId: filters.snapshotId,
     })
   } catch (error) {
-    webTelemetry.logger.error('web.queue.load_failed', error, { mode: filters.mode, region: filters.region })
+    logFailure('web.queue.load_failed', error, { mode: filters.mode, region: filters.region })
 
     return null
   }

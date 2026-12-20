@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { CareerWeaponUsage, CareerWeaponUsageLoadError } from '@/components/statistics/CareerWeaponUsage'
 import type { CareerWeaponUsageSearchParams } from '@/components/statistics/filters'
 import { parseCareerWeaponUsageFilters } from '@/components/statistics/filters'
-import { webTelemetry } from '@/lib/telemetry'
+import { logFailure } from '@/lib/telemetry'
 import { getServerTrpc } from '@/lib/trpc-server'
 
 export const dynamic = 'force-dynamic'
@@ -26,7 +26,7 @@ async function loadCareerWeaponUsage(filters: CareerWeaponUsageInputContract) {
       trpc.statistics.careerWeaponUsageHistory.query(filters),
     ])
   } catch (error) {
-    webTelemetry.logger.error('web.statistics.career_weapon_usage.setup_failed', error)
+    logFailure('web.statistics.career_weapon_usage.setup_failed', error)
 
     return null
   }
@@ -43,13 +43,13 @@ export default async function Page({ searchParams }: PageProps) {
   const [viewResult, historyResult] = results
 
   if (viewResult.status === 'rejected') {
-    webTelemetry.logger.error('web.statistics.career_weapon_usage.load_failed', viewResult.reason)
+    logFailure('web.statistics.career_weapon_usage.load_failed', viewResult.reason)
 
     return <CareerWeaponUsageLoadError filters={filters} />
   }
 
   if (historyResult.status === 'rejected') {
-    webTelemetry.logger.error('web.statistics.career_weapon_usage_history.load_failed', historyResult.reason)
+    logFailure('web.statistics.career_weapon_usage_history.load_failed', historyResult.reason)
   }
 
   return (
