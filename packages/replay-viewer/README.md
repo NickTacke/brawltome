@@ -82,6 +82,7 @@ interface ArtAdapter {
   drawPlayer(ctx: CanvasRenderingContext2D, player: PlayerDrawing): boolean | void
   drawObject?(ctx: CanvasRenderingContext2D, object: ObjectDrawing): boolean | void
   drawBubble?(ctx: CanvasRenderingContext2D, bubble: BubbleDrawing): void
+  subscribe?(redraw: () => void): () => void
 }
 ```
 
@@ -93,6 +94,7 @@ interface ArtAdapter {
 | `drawPlayer` | once per player in view, at their feet. Return `false` while their art is still loading: the viewer draws again on the next animation frame and holds the clock for up to 3 seconds |
 | `drawObject` | once per game object (thrown weapons, crates, projectiles, pets, effects), behind or in front of the players as the game orders them. Leave it out and objects aren't drawn |
 | `drawBubble` | for a player out of view: the circle at the screen's edge. The player is then drawn inside it with `inBubble: true` |
+| `subscribe` | once per adapter. For art that loads while the match plays: call `redraw` when more has arrived and the viewer draws the frame again, also while paused. Return a function that stops the calls |
 
 What a player call gets:
 

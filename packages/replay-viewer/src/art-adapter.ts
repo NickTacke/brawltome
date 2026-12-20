@@ -105,4 +105,7 @@ export interface ArtAdapter {
   drawObject?(ctx: CanvasRenderingContext2D, object: ObjectDrawing): boolean | void
   // the circle at the screen's edge for a player out of view, drawn before the player is drawn inside it
   drawBubble?(ctx: CanvasRenderingContext2D, bubble: BubbleDrawing): void
+  // for art that loads while it plays: call redraw when more has arrived, and the viewer draws the frame again, also
+  // while paused. return a function that stops the calls
+  subscribe?(redraw: () => void): () => void
 }

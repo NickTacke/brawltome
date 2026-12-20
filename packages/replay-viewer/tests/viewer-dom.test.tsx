@@ -473,3 +473,24 @@ test('the canvas follows the screen to a new pixel ratio', () => {
     Reflect.deleteProperty(window, 'devicePixelRatio')
   }
 })
+
+test('art that arrives later draws the paused frame again when the adapter asks', () => {
+  let isReady = false
+  let redraw = () => {}
+  const { art, players } = recordingArt({ isReady: () => isReady })
+
+  art.subscribe = (callback) => {
+    redraw = callback
+
+    return () => {}
+  }
+
+  render({ art })
+
+  const drawsBefore = players.length
+
+  isReady = true
+  act(() => redraw())
+
+  expect(players.length).toBeGreaterThan(drawsBefore)
+})

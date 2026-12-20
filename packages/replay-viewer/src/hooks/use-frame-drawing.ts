@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import { drawFrame } from '../draw/draw-frame'
@@ -53,6 +53,18 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
   const { onWaitingChange } = options
+
+  // art that arrives after the retries gave up draws the frame again
+  useEffect(() => {
+    if (!art.subscribe) {
+      return
+    }
+
+    return art.subscribe(() => {
+      waitingSinceRef.current = null
+      setRetry((count) => count + 1)
+    })
+  }, [art])
 
   // a broken draw call throws again every frame; each error is reported once per match and art
   useIsomorphicLayoutEffect(() => {
