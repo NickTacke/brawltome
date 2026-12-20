@@ -23,4 +23,5 @@ export const rankedPlayerPulseContract: JobContract<RankedPlayerPulsePayload> = 
   kind: 'ranked-player-pulse',
   workClasses: ['primary-monitoring'],
   parsePayload: parseRankedPlayerPulsePayload,
+  keepSucceededDays: 7,
 }

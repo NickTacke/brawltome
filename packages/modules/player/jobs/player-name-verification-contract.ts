@@ -26,4 +26,5 @@ export const playerNameVerificationContract: JobContract<PlayerNameVerificationP
   kind: 'player-name-verification',
   workClasses: ['maintenance'],
   parsePayload: parsePlayerNameVerificationPayload,
+  keepSucceededDays: 7,
 }
