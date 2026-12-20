@@ -9,7 +9,8 @@ import {
   playerReferenceByIdInputSchema,
   seasonStartsSchema,
 } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { createPostgresCareerPlayers } from '../career/postgres'
 import { readRankedSummaries } from '../db/read-ranked-summaries'
 import { readSeasonStarts } from '../db/read-season-starts'

@@ -11,7 +11,8 @@ import {
   playerNameVerificationContract,
   rankedPlayerPulseContract,
 } from '@brawltome/player'
-import { assertValidJobInput, type JobContract, proofContract, type WorkClass } from '@brawltome/queue'
+import type { JobContract, WorkClass } from '@brawltome/queue'
+import { assertValidJobInput, proofContract } from '@brawltome/queue'
 import {
   leaderboardCollectionContract,
   leaderboardDeepCrawlContract,

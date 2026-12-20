@@ -1,4 +1,5 @@
-import { type ChatInputCommandInteraction, Collection, type SlashCommandBuilder } from 'discord.js'
+import type { ChatInputCommandInteraction, SlashCommandBuilder } from 'discord.js'
+import { Collection } from 'discord.js'
 import { clanCommand } from './clan'
 import { playerCommand } from './player'
 import { statusCommand } from './status'

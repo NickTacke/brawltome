@@ -1,22 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { accountsModule, primaryPlayerVerificationContract } from '@brawltome/accounts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import {
-  acceptOperation,
-  assertValidJobInput,
-  type JobDefinition,
-  proofContract,
-  queueModule,
-  type WorkClass,
-} from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { JobDefinition, WorkClass } from '@brawltome/queue'
+import { acceptOperation, assertValidJobInput, proofContract, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-import {
-  createWorkerJobs,
-  type WorkerAccountsDependencies,
-  type WorkerDiscoveryDependencies,
-} from '../src/worker/job-list'
+import type { WorkerAccountsDependencies, WorkerDiscoveryDependencies } from '../src/worker/job-list'
+import { createWorkerJobs } from '../src/worker/job-list'
 import {
   createTestDeadLetters,
   createTestQueue,

@@ -4,15 +4,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { accountsModule, proofEffectStore } from '@brawltome/accounts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import {
-  type AdmissionConfig,
-  createPostgresRefreshOperations,
-  type OperationLease,
-  proofContract,
-  queueModule,
-} from '@brawltome/queue'
+import type { AdmissionConfig, OperationLease } from '@brawltome/queue'
+import { createPostgresRefreshOperations, proofContract, queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
 import { createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'

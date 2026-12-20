@@ -2,7 +2,8 @@ import type { LeadKind, Moment } from '@brawltome/contracts'
 import { useState } from 'react'
 import { sectionTitle } from '../../player/player-styles'
 import { OpeningDetail } from './OpeningDetail'
-import { OpeningKindList, type OpeningWay } from './OpeningKindList'
+import type { OpeningWay } from './OpeningKindList'
+import { OpeningKindList } from './OpeningKindList'
 import { readOpeningRecords } from './opening-records'
 
 type OpeningListsProps = { moments: Moment[]; slot: number }

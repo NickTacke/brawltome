@@ -1,4 +1,5 @@
-import { type MatchRecord, stateOf, toMs } from './record'
+import type { MatchRecord } from './record'
+import { stateOf, toMs } from './record'
 
 // one entry per life a player had: from going live until the next KO or the end of the match
 

@@ -2,10 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { MAX_REPLAY_BYTES } from '../limits'
-import { type UploadFile, uploadReplays } from '../upload'
+import type { UploadFile } from '../upload'
+import { uploadReplays } from '../upload'
 import { fakeReplay } from './fixtures/replays'
 
 const connectionString = process.env.DATABASE_URL

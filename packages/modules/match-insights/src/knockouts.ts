@@ -2,8 +2,10 @@ import type { Knockout, KoZone } from '@brawltome/contracts'
 import { kosOf } from './events'
 import type { MatchFacts } from './facts'
 import type { KoEvent } from './line'
-import { type Position, positionAt } from './positions'
-import { areEnemies, isLive, type MatchRecord, stateOf, toMs } from './record'
+import type { Position } from './positions'
+import { positionAt } from './positions'
+import type { MatchRecord } from './record'
+import { areEnemies, isLive, stateOf, toMs } from './record'
 import { valueAt } from './series'
 
 // what was going on at each KO: the move, where the victim went out, and the punish that led to it

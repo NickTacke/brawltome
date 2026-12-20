@@ -3,7 +3,8 @@ import { createPostgresDailySalts } from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
 import { createPostgresDiscovery } from '@brawltome/discovery'
-import { checkModuleList, createS3ObjectStore, type Migration, type ModuleRuntime } from '@brawltome/foundation'
+import type { Migration, ModuleRuntime } from '@brawltome/foundation'
+import { checkModuleList, createS3ObjectStore } from '@brawltome/foundation'
 import {
   createPlayerRefreshReservations,
   createPostgresCareerPlayers,

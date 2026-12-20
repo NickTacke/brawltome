@@ -18,7 +18,8 @@
 // drawn at every frame; it never is for a missing player.
 import type { ManifestLook, PieceRow, Rect } from './format.ts'
 import type { ObjectAssets, PlayerAssets, Replay } from './load.ts'
-import { type ArtSet, eachDraw, type Frame, groupOf, type Matrix, multiply, pieceOf } from './placement.ts'
+import type { ArtSet, Frame, Matrix } from './placement.ts'
+import { eachDraw, groupOf, multiply, pieceOf } from './placement.ts'
 import type { ObjectPose, PlayerPose } from './timeline.ts'
 import type { Tint } from './tint.ts'
 

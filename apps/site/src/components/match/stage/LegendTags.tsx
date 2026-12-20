@@ -1,6 +1,7 @@
 import type { StageBox } from '@brawltome/contracts'
 import { slotColour } from '../match-styles'
-import { type Camera, inFrame } from './play-camera'
+import type { Camera } from './play-camera'
+import { inFrame } from './play-camera'
 import type { Pose } from './pose'
 import { isOnScreen, PoseTag } from './TokenPoses'
 import { tagHeightPx, tagLift, tagLifts } from './tag-stack'

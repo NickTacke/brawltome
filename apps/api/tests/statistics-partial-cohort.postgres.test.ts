@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { LegendMetaInput } from '@brawltome/contracts'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type { CohortCandidateSnapshot, LaunchCohortRegion } from '@brawltome/statistics'
 import {
-  type CohortCandidateSnapshot,
   createPostgresStatistics,
   createStatisticsReservations,
-  type LaunchCohortRegion,
   launchCohortRegions,
   statisticsModule,
 } from '@brawltome/statistics'

@@ -1,7 +1,9 @@
 import type { DesktopLobbyInputContract, DesktopStandingContract } from '@brawltome/contracts'
 import type { PostgresLeaderboardRanked } from '@brawltome/player'
-import { type RegionalLeaderboardScope, regionalLeaderboardScopes } from '@brawltome/ranking'
-import { desktopStanding, readStoredPlayer, type StoredPlayer, type StoredPlayerReads } from './stored-player'
+import type { RegionalLeaderboardScope } from '@brawltome/ranking'
+import { regionalLeaderboardScopes } from '@brawltome/ranking'
+import type { StoredPlayer, StoredPlayerReads } from './stored-player'
+import { desktopStanding, readStoredPlayer } from './stored-player'
 
 export type LobbyReads = StoredPlayerReads & {
   leaderboardStandings: Pick<PostgresLeaderboardRanked, 'standingById' | 'teamStandingByPair'>

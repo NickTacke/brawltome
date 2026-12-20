@@ -1,6 +1,7 @@
 import { IconTooltip, iconTooltipParent } from '../../IconTooltip'
 import { statLabel } from '../../player/player-styles'
-import { LeadGraph, type LeadGraphProps } from './LeadGraph'
+import type { LeadGraphProps } from './LeadGraph'
+import { LeadGraph } from './LeadGraph'
 import { formatLead, leadAt, standingOf } from './lead-samples'
 
 const sideName = 'text-[0.6875rem] leading-none font-bold tracking-wide text-soft uppercase'

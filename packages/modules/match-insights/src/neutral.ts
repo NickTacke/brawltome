@@ -1,4 +1,5 @@
-import { type CauseRecord, type NeutralStats, type Punish, punishCauses } from '@brawltome/contracts'
+import type { CauseRecord, NeutralStats, Punish } from '@brawltome/contracts'
+import { punishCauses } from '@brawltome/contracts'
 import type { MatchFacts } from './facts'
 import { causeLabels } from './punish-cause'
 

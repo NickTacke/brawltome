@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { createStatisticsReservations, type StatisticsReservations } from '../../jobs/statistics-reservations'
+import type { StatisticsReservations } from '../../jobs/statistics-reservations'
+import { createStatisticsReservations } from '../../jobs/statistics-reservations'
 
 let database: TestDatabase
 let reservations: StatisticsReservations

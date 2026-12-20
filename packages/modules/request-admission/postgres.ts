@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { type Database, requirePositiveInteger } from '@brawltome/foundation'
+import type { Database } from '@brawltome/foundation'
+import { requirePositiveInteger } from '@brawltome/foundation'
 import type {
   ActorAdmissionResult,
   AdmissionActor,

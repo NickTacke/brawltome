@@ -7,9 +7,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { composePiece, resolvedColors, type SheetPixels, type Swap } from '../src/compose.ts'
+import type { SheetPixels, Swap } from '../src/compose.ts'
+import { composePiece, resolvedColors } from '../src/compose.ts'
 import { composeSheet, decodeImages } from '../src/compose-sheet.ts'
-import { type FakeBitmap, imageBlob, installFakeCanvas, readSheets, removeFakeCanvas } from './fake-canvas.ts'
+import type { FakeBitmap } from './fake-canvas.ts'
+import { imageBlob, installFakeCanvas, readSheets, removeFakeCanvas } from './fake-canvas.ts'
 
 const folder = join(import.meta.dir, 'fixtures', 'compose')
 

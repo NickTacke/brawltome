@@ -1,5 +1,6 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui'
-import { LEGEND_SORT_OPTIONS, type LegendSortKey } from './utils'
+import type { LegendSortKey } from './utils'
+import { LEGEND_SORT_OPTIONS } from './utils'
 
 interface SortControlsProps {
   sortKey: LegendSortKey

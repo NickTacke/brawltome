@@ -4,15 +4,8 @@ import { getLegendById } from '@brawltome/game-data/legends'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
 import { selectCanonicalPlayerName } from '../reference'
 import { readTeammateNames, recordTeammateNameSignals } from '../teammate-name-signals'
-import {
-  deriveObservedRatingDirection,
-  type MainLegend,
-  RANKED_FRESHNESS_SECONDS,
-  type RankedPlayerProfile,
-  type RankedPlayerQueries,
-  type RankedPulseSourceStatus,
-  rankedFreshness,
-} from './model'
+import type { MainLegend, RankedPlayerProfile, RankedPlayerQueries, RankedPulseSourceStatus } from './model'
+import { deriveObservedRatingDirection, RANKED_FRESHNESS_SECONDS, rankedFreshness } from './model'
 import type { V0RankedSnapshot, V1RankedPulse } from './source'
 
 export type CanonicalRankedEffect = {

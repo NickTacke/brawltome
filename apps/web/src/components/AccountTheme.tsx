@@ -2,7 +2,8 @@
 
 import { useEffect } from 'react'
 import { useAccount, useAccountPreferences } from '@/lib/auth'
-import { type AccountTheme as AccountThemeValue, applyAccountTheme } from '@/lib/theme'
+import type { AccountTheme as AccountThemeValue } from '@/lib/theme'
+import { applyAccountTheme } from '@/lib/theme'
 
 type AccountThemeState = {
   account: { id: string } | null

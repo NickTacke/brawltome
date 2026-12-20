@@ -3,7 +3,8 @@ import type { RefObject } from 'react'
 import { IconTooltip, iconTooltipParent } from '../../IconTooltip'
 import { formatClock } from '../match-format'
 import type { LanesFold } from './use-lanes-fold'
-import { type Playback, playbackSpeeds } from './use-playback'
+import type { Playback } from './use-playback'
+import { playbackSpeeds } from './use-playback'
 
 // a finger's size on a phone, where the buttons lie under the stage
 const barButton =

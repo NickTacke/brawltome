@@ -23,7 +23,8 @@ import {
 } from '@/components/ui'
 import { timeAgo } from '@/lib/utils'
 import { MemberRow } from './MemberRow'
-import { type ClanMember, filterMembers, paginateMembers, type SortKey, sortMembers } from './utils'
+import type { ClanMember, SortKey } from './utils'
+import { filterMembers, paginateMembers, sortMembers } from './utils'
 
 interface MemberListProps {
   members: ClanMember[]

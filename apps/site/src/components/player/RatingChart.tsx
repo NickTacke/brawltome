@@ -1,9 +1,11 @@
-import { type MouseEvent, useId, useState } from 'react'
+import type { MouseEvent } from 'react'
+import { useId, useState } from 'react'
 import { formatDay, formatDayAndMonth } from '../../lib'
 import { ActivityBars } from './ActivityBars'
 import { axisDates, ratingAxisTicks, ratingRange, smoothPath } from './chart-geometry'
 import { formatGrouped, ratingBands, tierColour, tierName } from './player-format'
-import { type ChartPoint, highestPoint } from './rating-seasons'
+import type { ChartPoint } from './rating-seasons'
+import { highestPoint } from './rating-seasons'
 
 const lowestTierLabelPercent = 92
 const markerLabelGapPercent = { x: 20, y: 12 }

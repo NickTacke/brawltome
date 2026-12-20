@@ -1,4 +1,5 @@
-import { type LeaderboardEntry, leaderboardOutputSchema } from '@brawltome/contracts'
+import type { LeaderboardEntry } from '@brawltome/contracts'
+import { leaderboardOutputSchema } from '@brawltome/contracts'
 import type { BoardMode, BoardRegion } from '../components/home/home-filters'
 import { readApi } from './api'
 import { readOptional } from './optional-read'

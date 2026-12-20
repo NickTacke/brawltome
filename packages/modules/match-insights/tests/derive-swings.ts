@@ -1,4 +1,5 @@
-import { areEnemies, enemyHits, type RawEvent, type RawLine } from './derive'
+import type { RawEvent, RawLine } from './derive'
+import { areEnemies, enemyHits } from './derive'
 
 // which swings landed, told apart from thrown weapons and items, from the attack and hit events
 

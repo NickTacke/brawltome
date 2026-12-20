@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { leaderboardRegions } from '../src/leaderboard'
+import type { LegendMetaOutput } from '../src/statistics'
 import {
-  type LegendMetaOutput,
   legendMetaHistoryOutputSchema,
   legendMetaInputSchema,
   legendMetaOutputSchema,

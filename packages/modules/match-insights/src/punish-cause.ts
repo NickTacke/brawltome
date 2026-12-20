@@ -1,6 +1,7 @@
 import type { PunishCause } from '@brawltome/contracts'
 import type { Blow } from './blows'
-import { type MatchRecord, stateOf } from './record'
+import type { MatchRecord } from './record'
+import { stateOf } from './record'
 import { lastBecameWithin, valueAt } from './series'
 
 // how an opening came about, from the target's state at the step of the first hit

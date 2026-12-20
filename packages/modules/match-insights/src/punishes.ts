@@ -3,7 +3,8 @@ import type { Blow } from './blows'
 import { kosOf } from './events'
 import type { KoEvent } from './line'
 import { openingCause, tradeSteps } from './punish-cause'
-import { type MatchRecord, stateOf, toMs } from './record'
+import type { MatchRecord } from './record'
+import { stateOf, toMs } from './record'
 import { lastBecameWithin, valueAt } from './series'
 
 // openings and the punishes that follow them. an opening is the first hit on a player who had not been hit by that

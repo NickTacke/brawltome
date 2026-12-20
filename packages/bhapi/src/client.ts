@@ -1,5 +1,6 @@
 import type { Telemetry } from '@brawltome/telemetry'
-import { type Caller, createBhApiRequestQueue, createBhApiV1RequestQueue, type RequestQueue } from './request-queue'
+import type { Caller, RequestQueue } from './request-queue'
+import { createBhApiRequestQueue, createBhApiV1RequestQueue } from './request-queue'
 
 export class RateLimitError extends Error {
   constructor(

@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 
 // how much of the replay has to be in view before the page's keys belong to it
 const visibleShare = 0.4

@@ -1,5 +1,6 @@
 import { playerViewInputSchema, playerViewResponseSchema } from '@brawltome/contracts'
-import { type ProfileViewContext, recordProfileView } from '../profile-view-request'
+import type { ProfileViewContext } from '../profile-view-request'
+import { recordProfileView } from '../profile-view-request'
 import { internalApiProcedure } from './context'
 
 export type VisitorViewDependencies = Pick<ProfileViewContext, 'requestAdmission' | 'profileViews'>

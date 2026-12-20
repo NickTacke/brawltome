@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { isCountableVisit, type VisitSignals } from '../src/server/visit-signals'
+import type { VisitSignals } from '../src/server/visit-signals'
+import { isCountableVisit } from '../src/server/visit-signals'
 
 const browser: VisitSignals = {
   isSameOrigin: true,

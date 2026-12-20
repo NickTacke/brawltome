@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { type PlayerEsportsContract, playerEsportsSchema } from '../src/esports'
+import type { PlayerEsportsContract } from '../src/esports'
+import { playerEsportsSchema } from '../src/esports'
 
 const win = {
   id: '9',

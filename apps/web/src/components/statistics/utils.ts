@@ -1,9 +1,5 @@
-import {
-  type LegendMetaInput,
-  type LegendMetaOutput,
-  legendMetaBrackets,
-  legendMetaRegions,
-} from '@brawltome/contracts'
+import type { LegendMetaInput, LegendMetaOutput } from '@brawltome/contracts'
+import { legendMetaBrackets, legendMetaRegions } from '@brawltome/contracts'
 
 export function parseLegendMetaSearchParams(searchParams: URLSearchParams): LegendMetaInput {
   const region = searchParams.get('region')

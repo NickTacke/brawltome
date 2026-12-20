@@ -1,10 +1,13 @@
 import type { MatchSummaryContract } from '@brawltome/contracts'
 import { useRouter } from '@tanstack/react-router'
-import { type ChangeEvent, type DragEvent, type ReactNode, useEffect, useState } from 'react'
+import type { ChangeEvent, DragEvent, ReactNode } from 'react'
+import { useEffect, useState } from 'react'
 import { ComingSoonPage } from '../coming-soon/ComingSoonPage'
 import { MatchList } from './MatchList'
-import { isUnfinished, type MatchesPage, uploadsInView } from './matches-model'
-import { type ReplayUpload, useReplayUpload } from './use-replay-upload'
+import type { MatchesPage } from './matches-model'
+import { isUnfinished, uploadsInView } from './matches-model'
+import type { ReplayUpload } from './use-replay-upload'
+import { useReplayUpload } from './use-replay-upload'
 import { YourColumn } from './YourColumn'
 
 const refreshEveryMs = 3000

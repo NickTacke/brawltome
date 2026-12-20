@@ -1,18 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type Habit,
-  leadKinds,
-  type MatchDetailContract,
-  type MatchInsights,
-  type SummaryPlayer,
-} from '@brawltome/contracts'
+import type { Habit, MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import { leadKinds } from '@brawltome/contracts'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MatchPage } from '../src/components/match/MatchPage'
 import { matchPlayersOf } from '../src/components/match/match-players'
 import { HabitDetail } from '../src/components/match/modules/HabitDetail'
 import { readOpeningRecords } from '../src/components/match/modules/opening-records'
 import { moveCode } from '../src/components/match/review/move-notation'
-import { type InsightsFixture, matchDetailOf, readInsights } from './match-fixtures'
+import type { InsightsFixture } from './match-fixtures'
+import { matchDetailOf, readInsights } from './match-fixtures'
 
 // the numbers the page shows, each as it is written next to its neighbours: these tests read the markup as the run of
 // texts between its tags and look for each figure's run, so a number lands under the right name and in the right row

@@ -3,7 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { formatNum } from '@/lib/utils'
 import { FreshnessBadge } from './FreshnessBadge'
-import { calculateEloReset, calculateGlory, getRankBanner, type PlayerData, WinLossBar } from './shared'
+import type { PlayerData } from './shared'
+import { calculateEloReset, calculateGlory, getRankBanner, WinLossBar } from './shared'
 
 interface RankedCardProps {
   player: PlayerData

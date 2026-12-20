@@ -1,12 +1,11 @@
 import { hostname } from 'node:os'
 import { createPostgresAccounts, proofEffectStore } from '@brawltome/accounts'
+import type { BhApiClientOptions, RequestQueue } from '@brawltome/bhapi'
 import {
   BhApiClient,
-  type BhApiClientOptions,
   brawlhallaV0RequestLimit,
   createBhApiRequestQueue,
   createBhApiV1RequestQueue,
-  type RequestQueue,
 } from '@brawltome/bhapi'
 import {
   createPostgresClanDiscoverySource,
@@ -18,8 +17,8 @@ import {
 import { createPostgresDiscovery } from '@brawltome/discovery'
 import { checkModuleList } from '@brawltome/foundation'
 import { createLegendReferenceIndex, legendSlug, legends, normalizeWeaponName } from '@brawltome/game-data'
+import type { CareerLegendReference } from '@brawltome/player'
 import {
-  type CareerLegendReference,
   createPostgresCareerPlayers,
   createPostgresLeaderboardPlayerNames,
   createPostgresLeaderboardRanked,
@@ -34,10 +33,10 @@ import {
   createSteamPlayerEvidenceResolver,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
+import type { Lease } from '@brawltome/queue'
 import {
   createJobRegistry,
   createPostgresRefreshOperations,
-  type Lease,
   runOneJob,
   SourceAdmissionLimitedError,
   waitForRenewal,

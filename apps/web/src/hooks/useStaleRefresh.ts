@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  type PollDelay,
-  type RefreshPush,
-  resolvePollDelay,
-  type StaleRefreshSettlement,
-  startRefreshRun,
-} from '../lib/refresh-run'
+import type { PollDelay, RefreshPush, StaleRefreshSettlement } from '../lib/refresh-run'
+import { resolvePollDelay, startRefreshRun } from '../lib/refresh-run'
 import { isStale } from '../lib/staleness'
 
 export interface RefreshStateInput {

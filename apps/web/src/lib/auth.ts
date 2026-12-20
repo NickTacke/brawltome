@@ -1,15 +1,18 @@
 'use client'
 
+import type {
+  AccountPreferencesContract,
+  AccountPreferencesUpdateContract,
+  AccountViewContract,
+  PrimaryPlayerVerificationStateContract,
+} from '@brawltome/contracts'
 import {
-  type AccountPreferencesContract,
-  type AccountPreferencesUpdateContract,
-  type AccountViewContract,
   accountPreferencesSchema,
-  type PrimaryPlayerVerificationStateContract,
   parseAccountViewOutput,
   parsePrimaryPlayerVerificationStateOutput,
 } from '@brawltome/contracts'
-import { useQuery, type useQueryClient } from '@tanstack/react-query'
+import type { useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { track } from './analytics/browser'
 import { publicApiUrl } from './api-url'
 import { trpc } from './trpc'

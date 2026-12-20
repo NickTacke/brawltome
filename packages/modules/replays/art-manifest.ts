@@ -1,4 +1,5 @@
-import { type ArtFileKind, parseArtPath } from './art-paths'
+import type { ArtFileKind } from './art-paths'
+import { parseArtPath } from './art-paths'
 
 // a match's manifest comes from the replay worker and names the art files the page loads. it is stored only when
 // every file it names is a valid art path the bucket already holds. the shape is the brawlhalla-anims export's

@@ -1,17 +1,12 @@
 import { useEffect, useState } from 'react'
-import {
-  defaultThemeId,
-  type ThemeColours,
-  type ThemeTokens,
-  themeVariables,
-  tokensFromColours,
-} from './theme-palettes'
+import type { ThemeColours, ThemeTokens } from './theme-palettes'
+import { defaultThemeId, themeVariables, tokensFromColours } from './theme-palettes'
+import type { SavedTheme } from './theme-storage'
 import {
   activeThemeStorageKey,
   applyVariables,
   readActiveTheme,
   readSavedThemes,
-  type SavedTheme,
   savedThemesStorageKey,
 } from './theme-storage'
 

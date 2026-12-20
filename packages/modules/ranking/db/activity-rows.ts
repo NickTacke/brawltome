@@ -2,7 +2,8 @@ import type { Sql } from '@brawltome/foundation'
 import type { RecentActivityEntry } from '../leaderboard'
 import type { RegionalLeaderboardScope } from '../v1-leaderboard-source'
 import { rowsByRating } from './rows-by-rating'
-import { publishedIdentity, type StoredIdentityRow } from './stored-identity'
+import type { StoredIdentityRow } from './stored-identity'
+import { publishedIdentity } from './stored-identity'
 
 export type ActivityRow = StoredIdentityRow & {
   standing: number

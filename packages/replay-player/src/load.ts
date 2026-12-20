@@ -3,27 +3,24 @@
 //
 // The manifest is the match's own file. Every path inside it (art/, sheets/, anims/, maps/) is relative to the art
 // store's root, baseUrl, which is shared by every match and can live on another domain.
-import { composeSheet, decodeImages, isLostSheet, onGpuLost, type WeightedImages } from './compose-sheet.ts'
-import {
-  type AnyArtGroup,
-  type AnyManifest,
-  type ManifestArt,
-  type ManifestPlayer,
-  type ManifestPlayerFormat4,
-  SET_FORMAT,
-  type SetSheet,
+
+import type { WeightedImages } from './compose-sheet.ts'
+import { composeSheet, decodeImages, isLostSheet, onGpuLost } from './compose-sheet.ts'
+import type {
+  AnyArtGroup,
+  AnyManifest,
+  ManifestArt,
+  ManifestPlayer,
+  ManifestPlayerFormat4,
+  SetSheet,
 } from './format.ts'
-import {
-  coloredPiecesOf,
-  compositionKeyOf,
-  type Group,
-  Groups,
-  isSetGroup,
-  isWeighted,
-  type WeightedSheet,
-} from './groups.ts'
-import { type Pack, readPack } from './pack.ts'
-import { Animations, ArtSet, eachDraw, type Frame, groupOf, type Matrix, pieceOf } from './placement.ts'
+import { SET_FORMAT } from './format.ts'
+import type { Group, WeightedSheet } from './groups.ts'
+import { coloredPiecesOf, compositionKeyOf, Groups, isSetGroup, isWeighted } from './groups.ts'
+import type { Pack } from './pack.ts'
+import { readPack } from './pack.ts'
+import type { Frame, Matrix } from './placement.ts'
+import { Animations, ArtSet, eachDraw, groupOf, pieceOf } from './placement.ts'
 import { readArtGroup, readManifest } from './read.ts'
 
 export type Progress = {

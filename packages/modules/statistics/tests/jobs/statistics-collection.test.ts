@@ -3,10 +3,10 @@ import type { OperationFailure } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import type { StatisticsTracer } from '../../index'
+import type { StatisticsCollectionJobDependencies } from '../../jobs/statistics-collection-job'
 import {
   createStatisticsLifetimeCollectionJob,
   createStatisticsRankedCollectionJob,
-  type StatisticsCollectionJobDependencies,
   StatisticsSourceOutageError,
 } from '../../jobs/statistics-collection-job'
 import { createQueueSpy, statisticsLease } from './job-fixtures'

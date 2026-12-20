@@ -1,7 +1,8 @@
 import { bestRating, eloReset, formatGrouped, rankBanner, tierName } from './player-format'
 import { sectionBody, sectionTitle, statLabel } from './player-styles'
 import { SplitRecord } from './SplitRecord'
-import { noStanding, type Placed, type Standing } from './side-summary'
+import type { Placed, Standing } from './side-summary'
+import { noStanding } from './side-summary'
 
 const bigRating =
   'text-[2.25rem] leading-none font-black tracking-tight text-strong min-[400px]:text-[2.75rem] [@media(min-height:960px)]:text-[3.25rem] md:max-lg:text-[2.25rem]! lg:max-xl:text-[2.75rem]!'

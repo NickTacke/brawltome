@@ -1,11 +1,5 @@
-import {
-  type ClanProfileContract,
-  type ClanStandingContract,
-  clanProfileSchema,
-  clanStandingSchema,
-  type PlayerRankedSummaryContract,
-  playerRankedSummariesSchema,
-} from '@brawltome/contracts'
+import type { ClanProfileContract, ClanStandingContract, PlayerRankedSummaryContract } from '@brawltome/contracts'
+import { clanProfileSchema, clanStandingSchema, playerRankedSummariesSchema } from '@brawltome/contracts'
 import { postApi, readApi } from './api'
 import { failureText, optionalRead, readOptional } from './optional-read'
 

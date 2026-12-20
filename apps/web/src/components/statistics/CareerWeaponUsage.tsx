@@ -1,11 +1,10 @@
-import {
-  type CareerWeaponExactRatioContract,
-  type CareerWeaponUsageHistoryOutputContract,
-  type CareerWeaponUsageOutputContract,
-  type CareerWeaponUsageRowContract,
-  careerWeaponUsageBracketScopes,
-  careerWeaponUsageRegionScopes,
+import type {
+  CareerWeaponExactRatioContract,
+  CareerWeaponUsageHistoryOutputContract,
+  CareerWeaponUsageOutputContract,
+  CareerWeaponUsageRowContract,
 } from '@brawltome/contracts'
+import { careerWeaponUsageBracketScopes, careerWeaponUsageRegionScopes } from '@brawltome/contracts'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Card } from '@/components/ui'

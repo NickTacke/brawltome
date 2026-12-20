@@ -1,5 +1,6 @@
 import type { CanonicalCareerEffect, PostgresCareerPlayers } from './postgres'
-import { type CareerLegendResolver, decodeV0CareerSnapshot, type V0CareerSnapshot } from './source'
+import type { CareerLegendResolver, V0CareerSnapshot } from './source'
+import { decodeV0CareerSnapshot } from './source'
 
 export interface V0CareerSource {
   getStats(

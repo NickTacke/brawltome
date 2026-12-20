@@ -1,18 +1,12 @@
 import type { PlayerEsportsContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
-import { type PlayerRow, readStoredEsports } from '../db/read-stored-esports'
-import {
-  buildLegendLookup,
-  type EsportsProfile,
-  esportsFreshness,
-  isTrustedLink,
-  type LinkEvidence,
-  resolveLegendKey,
-  type StoredEsports,
-  shapeEsportsProfile,
-} from '../domain'
+import type { PlayerRow } from '../db/read-stored-esports'
+import { readStoredEsports } from '../db/read-stored-esports'
+import type { EsportsProfile, LinkEvidence, StoredEsports } from '../domain'
+import { buildLegendLookup, esportsFreshness, isTrustedLink, resolveLegendKey, shapeEsportsProfile } from '../domain'
 import { enqueueEsportsRefresh } from '../jobs/enqueue-esports-jobs'
-import { type AccountSignals, isKnownAccount, readAccountSignals } from './account-signals'
+import type { AccountSignals } from './account-signals'
+import { isKnownAccount, readAccountSignals } from './account-signals'
 
 const legendLookup = buildLegendLookup()
 

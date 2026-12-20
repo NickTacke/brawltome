@@ -1,5 +1,6 @@
 import type { Habit, HabitMoment } from '@brawltome/contracts'
-import { type Cost, costWithin, type MatchFacts } from '../facts'
+import type { Cost, MatchFacts } from '../facts'
+import { costWithin } from '../facts'
 import { moveCode } from '../move-notation'
 import { stateOf, toMs } from '../record'
 import { valueAt } from '../series'

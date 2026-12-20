@@ -1,8 +1,10 @@
 import type { SiteEventInputContract } from '@brawltome/contracts'
-import { admitVisitor, type SiteVisitor } from './admit-visitor'
+import type { SiteVisitor } from './admit-visitor'
+import { admitVisitor } from './admit-visitor'
 import { recordClientError } from './client-errors'
 import type { SiteVisitDependencies } from './record-site-visit'
-import { type EventTab, recordSearchFailed, recordSearchPerformed, recordSearchSelected } from './search-events'
+import type { EventTab } from './search-events'
+import { recordSearchFailed, recordSearchPerformed, recordSearchSelected } from './search-events'
 import { routeOf } from './visit-labels'
 import { recordWebVital } from './web-vitals'
 

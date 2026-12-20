@@ -1,19 +1,16 @@
 import type { Context } from '@opentelemetry/api'
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http'
 import { resourceFromAttributes } from '@opentelemetry/resources'
+import type { ReadableSpan, Sampler, Span, SpanExporter, SpanProcessor } from '@opentelemetry/sdk-trace-base'
 import {
   AlwaysOnSampler,
   BatchSpanProcessor,
   ParentBasedSampler,
-  type ReadableSpan,
-  type Sampler,
-  type Span,
-  type SpanExporter,
-  type SpanProcessor,
   TraceIdRatioBasedSampler,
 } from '@opentelemetry/sdk-trace-base'
 import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node'
-import { createFanoutSink, createJsonConsoleSink, createOtlpHttpSink, createTelemetry, type Telemetry } from './index'
+import type { Telemetry } from './index'
+import { createFanoutSink, createJsonConsoleSink, createOtlpHttpSink, createTelemetry } from './index'
 import { otlpSignalUrl } from './otlp'
 
 const defaultTraceLimits = {

@@ -1,4 +1,5 @@
-import { areEnemies, isLive, type MatchRecord } from './record'
+import type { MatchRecord } from './record'
+import { areEnemies, isLive } from './record'
 
 export type Position = { x: number; y: number }
 

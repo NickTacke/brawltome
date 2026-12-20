@@ -1,14 +1,11 @@
-import {
-  type DeadLetterReason,
-  leaderboardOperationKinds,
-  type OperationCohort,
-  type OperationLease,
-  type OperationsTelemetrySnapshot,
-  operationCohorts,
-  statisticsCollectionKinds,
-  type WorkClass,
-  workClasses,
+import type {
+  DeadLetterReason,
+  OperationCohort,
+  OperationLease,
+  OperationsTelemetrySnapshot,
+  WorkClass,
 } from '../model'
+import { leaderboardOperationKinds, operationCohorts, statisticsCollectionKinds, workClasses } from '../model'
 
 type OperationKind = OperationLease['kind']
 

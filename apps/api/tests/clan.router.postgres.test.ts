@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { clanModule, createPostgresClans } from '@brawltome/clan'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
 import { createClanRouter } from '../src/router/clan.router'
 import type { Context } from '../src/trpc/context'

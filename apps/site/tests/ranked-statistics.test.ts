@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { PlayerRankedSummaryContract } from '@brawltome/contracts'
+import type { Band, Readout } from '../src/components/guild/ranked-statistics'
 import {
   averageRating,
   axisTicks,
-  type Band,
   bandSummary,
   nextReadout,
-  type Readout,
   rankedRecord,
   ratedMembers,
   ratingBands,

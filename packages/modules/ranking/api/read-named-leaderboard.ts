@@ -1,4 +1,5 @@
-import { type LeaderboardOutput, parseLeaderboardOutput } from '@brawltome/contracts'
+import type { LeaderboardOutput } from '@brawltome/contracts'
+import { parseLeaderboardOutput } from '@brawltome/contracts'
 import type { PlayerReferenceQueries } from '@brawltome/player'
 import type { RankingQueries } from '../leaderboard'
 import { enrichLeaderboardEntries } from './enrich-leaderboard-entries'

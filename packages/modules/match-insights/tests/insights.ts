@@ -1,7 +1,9 @@
 import type { MatchInsights } from '@brawltome/contracts'
 import { readMatchInsights } from '../index'
-import { asRawLine, type RawLine } from './derive'
-import { type FixtureName, fixtureNames, readFixtureLine } from './fixtures'
+import type { RawLine } from './derive'
+import { asRawLine } from './derive'
+import type { FixtureName } from './fixtures'
+import { fixtureNames, readFixtureLine } from './fixtures'
 
 export type Fixture = { name: FixtureName; line: RawLine; insights: MatchInsights }
 

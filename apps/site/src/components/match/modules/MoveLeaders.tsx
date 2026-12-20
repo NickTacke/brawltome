@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { FilterSelect } from '../../FilterSelect'
 import { sectionTitle } from '../../player/player-styles'
 import type { MatchPlayer } from '../match-players'
-import { type MoveSortKey, moveSortOptions } from './move-sorts'
+import type { MoveSortKey } from './move-sorts'
+import { moveSortOptions } from './move-sorts'
 import { PlayerMoves } from './PlayerMoves'
 
 type MoveLeadersProps = { players: MatchPlayer[]; selectedSlot: number; onPick: (slot: number) => void }

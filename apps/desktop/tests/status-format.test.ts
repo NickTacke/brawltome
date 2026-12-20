@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { AppStatus, OwnResult } from '../ui/window/app-status'
 import { todayResults } from '../ui/window/standing-format'
-import { type StatusLine, shortGameVersion, statusLines, timeAgo } from '../ui/window/status-format'
+import type { StatusLine } from '../ui/window/status-format'
+import { shortGameVersion, statusLines, timeAgo } from '../ui/window/status-format'
 
 function fixture(name: string): AppStatus {
   const file = path.join(import.meta.dir, 'fixtures', `app-status-${name}.json`)

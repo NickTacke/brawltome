@@ -1,4 +1,5 @@
-import { type RankedClanListContract, rankedClanListSchema } from '@brawltome/contracts'
+import type { RankedClanListContract } from '@brawltome/contracts'
+import { rankedClanListSchema } from '@brawltome/contracts'
 import type { RankedPage } from '../components/ranked-page'
 import { readApi } from './api'
 import { readOptional } from './optional-read'

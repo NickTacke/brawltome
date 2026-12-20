@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AccountsStore,
-  createAccounts,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  InvalidAccountPreferencesError,
-} from '../src/accounts'
+import type { AccountsStore } from '../src/accounts'
+import { createAccounts, DEFAULT_ACCOUNT_PREFERENCES, InvalidAccountPreferencesError } from '../src/accounts'
 
 const ACCOUNT_ID = '2f1b5ca7-0c73-4ac8-93ea-a22a663cb295'
 const now = new Date('2026-08-09T18:00:00.000Z')

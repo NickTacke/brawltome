@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { askForChallenge, type Challenge } from '../src/components/refresh/use-live-refresh'
+import type { Challenge } from '../src/components/refresh/use-live-refresh'
+import { askForChallenge } from '../src/components/refresh/use-live-refresh'
 
 describe('askForChallenge', () => {
   test('gives up when the challenge never answers', async () => {

@@ -1,4 +1,5 @@
-import { type ClanProfileContract, clanProfileSchema } from '@brawltome/contracts'
+import type { ClanProfileContract } from '@brawltome/contracts'
+import { clanProfileSchema } from '@brawltome/contracts'
 import type { ClanMember, ClanProfile, ClanSectionState } from '../domain/clan-profile'
 import type { ClanProvenance } from '../domain/provenance'
 

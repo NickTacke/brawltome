@@ -1,9 +1,11 @@
 import { ChevronDown } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { FilterSelect } from '../FilterSelect'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
 import { sectionTitle } from './player-styles'
-import { type FixedTeam, sortTeams, type TeamSortKey, teamSortOptions } from './side-summary'
+import type { FixedTeam, TeamSortKey } from './side-summary'
+import { sortTeams, teamSortOptions } from './side-summary'
 import { TeamCard } from './TeamCard'
 
 const collapsedTeams = 6

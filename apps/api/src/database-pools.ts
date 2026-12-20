@@ -1,9 +1,7 @@
-import { createDatabase, type Database } from '@brawltome/foundation'
-import {
-  maxProjectionConcurrency,
-  type readOperationsWorkerConfig,
-  workerDatabaseUrl,
-} from './operations-worker-config'
+import type { Database } from '@brawltome/foundation'
+import { createDatabase } from '@brawltome/foundation'
+import type { readOperationsWorkerConfig } from './operations-worker-config'
+import { maxProjectionConcurrency, workerDatabaseUrl } from './operations-worker-config'
 
 // Connection budget: every number here feeds the deploy worst case in CONTRIBUTING.md (Production) and
 // tests/database-pools.test.ts, which fails when the sum no longer fits Postgres max_connections.

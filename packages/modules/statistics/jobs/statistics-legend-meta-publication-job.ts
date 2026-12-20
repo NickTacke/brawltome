@@ -1,11 +1,11 @@
-import {
-  type AttemptOutcome,
-  defineJob,
-  type JobDefinition,
-  type JobTools,
-  type Lease,
-  type StatisticsLegendMetaPublicationPayload,
+import type {
+  AttemptOutcome,
+  JobDefinition,
+  JobTools,
+  Lease,
+  StatisticsLegendMetaPublicationPayload,
 } from '@brawltome/queue'
+import { defineJob } from '@brawltome/queue'
 import { legendMetaPublicationEffectState } from '../db/effects'
 import type { LegendMetaPublicationAuthorization, StatisticsTracer } from '../index'
 import { completeAttempt, deadLetterAttempt, deferAttempt } from './job-outcomes'

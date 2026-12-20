@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type { CohortCandidateSnapshot } from '@brawltome/statistics'
 import {
-  type CohortCandidateSnapshot,
   createPostgresStatistics,
   createStatisticsReservations,
   launchCohortRegions,

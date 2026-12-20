@@ -3,7 +3,8 @@ import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@braw
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
 import { SearchResultList } from '../src/components/search/SearchResultList'
 import type { ResultView } from '../src/components/search/use-result-view'
 

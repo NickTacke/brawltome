@@ -1,9 +1,5 @@
-import {
-  type LegendMetaInput,
-  type LegendMetaOutput,
-  legendMetaBrackets,
-  legendMetaRegions,
-} from '@brawltome/contracts'
+import type { LegendMetaInput, LegendMetaOutput } from '@brawltome/contracts'
+import { legendMetaBrackets, legendMetaRegions } from '@brawltome/contracts'
 import { legendAvatarUrl } from '@brawltome/game-data'
 import { SliceCoverageLabel } from './SliceCoverageLabel'
 

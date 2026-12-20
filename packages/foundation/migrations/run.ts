@@ -1,5 +1,6 @@
 import type { Migration } from '../migration'
-import { type AppliedMigration, buildMigrationPlan } from './plan'
+import type { AppliedMigration } from './plan'
+import { buildMigrationPlan } from './plan'
 
 export type MigrationRunner = {
   migrations: readonly Migration[]

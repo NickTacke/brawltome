@@ -1,4 +1,5 @@
-import { type RefObject, useEffect } from 'react'
+import type { RefObject } from 'react'
+import { useEffect } from 'react'
 import type { Playback } from '../stage/use-playback'
 import { useWatchRequest } from '../watch-moment'
 import { leadInMs } from './use-review'

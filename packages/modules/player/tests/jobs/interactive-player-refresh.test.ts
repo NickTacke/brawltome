@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort, SourceAdmitter } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import {
-  createInteractivePlayerRefreshJob,
-  type InteractivePlayerRefreshJobDependencies,
-  type InteractivePlayerRefreshPayload,
+import type {
+  InteractivePlayerRefreshJobDependencies,
+  InteractivePlayerRefreshPayload,
 } from '../../jobs/interactive-player-refresh-job'
+import { createInteractivePlayerRefreshJob } from '../../jobs/interactive-player-refresh-job'
 
 const rankedSnapshot = {
   name: 'Primary Ada',

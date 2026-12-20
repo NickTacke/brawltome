@@ -1,4 +1,5 @@
-import { type Embed, type MessageBody, noMentions, pageMentions, SUPPRESS_NOTIFICATIONS } from './discord'
+import type { Embed, MessageBody } from './discord'
+import { noMentions, pageMentions, SUPPRESS_NOTIFICATIONS } from './discord'
 
 export type Alert = {
   fingerprint: string

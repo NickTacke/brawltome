@@ -1,5 +1,6 @@
 import { requirePositiveInteger } from '@brawltome/foundation'
-import { type LaunchCohortBracket, type LaunchCohortRegion, launchCohortBrackets, launchCohortRegions } from './cohort'
+import type { LaunchCohortBracket, LaunchCohortRegion } from './cohort'
+import { launchCohortBrackets, launchCohortRegions } from './cohort'
 
 export const LEGEND_META_METHODOLOGY_VERSION = 'current-season-legend-meta-v2'
 export const LEGEND_META_MINIMUM_PLAYERS = 30

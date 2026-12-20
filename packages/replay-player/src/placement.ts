@@ -1,7 +1,10 @@
 // Which piece of which art group each draw of an animation shows, and where: the part of src/draw.ts that needs no
 // DOM, so it runs outside a browser too
-import { type AnyArtGroup, SET_FORMAT } from './format.ts'
-import { DRAW_FIELDS, type Pack, type PackedAnimation } from './pack.ts'
+
+import type { AnyArtGroup } from './format.ts'
+import { SET_FORMAT } from './format.ts'
+import type { Pack, PackedAnimation } from './pack.ts'
+import { DRAW_FIELDS } from './pack.ts'
 
 // Matrix is [a, b, c, d, e, f], as canvas setTransform takes it: x' = a*x + c*y + e, y' = b*x + d*y + f
 export type Matrix = [number, number, number, number, number, number]

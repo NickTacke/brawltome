@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { DiscordClient } from './discord'
-import { AlertRelay, type ApiAlert, FileStateStore, type Logger, type WebhookPayload } from './relay'
+import type { ApiAlert, Logger, WebhookPayload } from './relay'
+import { AlertRelay, FileStateStore } from './relay'
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback
 

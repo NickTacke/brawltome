@@ -1,24 +1,21 @@
 import { randomUUID } from 'node:crypto'
 import type { Database, JsonValue, Sql } from '@brawltome/foundation'
-import { type LegendReference, legendSlug, legends as referenceLegends } from '@brawltome/game-data'
-import { acquireActiveLease, type EffectLineage, operationMatches, readEffectLineage } from '@brawltome/queue'
+import type { LegendReference } from '@brawltome/game-data'
+import { legendSlug, legends as referenceLegends } from '@brawltome/game-data'
+import type { EffectLineage } from '@brawltome/queue'
+import { acquireActiveLease, operationMatches, readEffectLineage } from '@brawltome/queue'
+import type { LaunchCohortCapacityEnvelope, LaunchCohortRegion } from './cohort'
 import {
   canReplaceLaunchGeneration,
   LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST,
   LAUNCH_COHORT_OBSERVATION_WINDOW_SECONDS,
-  type LaunchCohortCapacityEnvelope,
-  type LaunchCohortRegion,
   launchCohortBrackets,
   launchCohortRegions,
   selectFullLaunchCohort,
   selectLaunchCohort,
 } from './cohort'
-import {
-  buildCareerWeaponUsageHistory,
-  buildLegendMetaHistory,
-  type CareerWeaponHistorySnapshot,
-  type LegendMetaHistorySnapshot,
-} from './history'
+import type { CareerWeaponHistorySnapshot, LegendMetaHistorySnapshot } from './history'
+import { buildCareerWeaponUsageHistory, buildLegendMetaHistory } from './history'
 import type {
   CareerWeaponUsageFilters,
   CareerWeaponUsageHistoryView,
@@ -50,23 +47,16 @@ import type {
   PublicationStatus,
   StatisticsTracer,
 } from './index'
-import {
-  buildLegendMetaArtifact,
-  type LegendMetaArtifact,
-  LegendMetaBuildError,
-  type LegendMetaCell,
-  type LegendMetaCohortCell,
-} from './legend-meta'
-import {
-  type CellCollectionProgress,
-  type PublicationDecisionEvidence,
-  validatePublicationDecision,
-} from './publication'
-import { type LifetimeEvidence, validateLifetimeEvidence, validateRankedEvidence } from './source'
+import type { LegendMetaArtifact, LegendMetaCell, LegendMetaCohortCell } from './legend-meta'
+import { buildLegendMetaArtifact, LegendMetaBuildError } from './legend-meta'
+import type { CellCollectionProgress, PublicationDecisionEvidence } from './publication'
+import { validatePublicationDecision } from './publication'
+import type { LifetimeEvidence } from './source'
+import { validateLifetimeEvidence, validateRankedEvidence } from './source'
+import type { CareerWeaponUsageAggregate } from './weapon-usage'
 import {
   aggregateCareerWeaponUsage,
   CAREER_WEAPON_USAGE_METHODOLOGY_VERSION,
-  type CareerWeaponUsageAggregate,
   CareerWeaponUsageValidationError,
   exactRatio,
 } from './weapon-usage'

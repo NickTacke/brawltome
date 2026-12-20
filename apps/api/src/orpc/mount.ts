@@ -3,12 +3,14 @@ import type { AnyContractRouter } from '@orpc/contract'
 import { SmartCoercionPlugin } from '@orpc/json-schema'
 import { OpenAPIGenerator } from '@orpc/openapi'
 import { OpenAPIHandler } from '@orpc/openapi/fetch'
-import { ORPCError, onError, type Router } from '@orpc/server'
+import type { Router } from '@orpc/server'
+import { ORPCError, onError } from '@orpc/server'
 import { RPCHandler } from '@orpc/server/fetch'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
-import { createOrpcContext, type OrpcContext, type OrpcContextOptions } from './context'
+import type { OrpcContext, OrpcContextOptions } from './context'
+import { createOrpcContext } from './context'
 
 const RPC_PREFIX = '/rpc' as const
 // plain HTTP routes of the same router; /v1 is free of the other mounts in serve.ts

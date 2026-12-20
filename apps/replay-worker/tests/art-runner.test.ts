@@ -3,8 +3,10 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createArtClient } from '../src/art-client'
-import { createExporter, type Exporter } from '../src/art-export'
-import { ArtRunner, type ArtRunnerDeps } from '../src/art-runner'
+import type { Exporter } from '../src/art-export'
+import { createExporter } from '../src/art-export'
+import type { ArtRunnerDeps } from '../src/art-runner'
+import { ArtRunner } from '../src/art-runner'
 import {
   fakeGameFile,
   fakeGroups,

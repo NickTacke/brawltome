@@ -1,4 +1,5 @@
-import { type RefObject, useLayoutEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import type { Pose } from '../stage/pose'
 import { useStageBox } from '../stage/use-stage-box'
 

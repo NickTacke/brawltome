@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  decodeLeaderboardPage,
-  fetchLeaderboardPage,
-  type LeaderboardMode,
-  LeaderboardSourceError,
-} from '../v1-leaderboard-source'
+import type { LeaderboardMode } from '../v1-leaderboard-source'
+import { decodeLeaderboardPage, fetchLeaderboardPage, LeaderboardSourceError } from '../v1-leaderboard-source'
 
 const metrics = {
   rating: 2100,

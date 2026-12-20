@@ -1,5 +1,6 @@
 import { viewToCanvas } from '@brawltome/replay-player'
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { DrawnMatch } from './draw-moment'
 import type { Camera } from './play-camera'
 import { stepAt } from './playback-timeline'

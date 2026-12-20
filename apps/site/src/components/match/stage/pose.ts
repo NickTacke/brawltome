@@ -1,5 +1,6 @@
 import type { StageBox } from '@brawltome/contracts'
-import { positionAt, type Timeline } from '@brawltome/replay-player'
+import type { Timeline } from '@brawltome/replay-player'
+import { positionAt } from '@brawltome/replay-player'
 import { stepAt } from './playback-timeline'
 
 // a pose is what the stage shows of one player at one moment besides their legend: where they are, which way they

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { CareerWeaponUsage, CareerWeaponUsageLoadError } from '@/components/statistics/CareerWeaponUsage'
-import { type CareerWeaponUsageSearchParams, parseCareerWeaponUsageFilters } from '@/components/statistics/filters'
+import type { CareerWeaponUsageSearchParams } from '@/components/statistics/filters'
+import { parseCareerWeaponUsageFilters } from '@/components/statistics/filters'
 import { getServerTrpc } from '@/lib/trpc-server'
 
 export const dynamic = 'force-dynamic'

@@ -5,18 +5,14 @@ import {
   lockActiveLeaderboardLease,
   lockActiveRankingRetentionLease,
 } from '@brawltome/queue'
-import {
-  type ActivityRow,
-  activityColumns,
-  activityEntry,
-  type ComparedSnapshots,
-  playedRows,
-} from './db/activity-rows'
+import type { ActivityRow, ComparedSnapshots } from './db/activity-rows'
+import { activityColumns, activityEntry, playedRows } from './db/activity-rows'
 import { publishRegionGeneration, publishWindowGeneration } from './db/publish-generation'
 import { readRecentMovers } from './db/recent-movers'
 import { readLatestRegionalBoards } from './db/regional-boards'
 import { rowsByRating } from './db/rows-by-rating'
-import { publishedIdentity, type StoredIdentityRow } from './db/stored-identity'
+import type { StoredIdentityRow } from './db/stored-identity'
+import { publishedIdentity } from './db/stored-identity'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardScope,
@@ -31,18 +27,10 @@ import type {
   RecentMoversView,
 } from './leaderboard'
 import { leaderboardModeFromOperationKind } from './leaderboard'
-import {
-  type RankingRetentionAuthorization,
-  type RankingRetentionInput,
-  type RankingRetentionResult,
-  validateRankingRetentionInput,
-} from './retention'
-import {
-  type LeaderboardMode,
-  leaderboardModes,
-  type RegionalLeaderboardScope,
-  regionalLeaderboardScopes,
-} from './v1-leaderboard-source'
+import type { RankingRetentionAuthorization, RankingRetentionInput, RankingRetentionResult } from './retention'
+import { validateRankingRetentionInput } from './retention'
+import type { LeaderboardMode, RegionalLeaderboardScope } from './v1-leaderboard-source'
+import { leaderboardModes, regionalLeaderboardScopes } from './v1-leaderboard-source'
 
 type SnapshotRow = {
   snapshot_id: string

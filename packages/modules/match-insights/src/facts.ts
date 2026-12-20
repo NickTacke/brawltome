@@ -1,8 +1,10 @@
 import type { Punish } from '@brawltome/contracts'
-import { type Blow, readBlows } from './blows'
+import type { Blow } from './blows'
+import { readBlows } from './blows'
 import { punishIndexOfBlow, readPunishes } from './punishes'
 import type { MatchRecord } from './record'
-import { readStrikes, type Strike } from './strikes'
+import type { Strike } from './strikes'
+import { readStrikes } from './strikes'
 
 // what every derived figure starts from, read once per match
 

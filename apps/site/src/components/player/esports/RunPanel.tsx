@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import { X } from 'lucide-react'
 import { legendAvatarUrl } from '../../guild/legend-avatar-url'
 import { statLabel } from '../player-styles'
-import { type EsportsResult, type EsportsSet, formatSetRecord, ordinal, placementColour } from './esports-format'
+import type { EsportsResult, EsportsSet } from './esports-format'
+import { formatSetRecord, ordinal, placementColour } from './esports-format'
 import { eventFacts } from './ResultCard'
 
 type Opponent = EsportsSet['opponents'][number]

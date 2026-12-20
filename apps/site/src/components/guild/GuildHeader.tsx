@@ -1,6 +1,7 @@
 import type { ClanProfileContract } from '@brawltome/contracts'
 import { fixEncoding, formatDay, formatWhole, timeAgo } from '../../lib'
-import { type RefreshStatusProps, UpdatedTime } from '../refresh/RefreshStatus'
+import type { RefreshStatusProps } from '../refresh/RefreshStatus'
+import { UpdatedTime } from '../refresh/RefreshStatus'
 import { socialLinks } from '../social-links'
 
 const discordInvitePattern = /^[A-Za-z0-9-]+$/

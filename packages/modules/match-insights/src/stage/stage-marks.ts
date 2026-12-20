@@ -3,7 +3,8 @@ import { dodgesOf, hitsOf, kosOf } from '../events'
 import type { MatchFacts } from '../facts'
 import { positionAt } from '../positions'
 import { punishIndexOfBlow } from '../punishes'
-import { isLive, type MatchRecord, toMs } from '../record'
+import type { MatchRecord } from '../record'
+import { isLive, toMs } from '../record'
 import { toShare } from './stage-box'
 
 // what the one-map view draws on the stage, each with the time it happened so the view can filter by stock: moves

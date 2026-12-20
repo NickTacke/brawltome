@@ -1,7 +1,8 @@
 import type { StageHit } from '@brawltome/contracts'
 import { formatDamage } from '../match-format'
 import { slotColour } from '../match-styles'
-import { bodyRingStyle, type DrawnBodies } from './body-ring'
+import type { DrawnBodies } from './body-ring'
+import { bodyRingStyle } from './body-ring'
 
 // how long a hit flashes
 const hitFlashMs = 450

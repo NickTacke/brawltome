@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type PlayerRankedProfileContract,
-  parsePlayerRankedProfileOutput,
-  playerRankedProfileSchema,
-} from '../src/player-ranked'
+import type { PlayerRankedProfileContract } from '../src/player-ranked'
+import { parsePlayerRankedProfileOutput, playerRankedProfileSchema } from '../src/player-ranked'
 
 const rankedSnapshot: NonNullable<PlayerRankedProfileContract['snapshot']> = {
   oneVsOne: {

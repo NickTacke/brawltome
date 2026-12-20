@@ -1,6 +1,7 @@
 import { FilterSelect } from '../FilterSelect'
 import { regionOptions } from '../regions'
-import { type BoardMode, type BoardRegion, bracketOptions } from './home-filters'
+import type { BoardMode, BoardRegion } from './home-filters'
+import { bracketOptions } from './home-filters'
 
 type HomeFiltersProps = {
   mode: BoardMode

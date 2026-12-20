@@ -1,4 +1,5 @@
-import { type Database, jsonb, type Sql } from '@brawltome/foundation'
+import type { Database, Sql } from '@brawltome/foundation'
+import { jsonb } from '@brawltome/foundation'
 import type {
   DeadLetterInspection,
   EffectState,

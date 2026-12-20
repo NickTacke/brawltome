@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { searchPlayersAndGuilds } from '../../server/search'
 import { searchTerm } from './search-keys'
-import { emptyResults, runSearch, type SearchAnswer, type SearchRun } from './search-run'
+import type { SearchAnswer, SearchRun } from './search-run'
+import { emptyResults, runSearch } from './search-run'
 import { tabSearchReporter } from './tab-search-reporter'
 
 export type { SearchAnswer, SearchStatus } from './search-run'

@@ -1,4 +1,5 @@
-import { areEnemies, eventsOf, type RawEvent, type RawLine } from './derive'
+import type { RawEvent, RawLine } from './derive'
+import { areEnemies, eventsOf } from './derive'
 import { damageAt } from './derive-state'
 import { isFromSwing } from './derive-swings'
 

@@ -1,10 +1,5 @@
-import {
-  type FailureDecision,
-  failureDetails,
-  JobLeaseLostError,
-  type RetryTimings,
-  sourceWaitMs,
-} from '@brawltome/queue'
+import type { FailureDecision, RetryTimings } from '@brawltome/queue'
+import { failureDetails, JobLeaseLostError, sourceWaitMs } from '@brawltome/queue'
 import { classifySourceFailure } from '../domain/source-failure'
 
 // thrown after a slice so the job gives the maintenance slot back; deferring it spends no attempt

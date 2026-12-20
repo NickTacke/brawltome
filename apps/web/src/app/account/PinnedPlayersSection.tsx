@@ -1,6 +1,7 @@
 'use client'
 
-import { MAX_PINNED_PLAYERS, type PinnedPlayerContract, type PinnedPlayersContract } from '@brawltome/contracts'
+import type { PinnedPlayerContract, PinnedPlayersContract } from '@brawltome/contracts'
+import { MAX_PINNED_PLAYERS } from '@brawltome/contracts'
 import { ArrowDown, ArrowUp, PinOff } from 'lucide-react'
 import Link from 'next/link'
 import type { RefObject } from 'react'

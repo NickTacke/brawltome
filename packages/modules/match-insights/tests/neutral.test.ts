@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { sumDamage } from './derive'
 import { damageBefore, endsInKo, hitsWithin, swingCount } from './derive-openings'
-import { type Fixture, fixtures, insightOf } from './insights'
+import type { Fixture } from './insights'
+import { fixtures, insightOf } from './insights'
 
 // from here on the game draws a player's damage in red
 const killDamage = 150

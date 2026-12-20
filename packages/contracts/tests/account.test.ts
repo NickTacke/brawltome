@@ -1,11 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import type { PinnedPlayersContract, PrimaryPlayerVerificationStateContract } from '../src/account'
 import {
   accountPreferencesSchema,
   accountPreferencesUpdateSchema,
   accountViewSchema,
   MAX_PINNED_PLAYERS,
-  type PinnedPlayersContract,
-  type PrimaryPlayerVerificationStateContract,
   parseAccountViewOutput,
   parsePinnedPlayersOutput,
   parsePlayerShortcutsOutput,

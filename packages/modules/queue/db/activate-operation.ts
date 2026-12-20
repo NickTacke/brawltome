@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { and, eq, gt, inArray, lte, type SQL, sql } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, eq, gt, inArray, lte, sql } from 'drizzle-orm'
 import type { TransitionResult } from '../model'
 import { deadLetterReservation, reservationExpiredFailure, reservationFailure } from './reservation-failure'
 import { operations } from './tables'

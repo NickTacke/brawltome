@@ -1,12 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import {
-  type CohortCandidateSnapshot,
-  createPostgresStatistics,
-  launchCohortRegions,
-  statisticsModule,
-} from '@brawltome/statistics'
+import type { CohortCandidateSnapshot } from '@brawltome/statistics'
+import { createPostgresStatistics, launchCohortRegions, statisticsModule } from '@brawltome/statistics'
 
 let database: TestDatabase
 

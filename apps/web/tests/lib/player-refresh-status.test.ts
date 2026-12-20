@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test'
+import type { PlayerRefreshState } from '../../src/lib/player-refresh-status'
 import {
   createLatestRequestTracker,
   getPlayerRefreshNotice,
   initialPlayerRefreshState,
   MAX_AUTO_RETRIES,
-  type PlayerRefreshState,
   playerRefreshReducer,
   secondsUntil,
   shouldRecheckOnVisible,

@@ -1,12 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { RankingQueries } from '@brawltome/ranking'
-import {
-  type CohortCandidateSnapshot,
-  launchCohortRegions,
-  type StatisticsReservations,
-  type StatisticsTracer,
-  selectFullLaunchCohort,
-} from '@brawltome/statistics'
+import type { CohortCandidateSnapshot, StatisticsReservations, StatisticsTracer } from '@brawltome/statistics'
+import { launchCohortRegions, selectFullLaunchCohort } from '@brawltome/statistics'
 import {
   loadFullLaunchCohortCandidates,
   loadLaunchCohortCandidates,

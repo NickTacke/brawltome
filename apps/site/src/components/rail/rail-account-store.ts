@@ -1,6 +1,7 @@
 import type { PinWriteAnswer } from '../account/account-model'
 import { orderRows } from '../account/pin-order'
-import { type RailAccount, type SignedInRail, signedOutRail } from './rail-account'
+import type { RailAccount, SignedInRail } from './rail-account'
+import { signedOutRail } from './rail-account'
 
 type ReadRailAccount = () => Promise<RailAccount>
 

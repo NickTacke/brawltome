@@ -1,4 +1,5 @@
-import { type analyticsDevices, analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
+import type { analyticsDevices } from '@brawltome/telemetry/analytics-labels'
+import { analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
 
 export { scrubError, scrubQuery } from '@brawltome/telemetry/analytics-labels'
 

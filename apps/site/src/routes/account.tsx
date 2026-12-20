@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { type AccountError, accountErrorMessage, parseAccountError } from '../components/account/account-errors'
+import type { AccountError } from '../components/account/account-errors'
+import { accountErrorMessage, parseAccountError } from '../components/account/account-errors'
 import { SignedInPage } from '../components/account/SignedInPage'
 import { SignedOutPanel } from '../components/account/SignedOutPanel'
 import { getAccount } from '../server/account'

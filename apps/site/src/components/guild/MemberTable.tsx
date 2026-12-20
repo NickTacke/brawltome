@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp, Search } from 'lucide-react'
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { formatDay, formatWhole } from '../../lib'
 import { FilterSelect } from '../FilterSelect'
 import { Pager } from '../Pager'
@@ -7,16 +8,8 @@ import { stripedRowStyle, stripedTableStyle } from '../table-styles'
 import { LegendAvatar } from './LegendAvatar'
 import { PlayerLink } from './PlayerLink'
 import { RoleIcon } from './RoleIcon'
-import {
-  countByRole,
-  filterMembers,
-  type RankedMember,
-  type RoleFilter,
-  type RosterSort,
-  roleGroups,
-  type SortKey,
-  sortMembers,
-} from './roster'
+import type { RankedMember, RoleFilter, RosterSort, SortKey } from './roster'
+import { countByRole, filterMembers, roleGroups, sortMembers } from './roster'
 
 const pageSize = 30
 const columnLabelStyle = 'flex h-4 items-center gap-1 text-[0.6875rem] leading-none font-bold tracking-wide uppercase'

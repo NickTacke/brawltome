@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { AnyArtGroup, ArtGroup, ArtGroupFormat4 } from '../src/format.ts'
 import { readPack } from '../src/pack.ts'
-import { Animations, ArtSet, eachDraw, groupOf, type Matrix } from '../src/placement.ts'
+import type { Matrix } from '../src/placement.ts'
+import { Animations, ArtSet, eachDraw, groupOf } from '../src/placement.ts'
 import { writePack } from './pack-writer.ts'
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]

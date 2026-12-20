@@ -1,4 +1,5 @@
-import { ADVANTAGE_SAMPLE_MS, ADVANTAGE_STOCK_DAMAGE, type Stock } from '@brawltome/contracts'
+import type { Stock } from '@brawltome/contracts'
+import { ADVANTAGE_SAMPLE_MS, ADVANTAGE_STOCK_DAMAGE } from '@brawltome/contracts'
 
 // who is ahead over the match, from stocks and damage alone: each side's stocks left minus the damage on the stock in
 // play, as a share of a stock, against the other side's

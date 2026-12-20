@@ -1,6 +1,8 @@
 import { LegendMark } from './LegendMark'
-import { type MatchPlayer, startsNewSide } from './match-players'
-import { leadersOf, type NumberRow } from './number-rows'
+import type { MatchPlayer } from './match-players'
+import { startsNewSide } from './match-players'
+import type { NumberRow } from './number-rows'
+import { leadersOf } from './number-rows'
 
 type Picking = { players: MatchPlayer[]; selectedSlot: number; onSelect: (slot: number) => void }
 

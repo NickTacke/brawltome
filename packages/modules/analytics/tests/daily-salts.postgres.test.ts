@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { inspect } from 'node:util'
 import type { Database } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { analyticsModule, createPostgresDailySalts } from '../index'
 
 const today = '2026-11-10'

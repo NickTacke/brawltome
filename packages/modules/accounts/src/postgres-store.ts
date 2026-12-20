@@ -1,16 +1,18 @@
 import type { Database, Sql, TransactionSql } from '@brawltome/foundation'
+import type {
+  Account,
+  AccountPreferences,
+  AccountsStore,
+  PinnedPlayer,
+  PrimaryPlayerVerificationAttempt,
+  PrimaryPlayerVerificationState,
+} from './accounts'
 import {
   ACCOUNT_THEMES,
-  type Account,
-  type AccountPreferences,
-  type AccountsStore,
   InvalidPinnedPlayerError,
   LEADERBOARD_BRACKETS,
   LEADERBOARD_REGIONS,
   MAX_PINNED_PLAYERS,
-  type PinnedPlayer,
-  type PrimaryPlayerVerificationAttempt,
-  type PrimaryPlayerVerificationState,
 } from './accounts'
 
 interface AccountRow {

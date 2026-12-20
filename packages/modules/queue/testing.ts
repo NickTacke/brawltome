@@ -1,6 +1,8 @@
 import type { AttemptOutcome, JobContract, JobDefinition, QueueWorker } from './jobs/job-definition'
-import { type RunOneJobOptions, runClaimedJob } from './jobs/run-one-job'
-import { type AdmissionConfig, type WorkClass, workClasses } from './model'
+import type { RunOneJobOptions } from './jobs/run-one-job'
+import { runClaimedJob } from './jobs/run-one-job'
+import type { AdmissionConfig, WorkClass } from './model'
+import { workClasses } from './model'
 
 const testWorkerId = 'test-worker'
 

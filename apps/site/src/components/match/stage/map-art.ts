@@ -1,5 +1,6 @@
 import type { StageArt } from '@brawltome/contracts'
-import { type MapFile, mapArtUrl, type Replay } from '@brawltome/replay-player'
+import type { MapFile, Replay } from '@brawltome/replay-player'
+import { mapArtUrl } from '@brawltome/replay-player'
 
 // a platform's art, where the stage box has it, with the image the art store keeps for it
 export type PlacedArt = StageArt & { url: string }

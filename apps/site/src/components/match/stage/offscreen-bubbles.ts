@@ -1,16 +1,5 @@
-import {
-  type Bubble,
-  bubbleMatrix,
-  bubblesAt,
-  drawObject,
-  type Matrix,
-  type ObjectPose,
-  offscreenPlayersAt,
-  type PlayerPose,
-  type Rect,
-  type Replay,
-  type Timeline,
-} from '@brawltome/replay-player'
+import type { Bubble, Matrix, ObjectPose, PlayerPose, Rect, Replay, Timeline } from '@brawltome/replay-player'
+import { bubbleMatrix, bubblesAt, drawObject, offscreenPlayersAt } from '@brawltome/replay-player'
 
 // the bubble the game draws at the edge of the screen for a player out of view. the game doesn't draw a second view
 // of the player: it moves the player's own sprite into the bubble, at the world's scale, and draws the bubble's art

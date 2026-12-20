@@ -1,4 +1,5 @@
-import { BIG_PUNISH_DAMAGE, EARLY_KO_DAMAGE, type Knockout, type Lead, type MomentClass } from '@brawltome/contracts'
+import type { Knockout, Lead, MomentClass } from '@brawltome/contracts'
+import { BIG_PUNISH_DAMAGE, EARLY_KO_DAMAGE } from '@brawltome/contracts'
 
 // the class of an exchange. each is a rule over what the line records, never a judgement of how well it was played
 

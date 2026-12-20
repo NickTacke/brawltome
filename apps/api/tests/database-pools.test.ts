@@ -1,13 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { migrationRunnerConnections } from '@brawltome/foundation'
-import {
-  apiMaxConnections,
-  createWorkerDatabases,
-  listenerConnections,
-  type WorkerPoolSizes,
-  workerPoolSizes,
-} from '../src/database-pools'
+import type { WorkerPoolSizes } from '../src/database-pools'
+import { apiMaxConnections, createWorkerDatabases, listenerConnections, workerPoolSizes } from '../src/database-pools'
 import {
   maxOperationsTotalConcurrency,
   maxProjectionConcurrency,

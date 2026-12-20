@@ -1,12 +1,15 @@
 import { clanWeeklySnapshotIntervalMs } from '@brawltome/clan'
 import { parseBoundedInteger, parsePositiveInteger } from '@brawltome/foundation'
+import type {
+  AdmissionConfig,
+  BackgroundWorkClass,
+  CreateClanWeeklySnapshotSchedule,
+  CreateLeaderboardDeepCrawlSchedule,
+  CreateRankingRetentionSchedule,
+  LeaderboardDeepCrawlMode,
+  WorkClass,
+} from '@brawltome/queue'
 import {
-  type AdmissionConfig,
-  type BackgroundWorkClass,
-  type CreateClanWeeklySnapshotSchedule,
-  type CreateLeaderboardDeepCrawlSchedule,
-  type CreateRankingRetentionSchedule,
-  type LeaderboardDeepCrawlMode,
   leaderboardDeepCrawlRegions,
   maxLeaderboardDeepCrawlIntervalMs,
   maxLeaderboardIntervalMs,
@@ -16,7 +19,6 @@ import {
   minLeaderboardIntervalMs,
   minRankingRetentionHours,
   validateAdmissionConfig,
-  type WorkClass,
 } from '@brawltome/queue'
 import { defaultLeaderboardIntervalMs, defaultLeaderboardPageDepth } from '@brawltome/ranking'
 

@@ -1,6 +1,7 @@
 import type { Sql } from '@brawltome/foundation'
 import type { LeaderboardScope } from '../leaderboard'
-import { leaderboardSourcePageSize, type RegionalLeaderboardScope } from '../v1-leaderboard-source'
+import type { RegionalLeaderboardScope } from '../v1-leaderboard-source'
+import { leaderboardSourcePageSize } from '../v1-leaderboard-source'
 import { rowsByRating } from './rows-by-rating'
 
 export type PlayerBoardRanks = { globalRank: number | null; regionRank: number | null }

@@ -1,6 +1,7 @@
 import { createFileRoute, useRouterState } from '@tanstack/react-router'
 import { HomeFilters } from '../components/home/HomeFilters'
-import { type BoardRegion, defaultMode, parseRegion } from '../components/home/home-filters'
+import type { BoardRegion } from '../components/home/home-filters'
+import { defaultMode, parseRegion } from '../components/home/home-filters'
 import { rememberRegion } from '../components/home/region-cookie'
 import { LeaderboardBoard } from '../components/leaderboard/LeaderboardBoard'
 import { parseLeaderboardSearch } from '../components/leaderboard/leaderboard-search'

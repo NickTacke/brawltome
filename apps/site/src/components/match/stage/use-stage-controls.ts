@@ -1,4 +1,5 @@
-import { type MouseEvent, type PointerEvent, useEffect, useRef, useState } from 'react'
+import type { MouseEvent, PointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // how long the controls stay after the pointer last moved over the stage
 const idleMs = 2500

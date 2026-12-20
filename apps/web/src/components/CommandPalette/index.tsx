@@ -12,7 +12,8 @@ import { trpc } from '@/lib/trpc'
 import { CommandFooter } from './CommandFooter'
 import { CommandRow } from './CommandRow'
 import { SearchInput } from './SearchInput'
-import { buildCommands, type Command, isNumericPlayerId } from './utils'
+import type { Command } from './utils'
+import { buildCommands, isNumericPlayerId } from './utils'
 
 export function CommandPalette() {
   const router = useRouter()

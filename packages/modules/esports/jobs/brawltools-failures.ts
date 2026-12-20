@@ -1,4 +1,5 @@
-import { type FailureDecision, failureDetails, SourceAdmissionLimitedError } from '@brawltome/queue'
+import type { FailureDecision } from '@brawltome/queue'
+import { failureDetails, SourceAdmissionLimitedError } from '@brawltome/queue'
 import { BrawltoolsHttpError, BrawltoolsNetworkError, BrawltoolsRateLimitError } from '../source/brawltools-client'
 
 // a Retry-After of hours would stall every esports job that long; ten minutes is the most the worker waits on one

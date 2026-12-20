@@ -1,4 +1,5 @@
-import { type FailureDecision, failureDetails, type RetryTimings, sourceWaitMs } from '@brawltome/queue'
+import type { FailureDecision, RetryTimings } from '@brawltome/queue'
+import { failureDetails, sourceWaitMs } from '@brawltome/queue'
 import { LeaderboardLeaseLostError } from '../leaderboard'
 import { LeaderboardSourceError } from '../v1-leaderboard-source'
 

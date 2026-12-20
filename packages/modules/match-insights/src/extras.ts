@@ -1,7 +1,8 @@
 import type { InsightExtras, PlayerExtras } from '@brawltome/contracts'
 import { countPresses } from './inputs'
 import type { LinePlayer } from './line'
-import { type MatchRecord, stateOf, statsOf, toMs } from './record'
+import type { MatchRecord } from './record'
+import { stateOf, statsOf, toMs } from './record'
 import { weaponLabel } from './weapon-names'
 
 // what the game's counters leave out: movement counts, inputs and the loadout each player brought

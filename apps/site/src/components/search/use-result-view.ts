@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SearchResults } from '../../server/search'
-import { movedIndex, type SearchTarget } from './search-keys'
+import type { SearchTarget } from './search-keys'
+import { movedIndex } from './search-keys'
 
 const initialPlayerCount = 5
 const playerCountStep = 10

@@ -10,7 +10,8 @@ import {
   playerBoardRanksSchema,
   playerReferenceByIdInputSchema,
 } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { createPostgresPlayerReferences } from '@brawltome/player'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../postgres'

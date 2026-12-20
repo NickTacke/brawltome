@@ -14,14 +14,8 @@ import {
 } from 'recharts'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { ChartTooltip } from './ChartTooltip'
-import {
-  type ChartPoint,
-  prepareChartData,
-  type RatingHistoryEntry,
-  SEASONS,
-  type SeasonDef,
-  TIER_THRESHOLDS,
-} from './utils'
+import type { ChartPoint, RatingHistoryEntry, SeasonDef } from './utils'
+import { prepareChartData, SEASONS, TIER_THRESHOLDS } from './utils'
 
 interface RatingChartProps {
   data: RatingHistoryEntry[]

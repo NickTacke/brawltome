@@ -1,4 +1,5 @@
-import { fallsOf, type RawLine, sideOf, stateSeries, stepAt, valueAt } from './derive'
+import type { RawLine } from './derive'
+import { fallsOf, sideOf, stateSeries, stepAt, valueAt } from './derive'
 
 // what a player's state series say over the match: where they were, when a flag switched, their damage and standing
 

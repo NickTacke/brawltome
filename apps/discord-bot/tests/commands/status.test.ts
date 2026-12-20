@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { type ChatInputCommandInteraction, Colors, type InteractionEditReplyOptions } from 'discord.js'
+import type { ChatInputCommandInteraction, InteractionEditReplyOptions } from 'discord.js'
+import { Colors } from 'discord.js'
 import { createStatusCommand } from '../../src/commands/status'
 
 function interaction(events: string[]) {

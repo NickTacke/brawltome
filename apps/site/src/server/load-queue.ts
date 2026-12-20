@@ -1,9 +1,5 @@
-import {
-  type LeaderboardRecentActivityOutput,
-  type LeaderboardRecentMoversOutput,
-  leaderboardRecentActivityOutputSchema,
-  leaderboardRecentMoversOutputSchema,
-} from '@brawltome/contracts'
+import type { LeaderboardRecentActivityOutput, LeaderboardRecentMoversOutput } from '@brawltome/contracts'
+import { leaderboardRecentActivityOutputSchema, leaderboardRecentMoversOutputSchema } from '@brawltome/contracts'
 import type { QueueQuery } from '../components/queue/queue-search'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'

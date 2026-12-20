@@ -1,16 +1,15 @@
 import { parseBoundedInteger } from '@brawltome/foundation'
+import type { DueCoverageRefresh, FreshnessAttempt, RankedCoverageCandidate } from '@brawltome/player'
 import {
-  type DueCoverageRefresh,
   dueCoverageRefreshes,
-  type FreshnessAttempt,
-  type RankedCoverageCandidate,
   rankedCoverageBands,
   rankedCoverageMinimumRating,
   rankedCoveragePolicy,
   summarizeCoverage,
 } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
-import { type SourceUsage, sourceBudgetOpen } from './player-name-verification'
+import type { SourceUsage } from './player-name-verification'
+import { sourceBudgetOpen } from './player-name-verification'
 
 const dayMs = 24 * 60 * 60 * 1000
 // how long one read of the boards is worked through before the next; each pick is re-checked against the database

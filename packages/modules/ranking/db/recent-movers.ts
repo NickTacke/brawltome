@@ -1,7 +1,8 @@
 import { leaderboardRecentMoverCount } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import type { RecentActivityEntry } from '../leaderboard'
-import { type ActivityRow, activityColumns, activityEntry, type ComparedSnapshots, playedRows } from './activity-rows'
+import type { ActivityRow, ComparedSnapshots } from './activity-rows'
+import { activityColumns, activityEntry, playedRows } from './activity-rows'
 
 type MoverList = 'climbers' | 'drops' | 'most_games'
 type MoverRow = ActivityRow & { list: MoverList }

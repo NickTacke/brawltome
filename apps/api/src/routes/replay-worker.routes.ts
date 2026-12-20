@@ -1,4 +1,5 @@
-import { type JobFailureCode, MAX_LINE_BYTES, MAX_LINE_GZIP_BYTES, type ReplayJobs } from '@brawltome/replays'
+import type { JobFailureCode, ReplayJobs } from '@brawltome/replays'
+import { MAX_LINE_BYTES, MAX_LINE_GZIP_BYTES } from '@brawltome/replays'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { internalSecretValid } from '../auth/internal-secret'

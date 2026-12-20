@@ -1,9 +1,5 @@
-import {
-  type LegendMetaHistoryOutput,
-  type LegendMetaOutput,
-  parseLegendMetaHistoryOutput,
-  parseLegendMetaOutput,
-} from '@brawltome/contracts'
+import type { LegendMetaHistoryOutput, LegendMetaOutput } from '@brawltome/contracts'
+import { parseLegendMetaHistoryOutput, parseLegendMetaOutput } from '@brawltome/contracts'
 import type { LegendMetaArtifactSlice, LegendMetaHistoryView, LegendMetaQueryResult } from '@brawltome/statistics'
 
 function mapLegendRows(rows: LegendMetaArtifactSlice['rows']) {

@@ -2,7 +2,8 @@ import type { Database } from '@brawltome/foundation'
 import type { HeldLease } from '@brawltome/queue'
 import { eq, sql } from 'drizzle-orm'
 import { weeklySnapshotRuns } from './tables'
-import { type WeeklySnapshotWriteResult, writeUnderLease } from './weekly-snapshot-lease'
+import type { WeeklySnapshotWriteResult } from './weekly-snapshot-lease'
+import { writeUnderLease } from './weekly-snapshot-lease'
 
 /** Notes that guilds keep failing in a row, unless that's already noted, and says how long it has gone on. */
 export async function markWeeklySnapshotSourceDown(

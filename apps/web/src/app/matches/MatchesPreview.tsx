@@ -3,11 +3,11 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { Avatar, AvatarFallback, Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
+import type { PreviewMatch } from './matches-preview-fixtures'
 import {
   getPreviewAppearance,
   getPreviewMatch,
   getPreviewPlayer,
-  type PreviewMatch,
   previewMatches,
   previewMatchesForPlayer,
   replayReportFromPreview,

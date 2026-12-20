@@ -1,17 +1,17 @@
 import { randomUUID } from 'node:crypto'
 import type { Sql } from '@brawltome/foundation'
 import { lockActiveLeaderboardLease } from '@brawltome/queue'
-import {
-  type LeaderboardGenerationCandidate,
-  type LeaderboardScope,
-  leaderboardModeFromOperationKind,
-  type PublicationResult,
-  type PublishedLeaderboardIdentity,
-  type PublishedLeaderboardRow,
-  type RankingPublicationAuthorization,
-  regionPublicationKey,
+import type {
+  LeaderboardGenerationCandidate,
+  LeaderboardScope,
+  PublicationResult,
+  PublishedLeaderboardIdentity,
+  PublishedLeaderboardRow,
+  RankingPublicationAuthorization,
 } from '../leaderboard'
-import { type LeaderboardMode, regionalLeaderboardScopes } from '../v1-leaderboard-source'
+import { leaderboardModeFromOperationKind, regionPublicationKey } from '../leaderboard'
+import type { LeaderboardMode } from '../v1-leaderboard-source'
+import { regionalLeaderboardScopes } from '../v1-leaderboard-source'
 import { recordLeaderboardEffect } from './leaderboard-effects'
 
 const rowBatchSize = 500

@@ -1,16 +1,7 @@
 import { analyticsDevices, analyticsFeatures, analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
 import { z } from 'zod'
-
-import {
-  type AnalyticsDevice,
-  type AnalyticsRoute,
-  dataAgeBucket,
-  deviceClass,
-  routeTemplate,
-  scrubError,
-  scrubQuery,
-  viewportBucket,
-} from './labels'
+import type { AnalyticsDevice, AnalyticsRoute } from './labels'
+import { dataAgeBucket, deviceClass, routeTemplate, scrubError, scrubQuery, viewportBucket } from './labels'
 
 export type { AnalyticsDevice, AnalyticsRoute }
 export { dataAgeBucket, deviceClass, routeTemplate, scrubError, scrubQuery, viewportBucket }

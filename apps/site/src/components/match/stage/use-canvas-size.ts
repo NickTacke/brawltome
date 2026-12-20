@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
 
 /** A canvas's size on screen, in CSS pixels. */
 export type CanvasSize = { width: number; height: number }

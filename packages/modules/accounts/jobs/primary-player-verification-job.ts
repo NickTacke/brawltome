@@ -1,10 +1,5 @@
-import {
-  completeWithProofEffect,
-  defineJob,
-  type JobDefinition,
-  type Lease,
-  type ProofEffectPayload,
-} from '@brawltome/queue'
+import type { JobDefinition, Lease, ProofEffectPayload } from '@brawltome/queue'
+import { completeWithProofEffect, defineJob } from '@brawltome/queue'
 import { proofEffectState } from '../db/proof-effects'
 import type { Accounts } from '../src/accounts'
 import { primaryPlayerVerificationContract } from './primary-player-verification-contract'

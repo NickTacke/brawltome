@@ -1,11 +1,10 @@
+import type { JobContract, WorkClass } from '@brawltome/queue'
 import {
   isPositiveInteger,
   isSectionList,
-  type JobContract,
   rankedCoverageCohort,
   readPayloadObject,
   recentlyViewedCohort,
-  type WorkClass,
 } from '@brawltome/queue'
 
 export type PlayerRefreshSection = 'ranked' | 'stats'

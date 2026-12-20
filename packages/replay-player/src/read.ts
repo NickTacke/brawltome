@@ -1,14 +1,8 @@
 // Checks the manifest and art groups src/load.ts fetches before anything is drawn with them: that their format is one
 // this reads, and, in format 4, the shape it adds. A format 3 file is taken as it comes, as it always was
 import { MAX_WEIGHT_SHEETS, WEIGHTS_PER_SHEET } from './compose.ts'
-import {
-  type AnyArtGroup,
-  type AnyManifest,
-  type ArtGroupFormat4,
-  FORMATS,
-  SET_FORMAT,
-  type SetKind,
-} from './format.ts'
+import type { AnyArtGroup, AnyManifest, ArtGroupFormat4, SetKind } from './format.ts'
+import { FORMATS, SET_FORMAT } from './format.ts'
 
 const SET_KINDS: readonly SetKind[] = ['skin', 'weaponSkin', 'class']
 

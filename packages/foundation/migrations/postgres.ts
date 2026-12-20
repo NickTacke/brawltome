@@ -1,6 +1,7 @@
 import postgres from 'postgres'
 import type { Migration } from '../migration'
-import { type AppliedMigration, buildMigrationPlan } from './plan'
+import type { AppliedMigration } from './plan'
+import { buildMigrationPlan } from './plan'
 import { runMigrations } from './run'
 
 const advisoryLockKey = 1_113_282_925

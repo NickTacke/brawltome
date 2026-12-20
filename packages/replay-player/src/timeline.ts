@@ -2,7 +2,8 @@
 // No Node APIs.
 
 import { lastAt, valueAt } from './steps.ts'
-import { type Tint, tintAt } from './tint.ts'
+import type { Tint } from './tint.ts'
+import { tintAt } from './tint.ts'
 
 // the parts of a line's timeline this reads
 export type Timeline = {

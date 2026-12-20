@@ -1,4 +1,5 @@
-import { type REST, Routes } from 'discord.js'
+import type { REST } from 'discord.js'
+import { Routes } from 'discord.js'
 import { discordTelemetry } from '../lib/telemetry'
 
 interface DiscordEmoji {

@@ -1,9 +1,8 @@
+import type { LeaderboardDeepCrawlPayload, WorkClass } from '../model'
 import {
-  type LeaderboardDeepCrawlPayload,
   validateLeaderboardDeepCrawlPayload,
   validateLeaderboardOperationPayload,
   validateRankingRetentionPayload,
-  type WorkClass,
 } from '../model'
 import { isLeaderboardKind } from './operation-kinds'
 

@@ -1,16 +1,18 @@
+import type {
+  PlayerCareerProfileContract,
+  PlayerEsportsContract,
+  PlayerRankedProfileContract,
+  PlayerReferenceContract,
+  SeasonStartContract,
+} from '@brawltome/contracts'
 import {
   nullablePlayerCareerProfileSchema,
   nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
   nullablePlayerValhallanEvidenceSchema,
-  type PlayerCareerProfileContract,
-  type PlayerEsportsContract,
-  type PlayerRankedProfileContract,
-  type PlayerReferenceContract,
   playerBoardRanksSchema,
   playerClanMembershipSchema,
   playerEsportsSchema,
-  type SeasonStartContract,
   seasonStartsSchema,
 } from '@brawltome/contracts'
 import type { z } from 'zod'

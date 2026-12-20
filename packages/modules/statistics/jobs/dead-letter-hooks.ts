@@ -1,10 +1,5 @@
-import {
-  type DeadLetterHooks,
-  type EffectDescriber,
-  lockEffectOperation,
-  type ReplayGuard,
-  statisticsCollectionKinds,
-} from '@brawltome/queue'
+import type { DeadLetterHooks, EffectDescriber, ReplayGuard } from '@brawltome/queue'
+import { lockEffectOperation, statisticsCollectionKinds } from '@brawltome/queue'
 import { hasStatisticsCollectionSeal, readStatisticsEffects, readStatisticsPublicationEffects } from '../db/effects'
 
 // a publication that read the collection has sealed it, and replaying it would change what that publication read

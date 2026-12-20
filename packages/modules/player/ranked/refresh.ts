@@ -1,11 +1,6 @@
 import type { CanonicalRankedEffect, PostgresRankedPlayers, RankedWriteResult } from './postgres'
-import {
-  decodeV0RankedSnapshot,
-  decodeV1FixedTeamPulses,
-  decodeV1OneVsOnePulse,
-  type V0RankedSnapshot,
-  type V1FixedTeamPulse,
-} from './source'
+import type { V0RankedSnapshot, V1FixedTeamPulse } from './source'
+import { decodeV0RankedSnapshot, decodeV1FixedTeamPulses, decodeV1OneVsOnePulse } from './source'
 
 export interface V0RankedSource {
   getRanked(

@@ -1,7 +1,8 @@
 import type { StageArt } from '@brawltome/contracts'
 import type { MapFile, Replay } from '@brawltome/replay-player'
 import { useEffect, useMemo, useState } from 'react'
-import { fetchMapFile, type PlacedArt, placedArtFor } from './map-art'
+import type { PlacedArt } from './map-art'
+import { fetchMapFile, placedArtFor } from './map-art'
 
 // one list, so the still stage isn't handed a new one every frame
 const noArt: PlacedArt[] = []

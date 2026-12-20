@@ -1,7 +1,8 @@
 'use client'
 
 import type { PinnedPlayersContract } from '@brawltome/contracts'
-import { useQuery, type useQueryClient } from '@tanstack/react-query'
+import type { useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { track } from './analytics/browser'
 import { parsePinnedPlayersResponse, pinnedPlayersKey, updatePinnedPlayersCache } from './pinnedPlayersCache'
 import { invalidatePlayerShortcuts } from './playerShortcuts'

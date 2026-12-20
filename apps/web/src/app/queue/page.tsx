@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 import { QueueLoadError, QueueView } from '@/components/Queue'
+import type { QueueSearchParams } from '@/components/Queue/utils'
 import {
   PAGE_SIZE,
   parseQueuePreference,
   parseQueueSearchParams,
   QUEUE_PREFERENCE_COOKIE,
-  type QueueSearchParams,
 } from '@/components/Queue/utils'
 import { getServerTrpc } from '@/lib/trpc-server'
 

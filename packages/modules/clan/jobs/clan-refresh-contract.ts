@@ -1,5 +1,7 @@
-import { isPositiveInteger, isSectionList, type JobContract, readPayloadObject } from '@brawltome/queue'
-import { type ClanRefreshSection, clanRefreshSections } from '../domain/refresh-section'
+import type { JobContract } from '@brawltome/queue'
+import { isPositiveInteger, isSectionList, readPayloadObject } from '@brawltome/queue'
+import type { ClanRefreshSection } from '../domain/refresh-section'
+import { clanRefreshSections } from '../domain/refresh-section'
 
 export type ClanRefreshPayload = {
   clanId: number

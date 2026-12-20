@@ -18,13 +18,13 @@ import {
 } from '@/components/ui'
 import { track } from '@/lib/analytics/browser'
 import { fixEncoding } from '@/lib/utils'
+import type { QueueFilters } from './utils'
 import {
   BRACKETS,
   buildQueueFilterQueryString,
   buildQueuePageQueryString,
   formatSignedDelta,
   playerHref,
-  type QueueFilters,
   REGIONS,
 } from './utils'
 

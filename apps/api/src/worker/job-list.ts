@@ -1,23 +1,13 @@
-import {
-  createPrimaryPlayerVerificationJob,
-  type PrimaryPlayerVerificationJobDependencies,
-  proofEffectState,
-} from '@brawltome/accounts'
+import type { PrimaryPlayerVerificationJobDependencies } from '@brawltome/accounts'
+import { createPrimaryPlayerVerificationJob, proofEffectState } from '@brawltome/accounts'
 import type { BhApiClient, BhApiClientOptions } from '@brawltome/bhapi'
+import type { ClanRefreshJobDependencies, ClanSource, ClanWeeklySnapshotJobDependencies } from '@brawltome/clan'
+import { createClanRefreshJob, createClanWeeklySnapshotJob } from '@brawltome/clan'
+import type { ClanProjectionSource, PlayerProjectionSource, PostgresDiscovery } from '@brawltome/discovery'
 import {
-  type ClanRefreshJobDependencies,
-  type ClanSource,
-  type ClanWeeklySnapshotJobDependencies,
-  createClanRefreshJob,
-  createClanWeeklySnapshotJob,
-} from '@brawltome/clan'
-import {
-  type ClanProjectionSource,
   createClanDiscoveryProjectionJob,
   createDiscoveryReconciliationJob,
   createPlayerDiscoveryProjectionJob,
-  type PlayerProjectionSource,
-  type PostgresDiscovery,
 } from '@brawltome/discovery'
 import {
   createBrawltoolsClient,
@@ -26,43 +16,43 @@ import {
   enqueueEsportsSetsBackfill,
 } from '@brawltome/esports'
 import type { Database } from '@brawltome/foundation'
+import type {
+  CareerLegendResolver,
+  PlayerNameVerificationJobDependencies,
+  PostgresCareerPlayers,
+  PostgresRankedPlayers,
+  PrimaryMonitoringSnapshot,
+} from '@brawltome/player'
 import {
-  type CareerLegendResolver,
   createInteractivePlayerRefreshJob,
   createPlayerNameVerificationJob,
   createRankedPlayerPulseJob,
-  type PlayerNameVerificationJobDependencies,
-  type PostgresCareerPlayers,
-  type PostgresRankedPlayers,
-  type PrimaryMonitoringSnapshot,
 } from '@brawltome/player'
-import {
-  completeWithProofEffect,
-  defineJob,
-  type JobDefinition,
-  type Lease,
-  leaderboardOperationKinds,
-  type ProofEffectPayload,
-  proofContract,
-} from '@brawltome/queue'
+import type { JobDefinition, Lease, ProofEffectPayload } from '@brawltome/queue'
+import { completeWithProofEffect, defineJob, leaderboardOperationKinds, proofContract } from '@brawltome/queue'
+import type {
+  LeaderboardCollectionJobDependencies,
+  LeaderboardDeepCrawlJobDependencies,
+  RankingRetentionStore,
+} from '@brawltome/ranking'
 import {
   createLeaderboardCollectionJob,
   createLeaderboardDeepCrawlJob,
   createRankingRetentionJob,
-  type LeaderboardCollectionJobDependencies,
-  type LeaderboardDeepCrawlJobDependencies,
-  type RankingRetentionStore,
 } from '@brawltome/ranking'
+import type {
+  StatisticsCollectionJobDependencies,
+  StatisticsLegendMetaPublicationJobDependencies,
+  StatisticsPublicationJobDependencies,
+} from '@brawltome/statistics'
 import {
   createStatisticsLegendMetaPublicationJob,
   createStatisticsLifetimeCollectionJob,
   createStatisticsPublicationJob,
   createStatisticsRankedCollectionJob,
-  type StatisticsCollectionJobDependencies,
-  type StatisticsLegendMetaPublicationJobDependencies,
-  type StatisticsPublicationJobDependencies,
 } from '@brawltome/statistics'
-import { type Telemetry, telemetryFetch } from '@brawltome/telemetry'
+import type { Telemetry } from '@brawltome/telemetry'
+import { telemetryFetch } from '@brawltome/telemetry'
 
 export type WorkerDiscoveryDependencies = {
   // projection and reconciliation work, on the discovery client

@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
-import { candidateKey, type PlayedLine, parseReplayLine, UnknownFormatError } from '../line'
+import type { PlayedLine } from '../line'
+import { candidateKey, parseReplayLine, UnknownFormatError } from '../line'
 import { makeLine } from './fixtures/lines'
 
 const played = (json: string) => parseReplayLine(json) as PlayedLine

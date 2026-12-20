@@ -5,7 +5,8 @@ import type { ClanProvenance } from '../domain/provenance'
 import { writeProfilePublication } from './publish-profile'
 import { writeProfileCheck } from './record-profile-check'
 import { recordWeeklySnapshot } from './record-weekly-snapshot'
-import { type WeeklySnapshotWriteResult, writeUnderLease } from './weekly-snapshot-lease'
+import type { WeeklySnapshotWriteResult } from './weekly-snapshot-lease'
+import { writeUnderLease } from './weekly-snapshot-lease'
 
 export type StoredWeeklyGuild = {
   weekStarting: string

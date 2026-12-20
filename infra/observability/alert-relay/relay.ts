@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { DiscordClient, MessageBody } from './discord'
-import { type Alert, pageMessage, renderBoard, resolvedEdit, resolvedNotice } from './render'
+import type { Alert } from './render'
+import { pageMessage, renderBoard, resolvedEdit, resolvedNotice } from './render'
 
 export type WebhookAlert = Alert & { status: 'firing' | 'resolved' }
 export type WebhookPayload = { alerts?: WebhookAlert[] }

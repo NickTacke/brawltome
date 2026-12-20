@@ -1,11 +1,10 @@
 import { readClanProfile, readPlayerClanMembership } from '@brawltome/clan'
+import type { ClanRefreshResponseContract, DiscordClanRefreshInputContract } from '@brawltome/contracts'
 import {
-  type ClanRefreshResponseContract,
   clanByIdInputSchema,
   clanProfileSchema,
   clanRefreshInputSchema,
   clanRefreshResponseSchema,
-  type DiscordClanRefreshInputContract,
   discordClanRefreshInputSchema,
   playerClanMembershipSchema,
   playerReferenceByIdInputSchema,

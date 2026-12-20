@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { bubbleMatrix, bubblesAt, OFFSCREEN, type OffscreenPlayer, offscreenPlayersAt, type Timeline } from '..'
+import type { OffscreenPlayer, Timeline } from '..'
+import { bubbleMatrix, bubblesAt, OFFSCREEN, offscreenPlayersAt } from '..'
 
 // a view of 2400 by 1350 units with its corner at the origin
 const view = { x: 0, y: 0, width: 2400, height: 1350 }

@@ -1,7 +1,8 @@
 import type { StageBox, StageKo } from '@brawltome/contracts'
 import { slotColour } from '../match-styles'
 import { KoArrow } from './KoArrow'
-import { type Camera, inFrame } from './play-camera'
+import type { Camera } from './play-camera'
+import { inFrame } from './play-camera'
 
 // how long a KO's marker stays up
 const koMarkerMs = 1800

@@ -1,6 +1,7 @@
 import type { Habit, HabitMoment, HabitOption } from '@brawltome/contracts'
 import { playerOf } from '../events'
-import { costWithin, type MatchFacts } from '../facts'
+import type { MatchFacts } from '../facts'
+import { costWithin } from '../facts'
 import { isLive, stateOf, toMs } from '../record'
 import { stepsWhereBecame, valueAt } from '../series'
 import { makeHabit, minimumSample } from './habit'

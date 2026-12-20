@@ -5,17 +5,8 @@ import { formatGrouped, rankBanner, tierName, winPercent, winRateColour } from '
 import { sectionBody, sectionTitle } from './player-styles'
 import { RatingAndPeak } from './RatingAndPeak'
 import { SplitRecord } from './SplitRecord'
-import {
-  bestTeam,
-  type CombinedRecord,
-  combinedRecord,
-  type FixedTeam,
-  noStanding,
-  type SoloQueueEntry,
-  type Standing,
-  soloQueueStanding,
-  teammateOf,
-} from './side-summary'
+import type { CombinedRecord, FixedTeam, SoloQueueEntry, Standing } from './side-summary'
+import { bestTeam, combinedRecord, noStanding, soloQueueStanding, teammateOf } from './side-summary'
 
 type Entry = { key: string; heading: string; name: ReactNode | null; standing: Standing }
 

@@ -1,6 +1,8 @@
-import { type KeyboardEvent, type RefObject, useEffect, useId, useRef, useState } from 'react'
+import type { KeyboardEvent, RefObject } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { OverlayPosition } from './app-status'
-import { menuAction, type Spot, spotGroups, spotIndex, spotLabel, spots } from './overlay-spots'
+import type { Spot } from './overlay-spots'
+import { menuAction, spotGroups, spotIndex, spotLabel, spots } from './overlay-spots'
 
 type PositionPickerProps = {
   position: OverlayPosition

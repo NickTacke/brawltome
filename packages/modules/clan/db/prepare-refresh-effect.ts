@@ -1,6 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm'
-import { type ClanEffectPreparation, type ClanRefreshEffect, effectPreparation } from '../domain/refresh-effect'
+import type { ClanEffectPreparation, ClanRefreshEffect } from '../domain/refresh-effect'
+import { effectPreparation } from '../domain/refresh-effect'
 import { excluded } from './excluded'
 import { lockRefreshEffect, refreshEffectStateColumns } from './refresh-effect-fence'
 import { refreshEffects } from './tables'

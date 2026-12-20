@@ -1,4 +1,5 @@
-import { hasOnlyFields, type JobContract, readPayloadObject } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
+import { hasOnlyFields, readPayloadObject } from '@brawltome/queue'
 import type { ProjectionOwner } from '../model'
 
 export type ReconciliationPayload = { owner: ProjectionOwner }

@@ -1,8 +1,10 @@
 import '@tanstack/react-start/server-only'
-import { type SiteEventInputContract, type SiteVisitInputContract, siteVisitResponseSchema } from '@brawltome/contracts'
+import type { SiteEventInputContract, SiteVisitInputContract } from '@brawltome/contracts'
+import { siteVisitResponseSchema } from '@brawltome/contracts'
 import { postApi } from './api'
 import { failureText, optionalRead } from './optional-read'
-import { isCountableVisit, type VisitSignals } from './visit-signals'
+import type { VisitSignals } from './visit-signals'
+import { isCountableVisit } from './visit-signals'
 import type { Visitor } from './visitor-headers'
 
 export type VisitRequest = { signals: VisitSignals; visitor: Visitor }

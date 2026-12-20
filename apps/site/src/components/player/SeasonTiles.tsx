@@ -1,7 +1,8 @@
 import { FilterSelect } from '../FilterSelect'
 import { smoothPath } from './chart-geometry'
 import { formatGrouped, rankBanner, tierColour, winPercent, winRateColour } from './player-format'
-import { type ChartPoint, type Season, seasonTotals, shownSeasons } from './rating-seasons'
+import type { ChartPoint, Season } from './rating-seasons'
+import { seasonTotals, shownSeasons } from './rating-seasons'
 
 function TileLine({ points, colour }: { points: ChartPoint[]; colour: string }) {
   const ratings = points.map((point) => point.rating)

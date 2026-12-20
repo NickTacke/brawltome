@@ -6,7 +6,8 @@ import type { MatchPlayer } from '../match-players'
 import { HabitDetail } from './HabitDetail'
 import { HabitTile } from './HabitTile'
 import { HabitVersusCard } from './HabitVersusCard'
-import { readHabitVersus, type VersusSortKey, versusSortOptions } from './habit-versus'
+import type { VersusSortKey } from './habit-versus'
+import { readHabitVersus, versusSortOptions } from './habit-versus'
 import { insetTiles } from './module-styles'
 
 const tileRem = 12.5

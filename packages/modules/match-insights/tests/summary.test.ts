@@ -4,7 +4,8 @@ import { enemyHits, enemyKos, eventsOf, fallsOf, msOf, sideOf, statsOf, sumDamag
 import { countedGravityCancels, countedMovement, countedMoves, countedWeapons } from './derive-counters'
 import { swingsOf, thrownHits } from './derive-swings'
 import { countedUses } from './derive-uses'
-import { type Fixture, fixtures, insightOf } from './insights'
+import type { Fixture } from './insights'
+import { fixtures, insightOf } from './insights'
 
 function playerOf(fixture: Fixture, slot: number) {
   const player = fixture.insights.summary.players.find((entry) => entry.slot === slot)

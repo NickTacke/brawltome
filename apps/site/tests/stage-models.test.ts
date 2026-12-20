@@ -1,15 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchDetailContract, StageBox } from '@brawltome/contracts'
-import {
-  type Bubble,
-  type CameraTrack,
-  cameraAt,
-  cameraTrack,
-  type PlayerPose,
-  type Rect,
-  type Replay,
-  type Timeline,
-} from '@brawltome/replay-player'
+import type { Bubble, CameraTrack, PlayerPose, Rect, Replay, Timeline } from '@brawltome/replay-player'
+import { cameraAt, cameraTrack } from '@brawltome/replay-player'
 import { formatClock } from '../src/components/match/match-format'
 import { damageColour } from '../src/components/match/match-styles'
 import { artBoxOf } from '../src/components/match/stage/art-box'
@@ -36,12 +28,8 @@ import { posesAt, valueAt } from '../src/components/match/stage/pose'
 import { cameraNow, cameraPathKey } from '../src/components/match/stage/stage-camera'
 import { tagLifts } from '../src/components/match/stage/tag-stack'
 import { mixCameras } from '../src/components/match/stage/use-camera-blend'
-import {
-  areLegendsDrawn,
-  initialLegends,
-  type Legends,
-  legendsStateOf,
-} from '../src/components/match/stage/use-legends'
+import type { Legends } from '../src/components/match/stage/use-legends'
+import { areLegendsDrawn, initialLegends, legendsStateOf } from '../src/components/match/stage/use-legends'
 import { frameElapsedMs } from '../src/components/match/stage/use-playback'
 import { weaponIconName } from '../src/components/match/weapon-icon'
 import { readInsights, readPlayback } from './match-fixtures'

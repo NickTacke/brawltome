@@ -1,9 +1,11 @@
 import type { MatchSummaryContract, MyMatchesContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
-import { type MapPictures, mapKey } from './map-picture'
+import type { MapPictures } from './map-picture'
+import { mapKey } from './map-picture'
 import { sideOf, winningSlots } from './match-result'
-import { type SummaryRow, summaryOf, summaryPlayersOf } from './match-summary'
+import type { SummaryRow } from './match-summary'
+import { summaryOf, summaryPlayersOf } from './match-summary'
 
 // the match lists: a player's matches, everyone's latest, and a player's record across all of theirs. newest
 // upload first, as no replay says when it was played

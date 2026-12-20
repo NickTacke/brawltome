@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
 
 /**
  * Fills the screen with an element. Where the browser can't do that for an element, as Safari on an iPhone can't,

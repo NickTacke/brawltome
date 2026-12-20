@@ -1,11 +1,7 @@
 import { desktopVersionHeader } from '@brawltome/contracts'
 import type { MiddlewareHandler } from 'hono'
-import {
-  type DesktopVersion,
-  formatDesktopVersion,
-  isOlderDesktopVersion,
-  parseDesktopVersion,
-} from './desktop-version'
+import type { DesktopVersion } from './desktop-version'
+import { formatDesktopVersion, isOlderDesktopVersion, parseDesktopVersion } from './desktop-version'
 
 export type DesktopVariables = { desktopVersion: string }
 

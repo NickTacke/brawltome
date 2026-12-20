@@ -1,14 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { DeadLetterHooks, InvalidRow, JobContract, OperationLease } from '@brawltome/queue'
 import {
   acceptOperation,
   createPostgresDeadLetterOperations,
   createPostgresRefreshOperations,
-  type DeadLetterHooks,
-  type InvalidRow,
-  type JobContract,
-  type OperationLease,
   queueModule,
   reconcileFixedSchedule,
   reconcileResourceSchedules,

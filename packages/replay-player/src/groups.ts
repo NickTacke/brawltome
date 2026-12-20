@@ -2,9 +2,11 @@
 // is listed once whoever draws it. A set with weighted sheets is listed once per colouring its looks give it: two
 // players with one skin in two colour schemes draw the same set file from two groups
 
-import { resolvedColors, type Swap } from './compose.ts'
+import type { Swap } from './compose.ts'
+import { resolvedColors } from './compose.ts'
 import type { ColoredPiece } from './compose-sheet.ts'
-import { type AnyArtGroup, SET_FORMAT, type SetSheet } from './format.ts'
+import type { AnyArtGroup, SetSheet } from './format.ts'
+import { SET_FORMAT } from './format.ts'
 
 export type Group = {
   url: string

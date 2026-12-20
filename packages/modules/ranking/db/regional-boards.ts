@@ -1,7 +1,8 @@
 import type { Sql } from '@brawltome/foundation'
 import type { PublishedLeaderboardRow, PublishedRegionalBoard } from '../leaderboard'
 import type { LeaderboardMode, RegionalLeaderboardScope } from '../v1-leaderboard-source'
-import { publishedIdentity, type StoredIdentityRow } from './stored-identity'
+import type { StoredIdentityRow } from './stored-identity'
+import { publishedIdentity } from './stored-identity'
 
 type LatestBoard = { snapshot_id: string; scope: RegionalLeaderboardScope; operation_key: string }
 

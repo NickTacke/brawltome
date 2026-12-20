@@ -1,7 +1,8 @@
 import { parseBoundedInteger } from '@brawltome/foundation'
 import type { FreshnessAttempt, RefreshRequestDemand } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
-import { type SourceUsage, sourceBudgetOpen } from './player-name-verification'
+import type { SourceUsage } from './player-name-verification'
+import { sourceBudgetOpen } from './player-name-verification'
 
 const hourMs = 60 * 60 * 1000
 const dayMs = 24 * hourMs

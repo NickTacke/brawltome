@@ -5,7 +5,8 @@ import type { Database } from '../database'
 import type { Migration } from '../migration'
 import { checksumSql } from '../migrations/plan'
 import type { BrawltomeModule } from '../module'
-import { createTestDatabase, ensureServerRoles, openTestClient, type TestDatabase } from '../testing'
+import type { TestDatabase } from '../testing'
+import { createTestDatabase, ensureServerRoles, openTestClient } from '../testing'
 
 const connectionString = process.env.DATABASE_URL
 const describeWithDatabase = connectionString ? describe : describe.skip

@@ -1,5 +1,6 @@
 import { playerEsportsSchema, playerReferenceByIdInputSchema } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { readPlayerEsports } from './read-player-esports'
 
 /** The esports reads the API serves under esports, at /rpc/esports/* and /v1. Only internal callers get them. */

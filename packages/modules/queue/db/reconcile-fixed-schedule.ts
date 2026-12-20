@@ -11,7 +11,8 @@ import type {
   CreateRankingRetentionSchedule,
   CreateScheduleResult,
 } from '../model'
-import { type ScheduleDefinition, scheduleDefinitionMatches } from './schedule-definition-matches'
+import type { ScheduleDefinition } from './schedule-definition-matches'
+import { scheduleDefinitionMatches } from './schedule-definition-matches'
 import { lockScheduleKey } from './schedule-lock'
 import { schedules } from './tables'
 import type { Transaction } from './transaction'

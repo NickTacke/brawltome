@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useLayoutEffect, useRef } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 /**
  * Folding the lanes takes their own controls away, as the stops on them. Keyboard focus on one of those would fall

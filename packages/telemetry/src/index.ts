@@ -1,16 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { type RankedMode, rankedRegions } from '@brawltome/game-data/ranked'
-import {
-  type Context,
-  isSpanContextValid,
-  context as otelContext,
-  trace as otelTrace,
-  type Span,
-  type SpanContext,
-  SpanStatusCode,
-  type Tracer,
-} from '@opentelemetry/api'
+import type { RankedMode } from '@brawltome/game-data/ranked'
+import { rankedRegions } from '@brawltome/game-data/ranked'
+import type { Context, Span, SpanContext, Tracer } from '@opentelemetry/api'
+import { isSpanContextValid, context as otelContext, trace as otelTrace, SpanStatusCode } from '@opentelemetry/api'
 import {
   analyticsDevices,
   analyticsFeatures,
@@ -28,13 +21,8 @@ export {
 } from './analytics-labels'
 
 import { otlpSignalUrl } from './otlp'
-import {
-  formatTraceparent,
-  parseTraceparent,
-  requestContextFromHeaders,
-  type TelemetryContext,
-  type TelemetryIds,
-} from './propagation'
+import type { TelemetryContext, TelemetryIds } from './propagation'
+import { formatTraceparent, parseTraceparent, requestContextFromHeaders } from './propagation'
 
 export type { TelemetryContext, TelemetryIds }
 export { formatTraceparent, parseTraceparent, requestContextFromHeaders }

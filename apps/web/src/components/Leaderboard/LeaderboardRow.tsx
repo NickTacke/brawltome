@@ -3,7 +3,8 @@ import { legendAvatarUrl } from '@brawltome/game-data'
 import Link from 'next/link'
 import { Avatar, AvatarFallback, AvatarImage, Badge, TableCell, TableRow } from '@/components/ui'
 import { fixEncoding } from '@/lib/utils'
-import { getRankStyle, playerHref, type SoloLeaderboardEntry, type TeamLeaderboardEntry } from './utils'
+import type { SoloLeaderboardEntry, TeamLeaderboardEntry } from './utils'
+import { getRankStyle, playerHref } from './utils'
 
 function PlayerLink({ brawlhallaId, name }: { brawlhallaId: number; name: string }) {
   const href = playerHref(brawlhallaId)

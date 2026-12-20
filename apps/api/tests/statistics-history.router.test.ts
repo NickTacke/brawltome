@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import type { StatisticsHistoryQueries } from '@brawltome/statistics'
+import type {
+  CareerWeaponHistoryViewSnapshot,
+  LegendMetaHistoryViewSnapshot,
+  StatisticsHistoryQueries,
+} from '@brawltome/statistics'
 import {
   buildCareerWeaponUsageHistory,
   buildLegendMetaHistory,
-  type CareerWeaponHistoryViewSnapshot,
-  type LegendMetaHistoryViewSnapshot,
   launchCohortBrackets,
   launchCohortRegions,
 } from '@brawltome/statistics'

@@ -1,9 +1,5 @@
-import {
-  type LeaderboardRecentActivityOutput,
-  type LeaderboardRecentMoversOutput,
-  leaderboardRecentMoversOutputSchema,
-  parseLeaderboardRecentActivityOutput,
-} from '@brawltome/contracts'
+import type { LeaderboardRecentActivityOutput, LeaderboardRecentMoversOutput } from '@brawltome/contracts'
+import { leaderboardRecentMoversOutputSchema, parseLeaderboardRecentActivityOutput } from '@brawltome/contracts'
 import type { PlayerReferenceQueries } from '@brawltome/player'
 import type { RankingQueries, RecentMoversQueries } from '../leaderboard'
 import { enrichLeaderboardEntries } from './enrich-leaderboard-entries'

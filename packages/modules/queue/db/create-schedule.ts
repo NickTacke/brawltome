@@ -4,7 +4,8 @@ import { and, eq, isNull, sql } from 'drizzle-orm'
 import { validateSchedule } from '../domain/schedule-definition'
 import { assertValidJobInput } from '../jobs/job-input'
 import type { CreateSchedule, CreateScheduleResult, OperationLease } from '../model'
-import { type ScheduleDefinition, scheduleDefinitionMatches } from './schedule-definition-matches'
+import type { ScheduleDefinition } from './schedule-definition-matches'
+import { scheduleDefinitionMatches } from './schedule-definition-matches'
 import { schedules } from './tables'
 
 const defaultMaxAttempts = 3

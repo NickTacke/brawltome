@@ -1,5 +1,6 @@
 import type { RefreshAnswer } from '../refresh/refresh-answer'
-import { askUntilSettled, pollUntilRefreshed, type RefreshRun, reload } from '../refresh/refresh-run'
+import type { RefreshRun } from '../refresh/refresh-run'
+import { askUntilSettled, pollUntilRefreshed, reload } from '../refresh/refresh-run'
 
 export type LookupStatus = 'looking' | 'found' | 'missing' | 'refused' | 'unverified' | 'failed'
 

@@ -4,7 +4,8 @@ import { stateSeries, valueAt } from './derive'
 import { countedMovement } from './derive-counters'
 import { isLiveAt, secondsByPlace, switchesOff } from './derive-state'
 import { swingsOf, topShare } from './derive-swings'
-import { type Fixture, fixtures, insightOf } from './insights'
+import type { Fixture } from './insights'
+import { fixtures, insightOf } from './insights'
 
 // a move as players write it: the weapon, then the move in community notation
 const notation = /^[a-z]+( [a-z]+)? ([nsd](light|air|sig|bridge|ender)|rec|gp)$/

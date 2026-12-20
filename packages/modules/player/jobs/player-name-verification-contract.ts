@@ -1,4 +1,5 @@
-import { hasOnlyFields, isPositive32BitInteger, type JobContract, readPayloadObject } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
+import { hasOnlyFields, isPositive32BitInteger, readPayloadObject } from '@brawltome/queue'
 
 export type PlayerNameVerificationPayload = { brawlhallaId: number; playerName: string }
 

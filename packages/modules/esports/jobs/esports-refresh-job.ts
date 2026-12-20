@@ -1,19 +1,18 @@
-import { defineJob, type JobDefinition } from '@brawltome/queue'
+import type { JobDefinition } from '@brawltome/queue'
+import { defineJob } from '@brawltome/queue'
 import { listEventsMissingSets } from '../db/list-events-missing-sets'
 import { saveEventSets } from '../db/save-event-sets'
-import { type RefreshInput, saveRefresh } from '../db/save-refresh'
-import {
-  buildLegendLookup,
-  highlightTournamentIds,
-  type LegendLookup,
-  type StoredPlacement,
-  shapeEsportsProfile,
-} from '../domain'
+import type { RefreshInput } from '../db/save-refresh'
+import { saveRefresh } from '../db/save-refresh'
+import type { LegendLookup, StoredPlacement } from '../domain'
+import { buildLegendLookup, highlightTournamentIds, shapeEsportsProfile } from '../domain'
 import type { BrawltoolsClient, GameMode } from '../source/brawltools-client'
 import type { RawMatch, RawPlacement, RawPlayer } from '../source/raw-types'
 import { decideBrawltoolsFailure, isBrawltoolsRejected } from './brawltools-failures'
-import { type EsportsRefreshPayload, esportsRefreshContract } from './esports-refresh-contract'
-import { type EsportsJobDependencies, isFailedRefresh, runEsportsJob } from './run-esports-job'
+import type { EsportsRefreshPayload } from './esports-refresh-contract'
+import { esportsRefreshContract } from './esports-refresh-contract'
+import type { EsportsJobDependencies } from './run-esports-job'
+import { isFailedRefresh, runEsportsJob } from './run-esports-job'
 
 export type EsportsRefreshJobDependencies = EsportsJobDependencies & {
   // asks for the sets of the player's other events, once the refresh has saved them

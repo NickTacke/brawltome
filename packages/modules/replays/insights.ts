@@ -1,9 +1,11 @@
-import { type LevelLayout, levelLayoutSchema, type MatchInsights } from '@brawltome/contracts'
+import type { LevelLayout, MatchInsights } from '@brawltome/contracts'
+import { levelLayoutSchema } from '@brawltome/contracts'
 import type { ObjectStore } from '@brawltome/foundation'
 import { INSIGHTS_VERSION, readMatchInsights } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { insightsKey } from './keys'
-import { findMatchRow, type StoredMatchRow } from './match-row'
+import type { StoredMatchRow } from './match-row'
+import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
 import { gunzipJson, gzipJson, readStoredLine } from './stored-json'
 

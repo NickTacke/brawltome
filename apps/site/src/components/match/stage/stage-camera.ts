@@ -1,7 +1,8 @@
 import type { Stage } from '@brawltome/contracts'
 import { cameraAt } from '@brawltome/replay-player'
 import type { CameraMode } from './camera-mode'
-import { type Camera, cameraOn, fixedCamera } from './play-camera'
+import type { Camera } from './play-camera'
+import { cameraOn, fixedCamera } from './play-camera'
 import { stepAt } from './playback-timeline'
 import type { Legends } from './use-legends'
 

@@ -1,6 +1,7 @@
 import type { EsportsProfile } from '../../../server/load-player'
 import { FilterSelect } from '../../FilterSelect'
-import { type EsportsMode, formatEarnings } from './esports-format'
+import type { EsportsMode } from './esports-format'
+import { formatEarnings } from './esports-format'
 
 export type ModeFilter = 'all' | EsportsMode
 

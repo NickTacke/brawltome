@@ -1,4 +1,5 @@
-import { JobLeaseLostError, type SourceAdmitter } from '@brawltome/queue'
+import type { SourceAdmitter } from '@brawltome/queue'
+import { JobLeaseLostError } from '@brawltome/queue'
 import { classifySourceFailure } from '../domain/source-failure'
 import type { ClanSource } from './refresh-clan'
 import { ClanWeeklySnapshotAdmissionFailed } from './weekly-snapshot-failure'

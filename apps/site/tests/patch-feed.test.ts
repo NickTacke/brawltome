@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { readPatchFeed, splitPatchTitle } from '../src/server/patch-feed'
-import { type StubAnswer, stubFetch } from './api-stub'
+import type { StubAnswer } from './api-stub'
+import { stubFetch } from './api-stub'
 
 const originalFetch = globalThis.fetch
 

@@ -1,13 +1,11 @@
 import { resolveTier } from './commands/sweep-helpers'
-import {
-  type LeaderboardMode,
-  LeaderboardSourceError,
-  leaderboardSourcePageSize,
-  type RegionalLeaderboardScope,
-  regionalLeaderboardScopes,
-  type SourceLeaderboardIdentity,
-  type SourceLeaderboardPage,
+import type {
+  LeaderboardMode,
+  RegionalLeaderboardScope,
+  SourceLeaderboardIdentity,
+  SourceLeaderboardPage,
 } from './v1-leaderboard-source'
+import { LeaderboardSourceError, leaderboardSourcePageSize, regionalLeaderboardScopes } from './v1-leaderboard-source'
 
 export const defaultLeaderboardPageDepth = 20
 export const maxLeaderboardPageDepth = 20

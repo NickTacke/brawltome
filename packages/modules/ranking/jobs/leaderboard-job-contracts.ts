@@ -1,8 +1,10 @@
+import type {
+  JobContract,
+  LeaderboardDeepCrawlPayload,
+  LeaderboardOperationKind,
+  LeaderboardOperationPayload,
+} from '@brawltome/queue'
 import {
-  type JobContract,
-  type LeaderboardDeepCrawlPayload,
-  type LeaderboardOperationKind,
-  type LeaderboardOperationPayload,
   readPayloadObject,
   validateLeaderboardDeepCrawlPayload,
   validateLeaderboardOperationPayload,

@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui'
 import { formatNum } from '@/lib/utils'
 import { FreshnessBadge } from './FreshnessBadge'
-import { getVirtualLevel, getXpForLevel, type PlayerData, parseNum, WinLossBar } from './shared'
+import type { PlayerData } from './shared'
+import { getVirtualLevel, getXpForLevel, parseNum, WinLossBar } from './shared'
 
 interface CombatCardProps {
   player: PlayerData

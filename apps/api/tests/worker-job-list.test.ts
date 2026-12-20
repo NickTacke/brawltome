@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 import { proofEffectState } from '@brawltome/accounts'
-import { type JobDefinition, type Lease, workClasses } from '@brawltome/queue'
+import type { JobDefinition, Lease } from '@brawltome/queue'
+import { workClasses } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
-import {
-  createStatisticsJobs,
-  createWorkerJobs,
-  type WorkerAccountsDependencies,
-  type WorkerClanDependencies,
-  type WorkerDiscoveryDependencies,
-  type WorkerPlayerDependencies,
-  type WorkerStatisticsDependencies,
+import type {
+  WorkerAccountsDependencies,
+  WorkerClanDependencies,
+  WorkerDiscoveryDependencies,
+  WorkerPlayerDependencies,
+  WorkerStatisticsDependencies,
 } from '../src/worker/job-list'
+import { createStatisticsJobs, createWorkerJobs } from '../src/worker/job-list'
 import {
   idleClanWeeklySnapshotDependencies,
   idleEsportsDependencies,

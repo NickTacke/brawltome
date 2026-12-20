@@ -1,4 +1,5 @@
-import { type MatchRecord, sideOf, statsOf } from './record'
+import type { MatchRecord } from './record'
+import { sideOf, statsOf } from './record'
 
 // who won: the side that fell least, as the game's own score is missing from ranked replays
 

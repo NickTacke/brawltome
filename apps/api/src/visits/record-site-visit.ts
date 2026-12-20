@@ -1,5 +1,6 @@
 import type { SiteVisitInputContract } from '@brawltome/contracts'
-import { admitVisitor, type SiteVisitor } from './admit-visitor'
+import type { SiteVisitor } from './admit-visitor'
+import { admitVisitor } from './admit-visitor'
 import type { createDailyVisitorKeys } from './daily-visitor-key'
 import { deviceOf, routeOf, viewportBucketOf } from './visit-labels'
 import type { VisitLimiter } from './visit-limiter'

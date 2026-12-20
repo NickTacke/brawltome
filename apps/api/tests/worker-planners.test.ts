@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { AcceptOperationResult } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
-import { createPlanners, type PlannerDependencies, runPlanners } from '../src/worker/planners'
+import type { PlannerDependencies } from '../src/worker/planners'
+import { createPlanners, runPlanners } from '../src/worker/planners'
 
 const idleTelemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
 

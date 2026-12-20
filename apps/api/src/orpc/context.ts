@@ -1,4 +1,5 @@
-import { internalSecuritySchemeName, type RequestContext } from '@brawltome/foundation'
+import type { RequestContext } from '@brawltome/foundation'
+import { internalSecuritySchemeName } from '@brawltome/foundation'
 import type { Telemetry } from '@brawltome/telemetry'
 import { ORPCError, os } from '@orpc/server'
 import { internalSecretValid } from '../auth/internal-secret'

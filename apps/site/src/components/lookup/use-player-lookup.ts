@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefreshAnswer } from '../refresh/refresh-answer'
-import { askForChallenge, type Challenge, waitFor } from '../refresh/use-live-refresh'
-import { type LookupRun, type LookupStatus, runLookup } from './lookup-run'
+import type { Challenge } from '../refresh/use-live-refresh'
+import { askForChallenge, waitFor } from '../refresh/use-live-refresh'
+import type { LookupRun, LookupStatus } from './lookup-run'
+import { runLookup } from './lookup-run'
 
 type PlayerLookupOptions = {
   // null while the player isn't stored yet

@@ -1,11 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  buildCareerWeaponUsageHistory,
-  buildLegendMetaHistory,
-  type CareerWeaponHistorySnapshot,
-  classifyAdjacentSnapshots,
-  type LegendMetaHistorySnapshot,
-} from '../history'
+import type { CareerWeaponHistorySnapshot, LegendMetaHistorySnapshot } from '../history'
+import { buildCareerWeaponUsageHistory, buildLegendMetaHistory, classifyAdjacentSnapshots } from '../history'
 
 const scope = { region: 'EU', bracket: 'Diamond+' }
 

@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { getCookie } from '@tanstack/react-start/server'
-import { type BoardMode, type BoardRegion, parseMode, parseRegion } from '../components/home/home-filters'
+import type { BoardMode, BoardRegion } from '../components/home/home-filters'
+import { parseMode, parseRegion } from '../components/home/home-filters'
 import { pickRegion, regionCookieName } from '../components/home/region-cookie'
 import { loadMetaLegends } from './load-meta-legends'
 import { loadMostPlayedLegends } from './load-most-played-legends'

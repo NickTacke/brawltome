@@ -1,18 +1,21 @@
 import type { Database } from '@brawltome/foundation'
+import type {
+  ActiveOperation,
+  OperationProvenance,
+  ReserveInteractiveRefreshResult,
+  TransitionResult,
+} from '@brawltome/queue'
 import {
-  type ActiveOperation,
   activateAdmitted,
   activateReserved,
   findActiveOperation,
   interactiveRefreshMaxAttempts,
-  type OperationProvenance,
-  type ReserveInteractiveRefreshResult,
   rejectExpired,
   rejectReserved,
   reserveForAdmission,
-  type TransitionResult,
 } from '@brawltome/queue'
-import { interactivePlayerRefreshContract, type PlayerRefreshSection } from './interactive-player-refresh-contract'
+import type { PlayerRefreshSection } from './interactive-player-refresh-contract'
+import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
 import { findActiveRefreshForVisitor, takeOverPlayerRefresh } from './visitor-refresh-takeover'
 
 const playerRefreshKinds = ['interactive-player-refresh'] as const

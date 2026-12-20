@@ -1,8 +1,8 @@
+import type { ComponentEmojiResolvable } from 'discord.js'
 import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  type ComponentEmojiResolvable,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
 } from 'discord.js'

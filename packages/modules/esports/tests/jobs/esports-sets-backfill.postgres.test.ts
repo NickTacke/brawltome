@@ -1,25 +1,20 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { readStoredEsports } from '../../db/read-stored-esports'
 import { saveEventSets } from '../../db/save-event-sets'
-import { type RefreshInput, saveRefresh } from '../../db/save-refresh'
+import type { RefreshInput } from '../../db/save-refresh'
+import { saveRefresh } from '../../db/save-refresh'
 import { esportsModule } from '../../index'
 import { esportsSetsBackfillContract } from '../../jobs/esports-sets-backfill-contract'
 import { createEsportsSetsBackfillJob } from '../../jobs/esports-sets-backfill-job'
 import { BrawltoolsHttpError, BrawltoolsRateLimitError } from '../../source/brawltools-client'
 import { match, placement } from '../domain/builders'
-import {
-  answers,
-  type BrawltoolsAnswers,
-  createQueue,
-  createSourceAdmission,
-  enqueue,
-  readOperation,
-  stubClient,
-} from './job-harness'
+import type { BrawltoolsAnswers } from './job-harness'
+import { answers, createQueue, createSourceAdmission, enqueue, readOperation, stubClient } from './job-harness'
 
 const brawlhallaId = 4343
 const player = { playerId: 88, name: 'Ash', brawlhallaId }

@@ -1,10 +1,6 @@
 import '@tanstack/react-start/server-only'
-import {
-  type MyMatchesContract,
-  myMatchesSchema,
-  type RecentMatchesContract,
-  recentMatchesSchema,
-} from '@brawltome/contracts'
+import type { MyMatchesContract, RecentMatchesContract } from '@brawltome/contracts'
+import { myMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
 import { readApi } from './api'
 
 // the match lists the matches page shows: everyone's latest uploads, and the matches the visitor played in

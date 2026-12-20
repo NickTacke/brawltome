@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { analyticsModule, createPostgresDailySalts } from '@brawltome/analytics'
 import type { Database } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { createDailyVisitorKeys, createServerBoundSalts, createVisitLimiter, recordSiteVisit } from '../src/visits'
 

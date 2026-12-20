@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { getRailAccount } from '../../server/account'
-import { type RailAccount, signedOutRail } from './rail-account'
+import type { RailAccount } from './rail-account'
+import { signedOutRail } from './rail-account'
 import { createRailAccountStore } from './rail-account-store'
 
 /** One account for the whole page: the rail, the mobile menu, the account page and the pin button share it. */

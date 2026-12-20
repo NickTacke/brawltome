@@ -1,7 +1,8 @@
 import type { RawMatch, RawOpponent, RawPr } from '../source/raw-types'
 import { eventHeading, isSideModeEvent } from './event-names'
 import { importance } from './importance'
-import { type LegendLookup, resolveLegendKey } from './legend-keys'
+import type { LegendLookup } from './legend-keys'
+import { resolveLegendKey } from './legend-keys'
 import { resultLabels } from './result-labels'
 import type { StoredEsports, StoredPlacement } from './stored-esports'
 

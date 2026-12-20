@@ -1,12 +1,5 @@
-import {
-  ActivityType,
-  type ChatInputCommandInteraction,
-  Client,
-  Events,
-  GatewayIntentBits,
-  type Interaction,
-  REST,
-} from 'discord.js'
+import type { ChatInputCommandInteraction, Interaction } from 'discord.js'
+import { ActivityType, Client, Events, GatewayIntentBits, REST } from 'discord.js'
 import { createApiReadinessMonitor } from './api-readiness'
 import { handleClanPage, handleClanSelect } from './commands/clan'
 import { commands } from './commands/index'

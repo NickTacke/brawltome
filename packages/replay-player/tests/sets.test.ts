@@ -3,10 +3,12 @@
 // colours; player 2 wears the same skin in another colour. The start pack draws the body, the rest pack an arm, and
 // nothing draws the leg, whose sheet is never fetched
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { drawPlayer, isReady, loadReplay, type PlayerPose, type Replay } from '..'
+import type { PlayerPose, Replay } from '..'
+import { drawPlayer, isReady, loadReplay } from '..'
 import type { ArtGroupFormat4, Manifest, ManifestFormat4, ManifestLook } from '../src/format.ts'
 import { groupOf } from '../src/placement.ts'
-import { composedSheets, type FakeBitmap, imageBlob, installFakeCanvas, removeFakeCanvas } from './fake-canvas.ts'
+import type { FakeBitmap } from './fake-canvas.ts'
+import { composedSheets, imageBlob, installFakeCanvas, removeFakeCanvas } from './fake-canvas.ts'
 import { writePack } from './pack-writer.ts'
 
 const artUrl = 'https://art.test/'

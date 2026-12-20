@@ -3,13 +3,8 @@ import { createPostgresCareerPlayers } from './career/postgres'
 import { decodeV0CareerNameCandidate } from './career/source'
 import { createPostgresLeaderboardPlayerNames } from './leaderboard-names'
 import { createPostgresRankedPlayers } from './ranked/postgres'
-import {
-  type CanonicalPlayerNameEvidence,
-  isUsablePlayerName,
-  type PlayerReference,
-  type PlayerReferenceQueries,
-  selectCanonicalPlayerName,
-} from './reference'
+import type { CanonicalPlayerNameEvidence, PlayerReference, PlayerReferenceQueries } from './reference'
+import { isUsablePlayerName, selectCanonicalPlayerName } from './reference'
 
 export function createPostgresPlayerReferences(database: Database): PlayerReferenceQueries {
   const ranked = createPostgresRankedPlayers(database)

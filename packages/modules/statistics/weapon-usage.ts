@@ -1,5 +1,7 @@
-import { type LegendReference, normalizeWeaponName } from '@brawltome/game-data'
-import { type LifetimeEvidence, validateLifetimeEvidence } from './source'
+import type { LegendReference } from '@brawltome/game-data'
+import { normalizeWeaponName } from '@brawltome/game-data'
+import type { LifetimeEvidence } from './source'
+import { validateLifetimeEvidence } from './source'
 
 export const CAREER_WEAPON_USAGE_METHODOLOGY_VERSION = 'career-weapon-usage-v1'
 export const CAREER_WEAPON_MIN_PLAYER_HELD_SECONDS = 30 * 60

@@ -1,25 +1,24 @@
 import { createHash } from 'node:crypto'
 import type { Database, Sql } from '@brawltome/foundation'
-import {
-  type ClanDiscoveryFact,
-  type ClanProjectionEvent,
-  type ClanProjectionSnapshot,
-  type ClanProjectionSource,
-  type ClanSearchHit,
-  type DiscoveryQueries,
-  normalizeDiscoveryTerm,
-  type PlayerDiscoveryFact,
-  type PlayerProjectionEvent,
-  type PlayerProjectionSnapshot,
-  type PlayerProjectionSource,
-  type PlayerSearchHit,
-  type PlayerSearchTerm,
-  type ProjectionOwner,
-  type ProjectionSnapshotStream,
-  playerSearchTerms,
-  type ReconciliationDifference,
-  type ReconciliationResult,
+import type {
+  ClanDiscoveryFact,
+  ClanProjectionEvent,
+  ClanProjectionSnapshot,
+  ClanProjectionSource,
+  ClanSearchHit,
+  DiscoveryQueries,
+  PlayerDiscoveryFact,
+  PlayerProjectionEvent,
+  PlayerProjectionSnapshot,
+  PlayerProjectionSource,
+  PlayerSearchHit,
+  PlayerSearchTerm,
+  ProjectionOwner,
+  ProjectionSnapshotStream,
+  ReconciliationDifference,
+  ReconciliationResult,
 } from './model'
+import { normalizeDiscoveryTerm, playerSearchTerms } from './model'
 
 type TermRow = {
   entity_kind: ProjectionOwner

@@ -1,4 +1,5 @@
-import { isPositiveInteger, type JobContract, readPayloadObject } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
+import { isPositiveInteger, readPayloadObject } from '@brawltome/queue'
 
 export type ProjectionPayload = { batchSize: number }
 

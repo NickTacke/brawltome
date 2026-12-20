@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { createRefreshEventPush, playerRefreshEventsUrl, type RefreshEventSource } from '../../src/lib/refresh-events'
-import { type RefreshRunClock, type StaleRefreshSettlement, startRefreshRun } from '../../src/lib/refresh-run'
+import type { RefreshEventSource } from '../../src/lib/refresh-events'
+import { createRefreshEventPush, playerRefreshEventsUrl } from '../../src/lib/refresh-events'
+import type { RefreshRunClock, StaleRefreshSettlement } from '../../src/lib/refresh-run'
+import { startRefreshRun } from '../../src/lib/refresh-run'
 
 function fakeClock() {
   let now = 0

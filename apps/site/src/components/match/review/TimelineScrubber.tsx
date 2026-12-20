@@ -1,4 +1,5 @@
-import { type PointerEvent, useRef } from 'react'
+import type { PointerEvent } from 'react'
+import { useRef } from 'react'
 
 type TimelineScrubberProps = {
   label: string

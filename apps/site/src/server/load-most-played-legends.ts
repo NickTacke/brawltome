@@ -1,4 +1,5 @@
-import { type MostPlayedLegendsContract, mostPlayedLegendsSchema } from '@brawltome/contracts'
+import type { MostPlayedLegendsContract } from '@brawltome/contracts'
+import { mostPlayedLegendsSchema } from '@brawltome/contracts'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
 

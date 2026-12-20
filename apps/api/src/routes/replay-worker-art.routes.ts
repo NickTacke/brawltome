@@ -1,15 +1,10 @@
-import {
-  type ArtFailureCode,
-  type CompleteOutcome,
-  MAX_ART_FILE_BYTES,
-  MAX_ART_PATHS_PER_CALL,
-  parseArtPath,
-  type ReplayArtJobs,
-  type StoreArtOutcome,
-} from '@brawltome/replays'
-import { type Context, Hono } from 'hono'
+import type { ArtFailureCode, CompleteOutcome, ReplayArtJobs, StoreArtOutcome } from '@brawltome/replays'
+import { MAX_ART_FILE_BYTES, MAX_ART_PATHS_PER_CALL, parseArtPath } from '@brawltome/replays'
+import type { Context } from 'hono'
+import { Hono } from 'hono'
 import { z } from 'zod'
-import { type Lease, leaseOf, readBounded, workerReportSchema } from './replay-worker-requests'
+import type { Lease } from './replay-worker-requests'
+import { leaseOf, readBounded, workerReportSchema } from './replay-worker-requests'
 
 // after a match is stored the replay worker exports its art: it claims an art job, asks which files the art bucket
 // lacks, sends those one by one, then the manifest. a predraw job ends with its patch's set index instead, and a match

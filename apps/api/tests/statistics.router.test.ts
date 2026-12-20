@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  buildLegendMetaArtifact,
-  launchCohortBrackets,
-  launchCohortRegions,
-  type StatisticsQueries,
-} from '@brawltome/statistics'
+import type { StatisticsQueries } from '@brawltome/statistics'
+import { buildLegendMetaArtifact, launchCohortBrackets, launchCohortRegions } from '@brawltome/statistics'
 import { statisticsRouter } from '../src/router/statistics.router'
 import type { Context } from '../src/trpc/context'
 

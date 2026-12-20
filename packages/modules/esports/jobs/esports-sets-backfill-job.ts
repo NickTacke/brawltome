@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { defineJob, type JobDefinition } from '@brawltome/queue'
+import type { JobDefinition } from '@brawltome/queue'
+import { defineJob } from '@brawltome/queue'
 import { listEventsMissingSets } from '../db/list-events-missing-sets'
 import { readEsportsPlayer } from '../db/read-stored-esports'
 import { saveEventSets } from '../db/save-event-sets'
@@ -7,8 +8,10 @@ import { isSideModeEvent } from '../domain'
 import type { BrawltoolsClient } from '../source/brawltools-client'
 import type { RawMatch } from '../source/raw-types'
 import { decideBrawltoolsFailure, isBrawltoolsRateLimited, isBrawltoolsUnavailable } from './brawltools-failures'
-import { type EsportsSetsBackfillPayload, esportsSetsBackfillContract } from './esports-sets-backfill-contract'
-import { type EsportsJobDependencies, runEsportsJob } from './run-esports-job'
+import type { EsportsSetsBackfillPayload } from './esports-sets-backfill-contract'
+import { esportsSetsBackfillContract } from './esports-sets-backfill-contract'
+import type { EsportsJobDependencies } from './run-esports-job'
+import { runEsportsJob } from './run-esports-job'
 
 export type EsportsSetsBackfillJobDependencies = EsportsJobDependencies
 

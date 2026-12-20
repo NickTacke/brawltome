@@ -1,6 +1,8 @@
-import { type RefObject, useEffect, useRef, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { RefreshAnswer } from './refresh-answer'
-import { type RefreshRun, type RefreshStatus, runRefresh } from './refresh-run'
+import type { RefreshRun, RefreshStatus } from './refresh-run'
+import { runRefresh } from './refresh-run'
 
 /** A challenge the page shows; settle gets the answer, or null when the visitor could not be verified. */
 export type Challenge = { siteKey: string; settle: (turnstileToken: string | null) => void }

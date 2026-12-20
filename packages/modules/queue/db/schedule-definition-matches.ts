@@ -1,4 +1,5 @@
-import { and, eq, type SQL } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import type { OperationLease, OperationProvenance, WorkClass } from '../model'
 import { schedules } from './tables'
 

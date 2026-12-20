@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
+import type { RankedCoverageAttempt } from '../ranked/coverage-policy'
 import {
   coverageBandOf,
   dueCoverageRefreshes,
   isCoverageFresh,
-  type RankedCoverageAttempt,
   rankedCoverageMinimumRating,
   summarizeCoverage,
 } from '../ranked/coverage-policy'

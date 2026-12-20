@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { eventsOf, msOf, sideOf, stateSeries, statsOf, sumDamage } from './derive'
 import { longestAirMs, pressesOf } from './derive-state'
-import { type Fixture, fixtures, insightOf } from './insights'
+import type { Fixture } from './insights'
+import { fixtures, insightOf } from './insights'
 
 // the rates, shares and odd counts beside the game's counters
 

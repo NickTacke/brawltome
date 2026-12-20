@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
-import { type CSSProperties, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { readRootFontSizePx } from '../root-font-size'
 import { pauseScrollAnchoring } from '../scroll-anchoring'
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { PlayerAssets, Replay, Timeline } from '@brawltome/replay-player'
-import { drawMoment, type Framing } from '../src/components/match/stage/draw-moment'
+import type { Framing } from '../src/components/match/stage/draw-moment'
+import { drawMoment } from '../src/components/match/stage/draw-moment'
 import { readPlayback } from './match-fixtures'
 
 // the stage holds its clock while drawMoment says the moment couldn't be drawn whole, so what it says for a player

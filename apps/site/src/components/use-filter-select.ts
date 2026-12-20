@@ -1,12 +1,5 @@
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  type RefObject,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react'
+import type { KeyboardEvent, MouseEvent, RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { nextOptionIndex, panelVerticalShiftPx, viewportShiftPx } from './filter-select-logic'
 import { readRootFontSizePx } from './root-font-size'
 

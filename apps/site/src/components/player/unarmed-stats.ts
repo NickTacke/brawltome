@@ -1,12 +1,5 @@
-import {
-  type CareerLegend,
-  emptyWeaponStats,
-  type RankedLegend,
-  type WeaponStats,
-  wasUsed,
-  weaponStats,
-  withShares,
-} from './weapon-stats'
+import type { CareerLegend, RankedLegend, WeaponStats } from './weapon-stats'
+import { emptyWeaponStats, wasUsed, weaponStats, withShares } from './weapon-stats'
 
 function sum(legends: CareerLegend[], amountOf: (legend: CareerLegend) => number): number {
   return legends.reduce((total, legend) => total + amountOf(legend), 0)

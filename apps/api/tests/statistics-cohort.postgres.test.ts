@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
-import { type AdmissionConfig, type OperationLease, queueModule } from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import type { AdmissionConfig, OperationLease } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type { CohortCandidateSnapshot, CohortCollectionIntent } from '@brawltome/statistics'
 import {
-  type CohortCandidateSnapshot,
-  type CohortCollectionIntent,
   createPostgresStatistics,
   createStatisticsReservations,
   launchCohortRegions,

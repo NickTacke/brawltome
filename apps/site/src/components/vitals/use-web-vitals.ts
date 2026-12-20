@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import { countSiteEvent } from '../../server/visits'
 import { tabVisitIdOrNull } from '../visits/tab-visit-id'
 import { watchWebVitals } from './watch-web-vitals'
-import { createWebVitalsReporter, type WebVitalsReporter } from './web-vitals-reporter'
+import type { WebVitalsReporter } from './web-vitals-reporter'
+import { createWebVitalsReporter } from './web-vitals-reporter'
 
 // the library keeps watching for as long as the tab lives, so it is started once however often the effect runs
 let isWatching = false

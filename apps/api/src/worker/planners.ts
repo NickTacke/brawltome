@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import type { PostgresDiscovery } from '@brawltome/discovery'
 import {
   clanDiscoveryProjectionContract,
   discoveryReconciliationContract,
-  type PostgresDiscovery,
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
 import type { PrimaryMonitoringSnapshot } from '@brawltome/player'

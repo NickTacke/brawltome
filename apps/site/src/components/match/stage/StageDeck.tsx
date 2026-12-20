@@ -1,5 +1,6 @@
 import { Maximize, Minimize } from 'lucide-react'
-import { type ReactNode, type RefObject, useRef } from 'react'
+import type { ReactNode, RefObject } from 'react'
+import { useRef } from 'react'
 import { FoldButton } from './ReviewControls'
 import { LanesPanel, onStage, shownOnStage, stageControlsGroup, TransportCorner, underStage } from './StageControls'
 import { useFoldFocus } from './use-fold-focus'

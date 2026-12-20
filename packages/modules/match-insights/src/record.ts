@@ -1,6 +1,7 @@
 import { buttonMaskOf } from './inputs'
 import type { Line, LineEvent, LinePlayer, PlayerState, Track } from './line'
-import { type PlayerStats, readPlayerStats } from './player-stats'
+import type { PlayerStats } from './player-stats'
+import { readPlayerStats } from './player-stats'
 import { valueAt } from './series'
 
 // one match line, read once into what every reading of it starts from

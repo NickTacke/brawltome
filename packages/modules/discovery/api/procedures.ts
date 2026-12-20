@@ -1,5 +1,6 @@
 import { discoverySearchInputSchema, discoverySearchOutputSchema } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { createPostgresDiscovery } from '../postgres'
 
 /** The discovery reads the API serves under discovery, at /rpc/discovery/* and /v1. Only internal callers get them. */

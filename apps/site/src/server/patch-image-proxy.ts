@@ -1,4 +1,5 @@
-import { type CachedImage, createImageCache, type ImageCache } from './image-cache'
+import type { CachedImage, ImageCache } from './image-cache'
+import { createImageCache } from './image-cache'
 import { loadPatches } from './load-patches'
 import { failureText } from './optional-read'
 import type { PatchNote } from './patch-feed'

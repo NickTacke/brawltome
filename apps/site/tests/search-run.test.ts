@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { runSearch, type SearchAnswer } from '../src/components/search/search-run'
+import type { SearchAnswer } from '../src/components/search/search-run'
+import { runSearch } from '../src/components/search/search-run'
 import type { SearchResults } from '../src/server/search'
 
 const results: SearchResults = {

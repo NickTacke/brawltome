@@ -1,6 +1,7 @@
 'use client'
 
-import { type PinnedPlayersContract, pinnedPlayersSchema } from '@brawltome/contracts'
+import type { PinnedPlayersContract } from '@brawltome/contracts'
+import { pinnedPlayersSchema } from '@brawltome/contracts'
 import type { useQueryClient } from '@tanstack/react-query'
 
 const PINNED_PLAYERS_KEY = ['account', 'pinnedPlayers'] as const

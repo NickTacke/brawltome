@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { eventWeight, importance, type ScoredFinish } from '../../domain/importance'
+import type { ScoredFinish } from '../../domain/importance'
+import { eventWeight, importance } from '../../domain/importance'
 import { buildLegendLookup } from '../../domain/legend-keys'
 import { shapeEsportsProfile } from '../../domain/profile'
 import { storedFromFixture } from './builders'

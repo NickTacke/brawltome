@@ -1,12 +1,5 @@
-import {
-  defineJob,
-  type EffectState,
-  type FailureDecision,
-  isSourceFailure,
-  type JobContract,
-  type JobDefinition,
-  type Lease,
-} from '@brawltome/queue'
+import type { EffectState, FailureDecision, JobContract, JobDefinition, Lease } from '@brawltome/queue'
+import { defineJob, isSourceFailure } from '@brawltome/queue'
 import { discoveryClaimLockKey } from './claim-lock-key'
 import type { ProjectionPayload } from './projection-contract'
 

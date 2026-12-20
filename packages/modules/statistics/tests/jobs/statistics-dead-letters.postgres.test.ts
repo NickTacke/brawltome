@@ -1,14 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import {
-  type AdmissionConfig,
-  createPostgresDeadLetterOperations,
-  createPostgresRefreshOperations,
-  type DeadLetterOperations,
-  type OperationLease,
-  queueModule,
-} from '@brawltome/queue'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
+import type { AdmissionConfig, DeadLetterOperations, OperationLease } from '@brawltome/queue'
+import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import {
   statisticsCollectionContract,
   statisticsLegendMetaPublicationContract,

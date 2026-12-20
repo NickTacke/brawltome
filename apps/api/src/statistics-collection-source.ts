@@ -1,10 +1,10 @@
 import { BhApiHttpError, RateLimitError, RequestQueue } from '@brawltome/bhapi'
+import type { StatisticsCollectionLease } from '@brawltome/statistics'
 import {
   decodeLifetimeEvidence,
   decodeRankedEvidence,
   LAUNCH_COHORT_SOURCE_QUOTA_UNITS,
   LAUNCH_COHORT_SOURCE_QUOTA_WINDOW_SECONDS,
-  type StatisticsCollectionLease,
   StatisticsSourceOutageError,
 } from '@brawltome/statistics'
 

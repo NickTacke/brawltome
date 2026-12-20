@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { type AttemptOutcome, JobLeaseLostError, type JobTools, type Lease } from '@brawltome/queue'
+import type { AttemptOutcome, JobTools, Lease } from '@brawltome/queue'
+import { JobLeaseLostError } from '@brawltome/queue'
 import { recordFailure } from '../db/record-failure'
 import type { BrawltoolsClient } from '../source/brawltools-client'
 import { isBrawltoolsRateLimited, isBrawltoolsUnavailable } from './brawltools-failures'

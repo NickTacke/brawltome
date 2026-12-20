@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type Account,
-  type AccountPreferences,
-  type Accounts,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  InvalidPinnedPlayerError,
-  type PinnedPlayer,
-} from '@brawltome/accounts'
+import type { Account, AccountPreferences, Accounts, PinnedPlayer } from '@brawltome/accounts'
+import { DEFAULT_ACCOUNT_PREFERENCES, InvalidPinnedPlayerError } from '@brawltome/accounts'
 import {
   accountPreferencesSchema,
   accountViewSchema,

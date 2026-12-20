@@ -1,13 +1,5 @@
-import {
-  drawObject,
-  drawPlayer,
-  type Matrix,
-  objectsAt,
-  poseAt,
-  type Rect,
-  type Replay,
-  type Timeline,
-} from '@brawltome/replay-player'
+import type { Matrix, Rect, Replay, Timeline } from '@brawltome/replay-player'
+import { drawObject, drawPlayer, objectsAt, poseAt } from '@brawltome/replay-player'
 import { bubblesBySlot, drawBubbles, intoBubble } from './offscreen-bubbles'
 
 // while a frame can't be drawn whole, the last one that could stays on screen, unless the clock has jumped away from it

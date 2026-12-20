@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { getMoreMatches } from '../../server/replays'
 import { sectionTitle } from '../player/player-styles'
 import { MatchRow } from './MatchRow'

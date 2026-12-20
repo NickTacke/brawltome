@@ -7,7 +7,8 @@ import {
   rankedClanListInputSchema,
   rankedClanListSchema,
 } from '@brawltome/contracts'
-import { internalProcedure, type ModuleRuntime } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import { internalProcedure } from '@brawltome/foundation'
 import { readClanStanding } from '../db/read-clan-standing'
 import { readClanProfile } from './read-clan-profile'
 import { readPlayerClanMembership } from './read-player-clan-membership'

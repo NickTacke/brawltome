@@ -1,19 +1,14 @@
 import '@tanstack/react-start/server-only'
+import type { AccountPinnedPlayersContract, PrimaryPlayerVerificationStateContract } from '@brawltome/contracts'
 import {
-  type AccountPinnedPlayersContract,
   accountPinnedPlayersSchema,
   accountSessionSchema,
   nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
-  type PrimaryPlayerVerificationStateContract,
   primaryPlayerVerificationStateSchema,
 } from '@brawltome/contracts'
-import {
-  type AccountPage,
-  type PlayerFacts,
-  toPinnedPlayerRow,
-  toVerification,
-} from '../components/account/account-model'
+import type { AccountPage, PlayerFacts } from '../components/account/account-model'
+import { toPinnedPlayerRow, toVerification } from '../components/account/account-model'
 import { accountLinks } from './account-links'
 import { readApi } from './api'
 import { failureText, optionalRead, readOptional } from './optional-read'

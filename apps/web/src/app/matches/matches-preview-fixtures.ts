@@ -1,5 +1,7 @@
-import { type PlayerAppearance, resolvePlayerAppearance } from '@brawltome/game-data'
-import { type ReplayReport, safeRatio } from './replay-report'
+import type { PlayerAppearance } from '@brawltome/game-data'
+import { resolvePlayerAppearance } from '@brawltome/game-data'
+import type { ReplayReport } from './replay-report'
+import { safeRatio } from './replay-report'
 
 export type PreviewPlayer = {
   readonly id: string

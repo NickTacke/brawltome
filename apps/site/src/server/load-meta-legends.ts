@@ -1,4 +1,5 @@
-import { type MetaLegendsContract, metaLegendsSchema } from '@brawltome/contracts'
+import type { MetaLegendsContract } from '@brawltome/contracts'
+import { metaLegendsSchema } from '@brawltome/contracts'
 import { readApi } from './api'
 import { optionalRead, readOptional } from './optional-read'
 

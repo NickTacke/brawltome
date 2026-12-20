@@ -1,12 +1,8 @@
 import { statusClassOf } from '@brawltome/telemetry'
 import { createBrawltomeTraceProvider } from '@brawltome/telemetry/node'
 import { SpanStatusCode } from '@opentelemetry/api'
-import {
-  AlwaysOnSampler,
-  NodeTracerProvider,
-  type ReadableSpan,
-  type SpanProcessor,
-} from '@opentelemetry/sdk-trace-node'
+import type { ReadableSpan, SpanProcessor } from '@opentelemetry/sdk-trace-node'
+import { AlwaysOnSampler, NodeTracerProvider } from '@opentelemetry/sdk-trace-node'
 import { webOtlpHeaders, webTelemetry, webTraceSampleRate } from './web-telemetry-registry'
 
 const NEXT_REQUEST_SPAN = 'BaseServer.handleRequest'

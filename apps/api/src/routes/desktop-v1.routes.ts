@@ -1,17 +1,18 @@
-import {
-  type DesktopLobbyContract,
-  type DesktopLobbyInputContract,
-  desktopLobbyInputSchema,
-} from '@brawltome/contracts'
+import type { DesktopLobbyContract, DesktopLobbyInputContract } from '@brawltome/contracts'
+import { desktopLobbyInputSchema } from '@brawltome/contracts'
 import type { Telemetry } from '@brawltome/telemetry'
-import { type Context, Hono, type MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
+import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { readClientIp } from '../client-ip'
 import type { DesktopVersion } from '../desktop/desktop-version'
 import { buildLobbyCards } from '../desktop/lobby-cards'
-import { type LobbyReads, readStoredLobby, type StoredLobby } from '../desktop/read-lobby'
-import { type DesktopRefresher, opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
-import { type DesktopVariables, requireDesktopVersion } from '../desktop/require-desktop-version'
+import type { LobbyReads, StoredLobby } from '../desktop/read-lobby'
+import { readStoredLobby } from '../desktop/read-lobby'
+import type { DesktopRefresher } from '../desktop/request-refresh'
+import { opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
+import type { DesktopVariables } from '../desktop/require-desktop-version'
+import { requireDesktopVersion } from '../desktop/require-desktop-version'
 import type { StoredPlayer } from '../desktop/stored-player'
 import type { VisitLimiter } from '../visits'
 

@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { and, eq, isNull, or, type SQL, sql } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, eq, isNull, or, sql } from 'drizzle-orm'
 import { eventSets, placements } from './tables'
 
 // sets of an event that started longer ago than this are final

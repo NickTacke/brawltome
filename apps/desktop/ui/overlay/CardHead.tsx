@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { legendPortraitPath, tierBannerPath } from './card-format'
 import type { PlayerHead } from './overlay-view'
 

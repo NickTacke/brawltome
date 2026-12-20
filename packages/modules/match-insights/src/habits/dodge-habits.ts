@@ -1,6 +1,7 @@
 import type { Habit, HabitMoment, HabitOption } from '@brawltome/contracts'
 import { dodgesOf, isChaseDodge } from '../events'
-import { type Cost, costWithin, type MatchFacts } from '../facts'
+import type { Cost, MatchFacts } from '../facts'
+import { costWithin } from '../facts'
 import type { DodgeEvent } from '../line'
 import { nearestEnemy } from '../positions'
 import { stateOf, toMs } from '../record'

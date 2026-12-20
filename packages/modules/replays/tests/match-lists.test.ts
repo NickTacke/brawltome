@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { backgroundIn, createMapPictures } from '../map-picture'
 import { recordOf } from '../match-lists'
-import { type ResultLine, winningSlots } from '../match-result'
+import type { ResultLine } from '../match-result'
+import { winningSlots } from '../match-result'
 
 function line(slot: number, deaths: number, team = 0, score: number | null = null): ResultLine {
   return { slot, team, deaths, score }

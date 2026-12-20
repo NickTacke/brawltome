@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { LegendMark } from '../LegendMark'
 import type { MatchPlayer } from '../match-players'
 import { MoveLine } from './MoveLine'
-import { type MoveSortKey, rankMoves } from './move-sorts'
+import type { MoveSortKey } from './move-sorts'
+import { rankMoves } from './move-sorts'
 import { WeaponFigure } from './WeaponFigure'
 
 const movesShown = 5

@@ -1,15 +1,8 @@
 import { legendAvatarUrl, normalizeWeaponName } from '@brawltome/game-data'
 import { Avatar, AvatarFallback, AvatarImage, Badge } from '@/components/ui'
 import { formatNum } from '@/lib/utils'
-import {
-  calculateEloReset,
-  formatCompact,
-  formatHours,
-  getRankBanner,
-  type PlayerData,
-  parseNum,
-  WinLossBar,
-} from '../shared'
+import type { PlayerData } from '../shared'
+import { calculateEloReset, formatCompact, formatHours, getRankBanner, parseNum, WinLossBar } from '../shared'
 import { WeaponStatRow } from './WeaponStatRow'
 
 interface LegendCardProps {

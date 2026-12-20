@@ -1,9 +1,5 @@
-import {
-  type JobContract,
-  type RankingRetentionPayload,
-  readPayloadObject,
-  validateRankingRetentionPayload,
-} from '@brawltome/queue'
+import type { JobContract, RankingRetentionPayload } from '@brawltome/queue'
+import { readPayloadObject, validateRankingRetentionPayload } from '@brawltome/queue'
 
 function parseRankingRetentionPayload(value: unknown): RankingRetentionPayload {
   const payload = readPayloadObject(value, 'ranking retention') as RankingRetentionPayload

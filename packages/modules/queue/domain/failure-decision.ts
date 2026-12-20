@@ -1,11 +1,6 @@
 import type { OperationFailure } from '../model'
-import {
-  failureDetails,
-  SourceAdmissionLimitedError,
-  type SourceDomain,
-  sourceRetryAfterMs,
-  unavailableSourceDomain,
-} from './job-errors'
+import type { SourceDomain } from './job-errors'
+import { failureDetails, SourceAdmissionLimitedError, sourceRetryAfterMs, unavailableSourceDomain } from './job-errors'
 
 export type DeferCategory = 'admission_deferred' | 'source_rate_limited' | 'source_unavailable'
 

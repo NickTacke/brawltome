@@ -3,7 +3,8 @@ import { legendAvatarUrl } from '@brawltome/game-data'
 import { Card } from '@/components/ui'
 import { CareerStatistics } from '../CareerStatistics'
 import { RatingChart } from '../RatingChart'
-import { type RankedTeam, TeamSection } from '../TeamSection'
+import type { RankedTeam } from '../TeamSection'
+import { TeamSection } from '../TeamSection'
 
 interface ProfileSectionsProps {
   identity: { brawlhallaId: number; name: string }

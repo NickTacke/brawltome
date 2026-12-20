@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { BannerSlot, LegendPortrait, Spinner } from './CardHead'
 import { tierLabel } from './card-format'
 import type { PlayerHead } from './overlay-view'
-import { type MatchPageState, type PostMatchView, signedChange } from './post-match'
+import type { MatchPageState, PostMatchView } from './post-match'
+import { signedChange } from './post-match'
 
 type PostMatchCardProps = { match: PostMatchView; onOpenMatchPage: () => void }
 

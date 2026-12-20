@@ -1,12 +1,11 @@
 import type { RankingQueries } from '@brawltome/ranking'
-import {
-  type CohortCandidateSnapshot,
-  type LaunchCohortRegion,
-  launchCohortRegions,
-  launchSourceGenerationId,
-  type StatisticsReservations,
-  type StatisticsTracer,
+import type {
+  CohortCandidateSnapshot,
+  LaunchCohortRegion,
+  StatisticsReservations,
+  StatisticsTracer,
 } from '@brawltome/statistics'
+import { launchCohortRegions, launchSourceGenerationId } from '@brawltome/statistics'
 
 // two minutes of work at one call per 6 seconds. it outlasts the gap between ticks and stays far under the 15 minutes
 // the oldest-runnable alert allows, so that alert keeps meaning something while a collection runs for a day

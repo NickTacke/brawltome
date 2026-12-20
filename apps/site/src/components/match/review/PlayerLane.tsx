@@ -1,5 +1,6 @@
 import { LegendMark } from '../LegendMark'
-import { type LaneStop, LaneStops } from './LaneStops'
+import type { LaneStop } from './LaneStops'
+import { LaneStops } from './LaneStops'
 import type { LanePlayer } from './lane-players'
 import { StockLane } from './StockLane'
 

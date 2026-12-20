@@ -1,4 +1,5 @@
-import { type BoardRegion, defaultRegion, parseRegion } from './home-filters'
+import type { BoardRegion } from './home-filters'
+import { defaultRegion, parseRegion } from './home-filters'
 
 export const regionCookieName = 'home_region'
 

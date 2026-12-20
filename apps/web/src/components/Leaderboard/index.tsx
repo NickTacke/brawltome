@@ -24,21 +24,18 @@ import { LeaderboardErrorState } from './LeaderboardErrorState'
 import { SoloLeaderboardRow, TeamLeaderboardRow } from './LeaderboardRow'
 import { LeaderboardSkeletonRows } from './LeaderboardSkeleton'
 import { PaginationControls } from './PaginationControls'
+import type { BracketId, LeaderboardEntry, LeaderboardFilters, RegionId } from './utils'
 import {
   BRACKETS,
-  type BracketId,
   buildLeaderboardQueryString,
   DEFAULT_LEADERBOARD_PREFERENCES,
   isTeamEntry,
-  type LeaderboardEntry,
-  type LeaderboardFilters,
   leaderboardPageFeatures,
   MAX_PAGE,
   PAGE_SIZE,
   parseLeaderboardSearchParams,
   preferencesForLeaderboardUpdate,
   REGIONS,
-  type RegionId,
   shouldWaitForPreferences,
   snapshotNotice,
 } from './utils'

@@ -1,3 +1,4 @@
+import type { LaunchCohortBracket, LaunchCohortCapacityEnvelope, LaunchCohortRegion } from './cohort'
 import {
   LAUNCH_COHORT_MAX_ATTEMPTS_PER_REQUEST,
   LAUNCH_COHORT_MINIMUM_COVERED_CELLS,
@@ -6,9 +7,6 @@ import {
   LAUNCH_COHORT_REQUESTS_PER_PLAYER,
   LAUNCH_COHORT_SOURCE_QUOTA_UNITS,
   LAUNCH_COHORT_SOURCE_QUOTA_WINDOW_SECONDS,
-  type LaunchCohortBracket,
-  type LaunchCohortCapacityEnvelope,
-  type LaunchCohortRegion,
   launchCohortBrackets,
   launchCohortRegions,
 } from './cohort'

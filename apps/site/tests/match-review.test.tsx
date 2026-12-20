@@ -6,7 +6,8 @@ import { MatchTimeline } from '../src/components/match/review/MatchTimeline'
 import { classLabels } from '../src/components/match/review/moment-class'
 import { ReviewCard } from '../src/components/match/review/ReviewCard'
 import { HitString } from '../src/components/match/review/ReviewFacts'
-import { type InsightsFixture, readInsights } from './match-fixtures'
+import type { InsightsFixture } from './match-fixtures'
+import { readInsights } from './match-fixtures'
 import { ReplayWithArt } from './replay-with-art'
 
 type Art = MatchDetailContract['art']

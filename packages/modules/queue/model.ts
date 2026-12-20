@@ -1,4 +1,5 @@
-import { type RankedMode, rankedRegions } from '@brawltome/game-data/ranked'
+import type { RankedMode } from '@brawltome/game-data/ranked'
+import { rankedRegions } from '@brawltome/game-data/ranked'
 import type { JobContract, Lease } from './jobs/job-definition'
 
 export const workClasses = [

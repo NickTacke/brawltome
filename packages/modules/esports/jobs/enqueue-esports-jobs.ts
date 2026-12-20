@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
-import { acceptOperation, countActive, type JobContract } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
+import { acceptOperation, countActive } from '@brawltome/queue'
 import { esportsRefreshContract } from './esports-refresh-contract'
 import { esportsSetsBackfillContract } from './esports-sets-backfill-contract'
 import type { EsportsPlayerPayload } from './player-payload'

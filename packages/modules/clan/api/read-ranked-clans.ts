@@ -1,6 +1,7 @@
 import type { RankedClanListContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
-import { listRankedClans, type RankedClansPage } from '../db/list-ranked-clans'
+import type { RankedClansPage } from '../db/list-ranked-clans'
+import { listRankedClans } from '../db/list-ranked-clans'
 
 const rankedClanPageSize = 30
 

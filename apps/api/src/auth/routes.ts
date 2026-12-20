@@ -1,9 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import {
-  type Accounts,
-  type PrimaryPlayerVerificationAttempt,
-  primaryPlayerVerificationContract,
-} from '@brawltome/accounts'
+import type { Accounts, PrimaryPlayerVerificationAttempt } from '@brawltome/accounts'
+import { primaryPlayerVerificationContract } from '@brawltome/accounts'
 import type { AcceptOperationInput, AcceptOperationResult } from '@brawltome/queue'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'

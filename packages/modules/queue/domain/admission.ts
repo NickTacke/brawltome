@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { type AdmissionConfig, type BackgroundWorkClass, backgroundWorkClasses, workClasses } from '../model'
+import type { AdmissionConfig, BackgroundWorkClass } from '../model'
+import { backgroundWorkClasses, workClasses } from '../model'
 
 export type AdmissionCreditRow = {
   work_class: BackgroundWorkClass

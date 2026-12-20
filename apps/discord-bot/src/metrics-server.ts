@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
-import { renderPrometheus, type Telemetry } from '@brawltome/telemetry'
+import type { Telemetry } from '@brawltome/telemetry'
+import { renderPrometheus } from '@brawltome/telemetry'
 
 function authorized(provided: string | null, expected: string | undefined): boolean {
   if (!provided || !expected || provided.length !== expected.length) {

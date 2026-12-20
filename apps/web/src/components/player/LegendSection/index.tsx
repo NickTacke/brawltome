@@ -4,10 +4,12 @@ import { ChevronDown, ChevronUp } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Button, Card } from '@/components/ui'
 import { FreshnessBadge } from '../FreshnessBadge'
-import { type PlayerData, parseNum } from '../shared'
+import type { PlayerData } from '../shared'
+import { parseNum } from '../shared'
 import { LegendCard } from './LegendCard'
 import { SortControls } from './SortControls'
-import { type LegendSortKey, type RankedLegend, sortLegends } from './utils'
+import type { LegendSortKey, RankedLegend } from './utils'
+import { sortLegends } from './utils'
 
 interface LegendSectionProps {
   allLegends: PlayerData[]

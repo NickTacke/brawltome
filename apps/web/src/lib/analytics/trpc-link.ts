@@ -1,6 +1,7 @@
 import type { AppRouter } from '@brawltome/contracts'
 import { analyticsTrpcCode } from '@brawltome/telemetry/analytics-labels'
-import { TRPCClientError, type TRPCLink } from '@trpc/client'
+import type { TRPCLink } from '@trpc/client'
+import { TRPCClientError } from '@trpc/client'
 import { observable } from '@trpc/server/observable'
 import { track } from './browser'
 

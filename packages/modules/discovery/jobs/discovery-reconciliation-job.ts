@@ -1,7 +1,9 @@
-import { defineJob, type JobDefinition, type Lease } from '@brawltome/queue'
+import type { JobDefinition, Lease } from '@brawltome/queue'
+import { defineJob } from '@brawltome/queue'
 import type { ProjectionOwner } from '../model'
 import { discoveryClaimLockKey } from './claim-lock-key'
-import { discoveryReconciliationContract, type ReconciliationPayload } from './discovery-reconciliation-contract'
+import type { ReconciliationPayload } from './discovery-reconciliation-contract'
+import { discoveryReconciliationContract } from './discovery-reconciliation-contract'
 
 export type DiscoveryReconciliationJobDependencies = {
   reconcile(owner: ProjectionOwner, effectOperationId: string, isLeaseActive: () => Promise<boolean>): Promise<unknown>

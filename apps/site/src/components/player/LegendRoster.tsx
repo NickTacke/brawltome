@@ -14,7 +14,8 @@ import {
   winRateColour,
 } from './player-format'
 import { sectionTitle } from './player-styles'
-import { defaultLegendSort, type LegendSortKey, legendSortOptions, legendSorts, sortLegends } from './roster-sort'
+import type { LegendSortKey } from './roster-sort'
+import { defaultLegendSort, legendSortOptions, legendSorts, sortLegends } from './roster-sort'
 import { CardStat } from './StatCells'
 import { TileGrid } from './TileGrid'
 import type { CareerLegend, RankedLegend } from './weapon-stats'

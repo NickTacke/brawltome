@@ -1,7 +1,8 @@
 import type { Moment } from '@brawltome/contracts'
 import { useEffect, useState } from 'react'
 import type { Playback } from '../stage/use-playback'
-import { holdMs, type ReviewPhase, reviewPhaseOf } from './review-phase'
+import type { ReviewPhase } from './review-phase'
+import { holdMs, reviewPhaseOf } from './review-phase'
 
 // the replay starts this long before a stop, so what led up to it is seen
 export const leadInMs = 1500

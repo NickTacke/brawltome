@@ -11,8 +11,8 @@ import {
 } from '@brawltome/contracts'
 import { mapPlayerRankedProfile } from '@brawltome/player'
 import { TRPCError } from '@trpc/server'
+import type { AccountPlayerFacts } from '../mappers/account.mapper'
 import {
-  type AccountPlayerFacts,
   toAccountPreferences,
   toAccountView,
   toPinnedPlayers,

@@ -1,6 +1,7 @@
 import type { Moment } from '@brawltome/contracts'
 import { slotColour } from '../match-styles'
-import { bodyRingStyle, type DrawnBodies } from './body-ring'
+import type { DrawnBodies } from './body-ring'
+import { bodyRingStyle } from './body-ring'
 
 // the ring stays a beat after the first hit, then the hit flashes take over
 const afterHitMs = 300

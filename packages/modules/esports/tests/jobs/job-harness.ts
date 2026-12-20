@@ -1,12 +1,6 @@
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import {
-  acceptOperation,
-  createPostgresRefreshOperations,
-  type JobContract,
-  type JobDefinition,
-  type SourceAdmissionPort,
-  type SourceDomain,
-} from '@brawltome/queue'
+import type { JobContract, JobDefinition, SourceAdmissionPort, SourceDomain } from '@brawltome/queue'
+import { acceptOperation, createPostgresRefreshOperations } from '@brawltome/queue'
 import type { BrawltoolsClient, GameMode } from '../../source/brawltools-client'
 import type { RawLegendCount, RawMatch, RawPlacement, RawPlayer, RawPr } from '../../source/raw-types'
 

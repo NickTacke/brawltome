@@ -14,10 +14,10 @@ import {
 } from '@/lib/analytics/refresh-events'
 import { publicApiUrl } from '@/lib/api-url'
 import { keepLastStanding } from '@/lib/player-reference'
+import type { PendingPlayerSections } from '@/lib/player-refresh'
 import {
   getPendingPlayerSections,
   hasCompletedPlayerRefresh,
-  type PendingPlayerSections,
   PLAYER_REFRESH_FALLBACK_POLL_MS,
   PLAYER_REFRESH_MAX_WAIT_MS,
   PLAYER_REFRESH_PUSHED_POLL_MS,

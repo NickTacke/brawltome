@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { type CurrentOneVsOneBracket, currentOneVsOneBracket } from '@brawltome/game-data'
+import type { CurrentOneVsOneBracket } from '@brawltome/game-data'
+import { currentOneVsOneBracket } from '@brawltome/game-data'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 
 export const LAUNCH_COHORT_REGION = 'EU' as const

@@ -1,10 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
-import {
-  createStatisticsLegendMetaPublicationJob,
-  type StatisticsLegendMetaPublicationJobDependencies,
-} from '../../jobs/statistics-legend-meta-publication-job'
+import type { StatisticsLegendMetaPublicationJobDependencies } from '../../jobs/statistics-legend-meta-publication-job'
+import { createStatisticsLegendMetaPublicationJob } from '../../jobs/statistics-legend-meta-publication-job'
 import { createQueueSpy, statisticsLease } from './job-fixtures'
 
 const generationId = '10000000-0000-4000-8000-000000000001'

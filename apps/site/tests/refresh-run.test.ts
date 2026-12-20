@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { RefreshAnswer } from '../src/components/refresh/refresh-answer'
-import { type RefreshStatus, runRefresh } from '../src/components/refresh/refresh-run'
+import type { RefreshStatus } from '../src/components/refresh/refresh-run'
+import { runRefresh } from '../src/components/refresh/refresh-run'
 
 type FakeOptions = {
   answers: RefreshAnswer[]

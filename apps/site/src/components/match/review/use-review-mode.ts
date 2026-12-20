@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Stepping, StopCount } from '../stage/ReviewControls'
 import type { Playback } from '../stage/use-playback'
 import { reviewChoicesOf } from './review-stops'
-import { type Review, useReview } from './use-review'
+import type { Review } from './use-review'
+import { useReview } from './use-review'
 
 const stepMs = 2000
 const longStepMs = 10_000

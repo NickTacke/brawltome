@@ -1,4 +1,5 @@
-import { LEAD_DODGE_STEPS, LEAD_LANDING_STEPS, LEAD_TRADE_STEPS, type Lead, type Punish } from '@brawltome/contracts'
+import type { Lead, Punish } from '@brawltome/contracts'
+import { LEAD_DODGE_STEPS, LEAD_LANDING_STEPS, LEAD_TRADE_STEPS } from '@brawltome/contracts'
 import { playerOf } from './events'
 import type { MatchFacts } from './facts'
 import type { AttackEvent, LineEvent } from './line'

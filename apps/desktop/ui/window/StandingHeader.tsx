@@ -1,7 +1,8 @@
 import { BannerSlot } from '../overlay/CardHead'
 import { signedChange } from '../overlay/post-match'
 import type { OwnStanding } from './app-status'
-import { ownRankText, ownTier, type TodayResults, todayResults } from './standing-format'
+import type { TodayResults } from './standing-format'
+import { ownRankText, ownTier, todayResults } from './standing-format'
 
 type StandingHeaderProps = { you: OwnStanding | null; nowMs: number }
 

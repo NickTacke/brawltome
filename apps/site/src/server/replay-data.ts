@@ -1,12 +1,6 @@
 import '@tanstack/react-start/server-only'
-import {
-  type MatchDetailContract,
-  type MyReplayContract,
-  matchDetailSchema,
-  myReplaysSchema,
-  type ReplayUploadResultContract,
-  replayUploadResultSchema,
-} from '@brawltome/contracts'
+import type { MatchDetailContract, MyReplayContract, ReplayUploadResultContract } from '@brawltome/contracts'
+import { matchDetailSchema, myReplaysSchema, replayUploadResultSchema } from '@brawltome/contracts'
 import type { AccountWriteRequest } from './account-writes'
 import { ApiAnswerError, postApiForm, readApi, readApiFile } from './api'
 import { failureText } from './optional-read'

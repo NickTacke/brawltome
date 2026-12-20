@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule, SourceAdmissionLimitedError } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
@@ -11,9 +12,9 @@ import { esportsRefreshContract } from '../../jobs/esports-refresh-contract'
 import { createEsportsRefreshJob } from '../../jobs/esports-refresh-job'
 import { BrawltoolsHttpError, BrawltoolsNetworkError, BrawltoolsRateLimitError } from '../../source/brawltools-client'
 import { match, placement, powerRanking } from '../domain/builders'
+import type { BrawltoolsAnswers } from './job-harness'
 import {
   answers,
-  type BrawltoolsAnswers,
   createQueue,
   createSourceAdmission,
   enqueue,

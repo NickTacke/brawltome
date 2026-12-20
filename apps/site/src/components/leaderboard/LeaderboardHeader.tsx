@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { type LeaderboardTab, LeaderboardTabs } from './LeaderboardTabs'
+import type { LeaderboardTab } from './LeaderboardTabs'
+import { LeaderboardTabs } from './LeaderboardTabs'
 
 type LeaderboardHeaderProps = { tab: LeaderboardTab; filters?: ReactNode; pager?: ReactNode }
 

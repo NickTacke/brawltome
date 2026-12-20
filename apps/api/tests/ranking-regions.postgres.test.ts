@@ -1,16 +1,20 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import { type LeaderboardOperationKind, type OperationLease, queueModule } from '@brawltome/queue'
+import type { LeaderboardOperationKind, OperationLease } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import type {
+  LeaderboardPageSource,
+  RankingPublicationAuthorization,
+  RegionalLeaderboardScope,
+} from '@brawltome/ranking'
 import {
   collectAndPublishLeaderboardGeneration,
   createPostgresRanking,
-  type LeaderboardPageSource,
   LeaderboardSourceError,
   leaderboardCollectionContract,
-  type RankingPublicationAuthorization,
-  type RegionalLeaderboardScope,
   rankingModule,
   reconcileLeaderboardSchedule,
   regionalLeaderboardScopes,

@@ -1,13 +1,10 @@
 import { afterEach, describe, expect, it, mock } from 'bun:test'
-import {
-  type Account,
-  type Accounts,
-  DEFAULT_ACCOUNT_PREFERENCES,
-  type DiscordSignInProfile,
-} from '@brawltome/accounts'
+import type { Account, Accounts, DiscordSignInProfile } from '@brawltome/accounts'
+import { DEFAULT_ACCOUNT_PREFERENCES } from '@brawltome/accounts'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
-import { type CreateAuthRoutesDeps, createAuthRoutes } from '../../src/auth/routes'
+import type { CreateAuthRoutesDeps } from '../../src/auth/routes'
+import { createAuthRoutes } from '../../src/auth/routes'
 
 const originalFetch = globalThis.fetch
 

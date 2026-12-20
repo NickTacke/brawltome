@@ -2,7 +2,9 @@
 // with drawImage as it does any sheet. A WebGL2 shader does it where there is one, one shared context for the page;
 // without it, or once that context is lost, a 2D canvas does the same sum over its pixels (src/compose.ts). Browser
 // only
-import { composePiece, MAX_WEIGHT_SHEETS, MAX_WEIGHTS, type PieceRect, type SheetPixels } from './compose.ts'
+
+import type { PieceRect, SheetPixels } from './compose.ts'
+import { composePiece, MAX_WEIGHT_SHEETS, MAX_WEIGHTS } from './compose.ts'
 
 // ColoredPiece is a piece of a weighted sheet with the colours its weights take in a look, in the order of its
 // weights; a piece with none keeps the base's colours

@@ -4,7 +4,8 @@ import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import type { ClanRefreshEffect } from '../../domain/refresh-effect'
 import type { ClanRefreshPayload } from '../../jobs/clan-refresh-contract'
-import { type ClanRefreshJobDependencies, createClanRefreshJob } from '../../jobs/clan-refresh-job'
+import type { ClanRefreshJobDependencies } from '../../jobs/clan-refresh-job'
+import { createClanRefreshJob } from '../../jobs/clan-refresh-job'
 
 type Renewal = { outcome: 'renewed'; leaseExpiresAt: Date } | { outcome: 'lease-lost' }
 

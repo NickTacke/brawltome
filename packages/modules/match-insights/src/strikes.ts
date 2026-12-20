@@ -1,6 +1,8 @@
 import type { HitEvent } from './line'
-import { areEnemies, type MatchRecord, stateOf } from './record'
-import { isClash, type Strike, strikeFromAttack, strikeFromClash, strikeFromThrow, thrownName } from './strike-sources'
+import type { MatchRecord } from './record'
+import { areEnemies, stateOf } from './record'
+import type { Strike } from './strike-sources'
+import { isClash, strikeFromAttack, strikeFromClash, strikeFromThrow, thrownName } from './strike-sources'
 
 // one strike per attack a player started, with the enemy hits it landed, so a multi-hit move counts once. a thrown
 // weapon or item, like a spike ball or a mine, is a strike of its own, made by its first hit

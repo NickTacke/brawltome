@@ -1,5 +1,6 @@
 import '@tanstack/react-start/server-only'
-import { type RefreshOutcomeContract, visitorRefreshResponseSchema } from '@brawltome/contracts'
+import type { RefreshOutcomeContract } from '@brawltome/contracts'
+import { visitorRefreshResponseSchema } from '@brawltome/contracts'
 import type { RefreshAnswer } from '../components/refresh/refresh-answer'
 import { postApi } from './api'
 import { failureText } from './optional-read'

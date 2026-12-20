@@ -2,7 +2,8 @@ import type { Database } from '@brawltome/foundation'
 import { eq } from 'drizzle-orm'
 import type { StoredPlacement } from '../domain'
 import type { RawLegendCount, RawPlayer, RawPr } from '../source/raw-types'
-import { type EsportsLink, placements, players } from './tables'
+import type { EsportsLink } from './tables'
+import { placements, players } from './tables'
 
 export type RefreshInput = {
   brawlhallaId: number

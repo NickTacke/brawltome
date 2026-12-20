@@ -3,11 +3,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { refreshGeneratedData, resolveExtractRoot, validateGeneratedData } from '../scripts/ingest'
+import type { OfficialCrossover } from '../scripts/skin-catalog'
 import {
   buildSkinCatalog,
   fetchOfficialCrossovers,
   OFFICIAL_CROSSOVER_QUERY,
-  type OfficialCrossover,
   parseCostumeSources,
   parseOfficialCrossovers,
 } from '../scripts/skin-catalog'

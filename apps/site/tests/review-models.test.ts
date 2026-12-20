@@ -8,20 +8,16 @@ import { reviewPhaseOf } from '../src/components/match/review/review-phase'
 import { reviewChoicesOf } from '../src/components/match/review/review-stops'
 import { damageText, pointerTimeMs } from '../src/components/match/review/timeline-readout'
 import { bodyMiddle, bodyPxOf, bodyRingDiameter } from '../src/components/match/stage/body-ring'
-import {
-  type Camera,
-  cameraOn,
-  fixedCamera,
-  frameAspect,
-  inFrame,
-  unitInFrame,
-} from '../src/components/match/stage/play-camera'
+import type { Camera } from '../src/components/match/stage/play-camera'
+import { cameraOn, fixedCamera, frameAspect, inFrame, unitInFrame } from '../src/components/match/stage/play-camera'
 import { readPlaybackTimeline, stepAt } from '../src/components/match/stage/playback-timeline'
-import { type Pose, posesAt } from '../src/components/match/stage/pose'
+import type { Pose } from '../src/components/match/stage/pose'
+import { posesAt } from '../src/components/match/stage/pose'
 import { transportCornerPx } from '../src/components/match/stage/StageControls'
 import { tagHeightPx, tagLifts, tagWidthPx } from '../src/components/match/stage/tag-stack'
 import { advanceClockMs } from '../src/components/match/stage/use-playback'
-import { type InsightsFixture, type PlaybackFixture, readInsights, readPlayback } from './match-fixtures'
+import type { InsightsFixture, PlaybackFixture } from './match-fixtures'
+import { readInsights, readPlayback } from './match-fixtures'
 
 // a player standing at a spot of the frame, in shares
 function poseAt(slot: number, x: number, y: number): Pose {

@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { PostMatchCard } from '../ui/overlay/PostMatchCard'
-import { type PostMatchView, signedChange } from '../ui/overlay/post-match'
+import type { PostMatchView } from '../ui/overlay/post-match'
+import { signedChange } from '../ui/overlay/post-match'
 
 const won: PostMatchView = {
   isWin: true,

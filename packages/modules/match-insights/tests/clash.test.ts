@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readMatchInsights } from '../index'
-import { type RawEvent, type RawLine, valueAt } from './derive'
+import type { RawEvent, RawLine } from './derive'
+import { valueAt } from './derive'
 import { swingsOf, thrownHits } from './derive-swings'
 import { readFixtureLine } from './fixtures'
 

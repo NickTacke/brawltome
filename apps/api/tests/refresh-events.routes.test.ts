@@ -3,7 +3,8 @@ import type { PlayerRefreshSettled } from '@brawltome/queue'
 import { createTelemetry, renderPrometheus } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { createRefreshEventStreams, type RefreshEventStreamsOptions } from '../src/refresh-event-streams'
+import type { RefreshEventStreamsOptions } from '../src/refresh-event-streams'
+import { createRefreshEventStreams } from '../src/refresh-event-streams'
 import { createRefreshEventRoutes } from '../src/routes/refresh-events.routes'
 
 function fakeSource() {

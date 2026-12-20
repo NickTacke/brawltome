@@ -2,7 +2,8 @@ import type { Stage, StageBox } from '@brawltome/contracts'
 import { OFFSCREEN } from '@brawltome/replay-player'
 import type { CSSProperties } from 'react'
 import { tagHeightPx, tagLift } from './tag-stack'
-import { areLegendsDrawn, type Legends } from './use-legends'
+import type { Legends } from './use-legends'
+import { areLegendsDrawn } from './use-legends'
 
 // a ring around a player's body. a drawn legend follows the camera's zoom, so its ring is measured in level units;
 // the game gives the body: every legend's standing hurtbox is 145 units wide and 160 high and stands on the feet. a

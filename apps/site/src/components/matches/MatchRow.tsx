@@ -2,16 +2,8 @@ import type { MatchSummaryContract } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { smallCaps } from '../player/player-styles'
-import {
-  ordinal,
-  queueLabel,
-  type RowPlayer,
-  type RowResult,
-  type RowView,
-  resultFor,
-  rowViewOf,
-  shortAgo,
-} from './match-row-model'
+import type { RowPlayer, RowResult, RowView } from './match-row-model'
+import { ordinal, queueLabel, resultFor, rowViewOf, shortAgo } from './match-row-model'
 
 // one match as a fixture line: every row puts its map, its sides, its score and its result on the same tracks, so
 // the scores run in one line down the page

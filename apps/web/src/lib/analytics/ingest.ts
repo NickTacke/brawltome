@@ -4,7 +4,8 @@ import { z } from 'zod'
 import { scrubError, scrubQuery } from './labels'
 import type { createTabRateLimiter } from './rate-limit'
 import type { createDailySalt } from './salt'
-import { type AnalyticsEvent, analyticsEventSchema } from './schema'
+import type { AnalyticsEvent } from './schema'
+import { analyticsEventSchema } from './schema'
 
 type IngestDeps = {
   telemetry: Pick<Telemetry, 'metrics' | 'logger'>

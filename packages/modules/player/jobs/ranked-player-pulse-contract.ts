@@ -1,4 +1,5 @@
-import { isPositive32BitInteger, type JobContract, readPayloadObject } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
+import { isPositive32BitInteger, readPayloadObject } from '@brawltome/queue'
 
 export type RankedPlayerPulsePayload = { brawlhallaId: number }
 

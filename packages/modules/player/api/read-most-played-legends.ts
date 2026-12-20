@@ -1,6 +1,7 @@
 import type { MostPlayedLegendsContract, SeasonStartContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
-import { type LegendGames, readLegendGames } from '../db/read-legend-games'
+import type { LegendGames } from '../db/read-legend-games'
+import { readLegendGames } from '../db/read-legend-games'
 import { firstDetectedSeason } from '../ranked/season-starts'
 
 function withShares(legends: LegendGames[]) {

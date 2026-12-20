@@ -1,4 +1,5 @@
-import { eventsOf, type RawEvent, type RawLine } from './derive'
+import type { RawEvent, RawLine } from './derive'
+import { eventsOf } from './derive'
 import { swingsOf, thrownHits } from './derive-swings'
 
 // each move's uses and the uses that landed, counted from the attack, throw and hit events. a move is keyed the way

@@ -1,12 +1,8 @@
 import type { Database } from '@brawltome/foundation'
 import { and, eq, lte, sql } from 'drizzle-orm'
 import { buildTelemetrySnapshot } from '../domain/queue-telemetry'
-import {
-  admissionRejectionCodes,
-  type DeadLetterReason,
-  type OperationsTelemetrySnapshot,
-  type WorkClass,
-} from '../model'
+import type { DeadLetterReason, OperationsTelemetrySnapshot, WorkClass } from '../model'
+import { admissionRejectionCodes } from '../model'
 import { deadLetterActions, operations, schedules } from './tables'
 
 type Count = string | number

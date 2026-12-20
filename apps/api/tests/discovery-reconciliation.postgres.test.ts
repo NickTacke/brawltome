@@ -8,10 +8,13 @@ import {
   discoveryModule,
   discoveryReconciliationContract,
 } from '@brawltome/discovery'
-import { type BrawltomeModule, type Database, migratePostgres, orderMigrations } from '@brawltome/foundation'
-import { createTestDatabase, openTestClient, type TestDatabase } from '@brawltome/foundation/testing'
+import type { BrawltomeModule, Database } from '@brawltome/foundation'
+import { migratePostgres, orderMigrations } from '@brawltome/foundation'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import { type AdmissionConfig, queueModule } from '@brawltome/queue'
+import type { AdmissionConfig } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
 

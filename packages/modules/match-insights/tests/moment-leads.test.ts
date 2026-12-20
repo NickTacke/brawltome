@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { eventsOf, type RawEvent, sideOf } from './derive'
+import type { RawEvent } from './derive'
+import { eventsOf, sideOf } from './derive'
 import { switchesOff } from './derive-state'
 import { thrownHits } from './derive-swings'
 import { fixtures } from './insights'

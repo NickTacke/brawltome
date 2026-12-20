@@ -1,9 +1,6 @@
 import '@tanstack/react-start/server-only'
-import {
-  type AccountPinnedPlayersContract,
-  accountPinnedPlayersSchema,
-  accountSignOutSchema,
-} from '@brawltome/contracts'
+import type { AccountPinnedPlayersContract } from '@brawltome/contracts'
+import { accountPinnedPlayersSchema, accountSignOutSchema } from '@brawltome/contracts'
 import type { PinWriteAnswer, SignOutAnswer } from '../components/account/account-model'
 import { writeApi } from './api'
 import { failureText } from './optional-read'

@@ -1,6 +1,7 @@
 import type { MatchInsights } from '@brawltome/contracts'
 import { useMemo, useState } from 'react'
-import { type MatchPlayer, matchPlayersOf } from './match-players'
+import type { MatchPlayer } from './match-players'
+import { matchPlayersOf } from './match-players'
 
 type Picked = { players: MatchPlayer[]; picked: MatchPlayer | undefined; pick: (slot: number) => void }
 

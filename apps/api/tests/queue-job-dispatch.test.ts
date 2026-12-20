@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import {
-  type AdmissionConfig,
-  type OperationFailure,
-  type OperationLease,
-  retryDelayForAttempt,
-} from '@brawltome/queue'
+import type { AdmissionConfig, OperationFailure, OperationLease } from '@brawltome/queue'
+import { retryDelayForAttempt } from '@brawltome/queue'
 import { LeaderboardSourceError } from '@brawltome/ranking'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { createProofJob, runOneWithJobs } from './fixtures/queue'

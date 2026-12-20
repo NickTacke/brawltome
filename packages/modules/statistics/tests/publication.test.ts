@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import { type LaunchCohortCapacityEnvelope, launchCohortBrackets, launchCohortRegions } from '../cohort'
-import { type CellCollectionProgress, validatePublicationDecision } from '../publication'
+import type { LaunchCohortCapacityEnvelope } from '../cohort'
+import { launchCohortBrackets, launchCohortRegions } from '../cohort'
+import type { CellCollectionProgress } from '../publication'
+import { validatePublicationDecision } from '../publication'
 
 const startsAt = '2026-08-10T00:00:00.000Z'
 const endsAt = '2026-08-17T00:00:00.000Z'

@@ -1,21 +1,16 @@
 import { randomUUID } from 'node:crypto'
 import { brawlhallaV0WindowMs } from '@brawltome/bhapi'
 import { parseBoundedInteger } from '@brawltome/foundation'
-import {
-  type NameVerificationOutcome,
-  type PlayerNameVerificationPayload,
-  type PostgresPlayerNameVerifications,
-  type PostgresRankedPlayers,
-  playerNameVerificationContract,
-  refreshCanonicalRankedPlayer,
-  type V0RankedSource,
+import type {
+  NameVerificationOutcome,
+  PlayerNameVerificationPayload,
+  PostgresPlayerNameVerifications,
+  PostgresRankedPlayers,
+  V0RankedSource,
 } from '@brawltome/player'
-import {
-  type AcceptOperationInput,
-  type AcceptOperationResult,
-  type Lease,
-  SourceAdmissionLimitedError,
-} from '@brawltome/queue'
+import { playerNameVerificationContract, refreshCanonicalRankedPlayer } from '@brawltome/player'
+import type { AcceptOperationInput, AcceptOperationResult, Lease } from '@brawltome/queue'
+import { SourceAdmissionLimitedError } from '@brawltome/queue'
 import type { SourceDomain } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 

@@ -1,4 +1,5 @@
-import { type RefObject, useEffect, useState } from 'react'
+import type { RefObject } from 'react'
+import { useEffect, useState } from 'react'
 
 // the gap kept above a column that fits the screen, and under one that doesn't
 const gapPx = 40

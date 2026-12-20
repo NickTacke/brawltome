@@ -1,6 +1,7 @@
 import type { AttackEvent, HitEvent } from './line'
 import { moveLabel } from './move-names'
-import { type MatchRecord, stateOf } from './record'
+import type { MatchRecord } from './record'
+import { stateOf } from './record'
 import { valueAt } from './series'
 
 // where a strike comes from: an attack a player started, something they threw, or a clash that met no swing of theirs

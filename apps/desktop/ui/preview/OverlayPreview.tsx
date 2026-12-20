@@ -1,9 +1,12 @@
-import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
-import { type BannerSide, Overlay } from '../overlay/Overlay'
+import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import type { BannerSide } from '../overlay/Overlay'
+import { Overlay } from '../overlay/Overlay'
 import type { OverlayView } from '../overlay/overlay-view'
 import { PostMatchCard } from '../overlay/PostMatchCard'
 import type { PostMatchView } from '../overlay/post-match'
-import { memoryCells, overlayFixture, type StateCell, stateCells, statusCells, tierCells } from './fixtures'
+import type { StateCell } from './fixtures'
+import { memoryCells, overlayFixture, stateCells, statusCells, tierCells } from './fixtures'
 import { postMatchCells } from './post-match-fixtures'
 
 const FRAME_HEIGHT_PX = 1080

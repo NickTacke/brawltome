@@ -1,4 +1,5 @@
-import { type ThemeColours, themePresets, themeVariables } from './theme-palettes'
+import type { ThemeColours } from './theme-palettes'
+import { themePresets, themeVariables } from './theme-palettes'
 
 export type SavedTheme = { id: string; name: string; colours: ThemeColours }
 export type ActiveTheme = { id: string; variables: Record<string, string> }

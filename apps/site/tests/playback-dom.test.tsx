@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { type Playback, usePlayback } from '../src/components/match/stage/use-playback'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import type { Playback } from '../src/components/match/stage/use-playback'
+import { usePlayback } from '../src/components/match/stage/use-playback'
 
 // the match clock in a browser-like dom, run frame by frame by the test
 

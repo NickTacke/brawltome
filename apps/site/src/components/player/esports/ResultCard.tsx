@@ -1,6 +1,7 @@
 import { legendAvatarUrl } from '../../guild/legend-avatar-url'
 import { CardStat } from '../StatCells'
-import { type EsportsResult, eventDate, formatSetRecord, ordinal, placementColour } from './esports-format'
+import type { EsportsResult } from './esports-format'
+import { eventDate, formatSetRecord, ordinal, placementColour } from './esports-format'
 
 // each part only when it says something: brawltools leaves the venue out for some events
 export function eventFacts(result: EsportsResult): string {

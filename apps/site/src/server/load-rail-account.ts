@@ -1,7 +1,9 @@
 import '@tanstack/react-start/server-only'
 import { MAX_PINNED_PLAYERS } from '@brawltome/contracts'
-import { type RailAccount, signedOutRail, toRailAccount } from '../components/rail/rail-account'
-import { type AccountSession, readSignedInAccount } from './load-account'
+import type { RailAccount } from '../components/rail/rail-account'
+import { signedOutRail, toRailAccount } from '../components/rail/rail-account'
+import type { AccountSession } from './load-account'
+import { readSignedInAccount } from './load-account'
 import { failureText } from './optional-read'
 
 /** The visitor's avatar and pinned players for the rail. Without a session cookie it never asks the api. */

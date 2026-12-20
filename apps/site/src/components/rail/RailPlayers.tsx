@@ -2,7 +2,8 @@ import { Link } from '@tanstack/react-router'
 import type { FocusEvent, PointerEvent, ReactNode } from 'react'
 import { playerLabel } from '../account/account-model'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
-import { type RailAccount, type RailPlayer, railPlayers } from './rail-account'
+import type { RailAccount, RailPlayer } from './rail-account'
+import { railPlayers } from './rail-account'
 import { railTooltipLook } from './rail-tooltip'
 
 // the list scrolls, which would clip a tooltip inside it, so the tooltip is fixed beside the rail at the link's height

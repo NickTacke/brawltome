@@ -1,8 +1,5 @@
-import {
-  type DiscoveryClanHitContract,
-  type DiscoveryPlayerHitContract,
-  discoverySearchOutputSchema,
-} from '@brawltome/contracts'
+import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
+import { discoverySearchOutputSchema } from '@brawltome/contracts'
 import { readApi } from './api'
 import { failureText } from './optional-read'
 

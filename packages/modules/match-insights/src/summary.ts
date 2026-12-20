@@ -3,8 +3,10 @@ import type { MatchFacts } from './facts'
 import { legendNamesOf } from './legend-names'
 import type { LinePlayer } from './line'
 import { readMoveRows, readWeaponRows } from './moves'
-import { type MatchRecord, sideOf, statsOf, toMs } from './record'
-import { isWinningSide, readSideResult, type SideResult } from './sides'
+import type { MatchRecord } from './record'
+import { sideOf, statsOf, toMs } from './record'
+import type { SideResult } from './sides'
+import { isWinningSide, readSideResult } from './sides'
 
 // the game's own counters per player, with the few shares and rates the page shows beside them
 

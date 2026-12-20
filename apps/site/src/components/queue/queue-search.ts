@@ -1,11 +1,5 @@
-import {
-  type BoardMode,
-  type BoardRegion,
-  defaultMode,
-  defaultRegion,
-  parseMode,
-  parseRegion,
-} from '../home/home-filters'
+import type { BoardMode, BoardRegion } from '../home/home-filters'
+import { defaultMode, defaultRegion, parseMode, parseRegion } from '../home/home-filters'
 
 export type QueueSearch = { mode?: BoardMode; region?: BoardRegion; page?: number }
 export type QueueQuery = { mode: BoardMode; region: BoardRegion; page: number }

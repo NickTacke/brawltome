@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
-import { and, desc, eq, type SQL, sql } from 'drizzle-orm'
+import type { SQL } from 'drizzle-orm'
+import { and, desc, eq, sql } from 'drizzle-orm'
 import type { DeadLetterPage, ListDeadLettersInput } from '../model'
 import { deadLetterListColumns, toDeadLetterListItem } from './dead-letter-list-item'
 import { deadLetterActions, operations } from './tables'

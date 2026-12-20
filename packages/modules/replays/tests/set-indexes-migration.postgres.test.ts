@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createReplays } from '../migrations/0001-create-replays'
 import { addWorkerReports } from '../migrations/0002-add-worker-reports'
 import { addArt } from '../migrations/0003-add-art'

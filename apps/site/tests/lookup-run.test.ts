@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { type LookupStatus, runLookup } from '../src/components/lookup/lookup-run'
+import type { LookupStatus } from '../src/components/lookup/lookup-run'
+import { runLookup } from '../src/components/lookup/lookup-run'
 import type { RefreshAnswer } from '../src/components/refresh/refresh-answer'
 
 type FakeOptions = {

@@ -1,6 +1,7 @@
 import '@tanstack/react-start/server-only'
 import { getCookie, getRequestHeader, getRequestIP, setCookie } from '@tanstack/react-start/server'
-import { type Visitor, visitorHeaders } from './visitor-headers'
+import type { Visitor } from './visitor-headers'
+import { visitorHeaders } from './visitor-headers'
 
 // the old site's name, so a visitor who passed its challenge stays trusted after the switch
 const refreshTrustCookie = 'brawltome_refresh_trust'

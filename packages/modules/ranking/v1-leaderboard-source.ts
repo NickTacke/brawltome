@@ -1,4 +1,5 @@
-import { type RankedMode, type RankedRegion, rankedModes, rankedRegions } from '@brawltome/game-data/ranked'
+import type { RankedMode, RankedRegion } from '@brawltome/game-data/ranked'
+import { rankedModes, rankedRegions } from '@brawltome/game-data/ranked'
 import { normalizeRegion } from './commands/sweep-helpers'
 
 export const regionalLeaderboardScopes = rankedRegions
