@@ -207,12 +207,14 @@ export {
 } from './refresh-outcome'
 export {
   REPLAY_DATA_VERSION,
+  type ReplayArtContract,
   type ReplayDataContract,
   type ReplayEnding,
   type ReplayEventContract,
   type ReplayParseContract,
   type ReplayParseFailure,
   type ReplayStateContract,
+  replayArtSchema,
   replayDataSchema,
   replayEndings,
   replayEventSchema,
@@ -221,6 +223,7 @@ export {
   replayParseInputSchema,
   replayParseSchema,
 } from './replay-api'
+export { type ReplayArtState, replayArtStates } from './replay-art'
 export {
   REPLAY_TIMELINE_VERSION,
   type ReplayTimelineContract,
