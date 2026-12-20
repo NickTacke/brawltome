@@ -4,7 +4,6 @@ import type { PlayerReferenceQueries } from '@brawltome/player'
 import type { RankingQueries } from '../leaderboard'
 import { enrichLeaderboardEntries } from './enrich-leaderboard-entries'
 
-// shared so tRPC and oRPC return the same rows
 export async function readNamedLeaderboard(
   rankingQueries: Pick<RankingQueries, 'getLeaderboard'>,
   references: PlayerReferenceQueries,

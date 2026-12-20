@@ -31,7 +31,7 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   `postgres-clans.ts` binds them to a database.
 - `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts` and
   `read-ranked-clans.ts` call the `db/` use cases with the database and turn the result into the public shape.
-  `clan-profile-contract.ts` does that mapping for a clan, so the tRPC refresh can map a clan it has already read.
+  `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has already read.
 - `jobs/`: `refresh-clan.ts` fetches a section from the source and publishes it. `clan-refresh-job.ts` is the queue
   job that runs it, section by section. `clan-refresh-reservation.ts` reserves and activates the queue operation.
   `clan-weekly-snapshot-job.ts` is the weekly snapshot job, and `clan-weekly-snapshot-schedule.ts` keeps its schedule.
@@ -44,14 +44,13 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 Everything other packages may import is exported from `index.ts`, and only what something outside the module uses:
 
 - `clanModule`: the module object (name, migrations and the oRPC procedures)
-- `readClanProfile` and `readPlayerClanMembership`: the reads the tRPC adapters share with the oRPC procedures
-- `toClanProfileContract`: turns a stored clan into its public shape, for the tRPC refresh
+- `toClanProfileContract`: turns a stored clan into its public shape, for the API's clan refresh
 - `createPostgresClans` and the `ClanQueries` type: the old closure, for the refresh paths until the queue is replaced
 - `createPostgresClanDiscoverySource`, for the operations worker
 - `createClanRefreshJob`, for the operations worker's job list
 - `createClanWeeklySnapshotJob`, `createPostgresWeeklySnapshots` and `reconcileClanWeeklySnapshotSchedule`, for the
   operations worker, and `clanWeeklySnapshotContract`, for the API's contract tests
-- `createClanRefreshReservations`, for the tRPC clan refresh, and `reserveClanRefresh`, for the API's queue tests
+- `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
 - the `ClanProvenance` type, for the API's test fixtures
 
 ## oRPC procedures
@@ -69,17 +68,13 @@ need the internal secret.
 `clan.rankedList` takes its rank over every clan with a profile, and a clan with no guild points comes last with no
 rank. Its lifetime xp is the stored `clan_lifetime_xp`, which is the source's `xp` plus `legacy_xp`.
 
-`clan.standingById` has no tRPC version. It ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows.
-
-`apps/site` is the only caller of the oRPC versions so far, and it isn't serving traffic yet. The website's server
-(the clan page, and the player page for the membership) and the Discord bot's `/clan` command still call the tRPC
-versions in `apps/api/src/router/clan.router.ts`. Those call the same read functions, `readClanProfile` and
-`readPlayerClanMembership`, so both routes return the same data.
+`clan.standingById` ranks on the stored `clan_lifetime_xp`, the number `clan.byId` shows.
 
 ## Refresh
 
-`clan.refresh` and `clan.refreshDiscord` are still tRPC only. The refresh runs on the queue as the `clan-refresh`
-job from `jobs/clan-refresh-job.ts`.
+The API serves the clan refresh, not this module: `refresh.clan` for site visitors and `discord.refreshClan` for the
+Discord bot, both in `apps/api/src/orpc`. The refresh runs on the queue as the `clan-refresh` job from
+`jobs/clan-refresh-job.ts`.
 
 1. The API sees a stale section, reserves a refresh operation and admits the caller.
 2. The operations worker leases the operation. `prepareRefreshEffect` records the lease in `refresh_effects`.
