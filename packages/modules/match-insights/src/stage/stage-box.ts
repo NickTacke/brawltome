@@ -37,9 +37,11 @@ function roundShare(share: number): number {
   return Math.round(share * 1000) / 1000
 }
 
+function clampShare(share: number): number {
+  return roundShare(Math.min(Math.max(share, 0), 1))
+}
+
 /** Where a spot sits in the box, as shares; a spot outside it, like a KO at the blast line, sits on its edge. */
 export function toShare(box: StageBox, spot: Position): [number, number] {
-  const clamp = (share: number) => roundShare(Math.min(Math.max(share, 0), 1))
-
-  return [clamp((spot.x - box.minX) / box.width), clamp((spot.y - box.minY) / box.height)]
+  return [clampShare((spot.x - box.minX) / box.width), clampShare((spot.y - box.minY) / box.height)]
 }
