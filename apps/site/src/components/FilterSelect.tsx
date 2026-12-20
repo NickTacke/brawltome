@@ -4,18 +4,23 @@ import { dropFocusBeforePress } from './drop-focus-before-press'
 import { IconTooltip, iconTooltipParent } from './IconTooltip'
 import { useFilterSelect } from './use-filter-select'
 
-export type FilterOption = { value: string; label: string; flag?: ReactNode; detail?: string }
-
-type FilterSelectProps = {
+export type FilterOption<Value extends string = string> = {
+  value: Value
   label: string
-  value: string
-  options: readonly FilterOption[]
+  flag?: ReactNode
+  detail?: string
+}
+
+type FilterSelectProps<Value extends string> = {
+  label: string
+  value: Value
+  options: ReadonlyArray<FilterOption<Value>>
   isLabelHidden?: boolean
   isIconOnly?: boolean
   // shown when no option matches value
   placeholder?: string
   footer?: ReactNode
-  onChange: (value: string) => void
+  onChange: (value: Value) => void
 }
 
 // matches grid-cols-5 on the icon panel
@@ -63,7 +68,7 @@ function OptionButton({ option, isSelected, isIconOnly, onSelect, onKeyDown }: O
   )
 }
 
-export function FilterSelect({
+export function FilterSelect<Value extends string>({
   label,
   value,
   options,
@@ -72,7 +77,7 @@ export function FilterSelect({
   placeholder,
   footer,
   onChange,
-}: FilterSelectProps) {
+}: FilterSelectProps<Value>) {
   const { isOpen, rootRef, panelRef, triggerRef, toggle, handleKeyDown, select } = useFilterSelect(
     isIconOnly ? iconGridColumns : 1,
     onChange,

@@ -112,12 +112,7 @@ export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
             </span>
           )}
         </div>
-        <FilterSelect
-          label="Sort"
-          value={sort}
-          options={legendSortOptions}
-          onChange={(value) => setSort(value as LegendSortKey)}
-        />
+        <FilterSelect label="Sort" value={sort} options={legendSortOptions} onChange={setSort} />
       </div>
       <div className="mt-3">
         <TileGrid

@@ -130,7 +130,7 @@ function useOptionKeys(
   return isOpen ? moveOptionFocus : openWithArrow
 }
 
-export function useFilterSelect(columns: number, onChange: (value: string) => void) {
+export function useFilterSelect<Value extends string>(columns: number, onChange: (value: Value) => void) {
   const [isOpen, setIsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -163,7 +163,7 @@ export function useFilterSelect(columns: number, onChange: (value: string) => vo
     setIsOpen((current) => !current)
   }
 
-  function select(event: MouseEvent, next: string) {
+  function select(event: MouseEvent, next: Value) {
     onChange(next)
     setIsOpen(false)
 

@@ -45,12 +45,7 @@ export function PlayerHabits({ matchPlayer, players, durationMs }: PlayerHabitsP
           </h2>
           <ToWatch count={flagged} />
         </div>
-        <FilterSelect
-          label="Sort"
-          value={sort}
-          options={versusSortOptions}
-          onChange={(value) => setSort(value as VersusSortKey)}
-        />
+        <FilterSelect label="Sort" value={sort} options={versusSortOptions} onChange={setSort} />
       </div>
       <div className={`mt-2 ${insetTiles}`}>
         <TileGrid

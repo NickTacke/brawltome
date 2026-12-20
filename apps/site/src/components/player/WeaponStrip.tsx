@@ -119,7 +119,7 @@ export function WeaponStrip({ legends, rankedLegends, isUnarmedExcludedAtStart }
           value={sort}
           options={weaponSortOptions}
           footer={<UnarmedToggle isExcluded={isUnarmedExcluded} onChange={changeUnarmedExcluded} />}
-          onChange={(value) => setSort(value as WeaponSortKey)}
+          onChange={setSort}
         />
       </div>
       <div className="mt-3">

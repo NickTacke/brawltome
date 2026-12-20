@@ -19,12 +19,7 @@ export function MoveLeaders({ players, selectedSlot, onPick }: MoveLeadersProps)
         <h2 id="weapons" className={sectionTitle}>
           Weapons
         </h2>
-        <FilterSelect
-          label="Sort"
-          value={sort}
-          options={moveSortOptions}
-          onChange={(value) => setSort(value as MoveSortKey)}
-        />
+        <FilterSelect label="Sort" value={sort} options={moveSortOptions} onChange={setSort} />
       </div>
       <div className={`mt-3 grid gap-x-10 gap-y-6 ${columns}`}>
         {players.map((matchPlayer) => (

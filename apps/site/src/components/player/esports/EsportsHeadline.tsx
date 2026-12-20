@@ -1,11 +1,12 @@
 import type { EsportsProfile } from '../../../server/load-player'
+import type { FilterOption } from '../../FilterSelect'
 import { FilterSelect } from '../../FilterSelect'
 import type { EsportsMode } from './esports-format'
 import { formatEarnings } from './esports-format'
 
 export type ModeFilter = 'all' | EsportsMode
 
-const modeOptions = [
+const modeOptions: Array<FilterOption<ModeFilter>> = [
   { value: 'all', label: 'All' },
   { value: '1v1', label: '1v1' },
   { value: '2v2', label: '2v2' },
@@ -42,7 +43,5 @@ export function EsportsHeadline({ esports }: { esports: EsportsProfile }) {
 type ModeSelectProps = { mode: ModeFilter; onMode: (mode: ModeFilter) => void }
 
 export function ModeSelect({ mode, onMode }: ModeSelectProps) {
-  return (
-    <FilterSelect label="Mode" value={mode} options={modeOptions} onChange={(next) => onMode(next as ModeFilter)} />
-  )
+  return <FilterSelect label="Mode" value={mode} options={modeOptions} onChange={onMode} />
 }

@@ -1,3 +1,4 @@
+import { keysOf } from '../record-keys'
 import { formatGrouped, formatHours, formatShort, winPercent } from './player-format'
 import type { CareerLegend, RankedLegend, WeaponStats } from './weapon-stats'
 
@@ -44,7 +45,7 @@ export type LegendSortKey = keyof typeof legendSorts
 
 export const defaultLegendSort: LegendSortKey = 'elo'
 
-export const legendSortOptions = Object.entries(legendSorts).map(([value, { label }]) => ({ value, label }))
+export const legendSortOptions = keysOf(legendSorts).map((value) => ({ value, label: legendSorts[value].label }))
 
 export function sortLegends(
   legends: CareerLegend[],
@@ -74,7 +75,7 @@ export const weaponSorts = {
 
 export type WeaponSortKey = keyof typeof weaponSorts
 
-export const weaponSortOptions = Object.entries(weaponSorts).map(([value, { label }]) => ({ value, label }))
+export const weaponSortOptions = keysOf(weaponSorts).map((value) => ({ value, label: weaponSorts[value].label }))
 
 export function sortWeapons(weapons: WeaponStats[], sort: WeaponSortKey): WeaponStats[] {
   const { score } = weaponSorts[sort]

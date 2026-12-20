@@ -1,4 +1,5 @@
 import type { LeadKind, Moment } from '@brawltome/contracts'
+import { keysOf } from '../../record-keys'
 import { classLabels } from '../review/moment-class'
 
 // a player's openings by how they began, in the same words a review's stops are named with
@@ -24,7 +25,7 @@ const everyKind = {
   throw: true,
 } satisfies Record<LeadKind, true>
 
-const kinds = Object.keys(everyKind) as LeadKind[]
+const kinds = keysOf(everyKind)
 
 function damageOf(moments: Moment[]): number {
   return moments.reduce((total, moment) => total + moment.damage, 0)

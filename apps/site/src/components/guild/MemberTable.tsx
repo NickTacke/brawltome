@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { formatDay, formatWhole } from '../../lib'
+import type { FilterOption } from '../FilterSelect'
 import { FilterSelect } from '../FilterSelect'
 import { Pager } from '../Pager'
 import { stripedRowStyle, stripedTableStyle } from '../table-styles'
@@ -89,7 +90,7 @@ function MemberRow({ member }: { member: RankedMember }) {
   )
 }
 
-function roleFilterOptions(members: RankedMember[]) {
+function roleFilterOptions(members: RankedMember[]): Array<FilterOption<RoleFilter>> {
   const counts = countByRole(members)
   const presentRoles = roleGroups.filter(({ group }) => counts[group] > 0)
 
@@ -114,12 +115,7 @@ function RosterHeading({ members, role, search, onRole, onSearch }: RosterHeadin
         Roster
       </h2>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-        <FilterSelect
-          label="Role"
-          value={role}
-          options={roleFilterOptions(members)}
-          onChange={(next) => onRole(next as RoleFilter)}
-        />
+        <FilterSelect label="Role" value={role} options={roleFilterOptions(members)} onChange={onRole} />
         <label className="relative block w-full shrink-0 sm:w-56">
           <span className="sr-only">Search members</span>
           <Search className="pointer-events-none absolute top-2.5 left-2 size-4 text-soft" aria-hidden="true" />

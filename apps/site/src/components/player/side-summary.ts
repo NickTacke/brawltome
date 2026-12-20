@@ -1,5 +1,6 @@
 import type { PlayerRankedProfileContract } from '@brawltome/contracts'
 import { fixEncoding } from '../../lib'
+import { keysOf } from '../record-keys'
 import { bestRating, winPercent } from './player-format'
 
 type RankedSnapshot = NonNullable<PlayerRankedProfileContract['snapshot']>
@@ -58,7 +59,7 @@ export const teamSorts = {
 
 export type TeamSortKey = keyof typeof teamSorts
 
-export const teamSortOptions = Object.entries(teamSorts).map(([value, { label }]) => ({ value, label }))
+export const teamSortOptions = keysOf(teamSorts).map((value) => ({ value, label: teamSorts[value].label }))
 
 export function sortTeams(teams: FixedTeam[], sort: TeamSortKey): FixedTeam[] {
   const { score } = teamSorts[sort]

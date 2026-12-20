@@ -85,12 +85,7 @@ export function Teammates({ teams, playerId }: { teams: FixedTeam[]; playerId: n
     <section data-teammates>
       <div className="flex items-center justify-between gap-4">
         <h2 className={sectionTitle}>2v2 Teams</h2>
-        <FilterSelect
-          label="Sort"
-          value={sort}
-          options={teamSortOptions}
-          onChange={(value) => setSort(value as TeamSortKey)}
-        />
+        <FilterSelect label="Sort" value={sort} options={teamSortOptions} onChange={setSort} />
       </div>
       <div className="mt-1.5">
         <CardGrid teams={sorted.slice(0, collapsedTeams)} ownId={playerId} />
