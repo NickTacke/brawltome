@@ -41,17 +41,21 @@ export function endingOf(lines: ResultLine[], hasTeams: boolean, stocks: number 
     return 'time'
   }
 
-  const isOutBySide = new Map<number, boolean>()
+  // counted per side, since a player who is out can take a stock from a teammate and fall more than `stocks` times
+  const deathsBySide = new Map<number, number>()
+  const playersBySide = new Map<number, number>()
 
   for (const line of lines) {
     const side = sideOf(line, hasTeams)
 
-    isOutBySide.set(side, (isOutBySide.get(side) ?? true) && line.deaths >= stocks)
+    deathsBySide.set(side, (deathsBySide.get(side) ?? 0) + line.deaths)
+    playersBySide.set(side, (playersBySide.get(side) ?? 0) + 1)
   }
 
-  const sidesLeft = [...isOutBySide.values()].filter((isOut) => !isOut).length
+  const sides = [...deathsBySide.keys()]
+  const sidesLeft = sides.filter((side) => (deathsBySide.get(side) ?? 0) < stocks * (playersBySide.get(side) ?? 0))
 
-  return sidesLeft <= 1 ? 'stocks' : 'cut-short'
+  return sidesLeft.length <= 1 ? 'stocks' : 'cut-short'
 }
 
 // a tie is a draw: no winning side and no winning slots

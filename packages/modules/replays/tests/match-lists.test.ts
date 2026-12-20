@@ -57,6 +57,12 @@ describe('the result the replay api sends', () => {
     expect(resultOf(lines, true, 3)).toEqual({ winningSide: 1, winningSlots: [1, 2], endedBy: 'cut-short' })
   })
 
+  test('a 2v2 ends on stocks when a team is out after taking a stock from a teammate', () => {
+    const lines = [line(1, 4, 1), line(2, 2, 1), line(3, 1, 2), line(4, 2, 2)]
+
+    expect(resultOf(lines, true, 3)).toEqual({ winningSide: 2, winningSlots: [3, 4], endedBy: 'stocks' })
+  })
+
   test('a free for all ends on stocks only when every player but one is out', () => {
     const played = [line(1, 3), line(2, 3), line(3, 1), line(4, 3)]
     const closed = [line(1, 3), line(2, 1), line(3, 2), line(4, 2)]

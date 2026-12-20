@@ -27,7 +27,7 @@ export const DEFAULT_OVERLAYS: Overlays = {
 }
 
 export const OVERLAY_LABELS: Record<OverlayName, string> = {
-  hud: 'Damage',
+  hud: 'Damage and stocks',
   inputs: 'Inputs',
   trail: 'Trail',
   path: 'Path',
