@@ -1,5 +1,5 @@
 import type { Accounts } from '@brawltome/accounts'
-import type { Database, ObjectStore } from '@brawltome/foundation'
+import type { Database, ModuleLogger, ObjectStore } from '@brawltome/foundation'
 
 /** What every use case of the module needs. */
 export type ReplaysDeps = {
@@ -8,6 +8,7 @@ export type ReplaysDeps = {
   // the public art bucket; null when this process has none, and then no art is exported
   artStore: ObjectStore | null
   accounts: Accounts
+  logger: ModuleLogger
 }
 
 /**

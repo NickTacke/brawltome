@@ -96,7 +96,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     await verify(account.id, brawlhallaId)
     await call(procedures.upload, { files: [replayFile()] }, visitor(sessionToken))
 
-    const deps = { database, objectStore, artStore: null, accounts }
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
 
     await completeJob(deps, {
@@ -123,7 +123,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     await database.sql`INSERT INTO accounts.users (id) VALUES (${accountId})`
 
-    const deps = { database, objectStore, artStore: null, accounts }
+    const deps = { database, objectStore, artStore: null, accounts, logger: silentLogger }
     const files = [new File([new Uint8Array(fakeReplay().bytes)], 'a.replay')]
     const [upload] = await uploadReplays(deps, { accountId, isOperator: true, files })
     const claimed = await claimJob(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })

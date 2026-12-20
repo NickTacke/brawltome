@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
+import { silentLogger } from '@brawltome/foundation/testing'
 import { backgroundIn, createMapPictures } from '../map-picture'
 import { recordOf } from '../match-lists'
 import type { ResultLine } from '../match-result'
@@ -135,6 +136,7 @@ describe('map pictures for a page of matches', () => {
       sql: fakeSql(queries),
       artStore: artStore(async () => bytes),
       artBaseUrl: 'https://art.test',
+      logger: silentLogger,
     })
 
     const page = [
@@ -150,14 +152,21 @@ describe('map pictures for a page of matches', () => {
   })
 
   test('a bucket that doesn’t answer leaves the map without a picture instead of failing the list', async () => {
+    const logger = { error: mock(() => undefined) }
+
     const pictures = createMapPictures({
       sql: fakeSql({ count: 0 }),
       artStore: artStore(async () => {
         throw new Error('bucket down')
       }),
       artBaseUrl: 'https://art.test',
+      logger,
     })
 
     expect(await pictures([{ patch: '11.01', mapId: 223 }])).toEqual(new Map())
+
+    expect(logger.error).toHaveBeenCalledWith('replays.map_picture.failed', expect.any(Error), {
+      path: expect.any(String),
+    })
   })
 })

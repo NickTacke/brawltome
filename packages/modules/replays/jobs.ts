@@ -239,7 +239,7 @@ async function storeMatch(
   }
 
   // best effort, outside the transaction: a match whose insights fail is still stored, and its next read tries again
-  await readMatchInsightsFor(deps, matchId).catch((error: unknown) => logInsightsFailure(matchId, error))
+  await readMatchInsightsFor(deps, matchId).catch((error: unknown) => logInsightsFailure(deps.logger, matchId, error))
 
   return 'completed'
 }

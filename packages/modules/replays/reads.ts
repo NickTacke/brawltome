@@ -42,7 +42,7 @@ async function playersOf(sql: Sql, matchIds: string[]): Promise<PlayerRow[]> {
 }
 
 /** What reading a match needs: the art bucket's address is null when this process has no art bucket. */
-export type MatchReadDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore'> & {
+export type MatchReadDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore' | 'logger'> & {
   artBaseUrl: string | null
   mapPictures: MapPictures
 }
@@ -59,7 +59,7 @@ async function insightsOrNull(deps: MatchReadDeps, row: StoredMatchRow): Promise
   try {
     return await insightsOf(deps, row)
   } catch (error) {
-    logInsightsFailure(row.id, error)
+    logInsightsFailure(deps.logger, row.id, error)
 
     return null
   }

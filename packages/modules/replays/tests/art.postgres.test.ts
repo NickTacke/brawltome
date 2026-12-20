@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob } from '../art-complete'
@@ -60,6 +60,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
       objectStore: createMemoryObjectStore(),
       artStore: createMemoryObjectStore(),
       accounts: {} as Accounts,
+      logger: silentLogger,
     }
   })
 

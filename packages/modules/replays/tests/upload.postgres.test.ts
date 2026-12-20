@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { MAX_REPLAY_BYTES } from '../limits'
 import type { UploadFile } from '../upload'
@@ -44,7 +44,10 @@ describe.skipIf(!connectionString)('uploading replays', () => {
   }
 
   function uploadFiles(accountId: string, files: UploadFile[]) {
-    return uploadReplays({ database, objectStore, accounts: {} as Accounts }, { accountId, isOperator: false, files })
+    return uploadReplays(
+      { database, objectStore, accounts: {} as Accounts, logger: silentLogger },
+      { accountId, isOperator: false, files },
+    )
   }
 
   async function jobCount(digest: string): Promise<number> {

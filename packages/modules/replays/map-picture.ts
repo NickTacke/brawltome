@@ -1,11 +1,16 @@
-import type { ObjectStore, Sql } from '@brawltome/foundation'
+import type { ModuleLogger, ObjectStore, Sql } from '@brawltome/foundation'
 import { parseArtPath } from './art-paths'
 
 // a match list shows each map's background, which the map file the art export stored for that patch names. a map
 // file is named by its content and never changes, so a picture once found is kept for the life of the process. a map
 // not drawn yet, or a bucket that didn't answer, is asked again next time
 
-export type MapPictureDeps = { sql: Sql; artStore: ObjectStore | null; artBaseUrl: string | null }
+export type MapPictureDeps = {
+  sql: Sql
+  artStore: ObjectStore | null
+  artBaseUrl: string | null
+  logger: ModuleLogger
+}
 
 export type MapRef = { patch: string; mapId: number }
 
@@ -16,7 +21,7 @@ export function mapKey({ patch, mapId }: MapRef): string {
   return `${patch}/${mapId}`
 }
 
-export function createMapPictures({ sql, artStore, artBaseUrl }: MapPictureDeps): MapPictures {
+export function createMapPictures({ sql, artStore, artBaseUrl, logger }: MapPictureDeps): MapPictures {
   const found = new Map<string, string>()
 
   async function pictureIn(path: string): Promise<string | null> {
@@ -25,7 +30,7 @@ export function createMapPictures({ sql, artStore, artBaseUrl }: MapPictureDeps)
 
       return background ? `${artBaseUrl}/${background}` : null
     } catch (error) {
-      console.error(`read the background in map file ${path}:`, error)
+      logger.error('replays.map_picture.failed', error, { path })
 
       return null
     }

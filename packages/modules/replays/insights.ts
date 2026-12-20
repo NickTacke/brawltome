@@ -1,6 +1,6 @@
 import type { LevelLayout, MatchInsights } from '@brawltome/contracts'
 import { levelLayoutSchema, matchInsightsSchema } from '@brawltome/contracts'
-import type { ObjectStore } from '@brawltome/foundation'
+import type { ModuleLogger, ObjectStore } from '@brawltome/foundation'
 import { INSIGHTS_VERSION, readMatchInsights } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { insightsKey } from './keys'
@@ -12,7 +12,7 @@ import { gunzipJson, gzipJson, readStoredLine } from './stored-json'
 // a match's insights are worked out from its stored line once, then kept in the private replays bucket. the key
 // names the build, the version of the figures and the map layout, so a new one of any of them works them out again
 
-type InsightsDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore'>
+type InsightsDeps = Pick<ReplaysDeps, 'database' | 'objectStore' | 'artStore' | 'logger'>
 
 type InsightsMatch = Pick<StoredMatchRow, 'id' | 'build' | 'patch' | 'mapId' | 'timelineKey'>
 
@@ -48,7 +48,7 @@ export async function insightsOf(deps: InsightsDeps, match: InsightsMatch): Prom
     return stored
   }
 
-  const layout = layoutPath ? await readLayout(deps.artStore, layoutPath) : null
+  const layout = layoutPath ? await readLayout(deps, layoutPath) : null
 
   // a map file that doesn't read is logged, and the match is read as if its map had no layout yet
   if (layoutPath && !layout) {
@@ -58,8 +58,8 @@ export async function insightsOf(deps: InsightsDeps, match: InsightsMatch): Prom
   return workOutInsights(deps.objectStore, match, match.timelineKey, layout)
 }
 
-export function logInsightsFailure(matchId: string, error: unknown): void {
-  console.error(`work out the insights of match ${matchId}:`, error)
+export function logInsightsFailure(logger: ModuleLogger, matchId: string, error: unknown): void {
+  logger.error('replays.insights.failed', error, { matchId })
 }
 
 // the map file the art export drew this match's map with, for its patch; none without an art bucket
@@ -93,7 +93,10 @@ async function storedInsights(
   return stored.success ? stored.data : 'missing'
 }
 
-async function readLayout(artStore: ObjectStore | null, path: string): Promise<MapLayout | null> {
+async function readLayout(
+  { artStore, logger }: Pick<InsightsDeps, 'artStore' | 'logger'>,
+  path: string,
+): Promise<MapLayout | null> {
   const bytes = await artStore?.get(path)
   const mapFile = bytes ? mapFileSchema.safeParse(parseJson(bytes)) : null
 
@@ -103,7 +106,7 @@ async function readLayout(artStore: ObjectStore | null, path: string): Promise<M
 
   const reason = mapFile ? mapFile.error.message : 'the art bucket has no such file'
 
-  console.error(`read the layout in map file ${path}: ${reason}`)
+  logger.error('replays.map_layout.unreadable', undefined, { path, reason })
 
   return null
 }

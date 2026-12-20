@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { claimJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
@@ -35,7 +35,14 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
     `
 
     await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch'`
-    deps = { database, objectStore: createMemoryObjectStore(), artStore: null, accounts: {} as Accounts }
+
+    deps = {
+      database,
+      objectStore: createMemoryObjectStore(),
+      artStore: null,
+      accounts: {} as Accounts,
+      logger: silentLogger,
+    }
   })
 
   // a stored file and, when parsed, its match built by `build`

@@ -268,6 +268,7 @@ if (replayFiles) {
     objectStore: replayFiles,
     artStore: replayArt?.store ?? null,
     accounts,
+    logger: telemetry.logger,
   })
 
   app.route('/internal/replays', createReplayWorkerRoutes({ jobs: replayJobs, token: replayConfig.workerToken }))

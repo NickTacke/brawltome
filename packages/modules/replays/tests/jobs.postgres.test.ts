@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { replaysModule } from '../index'
 import { claimJob, completeJob, failJob, releaseJob, renewLease } from '../jobs'
 import type { ReplaysDeps } from '../model'
@@ -42,7 +42,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
       },
     } as unknown as Accounts
 
-    deps = { database, objectStore: createMemoryObjectStore(), artStore: null, accounts }
+    deps = { database, objectStore: createMemoryObjectStore(), artStore: null, accounts, logger: silentLogger }
   })
 
   async function playerAccount(brawlhallaId: number | null): Promise<string> {

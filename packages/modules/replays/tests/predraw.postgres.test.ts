@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createMemoryObjectStore, createTestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, readArtFile, waitForSets } from '../art'
 import { completeArtJob } from '../art-complete'
@@ -55,6 +55,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
       objectStore: createMemoryObjectStore(),
       artStore: createMemoryObjectStore(),
       accounts: {} as Accounts,
+      logger: silentLogger,
     }
   })
 
