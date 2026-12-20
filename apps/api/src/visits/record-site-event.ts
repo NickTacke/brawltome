@@ -28,10 +28,7 @@ function recordEvent({ telemetry }: SiteVisitor, tab: EventTab, event: SiteEvent
   }
 }
 
-/**
- * Counts one thing a visitor did on the site, like a search, or that the site measured for them, like a web vital.
- * Bots and visitors over their budget are left out the way they are for page views, and the address is never logged.
- */
+// bots and visitors over their budget are left out the way they are for page views, and the address is never logged
 export async function recordSiteEvent(
   dependencies: SiteVisitDependencies,
   visitor: SiteVisitor,

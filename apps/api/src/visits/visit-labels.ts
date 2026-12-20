@@ -15,7 +15,7 @@ function isAnalyticsRoute(path: string): path is AnalyticsRoute {
   return analyticsRoutes.some((route) => route === path)
 }
 
-/** The route a path belongs to, so player ids never become metric labels. */
+// so player ids never become metric labels
 export function routeOf(path: string): AnalyticsRoute {
   const trimmed = path.length > 1 ? path.replace(/\/+$/, '') : path
 

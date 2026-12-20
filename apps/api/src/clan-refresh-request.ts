@@ -2,7 +2,7 @@ import { toClanProfileContract } from '@brawltome/clan'
 import type { ClanRefreshInputContract, ClanRefreshResponseContract } from '@brawltome/contracts'
 import type { Context } from './trpc/context'
 
-/** What a clan refresh request needs from the caller, so tRPC and oRPC can both make one. */
+// so tRPC and oRPC can both make a clan refresh request
 export type ClanRefreshContext = Pick<
   Context,
   | 'telemetry'

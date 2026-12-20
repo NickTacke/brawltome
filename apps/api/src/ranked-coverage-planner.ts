@@ -80,11 +80,8 @@ export type RankedCoveragePlannerDependencies = {
 
 type Wait = { reason: SkipReason; untilMs: number }
 
-/**
- * Keeps the ranked profiles of high-rated 1v1 players fresh, one ranked-only V0 refresh at a time and at most one
- * per call spacing. It waits whenever the V0 source is paused, the budget is past its share, a visitor's refresh is
- * in flight or another background player refresh still holds the slot.
- */
+// one ranked-only V0 refresh at a time and at most one per call spacing. it waits whenever the V0 source is paused, the
+// budget is past its share, a visitor's refresh is in flight or another background player refresh still holds the slot
 export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependencies) {
   const now = deps.now ?? Date.now
   let due: DueCoverageRefresh[] = []
@@ -237,7 +234,7 @@ export function createRankedCoveragePlanner(deps: RankedCoveragePlannerDependenc
   }
 
   return {
-    // Never throws: a failed pass only delays coverage to the next look.
+    // never throws: a failed pass only delays coverage to the next look
     async tick(): Promise<number> {
       if (now() < nextRunAt) {
         return 0

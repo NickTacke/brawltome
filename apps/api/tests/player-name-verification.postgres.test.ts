@@ -148,10 +148,10 @@ describe('Player name verification through durable operations', () => {
 
     expect(await accounts.demand.readPlayerIds()).toEqual([502])
     expect(await planner.tick()).toBe(3)
-    // A profile visit refreshes 503 through the normal ranked path before its verification runs.
+    // a profile visit refreshes 503 through the normal ranked path before its verification runs
     await control`UPDATE players.ranked_profiles SET last_success_at = clock_timestamp() WHERE brawlhalla_id = 503`
 
-    // Interactive work keeps its reserved slot ahead of queued verifications.
+    // interactive work keeps its reserved slot ahead of queued verifications
     await operations.accept({
       job: testJobContract,
       dedupeKey: `interactive:${randomUUID()}`,
@@ -224,7 +224,7 @@ describe('Player name verification through durable operations', () => {
     expect(facts.get(502)).toMatchObject({ name: 'Old B', aliases: ['Cached B'] })
     expect((await rankedPlayers.referenceById(501))?.name).toBe('New A')
 
-    // Settled pairs are neither candidates nor re-checked.
+    // settled pairs are neither candidates nor checked again
     expect((await verifications.candidates({ dedupeMs: 1, staleRecheckMs: config.staleRecheckMs })).candidates).toEqual(
       [],
     )
@@ -237,8 +237,8 @@ describe('Player name verification through durable operations', () => {
 
     expect(outcomeCounts()).toEqual({ renamed: 1, unchanged: 1, resolved_free: 1 })
 
-    // Verification never touches the on-demand reservation: with background V0 admission exhausted, users
-    // are still admitted, and verification stops at its usage ratio long before that.
+    // verification never touches the on-demand reservation: with background V0 admission exhausted, users are still
+    // admitted, and verification stops at its usage ratio long before that
     const admit = (caller: 'on-demand' | 'background') =>
       sourceAdmission.admitSource({ domain: 'brawlhalla-v0', reservationKey: randomUUID(), units: 1, caller })
 

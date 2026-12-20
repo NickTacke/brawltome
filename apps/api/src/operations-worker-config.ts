@@ -78,10 +78,8 @@ export type WorkerDatabaseSessionConfig = {
   idleInTransactionSessionTimeoutMs: number
 }
 
-/**
- * Adds connection and server-side session timeouts to the worker's connection string so every postgres.js client
- * the worker creates inherits them. Parameters already present in the URL win, so operators can still override.
- */
+// every postgres.js client the worker creates inherits these session timeouts; parameters already in the URL win, so
+// operators can still override them
 export function workerDatabaseUrl(connectionString: string, config: WorkerDatabaseSessionConfig): string {
   const url = new URL(connectionString)
 
@@ -158,7 +156,7 @@ export function leaderboardScheduleDefinitions(config: { pageDepth: number; inte
 }
 
 export type RankingRetentionConfig = {
-  // false pauses retention: the schedule is disabled and leftover runs complete without deleting anything.
+  // false pauses retention: the schedule is disabled and leftover runs complete without deleting anything
   enabled: boolean
   retentionHours: number
   maxGenerations: number
@@ -166,7 +164,7 @@ export type RankingRetentionConfig = {
   firstDueAt: string
 }
 
-// One maintenance run every 15 minutes, offset from the leaderboard windows, expires at most one bounded batch.
+// one maintenance run every 15 minutes, offset from the leaderboard windows, expires at most one bounded batch
 export function rankingRetentionScheduleDefinition(config: RankingRetentionConfig): CreateRankingRetentionSchedule {
   return {
     kind: 'ranking-retention',
@@ -180,12 +178,10 @@ export function rankingRetentionScheduleDefinition(config: RankingRetentionConfi
   }
 }
 
-/**
- * Once a week, half an hour after 10:00 UTC on Thursday. The in-game week turns over on Thursday with the daily reset,
- * 5am Eastern: 09:00 UTC in summer and 10:00 UTC in winter. A fixed UTC time can't follow daylight saving, so it sits
- * after the later of the two. The first run is a week after the release that adds it, so the old worker, which doesn't
- * know the kind, is gone by then. A failing guild or a V1 outage spends no attempt, so the 20 are for database errors.
- */
+// half an hour after 10:00 UTC on Thursday. the in-game week turns over on Thursday with the daily reset, 5am Eastern:
+// 09:00 UTC in summer and 10:00 UTC in winter. a fixed UTC time can't follow daylight saving, so it sits after the
+// later of the two. the first run is a week after the release that adds it, so the old worker, which doesn't know the
+// kind, is gone by then. a failing guild or a V1 outage spends no attempt, so the 20 are for database errors
 export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshotSchedule {
   return {
     kind: 'clan-weekly-snapshot',
@@ -201,20 +197,20 @@ export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshot
 }
 
 export type LeaderboardDeepCrawlConfig = {
-  // false disables the region schedules; runs already materialized still complete.
+  // false disables the region schedules; runs already materialized still complete
   enabled: boolean
   intervalMs: number
   firstDueAt: string
-  // Pause after each page. Pages took ~0.33 s unpaced in production, so 150 ms gives ~2 pages/s: a full 1v1 pass
-  // (~5,600 pages) in ~45 minutes at roughly 600 V1 calls per 5 minutes, well under the 1800 limit.
+  // pause after each page. pages took ~0.33 s unpaced in production, so 150 ms gives ~2 pages/s: a full 1v1 pass
+  // (~5,600 pages) in ~45 minutes at roughly 600 V1 calls per 5 minutes, well under the 1800 limit
   pageDelayMs: number
-  // Solo 2v2 (~800 pages) and fixed 2v2 teams (~2,600 pages) run less often so an hourly 1v1 pass still fits the hour
-  // on the single leaderboard slot.
+  // solo 2v2 (~800 pages) and fixed 2v2 teams (~2,600 pages) run less often so an hourly 1v1 pass still fits the hour
+  // on the single leaderboard slot
   soloIntervalMs: number
   teamsIntervalMs: number
 }
 
-// One crawl per region per interval, spread evenly so the regions never compete for V1 admission at once.
+// one crawl per region per interval, spread evenly so the regions never compete for V1 admission at once
 export function leaderboardDeepCrawlScheduleDefinitions(
   config: LeaderboardDeepCrawlConfig,
 ): CreateLeaderboardDeepCrawlSchedule[] {
@@ -234,13 +230,13 @@ export function leaderboardDeepCrawlScheduleDefinitions(
       workClass: 'leaderboard' as const,
       intervalMs,
       firstDueAt: new Date(baseDueAt + offsetMs + index * staggerMs).toISOString(),
-      // The original 1v1 schedules carry no mode; keeping their payload keeps their definition unchanged.
+      // the original 1v1 schedules carry no mode; keeping their payload keeps their definition unchanged
       payload: mode === '1v1' ? { region, intervalMs } : { mode, region, intervalMs },
       provenance: { source: 'leaderboard-deep-crawl-schedule', requestedBy: 'proactive-freshness' },
     }))
   }
 
-  // Solo 2v2 regions start halfway between the 1v1 ones; each mode then keeps its own cadence.
+  // solo 2v2 regions start halfway between the 1v1 ones; each mode then keeps its own cadence
   return [
     ...definitions('1v1', config.intervalMs, 0),
     ...definitions(
@@ -268,9 +264,9 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
     backgroundWeights: readBackgroundWeights(env),
   }
 
-  // Retryable failures back off exponentially (2s, 6s, then capped at 15s by default) with +/-20% jitter so a
-  // brief upstream hiccup is ridden out across four interactive attempts while the whole retry window stays
-  // inside the ~30s the profile page waits for a refresh. Rate-limited work keeps its Retry-After delay.
+  // retryable failures back off exponentially (2s, 6s, then capped at 15s by default) with +/-20% jitter so a brief
+  // upstream hiccup is ridden out across four interactive attempts while the whole retry window stays inside the ~30s
+  // the profile page waits for a refresh. rate-limited work keeps its Retry-After delay
   const retryDelayMs = parsePositiveInteger(env.OPERATIONS_RETRY_DELAY_MS, {
     name: 'OPERATIONS_RETRY_DELAY_MS',
     fallback: 2_000,
@@ -303,8 +299,8 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
     maximum: 5_000,
   })
 
-  // After a dead-lettered discovery reconciliation, wait 5 minutes (doubling per consecutive failure, capped at
-  // an hour) before enqueueing another one instead of re-enqueueing on every scheduler tick.
+  // after a dead-lettered discovery reconciliation, wait 5 minutes (doubling per consecutive failure, capped at an
+  // hour) before enqueueing another one instead of enqueueing again on every scheduler tick
   const reconciliationFailureBackoffMs = parseBoundedInteger(env.DISCOVERY_RECONCILIATION_FAILURE_BACKOFF_MS, {
     name: 'DISCOVERY_RECONCILIATION_FAILURE_BACKOFF_MS',
     fallback: 5 * 60 * 1000,
@@ -336,15 +332,15 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       fallback: 100,
       maximum: 1_000,
     }),
-    // Exit (and let Docker restart the worker) when no loop has iterated for 10 minutes: every call is hung.
+    // exit (and let Docker restart the worker) when no loop has iterated for 10 minutes: every call is hung
     stallTimeoutMs: parseBoundedInteger(env.OPERATIONS_STALL_TIMEOUT_MS, {
       name: 'OPERATIONS_STALL_TIMEOUT_MS',
       fallback: 10 * 60 * 1000,
       minimum: 60_000,
       maximum: 60 * 60 * 1000,
     }),
-    // Worker statements are batched (discovery reconciliation streams ~188s as many short statements), so a
-    // 5-minute per-statement and idle-in-transaction ceiling only ends sessions that are genuinely stuck.
+    // worker statements are batched (discovery reconciliation streams ~188s as many short statements), so a 5-minute
+    // per-statement and idle-in-transaction ceiling only ends sessions that are really stuck
     database: {
       connectTimeoutSeconds: parseBoundedInteger(env.OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS, {
         name: 'OPERATIONS_DATABASE_CONNECT_TIMEOUT_SECONDS',
@@ -366,8 +362,8 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
       }),
     } satisfies WorkerDatabaseSessionConfig,
     discovery: {
-      // Full-snapshot reconciliation reads every player in long single statements; the worker-wide 5 min limit
-      // cancelled it (SQLSTATE 57014) and turned it into a retry loop, so discovery sessions get their own ceiling.
+      // full-snapshot reconciliation reads every player in long single statements; the worker-wide 5 min limit
+      // cancelled it (SQLSTATE 57014) and turned it into a retry loop, so discovery sessions get their own ceiling
       statementTimeoutMs: parseBoundedInteger(env.OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS, {
         name: 'OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS',
         fallback: 30 * 60 * 1000,
@@ -433,7 +429,7 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
         minimum: minLeaderboardDeepCrawlIntervalMs,
         maximum: maxLeaderboardDeepCrawlIntervalMs,
       }),
-      // Hourly windows start after the first 3-hour pass; regions then stay staggered across the hour.
+      // hourly windows start after the first 3-hour pass; regions then stay staggered across the hour
       firstDueAt: '2026-10-07T19:30:00.000Z',
       pageDelayMs: deepCrawlPageDelayMs,
       soloIntervalMs: parseBoundedInteger(env.DEEP_CRAWL_SOLO_INTERVAL_MS, {

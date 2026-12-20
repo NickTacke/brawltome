@@ -15,10 +15,9 @@ type ModuleProcedures<TModules extends readonly BrawltomeModule[]> = {
   [TModule in Extract<TModules[number], ModuleWithRoutes> as TModule['name']]: ReturnType<TModule['routes']>
 }
 
-/** The API's own procedure groups beside status, for work that spans modules, like a refresh asked for by a visitor. */
+// for work that spans modules, like a refresh asked for by a visitor
 type ApiProcedures = Record<string, Router<AnyContractRouter, OrpcContext>>
 
-/** The groups serve.ts passes in. */
 export type ServedApiProcedures = {
   refresh: ReturnType<typeof createVisitorRefreshProcedures>
   views: ReturnType<typeof createVisitorViewProcedures>
@@ -38,7 +37,7 @@ function checkNoNameClash(modules: readonly BrawltomeModule[], apiProcedures: Ap
   }
 }
 
-/** The API's own procedures, plus the procedures of every listed module under that module's name. */
+// every listed module's procedures go under that module's name
 export function createOrpcRouter<TModules extends readonly BrawltomeModule[], TApiProcedures extends ApiProcedures>(
   modules: TModules,
   runtime: ModuleRuntime,

@@ -1,6 +1,6 @@
 import type { Context } from './trpc/context'
 
-/** What recording a profile view needs from the caller, so tRPC and oRPC can both record one. */
+// so tRPC and oRPC can both record a profile view
 export type ProfileViewContext = Pick<Context, 'telemetry' | 'requestAdmission' | 'profileViews' | 'clientIp' | 'isBot'>
 
 function recordTelemetry(record: () => void): void {
@@ -11,8 +11,8 @@ function recordTelemetry(record: () => void): void {
   }
 }
 
-// Counts a profile view for background refresh demand. Bots are not demand, and each visitor has a view budget (no
-// challenge: over it the view is simply not counted); failures never reach the visitor.
+// counts a profile view for background refresh demand. bots aren't demand, and each visitor has a view budget (no
+// challenge: over it the view is simply not counted); failures never reach the visitor
 export async function recordProfileView(ctx: ProfileViewContext, brawlhallaId: number): Promise<{ recorded: boolean }> {
   if (ctx.isBot || !ctx.profileViews) {
     return { recorded: false }

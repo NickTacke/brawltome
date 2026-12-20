@@ -24,7 +24,6 @@ const openApiGenerator = new OpenAPIGenerator({
   schemaConverters: [new ZodToJsonSchemaConverter()],
 })
 
-// any router whose procedures run on the context this file creates
 type MountableRouter = Router<AnyContractRouter, OrpcContext>
 type OpenApiDocument = Awaited<ReturnType<typeof openApiGenerator.generate>>
 

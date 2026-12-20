@@ -48,7 +48,6 @@ export function createOrpcContext(request: Request, options: OrpcContextOptions)
 
 export const procedure = os.$context<OrpcContext>()
 
-/** The API's own procedures that only BrawlTome's services may call, guarded like foundation's internalProcedure. */
 export const internalApiProcedure = procedure
   .$route({
     spec: (operation) => ({ ...operation, security: [{ [internalSecuritySchemeName]: [] }] }),

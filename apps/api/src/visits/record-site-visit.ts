@@ -12,10 +12,8 @@ export type SiteVisitDependencies = {
   eventLimiter: VisitLimiter
 }
 
-/**
- * Counts one page view of the site: a pageview metric by route and device, and a log line whose visitor key the
- * dashboards count once per day. The address only goes into the key, it is never logged.
- */
+// a pageview metric by route and device, and a log line whose visitor key the dashboards count once per day. the
+// address only goes into the key, it is never logged
 export async function recordSiteVisit(
   dependencies: SiteVisitDependencies,
   visitor: SiteVisitor,

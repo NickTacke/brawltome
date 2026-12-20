@@ -232,9 +232,9 @@ describe('real production runtime lifecycle', () => {
         waitForRuntimeReady(workers[1], workerPortTwo, 'second worker replica'),
       ])
 
-      // 'leased' is only a transient state (the delayed effect holds it for ~2s). Under load the second replica can
+      // 'leased' is only a transient state (the delayed effect holds it for ~2s). under load the second replica can
       // take longer than that to become ready, so requiring a poll to observe it is a race; the single succeeded
-      // attempt and single effect asserted below are the durable proof that exactly one replica leased the work.
+      // attempt and single effect asserted below prove that exactly one replica leased the work
       await waitFor(
         async () => (await operations.inspect(accepted.operationId)).operation.status === 'succeeded',
         'overlap proof effect',

@@ -85,8 +85,8 @@ export async function loadFullLaunchCohortCandidates(
   return loadedSnapshots.length === snapshots.length ? loadedSnapshots : null
 }
 
-// A full candidate load pages through every launch region's 1v1 leaderboard (~900 queries). Reconciliation runs on
-// every worker tick, so read one row per region first and only reload when a region published a new generation.
+// a full candidate load pages through every launch region's 1v1 leaderboard (~900 queries). reconciliation runs on
+// every worker tick, so it reads one row per region first and only reloads when a region published a new generation
 async function launchSourceMayHaveChanged(
   ranking: Pick<RankingQueries, 'getLeaderboard'>,
   sourceGenerationId: string | undefined,
@@ -98,7 +98,7 @@ async function launchSourceMayHaveChanged(
     })),
   )
 
-  // Matches the full load: an unavailable region leaves nothing to reconcile.
+  // matches the full load: an unavailable region leaves nothing to reconcile
   if (heads.some(({ head }) => head.status === 'unavailable')) {
     return false
   }

@@ -38,7 +38,7 @@ export function buildSessionCookie(rawToken: string, maxAgeSec: number): string 
   return serialize(SESSION_COOKIE, rawToken, { maxAgeSec, domain: sessionCookieDomain })
 }
 
-/** Clears the session cookie, and the host-only copy from before SESSION_COOKIE_DOMAIN was set. */
+// also clears the host-only copy from before SESSION_COOKIE_DOMAIN was set
 export function clearSessionCookies(domain: string | undefined): string[] {
   const clearHostOnly = serialize(SESSION_COOKIE, '', { maxAgeSec: 0 })
 
@@ -49,10 +49,8 @@ export function clearSessionCookies(domain: string | undefined): string[] {
   return [clearHostOnly, serialize(SESSION_COOKIE, '', { maxAgeSec: 0, domain })]
 }
 
-/**
- * Sets a session the visitor already holds again. Once SESSION_COOKIE_DOMAIN is set, this moves a host-only cookie
- * from before onto the domain, where the site can read it too.
- */
+// once SESSION_COOKIE_DOMAIN is set, this moves a host-only cookie from before onto the domain, where the site can read
+// it too
 export function reissueSessionCookies(rawToken: string, maxAgeSec: number, domain: string | undefined): string[] {
   const sessionCookie = serialize(SESSION_COOKIE, rawToken, { maxAgeSec, domain })
 

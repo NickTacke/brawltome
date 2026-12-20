@@ -5,7 +5,7 @@ import { internalApiProcedure } from './context'
 
 export type VisitorViewDependencies = Pick<ProfileViewContext, 'requestAdmission' | 'profileViews'>
 
-/** Page views the site counts on behalf of a visitor, under the same bot check and view budget as tRPC's. */
+// same bot check and view budget as tRPC's
 export function createVisitorViewProcedures(dependencies: VisitorViewDependencies) {
   const player = internalApiProcedure
     .route({

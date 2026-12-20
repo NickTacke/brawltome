@@ -12,7 +12,7 @@ function fakeSource() {
     listens: 0,
     unlistens: 0,
     fail: false,
-    /** While set, LISTEN stays pending until the promise resolves, as when Postgres is slow to accept it. */
+    // while set, LISTEN stays pending until the promise resolves, as when Postgres is slow to accept it
     gate: undefined as Promise<void> | undefined,
     onSettled: undefined as ((event: PlayerRefreshSettled) => void) | undefined,
     onListen: undefined as (() => void) | undefined,

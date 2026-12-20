@@ -262,7 +262,7 @@ describe('durable Refresh Operations', () => {
         provenance: { source: 'telemetry-test' },
       })
 
-      // A long crawl created two hours ago that just yielded a slice and is runnable again.
+      // a long crawl created two hours ago that just yielded a slice and is runnable again
       await control`
         UPDATE queue.operations
         SET created_at = clock_timestamp() - interval '2 hours', available_at = clock_timestamp() - interval '1 second'
@@ -275,7 +275,7 @@ describe('durable Refresh Operations', () => {
       expect(ageMs).toBeGreaterThan(0)
       expect(ageMs).toBeLessThan(60 * 60 * 1000)
     } finally {
-      // Later tests lease leaderboard work from this shared database; leave nothing pending behind.
+      // later tests lease leaderboard work from this shared database, so nothing is left pending
       if (yielded) {
         await control`DELETE FROM queue.operations WHERE id = ${yielded.operationId}`
       }
@@ -631,7 +631,7 @@ describe('durable Refresh Operations', () => {
         'interactive-player-refresh',
       )
 
-      // Leasing and checkpoints are not terminal: nothing is announced yet.
+      // leasing and checkpoints aren't terminal: nothing is announced yet
       expect(await operations.commitInteractiveSection(lease, 'ranked')).toBe('transitioned')
       expect(await operations.complete(lease)).toBe('transitioned')
 
@@ -1570,9 +1570,9 @@ describe('durable Refresh Operations', () => {
     )
 
     expect(await operations.commitInteractiveSection(splitLease, 'ranked')).toBe('transitioned')
-    // The scheduler reads due watermarks as millisecond-precision JS Dates, so the watermark must be a whole
-    // millisecond that is strictly after the ranked checkpoint, or a fast database can place both in one
-    // millisecond and the truncated watermark would count the ranked checkpoint as post-watermark.
+    // the scheduler reads due watermarks as millisecond-precision JS Dates, so the watermark must be a whole
+    // millisecond strictly after the ranked checkpoint, or a fast database can place both in one millisecond and the
+    // truncated watermark would count the ranked checkpoint as post-watermark
     let watermarked = 0
 
     for (let attempt = 0; watermarked === 0 && attempt < 1_000; attempt += 1) {

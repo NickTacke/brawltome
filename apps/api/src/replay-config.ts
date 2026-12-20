@@ -18,10 +18,6 @@ const storageNames = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET
 const artNames = ['ART_R2_BUCKET', 'ART_R2_ACCESS_KEY_ID', 'ART_R2_SECRET_ACCESS_KEY', 'ART_BASE_URL'] as const
 const accountIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-/**
- * The replay worker's token, the R2 buckets for replay files and art, and the operator accounts, from the
- * environment.
- */
 export function readReplayConfig(env: Env): ReplayConfig {
   const workerToken = env.REPLAY_WORKER_TOKEN
 

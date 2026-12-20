@@ -253,8 +253,8 @@ export async function runOperationsWorker({
     }
   }
 
-  // Every loop iteration, including ones that only find the database unavailable, counts as progress. If no loop
-  // has iterated for stallTimeoutMs, every loop is blocked on a hung call and the process should be replaced.
+  // every loop iteration, including ones that only find the database unavailable, counts as progress. if no loop has
+  // iterated for stallTimeoutMs, every loop is blocked on a hung call and the process should be replaced
   let lastProgressAt = Date.now()
 
   function markProgress(): void {

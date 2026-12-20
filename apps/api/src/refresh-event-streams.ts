@@ -1,12 +1,10 @@
 import type { PlayerRefreshSettled } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 
-/**
- * Server-sent events that tell a profile page its player refresh settled, so the page refetches at once instead of
- * polling. Every stream in the process shares one LISTEN (opened lazily on the first stream); streams are capped per
- * process and per client IP, short-lived (closed once the refresh settles, or after `maxStreamMs`), and ended when the
- * process announces shutdown so browsers reconnect to the replacement container.
- */
+// server-sent events tell a profile page its player refresh settled, so the page refetches at once instead of polling.
+// every stream in the process shares one LISTEN (opened lazily on the first stream); streams are capped per process and
+// per client IP, short-lived (closed once the refresh settles, or after maxStreamMs), and ended when the process
+// announces shutdown so browsers reconnect to the replacement container
 export type RefreshSettledSource = {
   listenPlayerRefreshSettled(
     onSettled: (event: PlayerRefreshSettled) => void,
@@ -19,16 +17,14 @@ export type RefreshEventStreamsOptions = {
   telemetry: Pick<Telemetry, 'metrics' | 'logger'>
   maxStreams?: number
   maxStreamsPerClient?: number
-  /** Comment lines that keep Cloudflare (100 s) and Traefik from treating the stream as idle. */
+  // comment lines that keep Cloudflare (100 s) and Traefik from treating the stream as idle
   keepAliveMs?: number
-  /** Upper bound on one stream; the browser's EventSource reconnects on its own when it ends. */
+  // the browser's EventSource reconnects on its own when a stream ends
   maxStreamMs?: number
-  /** Reconnection delay the browser applies after the server ends a stream. */
+  // reconnection delay the browser applies after the server ends a stream
   retryMs?: number
-  /**
-   * The LISTEN is released once no stream has been open this long. postgres.js re-LISTENs after a dropped connection
-   * but gives up silently if that reconnect fails, so releasing when idle bounds how long a dead LISTEN can linger.
-   */
+  // the LISTEN is released once no stream has been open this long. postgres.js LISTENs again after a dropped connection
+  // but gives up silently if that reconnect fails, so releasing when idle bounds how long a dead LISTEN can linger
   idleReleaseMs?: number
 }
 
@@ -60,7 +56,7 @@ const encoder = new TextEncoder()
 
 const streamHeaders = {
   'content-type': 'text/event-stream; charset=utf-8',
-  // no-transform keeps Cloudflare from compressing (and so buffering) the stream.
+  // no-transform keeps Cloudflare from compressing (and so buffering) the stream
   'cache-control': 'no-store, no-transform',
   'x-accel-buffering': 'no',
 }
@@ -99,7 +95,7 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
     }
   }
 
-  // After a LISTEN reconnect, settlements sent while the connection was down are lost: every open page refetches.
+  // settlements sent while a LISTEN reconnected are lost, so every open page refetches
   function onReconnected() {
     logger.warn('refresh_events.listen.reconnected', { streams: openStreams })
     for (const streams of streamsByPlayer.values()) {
@@ -151,7 +147,7 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
     try {
       await (await current).unlisten()
     } catch {
-      // A LISTEN that failed has nothing to release.
+      // a LISTEN that failed has nothing to release
     }
   }
 
@@ -213,7 +209,7 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
       return Response.json({ error: 'refresh_events_unavailable' }, { status: 503, headers: { 'retry-after': '5' } })
     }
 
-    // Shutdown may have been announced or capacity taken while LISTEN was being established.
+    // shutdown may have been announced or capacity taken while LISTEN was being established
     if (draining) {
       return reconnectLater()
     }
@@ -225,7 +221,7 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
     }
 
     if (input.signal?.aborted) {
-      // The request that opened the LISTEN may have gone away; let the idle release reclaim it.
+      // the request that opened the LISTEN may have gone away; the idle release reclaims it
       releaseWhenIdle()
 
       return new Response(null, { status: 204 })
@@ -280,7 +276,7 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
           try {
             controller.close()
           } catch {
-            // Already closed by the client.
+            // already closed by the client
           }
         }
       },
@@ -309,14 +305,14 @@ export function createRefreshEventStreams(options: RefreshEventStreamsOptions) {
     timers.keepAlive = setInterval(() => stream.write(': keep-alive\n\n'), keepAliveMs)
     timers.expiry = setTimeout(() => stream.close('expired'), maxStreamMs)
 
-    // `ready` tells the page the subscription is live: it refetches once, so a refresh that settled before the
-    // stream opened is not missed.
+    // ready tells the page the subscription is live: it refetches once, so a refresh that settled before the stream
+    // opened isn't missed
     stream.write(`retry: ${retryMs}\nevent: ready\ndata: {}\n\n`)
 
     return new Response(body, { status: 200, headers: streamHeaders })
   }
 
-  /** Ends every open stream and answers new ones with a reconnect hint; called when shutdown is announced. */
+  // also answers new streams with a reconnect hint; called when shutdown is announced
   function drain() {
     draining = true
     for (const streams of streamsByPlayer.values()) {

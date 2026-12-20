@@ -173,11 +173,9 @@ async function reserveOwnRefresh(
   return { outcome: 'accepted', operationId: reserved.operationId, retry: { kind: 'poll', afterSeconds: 2 } }
 }
 
-/**
- * Asks for a refresh of the player's stale sections. A visitor waits on a refresh already holding the player when it
- * covers their sections. A queued one that doesn't is taken over once they pass verification and admission; one that
- * is running or being admitted for someone else has them ask again shortly.
- */
+// a visitor waits on a refresh already holding the player when it covers their sections. a queued one that doesn't is
+// taken over once they pass verification and admission; one that is running or being admitted for someone else has them
+// ask again shortly
 export async function requestInteractivePlayerRefresh(
   request: InteractivePlayerRefreshRequest,
 ): Promise<RefreshOutcomeContract> {

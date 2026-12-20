@@ -5,7 +5,7 @@ import { deviceOf } from './visit-labels'
 
 type WebVitalEvent = Extract<SiteEventInputContract, { name: 'vitals' }>
 
-/** One web vital of a page load, as a sample for the loading speed panels. Nothing is logged for it. */
+// a sample for the loading speed panels; nothing is logged for it
 export function recordWebVital({ metrics }: Pick<Telemetry, 'metrics'>, tab: EventTab, event: WebVitalEvent): void {
   const device = deviceOf(event.viewportWidth)
 

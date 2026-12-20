@@ -3,7 +3,7 @@ import { CAREER_FRESHNESS_SECONDS, RANKED_FRESHNESS_SECONDS } from '@brawltome/p
 import { requestInteractivePlayerRefresh } from './interactive-player-refresh'
 import type { Context } from './trpc/context'
 
-/** What a player refresh request needs from the caller, so tRPC and oRPC can both make one. */
+// so tRPC and oRPC can both make a player refresh request
 export type PlayerRefreshContext = Pick<
   Context,
   | 'telemetry'

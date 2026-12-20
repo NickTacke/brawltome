@@ -83,7 +83,7 @@ describe('Leaderboard deep crawl operations', () => {
         WHERE operation.kind = 'leaderboard-deep-crawl'
       `
 
-      // Every enabled region and mode, each keyed to its schedule so a later window cannot stack a second crawl.
+      // every enabled region and mode, each keyed to its schedule so a later window can't stack a second crawl
       expect(keys).toHaveLength(definitions.length - 1)
       for (const { dedupe_key, schedule_id } of keys) {
         expect(dedupe_key).toBe(`schedule:${schedule_id}:deep-crawl`)

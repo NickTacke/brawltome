@@ -10,7 +10,7 @@ const failedBackoffMs = 7 * dayMs
 const viewRetentionDays = 30
 const viewTrimIntervalMs = hourMs
 
-// 'repeat' players were viewed on two or more days in the window and go first.
+// 'repeat' players were viewed on two or more days in the window and go first
 export type FreshnessTier = 'repeat' | 'single'
 
 export type FreshnessPlannerConfig = {
@@ -63,7 +63,7 @@ export function readFreshnessPlannerConfig(env: NodeJS.ProcessEnv): FreshnessPla
 
 export type ViewDemand = { brawlhallaId: number; viewDays: number }
 
-// Merges both demand signals per player: profile view days and on-request refresh days.
+// both demand signals per player: profile view days and on-request refresh days
 export function mergeViewDemand(...sources: ReadonlyArray<readonly ViewDemand[]>): ViewDemand[] {
   const merged = new Map<number, number>()
 
@@ -77,13 +77,13 @@ export function mergeViewDemand(...sources: ReadonlyArray<readonly ViewDemand[]>
 }
 
 // active: the player's leaderboard standing changed since their last full refresh, so their legend, team and career
-// numbers have likely moved too.
+// numbers have likely moved too
 export type DueRefresh = { brawlhallaId: number; tier: FreshnessTier; refreshedAt: Date | null; active: boolean }
 
-// Players whose full profile is older than the refresh interval: repeat viewers first, then players who played ranked
-// since their last refresh, then the oldest data.
-// One planner attempt per interval and a week's rest after a dead letter keep a player whose V0 refresh keeps failing
-// from holding the slots, spending the budget, or paging every interval.
+// players whose full profile is older than the refresh interval: repeat viewers first, then players who played ranked
+// since their last refresh, then the oldest data. one planner attempt per interval and a week's rest after a dead
+// letter keep a player whose V0 refresh keeps failing from holding the slots, spending the budget, or paging every
+// interval
 export function dueRefreshes(input: {
   demand: readonly ViewDemand[]
   lastRefreshed: ReadonlyMap<number, Date | null>
@@ -148,8 +148,8 @@ export function createFreshnessPlanner(deps: {
 }) {
   const now = deps.now ?? Date.now
 
-  // Attempt history must cover the longest cooldown, not just the demand window, or a short window would let a
-  // player's older planned or failed attempt drop out and re-queue them early.
+  // attempt history must cover the longest cooldown, not just the demand window, or a short window would let a player's
+  // older planned or failed attempt drop out and queue them again early
   const attemptHistoryDays = Math.max(
     deps.config.windowDays,
     Math.ceil(failedBackoffMs / dayMs),
@@ -185,9 +185,9 @@ export function createFreshnessPlanner(deps: {
       return 0
     }
 
-    // Few in flight at a time keeps V0 calls spread out and the monitoring queue short; a visitor arriving while one
-    // is still queued promotes it to interactive work (reserveInteractivePlayerRefresh). Coverage and Primary
-    // refreshes count too, so background player refreshes never add up to a V0 burst.
+    // few in flight at a time keeps V0 calls spread out and the monitoring queue short; a visitor arriving while one is
+    // still queued promotes it to interactive work (reserveInteractivePlayerRefresh). coverage and primary refreshes
+    // count too, so background player refreshes never add up to a V0 burst
     const slots = deps.config.batch - (await deps.operations.activeBackgroundPlayerRefreshes())
 
     if (slots <= 0) {
@@ -258,7 +258,7 @@ export function createFreshnessPlanner(deps: {
   }
 
   return {
-    // Never throws: a failed plan only delays background refreshes to the next interval.
+    // never throws: a failed plan only delays background refreshes to the next interval
     async tick(): Promise<number> {
       if (!deps.config.enabled || now() < nextRunAt) {
         return 0

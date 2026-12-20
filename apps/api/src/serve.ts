@@ -394,7 +394,7 @@ const instrumentedFetch = instrumentHttpHandler(
       return app.fetch(verifiedRequest)
     }
 
-    // Event streams outlive Bun's 10 s idle timeout between keep-alives; each stream bounds its own lifetime.
+    // event streams outlive Bun's 10 s idle timeout between keep-alives; each stream bounds its own lifetime
     if (pathname.startsWith('/events/')) {
       server.current?.timeout(request, 0)
     }
@@ -428,10 +428,10 @@ function requestShutdown(): void {
   }
 
   shutdownRequested = true
-  // Keep serving while /health/serving reports draining, so Traefik stops routing here before admission stops.
+  // keep serving while /health/serving reports draining, so Traefik stops routing here before admission stops
   lifecycle.announceShutdown()
-  // End open event streams now: browsers reconnect after the stream's retry delay and land on the replacement once
-  // Traefik's serving check drops this container; until then this process answers them with another retry hint.
+  // open event streams end now: browsers reconnect after the stream's retry delay and land on the replacement once
+  // Traefik's serving check drops this container; until then this process answers them with another retry hint
   refreshEvents.drain()
 
   setTimeout(() => {

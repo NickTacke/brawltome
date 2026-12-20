@@ -781,8 +781,8 @@ describe('PostgreSQL interactive refresh admission', () => {
     })
 
     const executing = runOneWithJobs(operations, 'renew-interactive-worker', {
-      // Wide margins: a 40 ms renewal cadence on a 200 ms lease missed renewals on loaded CI runners, so the lease
-      // expired mid-section and completion was rejected. The section still outlives the initial lease.
+      // wide margins: a 40 ms renewal cadence on a 200 ms lease missed renewals on loaded CI runners, so the lease
+      // expired mid-section and completion was rejected. the section still outlives the initial lease
       leaseMs: 1_000,
       renewEveryMs: 100,
       retryDelayMs: 0,

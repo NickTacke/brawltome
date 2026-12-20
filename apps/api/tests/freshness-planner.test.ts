@@ -94,11 +94,11 @@ describe('freshness planner', () => {
     ])
 
     const lastPlayed = new Map<number, Date>([
-      // Played after the last refresh: active.
+      // played after the last refresh: active
       [2, new Date(now - 2 * hour)],
-      // Played before the last refresh: nothing new.
+      // played before the last refresh: nothing new
       [3, new Date(now - 35 * hour)],
-      // Never refreshed but seen on the leaderboard: active.
+      // never refreshed but seen on the leaderboard: active
       [4, new Date(now - 50 * hour)],
     ])
 
@@ -185,7 +185,7 @@ describe('freshness planner', () => {
     expect(await instance.tick()).toBe(3)
     expect(enqueued).toEqual([[1, 2, 3]])
     expect(trims()).toBe(1)
-    // Throttled until the next interval.
+    // throttled until the next interval
     expect(await instance.tick()).toBe(0)
   })
 
@@ -198,7 +198,7 @@ describe('freshness planner', () => {
   test('reads attempt history past a short demand window so cooldowns still hold', async () => {
     const day = 24 * hour
 
-    // The fake history behaves like the operations query: only attempts inside the requested window come back.
+    // the fake history behaves like the operations query: only attempts inside the requested window come back
     const history = [
       { brawlhallaId: 1, lastPlannedAt: new Date(now - 2 * day), lastFailedAt: new Date(now - 2 * day) },
       { brawlhallaId: 2, lastPlannedAt: new Date(now - 9 * day), lastFailedAt: new Date(now - 9 * day) },
@@ -233,7 +233,7 @@ describe('freshness planner', () => {
     })
 
     expect(await instance.tick()).toBe(1)
-    // The week-long failure cooldown outlasts the one-day view window.
+    // the week-long failure cooldown outlasts the one-day view window
     expect(requestedWindows).toEqual([7])
     expect(enqueued).toEqual([[2]])
   })

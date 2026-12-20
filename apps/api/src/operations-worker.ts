@@ -428,7 +428,7 @@ const leaderboardSchedules = leaderboardScheduleDefinitions(workerConfig.leaderb
 const rankingRetentionSchedule = rankingRetentionScheduleDefinition(workerConfig.rankingRetention)
 const deepCrawlSchedules = leaderboardDeepCrawlScheduleDefinitions(workerConfig.deepCrawl)
 
-// The same rolling-window usage request admission enforces and source_quota_used reports.
+// the same rolling-window usage request admission enforces and source_quota_used reports
 async function readV0SourceUsage() {
   const usage = await requestAdmission.inspectCurrentUsage()
   const v0 = usage.domains.find(({ domain }) => domain === 'brawlhalla-v0')

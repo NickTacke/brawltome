@@ -41,7 +41,7 @@ function createVisitor(context: OrpcContext, input: VisitorRefreshInputContract,
   }
 }
 
-/** Refreshes the site asks for on behalf of a visitor, under the same admission, challenge and budget as tRPC's. */
+// same admission, challenge and budget as tRPC's
 export function createVisitorRefreshProcedures(dependencies: VisitorRefreshDependencies) {
   const { refreshTrustSecret, now = Date.now } = dependencies
 

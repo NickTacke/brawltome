@@ -79,8 +79,8 @@ export function createRuntimeLifecycle(options: RuntimeLifecycleOptions) {
     }
   }
 
-  // Reports draining to health checks while still admitting work, so a proxy can route new requests elsewhere
-  // before admission stops.
+  // reports draining to health checks while still admitting work, so a proxy can route new requests elsewhere before
+  // admission stops
   function announceShutdown(): void {
     shutdownAnnounced = true
   }

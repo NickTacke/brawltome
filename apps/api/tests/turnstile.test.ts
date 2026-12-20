@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test'
 import { verifyTurnstile, verifyTurnstileResult } from '../src/auth/turnstile'
 
-// Assigning undefined to process.env stores the string 'undefined', so unset by deleting the key.
+// assigning undefined to process.env stores the string 'undefined', so unset by deleting the key
 function restoreEnv(env: Record<string, string | undefined>, name: string, value: string | undefined) {
   if (value === undefined) {
     Reflect.deleteProperty(env, name)

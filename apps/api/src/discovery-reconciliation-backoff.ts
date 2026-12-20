@@ -6,9 +6,10 @@ type OwnerState = {
   cooldownUntil: number
 }
 
-// A dead-lettered reconciliation never writes discovery.reconciliation_runs, so `reconciliationDue` stays true and
-// the scheduler would enqueue a replacement on every tick. Track the run this worker enqueued and, once it is
-// dead-lettered, hold off for a cooldown that doubles with each consecutive failure (capped) until a run succeeds.
+// a dead-lettered reconciliation never writes discovery.reconciliation_runs, so reconciliationDue stays true and the
+// scheduler would enqueue a replacement on every tick. the run this worker enqueued is tracked instead, and once it is
+// dead-lettered the scheduler holds off for a cooldown that doubles with each consecutive failure (capped) until a run
+// succeeds
 export function createDiscoveryReconciliationBackoff(options: {
   baseMs: number
   maxMs: number

@@ -11,7 +11,6 @@ type DailyVisitorKeyOptions = {
   readTimeoutMs: number
 }
 
-/** The keys of one utc day, made with that day's salt. */
 export type DayVisitorKeys = {
   day: string
   keyFor(address: string, userAgent: string): string
@@ -74,11 +73,9 @@ function withinTime<T>(pending: Promise<T>, timeoutMs: number, action: string): 
   return Promise.race([pending, timeout]).finally(() => clearTimeout(timer))
 }
 
-/**
- * Keys that tell visitors of one utc day apart without naming them: a hash of address and browser, mixed with a
- * random secret that every api process shares for the day. It is read once a day and kept in memory until the day
- * changes, so a restart or a second process doesn't give a visitor a second key.
- */
+// keys that tell visitors of one utc day apart without naming them: a hash of address and browser, mixed with a random
+// secret that every api process shares for the day. it is read once a day and kept in memory until the day changes, so
+// a restart or a second process doesn't give a visitor a second key
 export function createDailyVisitorKeys({ now, loadSalt, readTimeoutMs }: DailyVisitorKeyOptions) {
   let latestRead: { day: string; keys: Promise<DayVisitorKeys> } | undefined
 

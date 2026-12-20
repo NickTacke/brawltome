@@ -1,7 +1,7 @@
 import { BlockList, isIP } from 'node:net'
 import { internalSecretValid } from './auth/internal-secret'
 
-// Bun reports IPv4 peers on a dual-stack socket as IPv4-mapped IPv6 (`::ffff:10.0.5.114`).
+// Bun reports IPv4 peers on a dual-stack socket as IPv4-mapped IPv6 (::ffff:10.0.5.114)
 function withoutIpv4MappedPrefix(address: string): string {
   return address.toLowerCase().startsWith('::ffff:') && isIP(address.slice(7)) === 4 ? address.slice(7) : address
 }
@@ -26,7 +26,7 @@ function trustedProxyAddress(peerAddress: string): boolean {
   )
 }
 
-// https://www.cloudflare.com/ips/ (checked 2026-10-07).
+// https://www.cloudflare.com/ips/ (checked 2026-10-07)
 const cloudflareRanges = new BlockList()
 
 for (const range of [
