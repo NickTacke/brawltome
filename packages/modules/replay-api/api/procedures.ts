@@ -10,6 +10,7 @@ import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation
 import { readExtract, readReplayData, readReplayTimeline } from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
+import { ORPCError, ValidationError } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
 import { acceptsGzip } from '../accept-encoding'
@@ -26,8 +27,12 @@ const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 
 const notFound = { status: 404, message: 'You have no parse with this id' }
 
+const invalidId = { status: 400, message: "This isn't a parse id; a parse id is a UUID" }
+
+const wrongKeyMessage = "This key isn't known; check that it was copied whole"
+
 const keyErrors = {
-  UNAUTHORIZED: { status: 401, message: 'Send your replay-api key as a bearer token' },
+  UNAUTHORIZED: { status: 401, message: 'Send your key in the header Authorization: Bearer <key>' },
   KEY_REVOKED: { status: 401, message: 'This key was revoked' },
   RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
 }
@@ -111,7 +116,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       }
 
       if (authentication.status === 'unknown') {
-        throw errors.UNAUTHORIZED()
+        throw context.apiKey ? errors.UNAUTHORIZED({ message: wrongKeyMessage }) : errors.UNAUTHORIZED()
       }
 
       const { id, requestLimitPerWindow } = authentication.client
@@ -123,6 +128,16 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
 
       return next({ context: { client: authentication.client } })
     })
+
+  // oRPC checks the input where .input() is called, after these middlewares, so its 400 for a bad id is caught here,
+  // after the key. the middleware has to stay before .input()
+  const parseIdProcedure = keyedProcedure.errors({ INVALID_ID: invalidId }).use(async ({ next, errors }) => {
+    try {
+      return await next()
+    } catch (error) {
+      throw isInputError(error) ? errors.INVALID_ID() : error
+    }
+  })
 
   const submit = keyedProcedure
     .route({
@@ -148,7 +163,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       return describeParse(outcome.parseId, await readExtract(database.sql, outcome.digest))
     })
 
-  const parse = keyedProcedure
+  const parse = parseIdProcedure
     .route({
       method: 'GET',
       path: '/replay-api/parses/{id}',
@@ -170,7 +185,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       return describeParse(input.id, await readExtract(database.sql, digest))
     })
 
-  const data = keyedProcedure
+  const data = parseIdProcedure
     .route({
       method: 'GET',
       path: '/replay-api/parses/{id}/data',
@@ -206,7 +221,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       return gzippedJsonBody(gzipped, input.id, context.acceptEncoding)
     })
 
-  const timeline = keyedProcedure
+  const timeline = parseIdProcedure
     .route({
       method: 'GET',
       path: '/replay-api/parses/{id}/timeline',
@@ -265,6 +280,11 @@ function gzippedJsonBody(gzipped: Uint8Array, parseId: string, acceptEncoding: s
   }
 
   return { headers: { vary: 'Accept-Encoding', 'content-encoding': 'gzip' }, body } as const
+}
+
+// the error oRPC throws when the input doesn't match its schema, which on these routes can only be the id
+function isInputError(error: unknown): boolean {
+  return error instanceof ORPCError && error.code === 'BAD_REQUEST' && error.cause instanceof ValidationError
 }
 
 function refusalError(errors: ORPCErrorConstructorMap<typeof submitErrors>, refusal: SubmitRefusal): Error {
