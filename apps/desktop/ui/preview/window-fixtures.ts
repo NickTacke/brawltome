@@ -78,9 +78,12 @@ function ownResult(minutesAgo: number, ratingChange: number): OwnResult {
 
 export type WindowCell = { title: string; status: AppStatus; nowMs: number }
 
+function cell(title: string, status: AppStatus): WindowCell {
+  return { title, status, nowMs: EVENING_MS }
+}
+
 export function windowVariantCells(): WindowCell[] {
   const evening = busyEvening()
-  const cell = (title: string, status: AppStatus): WindowCell => ({ title, status, nowMs: EVENING_MS })
   const unsupported = requireFixture('unsupported')
 
   return [
