@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { LeaderboardRecentActivityEntry } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
@@ -194,13 +194,13 @@ afterAll(async () => {
 }, 20_000)
 
 function readPage(input: { mode: Mode; region: 'all' | Region; page: number }) {
-  const { recentActivityPage } = createRankingProcedures({ database })
+  const { recentActivityPage } = createRankingProcedures({ database, logger: silentLogger })
 
   return call(recentActivityPage, input, internalCaller)
 }
 
 function readMovers(input: { mode: Mode; region: 'all' | Region }) {
-  const { recentActivityMovers } = createRankingProcedures({ database })
+  const { recentActivityMovers } = createRankingProcedures({ database, logger: silentLogger })
 
   return call(recentActivityMovers, input, internalCaller)
 }
@@ -285,7 +285,7 @@ describe('recentActivityPage', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { recentActivityPage } = createRankingProcedures({ database })
+    const { recentActivityPage } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(call(recentActivityPage, { mode: '1v1', region: 'EU', page: 1 }, outsideCaller)).rejects.toThrow()
   })
@@ -392,7 +392,7 @@ describe('recentActivityMovers', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { recentActivityMovers } = createRankingProcedures({ database })
+    const { recentActivityMovers } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(call(recentActivityMovers, { mode: '1v1', region: 'EU' }, outsideCaller)).rejects.toThrow()
   })

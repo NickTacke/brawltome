@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { leaderboardPageSize } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
@@ -208,13 +208,13 @@ afterAll(async () => {
 }, 20_000)
 
 function readRanks(input: { id: number; region?: Region }) {
-  const { boardRanksById } = createRankingProcedures({ database })
+  const { boardRanksById } = createRankingProcedures({ database, logger: silentLogger })
 
   return call(boardRanksById, input, internalCaller)
 }
 
 async function readBoardPage(region: Scope, page: number) {
-  const { leaderboardPage } = createRankingProcedures({ database })
+  const { leaderboardPage } = createRankingProcedures({ database, logger: silentLogger })
   const board = await call(leaderboardPage, { mode: '1v1', region, page }, internalCaller)
 
   if (board.status === 'unavailable') {
@@ -355,7 +355,7 @@ describe('boardRanksById', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { boardRanksById } = createRankingProcedures({ database })
+    const { boardRanksById } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(call(boardRanksById, { id: anna.id, region: 'EU' }, outsideCaller)).rejects.toThrow()
   })

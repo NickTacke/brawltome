@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { nullablePlayerValhallanEvidenceSchema } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
@@ -26,13 +26,13 @@ afterAll(async () => {
 
 describe('valhallanEvidenceById', () => {
   test('returns null for a player on no valhallan board', async () => {
-    const { valhallanEvidenceById } = createRankingProcedures({ database })
+    const { valhallanEvidenceById } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(await call(valhallanEvidenceById, { id: 301 }, internalCaller)).toBeNull()
   })
 
   test('rejects callers from outside', () => {
-    const { valhallanEvidenceById } = createRankingProcedures({ database })
+    const { valhallanEvidenceById } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(call(valhallanEvidenceById, { id: 301 }, outsideCaller)).rejects.toThrow()
   })
@@ -50,7 +50,7 @@ describe('valhallanEvidenceById', () => {
   test('is served under the ranking module', () => {
     expect(rankingModule.name).toBe('ranking')
 
-    expect(Object.keys(rankingModule.routes({ database }))).toEqual([
+    expect(Object.keys(rankingModule.routes({ database, logger: silentLogger }))).toEqual([
       'valhallanEvidenceById',
       'boardRanksById',
       'leaderboardPage',

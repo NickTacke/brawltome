@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
-import { createTestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { call } from '@orpc/server'
@@ -97,7 +97,7 @@ afterAll(async () => {
 }, 20_000)
 
 function readPage(input: { mode: '1v1' | '2v2' | 'solo2v2' | '3v3'; region: 'all' | 'EU'; page: number }) {
-  const { leaderboardPage } = createRankingProcedures({ database })
+  const { leaderboardPage } = createRankingProcedures({ database, logger: silentLogger })
 
   return call(leaderboardPage, input, internalCaller)
 }
@@ -215,7 +215,7 @@ describe('leaderboardPage', () => {
   })
 
   test('rejects callers from outside', () => {
-    const { leaderboardPage } = createRankingProcedures({ database })
+    const { leaderboardPage } = createRankingProcedures({ database, logger: silentLogger })
 
     expect(call(leaderboardPage, { mode: '1v1', region: 'EU', page: 1 }, outsideCaller)).rejects.toThrow()
   })
