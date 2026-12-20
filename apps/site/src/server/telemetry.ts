@@ -21,7 +21,8 @@ function createSiteSink(): TelemetrySink {
   }
 }
 
-// the dev server loads this module again on every change; one telemetry keeps one drain timer
+// the dev server loads this module again on every change; one telemetry keeps one drain timer. infra/app/site-server.ts
+// reads it from here to flush it on shutdown
 const globalTelemetry = globalThis as typeof globalThis & { __brawltomeSiteTelemetry?: Telemetry }
 
 export const siteTelemetry =
