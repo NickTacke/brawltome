@@ -50,10 +50,10 @@ function setup(overrides: Partial<Omit<RefreshEventStreamsOptions, 'source' | 't
   app.use('/*', cors({ origin: (origin) => (origin === 'https://brawltome.app' ? origin : null), credentials: true }))
   app.route('/events', createRefreshEventRoutes(streams))
 
-  const open = (id: number | string, ip = '203.0.113.7', init: RequestInit = {}) =>
+  const open = (id: number | string, ip = '203.0.113.7', { signal }: { signal?: AbortSignal } = {}) =>
     app.request(`/events/player/${id}/refresh`, {
-      ...init,
-      headers: { 'x-client-ip': ip, origin: 'https://brawltome.app', ...init.headers },
+      signal,
+      headers: { 'x-client-ip': ip, origin: 'https://brawltome.app' },
     })
 
   const metrics = () => renderPrometheus(telemetry.metrics.snapshot())
