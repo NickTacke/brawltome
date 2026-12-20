@@ -45,7 +45,7 @@ describe('ranked coverage policy', () => {
       { brawlhallaId: 7, rating: 1700, lastSuccessAt: null },
     ]
 
-    expect(dueIds(candidates).sort()).toEqual([2, 4, 6])
+    expect(dueIds(candidates).sort((left, right) => left - right)).toEqual([2, 4, 6])
 
     expect(candidates.map((candidate) => isCoverageFresh(candidate, now))).toEqual([
       true,

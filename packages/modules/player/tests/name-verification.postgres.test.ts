@@ -360,7 +360,7 @@ describe('Player name verification suppression', () => {
     await board(8, 'New', '2026-10-05T00:00:00Z')
     await attempt(8, 'New', ago(25 * hourMs), 'pending')
 
-    expect((await ids()).sort()).toEqual([2, 4, 6, 8])
+    expect((await ids()).sort((left, right) => left - right)).toEqual([2, 4, 6, 8])
   })
 })
 
