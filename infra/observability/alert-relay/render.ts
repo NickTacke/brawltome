@@ -65,11 +65,8 @@ function summary(alert: Alert): string {
 // observability host, keeping the alert expression.
 export function grafanaLink(grafanaUrl: string, generatorURL: string | undefined): string {
   const base = grafanaUrl.replace(/\/$/, '')
-  let expr: string | null = null
-
-  try {
-    expr = generatorURL ? new URL(generatorURL).searchParams.get('g0.expr') : null
-  } catch {}
+  const isReadable = generatorURL !== undefined && URL.canParse(generatorURL)
+  const expr = isReadable ? new URL(generatorURL).searchParams.get('g0.expr') : null
 
   if (!expr) {
     return base
