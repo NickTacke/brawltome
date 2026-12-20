@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import { replayDataSchema } from '@brawltome/contracts'
+import { replayDataSchema, replayTimelineSchema } from '@brawltome/contracts'
 import type { ApiClientAdmission } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -265,6 +265,46 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await gzipped.bytes())))).toEqual(data)
   })
 
+  test('the full timeline comes gzipped, or as plain json for a client that does not take gzip', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    expect((await read(key, `${parse.id}/timeline`)).status).toBe(409)
+
+    await finishNext({ line: realLine() })
+
+    const gzipped = await read(key, `${parse.id}/timeline`)
+
+    const timeline = replayTimelineSchema.parse(
+      JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await gzipped.bytes()))),
+    )
+
+    expect(gzipped.headers.get('content-encoding')).toBe('gzip')
+    expect(gzipped.headers.get('vary')).toBe('Accept-Encoding')
+    expect(gzipped.headers.get('content-type')).toStartWith('application/json')
+    expect(timeline).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00' })
+    expect(timeline.objects.length).toBeGreaterThan(0)
+
+    const plain = await read(key, `${parse.id}/timeline`, 'identity')
+
+    expect(plain.headers.get('content-encoding')).toBeNull()
+    expect(plain.headers.get('vary')).toBe('Accept-Encoding')
+    expect(JSON.parse(await plain.text())).toEqual(timeline)
+  })
+
+  test('a custom room has no timeline, and another client can not fetch one', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: customRoomLine() })
+
+    const response = await read(key, `${parse.id}/timeline`)
+
+    expect(response.status).toBe(404)
+    expect(((await response.json()) as ErrorBody).code).toBe('NO_TIMELINE')
+    expect((await read(await clientWithKey(), `${parse.id}/timeline`)).status).toBe(404)
+  })
+
   test('the daily limit counts files sent today, and sending one of them again is free', async () => {
     const key = await clientWithKey({ dailyParseLimit: 2 })
     const first = replayBytes()
@@ -362,7 +402,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(key, `${parse.id}/data`)).status).toBe(409)
   })
 
-  test('the OpenAPI document lists the paths behind the bearer key, with the data as JSON', async () => {
+  test('the OpenAPI document lists the paths behind the bearer key, with the data and timeline as JSON', async () => {
     type Operation = {
       security?: unknown
       responses: Record<string, { content?: Record<string, { schema: { properties?: object } }> }>
@@ -379,14 +419,20 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       document.paths['/replay-api/parses']?.post,
       document.paths['/replay-api/parses/{id}']?.get,
       document.paths['/replay-api/parses/{id}/data']?.get,
+      document.paths['/replay-api/parses/{id}/timeline']?.get,
     ]
 
     const dataSchema = operations[2]?.responses['200']?.content?.['application/json']?.schema
+    const timelineSchema = operations[3]?.responses['200']?.content?.['application/json']?.schema
     const keyOnEach = Array.from({ length: operations.length }, () => [{ apiKey: [] }])
 
     expect(document.components.securitySchemes.apiKey).toEqual({ type: 'http', scheme: 'bearer' })
     expect(operations.map((operation) => operation?.security)).toEqual(keyOnEach)
     expect(Object.keys(dataSchema?.properties ?? {})).toEqual(expect.arrayContaining(['version', 'match', 'timeline']))
+
+    expect(Object.keys(timelineSchema?.properties ?? {})).toEqual(
+      expect.arrayContaining(['version', 'state', 'objects']),
+    )
   })
 })
 
