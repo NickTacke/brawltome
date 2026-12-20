@@ -1,3 +1,5 @@
+import { isRecord } from './parse'
+
 // Minimal Discord webhook client: post (with ?wait=true to learn the message id) and edit in place. Retries 429s
 // after the advertised delay and 5xx/network failures with backoff. The webhook URL carries its token, so it never
 // appears in errors or logs.
@@ -62,13 +64,14 @@ export class DiscordClient {
 
     url.searchParams.set('wait', 'true')
     const response = await this.send('POST', url, body)
-    const message = (await response.json()) as { id?: unknown }
+    const message: unknown = await response.json()
+    const messageId = isRecord(message) ? message.id : undefined
 
-    if (typeof message.id !== 'string') {
+    if (typeof messageId !== 'string') {
       throw new DiscordError(response.status, 'Discord response had no message id')
     }
 
-    return message.id
+    return messageId
   }
 
   // Returns false when the message no longer exists, so the caller can post a replacement.
@@ -166,26 +169,23 @@ function backoff(attempt: number): number {
 }
 
 async function retryAfterMs(response: Response): Promise<number> {
-  let seconds: number | undefined
-
-  try {
-    const body = (await response.json()) as { retry_after?: unknown }
-
-    if (typeof body.retry_after === 'number') {
-      seconds = body.retry_after
-    }
-  } catch {}
-
-  if (seconds === undefined) {
-    const header = Number(response.headers.get('retry-after'))
-
-    if (Number.isFinite(header)) {
-      seconds = header
-    }
-  }
+  const seconds = (await retryAfterFromBody(response)) ?? retryAfterFromHeader(response)
 
   // A small margin past the advertised reset avoids hitting the same bucket again.
   return Math.min(Math.max((seconds ?? 1) * 1_000, 0) + 100, 60_000)
+}
+
+async function retryAfterFromBody(response: Response): Promise<number | undefined> {
+  const body: unknown = await response.json().catch(() => undefined)
+  const retryAfter = isRecord(body) ? body.retry_after : undefined
+
+  return typeof retryAfter === 'number' ? retryAfter : undefined
+}
+
+function retryAfterFromHeader(response: Response): number | undefined {
+  const header = Number(response.headers.get('retry-after'))
+
+  return Number.isFinite(header) ? header : undefined
 }
 
 // Turns DISCORD_PAGE_MENTION into the allowed_mentions that let exactly that mention ping.

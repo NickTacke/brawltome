@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import type { DiscordClient, MessageBody } from './discord'
+import { readRelayState } from './parse'
 import type { Alert } from './render'
 import { pageMessage, renderBoard, resolvedEdit, resolvedNotice } from './render'
 
@@ -37,17 +38,27 @@ export class FileStateStore implements StateStore {
   ) {}
 
   load(): RelayState {
-    try {
-      const parsed = JSON.parse(readFileSync(this.path, 'utf8')) as Partial<RelayState>
+    let parsed: unknown
 
-      return { ...parsed, pages: parsed.pages ?? {} }
+    try {
+      parsed = JSON.parse(readFileSync(this.path, 'utf8'))
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      if (!isMissingFile(error)) {
         this.log('error', 'state file unreadable, starting empty', { error: String(error) })
       }
 
       return { pages: {} }
     }
+
+    const state = readRelayState(parsed)
+
+    if (!state) {
+      this.log('error', 'state file malformed, starting empty')
+
+      return { pages: {} }
+    }
+
+    return state
   }
 
   // Atomic replace, so a crash mid-write never leaves a truncated file. A failed write is logged and the relay keeps
@@ -364,4 +375,8 @@ function compact(alert: Alert): Alert {
     startsAt: alert.startsAt,
     ...(alert.generatorURL ? { generatorURL: alert.generatorURL } : {}),
   }
+}
+
+function isMissingFile(error: unknown): boolean {
+  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { DiscordClient } from './discord'
-import type { ApiAlert, Logger, WebhookPayload } from './relay'
+import { readApiAlerts, readWebhookPayload } from './parse'
+import type { Logger } from './relay'
 import { AlertRelay, FileStateStore } from './relay'
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback
@@ -54,7 +55,13 @@ const relay = new AlertRelay({
       throw new Error(`Alertmanager API answered ${response.status}`)
     }
 
-    return (await response.json()) as ApiAlert[]
+    const alerts = readApiAlerts(await response.json())
+
+    if (!alerts) {
+      throw new Error('Alertmanager API answered alerts the relay cannot read')
+    }
+
+    return alerts
   },
   heartbeat: heartbeatUrl
     ? async () => {
@@ -87,12 +94,20 @@ Bun.serve({
     }
 
     if (request.method === 'POST' && pathname === '/alertmanager') {
-      let payload: WebhookPayload
+      let body: unknown
 
       try {
-        payload = (await request.json()) as WebhookPayload
+        body = await request.json()
       } catch {
         return new Response('invalid JSON', { status: 400 })
+      }
+
+      const payload = readWebhookPayload(body)
+
+      if (!payload) {
+        log('error', 'webhook payload is not an Alertmanager payload')
+
+        return new Response('invalid payload', { status: 400 })
       }
 
       try {
