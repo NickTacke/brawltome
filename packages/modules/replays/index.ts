@@ -14,7 +14,7 @@ export type { ArtMap, ArtResult } from './art-complete'
 export type { ArtFailure, ArtFailureCode, ArtJobKind } from './art-lease'
 export { parseArtPath } from './art-paths'
 export type { StoreArtOutcome } from './art-upload'
-export { type ExtractRequest, type ExtractState, readExtract, requestExtract } from './extracts'
+export { type ExtractState, listPendingExtracts, queueExtract, readExtract } from './extracts'
 export { readMatchInsightsFor } from './insights'
 export {
   type ClaimedJob,
@@ -30,7 +30,14 @@ export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export type { ReplaysDeps, WorkerReport } from './model'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
 export { readReplayData, trimReplayData } from './replay-data'
-export type { FileRejection } from './replay-files'
+export {
+  type FileRejection,
+  type ReadReplayFile,
+  type ReplayFile,
+  readReplayFile,
+  storeReplayFile,
+  trackReplayFile,
+} from './replay-files'
 export { type UploadFile, type UploadOutcome, type UploadRejectionCode, uploadReplays } from './upload'
 
 const migrations = [

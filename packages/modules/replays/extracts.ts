@@ -1,22 +1,11 @@
 import type { ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
 import type { JobFailureCode } from './jobs'
-import { MAX_REPLAY_BYTES } from './limits'
 import type { PlayedLine } from './line'
-import type { ReplaysDeps } from './model'
-import {
-  checkReplayBytes,
-  digestOf,
-  type FileRejection,
-  storeFile,
-  trackReplayFile,
-  type UploadFile,
-} from './replay-files'
+import { type ReplayFile, trackReplayFile } from './replay-files'
 
 // a replay-api client's parse. the file is stored like an upload and played by the same worker, but it only becomes
 // a match when a BrawlTome player uploads it too. until then its line is kept as an extract, which nobody but a
 // holder of the file can ask for, for 7 days after the last request
-
-export type ExtractRequest = { digest: string } | { rejection: FileRejection }
 
 export type ExtractState =
   | { status: 'queued' }
@@ -25,39 +14,22 @@ export type ExtractState =
   // never asked for, or kept past its 7 days
   | { status: 'gone' }
 
-/** Stores the file and queues its parse, unless a match or an extract already holds its line. */
-export async function requestExtract(
-  deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
-  upload: UploadFile,
-): Promise<ExtractRequest> {
-  if (upload.size > MAX_REPLAY_BYTES) return { rejection: 'too-large' }
-
-  const bytes = new Uint8Array(await upload.arrayBuffer())
-  const rejection = checkReplayBytes(bytes)
-
-  if (rejection) return { rejection }
-
-  const digest = digestOf(bytes)
-
-  await storeFile(deps, digest, bytes)
-  await deps.database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, digest, bytes))
-
-  return { digest }
-}
-
-async function queueExtract(
+/**
+ * Records a request for the file's line and queues its parse, unless a match or an extract already holds the line.
+ * Runs in the caller's transaction, so its own record of the request commits with it; store the bytes first.
+ */
+export async function queueExtract(
   objectStore: ObjectStore,
   transaction: TransactionSql,
-  digest: string,
-  bytes: Uint8Array,
+  file: ReplayFile,
 ): Promise<void> {
   // the row a completing job locks, so a job finishing now either sees this request or is seen by it
-  await trackReplayFile(objectStore, transaction, digest, bytes)
+  await trackReplayFile(objectStore, transaction, file)
 
-  if (await hasMatchLine(transaction, digest)) return
+  if (await hasMatchLine(transaction, file.digest)) return
 
   const [extract] = await transaction<{ isDone: boolean }[]>`
-    INSERT INTO replays.extracts (digest) VALUES (${digest})
+    INSERT INTO replays.extracts (digest) VALUES (${file.digest})
     ON CONFLICT (digest) DO UPDATE SET requested_at = clock_timestamp()
     RETURNING completed_at IS NOT NULL AS "isDone"
   `
@@ -66,9 +38,23 @@ async function queueExtract(
 
   // an upload's parse of the same file may be queued already; the extract waits on that one
   await transaction`
-    INSERT INTO replays.jobs (digest, kind) VALUES (${digest}, 'extract')
+    INSERT INTO replays.jobs (digest, kind) VALUES (${file.digest}, 'extract')
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
+}
+
+/** Which of these files still wait on their parse: a job is queued or running and no line is stored yet. */
+export async function listPendingExtracts(sql: Sql | TransactionSql, digests: readonly string[]): Promise<string[]> {
+  if (digests.length === 0) return []
+
+  const pending = await sql<{ digest: string }[]>`
+    SELECT DISTINCT job.digest FROM replays.jobs AS job
+    WHERE job.digest = ANY(${digests}::text[]) AND job.status IN ('pending', 'processing')
+      AND NOT EXISTS (SELECT 1 FROM replays.matches WHERE digest = job.digest AND timeline_key IS NOT NULL)
+      AND NOT EXISTS (SELECT 1 FROM replays.extracts WHERE digest = job.digest AND completed_at IS NOT NULL)
+  `
+
+  return pending.map((row) => row.digest)
 }
 
 async function hasMatchLine(sql: Sql | TransactionSql, digest: string): Promise<boolean> {
@@ -80,7 +66,7 @@ async function hasMatchLine(sql: Sql | TransactionSql, digest: string): Promise<
 export type StoredLine = { lineKey: string; build: string; patch: string; isReliable: boolean }
 
 /** The line a requested file's data comes from: its match's when it is one, else its extract's; null when none. */
-export async function findStoredLine(sql: Sql, digest: string): Promise<StoredLine | null> {
+export async function findStoredLine(sql: Sql | TransactionSql, digest: string): Promise<StoredLine | null> {
   const [stored] = await sql<StoredLine[]>`
     SELECT timeline_key AS "lineKey", build, patch, is_reliable AS "isReliable" FROM replays.matches
     WHERE digest = ${digest} AND timeline_key IS NOT NULL
@@ -93,7 +79,7 @@ export async function findStoredLine(sql: Sql, digest: string): Promise<StoredLi
 }
 
 /** Where a requested file's parse stands. A file that is a match is done, read from the match's line. */
-export async function readExtract(sql: Sql, digest: string): Promise<ExtractState> {
+export async function readExtract(sql: Sql | TransactionSql, digest: string): Promise<ExtractState> {
   const stored = await findStoredLine(sql, digest)
 
   if (stored) return { status: 'done', build: stored.build, patch: stored.patch, isReliable: stored.isReliable }

@@ -1,0 +1,344 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { createHash, randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { createPostgresAccounts } from '@brawltome/accounts'
+import { accountsTestModules } from '@brawltome/accounts/testing'
+import { replayDataSchema } from '@brawltome/contracts'
+import type { ApiClientAdmission } from '@brawltome/foundation'
+import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
+import { replayApiModule } from '@brawltome/replay-api'
+import { createReplayJobs, type JobFailureCode, type ReplayJobs, replaysModule } from '@brawltome/replays'
+import { createTelemetry } from '@brawltome/telemetry'
+import { Hono } from 'hono'
+import { createOrpcRoutes } from '../src/orpc/mount'
+import { createOrpcRouter } from '../src/orpc/router'
+
+const connectionString = process.env.DATABASE_URL
+const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
+const modules = [...accountsTestModules, replaysModule, replayApiModule]
+
+type Parse = { id: string; status: string; patch: string | null; build: string | null; failure: string | null }
+type ErrorBody = { code: string; data?: { retryAfterSeconds: number } }
+
+describe.skipIf(!connectionString)('replay-api over /v1', () => {
+  let database: TestDatabase
+  let app: Hono
+  let jobs: ReplayJobs
+  let admission: ApiClientAdmission
+  const objectStore = createMemoryObjectStore()
+
+  beforeAll(async () => {
+    database = await createTestDatabase({ label: 'orpc_replay_api', modules })
+
+    jobs = createReplayJobs({
+      database,
+      objectStore,
+      artStore: null,
+      accounts: createPostgresAccounts(database).accounts,
+    })
+
+    const runtime = { database, objectStore, admitApiClient: async () => admission }
+    const router = createOrpcRouter(modules, runtime)
+
+    app = new Hono()
+
+    app.route(
+      '/',
+      createOrpcRoutes({
+        telemetry: createTelemetry({ service: 'api', drainIntervalMs: 0 }),
+        router,
+        internalSecret: 'x',
+      }),
+    )
+  }, 30_000)
+
+  afterAll(async () => {
+    await database?.drop()
+  })
+
+  beforeEach(async () => {
+    admission = { outcome: 'admitted' }
+
+    await database.sql`TRUNCATE replay_api.parses, replay_api.clients, replays.jobs, replays.extracts CASCADE`
+  })
+
+  // a client as the key command leaves it: only the key's sha256 is stored
+  async function clientWithKey(options: { dailyParseLimit?: number; status?: 'active' | 'revoked' } = {}) {
+    const key = `bt_${randomUUID().replaceAll('-', '')}`
+    const keyHash = createHash('sha256').update(key).digest('hex')
+
+    await database.sql`
+      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit)
+      VALUES (${`site-${keyHash.slice(0, 8)}`}, ${keyHash}, ${key.slice(0, 8)}, ${options.status ?? 'active'},
+        ${options.dailyParseLimit ?? 500})
+    `
+
+    return key
+  }
+
+  function replayBytes(): Uint8Array<ArrayBuffer> {
+    const bytes = crypto.getRandomValues(new Uint8Array(40))
+
+    bytes[0] = 0x78
+    bytes[1] = 0xda
+
+    return bytes
+  }
+
+  async function send(key: string | null, bytes: Uint8Array<ArrayBuffer> = replayBytes()): Promise<Response> {
+    const form = new FormData()
+
+    form.append('file', new File([bytes], 'a.replay'))
+
+    const headers: Record<string, string> = key ? { authorization: `Bearer ${key}` } : {}
+
+    return app.fetch(new Request('http://api.test/v1/replay-api/parses', { method: 'POST', headers, body: form }))
+  }
+
+  async function read(key: string, path: string, acceptEncoding?: string): Promise<Response> {
+    const headers: Record<string, string> = { authorization: `Bearer ${key}` }
+
+    if (acceptEncoding !== undefined) headers['accept-encoding'] = acceptEncoding
+
+    return app.fetch(new Request(`http://api.test/v1/replay-api/parses/${path}`, { headers }))
+  }
+
+  async function sent(key: string, bytes?: Uint8Array<ArrayBuffer>): Promise<Parse> {
+    const response = await send(key, bytes)
+
+    expect(response.status).toBe(200)
+
+    return (await response.json()) as Parse
+  }
+
+  async function finishNext(outcome: { line: string } | { failure: JobFailureCode }): Promise<void> {
+    const claimed = await jobs.claim(report)
+    const lease = { jobId: claimed?.jobId as string, leaseToken: claimed?.leaseToken as string }
+
+    if ('line' in outcome) {
+      await jobs.complete({ ...lease, line: outcome.line })
+
+      return
+    }
+
+    await jobs.fail({ ...lease, code: outcome.failure, message: 'test' })
+  }
+
+  test('a request without a key or with an unknown key is unauthorized, and a revoked key says so', async () => {
+    const revoked = await clientWithKey({ status: 'revoked' })
+
+    const responses = [await send(null), await send('bt_unknownunknownunknownunknown00'), await send(revoked)]
+    const codes = await Promise.all(responses.map(async (response) => ((await response.json()) as ErrorBody).code))
+
+    expect(responses.map((response) => response.status)).toEqual([401, 401, 401])
+    expect(codes).toEqual(['UNAUTHORIZED', 'UNAUTHORIZED', 'KEY_REVOKED'])
+  })
+
+  test('a sent replay is parsed without becoming a match, and its data comes gzipped', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    expect(parse).toMatchObject({ status: 'queued', patch: null, build: null, failure: null })
+    expect((await read(key, `${parse.id}/data`)).status).toBe(409)
+
+    await finishNext({ line: realLine() })
+
+    const done = (await (await read(key, parse.id)).json()) as Parse
+    const response = await read(key, `${parse.id}/data`)
+    const data = replayDataSchema.parse(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await response.bytes()))))
+    const [matches] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.matches`
+
+    expect(done).toMatchObject({ id: parse.id, status: 'done', patch: '11.00', build: 'dev-1', failure: null })
+    expect(response.headers.get('content-encoding')).toBe('gzip')
+    expect(response.headers.get('content-type')).toStartWith('application/json')
+    expect(data).toMatchObject({ version: 1, build: 'dev-1', patch: '11.00' })
+    expect(matches?.count).toBe(0)
+  })
+
+  test('a file sent again is the same parse', async () => {
+    const key = await clientWithKey()
+    const bytes = replayBytes()
+    const first = await sent(key, bytes)
+
+    expect((await sent(key, bytes)).id).toBe(first.id)
+  })
+
+  test('another client can neither see a parse nor fetch its data', async () => {
+    const parse = await sent(await clientWithKey())
+    const other = await clientWithKey()
+
+    expect((await read(other, parse.id)).status).toBe(404)
+    expect((await read(other, `${parse.id}/data`)).status).toBe(404)
+  })
+
+  test('a file that is not a replay, or over 2 MiB, is refused', async () => {
+    const key = await clientWithKey()
+    const notReplay = await send(key, new Uint8Array([1, 2, 3]))
+    const tooLarge = await send(key, new Uint8Array(3 * 1024 * 1024))
+
+    expect([notReplay.status, tooLarge.status]).toEqual([422, 413])
+    expect(((await notReplay.json()) as ErrorBody).code).toBe('NOT_A_REPLAY')
+    expect(((await tooLarge.json()) as ErrorBody).code).toBe('FILE_TOO_LARGE')
+  })
+
+  test('a client over its request budget is told when to try again, on reads as well as sends', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    admission = { outcome: 'rate-limited', retryAfterSeconds: 42 }
+
+    const responses = [await send(key), await read(key, parse.id), await read(key, `${parse.id}/data`)]
+    const bodies = await Promise.all(responses.map((response) => response.json() as Promise<ErrorBody>))
+
+    expect(responses.map((response) => response.status)).toEqual([429, 429, 429])
+
+    for (const body of bodies) expect(body).toMatchObject({ code: 'RATE_LIMITED', data: { retryAfterSeconds: 42 } })
+  })
+
+  test('the data comes as plain json for a client that does not take gzip', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+
+    const plain = await read(key, `${parse.id}/data`, 'identity')
+    const data = replayDataSchema.parse(JSON.parse(await plain.text()))
+
+    expect(plain.headers.get('content-encoding')).toBeNull()
+    expect(plain.headers.get('vary')).toBe('Accept-Encoding')
+    expect(data).toMatchObject({ version: 1, build: 'dev-1' })
+
+    const gzipped = await read(key, `${parse.id}/data`, 'gzip, deflate')
+
+    expect(gzipped.headers.get('content-encoding')).toBe('gzip')
+    expect(gzipped.headers.get('vary')).toBe('Accept-Encoding')
+    expect(JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await gzipped.bytes())))).toEqual(data)
+  })
+
+  test('the daily limit counts files sent today, and sending one of them again is free', async () => {
+    const key = await clientWithKey({ dailyParseLimit: 2 })
+    const first = replayBytes()
+
+    await sent(key, first)
+    await sent(key, replayBytes())
+
+    const refused = await send(key)
+    const body = (await refused.json()) as ErrorBody
+
+    expect(refused.status).toBe(429)
+    expect(body.code).toBe('DAILY_LIMIT')
+    expect(body.data?.retryAfterSeconds).toBeLessThanOrEqual(24 * 60 * 60)
+    expect((await send(key, first)).status).toBe(200)
+  })
+
+  test('two files at once against a daily limit of one: one is taken', async () => {
+    const key = await clientWithKey({ dailyParseLimit: 1 })
+    const responses = await Promise.all([send(key), send(key)])
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 429])
+
+    // a file refused after it reached the bucket still has the row the cleanup finds it by
+    const digests = objectStore
+      .keys()
+      .filter((objectKey) => /^replays\/[0-9a-f]{64}\.replay$/.test(objectKey))
+      .map((objectKey) => `sha256:${objectKey.slice('replays/'.length, -'.replay'.length)}`)
+
+    const [tracked] = await database.sql<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM replays.replay_files WHERE digest = ANY(${digests}::text[])
+    `
+
+    expect(tracked?.count).toBe(digests.length)
+  })
+
+  test('a client with 50 files waiting is told to wait', async () => {
+    const key = await clientWithKey()
+
+    for (let index = 0; index < 50; index += 1) await sent(key)
+
+    const refused = await send(key)
+
+    expect(refused.status).toBe(429)
+    expect(((await refused.json()) as ErrorBody).code).toBe('TOO_MANY_PENDING')
+
+    await finishNext({ failure: 'game-error' })
+
+    expect((await send(key)).status).toBe(200)
+  })
+
+  test('a file parsed already is taken again with 50 files waiting', async () => {
+    const key = await clientWithKey()
+    const parsed = replayBytes()
+    const first = await sent(key, parsed)
+
+    await finishNext({ line: realLine() })
+
+    for (let index = 0; index < 50; index += 1) await sent(key)
+
+    expect(((await (await send(key)).json()) as ErrorBody).code).toBe('TOO_MANY_PENDING')
+    expect(await sent(key, parsed)).toMatchObject({ id: first.id, status: 'done' })
+  })
+
+  test('a failed parse names an unsupported patch, and any other failure as a failed parse', async () => {
+    const key = await clientWithKey()
+    const unsupported = await sent(key)
+    const broken = await sent(key)
+
+    await finishNext({ failure: 'patch-not-supported' })
+    await finishNext({ failure: 'never-ended' })
+
+    expect(await (await read(key, unsupported.id)).json()).toMatchObject({
+      status: 'failed',
+      failure: 'patch-not-supported',
+    })
+
+    expect(await (await read(key, broken.id)).json()).toMatchObject({ status: 'failed', failure: 'parse-failed' })
+  })
+
+  test('a parse whose data was kept past its 7 days reads as expired', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+    await database.sql`UPDATE replays.extracts SET requested_at = clock_timestamp() - interval '8 days'`
+    await database.sql`UPDATE replays.maintenance SET last_run_at = 'epoch'`
+    // a claim runs the daily cleanup
+    await jobs.claim(report)
+
+    expect(await (await read(key, parse.id)).json()).toMatchObject({ status: 'expired' })
+    expect((await read(key, `${parse.id}/data`)).status).toBe(409)
+  })
+
+  test('the OpenAPI document lists the paths behind the bearer key, with the data as JSON', async () => {
+    type Operation = {
+      security?: unknown
+      responses: Record<string, { content?: Record<string, { schema: { properties?: object } }> }>
+    }
+
+    const response = await app.fetch(new Request('http://api.test/openapi.json'))
+
+    const document = (await response.json()) as {
+      paths: Record<string, Record<string, Operation>>
+      components: { securitySchemes: Record<string, unknown> }
+    }
+
+    const operations = [
+      document.paths['/replay-api/parses']?.post,
+      document.paths['/replay-api/parses/{id}']?.get,
+      document.paths['/replay-api/parses/{id}/data']?.get,
+    ]
+
+    const dataSchema = operations[2]?.responses['200']?.content?.['application/json']?.schema
+
+    expect(document.components.securitySchemes.apiKey).toEqual({ type: 'http', scheme: 'bearer' })
+    expect(operations.map((operation) => operation?.security)).toEqual(Array(3).fill([{ apiKey: [] }]))
+    expect(Object.keys(dataSchema?.properties ?? {})).toEqual(expect.arrayContaining(['version', 'match', 'timeline']))
+  })
+})
+
+// a real anonymised 1v1, shared with the match-insights module's tests
+function realLine(): string {
+  const path = resolve(import.meta.dir, '../../../packages/modules/match-insights/tests/fixtures/duel-a.line.gz')
+
+  return new TextDecoder().decode(Bun.gunzipSync(readFileSync(path)))
+}

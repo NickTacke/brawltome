@@ -15,3 +15,11 @@ export const clients = replayApiSchema.table('clients', {
   dailyParseLimit: integer('daily_parse_limit').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
 })
+
+export const parses = replayApiSchema.table('parses', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  clientId: uuid('client_id').notNull(),
+  digest: varchar('digest', { length: 71 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+  requestedAt: timestamp('requested_at', { withTimezone: true }).notNull().default(sql`clock_timestamp()`),
+})

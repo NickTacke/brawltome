@@ -1,4 +1,4 @@
-import { internalSecuritySchemeName } from '@brawltome/foundation'
+import { apiKeySecuritySchemeName, internalSecuritySchemeName } from '@brawltome/foundation'
 import type { AnyContractRouter } from '@orpc/contract'
 import { SmartCoercionPlugin } from '@orpc/json-schema'
 import { OpenAPIGenerator } from '@orpc/openapi'
@@ -37,6 +37,7 @@ function createOpenApiDocumentReader(router: MountableRouter): () => Promise<Ope
         components: {
           securitySchemes: {
             [internalSecuritySchemeName]: { type: 'apiKey', in: 'header', name: 'x-internal-secret' },
+            [apiKeySecuritySchemeName]: { type: 'http', scheme: 'bearer' },
           },
         },
         // operation paths are relative to where the REST handler is mounted

@@ -3,13 +3,13 @@ import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import { createMemoryObjectStore, createTestDatabase, type TestDatabase } from '@brawltome/foundation/testing'
-import { readExtract, requestExtract } from '../extracts'
+import { listPendingExtracts, queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
 import { readReplayData } from '../replay-data'
-import { trackReplayFile } from '../replay-files'
+import { readReplayFile, storeReplayFile, trackReplayFile, type UploadFile } from '../replay-files'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
 import { makeLine } from './fixtures/lines'
@@ -58,8 +58,20 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     return new File([new Uint8Array(bytes)], 'a.replay')
   }
 
+  // what a replay-api parse request does with its file
+  async function requestExtract(upload: UploadFile) {
+    const read = await readReplayFile(upload)
+
+    if ('rejection' in read) return read
+
+    await storeReplayFile(deps, read.file)
+    await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, read.file))
+
+    return { digest: read.file.digest }
+  }
+
   async function requested(replay = fakeReplay()) {
-    const request = await requestExtract(deps, fileOf(replay.bytes))
+    const request = await requestExtract(fileOf(replay.bytes))
 
     expect(request).toEqual({ digest: replay.digest })
 
@@ -115,8 +127,8 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     const notReplay = new File([new Uint8Array([1, 2, 3])], 'a.replay')
     const tooLarge = { name: 'a.replay', size: 3 * 1024 * 1024, arrayBuffer: () => Promise.reject(new Error('read')) }
 
-    expect(await requestExtract(deps, notReplay)).toEqual({ rejection: 'not-a-replay' })
-    expect(await requestExtract(deps, tooLarge)).toEqual({ rejection: 'too-large' })
+    expect(await requestExtract(notReplay)).toEqual({ rejection: 'not-a-replay' })
+    expect(await requestExtract(tooLarge)).toEqual({ rejection: 'too-large' })
     expect(deps.objectStore.keys()).toEqual([])
 
     const [jobs] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.jobs`
@@ -292,6 +304,47 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readExtract(database.sql, replay.digest)).toEqual({ status: 'gone' })
   })
 
+  test('only files with a parse to wait on are pending, not done, failed or re-parsed matches', async () => {
+    // the worker takes these oldest first: the first is extracted, the second fails, the third still waits
+    const extracted = await requested()
+    const failed = await requested()
+    const queued = await requested()
+    const match = fakeReplay()
+
+    expect(await listPendingExtracts(database.sql, [])).toEqual([])
+
+    await completeNext()
+
+    const claimed = await claimJob(deps, report)
+
+    await failJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code: 'game-error',
+      message: 'bh-native exit 1',
+    })
+
+    await uploadAs(1001, match.bytes)
+    await completeNext()
+    await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
+    await uploadAs(2002, extracted.bytes)
+
+    // both have a job waiting, and a line already
+    expect(await jobsOf(match.digest)).toEqual([
+      { kind: 'parse', status: 'completed' },
+      { kind: 'reparse', status: 'pending' },
+    ])
+
+    expect(await jobsOf(extracted.digest)).toEqual([
+      { kind: 'extract', status: 'completed' },
+      { kind: 'parse', status: 'pending' },
+    ])
+
+    const digests = [queued.digest, extracted.digest, failed.digest, match.digest, fakeReplay().digest]
+
+    expect(await listPendingExtracts(database.sql, digests)).toEqual([queued.digest])
+  })
+
   test('a site parse nobody owned takes the file with it, and a new request puts it back', async () => {
     const replay = fakeReplay()
 
@@ -314,7 +367,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     await deps.objectStore.delete(`replays/${replay.hex}.replay`)
 
     await database.sql.begin((transaction) =>
-      trackReplayFile(deps.objectStore, transaction, replay.digest, replay.bytes),
+      trackReplayFile(deps.objectStore, transaction, { digest: replay.digest, bytes: replay.bytes }),
     )
 
     const [file] = await database.sql<{ deleted: boolean }[]>`
@@ -336,7 +389,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     const committing = Promise.withResolvers<void>()
 
     const request = database.sql.begin(async (transaction) => {
-      await trackReplayFile(deps.objectStore, transaction, replay.digest, replay.bytes)
+      await trackReplayFile(deps.objectStore, transaction, { digest: replay.digest, bytes: replay.bytes })
       await transaction`INSERT INTO replays.extracts (digest) VALUES (${replay.digest})`
 
       holding.resolve()

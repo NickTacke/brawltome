@@ -222,9 +222,15 @@ export {
   REPLAY_DATA_VERSION,
   type ReplayDataContract,
   type ReplayEventContract,
+  type ReplayParseContract,
+  type ReplayParseFailure,
   type ReplayStateContract,
   replayDataSchema,
   replayEventSchema,
+  replayParseFailures,
+  replayParseIdSchema,
+  replayParseInputSchema,
+  replayParseSchema,
 } from './replay-api'
 export {
   MAX_REPLAYS_PER_UPLOAD,

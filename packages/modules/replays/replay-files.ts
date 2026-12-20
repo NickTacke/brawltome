@@ -25,20 +25,35 @@ export function digestOf(bytes: Uint8Array): string {
   return `sha256:${createHash('sha256').update(bytes).digest('hex')}`
 }
 
+export type ReplayFile = { digest: string; bytes: Uint8Array }
+
+export type ReadReplayFile = { file: ReplayFile } | { rejection: FileRejection }
+
+/** Reads an uploaded file and its digest, unless it is too large or plainly not a replay. */
+export async function readReplayFile(upload: UploadFile): Promise<ReadReplayFile> {
+  if (upload.size > MAX_REPLAY_BYTES) return { rejection: 'too-large' }
+
+  const bytes = new Uint8Array(await upload.arrayBuffer())
+  const rejection = checkReplayBytes(bytes)
+
+  if (rejection) return { rejection }
+
+  return { file: { digest: digestOf(bytes), bytes } }
+}
+
 // the file goes to the bucket before its row exists, so a row always has its file; a file without a row is
 // harmless and the next request with the same bytes reuses it
-export async function storeFile(
+export async function storeReplayFile(
   deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
-  digest: string,
-  bytes: Uint8Array,
+  file: ReplayFile,
 ): Promise<void> {
-  const [file] = await deps.database.sql<{ deleted: boolean }[]>`
-    SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${digest}
+  const [stored] = await deps.database.sql<{ deleted: boolean }[]>`
+    SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${file.digest}
   `
 
-  if (file && !file.deleted) return
+  if (stored && !stored.deleted) return
 
-  await deps.objectStore.put(replayKey(digest), bytes, 'application/octet-stream')
+  await deps.objectStore.put(replayKey(file.digest), file.bytes, 'application/octet-stream')
 }
 
 /**
@@ -49,17 +64,16 @@ export async function storeFile(
 export async function trackReplayFile(
   objectStore: ObjectStore,
   transaction: TransactionSql,
-  digest: string,
-  bytes: Uint8Array,
+  file: ReplayFile,
 ): Promise<void> {
-  const [file] = await transaction<{ deleted: boolean }[]>`
-    SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE
+  const [stored] = await transaction<{ deleted: boolean }[]>`
+    SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${file.digest} FOR UPDATE
   `
 
-  if (file?.deleted) await objectStore.put(replayKey(digest), bytes, 'application/octet-stream')
+  if (stored?.deleted) await objectStore.put(replayKey(file.digest), file.bytes, 'application/octet-stream')
 
   await transaction`
-    INSERT INTO replays.replay_files (digest, byte_size) VALUES (${digest}, ${bytes.byteLength})
+    INSERT INTO replays.replay_files (digest, byte_size) VALUES (${file.digest}, ${file.bytes.byteLength})
     ON CONFLICT (digest) DO UPDATE SET deleted_at = NULL
   `
 }

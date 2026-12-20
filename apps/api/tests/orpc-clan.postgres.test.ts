@@ -283,6 +283,7 @@ describe('the OpenAPI document with the clan module loaded', () => {
 
     expect(document.components.securitySchemes).toEqual({
       internalSecret: { type: 'apiKey', in: 'header', name: 'x-internal-secret' },
+      apiKey: { type: 'http', scheme: 'bearer' },
     })
 
     expect(document.paths['/clans'].get.security).toEqual([{ internalSecret: [] }])
