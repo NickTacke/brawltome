@@ -18,6 +18,7 @@ done
 
 install -d -m 0755 /usr/local/libexec
 install -d -m 0700 /var/lib/brawltome-restore-test
+install -d -m 0755 /srv/brawltome-observability/backup-integrity
 install -m 0755 "$repository_root/infra/app/backups/pgbackrest-exec.sh" /usr/local/bin/brawltome-pgbackrest
 install -m 0755 "$repository_root/infra/app/backups/pgbackrest-monitor.sh" /usr/local/libexec/brawltome-pgbackrest-monitor
 install -m 0755 "$repository_root/infra/app/backups/pgbackrest-restore-test.sh" \
