@@ -5,6 +5,7 @@ import {
   leaderboardRecentActivityOutputSchema,
   leaderboardRecentMoversInputSchema,
   leaderboardRecentMoversOutputSchema,
+  nullablePlayerRankedProfileSchema,
   nullablePlayerValhallanEvidenceSchema,
   playerBoardRanksInputSchema,
   playerBoardRanksSchema,
@@ -12,8 +13,9 @@ import {
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
-import { createPostgresPlayerReferences } from '@brawltome/player'
+import { createPostgresPlayerReferences, readPlayerRankedProfile } from '@brawltome/player'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
+import { withOfficialValhallanTier } from '../domain/official-tier'
 import { createPostgresRanking } from '../postgres'
 import { readNamedLeaderboard } from './read-named-leaderboard'
 import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-recent-activity'
@@ -21,6 +23,25 @@ import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-rec
 export function createRankingProcedures(runtime: ModuleRuntime) {
   const { queries } = createPostgresRanking(runtime.database)
   const references = createPostgresPlayerReferences(runtime.database)
+
+  const rankedById = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/players/{id}/ranked',
+      operationId: 'ranking.rankedById',
+      summary: 'Ranked profile of a player, with Valhallan tiers from the official boards',
+      tags: ['ranking'],
+    })
+    .input(playerReferenceByIdInputSchema)
+    .output(nullablePlayerRankedProfileSchema)
+    .handler(async ({ input }) => {
+      const [profile, evidence] = await Promise.all([
+        readPlayerRankedProfile(runtime.database, input.id),
+        queries.playerValhallanEvidenceById(input.id),
+      ])
+
+      return withOfficialValhallanTier(profile, evidence)
+    })
 
   const valhallanEvidenceById = internalProcedure
     .route({
@@ -84,5 +105,12 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     .output(leaderboardRecentMoversOutputSchema)
     .handler(({ input }) => readNamedRecentMovers(queries, references, input))
 
-  return { valhallanEvidenceById, boardRanksById, leaderboardPage, recentActivityPage, recentActivityMovers }
+  return {
+    rankedById,
+    valhallanEvidenceById,
+    boardRanksById,
+    leaderboardPage,
+    recentActivityPage,
+    recentActivityMovers,
+  }
 }

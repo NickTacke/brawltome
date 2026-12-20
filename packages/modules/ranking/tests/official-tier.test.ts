@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { PlayerRankedProfileContract, PlayerValhallanEvidenceContract } from '@brawltome/contracts'
-import { withOfficialValhallanTier } from '../src/server/official-tier'
+import type { PlayerRankedProfileContract } from '@brawltome/contracts'
+import { withOfficialValhallanTier } from '../domain/official-tier'
+import type { PlayerValhallanEvidence } from '../index'
 
 const values = { rating: 2100, peakRating: 2200, wins: 10, games: 20 }
 const teamBase = { ...values, teamName: 'Team', region: 'EU', globalRank: null }
@@ -25,7 +26,7 @@ function profile(oneVsOneTier: string, teamTier: string, soloTier: string): Play
   }
 }
 
-const noEvidence: PlayerValhallanEvidenceContract = { oneVsOne: false, fixedTwoVsTwoTeams: [], soloTwoVsTwo: false }
+const noEvidence: PlayerValhallanEvidence = { oneVsOne: false, fixedTwoVsTwoTeams: [], soloTwoVsTwo: false }
 
 function tiers(result: PlayerRankedProfileContract | null) {
   const snapshot = result?.snapshot

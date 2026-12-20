@@ -51,6 +51,7 @@ describe('valhallanEvidenceById', () => {
     expect(rankingModule.name).toBe('ranking')
 
     expect(Object.keys(rankingModule.routes({ database, logger: silentLogger }))).toEqual([
+      'rankedById',
       'valhallanEvidenceById',
       'boardRanksById',
       'leaderboardPage',

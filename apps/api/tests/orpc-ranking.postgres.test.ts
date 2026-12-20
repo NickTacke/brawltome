@@ -22,7 +22,7 @@ async function getBoard(path: string, headers: Record<string, string> = internal
   return { status: response.status, body: await response.json() }
 }
 
-async function getBoardRanks(path: string, headers: Record<string, string> = internalHeaders) {
+async function getPlayer(path: string, headers: Record<string, string> = internalHeaders) {
   const response = await app.fetch(new Request(`http://api.test/v1/players/${path}`, { headers }))
 
   return { status: response.status, body: await response.json() }
@@ -172,29 +172,29 @@ describe('ranking recent activity over oRPC', () => {
 
 describe('ranking.boardRanksById over oRPC', () => {
   test('takes the player from the path and the region from the query', async () => {
-    expect(await getBoardRanks('72/board-ranks?region=SEA')).toEqual({
+    expect(await getPlayer('72/board-ranks?region=SEA')).toEqual({
       status: 200,
       body: { globalRank: 2, regionRank: 1 },
     })
   })
 
   test('answers with the global rank alone when no region is given', async () => {
-    expect(await getBoardRanks('72/board-ranks')).toEqual({ status: 200, body: { globalRank: 2, regionRank: null } })
+    expect(await getPlayer('72/board-ranks')).toEqual({ status: 200, body: { globalRank: 2, regionRank: null } })
   })
 
   test('answers with no ranks for a player on no board', async () => {
-    expect(await getBoardRanks('73/board-ranks?region=SEA')).toEqual({
+    expect(await getPlayer('73/board-ranks?region=SEA')).toEqual({
       status: 200,
       body: { globalRank: null, regionRank: null },
     })
   })
 
   test.each(['MOON', 'all'])('rejects %s as a region with a 400', async (region) => {
-    expect((await getBoardRanks(`72/board-ranks?region=${region}`)).status).toBe(400)
+    expect((await getPlayer(`72/board-ranks?region=${region}`)).status).toBe(400)
   })
 
   test('refuses a caller without the secret with 403', async () => {
-    expect((await getBoardRanks('72/board-ranks?region=SEA', {})).status).toBe(403)
+    expect((await getPlayer('72/board-ranks?region=SEA', {})).status).toBe(403)
   })
 
   test('is listed in the OpenAPI document with the internal secret', async () => {
@@ -207,6 +207,29 @@ describe('ranking.boardRanksById over oRPC', () => {
     const operation = document.paths['/players/{id}/board-ranks'].get
 
     expect(operation.operationId).toBe('ranking.boardRanksById')
+    expect(operation.security).toEqual([{ internalSecret: [] }])
+  })
+})
+
+describe('ranking.rankedById over oRPC', () => {
+  test('serves the ranked profile at GET /v1/players/{id}/ranked', async () => {
+    expect(await getPlayer('73/ranked')).toEqual({ status: 200, body: null })
+  })
+
+  test('refuses a caller without the secret with 403', async () => {
+    expect((await getPlayer('73/ranked', {})).status).toBe(403)
+  })
+
+  test('is listed in the OpenAPI document with the internal secret', async () => {
+    const response = await app.fetch(new Request('http://api.test/openapi.json'))
+
+    const document = (await response.json()) as {
+      paths: Record<string, Record<string, { operationId?: string; security?: unknown }>>
+    }
+
+    const operation = document.paths['/players/{id}/ranked'].get
+
+    expect(operation.operationId).toBe('ranking.rankedById')
     expect(operation.security).toEqual([{ internalSecret: [] }])
   })
 })

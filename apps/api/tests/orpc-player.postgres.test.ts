@@ -98,7 +98,6 @@ describe('player.rankedSummaries over oRPC', () => {
       '/legends/most-played',
       '/players/ranked-summaries',
       '/players/{id}/career',
-      '/players/{id}/ranked',
       '/players/{id}/reference',
       '/seasons',
       '/status',

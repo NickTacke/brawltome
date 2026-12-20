@@ -2,7 +2,6 @@ import {
   metaLegendsSchema,
   mostPlayedLegendsSchema,
   nullablePlayerCareerProfileSchema,
-  nullablePlayerRankedProfileSchema,
   nullablePlayerReferenceSchema,
   playerRankedSummariesInputSchema,
   playerRankedSummariesSchema,
@@ -20,7 +19,6 @@ import { createReadCache } from '../read-cache'
 import { mapPlayerCareerProfile } from './map-career-profile'
 import { readMetaLegends } from './read-meta-legends'
 import { readMostPlayedLegends } from './read-most-played-legends'
-import { readPlayerRankedProfile } from './read-ranked-profile'
 
 // shares over a season of snapshots move by fractions of a percent in an hour, and the read sums every one of them
 const mostPlayedLegendsLifetimeMs = 60 * 60 * 1000
@@ -65,18 +63,6 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
     .input(playerReferenceByIdInputSchema)
     .output(nullablePlayerReferenceSchema)
     .handler(({ input }) => references.byId(input.id))
-
-  const rankedById = internalProcedure
-    .route({
-      method: 'GET',
-      path: '/players/{id}/ranked',
-      operationId: 'player.rankedById',
-      summary: 'Ranked profile of a player',
-      tags: ['player'],
-    })
-    .input(playerReferenceByIdInputSchema)
-    .output(nullablePlayerRankedProfileSchema)
-    .handler(({ input }) => readPlayerRankedProfile(database, input.id))
 
   const careerById = internalProcedure
     .route({
@@ -123,5 +109,5 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
     .output(metaLegendsSchema)
     .handler(() => cachedMetaLegends())
 
-  return { rankedSummaries, referenceById, rankedById, careerById, seasonStarts, mostPlayedLegends, metaLegends }
+  return { rankedSummaries, referenceById, careerById, seasonStarts, mostPlayedLegends, metaLegends }
 }
