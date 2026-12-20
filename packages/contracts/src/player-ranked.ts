@@ -185,8 +185,8 @@ export function parsePlayerRankedProfileOutput(value: unknown): PlayerRankedProf
   return nullablePlayerRankedProfileSchema.parse(value)
 }
 
-// The latest 1v1 standing seen on the V1 leaderboard: shown for players whose profile has no V0 ranked snapshot yet.
-// Kept apart from PlayerRankedProfile, which the desktop overlay deserializes strictly.
+// the latest 1v1 standing seen on the V1 leaderboard, for players whose profile has no V0 ranked snapshot yet
+// kept apart from PlayerRankedProfile, which the desktop overlay deserializes strictly
 const leaderboardStandingSchema = z
   .object({
     brawlhallaId: brawlhallaIdSchema,

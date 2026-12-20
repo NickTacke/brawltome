@@ -24,7 +24,6 @@ const levelArtSchema = z
 
 export const levelLayoutSchema = z
   .object({
-    // what the game's camera shows of the stage
     camera: levelBoundsSchema,
     // a player who leaves this box is out
     killBounds: levelBoundsSchema,
