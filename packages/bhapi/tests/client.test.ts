@@ -20,7 +20,6 @@ afterAll(async () => {
   await server.stop()
 })
 
-// ── v1 fixtures ──────────────────────────────────────────────────────────────
 const PLAYER_ID = 5461700
 const GUILD_ID = 2616365
 
@@ -106,17 +105,14 @@ describe('fetch hardening', () => {
   })
 
   it('reports a body-read timeout as a timeout, not as invalid JSON', async () => {
-    // Server sends headers fast (200 OK) but stalls in the body - exactly the body-read
-    // timeout case where AbortSignal.timeout fires during res.json().
+    // headers arrive at once but the body stalls, so AbortSignal.timeout fires during res.json()
     const slowBody = Bun.serve({
       port: 0,
       async fetch() {
-        // Stream that emits headers immediately but stalls the body.
         const stream = new ReadableStream({
           start(controller) {
-            // Send a partial JSON token, then never close.
             controller.enqueue(new TextEncoder().encode('{'))
-            // intentionally do not close - body read will timeout
+            // never closed, so the body read times out
           },
         })
 
@@ -212,7 +208,7 @@ describe('fetch hardening', () => {
       }
 
       expect(caught).toBeInstanceOf(RateLimitError)
-      // ~5 min future date => retryAfter ~300s => pauseMs ~301000ms, well above 5s fallback (6000ms)
+      // a date ~5 min ahead pauses ~301000ms, well above the 6000ms fallback
       expect((caught as RateLimitError).retryAfterMs).toBeGreaterThan(6_000)
     } finally {
       await rateLimit.stop()

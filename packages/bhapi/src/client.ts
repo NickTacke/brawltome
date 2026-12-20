@@ -27,7 +27,6 @@ export class BhApiHttpError extends Error {
   constructor(
     message: string,
     public readonly status: number,
-    // Which Brawlhalla source failed, so callers can pause that source while it is unavailable.
     public readonly domain?: BhApiSourceDomain,
   ) {
     super(message)
@@ -35,7 +34,7 @@ export class BhApiHttpError extends Error {
   }
 }
 
-// Log paths as bounded templates: no query string (api_key) and no player, clan or page identifiers.
+// the query string carries the api_key, and ids would make every path unique
 function logPath(path: string): string {
   return path
     .split('?')[0]
@@ -240,7 +239,7 @@ export class BhApiClient {
 
       const pauseMs = (retryAfter + 1) * 1000
 
-      // The queue should have prevented this; the pause protects the shared upstream quota.
+      // the queue should have prevented this, the pause protects the shared upstream quota
       logResponse('warn', 429, 'rate_limited', fetchMs, { retryAfterSeconds: retryAfter, queuePausedMs: pauseMs })
       this.queueFor(domain).pause(pauseMs)
 
@@ -265,8 +264,7 @@ export class BhApiClient {
     try {
       payload = await res.json()
     } catch (error) {
-      // AbortSignal.timeout() also aborts the response body stream, so a body-read
-      // timeout surfaces here as AbortError/TimeoutError. Report it as a timeout.
+      // AbortSignal.timeout also aborts the body stream, so a stalled body surfaces here as AbortError or TimeoutError
       if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
         throw new Error(`Brawlhalla API timeout for ${endpoint}`, { cause: error })
       }
