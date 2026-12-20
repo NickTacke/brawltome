@@ -61,7 +61,6 @@ export async function enqueueRecentlyViewedRefreshes(
   return enqueued
 }
 
-/** Distinct days on which site or Discord visitors requested a player's refresh. */
 export async function refreshRequestDemand(
   database: Database,
   input: { windowDays: number },
@@ -96,7 +95,6 @@ export async function recentFreshnessAttempts(
   }))
 }
 
-/** The planner's queue operations bound to one database. */
 export function createRecentlyViewedRefreshes(database: Database) {
   return {
     activeBackgroundPlayerRefreshes: () => activeBackgroundPlayerRefreshes(database),

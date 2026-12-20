@@ -67,8 +67,8 @@ export function readTeammateNames(snapshot: TeamNameSource): TeammateName[] {
   return names
 }
 
-// Records the names a refreshed profile's team names give its teammates, for name verification to confirm. A team
-// name is a hint and not a fact: about one in nine does not match the name V0 gives the teammate at the same time.
+// a team name is a hint for name verification, not a fact: about one in nine doesn't match the name V0 gives the
+// teammate at the same time
 export async function recordTeammateNameSignals(
   sql: Queryable,
   input: { profileBrawlhallaId: number; observedAt: Date; names: readonly TeammateName[] },

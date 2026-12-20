@@ -3,7 +3,6 @@ import type { Database } from '@brawltome/foundation'
 import type { DailyGameCountDrops } from '../ranked/season-starts'
 import { detectSeasonStarts } from '../ranked/season-starts'
 
-/** Season starts detected from the days stored game counts fell on. */
 export async function readSeasonStarts(database: Database): Promise<SeasonStartContract[]> {
   const days = await database.sql<DailyGameCountDrops[]>`
     WITH ordered AS (

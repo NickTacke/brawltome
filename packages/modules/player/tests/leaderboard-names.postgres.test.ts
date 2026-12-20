@@ -94,7 +94,7 @@ describe('Player names observed on leaderboards', () => {
       expect(facts.has(104)).toBe(false)
       expect(facts.get(105)).toMatchObject({ name: 'Fresh Career' })
       expect(facts.has(106)).toBe(false)
-      // A cached V1 name never replaces a live V0 name, but stays searchable as an alias.
+      // a cached V1 name never replaces a live V0 name, but stays searchable as an alias
       expect(facts.get(107)).toMatchObject({ name: 'Current V0', aliases: ['Cached Old'] })
 
       const recordedAliases = await control<Array<{ brawlhalla_id: number; display_alias: string }>>`
@@ -172,7 +172,7 @@ describe('Player names observed on leaderboards', () => {
     }
   })
 
-  // Legacy-imported careers are not live V0 names, so a full board legitimately renames all of them.
+  // legacy-imported careers are not live V0 names, so a full board renames all of them
   test('applies a full leaderboard generation of renamed players in bounded statements', async () => {
     const control = postgres(connectionString, { max: 1 })
     const names = createPostgresLeaderboardPlayerNames(database)

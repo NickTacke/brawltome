@@ -26,7 +26,6 @@ import { readMostPlayedLegends } from './read-most-played-legends'
 // shares over a season of snapshots move by fractions of a percent in an hour, and the read sums every one of them
 const mostPlayedLegendsLifetimeMs = 60 * 60 * 1000
 
-/** The player reads the API serves under player, at /rpc/player/* and /v1. Only internal callers get them. */
 export function createPlayerProcedures(runtime: ModuleRuntime) {
   const { database } = runtime
   const references = createPostgresPlayerReferences(database)

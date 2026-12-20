@@ -92,7 +92,7 @@ describe('Recently viewed freshness operations', () => {
       await insertVisitorRefresh(control, 10, 3, true)
       await insertVisitorRefresh(control, 11, 10, true)
       await insertVisitorRefresh(control, 12, 40, true)
-      // Overlay lookups and rate-limited or abandoned requests are not profile views.
+      // overlay lookups and rate-limited or abandoned requests are not profile views
       await insertVisitorRefresh(control, 13, 1, true, 'desktop-api')
       await insertVisitorRefresh(control, 14, 1, false, 'interactive-api', 'actor_rate_limited')
       await insertVisitorRefresh(control, 14, 1, false, 'interactive-api', 'admission_reservation_expired')
@@ -103,7 +103,7 @@ describe('Recently viewed freshness operations', () => {
         WHERE provenance->>'source' = 'freshness-planner'
       `
 
-      // Distinct days, not request counts: three requests on one day count once.
+      // distinct days, not request counts: three requests on one day count once
       const demand = await refreshRequestDemand(database, { windowDays: 30 })
 
       expect(demand.sort((left, right) => left.brawlhallaId - right.brawlhallaId)).toEqual([
@@ -141,7 +141,7 @@ describe('Recently viewed freshness operations', () => {
         resource_key: 'player:20',
       })
 
-      // Interactive work is claimed first, so settle the visitor's refresh to reach the background one.
+      // interactive work is claimed first, so settle the visitor's refresh to reach the background one
       await control`
         UPDATE queue.operations SET status = 'succeeded', completed_at = clock_timestamp()
         WHERE work_class = 'interactive'

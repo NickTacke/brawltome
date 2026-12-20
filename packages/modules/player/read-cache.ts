@@ -1,6 +1,6 @@
 type Read<T> = () => Promise<T>
 
-/** Serves one answer for `lifetimeMs`, and shares one read between callers. A failed refresh keeps the last answer. */
+// shares one read between callers; a failed refresh keeps the last answer
 export function createReadCache<T>(read: Read<T>, lifetimeMs: number, nowMs: () => number = Date.now): Read<T> {
   let cached: { value: T; readAtMs: number } | null = null
   let refreshing: Promise<T> | null = null

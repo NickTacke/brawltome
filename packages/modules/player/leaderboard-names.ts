@@ -16,7 +16,7 @@ function leaderboardNamesById(players: readonly LeaderboardPlayerName[]): Map<nu
       continue
     }
 
-    // Ranking substitutes this placeholder for blank V1 usernames; it is not a name the player chose.
+    // Ranking substitutes this placeholder for blank V1 usernames; it is not a name the player chose
     if (name === `Name unavailable #${brawlhallaId}` || !isUsablePlayerName(name, brawlhallaId)) {
       continue
     }
@@ -33,8 +33,8 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
   const client = database.sql
 
   return {
-    // Records the names a published leaderboard observed. Only identities whose leaderboard name changed (or that
-    // were never observed) are written, so a steady-state scan touches no rows and enqueues no discovery facts.
+    // only identities whose leaderboard name changed or was never observed are written, so a steady scan touches no
+    // rows and enqueues no discovery facts
     async applyLeaderboardNames(input: {
       observedAt: Date
       players: readonly LeaderboardPlayerName[]
@@ -160,7 +160,7 @@ export function createPostgresLeaderboardPlayerNames(database: Database) {
         )
 
         if (aliases.length > 0) {
-          // The outbox insert below already covers these identities; skip the per-row alias trigger.
+          // the outbox insert below already covers these identities, so skip the per-row alias trigger
           await sql`SELECT set_config('players.suppress_discovery_outbox', 'on', true)`
 
           await sql`

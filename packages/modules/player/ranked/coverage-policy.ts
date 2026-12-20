@@ -54,7 +54,6 @@ function isWithin(at: Date | null, windowMs: number, now: number): boolean {
   return at !== null && now - at.getTime() < windowMs
 }
 
-/** Whether the player's ranked profile is newer than their band's refresh interval. */
 export function isCoverageFresh(candidate: RankedCoverageCandidate, now: number): boolean {
   const band = coverageBandOf(candidate.rating)
 
@@ -107,7 +106,7 @@ function dueAtOf(lastSuccessAt: Date | null, band: RankedCoverageBandPolicy): Da
   return new Date(lastSuccessAt.getTime() + band.refreshIntervalMs)
 }
 
-/** Players whose ranked profile is older than their band's interval, never-refreshed first, then the most overdue. */
+// never-refreshed first, then the most overdue
 export function dueCoverageRefreshes(input: {
   candidates: readonly RankedCoverageCandidate[]
   attempts: ReadonlyMap<number, RankedCoverageAttempt>
@@ -167,7 +166,7 @@ function ageOf(lastSuccessAt: Date | null, now: number): RankedCoverageAge {
 
 export type RankedCoverageSummary = { band: RankedCoverageBand; age: RankedCoverageAge; players: number }
 
-/** How many players of each band have a ranked profile of each age, every combination included. */
+// every band and age combination included
 export function summarizeCoverage(
   candidates: readonly RankedCoverageCandidate[],
   now: number,

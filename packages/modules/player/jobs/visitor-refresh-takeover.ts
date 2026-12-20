@@ -15,12 +15,9 @@ const backgroundCohorts: ReadonlySet<string> = new Set([recentlyViewedCohort, ra
 // a takeover can race a worker's claim or another visitor's takeover; after this many misses they ask again
 const takeoverAttempts = 3
 
-/**
- * What a visitor does about the refresh already holding their player:
- * - attach: it covers their sections, so they wait on it as it is
- * - take-over: it's queued without one of their sections, so it becomes theirs and takes those on
- * - ask-again: it's running, or another visitor is still being admitted for it, without one of their sections
- */
+// attach: it covers their sections, so they wait on it as it is
+// take-over: it's queued without one of their sections, so it becomes theirs and takes those on
+// ask-again: it's running, or another visitor is still being admitted for it, without one of their sections
 export type VisitorFit =
   | { action: 'attach' }
   | { action: 'take-over'; workClass: WorkClass; payload: InteractivePlayerRefreshPayload }
@@ -55,7 +52,6 @@ function isBackgroundRefresh(workClass: WorkClass, payload: InteractivePlayerRef
   return workClass === 'primary-monitoring' && payload.cohort !== undefined && backgroundCohorts.has(payload.cohort)
 }
 
-/** Decides how a visitor needing these sections deals with the refresh already holding their player. */
 export function fitForVisitor(
   active: Pick<ActiveOperationDetails, 'workClass' | 'status' | 'payload'>,
   staleSections: readonly PlayerRefreshSection[],
@@ -89,7 +85,6 @@ function readActivePlayerRefresh(database: Database, brawlhallaId: number, dedup
   })
 }
 
-/** The refresh holding the player, by player or dedupe key, with how a visitor needing these sections deals with it. */
 export async function findActiveRefreshForVisitor(
   database: Database,
   input: { dedupeKey: string; brawlhallaId: number; staleSections: readonly PlayerRefreshSection[] },
@@ -108,11 +103,8 @@ export async function findActiveRefreshForVisitor(
   }
 }
 
-/**
- * Makes the player's queued refresh cover the visitor: it takes on their sections, and a background one becomes
- * interactive work. Only for a visitor who passed verification and admission. Each write checks the payload it built
- * on is still there, so two visitors taking over at once both get their sections.
- */
+// a background refresh becomes interactive work. only for a visitor who passed verification and admission; each
+// write checks the payload it built on is still there, so two visitors taking over at once both get their sections
 export async function takeOverPlayerRefresh(
   database: Database,
   input: { brawlhallaId: number; staleSections: readonly PlayerRefreshSection[] },

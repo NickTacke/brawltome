@@ -50,7 +50,7 @@ function monitoringSchedule(target: PrimaryMonitoringTarget): ResourceSchedule {
   }
 }
 
-/** Keeps one enabled refresh schedule per verified primary player, replacing a schedule whose assignment changed. */
+// one enabled schedule per verified primary player; a schedule whose assignment changed is replaced
 export async function reconcilePrimaryMonitoring(
   database: Database,
   snapshot: PrimaryMonitoringSnapshot,

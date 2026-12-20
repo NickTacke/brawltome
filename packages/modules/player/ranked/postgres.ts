@@ -138,8 +138,8 @@ function effectiveValues(row: ValuesRow & PulseValuesRow, canonicalOrder: Update
   }
 }
 
-// When the values effectiveValues picked were fetched: the V0 refresh, or the pulse that overrides it. A leaderboard
-// observation only wins when it is newer than that, so the newest source is always the one shown.
+// when the values effectiveValues picked were fetched: the V0 refresh, or the pulse that overrides it. a leaderboard
+// observation only wins when it is newer, so the newest source is always the one shown
 function effectiveValuesAt(
   row: PulseValuesRow,
   canonicalOrder: UpdateOrder,
@@ -162,8 +162,8 @@ type ObservationValuesRow = {
   observation_observed_at: Date | null
 }
 
-// Solo queue and fixed team numbers from a leaderboard observation newer than the values currently shown; names,
-// regions and ranks stay with the V0 snapshot.
+// solo queue and fixed team numbers from a leaderboard observation newer than the values shown; names, regions
+// and ranks stay with the V0 snapshot
 function withNewerObservation(
   current: ReturnType<typeof values>,
   row: ObservationValuesRow,
@@ -189,8 +189,8 @@ function withNewerObservation(
   }
 }
 
-// The leaderboard re-observes ranked 1v1 standings every scan, so a player's numbers can be newer there than in the
-// last V0 refresh. Only those numbers move; ranks, legends, and teams stay with the V0 snapshot they came from.
+// the leaderboard re-observes ranked 1v1 standings every scan, so a player's numbers can be newer there than in
+// the last V0 refresh. only those numbers move; ranks, legends and teams stay with the V0 snapshot
 function withLeaderboardObservation(
   profile: ProfileRow,
   current: ReturnType<typeof values> & { region: string },
@@ -251,7 +251,7 @@ function nameEvidence(name: string | null, at: string | null, legacy = false) {
   return name ? { name, observedAt: at ? new Date(at) : null, legacy } : null
 }
 
-// The name the player reference would show: the same evidence, picked the same way.
+// the name the player reference would show: the same evidence, picked the same way
 function crawlOnlyName(brawlhallaId: number, names: CrawlOnlyNames | null): string | null {
   if (!names) {
     return null
@@ -468,8 +468,8 @@ export function createPostgresRankedPlayers(
           ORDER BY recorded_at DESC, source_order DESC NULLS LAST, id DESC
           LIMIT 365
         `,
-          // Solo queue and fixed team standings the deep crawl saw after the V0 refresh that has no entry for them,
-          // with the name evidence for both players. An older observation without a V0 entry is a left team.
+          // solo queue and fixed team standings the deep crawl saw after the V0 refresh that has no entry for them,
+          // with the name evidence for both players. an older observation without a V0 entry is a left team
           sql<CrawlOnlyRow[]>`
           WITH entries AS (
             SELECT observation.brawlhalla_id_one, observation.brawlhalla_id_two, observation.region,
@@ -527,9 +527,9 @@ export function createPostgresRankedPlayers(
           operationId: profile.v0_effect_operation_id,
         }
 
-        // Each leaderboard observation competes with the source its values currently come from: the V0 refresh, or a
-        // pulse that overrides it. Solo queue has no pulse. The pulse state's last_success_at also moves on team-only
-        // pulses, so for 1v1 it is an upper bound on when the effective 1v1 pulse landed.
+        // each leaderboard observation competes with the source its values currently come from: the V0 refresh, or a
+        // pulse that overrides it. solo queue has no pulse. the pulse state's last_success_at also moves on team-only
+        // pulses, so for 1v1 it is an upper bound on when the effective 1v1 pulse landed
         const v0RefreshedAt = profile.last_success_at?.getTime() ?? 0
 
         const oneVsOne = withLeaderboardObservation(
@@ -550,8 +550,8 @@ export function createPostgresRankedPlayers(
               }
             : null
 
-        // Crawl-only entries carry no rank and are named like V0 names a team ("One+Two", lower id first, as the pair
-        // is stored); a team whose partner has no known name is left out rather than shown nameless.
+        // crawl-only entries carry no rank and are named like V0 names a team ("One+Two", lower id first, as the pair
+        // is stored); a team whose partner has no known name is left out rather than shown nameless
         const crawlOnlyFixedTeams: V0RankedSnapshot['fixedTeams'] = []
         const crawlOnlySoloQueue: V0RankedSnapshot['soloQueue'] = []
 

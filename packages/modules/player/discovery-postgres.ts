@@ -190,7 +190,7 @@ async function readFacts(sql: Queryable, requestedIds?: number[]): Promise<Playe
         }
       }
 
-      // A leaderboard observation newer than the last V0 refresh carries the current rating and region.
+      // a leaderboard observation newer than the last V0 refresh carries the current rating and region
       const observed = leaderboardRankedById.get(brawlhallaId)
 
       const canonicalSuccessAt = canonical?.last_success_at ?? null
@@ -278,8 +278,8 @@ export function createPostgresPlayerDiscoverySource(database: Database): PlayerD
         WHERE event_id IN ${client(eventIds)} AND delivered_at IS NULL
       `
 
-      // Delivered events are never read again. Each acknowledgement trims a bounded batch of day-old ones, so the
-      // outbox stays small without a separate maintenance job.
+      // delivered events are never read again. each acknowledgement trims a bounded batch of day-old ones, so the
+      // outbox stays small without a separate maintenance job
       await client`
         DELETE FROM players.discovery_outbox
         WHERE event_id IN (

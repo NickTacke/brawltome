@@ -86,7 +86,7 @@ describe('Profile view demand', () => {
         VALUES (101, 'Ranked', clock_timestamp(), clock_timestamp(), 'EU', 1500, 1600, 'Gold 1', 10, 20)
       `
 
-      // A ranked row from a failed first check carries no identity yet.
+      // a ranked row from a failed first check carries no identity yet
       await control`INSERT INTO players.ranked_profiles (brawlhalla_id, checked_at) VALUES (102, clock_timestamp())`
 
       await control`

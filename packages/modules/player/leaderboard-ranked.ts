@@ -41,8 +41,8 @@ function observationsById(players: readonly LeaderboardRankedObservation[]): Lea
   return [...observations.values()].sort((left, right) => left.brawlhallaId - right.brawlhallaId)
 }
 
-// Changed-only, newer-only upsert of per-player standings. Unchanged rows keep their first observation time: V1
-// serves cached rows, so an unchanged row says nothing newer than a V0 refresh taken in between.
+// changed-only, newer-only upsert. unchanged rows keep their first observation time: V1 serves cached rows, so an
+// unchanged row says nothing newer than a V0 refresh taken in between
 async function upsertStandings(
   sql: Queryable,
   table: ReturnType<Queryable>,
@@ -92,7 +92,7 @@ export type LeaderboardTeamObservation = {
 
 export type LeaderboardTeamStanding = LeaderboardTeamObservation & { observedAt: Date }
 
-// One observation per unordered pair, stored with the lower id first.
+// one observation per unordered pair, stored with the lower id first
 function teamObservations(teams: readonly LeaderboardTeamObservation[]): LeaderboardTeamObservation[] {
   const byPair = new Map<string, LeaderboardTeamObservation>()
 
@@ -129,9 +129,8 @@ export function createPostgresLeaderboardRanked(database: Database) {
   const client = database.sql
 
   return {
-    // records the 1v1 standings a published leaderboard observed, so players nobody visits still show current
-    // ratings. only changed values are written and keep their first observation time: V1 serves cached rows, so an
-    // unchanged row says nothing newer than a V0 refresh taken in between
+    // only changed values are written and keep their first observation time: V1 serves cached rows, so an unchanged
+    // row says nothing newer than a V0 refresh taken in between
     async applyLeaderboardRanked(input: {
       observedAt: Date
       players: readonly LeaderboardRankedObservation[]
@@ -154,7 +153,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
           return { changed: 0 }
         }
 
-        // Search shows rating and region, so republish these identities to discovery.
+        // search shows rating and region, so republish these identities to discovery
         await sql`
           WITH version AS (
             UPDATE players.discovery_state
@@ -172,7 +171,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
       })
     },
 
-    // The player's latest 1v1 leaderboard standing, for profiles that have no V0 ranked snapshot yet.
+    // for profiles that have no V0 ranked snapshot yet
     async standingById(brawlhallaId: number): Promise<LeaderboardRankedStanding | null> {
       const [row] = await client<
         Array<{
@@ -248,7 +247,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
         : null
     },
 
-    // Solo 2v2 standings for profiles. Search shows 1v1 only, so nothing is republished.
+    // search shows 1v1 only, so nothing is republished
     async applyLeaderboardSoloQueue(input: {
       observedAt: Date
       players: readonly LeaderboardRankedObservation[]
@@ -269,7 +268,7 @@ export function createPostgresLeaderboardRanked(database: Database) {
       return { changed: changed.length }
     },
 
-    // Fixed 2v2 team standings for profiles, changed-only and newer-only like the player standings.
+    // changed-only and newer-only like the player standings
     async applyLeaderboardTeams(input: {
       observedAt: Date
       teams: readonly LeaderboardTeamObservation[]

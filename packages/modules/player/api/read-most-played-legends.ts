@@ -10,10 +10,8 @@ function withShares(legends: LegendGames[]) {
   return legends.map((legend) => ({ ...legend, share: legend.games / totalGames }))
 }
 
-/**
- * Each legend's share of the ranked games seen this season. Null until a season start has been detected, because
- * before that any stored snapshot could hold an older season's games.
- */
+// null until a season start has been detected, because before that any stored snapshot could hold an older
+// season's games
 export async function readMostPlayedLegends(
   database: Database,
   seasons: SeasonStartContract[],

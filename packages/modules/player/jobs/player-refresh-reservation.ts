@@ -104,7 +104,6 @@ export function rejectExpiredInteractivePlayerRefresh(
   return rejectExpired(database, { operationId, kinds: playerRefreshKinds })
 }
 
-/** The reservation use cases bound to one database, for the API context. */
 export function createPlayerRefreshReservations(database: Database) {
   return {
     // with how a visitor needing these sections deals with it, so one read answers both

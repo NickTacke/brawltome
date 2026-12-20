@@ -39,9 +39,9 @@ function newestUsable<T extends CanonicalPlayerNameEvidence>(
   return selected
 }
 
-// Live V0 profile names are authoritative: the newest one wins, ties keep career > ranked. V1 leaderboard names
+// live V0 profile names are authoritative: the newest one wins, ties keep career over ranked. V1 leaderboard names
 // are heavily cached upstream, so they only name players without a live V0 observation (they stay searchable as
-// aliases otherwise). Legacy imports and untimestamped references come last.
+// aliases otherwise). legacy imports and untimestamped references come last
 export function selectCanonicalPlayerName<T extends CanonicalPlayerNameEvidence>(input: {
   brawlhallaId: number
   ranked: T | null

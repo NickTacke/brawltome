@@ -4,8 +4,8 @@ export function createPostgresPlayerFreshness(database: Database) {
   const client = database.sql
 
   return {
-    // When each player's full V0 profile was last refreshed: the older of the ranked and career refreshes, or null if
-    // either never succeeded (a legacy-v2 career was never fetched from V0).
+    // the older of the ranked and career refreshes, or null if either never succeeded (a legacy-v2 career was never
+    // fetched from V0)
     async lastRefreshedById(brawlhallaIds: readonly number[]): Promise<Map<number, Date | null>> {
       const ids = [...new Set(brawlhallaIds)]
       const refreshed = new Map<number, Date | null>(ids.map((brawlhallaId) => [brawlhallaId, null]))
@@ -33,8 +33,7 @@ export function createPostgresPlayerFreshness(database: Database) {
       return refreshed
     },
 
-    // When each player's 1v1 leaderboard standing last changed: a ranked game played. Players never seen on the
-    // leaderboard are absent.
+    // a changed 1v1 standing means a ranked game played; players never seen on the leaderboard are absent
     async lastPlayedById(brawlhallaIds: readonly number[]): Promise<Map<number, Date>> {
       const ids = [...new Set(brawlhallaIds)]
 

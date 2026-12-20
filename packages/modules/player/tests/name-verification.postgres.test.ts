@@ -108,21 +108,21 @@ describe('Player name verification candidates', () => {
   test('selects only leaderboard names newer than and different from the live V0 name', async () => {
     await ranked(1, 'Old Name', '2026-06-01T00:00:00Z')
     await board(1, 'New Name', '2026-10-05T00:00:00Z')
-    // Same name, and the same name through UTF-8-as-Latin-1 mojibake, are matches.
+    // the same name, and the same name through UTF-8-as-Latin-1 mojibake, are matches
     await ranked(2, 'Same', '2026-06-01T00:00:00Z')
     await board(2, 'Same', '2026-10-05T00:00:00Z')
     await ranked(3, 'Müller', '2026-06-01T00:00:00Z')
     await board(3, 'MÃ¼ller', '2026-10-05T00:00:00Z')
-    // A V0 refresh after the leaderboard observation already settled it: the V1 name is the cached one.
+    // a V0 refresh after the leaderboard observation already settled it: the V1 name is the cached one
     await ranked(4, 'Fresh V0', '2026-10-05T06:00:00Z')
     await board(4, 'Cached V1', '2026-10-05T00:00:00Z')
-    // A fresh career snapshot settles it too.
+    // a fresh career snapshot settles it too
     await ranked(5, 'Old Ranked', '2026-06-01T00:00:00Z')
     await career(5, 'Fresh Career', '2026-10-05T06:00:00Z')
     await board(5, 'Cached V1', '2026-10-05T00:00:00Z')
-    // Without a live V0 name the leaderboard name is already canonical.
+    // without a live V0 name the leaderboard name is already canonical
     await board(6, 'Only Board', '2026-10-05T00:00:00Z')
-    // A live V0 career snapshot alone is enough to verify; the executor's ranked refresh creates the ranked profile.
+    // a live V0 career snapshot alone is enough to verify; the executor's ranked refresh creates the ranked profile
     await career(7, 'Career Only', '2026-06-01T00:00:00Z')
     await board(7, 'Board Name', '2026-10-05T00:00:00Z')
 
@@ -138,7 +138,7 @@ describe('Player name verification candidates', () => {
   test('orders rename signals, then demand, then standing and the oldest V0 observation', async () => {
     const stale = '2026-06-01T00:00:00Z'
 
-    // Plain mismatches, ordered by global rank, rating, then V0 age.
+    // plain mismatches, ordered by global rank, rating, then V0 age
     await ranked(1, 'A', stale, { rating: 1500 })
     await ranked(2, 'A', stale, { rating: 2900, globalRank: 3 })
     await ranked(3, 'A', stale, { rating: 2950, globalRank: 1 })
@@ -147,17 +147,17 @@ describe('Player name verification candidates', () => {
       await board(id, 'B', '2026-10-05T00:00:00Z')
     }
 
-    // V1 itself saw the rename away from the V0 name.
+    // V1 itself saw the rename away from the V0 name
     await ranked(5, 'A', stale, { rating: 1000 })
     await board(5, 'B', '2026-10-05T00:00:00Z', 'A')
     await ranked(6, 'Müller', stale, { rating: 900 })
     await board(6, 'B', '2026-10-05T00:00:00Z', 'MÃ¼ller')
-    // Demanded players, one whose leaderboard name changed between other cached names.
+    // demanded players, one whose leaderboard name changed between other cached names
     await ranked(7, 'A', stale, { rating: 800 })
     await board(7, 'B', '2026-10-05T00:00:00Z')
     await ranked(8, 'A', stale, { rating: 700 })
     await board(8, 'B', '2026-10-05T00:00:00Z', 'C')
-    // A changed-but-unconfirmed name ranks above mismatches present since the first observation.
+    // a changed but unconfirmed name ranks above mismatches present since the first observation
     await ranked(9, 'A', stale, { rating: 600 })
     await board(9, 'B', '2026-10-05T00:00:00Z', 'C')
 
@@ -262,22 +262,22 @@ describe('Player name verification suppression', () => {
   test('a confirmed stale name is not rechecked until the leaderboard moves or 60 days pass', async () => {
     const observedAt = '2026-08-01T00:00:00Z'
 
-    // Verified 30 days ago: V0 kept "Old", so the V0 observation is newer than the cached V1 name.
+    // verified 30 days ago: V0 kept "Old", so the V0 observation is newer than the cached V1 name
     await ranked(1, 'Old', ago(30 * dayMs))
     await board(1, 'Cached', observedAt)
     await attempt(1, 'Cached', ago(30 * dayMs), 'confirmed_stale', { observedAt })
     await ranked(2, 'Old', ago(61 * dayMs))
     await board(2, 'Cached', observedAt)
     await attempt(2, 'Cached', ago(61 * dayMs), 'confirmed_stale', { observedAt })
-    // The leaderboard moved on to another name: a new pair.
+    // the leaderboard moved on to another name: a new pair
     await ranked(3, 'Old', ago(30 * dayMs))
     await board(3, 'Another', ago(dayMs))
     await attempt(3, 'Cached', ago(30 * dayMs), 'confirmed_stale', { observedAt })
-    // It flipped back to the stale name after showing another one.
+    // it flipped back to the stale name after showing another one
     await ranked(4, 'Old', ago(20 * dayMs))
     await board(4, 'Cached', ago(dayMs))
     await attempt(4, 'Cached', ago(20 * dayMs), 'confirmed_stale', { observedAt })
-    // ...but never more than once per pair inside the dedupe window.
+    // but never more than once per pair inside the dedupe window
     await ranked(5, 'Old', ago(10 * dayMs))
     await board(5, 'Cached', ago(dayMs))
     await attempt(5, 'Cached', ago(10 * dayMs), 'confirmed_stale', { observedAt })
@@ -392,7 +392,7 @@ describe('Player name verification claims', () => {
       claimed: [],
     })
 
-    // Unexecuted claims keep counting however long they wait, so settle the first batch before the window rolls.
+    // unexecuted claims keep counting however long they wait, so settle the first batch before the window rolls
     await verifications.recordChecked(1, 'New')
     await verifications.recordChecked(2, 'New')
     const later = await verifications.claim({ ...policy, now: new Date(now.getTime() + 16 * 60 * 1000) })
@@ -414,7 +414,7 @@ describe('Player name verification claims', () => {
 
     await attempt(100, 'Delayed A', ago(40 * 60 * 1000), 'pending')
     await attempt(101, 'Delayed B', ago(30 * 60 * 1000), 'pending')
-    // Past the pending hold the claim is abandoned and no longer counts.
+    // past the pending hold the claim is abandoned and no longer counts
     await attempt(102, 'Abandoned', ago(25 * hourMs), 'pending')
 
     const blocked = await verifications.claim({ ...policy, perWindow: 2 })
@@ -435,7 +435,7 @@ describe('Player name verification claims', () => {
     await board(3, 'New Three', '2026-10-05T00:00:00Z')
     expect((await verifications.claim(policy)).claimed).toHaveLength(3)
 
-    // The verification's ranked refresh rewrote the profiles: 1 renamed, 2 kept its old name.
+    // the verification's ranked refresh rewrote the profiles: 1 renamed, 2 kept its old name
     await ranked(1, 'New One', now)
     await ranked(2, 'Old Two', now)
 
@@ -467,7 +467,7 @@ describe('Player name verification claims', () => {
     await board(4, 'New', '2026-10-05T00:00:00Z')
     expect((await verifications.claim(policy)).claimed).toHaveLength(4)
 
-    // A profile visit refreshed players 1 and 2 before the verification ran.
+    // a profile visit refreshed players 1 and 2 before the verification ran
     await ranked(1, 'New', '2026-10-05T11:00:00Z')
     await ranked(2, 'Old', '2026-10-05T11:00:00Z')
     await board(3, 'Newer', '2026-10-05T11:00:00Z')

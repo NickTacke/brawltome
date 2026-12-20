@@ -73,7 +73,7 @@ describe('Ranked standings observed on leaderboards', () => {
 
       expect(await outboxFor(200)).toBe(1)
 
-      // V1 serves cached rows: an unchanged standing keeps its first observation time and writes nothing.
+      // V1 serves cached rows: an unchanged standing keeps its first observation time and writes nothing
       const unchanged = new Date('2026-10-07T12:15:00Z')
 
       expect(await standings.applyLeaderboardRanked({ observedAt: unchanged, players: [standing(200, 1973)] })).toEqual(
@@ -88,7 +88,7 @@ describe('Ranked standings observed on leaderboards', () => {
         changed: 1,
       })
 
-      // An older publication never overwrites a newer observation.
+      // an older publication never overwrites a newer observation
       expect(await standings.applyLeaderboardRanked({ observedAt: unchanged, players: [standing(200, 1800)] })).toEqual(
         { changed: 0 },
       )
@@ -154,7 +154,7 @@ describe('Ranked standings observed on leaderboards', () => {
         tier: 'Diamond',
         wins: 39,
         games: 69,
-        // Ranks are not on the leaderboard row, so they stay with the V0 snapshot.
+        // ranks are not on the leaderboard row, so they stay with the V0 snapshot
         globalRank: 50,
         regionRank: 5,
       })
@@ -209,7 +209,7 @@ describe('Ranked standings observed on leaderboards', () => {
         await standings.applyLeaderboardTeams({
           observedAt,
           teams: [
-            // Pairs are stored lower id first, whichever order the leaderboard lists them in.
+            // pairs are stored lower id first, whichever order the leaderboard lists them in
             {
               brawlhallaIdOne: 401,
               brawlhallaIdTwo: 400,
@@ -234,7 +234,7 @@ describe('Ranked standings observed on leaderboards', () => {
         }),
       ).toEqual({ changed: 1 })
 
-      // Unchanged values write nothing.
+      // unchanged values write nothing
       expect(
         await standings.applyLeaderboardTeams({
           observedAt: new Date('2026-10-07T12:15:00Z'),
@@ -274,7 +274,7 @@ describe('Ranked standings observed on leaderboards', () => {
         expect.objectContaining({ teamName: 'Other Duo', rating: 1400, wins: 2, games: 4 }),
       ])
 
-      // A V0 refresh newer than the observation wins.
+      // a V0 refresh newer than the observation wins
       await control`UPDATE players.ranked_profiles SET last_success_at = '2026-10-07T13:00:00Z' WHERE brawlhalla_id = 400`
       const refreshed = await ranked.byId(400)
 
@@ -326,7 +326,7 @@ describe('Ranked standings observed on leaderboards', () => {
         VALUES (500, 0, 500, 501, 'Duo', 1700, 1750, 'Platinum 2', 7, 12, 'EU', 300)
       `
 
-      // V0 10:00, crawl 11:00, pulse 12:00: the pulse is newest.
+      // V0 10:00, crawl 11:00, pulse 12:00: the pulse is newest
       await standings.applyLeaderboardTeams({
         observedAt: new Date('2026-10-07T11:00:00Z'),
         teams: [team(1800, 11, 18)],
@@ -338,7 +338,7 @@ describe('Ranked standings observed on leaderboards', () => {
         expect.objectContaining({ rating: 1850, wins: 15, games: 25 }),
       )
 
-      // V0 10:00, pulse 11:00, crawl 12:00: the crawl is newest.
+      // V0 10:00, pulse 11:00, crawl 12:00: the crawl is newest
       await pulseAt('2026-10-07T11:00:00Z')
 
       await standings.applyLeaderboardTeams({
@@ -421,7 +421,7 @@ describe('Solo queue and fixed teams only the deep crawl has seen', () => {
         VALUES (600, 0, 601, 600, 'Old Partner+V0 Name', 1700, 1750, 'Platinum 2', 7, 12, 'EU', 300)
       `
 
-      // The live V0 name beats a newer leaderboard name, as in the player reference.
+      // the live V0 name beats a newer leaderboard name, as in the player reference
       await control`
         INSERT INTO players.leaderboard_name_observations (brawlhalla_id, player_name, observed_at)
         VALUES (599, 'Lower Partner', '2026-10-07T09:00:00Z'),
@@ -455,14 +455,14 @@ describe('Solo queue and fixed teams only the deep crawl has seen', () => {
       const snapshot = (await ranked.byId(600))?.snapshot
 
       expect(snapshot?.fixedTeams).toEqual([
-        // The V0 team keeps its name and rank and takes the newer numbers.
+        // the V0 team keeps its name and rank and takes the newer numbers
         expect.objectContaining({
           brawlhallaIdOne: 601,
           teamName: 'Old Partner+V0 Name',
           globalRank: 300,
           rating: 1810,
         }),
-        // Unknown partner (604), no tier (605), and a team last seen before the V0 refresh (606) are left out.
+        // unknown partner (604), no tier (605), and a team last seen before the V0 refresh (606) are left out
         {
           brawlhallaIdOne: 599,
           brawlhallaIdTwo: 600,
@@ -492,7 +492,7 @@ describe('Solo queue and fixed teams only the deep crawl has seen', () => {
         },
       ])
 
-      // A V0 refresh newer than the crawl drops the entries it did not list.
+      // a V0 refresh newer than the crawl drops the entries it did not list
       await control`UPDATE players.ranked_profiles SET last_success_at = '2026-10-07T13:00:00Z' WHERE brawlhalla_id = 600`
       const refreshed = (await ranked.byId(600))?.snapshot
 
