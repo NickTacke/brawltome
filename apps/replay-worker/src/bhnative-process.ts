@@ -97,7 +97,7 @@ export class BhnativeProcess {
 
     const line = new Promise<string>((resolve, reject) => this.waiters.push({ resolve, reject }))
 
-    this.child.stdin.write(`${replayPath}\n`)
+    await this.child.stdin.write(`${replayPath}\n`)
     await this.child.stdin.flush()
 
     const answer = await withTimeout(line, timeoutMs)
