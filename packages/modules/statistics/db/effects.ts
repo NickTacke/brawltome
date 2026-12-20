@@ -1,4 +1,4 @@
-import type { Sql } from '@brawltome/foundation'
+import type { Queryable } from '@brawltome/foundation'
 import type { DeadLetterInspection, EffectState, StatisticsCollectionKind, Transaction } from '@brawltome/queue'
 import { asc, eq, sql as sqlFragment } from 'drizzle-orm'
 import { bigint, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
@@ -41,7 +41,7 @@ export const statisticsLegendMetaPublicationEffects = statisticsSchema.table(
 
 type EffectLookup = { effectOperationId: string }
 
-export async function statisticsCollectionEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
+export async function statisticsCollectionEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM statistics.statistics_collection_effects
     WHERE operation_id = ${lease.effectOperationId}
@@ -50,7 +50,7 @@ export async function statisticsCollectionEffectState(sql: Sql, lease: EffectLoo
   return effect ? 'acknowledged' : 'none'
 }
 
-export async function statisticsPublicationEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
+export async function statisticsPublicationEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM statistics.statistics_publication_effects
     WHERE operation_id = ${lease.effectOperationId}
@@ -59,7 +59,7 @@ export async function statisticsPublicationEffectState(sql: Sql, lease: EffectLo
   return effect ? 'acknowledged' : 'none'
 }
 
-export async function legendMetaPublicationEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
+export async function legendMetaPublicationEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id
     FROM statistics.statistics_legend_meta_publication_effects
