@@ -5,12 +5,19 @@ import type { RequestContext } from './procedures'
 
 export type ModuleRouter = Router<ContractRouter<Meta>, RequestContext>
 
+// a section of the public API reference: the procedures tagged with the module's name, under this title and text
+export type PublicApiSection = {
+  title: string
+  description: string
+}
+
 export type BrawltomeModule = {
   name: string
   dependsOn: readonly string[]
   migrations: readonly Migration[]
   // runs once at startup; the API serves the procedures it returns under the module's name
   routes?: (runtime: ModuleRuntime) => ModuleRouter
+  publicApi?: PublicApiSection
 }
 
 export function checkModuleList(modules: readonly BrawltomeModule[]): void {
@@ -108,4 +115,8 @@ function findCycle(
   acyclicNames.add(name)
 
   return null
+}
+
+export function listPublicApiSections(modules: readonly BrawltomeModule[]): Array<PublicApiSection & { name: string }> {
+  return modules.flatMap((module) => (module.publicApi ? [{ name: module.name, ...module.publicApi }] : []))
 }
