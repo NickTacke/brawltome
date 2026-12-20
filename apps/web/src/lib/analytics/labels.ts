@@ -1,5 +1,6 @@
 import type { analyticsDevices } from '@brawltome/telemetry/analytics-labels'
 import { analyticsRoutes } from '@brawltome/telemetry/analytics-labels'
+import { isOneOf } from '../is-one-of'
 
 export { scrubError, scrubQuery } from '@brawltome/telemetry/analytics-labels'
 
@@ -15,8 +16,8 @@ const dynamicRoutes: ReadonlyArray<[RegExp, AnalyticsRoute]> = [
 export function routeTemplate(pathname: string): AnalyticsRoute {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
 
-  if ((analyticsRoutes as readonly string[]).includes(path) && !path.includes('[')) {
-    return path as AnalyticsRoute
+  if (isOneOf(analyticsRoutes, path) && !path.includes('[')) {
+    return path
   }
 
   return dynamicRoutes.find(([pattern]) => pattern.test(path))?.[1] ?? 'other'

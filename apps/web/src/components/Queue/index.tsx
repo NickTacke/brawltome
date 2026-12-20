@@ -17,14 +17,17 @@ import {
   SelectValue,
 } from '@/components/ui'
 import { track } from '@/lib/analytics/browser'
+import { isOneOf } from '@/lib/is-one-of'
 import { fixEncoding } from '@/lib/utils'
 import type { QueueFilters } from './utils'
 import {
+  BRACKET_IDS,
   BRACKETS,
   buildQueueFilterQueryString,
   buildQueuePageQueryString,
   formatSignedDelta,
   playerHref,
+  REGION_IDS,
   REGIONS,
 } from './utils'
 
@@ -58,7 +61,14 @@ function QueueFilterControls({ filters }: { filters: QueueFilters }) {
       <p id="queue-filter-hint" className="sr-only">
         Selecting a value updates results automatically.
       </p>
-      <Select value={filters.mode} onValueChange={(mode) => navigate({ mode: mode as QueueFilters['mode'] })}>
+      <Select
+        value={filters.mode}
+        onValueChange={(mode) => {
+          if (isOneOf(BRACKET_IDS, mode)) {
+            navigate({ mode })
+          }
+        }}
+      >
         <SelectTrigger aria-label="Queue mode" aria-describedby="queue-filter-hint" className="h-9 w-28 font-bold">
           <SelectValue>{BRACKETS.find(({ id }) => id === filters.mode)?.label}</SelectValue>
         </SelectTrigger>
@@ -70,7 +80,14 @@ function QueueFilterControls({ filters }: { filters: QueueFilters }) {
           ))}
         </SelectContent>
       </Select>
-      <Select value={filters.region} onValueChange={(region) => navigate({ region: region as QueueFilters['region'] })}>
+      <Select
+        value={filters.region}
+        onValueChange={(region) => {
+          if (isOneOf(REGION_IDS, region)) {
+            navigate({ region })
+          }
+        }}
+      >
         <SelectTrigger aria-label="Queue region" aria-describedby="queue-filter-hint" className="h-9 w-36 font-bold">
           <SelectValue>{REGIONS.find(({ id }) => id === filters.region)?.label}</SelectValue>
         </SelectTrigger>

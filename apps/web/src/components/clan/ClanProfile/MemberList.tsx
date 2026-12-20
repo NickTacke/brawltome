@@ -21,10 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui'
+import { isOneOf } from '@/lib/is-one-of'
 import { timeAgo } from '@/lib/utils'
 import { MemberRow } from './MemberRow'
 import type { ClanMember, SortKey } from './utils'
-import { filterMembers, paginateMembers, sortMembers } from './utils'
+import { filterMembers, paginateMembers, SORT_KEYS, sortMembers } from './utils'
 
 interface MemberListProps {
   members: ClanMember[]
@@ -81,8 +82,12 @@ export function MemberList({
               <span className="text-sm text-muted-foreground font-bold uppercase">Sort:</span>
               <Select
                 value={sortBy}
-                onValueChange={(v) => {
-                  onSortChange(v as SortKey)
+                onValueChange={(value) => {
+                  if (!isOneOf(SORT_KEYS, value)) {
+                    return
+                  }
+
+                  onSortChange(value)
                   onPageChange(1)
                 }}
               >

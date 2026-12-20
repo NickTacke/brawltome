@@ -2,7 +2,7 @@ import { buildQueryString, parseEnum, parseInteger } from '@/lib/searchParams'
 import type { BracketId, RegionId } from '../Leaderboard/utils'
 import { BRACKET_IDS, BRACKETS, MAX_PAGE, PAGE_SIZE, playerHref, REGION_IDS, REGIONS } from '../Leaderboard/utils'
 
-export { BRACKETS, MAX_PAGE, PAGE_SIZE, playerHref, REGIONS }
+export { BRACKET_IDS, BRACKETS, MAX_PAGE, PAGE_SIZE, playerHref, REGION_IDS, REGIONS }
 
 export type QueueSearchParams = Record<string, string | string[] | undefined>
 

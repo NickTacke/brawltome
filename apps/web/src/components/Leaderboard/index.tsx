@@ -19,13 +19,15 @@ import {
 } from '@/components/ui'
 import { track } from '@/lib/analytics/browser'
 import { saveAccountPreferences, useAccount, useAccountPreferences } from '@/lib/auth'
+import { isOneOf } from '@/lib/is-one-of'
 import { trpc } from '@/lib/trpc'
 import { LeaderboardErrorState } from './LeaderboardErrorState'
 import { SoloLeaderboardRow, TeamLeaderboardRow } from './LeaderboardRow'
 import { LeaderboardSkeletonRows } from './LeaderboardSkeleton'
 import { PaginationControls } from './PaginationControls'
-import type { BracketId, LeaderboardEntry, LeaderboardFilters, RegionId } from './utils'
+import type { LeaderboardEntry, LeaderboardFilters } from './utils'
 import {
+  BRACKET_IDS,
   BRACKETS,
   buildLeaderboardQueryString,
   DEFAULT_LEADERBOARD_PREFERENCES,
@@ -35,6 +37,7 @@ import {
   PAGE_SIZE,
   parseLeaderboardSearchParams,
   preferencesForLeaderboardUpdate,
+  REGION_IDS,
   REGIONS,
   shouldWaitForPreferences,
   snapshotNotice,
@@ -198,7 +201,11 @@ export function Leaderboard() {
             <Select
               value={bracket}
               disabled={accountLoading || preferencesSaving}
-              onValueChange={(v) => updateFilters({ bracket: v as BracketId, page: 1 })}
+              onValueChange={(value) => {
+                if (isOneOf(BRACKET_IDS, value)) {
+                  updateFilters({ bracket: value, page: 1 })
+                }
+              }}
             >
               <SelectTrigger aria-label="Leaderboard bracket" className="w-[120px] font-bold">
                 <SelectValue placeholder="Bracket" />
@@ -217,7 +224,11 @@ export function Leaderboard() {
             <Select
               value={region}
               disabled={accountLoading || preferencesSaving}
-              onValueChange={(v) => updateFilters({ region: v as RegionId, page: 1 })}
+              onValueChange={(value) => {
+                if (isOneOf(REGION_IDS, value)) {
+                  updateFilters({ region: value, page: 1 })
+                }
+              }}
             >
               <SelectTrigger aria-label="Leaderboard region" className="w-[180px] font-bold">
                 <SelectValue placeholder="Select Region" />

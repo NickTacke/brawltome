@@ -1,6 +1,7 @@
 import type { LegendMetaInput, LegendMetaOutput } from '@brawltome/contracts'
 import { legendMetaBrackets, legendMetaRegions } from '@brawltome/contracts'
 import { legendAvatarUrl } from '@brawltome/game-data'
+import { isOneOf } from '@/lib/is-one-of'
 import { SliceCoverageLabel } from './SliceCoverageLabel'
 
 const regionLabels: Record<(typeof legendMetaRegions)[number], string> = {
@@ -90,9 +91,13 @@ function FilterControls({
         <select
           id="legend-meta-region"
           value={region}
-          onChange={(event) =>
-            onFilterChange({ region: event.currentTarget.value as LegendMetaInput['region'], bracket })
-          }
+          onChange={(event) => {
+            const nextRegion = event.currentTarget.value
+
+            if (isOneOf(legendMetaRegions, nextRegion)) {
+              onFilterChange({ region: nextRegion, bracket })
+            }
+          }}
           className="min-h-10 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {legendMetaRegions.map((value) => (
@@ -112,9 +117,13 @@ function FilterControls({
         <select
           id="legend-meta-bracket"
           value={bracket}
-          onChange={(event) =>
-            onFilterChange({ region, bracket: event.currentTarget.value as LegendMetaInput['bracket'] })
-          }
+          onChange={(event) => {
+            const nextBracket = event.currentTarget.value
+
+            if (isOneOf(legendMetaBrackets, nextBracket)) {
+              onFilterChange({ region, bracket: nextBracket })
+            }
+          }}
           className="min-h-10 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {legendMetaBrackets.map((value) => (

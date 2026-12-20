@@ -7,7 +7,9 @@ export interface ClanMember {
   joinDate: string | null
 }
 
-export type SortKey = 'default' | 'xp'
+export const SORT_KEYS = ['default', 'xp'] as const
+
+export type SortKey = (typeof SORT_KEYS)[number]
 
 const RANK_VALUES: Record<string, number> = {
   leader: 4,

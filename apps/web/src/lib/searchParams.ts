@@ -1,9 +1,7 @@
-export function parseEnum<T extends string>(raw: string | null, allowed: readonly T[], fallback: T): T {
-  if (raw === null) {
-    return fallback
-  }
+import { isOneOf } from './is-one-of'
 
-  return (allowed as readonly string[]).includes(raw) ? (raw as T) : fallback
+export function parseEnum<T extends string>(raw: string | null, allowed: readonly T[], fallback: T): T {
+  return isOneOf(allowed, raw) ? raw : fallback
 }
 
 export function parseInteger(raw: string | null, opts: { min?: number; max?: number; default: number }): number {

@@ -1,6 +1,7 @@
 import type { Telemetry } from '@brawltome/telemetry'
 import { analyticsTrpcCode, analyticsTrpcProcedure } from '@brawltome/telemetry/analytics-labels'
 import { z } from 'zod'
+import { isOneOf } from '../is-one-of'
 import { scrubError, scrubQuery } from './labels'
 import type { createTabRateLimiter } from './rate-limit'
 import type { createDailySalt } from './salt'
@@ -17,7 +18,7 @@ type IngestDeps = {
 const envelopeSchema = z.object({ events: z.array(z.unknown()).min(1).max(60) })
 
 const oneOf = <T extends string>(list: readonly T[], value: string, fallback: T): T =>
-  (list as readonly string[]).includes(value) ? (value as T) : fallback
+  isOneOf(list, value) ? value : fallback
 
 function record(event: AnalyticsEvent, visitorKey: () => string, { telemetry }: IngestDeps): void {
   const { metrics, logger } = telemetry
