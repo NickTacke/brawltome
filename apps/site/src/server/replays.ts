@@ -1,6 +1,7 @@
 import { matchIdSchema } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
+import { z } from 'zod'
 import { loadMatchesPage } from './load-matches-page'
 import { loadMyMatches, loadRecentMatches } from './match-lists'
 import { loadMatch, uploadForVisitor } from './replay-data'
@@ -37,19 +38,18 @@ export const getMatch = createServerFn({ method: 'GET' })
     return loadMatch(id, currentSession().token)
   })
 
-type MorePageInput = { list: 'mine' | 'recent'; cursor: string }
+const morePageInputSchema = z.object({ list: z.enum(['mine', 'recent']), cursor: z.string() })
 
 /** The next page of one of the matches page's lists. */
 export const getMoreMatches = createServerFn({ method: 'GET' })
-  .validator((data: unknown): MorePageInput => {
-    const input = data as Partial<MorePageInput> | null
-    const isList = input?.list === 'mine' || input?.list === 'recent'
+  .validator((data: unknown) => {
+    const parsed = morePageInputSchema.safeParse(data)
 
-    if (!isList || typeof input?.cursor !== 'string') {
+    if (!parsed.success) {
       throw new Error('load more matches: expected a list and a cursor')
     }
 
-    return { list: input.list as MorePageInput['list'], cursor: input.cursor }
+    return parsed.data
   })
   .handler(async ({ data }) => {
     setResponseHeader('cache-control', 'private, no-store')
