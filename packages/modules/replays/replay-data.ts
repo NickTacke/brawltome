@@ -1,4 +1,5 @@
 import { REPLAY_DATA_VERSION, type ReplayDataContract, replayEventSchema, replayEventTypes } from '@brawltome/contracts'
+import { isRealWeapon } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { findStoredLine } from './extracts'
 import { replayDataKey } from './keys'
@@ -122,8 +123,14 @@ function statsOf(player: PlayedLine['players'][number]): ReplayDataContract['sta
     timeOnGroundMs: player.timeOnGroundMs,
     timeOnWallMs: player.timeOnWallMs,
     score: player.score,
-    weapons: player.weapons,
+    weapons: realWeaponsOf(player.weapons),
   }
+}
+
+// the player's dump holds a block per thing they held, weapon or not, and bh-native hands them all over. only the
+// game's own weapons go out, so an item or a block a later build adds stays here
+function realWeaponsOf(weapons: PlayedLine['players'][number]['weapons']): Record<string, Record<string, number>> {
+  return Object.fromEntries(Object.entries(weapons).filter(([weapon]) => isRealWeapon(weapon)))
 }
 
 function timelineOf(timeline: Timeline): NonNullable<ReplayDataContract['timeline']> {
