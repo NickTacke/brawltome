@@ -1,4 +1,4 @@
-import type { Database, Sql } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import { jsonb } from '@brawltome/foundation'
 import type {
   DeadLetterInspection,
@@ -27,7 +27,7 @@ export const proofEffects = accountsSchema.table('proof_effects', {
 
 type EffectLookup = { effectOperationId: string }
 
-export async function proofEffectState(sql: Sql, lease: EffectLookup): Promise<EffectState> {
+export async function proofEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM accounts.proof_effects
     WHERE operation_id = ${lease.effectOperationId}
@@ -53,7 +53,7 @@ export async function readProofEffects(
   }))
 }
 
-async function writeProofEffect(sql: Sql, effect: ProofEffectWrite): Promise<ProofEffectWriteResult> {
+async function writeProofEffect(sql: Queryable, effect: ProofEffectWrite): Promise<ProofEffectWriteResult> {
   const inserted = await sql<Array<{ operation_key: string }>>`
     INSERT INTO accounts.proof_effects (operation_key, operation_id, lease_token, effect_value)
     VALUES (${effect.operationKey}, ${effect.effectOperationId}, ${effect.leaseToken}, ${sql.json(effect.payload)})
