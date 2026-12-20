@@ -41,6 +41,7 @@ export function useStageControls(options: StageControlsOptions) {
   const [isAwake, setIsAwake] = useState(false)
   const [isHeld, setIsHeld] = useState(false)
   const [isPressed, setIsPressed] = useState(false)
+  const [wasFullscreen, setWasFullscreen] = useState(isFullscreen)
   const idleTimer = useRef<number | null>(null)
   // on a touch screen the first tap only brings the controls back
   const wasShownOnPress = useRef(true)
@@ -91,11 +92,11 @@ export function useStageControls(options: StageControlsOptions) {
 
   // the stage filling the screen or leaving it moves the controls from under the pointer, and the overlay builds them
   // anew, so the pointer leaving them is never told
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a change of the screen is what lets go of them
-  useEffect(() => {
+  if (wasFullscreen !== isFullscreen) {
+    setWasFullscreen(isFullscreen)
     setIsHeld(false)
     setIsPressed(false)
-  }, [isFullscreen])
+  }
 
   // the timer must not outlive the replay
   useEffect(
