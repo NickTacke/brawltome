@@ -60,9 +60,6 @@ export async function createTestDatabase({ label, modules }: CreateTestDatabaseO
 // the roles production creates before any migration runs, which some migrations grant to
 const serverRoles = ['brawltome_runtime', 'brawltome_dead_letter'] as const
 
-const duplicateObject = '42710'
-const uniqueViolation = '23505'
-
 // roles belong to the whole server, so test files running in parallel share them: they are created once and never
 // dropped, because a drop races the grants another file's migrations make
 export async function ensureServerRoles(): Promise<void> {
@@ -85,26 +82,31 @@ function ensureServerRolesOnce(): Promise<void> {
   return serverRolesReady
 }
 
+// one lock for every file, so two files never create or alter a role at the same moment
+const serverRolesLock = 'brawltome_test_server_roles'
+
 async function ensureServerRole(serverUrl: string, role: string): Promise<void> {
   const attributes = 'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS'
 
+  // a role left by an older run can lack the login production gives it
+  const statement = `
+    DO $$
+    BEGIN
+      PERFORM pg_advisory_xact_lock(hashtext('${serverRolesLock}'));
+
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN
+        CREATE ROLE ${role} ${attributes};
+      ELSIF NOT (SELECT rolcanlogin FROM pg_roles WHERE rolname = '${role}') THEN
+        ALTER ROLE ${role} ${attributes};
+      END IF;
+    END
+    $$`
+
   try {
-    await runAsAdmin(serverUrl, `CREATE ROLE ${role} ${attributes}`)
+    await runAsAdmin(serverUrl, statement)
   } catch (error) {
-    if (!isCreatedByAnotherFile(error)) {
-      throw new Error(`create the ${role} role: ${errorMessage(error)}`, { cause: error })
-    }
-
-    // a role left by an older run can lack what production gives it
-    await runAsAdmin(serverUrl, `ALTER ROLE ${role} ${attributes}`)
+    throw new Error(`create the ${role} role: ${errorMessage(error)}`, { cause: error })
   }
-}
-
-// a concurrent CREATE ROLE can fail on the catalog's unique index instead of the duplicate check
-function isCreatedByAnotherFile(error: unknown): boolean {
-  const code = (error as { code?: unknown } | null)?.code
-
-  return code === duplicateObject || code === uniqueViolation
 }
 
 // another client on a test database, like the one a separate or restarted process opens; the caller closes it
