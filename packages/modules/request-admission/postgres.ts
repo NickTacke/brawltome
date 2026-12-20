@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import type { Database } from '@brawltome/foundation'
+import type { Database, Queryable } from '@brawltome/foundation'
 import { requirePositiveInteger } from '@brawltome/foundation'
 import type {
   ActorAdmissionResult,
@@ -100,7 +100,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
   const client = database.sql
 
-  async function captureWindow(sql: typeof client, durationSeconds = windowSeconds) {
+  async function captureWindow(sql: Queryable, durationSeconds = windowSeconds) {
     const [databaseTime] = await sql<DatabaseTime[]>`SELECT clock_timestamp() AS now`
 
     await config.afterWindowCaptured?.(databaseTime.now)
@@ -121,9 +121,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
       `${left.domain}:${left.key}`.localeCompare(`${right.domain}:${right.key}`),
     )
 
-    return client.begin(async (transaction) => {
-      const sql = transaction as unknown as typeof client
-
+    return client.begin(async (sql) => {
       await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`actor:${reservationKey}`}, 0))`
 
       const [existing] = await sql<Array<{ reservation_key: string }>>`
@@ -201,9 +199,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
       `${left.domain}:${left.key}`.localeCompare(`${right.domain}:${right.key}`),
     )
 
-    return client.begin(async (transaction) => {
-      const sql = transaction as unknown as typeof client
-
+    return client.begin(async (sql) => {
       for (const dimension of dimensions) {
         await sql`
           SELECT pg_advisory_xact_lock(
@@ -309,9 +305,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
       const units = requirePositiveInteger(input.units, 'source units')
 
-      return client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      return client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`source-domain:${input.domain}`}, 0))`
         let window = await captureWindow(sql, sourceWindow)
 
@@ -413,9 +407,7 @@ export function createPostgresRequestAdmission(database: Database, config: Reque
 
       const duration = requirePositiveInteger(retryAfterSeconds, 'source retryAfterSeconds')
 
-      await client.begin(async (transaction) => {
-        const sql = transaction as unknown as typeof client
-
+      await client.begin(async (sql) => {
         await sql`SELECT pg_advisory_xact_lock(hashtextextended(${`source-domain:${domain}`}, 0))`
 
         await sql`
