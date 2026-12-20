@@ -122,9 +122,9 @@ export function createOperationsTelemetryObserver(options: {
 
     void Promise.race([
       underlying.then((snapshot) => ({ kind: 'snapshot' as const, snapshot })),
-      new Promise<{ kind: 'timeout' }>((resolve) =>
-        setTimeout(() => resolve({ kind: 'timeout' }), Math.max(1, options.timeoutMs)),
-      ),
+      new Promise<{ kind: 'timeout' }>((resolve) => {
+        setTimeout(() => resolve({ kind: 'timeout' }), Math.max(1, options.timeoutMs))
+      }),
     ])
       .then((result) => {
         if (result.kind === 'snapshot') {
