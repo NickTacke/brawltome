@@ -41,8 +41,19 @@ export function highestPoint(points: ChartPoint[]): ChartPoint {
   return points.reduce((best, point) => (point.rating >= best.rating ? point : best), points[0])
 }
 
+// a season only gets a line from two points up, so it always has a last one
+export function lastPoint(points: ChartPoint[]): ChartPoint {
+  const last = points.at(-1)
+
+  if (!last) {
+    throw new Error('read the last rating point: the season has no points')
+  }
+
+  return last
+}
+
 export function seasonTotals({ points }: Season) {
-  const last = points.at(-1) as ChartPoint
+  const last = lastPoint(points)
 
   return {
     tier: highestPoint(points).tier,

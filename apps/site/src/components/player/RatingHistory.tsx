@@ -5,14 +5,14 @@ import { formatGrouped } from './player-format'
 import { RatingChart } from './RatingChart'
 import { RecentMatches } from './RecentMatches'
 import type { ChartPoint, HistoryPoint } from './rating-seasons'
-import { seasonsWithPoints } from './rating-seasons'
+import { lastPoint, seasonsWithPoints } from './rating-seasons'
 import { SeasonTiles } from './SeasonTiles'
 
 const sectionTitle = 'flex h-9 items-center text-xl font-bold text-strong'
 
 function SeasonLine({ points, isCurrent }: { points: ChartPoint[]; isCurrent: boolean }) {
   const first = points[0]
-  const last = points.at(-1) as ChartPoint
+  const last = lastPoint(points)
   const change = last.rating - first.rating
 
   const facts = [

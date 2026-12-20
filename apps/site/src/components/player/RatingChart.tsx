@@ -5,7 +5,7 @@ import { ActivityBars } from './ActivityBars'
 import { axisDates, ratingAxisTicks, ratingRange, smoothPath } from './chart-geometry'
 import { formatGrouped, ratingBands, tierColour, tierName } from './player-format'
 import type { ChartPoint } from './rating-seasons'
-import { highestPoint } from './rating-seasons'
+import { highestPoint, lastPoint } from './rating-seasons'
 
 const lowestTierLabelPercent = 92
 const markerLabelGapPercent = { x: 20, y: 12 }
@@ -67,7 +67,7 @@ function Marker({ x, y, colour, label, isBelow = false }: MarkerProps) {
 
 function PeakAndLastMarkers({ points, xPercent, yPercent }: Scale & { points: ChartPoint[] }) {
   const peak = highestPoint(points)
-  const last = points.at(-1) as ChartPoint
+  const last = lastPoint(points)
 
   const isLastFarFromPeak =
     Math.abs(xPercent(last.time) - xPercent(peak.time)) > markerLabelGapPercent.x ||
