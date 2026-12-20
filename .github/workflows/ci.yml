@@ -111,17 +111,12 @@ jobs:
     permissions:
       contents: read
       packages: write
-    strategy:
-      fail-fast: true
-      matrix:
-        target: [migration, dead-letter-role, dead-letter-cli, api, web, site, operations-worker, discord-bot, replay-worker]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # the web image bakes this key into the browser bundle, and the Dockerfile only checks the API URL
       - name: Require the public Turnstile site key
-        if: matrix.target == 'web'
         env:
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: |
@@ -130,26 +125,24 @@ jobs:
             exit 1
           fi
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          cleanup: false
       - uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      # one build for every image, so the Bun service images share their app layer and a server pulls it once
+      - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
+        env:
+          IMAGE_TAG: ${{ github.sha }}-candidate
+          NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          NEXT_PUBLIC_ANALYTICS_ENABLED: ${{ vars.ANALYTICS_ENABLED }}
         with:
-          context: .
-          target: ${{ matrix.target }}
+          source: .
+          files: docker-bake.hcl
+          targets: release
           push: true
-          tags: ghcr.io/nicktacke/brawltome-${{ matrix.target }}:${{ github.sha }}-candidate
-          labels: |
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.source=https://github.com/NickTacke/brawltome
-          build-args: |
-            NEXT_PUBLIC_API_URL=https://api.brawltome.app
-            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.TURNSTILE_SITE_KEY }}
-            NEXT_PUBLIC_ANALYTICS_ENABLED=${{ vars.ANALYTICS_ENABLED }}
-          cache-from: type=gha,scope=${{ matrix.target }}
-          cache-to: type=gha,scope=${{ matrix.target }},mode=max
 
   # Images are pushed as <sha>-candidate while the checks run. Only this job, which needs every check, promotes the
   # candidates to <sha>, the tag deploy.sh and compose pull. Dokploy deploys the current head of master, whose images are
@@ -183,9 +176,14 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Promote the checked images
         run: |
+          pids=""
           for target in migration dead-letter-role dead-letter-cli api web site operations-worker discord-bot replay-worker; do
             image=ghcr.io/nicktacke/brawltome-$target
-            docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-candidate"
+            docker buildx imagetools create --tag "$image:$GITHUB_SHA" "$image:$GITHUB_SHA-candidate" &
+            pids="$pids $!"
+          done
+          for pid in $pids; do
+            wait "$pid"
           done
       - run: bun infra/app/trigger-deploy.ts
         env:
