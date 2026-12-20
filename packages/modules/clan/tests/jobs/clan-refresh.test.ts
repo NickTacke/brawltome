@@ -175,7 +175,7 @@ describe('clan refresh job', () => {
       createAdmittedSource: () => ({
         // publishing would succeed, so only the lost lease can keep this from committing
         getGuildStatsV1: async () => {
-          await new Promise((resolve) => setTimeout(resolve, 15))
+          await Bun.sleep(15)
 
           return guildStats(77)
         },
