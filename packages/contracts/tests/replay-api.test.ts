@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test'
-import { type ReplayDataContract, replayDataSchema } from '../src/replay-api'
+import {
+  type ReplayDataContract,
+  type ReplayParseContract,
+  replayDataSchema,
+  replayParseSchema,
+} from '../src/replay-api'
 
 const data: ReplayDataContract = {
   version: 1,
@@ -34,5 +39,28 @@ describe('replay data contract', () => {
 
   test('refuses data of another version', () => {
     expect(replayDataSchema.safeParse({ ...data, version: 2 }).success).toBe(false)
+  })
+})
+
+describe('replay parse contract', () => {
+  const queued: ReplayParseContract = {
+    id: '0b7e7f1c-2b1e-4c1a-9d3e-5f6a7b8c9d0e',
+    status: 'queued',
+    patch: null,
+    build: null,
+    isReliable: null,
+    failure: null,
+  }
+
+  test('reads a queued parse and a failed one', () => {
+    expect(replayParseSchema.parse(queued)).toEqual(queued)
+
+    const failed: ReplayParseContract = { ...queued, status: 'failed', failure: 'patch-not-supported' }
+
+    expect(replayParseSchema.parse(failed)).toEqual(failed)
+  })
+
+  test('refuses a failure code it does not list', () => {
+    expect(replayParseSchema.safeParse({ ...queued, status: 'failed', failure: 'game-error' }).success).toBe(false)
   })
 })

@@ -177,3 +177,26 @@ export const replayDataSchema = z
 export type ReplayDataContract = z.infer<typeof replayDataSchema>
 export type ReplayEventContract = z.infer<typeof replayEventSchema>
 export type ReplayStateContract = z.infer<typeof replayStateSchema>
+
+// patch-not-supported: bh-native doesn't play this patch yet. parse-failed: anything else went wrong
+export const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
+
+// one file a site sent. patch, build and isReliable are set once it's done, failure once it failed. expired: its
+// data is kept for 7 days after the file was last sent; sending the file again parses it again
+export const replayParseSchema = z
+  .object({
+    id: z.uuid(),
+    status: z.enum(['queued', 'done', 'failed', 'expired']),
+    patch: z.string().nullable(),
+    build: z.string().nullable(),
+    isReliable: z.boolean().nullable(),
+    failure: z.enum(replayParseFailures).nullable(),
+  })
+  .meta({ id: 'ReplayParse' })
+
+export const replayParseInputSchema = z.object({ file: z.file() })
+
+export const replayParseIdSchema = z.object({ id: z.uuid() })
+
+export type ReplayParseContract = z.infer<typeof replayParseSchema>
+export type ReplayParseFailure = (typeof replayParseFailures)[number]
