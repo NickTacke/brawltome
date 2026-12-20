@@ -113,13 +113,16 @@ export function tintAt(timeline: Timeline, slot: string | number, step: number):
   return undefined
 }
 
+function hex(channels: number[]): string {
+  return channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')
+}
+
 // tintKey names a tint, as two colours (multiplier/offset), for comparing with the game's
 export function tintKey(tint: Tint | undefined): string {
   if (!tint) {
     return '-'
   }
 
-  const hex = (channels: number[]) => channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')
   const multiplier = tint.multiply.map((channel) => Math.round(channel * 255))
 
   return `${hex(multiplier)}/${hex(tint.add)}`

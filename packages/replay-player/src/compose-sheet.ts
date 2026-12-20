@@ -290,7 +290,6 @@ async function composesAsCanvas(shader: ShaderSheet): Promise<boolean> {
   try {
     const drawn = shader.composedPixels(images, [CHECK_PIECE])
     const expected = new Uint8ClampedArray(CHECK_BASE)
-    const toPixels = (pixels: number[]) => ({ width: 2, channels: 4, pixels: new Uint8ClampedArray(pixels) })
 
     composePiece(toPixels(CHECK_BASE), [toPixels(CHECK_WEIGHTS)], CHECK_PIECE, CHECK_PIECE.colors, expected)
 
@@ -300,13 +299,18 @@ async function composesAsCanvas(shader: ShaderSheet): Promise<boolean> {
   }
 }
 
-async function checkImages(): Promise<WeightedImages> {
-  const imageOf = (pixels: number[]) =>
-    createImageBitmap(new ImageData(new Uint8ClampedArray(pixels), 2, 1), {
-      premultiplyAlpha: 'none',
-      colorSpaceConversion: 'none',
-    })
+function toPixels(pixels: number[]) {
+  return { width: 2, channels: 4, pixels: new Uint8ClampedArray(pixels) }
+}
 
+function imageOf(pixels: number[]): Promise<ImageBitmap> {
+  return createImageBitmap(new ImageData(new Uint8ClampedArray(pixels), 2, 1), {
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none',
+  })
+}
+
+async function checkImages(): Promise<WeightedImages> {
   const [base, weights] = await Promise.all([imageOf(CHECK_BASE), imageOf(CHECK_WEIGHTS)])
 
   return new WeightedImages(base, [weights])

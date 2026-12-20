@@ -628,6 +628,16 @@ function itemsOfObject(object: CameraObject, isTwoPlayers: boolean, options: Cam
   return items
 }
 
+function itemAt(item: Item, step: number) {
+  if (step < item.from || step >= item.to) {
+    return []
+  }
+
+  const at = keyAt(item.keys, step)
+
+  return [{ x: at.x, y: at.y - item.drop, hard: item.hard }]
+}
+
 // cameraInputs works out, from a line, what the camera frames at each step: each player's position and spawn-bot
 // state, and the weapons and crates that pull at it
 export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = {}): (step: number) => CameraInput {
@@ -649,16 +659,6 @@ export function cameraInputs(timeline: CameraTimeline, options: CameraOptions = 
     const onSpawnBot = (spawnBotSpans.get(slot) ?? []).some(([from, to]) => step >= from && step < to)
 
     return [{ x: feet.x, y: feet.y, onSpawnBot }]
-  }
-
-  const itemAt = (item: Item, step: number) => {
-    if (step < item.from || step >= item.to) {
-      return []
-    }
-
-    const at = keyAt(item.keys, step)
-
-    return [{ x: at.x, y: at.y - item.drop, hard: item.hard }]
   }
 
   return (step: number) => ({

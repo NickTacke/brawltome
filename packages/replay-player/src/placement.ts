@@ -37,7 +37,8 @@ function putPiece(table: Int32Array[], id: number, frame: number, ref: number) {
       grown.set(row)
     }
 
-    table[id] = row = grown
+    row = grown
+    table[id] = grown
   }
 
   putCandidate(row, frame, ref)
