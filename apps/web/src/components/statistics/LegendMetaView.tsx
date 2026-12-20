@@ -77,7 +77,7 @@ function FilterControls({
   bracket,
   onFilterChange,
 }: LegendMetaInput & {
-  onFilterChange(next: LegendMetaInput): void
+  onFilterChange: (next: LegendMetaInput) => void
 }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -146,7 +146,7 @@ export function LegendMetaView({
   data: LegendMetaOutput
   region: LegendMetaInput['region']
   bracket: LegendMetaInput['bracket']
-  onFilterChange(next: LegendMetaInput): void
+  onFilterChange: (next: LegendMetaInput) => void
 }) {
   return (
     <section aria-labelledby="legend-meta-heading" className="mx-auto w-full max-w-7xl space-y-6">
