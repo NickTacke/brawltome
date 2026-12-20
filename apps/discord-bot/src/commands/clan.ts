@@ -1,8 +1,11 @@
 import type {
+  ActionRowBuilder,
+  ButtonBuilder,
   ButtonInteraction,
   ChatInputCommandInteraction,
   InteractionResponse,
   Message,
+  StringSelectMenuBuilder,
   StringSelectMenuInteraction,
 } from 'discord.js'
 import { SlashCommandBuilder } from 'discord.js'
@@ -24,6 +27,8 @@ const CLAN_FRESH_MS = 60 * 60 * 1_000
 const DISCORD_POLL_LIMIT = 4
 const DEFAULT_REQUEST_TIMEOUT_MS = 10_000
 const INTERACTION_WORK_BUDGET_MS = 14 * 60 * 1_000
+
+type ClanReplyRow = ActionRowBuilder<ButtonBuilder> | ActionRowBuilder<StringSelectMenuBuilder>
 
 interface ClanCommandDependencies {
   client?: typeof api
@@ -229,8 +234,7 @@ export function createClanCommand(dependencies: ClanCommandDependencies = {}): C
 
         cleanupCache()
 
-        // biome-ignore lint/suspicious/noExplicitAny: mixed component row types from discord.js
-        const components: any[] = []
+        const components: ClanReplyRow[] = []
 
         // Add pagination buttons if there are many members
         if (clan.roster?.lastSuccessAt && clan.members.length > 5) {
@@ -346,8 +350,7 @@ export function createClanSelectHandler(dependencies: ClanCommandDependencies = 
         cleanupCache()
       }
 
-      // biome-ignore lint/suspicious/noExplicitAny: mixed component row types from discord.js
-      const responseComponents: any[] = []
+      const responseComponents: ClanReplyRow[] = []
 
       if (clan.roster?.lastSuccessAt && clan.members.length > 5 && interactionId) {
         responseComponents.push(buildClanPaginationButtons(interactionId, 0, clan.members.length))
@@ -421,7 +424,6 @@ export async function handleClanPage(interaction: ButtonInteraction): Promise<vo
     () =>
       interaction.update({
         embeds: [embed],
-        // biome-ignore lint/suspicious/noExplicitAny: mixed component row types from discord.js
         components,
       }),
     'discord.clan_page_response.expired',
