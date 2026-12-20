@@ -19,6 +19,8 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/bhapi` | Brawlhalla API client (V0 keyed, V1 keyless) |
 | `packages/contracts` | Generated OpenAPI + Rust contracts (CI checks they are up to date) |
 | `packages/api-client` | `@brawltome/api-client`, the replay API client published to npm; imports no workspace package |
+| `packages/replay-core` | `@brawltome/replay-core`, published to npm: plays a replay timeline back without art (poses, objects, the game's camera). The match page and the viewer share it |
+| `packages/replay-player` | Draws a match with BrawlTome's converted game art, for the match page |
 | `packages/game-data`, `packages/telemetry` | Static game data; OpenTelemetry + metrics helpers |
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
 | `tooling/database-migrations` | `migrate` command and the list of modules it migrates |

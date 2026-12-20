@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM"],
+    // brawlhalla-anims also runs these files unbundled, under node's type stripping and in a plain browser, which need
+    // the extension on every import and only erasable typescript
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["src", "tests", "tsdown.config.ts"]
+}

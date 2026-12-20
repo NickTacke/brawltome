@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { Rect, Timeline } from '..'
-import { cameraAt, cameraTrack } from '..'
 import { CAMERA, cameraInputs, framedItems, GameCamera } from '../src/camera.ts'
+import type { Rect, Timeline } from '../src/index.ts'
+import { cameraAt, cameraTrack } from '../src/index.ts'
 
 const bounds: Rect = { x: -1500, y: -1000, width: 5000, height: 3000 }
 

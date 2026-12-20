@@ -1,5 +1,5 @@
-// reads a player's pose at a step from a bh-native replay line's timeline: what src/draw.ts needs to draw them.
-// no Node APIs
+// reads a player's pose at a step from a replay line's timeline: what a drawing needs (replay-player's src/draw.ts,
+// a viewer's art adapter). no Node APIs
 
 import { lastAt, valueAt } from './steps.ts'
 import type { Tint } from './tint.ts'

@@ -61,11 +61,15 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
 - `cameraTrack(timeline, bounds, options)` plays the game's camera over the match; `cameraAt(track, step)` is its
   rectangle at a step, eased in time between the frames the game drew, and `viewToCanvas(rect, width, height)` the
   matrix that shows it on a canvas. A track is for one frame rate and one playback speed: pass `fps` and `speed` as
-  [The camera](#the-camera) says.
+  the core's [camera notes](../replay-core/README.md#the-camera) say.
   `backgroundToCanvas(image, width, height)` places the level's background, which the camera never moves.
 - `mapArtUrl(replay, mapFile, file)` is where a platform art piece's image is, by the `file` of a `layout.art` piece
   and the map file's `artAssets`; it's null for a file the export left out, so skip that piece.
 - `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the off-screen bubbles for a view.
+
+The parts that need no art (`poseAt`, `objectsAt`, `positionAt`, `tintAt`, the camera and the off-screen bubbles) live
+in [`@brawltome/replay-core`](../replay-core), which partner sites use too. This package re-exports them, and its
+README describes their rules: tints, the camera and the bubbles.
 
 ## Files
 
@@ -78,11 +82,6 @@ for (const object of objects) if (!object.behind) drawObject(ctx, replay, object
 | `src/draw.ts` | draws players and objects on a canvas |
 | `src/placement.ts` | finds the piece each draw of a frame shows, and where (no DOM) |
 | `src/pack.ts` | reads animation packs |
-| `src/timeline.ts` | a player's pose and the objects drawn at a step of a replay line |
-| `src/steps.ts` | reads a line's lists of changes by step |
-| `src/tint.ts` | the colour the game draws a player in at a step |
-| `src/camera.ts` | the game's camera over a replay line |
-| `src/offscreen.ts` | the bubbles the game draws for players out of view |
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the
 export's own checks can run them unbundled, under Node and in a plain browser. A workspace that imports the package
@@ -90,83 +89,6 @@ needs `"allowImportingTsExtensions": true` (with `"noEmit": true`) in its tsconf
 
 ## Tints
 
-Besides the animation, the game draws each player in a colour transform: each channel times a multiplier plus an
-offset (alpha kept). It works the tint out once a frame, and the first match wins:
-
-| When | Tint (multiplier / offset) | From the line |
-| --- | --- | --- |
-| after a respawn (until they start a move or 2.5 s pass) | `ffffff / 666666` while the clock is in the first 100 ms of every 300, none between: a blink | `afterRespawn`, `stepZeroTime` |
-| the player can't be hit (a dodge, among others) | `ffffff / 333333`, lighter | `invulnerable` |
-| for 175 ms after a hit, its step included (11 steps) | `555555 /` the damage's colour: `aaaaaa` at 0, `aaaa00` at 50, `aa6600`, `aa0000`, `7f0000`, `5d0000`, `310000` from 300, in a straight line between, each channel cut to a whole number | `lastHit`, `damage` |
-| both air jumps used | `bbbbbb / 111111`, darker | `airJumpsUsed` |
-
-`tintAt(timeline, slot, step)` plays the rule; `poseAt` puts it in the pose as `tint`. A line without `stepZeroTime`
-has no tints. Modes the lines don't cover (volleyball, horde, the tutorial, the training room) are left out.
-
 `drawPlayer` draws a tinted pose into a layer the size of its box, darkens it with one fill (or adds the offset in the
 same fill where it can, as for the hit flash), and draws it onto the canvas; an offset alone is added with `lighter`
 over the frame. That's the game's sum wherever the canvas under the player is opaque.
-
-## The camera
-
-The game's camera updates once per drawn frame and eases by a fixed fraction per update, tuned for one step a frame.
-`src/camera.ts` plays its rules one step at a time over what the line carries, in the level's CameraBounds:
-
-- each player is framed from 80 units above their feet, with 480 units of room to either side and 270 above and below.
-  In a match of two players, thrown weapons and crates are framed too (320 by 180 of room), the view growing towards a
-  crate by no more than 9.6 units a step;
-- a window, the bounds fitted to the screen's shape (16:9), pans towards the target's middle by 0.025 of the way a
-  step, and the target is kept inside it;
-- each side of the view eases towards the target: inwards by 0.384/18 of the way a step, at least 2.5 units;
-  outwards no faster than 10.4 units a step more than the step before (5.85 up and down);
-- the view is at least 2100 by 1400 (or the bounds' size), grown about its middle, and fitted to the screen's shape;
-- it stays still for the match's first 3 seconds, and once 6 seconds are past it holds for half a second after it
-  last grew.
-
-Against the camera recorded from the game over whole matches, the view's middle is off by a median 0.3 to 0.4 % of
-its width, and its width by a median 0 to 0.2 %.
-
-### Frame rate and speed
-
-Those rates are per update, and the game updates once per drawn frame, after the steps the frame ran. A replay's
-speed changes how many steps a frame runs: its clock moves by the frame's time times the speed. So the camera moves
-differently at each speed. At 2x it eases once for every two steps; at 0.5x it eases at every step, but the half
-second's hold, which is timed by the real clock, lasts half as many steps. A frame that runs no step leaves the camera
-alone.
-
-A track keeps each update's view at the time its frame is drawn: the frame's replay clock, less the one step a step
-takes to show, so between the frame's last step and the next. Every frame is then moved back by how far past its last
-step a frame is on average (about half a step at 60 fps), as the game shows a frame's view with the players at its last
-step. `cameraAt` eases between those frames in time. Read
-step by step instead, the view would stand still on screen wherever a frame runs two steps (one step in 25 at 60 fps,
-every frame at 2x) and then jump two steps' worth. `track.steps` still holds the view the game shows at each step.
-
-A caller that plays a match at more than one speed passes `cameraTrack` both of these, and keeps a track per speed:
-
-| Option | What to pass | Left out |
-| --- | --- | --- |
-| `fps` | the frame rate the match is drawn at (a 60 Hz screen: 60) | a frame lasts one step's 16 ms |
-| `speed` | how fast the playback clock runs: the speed picked, times any slow-down the page adds | 1 |
-
-- A track plays the match from its first step at one speed. The game carries its camera on across a change of speed
-  or a seek; a page that changes speed reads the other track from there on, and has to cover the jump itself.
-- The game's own speeds are 0.25, 0.5, 1, 2 and 5; any speed above 0 works here.
-- A speed of 0 or less throws a `RangeError`. At 0 the game is paused: no step runs, so its camera stays where it is,
-  and a page shows the view it last had. Backwards (the game's -0.25 to -5) it steps the match back every frame and
-  eases the camera on from wherever it was, towards where the players were, so its path depends on where the rewind
-  began and a track from the match's start can't hold it.
-
-## Off screen
-
-When a player's feet are past an edge of the camera's view, by any amount, the game draws a bubble at the edge:
-
-- only while the player is in play (the line's `live`), and for 146 ms after a KO, while it fades and slides out by
-  630 units times how far it has faded;
-- each side the player is past holds the bubble's middle 210 units inside it; along an edge it follows the player.
-  It's centred on the middle of the body, 80 units above the feet;
-- the player isn't drawn twice: their own sprite moves to the bubble (`bubble.player`), at the world's scale, with
-  their weapon and tint. Objects stay where they are;
-- the art is a circle of radius 165 units with an arrow that turns in eight steps of 45 degrees, to the side or
-  corner the player is past. The export carries it as the objects' last animation (`manifest.offscreenBubble`), so
-  `drawObject` draws it under `bubbleMatrix(bubble)`, after everything else;
-- two bubbles at the same side overlap; the game doesn't move one aside.

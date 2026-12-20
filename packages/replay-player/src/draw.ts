@@ -16,12 +16,12 @@
 // will never load, draws nothing and returns true, as there's nothing to wait for; a player can be marked missing
 // mid-match, when a sheet of theirs fails, and draws nothing from then on. isReady says whether an animation can be
 // drawn at every frame; it never is for a missing player
-import type { ManifestLook, PieceRow, Rect } from './format.ts'
+import type { Matrix, ObjectPose, PlayerPose, Rect, Tint } from '@brawltome/replay-core'
+import { multiply } from '@brawltome/replay-core'
+import type { ManifestLook, PieceRow } from './format.ts'
 import type { ObjectAssets, PlayerAssets, Replay } from './load.ts'
-import type { ArtSet, Frame, Matrix } from './placement.ts'
-import { eachDraw, groupOf, multiply, pieceOf } from './placement.ts'
-import type { ObjectPose, PlayerPose } from './timeline.ts'
-import type { Tint } from './tint.ts'
+import type { ArtSet, Frame } from './placement.ts'
+import { eachDraw, groupOf, pieceOf } from './placement.ts'
 
 const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
 

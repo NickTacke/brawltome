@@ -406,8 +406,20 @@
         "typescript": "^5.7.0",
       },
     },
+    "packages/replay-core": {
+      "name": "@brawltome/replay-core",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@types/bun": "1.4.4",
+        "tsdown": "0.23.11",
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/replay-player": {
       "name": "@brawltome/replay-player",
+      "dependencies": {
+        "@brawltome/replay-core": "workspace:*",
+      },
       "devDependencies": {
         "@types/bun": "latest",
         "typescript": "^5.7.0",
@@ -596,6 +608,8 @@
     "@brawltome/replay-analysis": ["@brawltome/replay-analysis@workspace:packages/modules/replay-analysis"],
 
     "@brawltome/replay-api": ["@brawltome/replay-api@workspace:packages/modules/replay-api"],
+
+    "@brawltome/replay-core": ["@brawltome/replay-core@workspace:packages/replay-core"],
 
     "@brawltome/replay-player": ["@brawltome/replay-player@workspace:packages/replay-player"],
 

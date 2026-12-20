@@ -22,7 +22,11 @@
       "@brawltome/ranking": ["./packages/modules/ranking/index.ts"],
       "@brawltome/request-admission": ["./packages/modules/request-admission/index.ts"],
       "@brawltome/replay-analysis": ["./packages/modules/replay-analysis/index.ts"],
-      "@brawltome/replays": ["./packages/modules/replays/index.ts"]
+      "@brawltome/replays": ["./packages/modules/replays/index.ts"],
+      // published packages export their built dist/; inside the repo they resolve to their source instead
+      "@brawltome/api-client": ["./packages/api-client/src/index.ts"],
+      "@brawltome/replay-core": ["./packages/replay-core/src/index.ts"],
+      "@brawltome/replay-viewer": ["./packages/replay-viewer/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "dist"]

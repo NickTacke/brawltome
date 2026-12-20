@@ -6,7 +6,7 @@
 // world's scale, and draws the bubble's art over it (the art's middle is white at 40 %). so a player in a bubble keeps
 // their weapon and tint, while objects (thrown weapons, effects) stay where they are, out of view
 
-import type { Rect } from './format.ts'
+import type { Rect } from './geometry.ts'
 import type { Timeline } from './timeline.ts'
 import { positionAt } from './timeline.ts'
 
