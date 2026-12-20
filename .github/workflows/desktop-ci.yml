@@ -66,6 +66,6 @@ jobs:
         working-directory: apps/desktop
         run: cargo test --locked --workspace
 
-      # a debug build reuses what the tests compiled; release-only settings are checked when desktop-release.yml builds a tag
+      # a debug build reuses the test build; desktop-release.yml checks the release-only settings at tag time
       - name: Build full Tauri application without release bundles
         run: bun run --filter @brawltome/desktop build:ci
