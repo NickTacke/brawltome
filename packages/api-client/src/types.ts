@@ -1,0 +1,14 @@
+import type { apiErrorCodes } from './generated/error-codes'
+import type { operations } from './generated/openapi'
+
+type Responses<TOperation extends keyof operations> = operations[TOperation]['responses']
+
+type JsonContent<TResponse> = TResponse extends { content: { 'application/json': infer TBody } } ? TBody : never
+
+export type ReplayParse = JsonContent<Responses<'replayApi.parse'>[200]>
+export type ParseStatus = ReplayParse['status']
+export type ReplayData = JsonContent<Responses<'replayApi.data'>[200]>
+export type ReplayTimeline = JsonContent<Responses<'replayApi.timeline'>[200]>
+
+// every error code an endpoint documents, read from the public document so a new one shows up here
+export type ApiErrorCode = (typeof apiErrorCodes)[number]

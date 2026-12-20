@@ -1,0 +1,47 @@
+{
+  "name": "@brawltome/api-client",
+  "version": "0.1.0",
+  "description": "Typed client for the BrawlTome replay API",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NickTacke/brawltome.git",
+    "directory": "packages/api-client"
+  },
+  "homepage": "https://api.brawltome.app/docs",
+  "keywords": [
+    "brawlhalla",
+    "replay",
+    "brawltome"
+  ],
+  "engines": {
+    "node": ">=20.3"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "generate": "bun scripts/generate.ts",
+    "generate:check": "bun scripts/generate.ts --check",
+    "test": "bun test",
+    "typecheck": "bun check --no-script"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "openapi-typescript": "7.13.0",
+    "tsdown": "0.23.11",
+    "typescript": "^5.7.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

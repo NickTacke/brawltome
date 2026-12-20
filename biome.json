@@ -40,6 +40,7 @@
       "!**/research",
       "!**/packages/game-data/src/generated",
       "!**/packages/contracts/openapi",
+      "!**/packages/api-client/src/generated",
       "!**/apps/web/next-env.d.ts",
       "!**/apps/site/src/routeTree.gen.ts",
       "!**/apps/site/public",

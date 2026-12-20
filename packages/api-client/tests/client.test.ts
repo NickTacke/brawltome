@@ -1,0 +1,170 @@
+import { describe, expect, test } from 'bun:test'
+import { BrawltomeApiError, createClient } from '../src'
+import { createFetchMock, jsonResponse, parseBody, parseId } from './fetch-mock'
+
+const key = 'bt_0123456789abcdefghijklmnopqrstuv'
+
+describe('createClient', () => {
+  test('refuses to start without a key', () => {
+    expect(() => createClient({ key: '' })).toThrow(TypeError)
+  })
+
+  test('sends the key as a bearer token to the public base URL', async () => {
+    const mock = createFetchMock([jsonResponse(parseBody('queued'))])
+    const client = createClient({ key, fetch: mock.fetch })
+
+    const parse = await client.getParse(parseId)
+    const headers = new Headers(mock.requests[0]?.init.headers)
+
+    expect(parse.status).toBe('queued')
+    expect(mock.requests[0]?.url).toBe(`https://api.brawltome.app/v1/replay-api/parses/${parseId}`)
+    expect(headers.get('authorization')).toBe(`Bearer ${key}`)
+    expect(headers.get('accept')).toBe('application/json')
+  })
+
+  test('takes a base URL with or without a trailing slash, and escapes the id', async () => {
+    const mock = createFetchMock([jsonResponse(parseBody('done'))])
+    const client = createClient({ key, baseUrl: 'http://localhost:3001/v1/', fetch: mock.fetch })
+
+    await client.getParse('a/b')
+
+    expect(mock.requests[0]?.url).toBe('http://localhost:3001/v1/replay-api/parses/a%2Fb')
+  })
+
+  test('fetches the data and the timeline', async () => {
+    const mock = createFetchMock([jsonResponse({ version: 1 }), jsonResponse({ version: 1, stepMs: 16 })])
+    const client = createClient({ key, fetch: mock.fetch })
+
+    const data = await client.getData(parseId)
+    const timeline = await client.getTimeline(parseId)
+
+    expect(data).toMatchObject({ version: 1 })
+    expect(timeline).toMatchObject({ stepMs: 16 })
+
+    expect(mock.requests.map((request) => new URL(request.url).pathname)).toEqual([
+      `/v1/replay-api/parses/${parseId}/data`,
+      `/v1/replay-api/parses/${parseId}/timeline`,
+    ])
+  })
+})
+
+describe('uploadReplay', () => {
+  const bytes = new Uint8Array([1, 2, 3, 4])
+
+  async function uploadedFile(file: Blob | Uint8Array | ArrayBuffer, fileName?: string): Promise<File> {
+    const mock = createFetchMock([jsonResponse(parseBody('queued'))])
+    const client = createClient({ key, fetch: mock.fetch })
+
+    await client.uploadReplay(file, fileName)
+
+    const request = mock.requests[0]
+
+    expect(request?.init.method).toBe('POST')
+    expect(request?.url).toBe('https://api.brawltome.app/v1/replay-api/parses')
+
+    const form = request?.init.body
+
+    if (!(form instanceof FormData)) {
+      throw new Error('upload body is not a form')
+    }
+
+    const sent = form.get('file')
+
+    if (!(sent instanceof File)) {
+      throw new Error('form has no file field')
+    }
+
+    return sent
+  }
+
+  test('sends bytes as the form field file', async () => {
+    const sent = await uploadedFile(bytes, 'ranked.replay')
+
+    expect(sent.name).toBe('ranked.replay')
+    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(bytes)
+  })
+
+  test('takes an ArrayBuffer or a Blob, and names the file when no name is given', async () => {
+    const fromBuffer = await uploadedFile(bytes.buffer)
+    const fromBlob = await uploadedFile(new Blob([bytes]))
+
+    expect(fromBuffer.name).toBe('match.replay')
+    expect(fromBlob.size).toBe(4)
+  })
+
+  test('sends only the bytes of a view, not its whole buffer', async () => {
+    const view = new Uint8Array([9, 9, 1, 2, 9]).subarray(2, 4)
+    const sent = await uploadedFile(view)
+
+    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array([1, 2]))
+  })
+})
+
+describe('errors', () => {
+  async function caught(response: Response): Promise<BrawltomeApiError> {
+    const mock = createFetchMock([response])
+    const client = createClient({ key, fetch: mock.fetch })
+    const error = await client.uploadReplay(new Uint8Array([1])).catch((error_: unknown) => error_)
+
+    if (!(error instanceof BrawltomeApiError)) {
+      throw new Error('expected a BrawltomeApiError')
+    }
+
+    return error
+  }
+
+  test('carry the code, status, message and retryAfterSeconds', async () => {
+    const error = await caught(
+      jsonResponse(
+        {
+          defined: true,
+          code: 'DAILY_LIMIT',
+          status: 429,
+          message: 'Your daily limit is used up',
+          data: { retryAfterSeconds: 3600 },
+        },
+        429,
+      ),
+    )
+
+    expect(error.name).toBe('BrawltomeApiError')
+    expect(error.code).toBe('DAILY_LIMIT')
+    expect(error.status).toBe(429)
+    expect(error.message).toBe('Your daily limit is used up')
+    expect(error.retryAfterSeconds).toBe(3600)
+  })
+
+  test('without retry data, have no retryAfterSeconds', async () => {
+    const error = await caught(
+      jsonResponse({ defined: true, code: 'NOT_A_REPLAY', status: 422, message: 'Not a replay' }, 422),
+    )
+
+    expect(error.code).toBe('NOT_A_REPLAY')
+    expect(error.retryAfterSeconds).toBeUndefined()
+  })
+
+  test('an undocumented code or a page that is not JSON is UNEXPECTED_RESPONSE', async () => {
+    const undocumented = await caught(
+      jsonResponse({ defined: false, code: 'INTERNAL_SERVER_ERROR', status: 500, message: 'Internal' }, 500),
+    )
+
+    const page = await caught(new Response('<html>Bad gateway</html>', { status: 502 }))
+
+    expect(undocumented.code).toBe('UNEXPECTED_RESPONSE')
+    expect(undocumented.message).toBe('Internal')
+    expect(page.code).toBe('UNEXPECTED_RESPONSE')
+    expect(page.status).toBe(502)
+  })
+
+  test('a Retry-After header fills retryAfterSeconds when the body has none', async () => {
+    const error = await caught(new Response('slow down', { status: 429, headers: { 'retry-after': '30' } }))
+
+    expect(error.retryAfterSeconds).toBe(30)
+  })
+
+  test('a success that is not JSON is UNEXPECTED_RESPONSE', async () => {
+    const error = await caught(new Response('ok', { status: 200 }))
+
+    expect(error.code).toBe('UNEXPECTED_RESPONSE')
+  })
+})

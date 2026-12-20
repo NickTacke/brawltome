@@ -1,0 +1,91 @@
+import { readErrorResponse } from './errors'
+import { readJson } from './read-json'
+import type { ParseStatus, ReplayData, ReplayParse, ReplayTimeline } from './types'
+import type { WaitOptions } from './wait'
+import { waitUntilFinished } from './wait'
+
+export const DEFAULT_BASE_URL = 'https://api.brawltome.app/v1'
+
+/** the global `fetch` fits, and so does any function that takes a URL and a `RequestInit` */
+export type FetchFunction = (url: string, init: RequestInit) => Promise<Response>
+
+export type ClientOptions = {
+  /** your replay-api key, `bt_` and 32 letters or digits; keep it on your server */
+  key: string
+  /** `https://api.brawltome.app/v1` when left out */
+  baseUrl?: string
+  fetch?: FetchFunction
+}
+
+export type ReplayFile = Blob | Uint8Array | ArrayBuffer
+
+export type BrawltomeClient = {
+  uploadReplay(file: ReplayFile, fileName?: string): Promise<ReplayParse>
+  getParse(id: string): Promise<ReplayParse>
+  /** polls until the parse is `done`, `failed` or `expired`, and returns it */
+  waitForParse(id: string, options?: WaitOptions): Promise<ReplayParse>
+  getData(id: string): Promise<ReplayData>
+  getTimeline(id: string): Promise<ReplayTimeline>
+}
+
+const finishedStatuses: ReadonlySet<ParseStatus> = new Set(['done', 'failed', 'expired'])
+
+function isFinished(parse: ReplayParse): boolean {
+  return finishedStatuses.has(parse.status)
+}
+
+function toBlob(file: ReplayFile): Blob {
+  if (file instanceof Blob) {
+    return file
+  }
+
+  // a copy, so a view over a shared or larger buffer sends only its own bytes
+  return new Blob([new Uint8Array(file)])
+}
+
+function parsePath(id: string, suffix = ''): string {
+  return `/replay-api/parses/${encodeURIComponent(id)}${suffix}`
+}
+
+export function createClient(options: ClientOptions): BrawltomeClient {
+  if (!options.key) {
+    throw new TypeError('createClient needs your replay-api key as `key`')
+  }
+
+  const baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '')
+  // looked up on each call, so a runtime that wants fetch called on globalThis gets that
+  const fetchFunction: FetchFunction = options.fetch ?? ((url, init) => fetch(url, init))
+
+  async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const headers = new Headers(init.headers)
+
+    headers.set('authorization', `Bearer ${options.key}`)
+    headers.set('accept', 'application/json')
+
+    const response = await fetchFunction(`${baseUrl}${path}`, { ...init, headers })
+
+    if (!response.ok) {
+      throw await readErrorResponse(response)
+    }
+
+    return readJson<T>(response)
+  }
+
+  return {
+    uploadReplay(file, fileName = 'match.replay') {
+      const form = new FormData()
+
+      form.append('file', toBlob(file), fileName)
+
+      return requestJson<ReplayParse>('/replay-api/parses', { method: 'POST', body: form })
+    },
+    getParse: (id) => requestJson<ReplayParse>(parsePath(id)),
+    waitForParse(id, waitOptions = {}) {
+      const readParse = (signal: AbortSignal) => requestJson<ReplayParse>(parsePath(id), { signal })
+
+      return waitUntilFinished(readParse, isFinished, waitOptions)
+    },
+    getData: (id) => requestJson<ReplayData>(parsePath(id, '/data')),
+    getTimeline: (id) => requestJson<ReplayTimeline>(parsePath(id, '/timeline')),
+  }
+}

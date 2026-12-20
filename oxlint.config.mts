@@ -21,6 +21,7 @@ export default defineConfig({
     'research/**',
     'packages/game-data/src/generated/**',
     'packages/contracts/openapi/**',
+    'packages/api-client/src/generated/**',
     'apps/web/next-env.d.ts',
     'apps/site/src/routeTree.gen.ts',
     'apps/desktop/app/gen/**',
@@ -253,6 +254,11 @@ export default defineConfig({
     {
       // claim has already run the row through its job's parsePayload, which ties the kind to its payload
       files: ['packages/modules/queue/db/operation-row.ts'],
+      rules: { 'typescript/no-unsafe-type-assertion': 'off' },
+    },
+    {
+      // the published client takes the API's answers as the generated types say, without a validator to ship
+      files: ['packages/api-client/src/read-json.ts'],
       rules: { 'typescript/no-unsafe-type-assertion': 'off' },
     },
     {
