@@ -27,6 +27,12 @@ const DAY_MS = 86_400_000
 const byValueDesc = (a: Sample, b: Sample) => b.value - a.value
 const label = (sample: Sample, key: string) => sample.metric[key] ?? ''
 
+function counts<T>(rows: Sample[], map: (row: Sample) => T): T[] {
+  const finiteRows = rows.filter((row) => Number.isFinite(row.value))
+
+  return finiteRows.sort(byValueDesc).map(map)
+}
+
 function ratio(numerator: string, denominator: string): string {
   return `sum(${numerator}) / clamp_min(sum(${denominator}), 1e-9)`
 }
@@ -54,23 +60,23 @@ export async function collectReview(api: GrafanaApi, days: number, end: Date): P
     return { current, previous }
   }
 
-  const abandonedRate = async (): Promise<PeriodValue> => {
-    const at = async (time: Date): Promise<number | null> => {
-      const [abandoned, completed] = await Promise.all([
-        first(`sum(increase(analytics_refresh_abandoned_total[${w}]))`, time),
-        first(`sum(increase(analytics_refresh_wait_ms_count[${w}]))`, time),
-      ])
+  const abandonedRateAt = async (time: Date): Promise<number | null> => {
+    const [abandoned, completed] = await Promise.all([
+      first(`sum(increase(analytics_refresh_abandoned_total[${w}]))`, time),
+      first(`sum(increase(analytics_refresh_wait_ms_count[${w}]))`, time),
+    ])
 
-      if (abandoned === null && completed === null) {
-        return null
-      }
-
-      const total = (abandoned ?? 0) + (completed ?? 0)
-
-      return total > 0 ? (abandoned ?? 0) / total : null
+    if (abandoned === null && completed === null) {
+      return null
     }
 
-    const [current, previous] = await Promise.all([at(end), at(start)])
+    const total = (abandoned ?? 0) + (completed ?? 0)
+
+    return total > 0 ? (abandoned ?? 0) / total : null
+  }
+
+  const abandonedRate = async (): Promise<PeriodValue> => {
+    const [current, previous] = await Promise.all([abandonedRateAt(end), abandonedRateAt(start)])
 
     return { current, previous }
   }
@@ -153,12 +159,6 @@ export async function collectReview(api: GrafanaApi, days: number, end: Date): P
     ),
     prom('sum by (tier) (player_name_verification_backlog)'),
   ])
-
-  const counts = <T>(rows: Sample[], map: (row: Sample) => T) =>
-    rows
-      .filter((row) => Number.isFinite(row.value))
-      .sort(byValueDesc)
-      .map(map)
 
   return {
     searchMissRate,

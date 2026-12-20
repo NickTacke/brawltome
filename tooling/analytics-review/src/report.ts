@@ -35,9 +35,11 @@ function table(headers: string[], rows: string[][]): string {
     return '_No data._'
   }
 
-  const line = (cells: string[]) => `| ${cells.map(cell).join(' | ')} |`
+  return [tableRow(headers), tableRow(headers.map(() => '---')), ...rows.map(tableRow)].join('\n')
+}
 
-  return [line(headers), line(headers.map(() => '---')), ...rows.map(line)].join('\n')
+function tableRow(cells: string[]): string {
+  return `| ${cells.map(cell).join(' | ')} |`
 }
 
 function metricTable(rows: Array<[string, PeriodValue, (v: number | null) => string, (p: PeriodValue) => string]>) {
@@ -66,22 +68,27 @@ function friction(data: ReviewData): string[] {
   }
 
   for (const lcp of data.lcpP75Ms) {
-    if (lcp.value > thresholds.lcpP75Ms)
+    if (lcp.value > thresholds.lcpP75Ms) {
       items.push(
         `${lcp.route} (${lcp.device}) LCP p75 ${Math.round(lcp.value)} ms (threshold ${thresholds.lcpP75Ms} ms)`,
       )
+    }
   }
 
   for (const error of data.clientErrors) {
-    if (error.count >= CLIENT_ERROR_THRESHOLD)
+    if (error.count >= CLIENT_ERROR_THRESHOLD) {
       items.push(`Client errors: ${error.kind} on ${error.route} x${Math.round(error.count)}`)
+    }
   }
 
   return items
 }
 
+function day(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
 export function buildReport(data: ReviewData, meta: { days: number; end: Date }): string {
-  const day = (d: Date) => d.toISOString().slice(0, 10)
   const start = new Date(meta.end.getTime() - meta.days * DAY_MS)
   const items = friction(data)
 
