@@ -39,6 +39,7 @@ import {
   createPostgresRefreshOperations,
   runOneJob,
   SourceAdmissionLimitedError,
+  succeededRetention,
   waitForRenewal,
 } from '@brawltome/queue'
 import {
@@ -87,6 +88,7 @@ import { reconcileStatisticsCohort } from './statistics-cohort-reconciliation'
 import { createStatisticsCollection } from './statistics-collection-source'
 import { createRuntimeTelemetry } from './telemetry'
 import { createWorkerJobs } from './worker/job-list'
+import { createOperationRetentionPlanner, readOperationRetentionRowsPerMinute } from './worker/operation-retention'
 import { createPlanners, runPlanners } from './worker/planners'
 import { workerModules } from './worker-modules'
 
@@ -467,6 +469,13 @@ const rankedCoveragePlanner = createRankedCoveragePlanner({
   telemetry,
 })
 
+const operationRetentionPlanner = createOperationRetentionPlanner({
+  retention: succeededRetention(workerJobs),
+  rowsPerMinute: readOperationRetentionRowsPerMinute(process.env.OPERATION_RETENTION_ROWS_PER_MINUTE),
+  prune: (retention, limit) => operations.pruneSucceededOperations(retention, limit),
+  metrics: telemetry.metrics,
+})
+
 const planners = createPlanners({
   operations,
   actorAdmission: requestAdmission,
@@ -487,6 +496,7 @@ const planners = createPlanners({
   nameVerification: nameVerificationPlanner,
   freshness: freshnessPlanner,
   rankedCoverage: rankedCoveragePlanner,
+  operationRetention: operationRetentionPlanner,
   schedules: {
     store: {
       leaderboard: (schedule) => reconcileLeaderboardSchedule(databases.main, schedule),
