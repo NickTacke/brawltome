@@ -24,7 +24,6 @@ one Postgres schema and the migrations that create it, and exposes one `index.ts
 | `player` | `players` | Profiles, career and ranked stats, freshness, name verification |
 | `queue` | `queue` | The job queue: leases, scheduling, dead letters |
 | `ranking` | `rankings` | Leaderboard snapshots and their retention |
-| `replay-analysis` | `replay_analysis` | None left: keeps the deployed prototype migration and the one that dropped its schema |
 | `replay-api` | `replay_api` | Keys of the sites we invite to the replay API, and the files they sent ([reference](https://api.brawltome.app/docs)) |
 | `replays` | `replays` | Replay files, parse jobs, matches, extracts for the replay API, and the art the match page draws |
 | `request-admission` | `request_admission` | Rate limits for visitors and for the Brawlhalla API budget |
@@ -77,8 +76,9 @@ Each process has a list of the modules it needs:
 | Operations worker | `apps/api/src/worker-modules.ts` (`workerModules`) |
 | `bun run db:migrate` | `tooling/database-migrations/src/modules.ts` (`migrationModules`) |
 
-The worker leaves out `replay-analysis`, `replays`, `replay-api` and `analytics`; the other two lists have every
-module. At start-up `serve.ts` and
+The worker leaves out `replays`, `replay-api` and `analytics`; the other two lists have every module.
+`migrationModules` also keeps the migrations of two retired modules, `legacy-v2` and `replay-analysis`, in
+`tooling/database-migrations/src/`, because production has applied them. At start-up `serve.ts` and
 `operations-worker.ts` call `checkModuleList` on their list, which fails on a duplicate name, a missing dependency, a
 dependency cycle, migrations under more than one owner name in a module, or one owner name shared by two modules.
 They then build the module factories by
