@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react'
 export const lanesFoldStorageKey = 'brawltome-replay-lanes'
 
 // storage can be blocked or missing, as in a private window; the choice then lasts until the page reloads
-let unstoredIsFolded = false
+let isFoldedWithoutStorage = false
 
 const foldListeners = new Set<() => void>()
 
@@ -11,7 +11,7 @@ function readIsFolded(): boolean {
   try {
     return window.localStorage.getItem(lanesFoldStorageKey) === 'folded'
   } catch {
-    return unstoredIsFolded
+    return isFoldedWithoutStorage
   }
 }
 
@@ -23,7 +23,7 @@ function storeIsFolded(isFolded: boolean) {
       window.localStorage.removeItem(lanesFoldStorageKey)
     }
   } catch {
-    unstoredIsFolded = isFolded
+    isFoldedWithoutStorage = isFolded
   }
 
   for (const listener of foldListeners) {
