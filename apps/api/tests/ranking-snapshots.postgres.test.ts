@@ -1193,7 +1193,8 @@ describe('immutable Ranking snapshots for every mode', () => {
         {
           mode: '3v3',
           scope: 'EU',
-          checkedAt: new Date(),
+          // published_at comes from the database clock, which runs a little ahead when Postgres is in a VM
+          checkedAt: new Date(Date.now() + 1_000),
           code: 'source_contract_invalid',
           message: 'drift',
         },
