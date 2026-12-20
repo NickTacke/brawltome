@@ -841,6 +841,22 @@ describe('Statistics full launch cohort publication', () => {
 
     await operations.complete(rejectedLegendMeta)
 
+    const thirdLegendMeta = await readPublishedLegendMeta(connectionString, third.generationId)
+
+    expect(thirdLegendMeta).toMatchObject({
+      generationId: third.generationId,
+      methodologyVersion: 'current-season-legend-meta-v2',
+    })
+
+    expect(thirdLegendMeta.cohortCells).toHaveLength(18)
+
+    // the third generation's cohort is selected but never observed
+    expect(legendMetaSlice(thirdLegendMeta, 'all', 'all')).toMatchObject({
+      selectedPlayers: 2_250,
+      observedPlayers: 0,
+      observedLegendGames: 0,
+    })
+
     const control = postgres(connectionString, { max: 1 })
 
     await control`
