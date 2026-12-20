@@ -28,6 +28,14 @@ afterAll(async () => {
   await database?.drop()
 }, 30_000)
 
+async function runUntilIdle(runOne: () => Promise<boolean>): Promise<void> {
+  let didRun = await runOne()
+
+  while (didRun) {
+    didRun = await runOne()
+  }
+}
+
 function snapshots(generation: number, thinRegion: LaunchCohortRegion | null): CohortCandidateSnapshot[] {
   return launchCohortRegions.map((region, regionIndex) => {
     const base = generation * 10_000_000 + regionIndex * 100_000
@@ -133,7 +141,7 @@ describe('Statistics publication with a left-out cell', () => {
       const jobs = createStatisticsTestJobs(statistics)
       const options = { leaseMs: 5_000, retryDelayMs: 0, admission, jobs }
 
-      while (await runOneWithJobs(operations, 'publication-worker', options)) {}
+      await runUntilIdle(() => runOneWithJobs(operations, 'publication-worker', options))
     }
 
     await tick()
@@ -214,7 +222,7 @@ describe('Statistics history when the covered cells change', () => {
 
     for (let round = 0; round < 2; round++) {
       await reconcileStatisticsCohort(statistics, reservations, noLeaderboard)
-      while (await runOneWithJobs(operations, 'history-worker', options)) {}
+      await runUntilIdle(() => runOneWithJobs(operations, 'history-worker', options))
     }
 
     return statistics

@@ -242,7 +242,11 @@ describe('Player name verification through durable operations', () => {
     const admit = (caller: 'on-demand' | 'background') =>
       sourceAdmission.admitSource({ domain: 'brawlhalla-v0', reservationKey: randomUUID(), units: 1, caller })
 
-    while ((await admit('background')).outcome === 'admitted') {}
+    let backgroundOutcome = (await admit('background')).outcome
+
+    while (backgroundOutcome === 'admitted') {
+      backgroundOutcome = (await admit('background')).outcome
+    }
 
     expect((await readSourceUsage()).used).toBe(150)
     expect((await admit('on-demand')).outcome).toBe('admitted')
