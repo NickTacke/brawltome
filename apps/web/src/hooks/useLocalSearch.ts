@@ -1,9 +1,9 @@
 import type { DiscoveryClanHitContract, DiscoveryPlayerHitContract } from '@brawltome/contracts'
 import { useEffect, useState } from 'react'
-import { useAttempt } from './useAttempt'
 import { track } from '@/lib/analytics/browser'
 import type { AnalyticsEventInput } from '@/lib/analytics/schema'
 import { trpc } from '@/lib/trpc'
+import { useAttempt } from './useAttempt'
 
 type SearchSource = Extract<AnalyticsEventInput, { name: 'search.failed' }>['source']
 
