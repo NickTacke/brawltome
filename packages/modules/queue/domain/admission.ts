@@ -7,17 +7,22 @@ export type AdmissionCreditRow = {
   credit: string | number
 }
 
-export function validateAdmissionConfig(config: AdmissionConfig): AdmissionConfig {
-  const integer = (value: number, name: string, minimum: number, maximum: number) => {
-    if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-      throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`)
-    }
+function requireIntegerBetween(value: number, name: string, minimum: number, maximum: number): void {
+  if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
+    throw new Error(`${name} must be an integer between ${minimum} and ${maximum}`)
   }
+}
 
-  integer(config.totalConcurrency, 'totalConcurrency', 2, 10_000)
-  integer(config.interactiveReservation, 'interactiveReservation', 1, config.totalConcurrency - 1)
+export function validateAdmissionConfig(config: AdmissionConfig): AdmissionConfig {
+  requireIntegerBetween(config.totalConcurrency, 'totalConcurrency', 2, 10_000)
+  requireIntegerBetween(config.interactiveReservation, 'interactiveReservation', 1, config.totalConcurrency - 1)
   for (const workClass of workClasses) {
-    integer(config.classConcurrency[workClass], `classConcurrency.${workClass}`, 1, config.totalConcurrency)
+    requireIntegerBetween(
+      config.classConcurrency[workClass],
+      `classConcurrency.${workClass}`,
+      1,
+      config.totalConcurrency,
+    )
   }
 
   if (config.classConcurrency.interactive < config.interactiveReservation) {
@@ -25,7 +30,7 @@ export function validateAdmissionConfig(config: AdmissionConfig): AdmissionConfi
   }
 
   for (const workClass of backgroundWorkClasses) {
-    integer(config.backgroundWeights[workClass], `backgroundWeights.${workClass}`, 1, 10_000)
+    requireIntegerBetween(config.backgroundWeights[workClass], `backgroundWeights.${workClass}`, 1, 10_000)
   }
 
   return config
