@@ -466,12 +466,29 @@ export interface operations {
                             durationMs: number;
                             players: {
                                 slot: number;
+                                /** @description The game's team number: 1 or 2 in a team match, 0 for every player otherwise. Group by `side` */
                                 team: number;
+                                /** @description Group players by this: the team in a team match, the slot otherwise */
+                                side: number;
                                 brawlhallaId: number;
                                 name: string;
                                 legendId: number;
+                                /** @description The game's own name, like `WU SHANG` */
                                 legendName: string;
+                                /** @description The name players know, like `Wu Shang` */
+                                legendDisplayName: string;
                             }[];
+                            result: {
+                                /** @description The `side` that won. Null on a draw */
+                                winningSide: number | null;
+                                /** @description The players on the winning side. Empty on a draw */
+                                winningSlots: number[];
+                                /**
+                                 * @description `stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before that, because a player left or the time limit ran out. The winner of a cut-short match is the side that fell least, which can differ from the game's own result when a player left
+                                 * @enum {string}
+                                 */
+                                endedBy: "stocks" | "time" | "cut-short";
+                            };
                         };
                         stats: {
                             slot: number;
@@ -493,12 +510,27 @@ export interface operations {
                             timeOnWallMs: number;
                             /** @description Null for a stock match */
                             score: number | null;
-                            /** @description Per weapon, the game's own counters under its own names. Game weapons only, no items */
+                            /** @description Per weapon by the game's own name, the game's own counters: `TimeHeld` (ms) and `DamageTaken` (damage taken while holding it). Game weapons and `Unarmed`, no items. `weaponStats` has these with display names */
                             weapons: {
                                 [key: string]: {
                                     [key: string]: number;
                                 };
                             };
+                            /** @description Per weapon, from the game's own counters, most held first. Game weapons and `Unarmed`. Items like bombs have no row, so what was done with them only counts in the totals above */
+                            weaponStats: {
+                                /** @description The game's own name, like `Fists`, as in `weapons` and the events */
+                                weapon: string;
+                                /** @description The name players know, like `Gauntlets` */
+                                displayName: string;
+                                /** @description Time the player held it */
+                                timeHeldMs: number;
+                                /** @description Damage it dealt to opponents, not teammates */
+                                damageDealt: number;
+                                /** @description Damage the player took while holding it, from anyone, teammates included */
+                                damageTaken: number;
+                                /** @description Opponents it KO'd */
+                                kos: number;
+                            }[];
                         }[];
                         /** @description Null for a custom room */
                         timeline: {
@@ -532,6 +564,8 @@ export interface operations {
                                 x: number;
                                 /** @description Where the hit landed */
                                 y: number;
+                                /** @description A hit on a teammate */
+                                teamDamage: boolean;
                             } | {
                                 /** @description Step of the match, see `timeline.stepMs` */
                                 step: number;
@@ -540,7 +574,10 @@ export interface operations {
                                 player: number;
                                 /** @description Null when the player went out on their own */
                                 killer: number | null;
+                                /** @description Damage the player had taken this stock when they went out */
                                 damage: number;
+                                /** @description KO'd by a teammate */
+                                teamKo: boolean;
                             } | {
                                 /** @description Step of the match, see `timeline.stepMs` */
                                 step: number;
@@ -551,12 +588,30 @@ export interface operations {
                                 kind: string;
                                 /** @description Empty for a dodge on the spot */
                                 direction: string;
+                                /** @description A dodge in the air */
+                                air: boolean;
+                            } | {
+                                /** @description Step of the match, see `timeline.stepMs` */
+                                step: number;
+                                /** @constant */
+                                type: "jump";
+                                player: number;
+                                /** @description An air jump */
+                                air: boolean;
                             } | {
                                 /** @description Step of the match, see `timeline.stepMs` */
                                 step: number;
                                 /** @enum {string} */
-                                type: "jump" | "dash" | "pickup" | "throw" | "drop" | "respawn";
+                                type: "dash" | "respawn";
                                 player: number;
+                            } | {
+                                /** @description Step of the match, see `timeline.stepMs` */
+                                step: number;
+                                /** @enum {string} */
+                                type: "pickup" | "throw" | "drop";
+                                player: number;
+                                /** @description The game's own name, like `Fists` */
+                                weapon: string;
                             })[];
                             positions: {
                                 /** @description Steps between two samples */
@@ -843,7 +898,10 @@ export interface operations {
                             player: number;
                             /** @description Null when the player went out on their own */
                             killer: number | null;
+                            /** @description Damage the player had taken this stock when they went out */
                             damage: number;
+                            /** @description KO'd by a teammate */
+                            teamKo: boolean;
                         } | {
                             /** @description Step of the match, see `stepMs` */
                             step: number;
@@ -854,6 +912,7 @@ export interface operations {
                             kind: string;
                             /** @description Empty for a dodge on the spot */
                             direction: string;
+                            /** @description A dodge in the air */
                             air: boolean;
                         } | {
                             /** @description Step of the match, see `stepMs` */
@@ -875,6 +934,7 @@ export interface operations {
                             /** @enum {string} */
                             type: "pickup" | "throw" | "drop";
                             player: number;
+                            /** @description The game's own name, like `Fists` */
                             weapon: string;
                         })[];
                         /** @description Each player's feet in level units, y down */

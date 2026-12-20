@@ -981,7 +981,12 @@
                                 "minimum": 1
                               },
                               "team": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "The game's team number: 1 or 2 in a team match, 0 for every player otherwise. Group by `side`"
+                              },
+                              "side": {
+                                "type": "integer",
+                                "description": "Group players by this: the team in a team match, the slot otherwise"
                               },
                               "brawlhallaId": {
                                 "type": "integer"
@@ -993,18 +998,63 @@
                                 "type": "integer"
                               },
                               "legendName": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The game's own name, like `WU SHANG`"
+                              },
+                              "legendDisplayName": {
+                                "type": "string",
+                                "description": "The name players know, like `Wu Shang`"
                               }
                             },
                             "required": [
                               "slot",
                               "team",
+                              "side",
                               "brawlhallaId",
                               "name",
                               "legendId",
-                              "legendName"
+                              "legendName",
+                              "legendDisplayName"
                             ]
                           }
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "winningSide": {
+                              "anyOf": [
+                                {
+                                  "type": "integer"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The `side` that won. Null on a draw"
+                            },
+                            "winningSlots": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "description": "The players on the winning side. Empty on a draw"
+                            },
+                            "endedBy": {
+                              "enum": [
+                                "stocks",
+                                "time",
+                                "cut-short"
+                              ],
+                              "type": "string",
+                              "description": "`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before that, because a player left or the time limit ran out. The winner of a cut-short match is the side that fell least, which can differ from the game's own result when a player left"
+                            }
+                          },
+                          "required": [
+                            "winningSide",
+                            "winningSlots",
+                            "endedBy"
+                          ]
                         }
                       },
                       "required": [
@@ -1017,7 +1067,8 @@
                         "hasTeams",
                         "stocks",
                         "durationMs",
-                        "players"
+                        "players",
+                        "result"
                       ]
                     },
                     "stats": {
@@ -1102,7 +1153,48 @@
                                 "type": "number"
                               }
                             },
-                            "description": "Per weapon, the game's own counters under its own names. Game weapons only, no items"
+                            "description": "Per weapon by the game's own name, the game's own counters: `TimeHeld` (ms) and `DamageTaken` (damage taken while holding it). Game weapons and `Unarmed`, no items. `weaponStats` has these with display names"
+                          },
+                          "weaponStats": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "weapon": {
+                                  "type": "string",
+                                  "description": "The game's own name, like `Fists`, as in `weapons` and the events"
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "description": "The name players know, like `Gauntlets`"
+                                },
+                                "timeHeldMs": {
+                                  "type": "integer",
+                                  "description": "Time the player held it"
+                                },
+                                "damageDealt": {
+                                  "type": "number",
+                                  "description": "Damage it dealt to opponents, not teammates"
+                                },
+                                "damageTaken": {
+                                  "type": "number",
+                                  "description": "Damage the player took while holding it, from anyone, teammates included"
+                                },
+                                "kos": {
+                                  "type": "integer",
+                                  "description": "Opponents it KO'd"
+                                }
+                              },
+                              "required": [
+                                "weapon",
+                                "displayName",
+                                "timeHeldMs",
+                                "damageDealt",
+                                "damageTaken",
+                                "kos"
+                              ]
+                            },
+                            "description": "Per weapon, from the game's own counters, most held first. Game weapons and `Unarmed`. Items like bombs have no row, so what was done with them only counts in the totals above"
                           }
                         },
                         "required": [
@@ -1124,7 +1216,8 @@
                           "timeOnGroundMs",
                           "timeOnWallMs",
                           "score",
-                          "weapons"
+                          "weapons",
+                          "weaponStats"
                         ]
                       }
                     },
@@ -1221,6 +1314,10 @@
                                       "y": {
                                         "type": "number",
                                         "description": "Where the hit landed"
+                                      },
+                                      "teamDamage": {
+                                        "type": "boolean",
+                                        "description": "A hit on a teammate"
                                       }
                                     },
                                     "required": [
@@ -1232,7 +1329,8 @@
                                       "weapon",
                                       "damage",
                                       "x",
-                                      "y"
+                                      "y",
+                                      "teamDamage"
                                     ]
                                   },
                                   {
@@ -1262,7 +1360,12 @@
                                         "description": "Null when the player went out on their own"
                                       },
                                       "damage": {
-                                        "type": "number"
+                                        "type": "number",
+                                        "description": "Damage the player had taken this stock when they went out"
+                                      },
+                                      "teamKo": {
+                                        "type": "boolean",
+                                        "description": "KO'd by a teammate"
                                       }
                                     },
                                     "required": [
@@ -1270,7 +1373,8 @@
                                       "type",
                                       "player",
                                       "killer",
-                                      "damage"
+                                      "damage",
+                                      "teamKo"
                                     ]
                                   },
                                   {
@@ -1294,6 +1398,10 @@
                                       "direction": {
                                         "type": "string",
                                         "description": "Empty for a dodge on the spot"
+                                      },
+                                      "air": {
+                                        "type": "boolean",
+                                        "description": "A dodge in the air"
                                       }
                                     },
                                     "required": [
@@ -1301,7 +1409,34 @@
                                       "type",
                                       "player",
                                       "kind",
-                                      "direction"
+                                      "direction",
+                                      "air"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "step": {
+                                        "type": "integer",
+                                        "description": "Step of the match, see `timeline.stepMs`"
+                                      },
+                                      "type": {
+                                        "const": "jump"
+                                      },
+                                      "player": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "air": {
+                                        "type": "boolean",
+                                        "description": "An air jump"
+                                      }
+                                    },
+                                    "required": [
+                                      "step",
+                                      "type",
+                                      "player",
+                                      "air"
                                     ]
                                   },
                                   {
@@ -1313,11 +1448,7 @@
                                       },
                                       "type": {
                                         "enum": [
-                                          "jump",
                                           "dash",
-                                          "pickup",
-                                          "throw",
-                                          "drop",
                                           "respawn"
                                         ],
                                         "type": "string"
@@ -1331,6 +1462,37 @@
                                       "step",
                                       "type",
                                       "player"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "step": {
+                                        "type": "integer",
+                                        "description": "Step of the match, see `timeline.stepMs`"
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "pickup",
+                                          "throw",
+                                          "drop"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "player": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "weapon": {
+                                        "type": "string",
+                                        "description": "The game's own name, like `Fists`"
+                                      }
+                                    },
+                                    "required": [
+                                      "step",
+                                      "type",
+                                      "player",
+                                      "weapon"
                                     ]
                                   }
                                 ]
@@ -2184,7 +2346,12 @@
                                 "description": "Null when the player went out on their own"
                               },
                               "damage": {
-                                "type": "number"
+                                "type": "number",
+                                "description": "Damage the player had taken this stock when they went out"
+                              },
+                              "teamKo": {
+                                "type": "boolean",
+                                "description": "KO'd by a teammate"
                               }
                             },
                             "required": [
@@ -2192,7 +2359,8 @@
                               "type",
                               "player",
                               "killer",
-                              "damage"
+                              "damage",
+                              "teamKo"
                             ]
                           },
                           {
@@ -2218,7 +2386,8 @@
                                 "description": "Empty for a dodge on the spot"
                               },
                               "air": {
-                                "type": "boolean"
+                                "type": "boolean",
+                                "description": "A dodge in the air"
                               }
                             },
                             "required": [
@@ -2301,7 +2470,8 @@
                                 "minimum": 1
                               },
                               "weapon": {
-                                "type": "string"
+                                "type": "string",
+                                "description": "The game's own name, like `Fists`"
                               }
                             },
                             "required": [
