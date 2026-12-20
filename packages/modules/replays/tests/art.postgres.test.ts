@@ -219,11 +219,11 @@ describe.skipIf(!connectionString)('art jobs', () => {
   test('a re-parse of a match nobody waits on queues no art', async () => {
     const matchId = await apiMatch()
 
-    const [match] = await database.sql<{ digest: string }[]>`
+    const [match] = await database.sql<Array<{ digest: string }>>`
       SELECT digest FROM replays.matches WHERE id = ${matchId}
     `
 
-    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match?.digest as string}, 'reparse')`
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${match?.digest}, 'reparse')`
 
     const claimed = await claimJob(deps, report)
 

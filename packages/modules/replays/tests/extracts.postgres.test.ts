@@ -2,19 +2,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
-import {
-  createMemoryObjectStore,
-  createTestDatabase,
-  silentLogger,
-  type TestDatabase,
-} from '@brawltome/foundation/testing'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import { listPendingExtracts, queueExtract, readExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { claimJob, completeJob, failJob } from '../jobs'
 import { cleanupReplayFiles, inspectReplayQueue, noteWorkerReport } from '../maintenance'
 import type { ReplaysDeps } from '../model'
 import { readReplayData } from '../replay-data'
-import { readReplayFile, storeReplayFile, trackReplayFile, type UploadFile } from '../replay-files'
+import type { UploadFile } from '../replay-files'
+import { readReplayFile, storeReplayFile, trackReplayFile } from '../replay-files'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
 import { makeLine } from './fixtures/lines'
@@ -67,7 +64,9 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   async function requestExtract(upload: UploadFile) {
     const read = await readReplayFile(upload)
 
-    if ('rejection' in read) return read
+    if ('rejection' in read) {
+      return read
+    }
 
     await storeReplayFile(deps, read.file)
     await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, read.file))
@@ -106,8 +105,8 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     })
   }
 
-  async function jobsOf(digest: string): Promise<{ kind: string; status: string }[]> {
-    const jobs = await database.sql<{ kind: string; status: string }[]>`
+  async function jobsOf(digest: string): Promise<Array<{ kind: string; status: string }>> {
+    const jobs = await database.sql<Array<{ kind: string; status: string }>>`
       SELECT kind, status FROM replays.jobs WHERE digest = ${digest} ORDER BY created_at
     `
 
@@ -115,7 +114,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
   }
 
   async function matchCount(): Promise<number> {
-    const [row] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.matches`
+    const [row] = await database.sql<Array<{ count: number }>>`SELECT count(*)::int AS count FROM replays.matches`
 
     return row?.count ?? 0
   }
@@ -136,7 +135,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await requestExtract(tooLarge)).toEqual({ rejection: 'too-large' })
     expect(deps.objectStore.keys()).toEqual([])
 
-    const [jobs] = await database.sql<{ count: number }[]>`SELECT count(*)::int AS count FROM replays.jobs`
+    const [jobs] = await database.sql<Array<{ count: number }>>`SELECT count(*)::int AS count FROM replays.jobs`
 
     expect(jobs?.count).toBe(0)
   })
@@ -152,7 +151,9 @@ describe.skipIf(!connectionString)('replay extracts', () => {
 
     const kinds: string[] = []
 
-    for (let claim = 0; claim < 3; claim++) kinds.push((await claimJob(deps, report))?.kind ?? 'none')
+    for (let claim = 0; claim < 3; claim++) {
+      kinds.push((await claimJob(deps, report))?.kind ?? 'none')
+    }
 
     expect(kinds).toEqual(['parse', 'extract', 'reparse'])
   })
@@ -171,7 +172,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
       isReliable: false,
     })
 
-    const [extract] = await database.sql<{ lineKey: string }[]>`
+    const [extract] = await database.sql<Array<{ lineKey: string }>>`
       SELECT line_key AS "lineKey" FROM replays.extracts WHERE digest = ${replay.digest}
     `
 
@@ -186,14 +187,14 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await jobsOf(replay.digest)).toEqual([{ kind: 'extract', status: 'completed' }])
     expect(await matchCount()).toBe(1)
 
-    const [match] = await database.sql<{ id: string; isRanked: boolean; timelineKey: string }[]>`
+    const [match] = await database.sql<Array<{ id: string; isRanked: boolean; timelineKey: string }>>`
       SELECT id, is_ranked AS "isRanked", timeline_key AS "timelineKey" FROM replays.matches
       WHERE digest = ${replay.digest}
     `
 
     expect(match?.isRanked).toBe(true)
 
-    const uploads = await database.sql`SELECT 1 FROM replays.match_uploads WHERE match_id = ${match?.id as string}`
+    const uploads = await database.sql`SELECT 1 FROM replays.match_uploads WHERE match_id = ${match?.id}`
 
     expect(uploads.length).toBe(0)
 
@@ -202,7 +203,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect((await database.sql`SELECT 1 FROM replays.extracts`).length).toBe(0)
 
     // the line the match page and the api both read, and the file it came from
-    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey)
     expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
   })
 
@@ -223,7 +224,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await completeNext()).toBe('completed')
     expect(await matchCount()).toBe(1)
 
-    const [row] = await database.sql<{ status: string; code: string | null }[]>`
+    const [row] = await database.sql<Array<{ status: string; code: string | null }>>`
       SELECT status, rejection->>'code' AS code FROM replays.uploads WHERE id = ${stranger?.uploadId as string}
     `
 
@@ -236,12 +237,12 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     await completeNext()
     await database.sql`UPDATE replays.replay_files SET created_at = clock_timestamp() - interval '30 days'`
 
-    const [match] = await database.sql<{ timelineKey: string }[]>`
+    const [match] = await database.sql<Array<{ timelineKey: string }>>`
       SELECT timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${replay.digest}
     `
 
     expect(await cleanupReplayFiles(deps, new Date())).toBe(0)
-    expect(deps.objectStore.keys()).toContain(match?.timelineKey as string)
+    expect(deps.objectStore.keys()).toContain(match?.timelineKey)
     expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
     expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done' })
   })
@@ -254,7 +255,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await completeNext(makeLine({ queue: 'custom' }))).toBe('completed')
     expect(await matchCount()).toBe(1)
 
-    const [row] = await database.sql<{ status: string }[]>`
+    const [row] = await database.sql<Array<{ status: string }>>`
       SELECT status FROM replays.uploads WHERE id = ${upload?.uploadId as string}
     `
 
@@ -279,7 +280,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readExtract(database.sql, replay.digest)).toMatchObject({ status: 'done' })
     expect(deps.objectStore.keys()).toContain(`replays/${replay.hex}.replay`)
 
-    const [row] = await database.sql<{ status: string; code: string | null }[]>`
+    const [row] = await database.sql<Array<{ status: string; code: string | null }>>`
       SELECT status, rejection->>'code' AS code FROM replays.uploads WHERE id = ${stranger?.uploadId as string}
     `
 
@@ -306,7 +307,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
 
     expect(await jobsOf(replay.digest)).toEqual([{ kind: 'extract', status: 'completed' }])
 
-    const [extract] = await database.sql<{ isFresh: boolean }[]>`
+    const [extract] = await database.sql<Array<{ isFresh: boolean }>>`
       SELECT requested_at > clock_timestamp() - interval '1 minute' AS "isFresh" FROM replays.extracts
     `
 
@@ -442,7 +443,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
       trackReplayFile(deps.objectStore, transaction, { digest: replay.digest, bytes: replay.bytes }),
     )
 
-    const [file] = await database.sql<{ deleted: boolean }[]>`
+    const [file] = await database.sql<Array<{ deleted: boolean }>>`
       SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${replay.digest}
     `
 
@@ -487,7 +488,7 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     await completeNext(makeLine({ queue: 'custom' }))
     await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
 
-    const [jobs] = await database.sql<{ count: number }[]>`
+    const [jobs] = await database.sql<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM replays.jobs WHERE kind = 'reparse'
     `
 

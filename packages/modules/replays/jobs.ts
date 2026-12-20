@@ -11,7 +11,8 @@ import type { PlayedLine } from './line'
 import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
 import type { ReplaysDeps, WorkerReport } from './model'
-import { owningUploads, rejectWaitingUploads, settleUploads, type WaitingUpload, waitingUploads } from './ownership'
+import type { WaitingUpload } from './ownership'
+import { owningUploads, rejectWaitingUploads, settleUploads, waitingUploads } from './ownership'
 
 // the worker on VM 106 claims a job, plays the replay with bh-native, and answers with the line or a failure.
 // every answer is fenced by the lease, so a worker that lost its lease can't overwrite a newer attempt
@@ -224,12 +225,14 @@ async function keepLine(
   line: PlayedLine,
   stored: StoredLine,
 ): Promise<Kept> {
-  const [locked] = await transaction<{ ok: boolean }[]>`
+  const [locked] = await transaction<Array<{ ok: boolean }>>`
     SELECT (status = 'processing' AND lease_token = ${job.leaseToken} AND lease_expires_at > clock_timestamp()) AS ok
     FROM replays.jobs WHERE id = ${job.id} FOR UPDATE
   `
 
-  if (!locked?.ok) return 'lease-lost'
+  if (!locked?.ok) {
+    return 'lease-lost'
+  }
 
   // an upload or a replay-api parse of the same file takes this row too, so one arriving now is either read here
   // or, once this commits, finds the match or the extract itself
@@ -289,7 +292,9 @@ async function keepAsMatch(
 // before. a match the replay api alone brought in waits for the visitor who opens it, so a partner's files don't
 // fill the worker's queue with art nobody looks at
 async function isArtWanted(transaction: TransactionSql, matchId: string, hasOwner: boolean): Promise<boolean> {
-  if (hasOwner) return true
+  if (hasOwner) {
+    return true
+  }
 
   const [match] = await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} AND art_state <> 'none'`
 

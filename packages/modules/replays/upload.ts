@@ -41,7 +41,9 @@ export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promi
 async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
   const read = await readReplayFile(upload)
 
-  if ('rejection' in read) return rejected(upload.name, read.rejection)
+  if ('rejection' in read) {
+    return rejected(upload.name, read.rejection)
+  }
 
   const file: NamedFile = { ...read.file, name: upload.name }
   const { digest } = file

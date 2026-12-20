@@ -1,9 +1,11 @@
-import { REPLAY_DATA_VERSION, type ReplayDataContract, replayDataSchema, replayEventSchema } from '@brawltome/contracts'
+import type { ReplayDataContract } from '@brawltome/contracts'
+import { REPLAY_DATA_VERSION, replayDataSchema, replayEventSchema } from '@brawltome/contracts'
 import { isRealWeapon } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { findStoredLine } from './extracts'
 import { replayDataKey } from './keys'
-import { type PlayedLine, readReplayLine } from './line'
+import type { PlayedLine } from './line'
+import { readReplayLine } from './line'
 import type { ReplaysDeps } from './model'
 import { gzipJson, readStoredLine } from './stored-json'
 
@@ -61,7 +63,9 @@ type Timeline = z.infer<typeof timelineSchema>
 export function trimReplayData(raw: unknown, build: string): ReplayDataContract {
   const line = readReplayLine(raw)
 
-  if (!line.played) throw new Error(`trim replay data: the replay didn't play (bh-native exit ${line.exit})`)
+  if (!line.played) {
+    throw new Error(`trim replay data: the replay didn't play (bh-native exit ${line.exit})`)
+  }
 
   const { timeline } = z.object({ timeline: timelineSchema.optional() }).parse(raw)
 
@@ -173,12 +177,16 @@ export async function readReplayData(
 ): Promise<Uint8Array | null> {
   const stored = await findStoredLine(deps.database.sql, digest)
 
-  if (!stored) return null
+  if (!stored) {
+    return null
+  }
 
   const key = replayDataKey(digest, stored.build, REPLAY_DATA_VERSION)
   const kept = await deps.objectStore.get(key)
 
-  if (kept) return kept
+  if (kept) {
+    return kept
+  }
 
   const line = await readStoredLine(deps.objectStore, stored.lineKey)
   const bytes = gzipJson(trimReplayData(line, stored.build))

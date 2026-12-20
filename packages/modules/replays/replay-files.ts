@@ -13,9 +13,13 @@ export type FileRejection = 'too-large' | 'not-a-replay'
 
 // a replay is a zlib stream; checking its header keeps obvious junk out of the bucket
 export function checkReplayBytes(bytes: Uint8Array): FileRejection | null {
-  if (bytes.byteLength > MAX_REPLAY_BYTES) return 'too-large'
+  if (bytes.byteLength > MAX_REPLAY_BYTES) {
+    return 'too-large'
+  }
 
-  if (bytes.byteLength < 2 || bytes[0] !== 0x78 || bytes[1] !== 0xda) return 'not-a-replay'
+  if (bytes.byteLength < 2 || bytes[0] !== 0x78 || bytes[1] !== 0xda) {
+    return 'not-a-replay'
+  }
 
   return null
 }
@@ -31,12 +35,16 @@ export type ReadReplayFile = { file: ReplayFile } | { rejection: FileRejection }
 
 /** Reads an uploaded file and its digest, unless it is too large or plainly not a replay. */
 export async function readReplayFile(upload: UploadFile): Promise<ReadReplayFile> {
-  if (upload.size > MAX_REPLAY_BYTES) return { rejection: 'too-large' }
+  if (upload.size > MAX_REPLAY_BYTES) {
+    return { rejection: 'too-large' }
+  }
 
   const bytes = new Uint8Array(await upload.arrayBuffer())
   const rejection = checkReplayBytes(bytes)
 
-  if (rejection) return { rejection }
+  if (rejection) {
+    return { rejection }
+  }
 
   return { file: { digest: digestOf(bytes), bytes } }
 }
@@ -47,11 +55,13 @@ export async function storeReplayFile(
   deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
   file: ReplayFile,
 ): Promise<void> {
-  const [stored] = await deps.database.sql<{ deleted: boolean }[]>`
+  const [stored] = await deps.database.sql<Array<{ deleted: boolean }>>`
     SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${file.digest}
   `
 
-  if (stored && !stored.deleted) return
+  if (stored && !stored.deleted) {
+    return
+  }
 
   await deps.objectStore.put(replayKey(file.digest), file.bytes, 'application/octet-stream')
 }
@@ -66,11 +76,13 @@ export async function trackReplayFile(
   transaction: TransactionSql,
   file: ReplayFile,
 ): Promise<void> {
-  const [stored] = await transaction<{ deleted: boolean }[]>`
+  const [stored] = await transaction<Array<{ deleted: boolean }>>`
     SELECT deleted_at IS NOT NULL AS deleted FROM replays.replay_files WHERE digest = ${file.digest} FOR UPDATE
   `
 
-  if (stored?.deleted) await objectStore.put(replayKey(file.digest), file.bytes, 'application/octet-stream')
+  if (stored?.deleted) {
+    await objectStore.put(replayKey(file.digest), file.bytes, 'application/octet-stream')
+  }
 
   await transaction`
     INSERT INTO replays.replay_files (digest, byte_size) VALUES (${file.digest}, ${file.bytes.byteLength})

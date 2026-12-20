@@ -108,7 +108,9 @@ export async function cleanupReplayFiles(deps: ReplaysDeps, now: Date): Promise<
   let deleted = 0
 
   for (const { digest } of expired) {
-    if (await deleteExpiredFile(deps, digest, { cutoff, keptPatches, now })) deleted += 1
+    if (await deleteExpiredFile(deps, digest, { cutoff, keptPatches, now })) {
+      deleted += 1
+    }
   }
 
   return deleted
@@ -124,12 +126,14 @@ async function deleteExpiredFile(deps: ReplaysDeps, digest: string, run: ExpiryR
   return deps.database.sql.begin(async (transaction) => {
     await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${digest} FOR UPDATE`
 
-    const [file] = await transaction<{ digest: string }[]>`
+    const [file] = await transaction<Array<{ digest: string }>>`
       SELECT file.digest FROM replays.replay_files AS file
       WHERE file.digest = ${digest} AND ${isExpired(transaction, run.cutoff, run.keptPatches)}
     `
 
-    if (!file) return false
+    if (!file) {
+      return false
+    }
 
     await transaction`UPDATE replays.replay_files SET deleted_at = ${run.now} WHERE digest = ${digest}`
 
@@ -160,7 +164,7 @@ function isExpired(sql: Sql | TransactionSql, cutoff: Date, keptPatches: string[
 // from it. the row goes first, so a request arriving meanwhile starts a new extract instead of finding one whose
 // line is gone
 async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
-  const expired = await deps.database.sql<{ digest: string; build: string | null; lineKey: string | null }[]>`
+  const expired = await deps.database.sql<Array<{ digest: string; build: string | null; lineKey: string | null }>>`
     DELETE FROM replays.extracts AS extract
     WHERE extract.requested_at < ${cutoff}
       AND NOT EXISTS (SELECT 1 FROM replays.jobs WHERE digest = extract.digest AND status IN ('pending', 'processing'))
@@ -168,7 +172,9 @@ async function expireExtracts(deps: ReplaysDeps, cutoff: Date): Promise<void> {
   `
 
   for (const { digest, build, lineKey } of expired) {
-    if (!build || !lineKey) continue
+    if (!build || !lineKey) {
+      continue
+    }
 
     await deps.objectStore.delete(lineKey)
     await deps.objectStore.delete(replayDataKey(digest, build, REPLAY_DATA_VERSION))
