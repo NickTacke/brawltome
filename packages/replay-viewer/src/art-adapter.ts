@@ -1,0 +1,106 @@
+import type {
+  AnimationName,
+  Matrix,
+  PlayerState,
+  Rect,
+  ReplayLook,
+  ReplayTimelineInput,
+  StageGeometry,
+  Tint,
+} from '@brawltome/replay-core'
+
+// an animation as the game names it, and the frame of it to show
+export type AnimationFrame = AnimationName & {
+  // index into the timeline's `animations` (players) or `objectAnimations` (objects)
+  index: number
+  // 0-based frame of the animation
+  frame: number
+}
+
+export type PlayerDrawing = {
+  slot: number
+  // the slot's colour: from the viewer's `players` prop, else its own palette
+  color: string
+  animation: AnimationFrame
+  // the skin, colours and weapon skin, from the timeline's `playerLooks`, when it records them
+  look: { index: number; look: ReplayLook } | undefined
+  facingRight: boolean
+  // the held weapon or item by its game name: Sword, Hammer, Pistol, RocketLance, Spear, Katar, Axe, Bow, Fists,
+  // Scythe, Cannon, Orb, Greatsword, Boots, Chakram; Unarmed for none
+  weapon: string
+  // the player's feet, in level units (y down)
+  x: number
+  y: number
+  // canvas pixels per level unit, for line widths and text that should keep their size on screen
+  scale: number
+  // the colour the game draws over the player's art: each channel times `multiply` (0 to 1) plus `add` (0 to 255)
+  tint: Tint | undefined
+  // damage, stocks, status, move, buttons held and the rest
+  state: PlayerState
+  // drawn inside an off-screen bubble instead of where they are
+  inBubble: boolean
+  step: number
+}
+
+export type ObjectDrawing = {
+  // index into the timeline's `objects`
+  index: number
+  animation: AnimationFrame
+  // the SWF file and animation class the object comes from
+  file: string
+  className: string
+  look: { index: number; look: ReplayLook } | undefined
+  // takes the object's own units to level units; the canvas is already in level units, so ctx.transform(...matrix)
+  matrix: Matrix
+  alpha: number
+  // drawn under the players
+  behind: boolean
+  owner: number | null
+  ownerColor: string | undefined
+  scale: number
+  step: number
+}
+
+export type StageDrawing = {
+  // the part of the level on screen, and the level's camera bounds
+  view: Rect
+  bounds: Rect
+  // the level's platforms and blast zones, once the timeline or the viewer's `stage` prop has them
+  stage: StageGeometry | undefined
+  scale: number
+  // the canvas in pixels and the matrix from level units to it, to draw in screen space
+  width: number
+  height: number
+  levelToCanvas: Matrix
+}
+
+export type BubbleDrawing = {
+  slot: number
+  color: string
+  // the bubble's middle and radius, in level units
+  x: number
+  y: number
+  radius: number
+  // the side of the screen the player left by, in degrees clockwise from right
+  angle: number
+  alpha: number
+  scale: number
+}
+
+// what a partner writes to draw a match with their own art. every draw call gets a canvas already in level units
+// (1 = one level unit, y down), saved before and restored after, so a call can change any state it likes
+export interface ArtAdapter {
+  // loads what the art needs for this timeline. the viewer shows its first frame once this resolves; a rejection is
+  // passed to onError and playback goes on. abort when the signal does
+  preload?(timeline: ReplayTimelineInput, signal: AbortSignal): Promise<void>
+  // how many frames an animation has, so a frame past its end holds on the last, as the game does
+  frameCount?(animation: AnimationName, kind: 'player' | 'object'): number | undefined
+  // the background, the level and its platforms, under everything else
+  drawStage?(ctx: CanvasRenderingContext2D, stage: StageDrawing): void
+  // one player. return false while its art isn't loaded yet: the viewer holds the clock for up to 3 s and draws again
+  drawPlayer(ctx: CanvasRenderingContext2D, player: PlayerDrawing): boolean | void
+  // one game object: projectiles, thrown weapons, items, pets and effects. left out, objects aren't drawn
+  drawObject?(ctx: CanvasRenderingContext2D, object: ObjectDrawing): boolean | void
+  // the circle at the screen's edge for a player out of view, drawn before the player is drawn inside it
+  drawBubble?(ctx: CanvasRenderingContext2D, bubble: BubbleDrawing): void
+}

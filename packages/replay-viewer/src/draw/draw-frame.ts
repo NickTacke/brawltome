@@ -1,0 +1,303 @@
+// one frame of the match on a canvas: the stage, objects, players and overlays through the art adapter, in the game's
+// order. it holds no state, so the same step always draws the same picture
+import type { Bubble, Matrix, ObjectPose, PathPoint, PlayerPose, Rect, ReplayLook } from '@brawltome/replay-core'
+import {
+  bubblesBySlot,
+  hitboxesAt,
+  hurtboxesAt,
+  intoBubble,
+  launchesAt,
+  objectsAt,
+  pathBetween,
+  playerStateAt,
+  poseAt,
+  viewToCanvas,
+} from '@brawltome/replay-core'
+import type { ArtAdapter, PlayerDrawing } from '../art-adapter'
+import type { Match } from '../match'
+import type { Overlays } from '../overlays'
+import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
+
+// what a partner's own overlay gets after everything else is drawn; the canvas is in level units
+export type OverlayFrame = { step: number; view: Rect; scale: number; levelToCanvas: Matrix; match: Match }
+
+export type FrameInput = {
+  ctx: CanvasRenderingContext2D
+  match: Match
+  art: ArtAdapter
+  step: number
+  view: Rect
+  // the canvas in pixels
+  width: number
+  height: number
+  overlays: Overlays
+  trailSteps: number
+  paths: Map<number, PathPoint[][]> | undefined
+  drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
+}
+
+type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
+
+// every draw call starts in level units and leaves the canvas as it found it
+function inLevel(frame: Frame, draw: () => boolean | void): boolean {
+  const { ctx } = frame
+
+  ctx.save()
+  ctx.setTransform(...frame.levelToCanvas)
+
+  const result = draw()
+
+  ctx.restore()
+
+  return result !== false
+}
+
+function lookOf(looks: ReplayLook[] | undefined, index: number | undefined) {
+  const look = index === undefined ? undefined : looks?.[index]
+
+  return look && index !== undefined ? { index, look } : undefined
+}
+
+function frameCounter(frame: Frame, kind: 'player' | 'object') {
+  const { art, match } = frame
+  const names = kind === 'player' ? match.timeline.animations : (match.timeline.objectAnimations ?? [])
+
+  if (!art.frameCount) {
+    return undefined
+  }
+
+  return (index: number) => art.frameCount?.({ class: names[index][0], name: names[index][1] }, kind) ?? Infinity
+}
+
+function drawStage(frame: Frame): void {
+  const { art, match, view, width, height, levelToCanvas, scale } = frame
+  const stage = { view, bounds: match.bounds, stage: match.timeline.stage, scale, width, height, levelToCanvas }
+
+  inLevel(frame, () => art.drawStage?.(frame.ctx, stage))
+}
+
+function drawObject(frame: Frame, pose: ObjectPose): boolean {
+  const { art, match, step, scale } = frame
+  const object = match.timeline.objects?.[pose.index]
+  const [animationClass, name] = match.timeline.objectAnimations?.[pose.animationIndex] ?? ['', '']
+
+  if (!object || !art.drawObject) {
+    return true
+  }
+
+  const look = pose.look === '-' ? undefined : lookOf(match.source.objectLooks, Number(pose.look))
+  const ownerColor = pose.owner === null ? undefined : match.colors.get(pose.owner)
+  const animation = { index: pose.animationIndex, class: animationClass, name, frame: pose.frame }
+
+  const drawing = {
+    index: pose.index,
+    animation,
+    file: object.file,
+    className: object.class,
+    look,
+    matrix: pose.matrix,
+    alpha: pose.alpha,
+    behind: pose.behind,
+    owner: pose.owner,
+    ownerColor,
+    scale,
+    step,
+  }
+
+  return inLevel(frame, () => art.drawObject?.(frame.ctx, drawing))
+}
+
+function playerDrawing(frame: Frame, slot: number, pose: PlayerPose, inBubble: boolean): PlayerDrawing | undefined {
+  const { match, step, scale } = frame
+  const state = playerStateAt(match.timeline, slot, step)
+  const [animationClass, name] = match.timeline.animations[pose.animationIndex] ?? ['', '']
+
+  if (!state) {
+    return undefined
+  }
+
+  return {
+    slot,
+    color: match.colors.get(slot) ?? '#888888',
+    animation: { index: pose.animationIndex, class: animationClass, name, frame: pose.frame },
+    look: lookOf(match.source.playerLooks, pose.look),
+    facingRight: pose.facingRight,
+    weapon: pose.weapon,
+    x: pose.x,
+    y: pose.y,
+    scale,
+    tint: pose.tint,
+    state,
+    inBubble,
+    step,
+  }
+}
+
+function drawPlayer(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble | undefined): boolean {
+  const drawing = playerDrawing(frame, slot, intoBubble(pose, bubble), bubble !== undefined)
+
+  if (!drawing) {
+    return true
+  }
+
+  return inLevel(frame, () => frame.art.drawPlayer(frame.ctx, drawing))
+}
+
+function drawBubble(frame: Frame, bubble: Bubble): void {
+  const slot = Number(bubble.slot)
+  const color = frame.match.colors.get(slot) ?? '#888888'
+  const drawing = { ...bubble, slot, color, scale: frame.scale }
+
+  inLevel(frame, () => frame.art.drawBubble?.(frame.ctx, drawing))
+}
+
+function drawPaths(frame: Frame): void {
+  const { overlays, paths, match, step, trailSteps, scale } = frame
+
+  for (const slot of match.slots) {
+    const color = match.colors.get(slot) ?? '#888888'
+    const path = overlays.path ? paths?.get(slot) : undefined
+    const trail = overlays.trail ? pathBetween(match.timeline, slot, step - trailSteps, step) : undefined
+
+    if (path) {
+      inLevel(frame, () => drawPath(frame.ctx, path, color, scale))
+    }
+
+    if (trail) {
+      inLevel(frame, () => drawTrail(frame.ctx, trail, color, scale))
+    }
+  }
+}
+
+function drawLaunches(frame: Frame): void {
+  const { match, step, scale, overlays } = frame
+  const launches = launchesAt(match.timeline, step)
+
+  for (const { launch, progress } of launches) {
+    const color = match.colors.get(launch.target) ?? '#888888'
+
+    if (overlays.launches) {
+      inLevel(frame, () => drawLaunch(frame.ctx, launch, color, scale))
+    }
+
+    if (overlays.stun) {
+      inLevel(frame, () => drawStun(frame.ctx, launch, progress, color, scale))
+    }
+  }
+}
+
+// the hitstun the timeline records today, for players no launch covers
+function drawHitstun(frame: Frame, poses: Map<number, PlayerPose>): void {
+  const { match, step, scale } = frame
+  const launched = new Set(launchesAt(match.timeline, step).map(({ launch }) => launch.target))
+
+  for (const [slot, pose] of poses) {
+    const isStunned = playerStateAt(match.timeline, slot, step)?.hitstun ?? false
+
+    if (isStunned && !launched.has(slot)) {
+      inLevel(frame, () => drawStun(frame.ctx, pose, undefined, match.colors.get(slot) ?? '#888888', scale))
+    }
+  }
+}
+
+function posesOf(frame: Frame): Map<number, PlayerPose> {
+  const countFrames = frameCounter(frame, 'player')
+  const poses = new Map<number, PlayerPose>()
+
+  for (const slot of frame.match.slots) {
+    const pose = poseAt(frame.match.timeline, slot, frame.step, countFrames)
+
+    if (pose) {
+      poses.set(slot, pose)
+    }
+  }
+
+  return poses
+}
+
+function drawObjects(frame: Frame, objects: ObjectPose[], isBehind: boolean): boolean {
+  let isWhole = true
+
+  for (const object of objects) {
+    if (object.behind === isBehind) {
+      isWhole = drawObject(frame, object) && isWhole
+    }
+  }
+
+  return isWhole
+}
+
+function drawPlayers(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): boolean {
+  let isWhole = true
+
+  for (const [slot, pose] of poses) {
+    if (!bubbles.has(String(slot))) {
+      isWhole = drawPlayer(frame, slot, pose, undefined) && isWhole
+    }
+  }
+
+  return isWhole
+}
+
+// over everything, as the game's UI layer is
+function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): boolean {
+  let isWhole = true
+
+  for (const bubble of bubbles.values()) {
+    const pose = poses.get(Number(bubble.slot))
+
+    drawBubble(frame, bubble)
+
+    if (pose) {
+      isWhole = drawPlayer(frame, Number(bubble.slot), pose, bubble) && isWhole
+    }
+  }
+
+  return isWhole
+}
+
+function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
+  const { overlays, match, step, scale } = frame
+
+  if (overlays.hurtboxes) {
+    inLevel(frame, () => drawBoxes(frame.ctx, hurtboxesAt(match.timeline, step), HURTBOX_STYLE, scale))
+  }
+
+  if (overlays.hitboxes) {
+    inLevel(frame, () => drawBoxes(frame.ctx, hitboxesAt(match.timeline, step), HITBOX_STYLE, scale))
+  }
+
+  drawLaunches(frame)
+
+  if (overlays.stun) {
+    drawHitstun(frame, poses)
+  }
+}
+
+// drawFrame draws the match at a step and says whether every player and object was drawn whole (an adapter returns
+// false while its art is still loading)
+export function drawFrame(input: FrameInput): boolean {
+  const levelToCanvas = viewToCanvas(input.view, input.width, input.height)
+  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] }
+  const objects = objectsAt(frame.match.timeline, frame.step, frameCounter(frame, 'object'))
+  const poses = posesOf(frame)
+  const bubbles = bubblesBySlot(frame.match.timeline, frame.view, frame.step)
+
+  frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
+  frame.ctx.clearRect(0, 0, frame.width, frame.height)
+  drawStage(frame)
+  drawPaths(frame)
+
+  const isBehindWhole = drawObjects(frame, objects, true)
+  const arePlayersWhole = drawPlayers(frame, poses, bubbles)
+  const isFrontWhole = drawObjects(frame, objects, false)
+
+  drawPlannedOverlays(frame, poses)
+
+  const areBubblesWhole = drawBubbles(frame, poses, bubbles)
+  const overlayFrame = { step: frame.step, view: frame.view, scale: frame.scale, levelToCanvas, match: frame.match }
+
+  inLevel(frame, () => input.drawOverlay?.(frame.ctx, overlayFrame))
+
+  return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole
+}
