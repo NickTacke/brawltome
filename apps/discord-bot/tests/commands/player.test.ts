@@ -2,6 +2,12 @@ import { describe, expect, test } from 'bun:test'
 import type { ChatInputCommandInteraction, InteractionEditReplyOptions, StringSelectMenuInteraction } from 'discord.js'
 import { createPlayerCommand, createPlayerSelectHandler } from '../../src/commands/player'
 
+function untilAborted(signal?: AbortSignal): Promise<never> {
+  return new Promise((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true })
+  })
+}
+
 const observedAt = '2026-08-10T12:00:00.000Z'
 
 function rankedProfile(freshness: 'fresh' | 'stale' = 'fresh', lastSuccessAt = observedAt) {
@@ -309,12 +315,7 @@ describe('/player canonical command', () => {
       search: { local: { query: async () => ({ players: [], clans: [] }) } },
       player: {
         referenceById: {
-          query: async (_input: unknown, options?: { signal?: AbortSignal }) =>
-            new Promise((_resolve, reject) =>
-              options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
-                once: true,
-              }),
-            ),
+          query: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
         },
         rankedById: { query: async () => rankedProfile() },
         careerById: { query: async () => careerProfile() },
@@ -347,12 +348,7 @@ describe('/player canonical command', () => {
         rankedById: { query: async () => rankedProfile('stale') },
         careerById: { query: async () => careerProfile() },
         refreshDiscord: {
-          mutate: async (_input: unknown, options?: { signal?: AbortSignal }) =>
-            new Promise((_resolve, reject) =>
-              options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
-                once: true,
-              }),
-            ),
+          mutate: async (_input: unknown, options?: { signal?: AbortSignal }) => untilAborted(options?.signal),
         },
       },
     }
@@ -378,11 +374,7 @@ describe('/player canonical command', () => {
               return rankedProfile('stale')
             }
 
-            return new Promise((_resolve, reject) =>
-              options?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
-                once: true,
-              }),
-            )
+            return untilAborted(options?.signal)
           },
         },
         careerById: { query: async () => careerProfile() },
