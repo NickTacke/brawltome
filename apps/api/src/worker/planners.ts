@@ -64,6 +64,7 @@ export type PlannerDependencies = {
   nameVerification: Pick<Planner, 'tick'>
   freshness: Pick<Planner, 'tick'>
   rankedCoverage: Pick<Planner, 'tick'>
+  operationRetention: Pick<Planner, 'tick'>
   schedules: {
     store: ScheduleStore
     leaderboard: readonly CreateLeaderboardSchedule[]
@@ -265,6 +266,7 @@ export function createPlanners(dependencies: PlannerDependencies): readonly Plan
     // after freshness: a recently viewed player takes the shared background slot before a coverage refresh does
     { name: 'ranked-coverage', tick: () => dependencies.rankedCoverage.tick() },
     createScheduleReconciliationPlanner(dependencies),
+    { name: 'operation-retention', tick: () => dependencies.operationRetention.tick() },
   ]
 }
 

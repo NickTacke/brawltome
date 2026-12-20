@@ -122,6 +122,7 @@ export function openTestClient(connectionString: string): Database {
 export type PlanNode = {
   'Node Type': string
   'Relation Name'?: string
+  Alias?: string
   'Index Name'?: string
   Plans?: PlanNode[]
 }

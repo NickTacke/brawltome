@@ -57,6 +57,7 @@ export type MetricName =
   | 'operation_claim_duration_ms'
   | 'operation_oldest_pending_age_ms'
   | 'operation_dead_letters'
+  | 'operations_pruned_total'
   | 'replay_jobs'
   | 'replay_oldest_pending_age_ms'
   | 'schedule_lateness_ms'
@@ -285,6 +286,11 @@ const metricsCatalog: Readonly<Record<MetricName, MetricDefinition>> = {
     labels: { status: ['pending', 'processing', 'completed', 'failed'] },
   },
   replay_oldest_pending_age_ms: { kind: 'gauge', help: 'Age of the oldest replay waiting to be parsed', labels: {} },
+  operations_pruned_total: {
+    kind: 'counter',
+    help: 'Succeeded operations deleted after their kind kept them long enough',
+    labels: { kind: operationKind },
+  },
   schedule_lateness_ms: { kind: 'gauge', help: 'Maximum current schedule lateness', labels: { kind: operationKind } },
   schedule_materializations_total: {
     kind: 'counter',
@@ -313,6 +319,7 @@ const metricsCatalog: Readonly<Record<MetricName, MetricDefinition>> = {
         'player-name-verification',
         'freshness',
         'leaderboard-schedules',
+        'operation-retention',
       ],
     },
     unknownAsOther: ['planner'],

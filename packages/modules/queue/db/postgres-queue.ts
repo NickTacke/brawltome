@@ -1,4 +1,5 @@
 import type { Database } from '@brawltome/foundation'
+import type { SucceededRetention } from '../domain/succeeded-retention'
 import type { ProofEffectStore } from '../jobs/complete-with-proof-effect'
 import type { Lease } from '../jobs/job-definition'
 import type {
@@ -27,6 +28,7 @@ import { inspectTelemetry } from './inspect-telemetry'
 import { listAwaitingInteractiveRefreshes } from './list-awaiting-interactive-refreshes'
 import type { AppliedLeaderboardEffects } from './materialize-due-schedules'
 import { materializeDueSchedules } from './materialize-due-schedules'
+import { pruneSucceededOperations } from './prune-succeeded-operations'
 import { readOperationStatus } from './read-operation-status'
 import { renewLease, renewLeaseWithAuthority } from './renew-lease'
 import { beginSection, commitSection } from './section-checkpoints'
@@ -125,6 +127,9 @@ export function createPostgresRefreshOperations(
       failOperation(database, lease, failure, retryDelayMs),
 
     inspectTelemetry: () => inspectTelemetry(database),
+
+    pruneSucceededOperations: (retention: readonly SucceededRetention[], limit: number) =>
+      pruneSucceededOperations(database, { retention, limit }),
 
     operationStatus: (operationId: string) => readOperationStatus(database, operationId),
 
