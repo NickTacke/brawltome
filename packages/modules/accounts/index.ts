@@ -52,7 +52,7 @@ export function createPostgresAccounts(database: Database) {
 
   return {
     accounts: createAccounts({ store }),
-    primaryMonitoring: { readSnapshot: store.readPrimaryMonitoringSnapshot },
+    primaryMonitoring: { readSnapshot: () => store.readPrimaryMonitoringSnapshot() },
     demand: { readPlayerIds: readDemandedPlayerIds },
   }
 }

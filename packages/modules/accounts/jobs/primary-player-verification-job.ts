@@ -9,7 +9,7 @@ type PrimaryPlayerEvidenceResolver = Parameters<Accounts['resolvePrimaryPlayerVe
 export type PrimaryPlayerVerificationJobDependencies = {
   accounts: Pick<Accounts, 'resolvePrimaryPlayerVerification'>
   // the Steam resolver, with every Brawlhalla call admitted under this lease
-  createEvidenceResolver(lease: Lease<ProofEffectPayload>): PrimaryPlayerEvidenceResolver
+  createEvidenceResolver: (lease: Lease<ProofEffectPayload>) => PrimaryPlayerEvidenceResolver
 }
 
 export function createPrimaryPlayerVerificationJob(
