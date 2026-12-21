@@ -1,6 +1,6 @@
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
-import type { CSSProperties, ReactNode, Ref, RefObject } from 'react'
+import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
@@ -14,6 +14,7 @@ import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
+import { useIdleControls } from '../hooks/use-idle-controls'
 import { useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
@@ -292,6 +293,8 @@ type PlayerStageProps = {
   isReady: boolean
   artLoaded: number | undefined
   isShowingInputs: boolean
+  // the controls over a fullscreen stage have gone
+  isIdle: boolean
 }
 
 // the canvas and what sits on it. a click on the stage plays or pauses, as a video does, unless the host runs its own
@@ -302,15 +305,19 @@ function PlayerStage(props: PlayerStageProps) {
   const hasStarted = playback.playing || playback.step > match.timeline.startStep
   const isShowingStart = hasControls && props.isReady && !hasStarted
 
-  // a click that closes the View menu only closes it, as it does on a video
-  const isClosingMenuRef = useRef(false)
+  // a click that closes the View menu only closes it, as it does on a video, and a finger on a stage without its
+  // controls only brings them back
+  const isForControlsRef = useRef(false)
 
-  const onPointerDown = () => {
-    isClosingMenuRef.current = Boolean(props.rootRef.current?.querySelector('.btv-view-panel'))
+  const onPointerDown = (event: ReactPointerEvent) => {
+    const isClosingMenu = Boolean(props.rootRef.current?.querySelector('.btv-view-panel'))
+    const isWakingControls = props.isIdle && event.pointerType === 'touch'
+
+    isForControlsRef.current = isClosingMenu || isWakingControls
   }
 
   const onClick = () => {
-    if (!isClosingMenuRef.current) {
+    if (!isForControlsRef.current) {
       playback.toggle()
     }
   }
@@ -351,10 +358,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const size = useCanvasSize(stageRef)
   const match = useMatch(timeline, props.players)
   const preload = usePreload(art, timeline, props.onError)
-
-  useArtStateReport(preload, props.onArtStateChange)
-
+  const fullscreen = useFullscreen(rootRef)
   const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
+  // fullscreen fills the screen, whatever its shape, and the camera shows as much more of the level as fits
+  const isMeasured = size.width > 0 && size.height > 0
+  const shownRatio = fullscreen.isFullscreen && isMeasured ? size.width / size.height : aspectRatio
 
   const playback = usePlayback({
     ...props,
@@ -367,9 +375,11 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
-  const fullscreen = useFullscreen(rootRef)
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
-  const cameraTrack = useMemo(() => cameraFor(match, playback.speed, aspectRatio), [match, playback.speed, aspectRatio])
+  const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
+  const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
+
+  useArtStateReport(preload, props.onArtStateChange)
 
   useFrameDrawing({
     canvasRef,
@@ -442,6 +452,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       isReady={preload === 'ready'}
       artLoaded={props.artLoaded}
       isShowingInputs={overlays.inputs}
+      isIdle={isIdle}
     />
   )
 
@@ -468,6 +479,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       aspectRatio={aspectRatio}
       stage={stage}
       bar={bar}
+      isIdle={isIdle}
+      isWaking={isWaking}
     >
       {props.children}
     </ViewerShell>

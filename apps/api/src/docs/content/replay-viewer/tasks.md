@@ -55,7 +55,7 @@ They show on the track, and N and P jump between them.
 
 ## Add your own buttons
 
-What you put inside the viewer sits under its bar, also in fullscreen. With a ref your code can play, seek and stop.
+What you put inside the viewer sits under its bar, and over the match in fullscreen. With a ref your code can play, seek and stop.
 
 ```tsx page.tsx
 const viewer = useRef<ReplayViewerHandle>(null)

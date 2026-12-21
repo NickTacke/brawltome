@@ -127,7 +127,7 @@ them.
 | --- | --- | --- | --- |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
-| `children` | `ReactNode` | | the page's own content, under the control bar, also in fullscreen, where it scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
+| `children` | `ReactNode` | | the page's own content, under the control bar. In [fullscreen](#fullscreen) it lies over the stage with the bar, and scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className` | `string` | | on the outer element |
 | `style` | `CSSProperties` | | on the outer element |
 
@@ -231,6 +231,13 @@ itself.
 | C | game camera or whole stage |
 | F | fullscreen |
 
+## Fullscreen
+
+The stage fills the screen, whatever its shape: a wider or taller screen shows more of the level. The control bar and
+the page's `children` lie over its bottom edge, which fades into `--btv-background`. While the match plays they go after
+2.5 seconds without a movement, a press, a scroll or a key, and the pointer goes with them. On a touch screen the first
+tap only brings them back.
+
 ## Styling
 
 The viewer takes the page's font and reads these custom properties, set on it or on any parent. Its elements have
@@ -238,7 +245,7 @@ The viewer takes the page's font and reads these custom properties, set on it or
 
 | Property | Default | |
 | --- | --- | --- |
-| `--btv-background` | `#0f1012` | behind the stage and controls |
+| `--btv-background` | `#0f1012` | behind the stage and controls. Fullscreen fades its bar into it, so give it a solid colour |
 | `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the play button and input panels over the stage |
 | `--btv-text` | `#e8e9ec` | |
 | `--btv-muted` | `#9a9ea8` | the total time, labels |
