@@ -279,6 +279,32 @@ describe('replay timeline', () => {
     expect(timeline.state.map((state) => state.slot)).toEqual([1, 2])
   })
 
+  test('leaves out only a hitbox part the parser wrote a null in, and a run left with no parts', () => {
+    const line = readFixtureLine()
+    const hitboxes = lineHitboxes()
+
+    hitboxes[0]?.steps[0]?.[1]?.splice(2, 1, null as never)
+    hitboxes[1]?.steps[0]?.[0]?.splice(1, 1, null as never)
+    line.timeline.hitboxes = hitboxes
+
+    expect(trimmed(line).hitboxes).toEqual([
+      { player: 1, move: 'SwordNLight', from: 102, steps: [[[0, 160, 60.5, 45, 33]], [[0, 161, 60, 45, 33]]] },
+    ])
+  })
+
+  test('keeps the place of the steps after a step left with no parts, and moves from past one at the start', () => {
+    const line = readFixtureLine()
+    const parts = (x: number | null) => [[0, x, 60, 45, 33]]
+
+    line.timeline.hitboxes = [
+      { player: 1, move: 'SwordNLight', from: 100, steps: [parts(null), parts(1), parts(null), parts(3), parts(null)] },
+    ]
+
+    expect(trimmed(line).hitboxes).toEqual([
+      { player: 1, move: 'SwordNLight', from: 101, steps: [[[0, 1, 60, 45, 33]], [], [[0, 3, 60, 45, 33]]] },
+    ])
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 

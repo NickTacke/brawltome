@@ -136,7 +136,7 @@ export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineC
     objectLooks: timeline.objectLooks.map(lookOf),
     stage: readOnItsOwn('stage', timeline.stage),
     motion: readOnItsOwn('motion', motionBySlot(timeline.motion)),
-    hitboxes: readOnItsOwn('hitboxes', timeline.hitboxes),
+    hitboxes: readOnItsOwn('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes)),
   }
 
   // the contract is what leaves BrawlTome, so it says what the timeline is, not the shapes above
@@ -151,6 +151,34 @@ function readOnItsOwn(field: OwnField, value: unknown): unknown {
   const read = replayTimelineSchema.shape[field].safeParse(value ?? null)
 
   return read.success ? read.data : null
+}
+
+const hitboxRunsLineSchema = z.array(z.object({ from: step, steps: z.array(z.array(z.array(z.unknown()))) }).loose())
+
+const isFiniteNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
+
+// a match has thousands of parts, and bh-native writes a NaN as null: such a part drops out on its own. a step left
+// empty in a run stays as [] so the steps after it keep their place; one at either end goes, and so does a run left
+// with no steps
+function hitboxesWithoutBadParts(hitboxes: unknown): unknown {
+  const read = hitboxRunsLineSchema.safeParse(hitboxes)
+
+  if (!read.success) {
+    return hitboxes
+  }
+
+  return read.data.flatMap((run) => {
+    const steps = run.steps.map((parts) => parts.filter((part) => part.every(isFiniteNumber)))
+    const first = steps.findIndex((parts) => parts.length > 0)
+
+    if (first === -1) {
+      return []
+    }
+
+    const last = steps.findLastIndex((parts) => parts.length > 0)
+
+    return [{ ...run, from: run.from + first, steps: steps.slice(first, last + 1) }]
+  })
 }
 
 const motionLineSchema = z.record(z.string(), z.record(z.string(), z.unknown()))
