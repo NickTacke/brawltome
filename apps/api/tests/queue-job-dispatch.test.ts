@@ -3,6 +3,7 @@ import type { AdmissionConfig, OperationFailure, OperationLease } from '@brawlto
 import { retryDelayForAttempt } from '@brawltome/queue'
 import { LeaderboardSourceError } from '@brawltome/ranking'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
+import { operationKinds } from '../src/job-contracts'
 import { createProofJob, runOneWithJobs } from './fixtures/queue'
 
 const admission: AdmissionConfig = {
@@ -44,7 +45,7 @@ describe('refresh operations worker source retry', () => {
     }
 
     const sink = createMemorySink()
-    const telemetry = createTelemetry({ service: 'worker', sink, drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds, sink, drainIntervalMs: 0 })
     let completed = false
 
     const operations = {
@@ -119,7 +120,7 @@ describe('refresh operations worker source retry', () => {
       scheduleWindowAt: null,
     }
 
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds, drainIntervalMs: 0 })
 
     const operations = {
       claim: async () => lease,
@@ -164,7 +165,7 @@ describe('refresh operations worker source retry', () => {
       scheduleWindowAt: null,
     }
 
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds, drainIntervalMs: 0 })
 
     const operations = {
       claim: async () => lease,

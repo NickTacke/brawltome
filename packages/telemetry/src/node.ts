@@ -123,6 +123,7 @@ export function createNodeRuntimeTelemetry(options: {
   endpoint?: string
   capacity?: number
   maxSeriesPerMetric?: number
+  operationKinds?: readonly string[]
   drainIntervalMs?: number
   exportTimeoutMs?: number
   sampleRate?: number

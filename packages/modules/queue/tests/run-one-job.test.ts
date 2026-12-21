@@ -153,7 +153,11 @@ describe('runOneJob', () => {
       provenance: { source: 'ranked-coverage' },
     })
 
-    const telemetry = createTelemetry({ service: 'test', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({
+      service: 'test',
+      operationKinds: ['interactive-player-refresh'],
+      drainIntervalMs: 0,
+    })
 
     const job = defineJob({
       ...refreshContract,

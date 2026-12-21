@@ -15,7 +15,14 @@ describe('clan discovery projection job', () => {
     const operationIds = leases.map(({ operationId }) => operationId)
     const executed: string[] = []
     const sink = createMemorySink()
-    const telemetry = createTelemetry({ service: 'worker', sink, drainIntervalMs: 0 })
+
+    const telemetry = createTelemetry({
+      service: 'worker',
+      operationKinds: ['clan-discovery-projection', 'discovery-reconciliation'],
+      sink,
+      drainIntervalMs: 0,
+    })
+
     const { queue } = createQueueSpy(leases)
 
     const clanJob = createClanDiscoveryProjectionJob({

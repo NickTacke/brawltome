@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { Telemetry } from '../src/index'
 import {
   createJsonConsoleSink,
   createMemorySink,
@@ -7,6 +8,29 @@ import {
   renderPrometheus,
   requestContextFromHeaders,
 } from '../src/index'
+
+function recordEveryOperationMetric(telemetry: Telemetry, kind: string): void {
+  telemetry.metrics.add('operation_attempts_total', 1, {
+    kind,
+    work_class: 'interactive',
+    outcome: 'succeeded',
+    cohort: 'none',
+  })
+
+  telemetry.metrics.observe('operation_duration_ms', 10, { kind, work_class: 'interactive', outcome: 'succeeded' })
+
+  telemetry.metrics.set('operation_dead_letters', 0, {
+    kind,
+    work_class: 'interactive',
+    reason: 'execution',
+    cohort: 'none',
+  })
+
+  telemetry.metrics.add('operations_pruned_total', 1, { kind })
+  telemetry.metrics.set('schedule_lateness_ms', 0, { kind })
+  telemetry.metrics.add('schedule_missed_windows_total', 1, { kind })
+  telemetry.metrics.add('refresh_failures_total', 1, { kind, failure_category: 'execution' })
+}
 
 describe('telemetry foundation', () => {
   test('propagates deterministic request and trace context across asynchronous work', async () => {
@@ -540,9 +564,7 @@ describe('telemetry foundation', () => {
       status_class: '2xx',
     })
 
-    const operationTelemetry = createTelemetry({ service: 'test', drainIntervalMs: 0 })
-
-    for (const kind of [
+    const operationKinds = [
       'ranked-player-pulse',
       'player-discovery-projection',
       'clan-discovery-projection',
@@ -550,7 +572,11 @@ describe('telemetry foundation', () => {
       'statistics-ranked-collection',
       'statistics-lifetime-collection',
       'statistics-publication',
-    ]) {
+    ]
+
+    const operationTelemetry = createTelemetry({ service: 'test', operationKinds, drainIntervalMs: 0 })
+
+    for (const kind of operationKinds) {
       operationTelemetry.metrics.add('operation_attempts_total', 1, {
         kind,
         work_class:
@@ -585,61 +611,24 @@ describe('telemetry foundation', () => {
     expect(operationTelemetry.stats().seriesDropped).toBe(1)
   })
 
-  test('accepts every durable operation kind emitted by refresh operations', () => {
-    const telemetry = createTelemetry({ service: 'test', drainIntervalMs: 0 })
+  test('keeps operation metrics only for the kinds it is given', () => {
+    const telemetry = createTelemetry({ service: 'test', operationKinds: ['clan-refresh'], drainIntervalMs: 0 })
+    const withoutKinds = createTelemetry({ service: 'test', drainIntervalMs: 0 })
 
-    const durableKinds = [
-      ['proof', 'maintenance'],
-      ['primary-player-verification', 'interactive'],
-      ['interactive-player-refresh', 'interactive'],
-      ['clan-refresh', 'interactive'],
-      ['player-discovery-projection', 'projection'],
-      ['clan-discovery-projection', 'projection'],
-      ['discovery-reconciliation', 'maintenance'],
-      ['ranked-player-pulse', 'primary-monitoring'],
-      ['leaderboard-1v1', 'leaderboard'],
-      ['leaderboard-2v2', 'leaderboard'],
-      ['leaderboard-solo-2v2', 'leaderboard'],
-      ['leaderboard-3v3', 'leaderboard'],
-      ['statistics-ranked-collection', 'global-statistics'],
-      ['statistics-lifetime-collection', 'global-statistics'],
-      ['statistics-publication', 'global-statistics'],
-      ['statistics-legend-meta-publication', 'global-statistics'],
-      ['esports-refresh', 'maintenance'],
-      ['esports-sets-backfill', 'maintenance'],
-    ] as const
-
-    for (const [kind, workClass] of durableKinds) {
-      telemetry.metrics.add('operation_attempts_total', 1, {
-        kind,
-        work_class: workClass,
-        outcome: 'succeeded',
-        cohort: 'none',
-      })
-
-      telemetry.metrics.set('operation_dead_letters', 0, {
-        kind,
-        work_class: workClass,
-        reason: 'execution',
-        cohort: 'none',
-      })
+    for (const kind of ['clan-refresh', 'statistics-player-42']) {
+      recordEveryOperationMetric(telemetry, kind)
+      recordEveryOperationMetric(withoutKinds, kind)
     }
 
-    for (const cohort of ['recently-viewed', 'ranked-coverage']) {
-      telemetry.metrics.add('operation_attempts_total', 1, {
-        kind: 'interactive-player-refresh',
-        work_class: 'primary-monitoring',
-        outcome: 'dead_letter',
-        cohort,
-      })
-    }
+    const keptKinds = telemetry.metrics.snapshot().flatMap(({ series }) => series.map(({ labels }) => labels.kind))
 
-    expect(telemetry.stats().seriesDropped).toBe(0)
+    expect(keptKinds).toEqual(new Array(7).fill('clan-refresh'))
+    expect(telemetry.stats().seriesDropped).toBe(7)
+    expect(withoutKinds.metrics.snapshot()).toEqual([])
+    expect(withoutKinds.stats().seriesDropped).toBe(14)
   })
 
   test('keeps every dead letter series the queue reports, one per kind, work class and cohort', () => {
-    const telemetry = createTelemetry({ service: 'operations-worker', drainIntervalMs: 0 })
-
     const kinds = [
       'proof',
       'primary-player-verification',
@@ -664,6 +653,8 @@ describe('telemetry foundation', () => {
       'esports-refresh',
       'esports-sets-backfill',
     ]
+
+    const telemetry = createTelemetry({ service: 'operations-worker', operationKinds: kinds, drainIntervalMs: 0 })
 
     const workClasses = [
       'interactive',

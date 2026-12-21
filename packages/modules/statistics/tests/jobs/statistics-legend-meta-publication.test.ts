@@ -53,7 +53,12 @@ describe('statistics legend meta publication job', () => {
       ['transitioned', 'execution'],
       ['lease-lost', 'lease_lost'],
     ] as const) {
-      const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+      const telemetry = createTelemetry({
+        service: 'worker',
+        operationKinds: ['statistics-legend-meta-publication'],
+        drainIntervalMs: 0,
+      })
+
       const spy = createQueueSpy(legendMetaLease(), { transition })
 
       const job = createJob({

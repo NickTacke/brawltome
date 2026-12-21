@@ -194,8 +194,9 @@ and concatenates the lists.
 
 Next to it, each such module exports its job contracts as one list, such as `clanJobContracts`.
 `apps/api/src/job-contracts.ts` joins them into `operationKinds`. The API and the worker give those to the queue, so
-its telemetry has a series for every kind, also in the API, which runs no jobs. The worker refuses to start when the
-jobs it built and those kinds differ.
+its telemetry has a series for every kind, also in the API, which runs no jobs. They also give them to
+`createTelemetry`, which drops an operation metric whose `kind` is not one of them. The worker refuses to start when
+the jobs it built and those kinds differ.
 
 A module builds each procedure on one of two bases from `@brawltome/foundation`: `publicProcedure` for what anyone
 may call, or `internalProcedure` for what only the site and the bot may call. The

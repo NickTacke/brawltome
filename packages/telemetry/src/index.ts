@@ -164,31 +164,6 @@ const deepCrawlModes = ['1v1', 'solo2v2', '2v2'] as const satisfies readonly Ran
 const deepCrawlMode = [...deepCrawlModes, 'other'] as const
 const deepCrawlRegion = [...rankedRegions, 'other'] as const
 
-const operationKind = [
-  'proof',
-  'primary-player-verification',
-  'interactive-player-refresh',
-  'clan-refresh',
-  'clan-weekly-snapshot',
-  'ranked-player-pulse',
-  'player-name-verification',
-  'ranking-retention',
-  'leaderboard-deep-crawl',
-  'player-discovery-projection',
-  'clan-discovery-projection',
-  'discovery-reconciliation',
-  'leaderboard-1v1',
-  'leaderboard-2v2',
-  'leaderboard-solo-2v2',
-  'leaderboard-3v3',
-  'statistics-ranked-collection',
-  'statistics-lifetime-collection',
-  'statistics-publication',
-  'statistics-legend-meta-publication',
-  'esports-refresh',
-  'esports-sets-backfill',
-] as const
-
 const outcome = [
   'succeeded',
   'retry',
@@ -221,7 +196,8 @@ const failureCategory = [
 
 const analyticsSource = ['bar', 'palette'] as const
 
-const metricsCatalog: Readonly<Record<MetricName, MetricDefinition>> = {
+// the operation metrics take their kind label values from the app, which knows its job contracts
+const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<MetricName, MetricDefinition>> => ({
   http_server_requests_total: {
     kind: 'counter',
     help: 'Completed HTTP requests',
@@ -539,7 +515,7 @@ const metricsCatalog: Readonly<Record<MetricName, MetricDefinition>> = {
     labels: {},
     buckets: [100, 250, 500, 1000, 2500, 5000, 10000, 20000, 30000, 60000],
   },
-}
+})
 
 const forbiddenAttribute =
   /(?:authorization|cookie|token|secret|password|api[_-]?key|payload|body|headers?|url|ip|useragent|user_agent)/i
@@ -922,6 +898,7 @@ export function createTelemetry(options: {
   sink?: TelemetrySink
   capacity?: number
   maxSeriesPerMetric?: number
+  operationKinds?: readonly string[]
   drainIntervalMs?: number
   exportTimeoutMs?: number
   sampleRate?: number
@@ -937,7 +914,8 @@ export function createTelemetry(options: {
   }
 }) {
   const capacity = Math.max(1, Math.min(options.capacity ?? 1000, 10_000))
-  // operation_dead_letters keeps a series for every kind in every work class, 148 with twenty-two kinds and the cohorts
+  const metricsCatalog = buildMetricsCatalog(options.operationKinds ?? [])
+  // operation_dead_letters keeps a series per kind in every work class, 148 with the api's 22 kinds and the cohorts
   const maxSeries = Math.max(1, Math.min(options.maxSeriesPerMetric ?? 256, 1024))
   const drainIntervalMs = Math.max(0, Math.min(options.drainIntervalMs ?? 1000, 60_000))
   const exportTimeoutMs = Math.max(1, Math.min(options.exportTimeoutMs ?? 250, 5_000))

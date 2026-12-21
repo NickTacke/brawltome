@@ -284,7 +284,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('defers retryable leaderboard source outages without consuming the final attempt', async () => {
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds: ['leaderboard-3v3'], drainIntervalMs: 0 })
 
     const lease: OperationLease = {
       operationId: crypto.randomUUID(),
@@ -347,7 +347,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('defers inconsistent leaderboard identity without consuming the final attempt', async () => {
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds: ['leaderboard-2v2'], drainIntervalMs: 0 })
 
     const lease: OperationLease = {
       operationId: crypto.randomUUID(),
