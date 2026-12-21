@@ -1,12 +1,13 @@
-// a whole match as the export writes it from pre-drawn sets, run through the reader published viewers have. the match
-// is the export's own fixture (`export fixture` in brawlhalla-anims): its manifest and art groups, without images or
-// packs. the packs here show every frame of every bone the groups have, so the match draws all of its art. its first
-// seconds show what's on the first sheets of the manifest's order
+// a whole match drawn from pre-drawn sets, run through the reader published viewers have. the match is the export's own
+// fixture (`export fixture` in brawlhalla-anims): its manifest and its art groups cut down to what the match draws,
+// without images or packs. the packs here show every frame of every bone the groups have, so the match draws all of its
+// art. its first seconds are made up too: they show what's on the first sheets of the manifest's order
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { AnyArtGroup, ManifestFormat4 } from '..'
-import { isReady, loadReplay } from '..'
+import type { Matrix } from '@brawltome/replay-core'
+import type { AnyArtGroup, ManifestFormat4, Replay, SetSheet } from '..'
+import { drawObject, drawPlayer, isReady, loadReplay } from '..'
 import type { ManifestArt } from '../src/format.ts'
 import { installFakeCanvas, removeFakeCanvas } from './fake-canvas.ts'
 import type { DrawToPack } from './pack-writer.ts'
@@ -74,6 +75,68 @@ function packsOf(art: ManifestArt): Array<[string, Uint8Array<ArrayBuffer>]> {
 
 const packs = new Map(arts.flatMap(packsOf))
 
+const everySheet: SetSheet[] = Object.values(groups).flatMap((group): SetSheet[] => group.sheets)
+const images = new Set(everySheet.flatMap((sheet) => [sheet.src, ...(sheet.weights ?? []).map(({ src }) => src)]))
+
+// the pieces each look draws in REST_ANIMATION, which shows everything once. a new fixture changes them
+const piecesByLook = {
+  'player 1 Unarmed': 285,
+  'player 1 Fists': 285,
+  'player 1 Bow': 285,
+  'player 2 Unarmed': 251,
+  'player 2 Scythe': 251,
+  'player 2 Spear': 266,
+  'objects -': 403,
+  'objects 0': 103,
+  'objects 1': 8,
+  'objects 2': 21,
+  'objects 3': 20,
+  'objects 4': 8,
+}
+
+const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0]
+
+function countingContext() {
+  let pieces = 0
+
+  const context = {
+    save() {},
+    restore() {},
+    setTransform() {},
+    globalAlpha: 1,
+    drawImage: () => {
+      pieces += 1
+    },
+  }
+
+  return { context: context as unknown as CanvasRenderingContext2D, pieces: () => pieces }
+}
+
+function piecesDrawnBy(replay: Replay): Record<string, number> {
+  const drawn: Record<string, number> = {}
+  const pose = { animationIndex: REST_ANIMATION, frame: 0, x: 0, y: 0 }
+
+  for (const [slot, player] of replay.players) {
+    for (const { weapon, look } of manifest.players[slot].looks) {
+      const counting = countingContext()
+
+      drawPlayer(counting.context, replay, player, { ...pose, facingRight: true, weapon, look }, IDENTITY)
+      drawn[`player ${slot} ${weapon}`] = counting.pieces()
+    }
+  }
+
+  for (const look of replay.objects?.sets.keys() ?? []) {
+    const counting = countingContext()
+
+    const object = { index: 0, owner: null, look, matrix: IDENTITY, alpha: 1, behind: false }
+
+    drawObject(counting.context, replay, { ...pose, ...object }, IDENTITY)
+    drawn[`objects ${look}`] = counting.pieces()
+  }
+
+  return drawn
+}
+
 // stubStore serves the match and records the paths asked for. the sheets past the first ones wait for release()
 function stubStore() {
   const paths: string[] = []
@@ -101,6 +164,10 @@ function stubStore() {
       return Response.json(groups[path])
     }
 
+    if (!images.has(path)) {
+      return new Response(null, { status: 404 })
+    }
+
     if (manifest.sheetOrder.includes(path) && !firstSheets.has(path)) {
       await released
     }
@@ -124,10 +191,24 @@ describe('a match drawn from pre-drawn sets', () => {
   })
 
   test('names its art as groups of its own, so their sheets load in the order playback needs them', () => {
-    const sheets = Object.values(groups).flatMap((group) => group.sheets.map((sheet) => sheet.src))
+    const sheets = everySheet.map((sheet) => sheet.src)
 
     expect(Object.values(groups).filter((group) => 'set' in group)).toEqual([])
     expect([...new Set(sheets)].sort()).toEqual([...manifest.sheetOrder].sort())
+  })
+
+  test('has every piece inside its sheet', () => {
+    const outside = Object.entries(groups).flatMap(([path, group]) =>
+      group.pieces
+        .filter(([sheet, x, y, width, height]) => {
+          const { w, h } = group.sheets[sheet]
+
+          return x < 0 || y < 0 || x + width > w || y + height > h
+        })
+        .map((piece) => [path, piece]),
+    )
+
+    expect(outside).toEqual([])
   })
 
   test('is started by its first sheets alone, then loads the rest in order and draws everything', async () => {
@@ -157,14 +238,6 @@ describe('a match drawn from pre-drawn sets', () => {
     expect(new Set(store.sheets().slice(0, FIRST_SHEETS))).toEqual(firstSheets)
     expect(store.sheets().slice(FIRST_SHEETS)).toEqual(manifest.sheetOrder.slice(FIRST_SHEETS))
 
-    for (const player of players) {
-      for (const look of player.sets.keys()) {
-        expect(isReady(replay, player, REST_ANIMATION, look)).toBe(true)
-      }
-    }
-
-    for (const look of replay.objects?.sets.keys() ?? []) {
-      expect(replay.objects && isReady(replay, replay.objects, REST_ANIMATION, look)).toBe(true)
-    }
+    expect(piecesDrawnBy(replay)).toEqual(piecesByLook)
   })
 })
