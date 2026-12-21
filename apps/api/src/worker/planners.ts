@@ -1,18 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import type { CreateClanWeeklySnapshotSchedule } from '@brawltome/clan'
-import type { DiscoveryReconciliationBackoff, PostgresDiscovery } from '@brawltome/discovery'
-import {
-  clanDiscoveryProjectionContract,
-  discoveryReconciliationContract,
-  playerDiscoveryProjectionContract,
-} from '@brawltome/discovery'
 import type { PrimaryMonitoringSnapshot } from '@brawltome/player'
-import type {
-  AcceptOperationInput,
-  AcceptOperationResult,
-  PostgresRefreshOperations,
-  ReconcileResourceSchedulesResult,
-} from '@brawltome/queue'
+import type { PostgresRefreshOperations, ReconcileResourceSchedulesResult } from '@brawltome/queue'
 import type {
   CreateLeaderboardDeepCrawlSchedule,
   CreateLeaderboardSchedule,
@@ -24,8 +12,6 @@ import { reconcileInteractiveAdmissions } from './interactive-admissions'
 
 // one concern of the reconcile step: tick() does its planning and returns how many things it changed
 export type Planner = { name: string; tick(): Promise<number> }
-
-type DiscoveryOwner = 'player' | 'clan'
 
 type ScheduleResult = { outcome: string }
 
@@ -39,12 +25,7 @@ export type ScheduleStore = {
 }
 
 export type PlannerDependencies = {
-  operations: Pick<
-    PostgresRefreshOperations,
-    'listAwaitingInteractiveRefreshes' | 'activateAdmittedInteractiveRefresh'
-  > & {
-    accept(input: AcceptOperationInput<unknown>): Promise<AcceptOperationResult>
-  }
+  operations: Pick<PostgresRefreshOperations, 'listAwaitingInteractiveRefreshes' | 'activateAdmittedInteractiveRefresh'>
   actorAdmission: Pick<ActorAdmission, 'hasActorReservation'>
   primaryMonitoring: {
     readSnapshot(): Promise<PrimaryMonitoringSnapshot>
@@ -52,12 +33,7 @@ export type PlannerDependencies = {
       snapshot: PrimaryMonitoringSnapshot,
     ): Promise<Pick<ReconcileResourceSchedulesResult, 'created' | 'retired'>>
   }
-  discovery: {
-    sources: Record<DiscoveryOwner, { lag(): Promise<number> }>
-    checks: Pick<PostgresDiscovery, 'reconciliationDue'>
-    reconciliationBackoff: Pick<DiscoveryReconciliationBackoff, 'shouldEnqueue' | 'recordEnqueued'>
-    config: { projectionBatchSize: number; reconciliationIntervalMs: number }
-  }
+  discovery: Pick<Planner, 'tick'>
   statisticsCohort: { reconcile(): Promise<number> }
   nameVerification: Pick<Planner, 'tick'>
   freshness: Pick<Planner, 'tick'>
@@ -79,11 +55,6 @@ export type PlannerDependencies = {
   telemetry: { logger: { info(event: string, fields: Record<string, unknown>): void } }
 }
 
-const discoveryDefinitions = [
-  { owner: 'player', projection: playerDiscoveryProjectionContract },
-  { owner: 'clan', projection: clanDiscoveryProjectionContract },
-] as const
-
 function createInteractiveAdmissionsPlanner({ operations, actorAdmission }: PlannerDependencies): Planner {
   return {
     name: 'interactive-admissions',
@@ -99,67 +70,6 @@ function createPrimaryMonitoringPlanner({ primaryMonitoring }: PlannerDependenci
       const { created, retired } = await primaryMonitoring.reconcile(snapshot)
 
       return created + retired
-    },
-  }
-}
-
-async function enqueueDiscoveryProjection(
-  { operations, discovery }: PlannerDependencies,
-  owner: DiscoveryOwner,
-  job: typeof playerDiscoveryProjectionContract,
-): Promise<number> {
-  if ((await discovery.sources[owner].lag()) <= 0) {
-    return 0
-  }
-
-  const projection = await operations.accept({
-    job,
-    dedupeKey: `discovery:${owner}:pending`,
-    operationKey: `discovery:${owner}:${randomUUID()}`,
-    workClass: 'projection',
-    payload: { batchSize: discovery.config.projectionBatchSize },
-    provenance: { source: 'projection-delivery', requestedBy: 'issue-200' },
-  })
-
-  return projection.outcome === 'accepted' ? 1 : 0
-}
-
-async function enqueueDiscoveryReconciliation(
-  { operations, discovery }: PlannerDependencies,
-  owner: DiscoveryOwner,
-): Promise<number> {
-  const isDue = await discovery.checks.reconciliationDue(owner, discovery.config.reconciliationIntervalMs)
-
-  if (!isDue || !(await discovery.reconciliationBackoff.shouldEnqueue(owner))) {
-    return 0
-  }
-
-  const reconciliation = await operations.accept({
-    job: discoveryReconciliationContract,
-    dedupeKey: `discovery:${owner}:reconciliation`,
-    operationKey: `discovery:${owner}:reconciliation:${randomUUID()}`,
-    workClass: 'projection',
-    payload: { owner },
-    provenance: { source: 'owner-fact-reconciliation', requestedBy: 'issue-200' },
-  })
-
-  discovery.reconciliationBackoff.recordEnqueued(owner, reconciliation.operationId)
-
-  return reconciliation.outcome === 'accepted' ? 1 : 0
-}
-
-function createDiscoveryPlanner(dependencies: PlannerDependencies): Planner {
-  return {
-    name: 'discovery',
-    async tick() {
-      let enqueued = 0
-
-      for (const { owner, projection } of discoveryDefinitions) {
-        enqueued += await enqueueDiscoveryProjection(dependencies, owner, projection)
-        enqueued += await enqueueDiscoveryReconciliation(dependencies, owner)
-      }
-
-      return enqueued
     },
   }
 }
@@ -257,7 +167,7 @@ export function createPlanners(dependencies: PlannerDependencies): readonly Plan
   return [
     createInteractiveAdmissionsPlanner(dependencies),
     createPrimaryMonitoringPlanner(dependencies),
-    createDiscoveryPlanner(dependencies),
+    { name: 'discovery', tick: () => dependencies.discovery.tick() },
     { name: 'statistics-cohort', tick: () => dependencies.statisticsCohort.reconcile() },
     { name: 'player-name-verification', tick: () => dependencies.nameVerification.tick() },
     { name: 'freshness', tick: () => dependencies.freshness.tick() },

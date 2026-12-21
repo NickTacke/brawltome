@@ -11,14 +11,11 @@ export type { DiscoveryRuntime } from './api/runtime'
 export { type DiscoveryConfig, readDiscoveryConfig } from './config'
 export { createClanDiscoveryProjectionJob } from './jobs/clan-discovery-projection-job'
 export { createDiscoveryJobs, type DiscoveryJobDependencies, discoveryJobContracts } from './jobs/discovery-jobs'
-export {
-  createDiscoveryReconciliationBackoff,
-  type DiscoveryReconciliationBackoff,
-} from './jobs/discovery-reconciliation-backoff'
 export { discoveryReconciliationContract } from './jobs/discovery-reconciliation-contract'
 export { createPlayerDiscoveryProjectionJob } from './jobs/player-discovery-projection-job'
 export { clanDiscoveryProjectionContract, playerDiscoveryProjectionContract } from './jobs/projection-contract'
 export * from './model'
+export { createDiscoveryPlanner } from './planners/discovery-planner'
 export { createPostgresDiscovery, type PostgresDiscovery } from './postgres'
 
 const migrations = [

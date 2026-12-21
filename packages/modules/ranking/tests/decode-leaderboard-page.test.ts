@@ -1,31 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import type { LeaderboardMode } from '../v1-leaderboard-source'
-import { decodeLeaderboardPage, fetchLeaderboardPage, LeaderboardSourceError } from '../v1-leaderboard-source'
-
-const metrics = {
-  rating: 2100,
-  best_rating: 2200,
-  rank: 1,
-  wins: 20,
-  losses: 10,
-  region: 'EU' as const,
-  tier: 'Diamond',
-}
-
-const player = (id: number, username: string) => ({ id, username })
-
-const realShapedRows: Record<LeaderboardMode, unknown> = {
-  '1v1': { ...metrics, players: [player(42, 'Ada')] },
-  '2v2': { ...metrics, players: [player(9, 'Nix'), player(3, 'Bodvar')] },
-  solo2v2: { ...metrics, players: [player(43, 'Solo Ada')] },
-  '3v3': { ...metrics, players: [player(44, 'Three Ada')] },
-}
+import { decodeLeaderboardPage } from '../domain/decode-leaderboard-page'
+import type { LeaderboardMode } from '../domain/leaderboard-source'
+import { LeaderboardSourceError } from '../domain/leaderboard-source'
+import { metrics, player, realShapedRows } from './leaderboard-page-fixtures'
 
 function decode(mode: LeaderboardMode, row: unknown = realShapedRows[mode]) {
   return decodeLeaderboardPage({ rankings: [row], total_pages: 4, additive: true }, { mode, region: 'EU', page: 1 })
 }
 
-describe('V1 ranked leaderboard source', () => {
+describe('V1 ranked leaderboard page', () => {
   test('decodes every live-shaped mode into an explicit non-interchangeable identity', () => {
     expect(decode('1v1').rankings[0].identity).toEqual({
       type: 'one-vs-one-player',
@@ -145,75 +128,5 @@ describe('V1 ranked leaderboard source', () => {
     ] as const) {
       expect(() => decodeLeaderboardPage(body, { mode: '3v3', region: 'JPN', page })).toThrow(LeaderboardSourceError)
     }
-  })
-
-  test('uses the exact bounded V1 game_mode values and never requests Global', async () => {
-    const urls: string[] = []
-    const modes = ['1v1', '2v2', 'solo2v2', '3v3'] as const
-
-    const fetcher = async (input: RequestInfo | URL) => {
-      urls.push(String(input))
-      const mode = modes[urls.length - 1]
-
-      return new Response(JSON.stringify({ rankings: [realShapedRows[mode]], total_pages: 1 }))
-    }
-
-    for (const mode of modes) {
-      await fetchLeaderboardPage({ mode, region: 'JPN', page: 1 }, { fetcher })
-    }
-
-    expect(urls).toEqual([
-      'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=1v1&page=1&max_results=50&leaderboard=prod',
-      'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=2v2&page=1&max_results=50&leaderboard=prod',
-      'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=solo_2v2&page=1&max_results=50&leaderboard=prod',
-      'https://api.brawlhalla.com/v1/leaderboard/ranked?region=JPN&game_mode=3v3&page=1&max_results=50&leaderboard=prod',
-    ])
-
-    await expect(fetchLeaderboardPage({ mode: '3v3', region: 'all' as never, page: 1 }, { fetcher })).rejects.toThrow()
-  })
-
-  test('reports provider Retry-After before classifying a rate limit for durable retry', async () => {
-    const backoffs: number[] = []
-
-    await expect(
-      fetchLeaderboardPage(
-        { mode: '1v1', region: 'EU', page: 1 },
-        {
-          fetcher: async () => new Response('busy', { status: 429, headers: { 'retry-after': '12' } }),
-          onRateLimited: async (seconds) => {
-            backoffs.push(seconds)
-          },
-        },
-      ),
-    ).rejects.toMatchObject({ code: 'source_rate_limited', retryable: true })
-
-    expect(backoffs).toEqual([13])
-  })
-
-  test('classifies response drift and transport failures for durable retries', async () => {
-    const malformed = () => Promise.resolve(new Response(JSON.stringify({ rankings: [{}], total_pages: 1 })))
-    const unavailable = () => Promise.resolve(new Response('busy', { status: 503 }))
-    const missing = () => Promise.resolve(new Response('nope', { status: 404 }))
-
-    await expect(
-      fetchLeaderboardPage({ mode: '3v3', region: 'EU', page: 1 }, { fetcher: malformed }),
-    ).rejects.toMatchObject({
-      code: 'source_contract_invalid',
-      retryable: false,
-    })
-
-    await expect(
-      fetchLeaderboardPage({ mode: '3v3', region: 'EU', page: 1 }, { fetcher: unavailable }),
-    ).rejects.toMatchObject({
-      code: 'source_unavailable',
-      retryable: true,
-    })
-
-    await expect(
-      fetchLeaderboardPage({ mode: '3v3', region: 'EU', page: 1 }, { fetcher: missing }),
-    ).rejects.toMatchObject({
-      code: 'source_not_found',
-      retryable: false,
-    })
   })
 })

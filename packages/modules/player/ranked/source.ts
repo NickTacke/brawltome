@@ -1,3 +1,5 @@
+import type { RankedValues } from '../domain/ranked-observation'
+
 const REGION_BY_ID: ReadonlyMap<number, string> = new Map([
   [2, 'US-E'],
   [3, 'EU'],
@@ -14,14 +16,6 @@ const PLAYER_REGIONS: ReadonlySet<string> = new Set(REGION_BY_ID.values())
 const INT32_MAX = 2_147_483_647
 
 type RecordValue = Record<string, unknown>
-
-export type RankedValues = {
-  rating: number
-  peakRating: number
-  tier: string
-  wins: number
-  games: number
-}
 
 export type V0RankedSnapshot = {
   brawlhallaId: number
