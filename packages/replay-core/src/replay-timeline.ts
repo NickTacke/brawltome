@@ -1,7 +1,6 @@
 // the replay api's timeline (GET /v1/replay-api/parses/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
-import type { BoxFrame, Launch } from './planned.ts'
 import { stageFromReplay } from './stage.ts'
 import type { LineObject, Timeline } from './timeline.ts'
 
@@ -109,6 +108,33 @@ type HitboxPart = [number, number, number, number, number]
 // one use of a move: the parts the game asked about at each step from `from`, in a row
 export type ReplayHitboxRun = { player: number; move: string; from: number; steps: HitboxPart[][] }
 
+// a player's hurtbox, a capsule, at every step from `from`, each list in the same deltas as ReplayMotion: the running
+// sums are one end of the capsule's line, the line to its other end and the radius, in tenths of a level unit. null
+// for a step the game didn't test the player at
+export type ReplayHurtbox = {
+  slot: number
+  from: number
+  x: Array<number | null>
+  y: Array<number | null>
+  lineX: Array<number | null>
+  lineY: Array<number | null>
+  radius: Array<number | null>
+}
+
+// a hit that knocked a player back. angle is in degrees, 0 right and 90 up (against the level's y); attacker is 0
+// when no player hit; di is empty and angleBeforeDi null when the game didn't turn the impulse
+export type ReplayLaunch = {
+  step: number
+  attacker: number
+  victim: number
+  move: string
+  strength: number
+  angle: number
+  stunMs: number
+  di: string
+  angleBeforeDi: number | null
+}
+
 // what this package reads of a ReplayTimeline. @brawltome/api-client's ReplayTimeline fits it as it is
 export type ReplayTimelineInput = {
   version?: number
@@ -126,12 +152,12 @@ export type ReplayTimelineInput = {
   objectLooks?: ReplayLook[]
   // null from older parser versions, whose camera bounds cameraBoundsOf guesses from the players
   stage?: ReplayStage | null
-  // null from older parser versions. neither is read into the Timeline yet: Timeline.hitboxes is the planned BoxFrame
-  // shape, and 0.2.0 read this key as that
+  // null from older parser versions. none is read into the Timeline yet: its hitboxes, hurtboxes and launches are the
+  // planned shapes, and 0.2.0 read hitboxes (0.4.0 hurtboxes and launches) as those
   motion?: ReplayMotion[] | null
   hitboxes?: ReplayHitboxRun[] | null
-  hurtboxes?: BoxFrame[]
-  launches?: Launch[]
+  hurtboxes?: ReplayHurtbox[] | null
+  launches?: ReplayLaunch[] | null
 }
 
 const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
@@ -182,21 +208,6 @@ function positionsOf(positions: ReplayTimelineInput['positions']): Timeline['pos
   return tracks
 }
 
-// the planned fields are passed on only when the timeline carries them
-function plannedOf(replay: ReplayTimelineInput): Partial<Timeline> {
-  const planned: Partial<Timeline> = {}
-
-  if (replay.hurtboxes) {
-    planned.hurtboxes = replay.hurtboxes
-  }
-
-  if (replay.launches) {
-    planned.launches = replay.launches
-  }
-
-  return planned
-}
-
 // timelineFromReplay reads a replay api timeline into the shape poseAt, objectsAt, cameraTrack and the rest take. the
 // arrays are shared with the input, not copied
 export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
@@ -209,7 +220,6 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
     positions: positionsOf(replay.positions),
     objectAnimations: (replay.objectAnimations ?? []).map(nameOf),
     objects: (replay.objects ?? []).map(objectOf),
-    ...plannedOf(replay),
   }
 
   if (replay.stage) {

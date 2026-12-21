@@ -1,7 +1,8 @@
 // what bh-native will record later and the replay api will then carry: hurt boxes as shapes, and launches. these
 // shapes are the plan, so a viewer can be built for them now; they may still change before the api ships them, each
 // as a new timeline field. StageGeometry is the level as cameraBoundsOf and a viewer read it, from the api's stage
-// (src/stage.ts). the api's hitboxes (ReplayHitboxRun) aren't read into BoxFrame
+// (src/stage.ts). the api's hitboxes, hurtboxes and launches (ReplayHitboxRun, ReplayHurtbox, ReplayLaunch) aren't
+// read into these yet
 import type { Rect } from './geometry.ts'
 
 // a collision line of the level, in level units, y down. a soft one is a platform a player can drop through; kind is

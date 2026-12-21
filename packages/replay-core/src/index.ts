@@ -29,6 +29,8 @@ export {
   type AnimationName,
   type ReplayEvent,
   type ReplayHitboxRun,
+  type ReplayHurtbox,
+  type ReplayLaunch,
   type ReplayLook,
   type ReplayMotion,
   type ReplayObject,
