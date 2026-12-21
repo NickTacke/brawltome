@@ -86,7 +86,7 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
-| `playerColors` | `Record<number, string>` | | a colour per slot, over the viewer's own, for the names, tags, KO ticks, hitboxes and trails. Slots left out keep the viewer's |
+| `playerColors` | `Record<number, string>` | | a colour per slot (the key is the player's `slot`), over the viewer's own, everywhere a player's colour shows: names, tags, inputs, KO ticks, hitboxes, hurtboxes, launches, stun, paths, trails, bubbles, and the `color` and `ownerColor` an art adapter gets. Give plain colours such as `#3987e5` or `rgb(…)`; `var(…)`, `currentColor` and values that don't parse keep the viewer's, as do slots left out |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown. A step lasts 16 ms; between two steps it's fractional |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 2 |

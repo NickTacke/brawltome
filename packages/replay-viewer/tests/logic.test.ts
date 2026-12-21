@@ -10,7 +10,7 @@ import { lateErrors } from '../src/late-errors'
 import { markerAt, markersIn, nextMarker, previousMarker } from '../src/markers'
 import { cameraFor, prepareMatch, runsUntil, wholeStageView, withPlayers } from '../src/match'
 import { moveNotation } from '../src/move-notation'
-import { matchColors, playerColors, slotColor } from '../src/slot-colors'
+import { isPlainColor, matchColors, playerColors, slotColor } from '../src/slot-colors'
 import { availableOverlays } from '../src/ui/Controls'
 import { formatClock, formatDuration } from '../src/ui/format'
 import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
@@ -542,4 +542,45 @@ test("the page's colours go over the viewer's for the slots it names", () => {
     [1, slotColor(1)],
     [2, '#d95926'],
   ])
+})
+
+test('a page colour the canvas cannot draw leaves the viewer colour', () => {
+  const players = [
+    { slot: 1, side: 0 },
+    { slot: 2, side: 1 },
+    { slot: 3, side: 2 },
+    { slot: 4, side: 3 },
+  ]
+
+  const colors = matchColors(players, false, { 1: '', 2: 'var(--blue)', 3: 'currentColor', 4: 'inherit' })
+
+  expect([...colors.values()]).toEqual([slotColor(1), slotColor(2), slotColor(3), slotColor(4)])
+})
+
+test('in the browser a page colour must parse as a colour', () => {
+  const before = globalThis.CSS
+
+  globalThis.CSS = { supports: (_property: string, value: string) => value !== 'blu' } as typeof CSS
+
+  try {
+    expect(isPlainColor('#3987e5')).toBe(true)
+    expect(isPlainColor('blu')).toBe(false)
+  } finally {
+    globalThis.CSS = before
+  }
+})
+
+test('page colours go over the side colours of a team match', () => {
+  const doubles = [
+    { slot: 1, side: 1 },
+    { slot: 2, side: 2 },
+    { slot: 3, side: 1 },
+    { slot: 4, side: 2 },
+  ]
+
+  const colors = matchColors(doubles, true, { 3: '#3987e5' })
+
+  expect(colors.get(1)).toBe('#e5484d')
+  expect(colors.get(3)).toBe('#3987e5')
+  expect(colors.get(4)).toBe('#30a46c')
 })
