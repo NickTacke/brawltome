@@ -2,7 +2,7 @@ import type { Database } from '@brawltome/foundation'
 import type { AppliedEffectFailure } from '../domain/failure-decision'
 import type { SucceededRetention } from '../domain/succeeded-retention'
 import type { ProofEffectStore } from '../jobs/complete-with-proof-effect'
-import type { Lease } from '../jobs/job-definition'
+import type { JobContract, Lease } from '../jobs/job-definition'
 import type { AdmissionConfig, CreateSchedule, OperationFailure, TransitionResult } from '../model'
 import type { AcceptOperationInput } from './accept-operation'
 import { acceptOperation } from './accept-operation'
@@ -19,7 +19,6 @@ import { inspectSchedule } from './inspect-schedule'
 import { inspectTelemetry } from './inspect-telemetry'
 import { leaseActive } from './lease-active'
 import { listAwaitingInteractiveRefreshes } from './list-awaiting-interactive-refreshes'
-import type { AppliedLeaderboardEffects } from './materialize-due-schedules'
 import { materializeDueSchedules } from './materialize-due-schedules'
 import { pruneSucceededOperations } from './prune-succeeded-operations'
 import { readOperationStatus } from './read-operation-status'
@@ -27,8 +26,6 @@ import { renewLease, renewLeaseWithAuthority } from './renew-lease'
 import { beginSection, commitSection } from './section-checkpoints'
 import { completeOperation, deferOperation, failOperation, retryAppliedEffect } from './settle-operation'
 import { wakeupChannel } from './wakeup'
-
-const interactiveRefreshKinds = ['interactive-player-refresh', 'clan-refresh'] as const
 
 export type RefreshOperationsDatabases = {
   database: Database
@@ -39,35 +36,34 @@ export type RefreshOperationsDatabases = {
 export function createPostgresRefreshOperations(
   { database, renewals = database }: RefreshOperationsDatabases,
   options: {
-    // every kind the app has a job for; telemetry reports a dead-letter series for each
-    operationKinds: readonly string[]
+    // every job contract the app has; telemetry reports a dead-letter series for each kind
+    contracts: ReadonlyArray<JobContract<unknown>>
     // every job the worker can run; claim needs them, so a queue built without them can only write
     jobs?: readonly ClaimJob[]
     // an unknown kind has no dead-letter metric series, so this is the only signal one was settled
     onInvalidRow?: (row: InvalidRow) => void
     proofEffects?: ProofEffectStore
-    readAppliedLeaderboardEffects?: AppliedLeaderboardEffects
   },
 ) {
   const client = database.sql
   const claimJobs = options.jobs && createClaimJobs(options.jobs)
 
+  const admissionKinds = options.contracts.filter(({ reservesAdmission }) => reservesAdmission).map(({ kind }) => kind)
+
+  const contractsByKind = new Map(options.contracts.map((contract) => [contract.kind, contract]))
+
   return {
     configureAdmission: (admission: AdmissionConfig) => configureAdmission(database, admission),
 
     activateAdmittedInteractiveRefresh(operationId: string): Promise<TransitionResult> {
-      return activateAdmitted(database, { operationId, kinds: interactiveRefreshKinds })
+      return activateAdmitted(database, { operationId, kinds: admissionKinds })
     },
 
     accept: <Payload>(input: AcceptOperationInput<Payload>) => acceptOperation(database, input),
 
     createSchedule: (input: CreateSchedule) => createSchedule(database, input),
 
-    materializeDueSchedules: (limit = 100) =>
-      materializeDueSchedules(database, {
-        limit,
-        readAppliedLeaderboardEffects: options.readAppliedLeaderboardEffects,
-      }),
+    materializeDueSchedules: (limit = 100) => materializeDueSchedules(database, { limit, contractsByKind }),
 
     async claim(
       workerId: string,
@@ -90,7 +86,7 @@ export function createPostgresRefreshOperations(
       })
     },
 
-    listAwaitingInteractiveRefreshes: () => listAwaitingInteractiveRefreshes(database),
+    listAwaitingInteractiveRefreshes: () => listAwaitingInteractiveRefreshes(database, admissionKinds),
 
     renew: (lease: Lease<unknown>, leaseMs: number) => renewLease(renewals, lease, leaseMs),
 
@@ -117,7 +113,7 @@ export function createPostgresRefreshOperations(
     fail: (lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) =>
       failOperation(database, lease, failure, retryDelayMs),
 
-    inspectTelemetry: () => inspectTelemetry(database, options.operationKinds),
+    inspectTelemetry: () => inspectTelemetry(database, options.contracts),
 
     pruneSucceededOperations: (retention: readonly SucceededRetention[], limit: number) =>
       pruneSucceededOperations(database, { retention, limit }),

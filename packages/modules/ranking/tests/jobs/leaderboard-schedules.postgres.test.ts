@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { CreateLeaderboardDeepCrawlSchedule, CreateLeaderboardSchedule } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
+import type { CreateLeaderboardDeepCrawlSchedule, CreateLeaderboardSchedule } from '../../jobs/leaderboard-schedules'
 import { reconcileLeaderboardDeepCrawlSchedule, reconcileLeaderboardSchedule } from '../../jobs/leaderboard-schedules'
 
 const hourMs = 60 * 60 * 1000
@@ -37,7 +37,6 @@ function deepCrawlSchedule(payloadIntervalMs: number): CreateLeaderboardDeepCraw
   const scheduleKey = `rankings:1v1:deep:${randomUUID()}`
 
   return {
-    kind: 'leaderboard-deep-crawl',
     scheduleKey,
     operationKeyPrefix: scheduleKey,
     workClass: 'leaderboard',

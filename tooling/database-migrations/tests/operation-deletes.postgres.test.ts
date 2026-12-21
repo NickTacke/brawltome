@@ -27,7 +27,6 @@ async function materializeLeaderboardOperation(): Promise<string> {
     schedule: {
       scheduleKey: `delete:${randomUUID()}`,
       operationKeyPrefix,
-      kind: 'leaderboard-1v1',
       workClass: 'leaderboard',
       intervalMs,
       firstDueAt: new Date(Date.now() - 1_000).toISOString(),
@@ -36,10 +35,7 @@ async function materializeLeaderboardOperation(): Promise<string> {
     },
   })
 
-  const operations = createPostgresRefreshOperations(
-    { database },
-    { operationKinds: [], jobs: [leaderboardContract], readAppliedLeaderboardEffects: async () => new Set() },
-  )
+  const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [leaderboardContract] })
 
   await operations.materializeDueSchedules()
 

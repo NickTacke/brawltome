@@ -1,13 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
-import {
-  acceptOperation,
-  interactiveRefreshMaxAttempts,
-  rankedCoverageCohort,
-  readAttemptHistory,
-} from '@brawltome/queue'
+import { acceptOperation, interactiveRefreshMaxAttempts, readAttemptHistory } from '@brawltome/queue'
 import { activeBackgroundPlayerRefreshes, activeInteractivePlayerRefreshes } from './active-player-refreshes'
-import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
+import { interactivePlayerRefreshContract, rankedCoverageCohort } from './interactive-player-refresh-contract'
 import type { FreshnessAttempt } from './recently-viewed-refreshes'
 
 const playerRefreshKind = 'interactive-player-refresh'

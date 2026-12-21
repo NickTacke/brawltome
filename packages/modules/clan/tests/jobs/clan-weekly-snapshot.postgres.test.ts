@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { CreateClanWeeklySnapshotSchedule, PostgresRefreshOperations } from '@brawltome/queue'
+import type { PostgresRefreshOperations } from '@brawltome/queue'
 import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createPostgresWeeklySnapshots } from '../../db/postgres-weekly-snapshots'
 import { clanModule } from '../../index'
 import { clanWeeklySnapshotOutageGuilds, createClanWeeklySnapshotJob } from '../../jobs/clan-weekly-snapshot-job'
+import type { CreateClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
 import { reconcileClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
 
 const weekMs = 7 * 24 * 60 * 60 * 1000
@@ -148,7 +149,7 @@ function createHarness(answers: Map<number, SourceAnswer>, sliceGuilds = 100): H
     telemetry: createTelemetry({ service: 'operations-worker', drainIntervalMs: 0 }),
   })
 
-  const queue = createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [job] })
+  const queue = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [job] })
 
   const sourceAdmission = {
     admitSource: async () => ({ outcome: 'admitted' }) as const,
@@ -165,7 +166,6 @@ async function scheduleWeek(queue: PostgresRefreshOperations, name: string, firs
   const dueAt = firstDueAt ?? new Date(Date.now() - 60_000).toISOString()
 
   const schedule: CreateClanWeeklySnapshotSchedule = {
-    kind: 'clan-weekly-snapshot',
     scheduleKey: `test:weekly-snapshot:${name}`,
     operationKeyPrefix: `test:weekly-snapshot:${name}`,
     workClass: 'maintenance',
@@ -289,7 +289,6 @@ beforeEach(async () => {
 describe('clan weekly snapshot schedule', () => {
   test('keeps the existing schedule when the worker reconciles the same definition again', async () => {
     const schedule: CreateClanWeeklySnapshotSchedule = {
-      kind: 'clan-weekly-snapshot',
       scheduleKey: 'test:weekly-snapshot:reconciled',
       operationKeyPrefix: 'test:weekly-snapshot:reconciled',
       workClass: 'maintenance',

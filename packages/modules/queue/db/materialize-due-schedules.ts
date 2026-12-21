@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
 import { and, asc, eq, lte, sql } from 'drizzle-orm'
-import { isLeaderboardKind } from '../domain/operation-kinds'
 import type { DueWindows } from '../domain/schedule-windows'
 import { describeDueWindows, scheduledDedupeKey } from '../domain/schedule-windows'
+import type { AppliedEffectsReader, JobContract } from '../jobs/job-definition'
 import type { MaterializeSchedulesResult } from '../model'
 import { operations, scheduleOccurrences, schedules } from './tables'
 import type { Transaction } from './transaction'
@@ -13,11 +13,7 @@ type Occurrence = MaterializeSchedulesResult['occurrences'][number]
 
 type DueSchedule = Awaited<ReturnType<typeof lockDueSchedules>>[number]
 
-// ranking owns the effect table; run inside the materialize transaction, after the operation rows are locked
-export type AppliedLeaderboardEffects = (
-  transaction: Transaction,
-  effectOperationIds: readonly string[],
-) => Promise<ReadonlySet<string>>
+type ScheduleContract = Pick<JobContract<unknown>, 'activeScheduleKey' | 'satisfiedBySections' | 'readAppliedEffects'>
 
 const maximumLimit = 1_000
 
@@ -72,23 +68,17 @@ async function expireStaleReservations(
     )
 }
 
-type LeaderboardTarget = { id: string; effect_operation_id: string }
+type LockedOperation = { id: string; effect_operation_id: string }
 
-// a leaderboard window still queued or running without an effect is discarded when the next window arrives
-async function supersedeLeaderboardOperations(
+// a window still queued or running without an applied effect is discarded when the next window arrives
+async function supersedeUnappliedOperations(
   transaction: Transaction,
   scheduleId: string,
   materializedAt: Date,
-  readAppliedEffects: AppliedLeaderboardEffects | undefined,
+  readAppliedEffects: AppliedEffectsReader,
 ): Promise<void> {
-  if (!readAppliedEffects) {
-    throw new Error(
-      `supersede leaderboard operations for schedule ${scheduleId}: no applied effect reader was configured`,
-    )
-  }
-
   // locked first: a worker recording its effect locks this row before it inserts, so the check below can't go stale
-  const lockedOperations = await transaction.execute<LeaderboardTarget>(sql`
+  const lockedOperations = await transaction.execute<LockedOperation>(sql`
     SELECT operation.id, operation.effect_operation_id
     FROM queue.operations operation
     JOIN queue.schedule_occurrences occurrence
@@ -111,7 +101,7 @@ async function supersedeLeaderboardOperations(
 
   const failure = {
     code: 'superseded_scheduled_operation',
-    message: 'A newer scheduled leaderboard window is available',
+    message: 'A newer scheduled window is available',
     retryable: false,
   }
 
@@ -146,23 +136,23 @@ async function supersedeLeaderboardOperations(
     INSERT INTO queue.dead_letter_actions
       (id, target_operation_id, disposition, actor_id, reason)
     SELECT gen_random_uuid(), id, 'discarded', 'schedule-materializer',
-           'Superseded by a newer scheduled leaderboard window'
+           'Superseded by a newer scheduled window'
     FROM superseded
     ON CONFLICT (target_operation_id) DO NOTHING
   `)
 }
 
-// a player whose ranked and stats sections both finished since the window opened needs no second refresh
-async function findCompletedFullRefresh(
+async function findSatisfyingOperation(
   transaction: Transaction,
   schedule: DueSchedule,
   windowDueAt: Date,
+  sections: readonly string[] | undefined,
 ): Promise<string | undefined> {
-  if (schedule.kind !== 'interactive-player-refresh' || !schedule.resourceKey) {
+  if (!sections?.length || !schedule.resourceKey) {
     return undefined
   }
 
-  const [completed] = await transaction.execute<{ id: string }>(sql`
+  const [satisfying] = await transaction.execute<{ id: string }>(sql`
     SELECT operation.id
     FROM queue.operations operation
     JOIN queue.interactive_refresh_effects effect
@@ -170,14 +160,15 @@ async function findCompletedFullRefresh(
     WHERE operation.resource_key = ${schedule.resourceKey}
       AND operation.status = 'succeeded'
       AND operation.completed_at >= ${windowDueAt}
+      AND effect.section IN ${sections}
+      AND effect.completed_at >= ${windowDueAt}
     GROUP BY operation.id, operation.completed_at
-    HAVING bool_or(effect.section = 'ranked' AND effect.completed_at >= ${windowDueAt})
-       AND bool_or(effect.section = 'stats' AND effect.completed_at >= ${windowDueAt})
+    HAVING count(DISTINCT effect.section) = ${sections.length}
     ORDER BY operation.completed_at DESC, operation.id
     LIMIT 1
   `)
 
-  return completed?.id
+  return satisfying?.id
 }
 
 async function insertScheduledOperation(
@@ -185,6 +176,7 @@ async function insertScheduledOperation(
   schedule: DueSchedule,
   windows: { firstWindowNumber: number },
   materializedAt: Date,
+  activeScheduleKey: string | undefined,
 ): Promise<string | undefined> {
   const operationId = randomUUID()
 
@@ -194,7 +186,7 @@ async function insertScheduledOperation(
       id: operationId,
       effectOperationId: operationId,
       kind: schedule.kind,
-      dedupeKey: scheduledDedupeKey(schedule, windows.firstWindowNumber),
+      dedupeKey: scheduledDedupeKey(schedule.id, windows.firstWindowNumber, activeScheduleKey),
       operationKey: `${schedule.operationKeyPrefix}:${schedule.id}:${windows.firstWindowNumber}`,
       resourceKey: schedule.resourceKey,
       workClass: schedule.workClass,
@@ -268,7 +260,7 @@ async function materializeSchedule(
   transaction: Transaction,
   schedule: DueSchedule,
   materializedAt: Date,
-  readAppliedEffects: AppliedLeaderboardEffects | undefined,
+  contract: ScheduleContract | undefined,
 ): Promise<Occurrence | null> {
   const windows = describeDueWindows({
     nextWindowNumber: schedule.nextWindowNumber,
@@ -284,17 +276,22 @@ async function materializeSchedule(
     await expireStaleReservations(transaction, schedule.resourceKey, materializedAt)
   }
 
-  if (isLeaderboardKind(schedule.kind)) {
-    await supersedeLeaderboardOperations(transaction, schedule.id, materializedAt, readAppliedEffects)
+  if (contract?.readAppliedEffects) {
+    await supersedeUnappliedOperations(transaction, schedule.id, materializedAt, contract.readAppliedEffects)
   }
 
-  const completedRefreshId = await findCompletedFullRefresh(transaction, schedule, windowDueAt)
+  const satisfyingOperationId = await findSatisfyingOperation(
+    transaction,
+    schedule,
+    windowDueAt,
+    contract?.satisfiedBySections,
+  )
 
-  const insertedOperationId = completedRefreshId
+  const insertedOperationId = satisfyingOperationId
     ? undefined
-    : await insertScheduledOperation(transaction, schedule, windows, materializedAt)
+    : await insertScheduledOperation(transaction, schedule, windows, materializedAt, contract?.activeScheduleKey)
 
-  const operationId = insertedOperationId ?? completedRefreshId
+  const operationId = insertedOperationId ?? satisfyingOperationId
 
   if (!operationId) {
     return null
@@ -307,7 +304,7 @@ async function materializeSchedule(
     windowDueAt,
     materializedAt,
     operationId: insertedOperationId,
-    deduplicatedToOperationId: completedRefreshId,
+    deduplicatedToOperationId: satisfyingOperationId,
   })
 
   await advanceSchedule(transaction, schedule.id, windows.nextWindowNumber, materializedAt)
@@ -331,8 +328,12 @@ export async function materializeDueSchedules(
   database: Database,
   {
     limit,
-    readAppliedLeaderboardEffects,
-  }: { limit: number; readAppliedLeaderboardEffects?: AppliedLeaderboardEffects },
+    contractsByKind,
+  }: {
+    limit: number
+    // a kind missing here gets one dedupe key per window, is never satisfied by another run and supersedes nothing
+    contractsByKind: ReadonlyMap<string, ScheduleContract>
+  },
 ): Promise<MaterializeSchedulesResult> {
   if (!Number.isInteger(limit) || limit < 1 || limit > maximumLimit) {
     throw new Error(`schedule materialization limit must be an integer between 1 and ${maximumLimit}`)
@@ -351,7 +352,7 @@ export async function materializeDueSchedules(
         transaction,
         schedule,
         clock.materialized_at,
-        readAppliedLeaderboardEffects,
+        contractsByKind.get(schedule.kind),
       )
 
       if (occurrence) {

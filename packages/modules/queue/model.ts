@@ -1,6 +1,3 @@
-import type { RankedMode } from '@brawltome/game-data/ranked'
-import { rankedRegions } from '@brawltome/game-data/ranked'
-import { isIntegerBetween, isOneOf, readPayloadObject } from './domain/payload-fields'
 import type { JobContract } from './jobs/job-definition'
 
 export const workClasses = [
@@ -24,9 +21,6 @@ export const backgroundWorkClasses = [
 
 export type BackgroundWorkClass = (typeof backgroundWorkClasses)[number]
 
-export const minLeaderboardIntervalMs = 60_000
-export const maxLeaderboardIntervalMs = 24 * 60 * 60 * 1000
-export const maxLeaderboardPageDepth = 20
 // four attempts with the worker's exponential retry backoff span roughly 2s + 6s + 15s, so a brief upstream
 // outage is ridden out while the profile page is still waiting for the refresh
 export const interactiveRefreshMaxAttempts = 4
@@ -43,17 +37,6 @@ export type AdmissionConfig = {
   backgroundWeights: Record<BackgroundWorkClass, number>
 }
 
-export const leaderboardOperationKinds = [
-  'leaderboard-1v1',
-  'leaderboard-2v2',
-  'leaderboard-solo-2v2',
-  'leaderboard-3v3',
-] as const
-export type LeaderboardOperationKind = (typeof leaderboardOperationKinds)[number]
-
-export const discoveryProjectionKinds = ['player-discovery-projection', 'clan-discovery-projection'] as const
-export type DiscoveryProjectionKind = (typeof discoveryProjectionKinds)[number]
-
 export const statisticsCollectionKinds = ['statistics-ranked-collection', 'statistics-lifetime-collection'] as const
 export type StatisticsCollectionKind = (typeof statisticsCollectionKinds)[number]
 export type StatisticsCollectionPayload = { cohortId: string; brawlhallaId: number }
@@ -62,167 +45,11 @@ export type StatisticsPublicationPayload = { generationId: string; product: 'ran
 export type StatisticsLegendMetaPublicationKind = 'statistics-legend-meta-publication'
 export type StatisticsLegendMetaPublicationPayload = { generationId: string }
 
-export type LeaderboardOperationPayload = {
-  pageDepth: number
-  intervalMs: number
-}
-
-export function validateLeaderboardOperationPayload(value: unknown): LeaderboardOperationPayload {
-  const { pageDepth, intervalMs } = readPayloadObject(value, 'leaderboard')
-
-  if (!isIntegerBetween(pageDepth, 1, maxLeaderboardPageDepth)) {
-    throw new Error(`leaderboard pageDepth must be an integer between 1 and ${maxLeaderboardPageDepth}`)
-  }
-
-  if (!isIntegerBetween(intervalMs, minLeaderboardIntervalMs, maxLeaderboardIntervalMs)) {
-    throw new Error(
-      `leaderboard intervalMs must be an integer between ${minLeaderboardIntervalMs} and ${maxLeaderboardIntervalMs}`,
-    )
-  }
-
-  return { pageDepth, intervalMs }
-}
-
-// reads every page of one region's V1 leaderboards to keep every ranked player's standing current
-export const leaderboardDeepCrawlKind = 'leaderboard-deep-crawl'
-export const leaderboardDeepCrawlRegions = rankedRegions
-export const minLeaderboardDeepCrawlIntervalMs = 60 * 60 * 1000
-export const maxLeaderboardDeepCrawlIntervalMs = 24 * 60 * 60 * 1000
-
-export type LeaderboardDeepCrawlRegion = (typeof leaderboardDeepCrawlRegions)[number]
-// only the modes whose standings feed player profiles, 3v3 is not crawled
-export const leaderboardDeepCrawlModes = ['1v1', 'solo2v2', '2v2'] as const satisfies readonly RankedMode[]
-export type LeaderboardDeepCrawlMode = (typeof leaderboardDeepCrawlModes)[number]
-// a payload without a mode is a 1v1 crawl, as the original schedules were
-export type LeaderboardDeepCrawlPayload = {
-  mode?: LeaderboardDeepCrawlMode
-  region: LeaderboardDeepCrawlRegion
-  intervalMs: number
-}
-
-export function validateLeaderboardDeepCrawlPayload(value: unknown): LeaderboardDeepCrawlPayload {
-  const payload = readPayloadObject(value, 'leaderboard deep crawl')
-  const { mode, region, intervalMs } = payload
-
-  if (!isOneOf(region, leaderboardDeepCrawlRegions)) {
-    throw new Error('leaderboard deep crawl region is not a regional leaderboard scope')
-  }
-
-  if (!isIntegerBetween(intervalMs, minLeaderboardDeepCrawlIntervalMs, maxLeaderboardDeepCrawlIntervalMs)) {
-    throw new Error(
-      `leaderboard deep crawl intervalMs must be an integer between ${minLeaderboardDeepCrawlIntervalMs} and ${maxLeaderboardDeepCrawlIntervalMs}`,
-    )
-  }
-
-  if (mode === undefined) {
-    assertFieldCount(payload, 2)
-
-    return { region, intervalMs }
-  }
-
-  if (!isOneOf(mode, leaderboardDeepCrawlModes)) {
-    throw new Error('leaderboard deep crawl mode must be 1v1, solo2v2, or 2v2')
-  }
-
-  assertFieldCount(payload, 3)
-
-  return { mode, region, intervalMs }
-}
-
-function assertFieldCount(payload: Record<string, unknown>, count: number): void {
-  if (Object.keys(payload).length !== count) {
-    throw new Error('leaderboard deep crawl payload has unexpected fields')
-  }
-}
-
-export const rankingRetentionKind = 'ranking-retention'
-export const minRankingRetentionHours = 24
-export const maxRankingRetentionHours = 365 * 24
-export const maxRankingRetentionBatch = 200
-
-export type RankingRetentionPayload = {
-  retentionHours: number
-  maxGenerations: number
-}
-
-export function validateRankingRetentionPayload(value: unknown): RankingRetentionPayload {
-  const payload = readPayloadObject(value, 'ranking retention')
-  const { retentionHours, maxGenerations } = payload
-
-  if (!isIntegerBetween(retentionHours, minRankingRetentionHours, maxRankingRetentionHours)) {
-    throw new Error(
-      `ranking retention retentionHours must be an integer between ${minRankingRetentionHours} and ${maxRankingRetentionHours}`,
-    )
-  }
-
-  if (!isIntegerBetween(maxGenerations, 1, maxRankingRetentionBatch)) {
-    throw new Error(`ranking retention maxGenerations must be an integer between 1 and ${maxRankingRetentionBatch}`)
-  }
-
-  if (Object.keys(payload).length !== 2) {
-    throw new Error('ranking retention payload has unexpected fields')
-  }
-
-  return { retentionHours, maxGenerations }
-}
-
-// stores every stored clan's guild points once a week; the week comes from the schedule window, so it has no payload
-export const clanWeeklySnapshotKind = 'clan-weekly-snapshot'
-export type ClanWeeklySnapshotPayload = Record<string, never>
-
 export type PlayerNameVerificationPayload = { brawlhallaId: number; playerName: string }
 
 export type AcceptOperationResult = {
   outcome: 'accepted' | 'already-active'
   operationId: string
-}
-
-export type CreateLeaderboardSchedule = {
-  kind: LeaderboardOperationKind
-  scheduleKey: string
-  operationKeyPrefix: string
-  workClass: 'leaderboard'
-  intervalMs: number
-  firstDueAt: string
-  payload: LeaderboardOperationPayload
-  provenance: OperationProvenance
-  maxAttempts?: number
-}
-
-export type CreateRankingRetentionSchedule = {
-  kind: typeof rankingRetentionKind
-  scheduleKey: string
-  operationKeyPrefix: string
-  workClass: 'maintenance'
-  intervalMs: number
-  firstDueAt: string
-  payload: RankingRetentionPayload
-  provenance: OperationProvenance
-  maxAttempts?: number
-}
-
-export type CreateClanWeeklySnapshotSchedule = {
-  kind: typeof clanWeeklySnapshotKind
-  scheduleKey: string
-  operationKeyPrefix: string
-  workClass: 'maintenance'
-  intervalMs: number
-  firstDueAt: string
-  payload: ClanWeeklySnapshotPayload
-  provenance: OperationProvenance
-  maxAttempts?: number
-}
-
-export type CreateLeaderboardDeepCrawlSchedule = {
-  kind: typeof leaderboardDeepCrawlKind
-  scheduleKey: string
-  operationKeyPrefix: string
-  workClass: 'leaderboard'
-  intervalMs: number
-  firstDueAt: string
-  payload: LeaderboardDeepCrawlPayload
-  provenance: OperationProvenance
-  maxAttempts?: number
 }
 
 export type CreateSchedule = {
@@ -266,7 +93,8 @@ export type OperationsTelemetrySnapshot = {
     workClass: WorkClass
     kind: string
     reason: DeadLetterReason
-    cohort: OperationCohort
+    // one of the kind's contract cohorts, or 'none'
+    cohort: string
     count: number
   }>
   scheduleLateness: Array<{ kind: string; latenessMs: number }>
@@ -275,18 +103,6 @@ export type OperationsTelemetrySnapshot = {
 export type ReserveInteractiveRefreshResult =
   | { outcome: 'reserved'; operationId: string; reservationToken: string }
   | { outcome: 'already-active'; operationId: string }
-
-// background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
-// belong to no account assignment
-export const recentlyViewedCohort = 'recently-viewed' as const
-
-// background refreshes that keep the ranked profiles of high-rated leaderboard players fresh. they fetch the ranked
-// section only, one V0 call each, and share the primary-monitoring work class like the recently viewed cohort
-export const rankedCoverageCohort = 'ranked-coverage' as const
-
-// the background group an operation's payload names, as telemetry labels it; work outside a cohort is 'none'
-export const operationCohorts = ['none', recentlyViewedCohort, rankedCoverageCohort] as const
-export type OperationCohort = (typeof operationCohorts)[number]
 
 export type OperationFailure = {
   code: string

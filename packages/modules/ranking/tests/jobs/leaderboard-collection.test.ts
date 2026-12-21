@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import type { LeaderboardOperationPayload, Lease, OperationFailure } from '@brawltome/queue'
+import type { Lease, OperationFailure } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
+import type { LeaderboardOperationPayload } from '../../jobs/leaderboard-payloads'
 import type { LeaderboardPlayerStanding } from '../../jobs/player-propagation'
 import { LeaderboardSourceError } from '../../v1-leaderboard-source'
 import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtures'

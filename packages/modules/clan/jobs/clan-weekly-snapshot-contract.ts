@@ -1,5 +1,8 @@
-import type { ClanWeeklySnapshotPayload, JobContract } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
 import { readPayloadObject } from '@brawltome/queue'
+
+// stores every stored clan's guild points once a week; the week comes from the schedule window, so it has no payload
+export type ClanWeeklySnapshotPayload = Record<string, never>
 
 function parseClanWeeklySnapshotPayload(value: unknown): ClanWeeklySnapshotPayload {
   const payload = readPayloadObject(value, 'clan weekly snapshot')
@@ -16,4 +19,5 @@ export const clanWeeklySnapshotContract: JobContract<ClanWeeklySnapshotPayload> 
   workClasses: ['maintenance'],
   parsePayload: parseClanWeeklySnapshotPayload,
   keepSucceededDays: 7,
+  scheduled: true,
 }

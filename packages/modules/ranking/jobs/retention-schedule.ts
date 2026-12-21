@@ -1,7 +1,12 @@
 import type { Database } from '@brawltome/foundation'
-import type { CreateRankingRetentionSchedule } from '@brawltome/queue'
+import type { FixedSchedule } from '@brawltome/queue'
 import { disableFixedSchedule, reconcileFixedSchedule } from '@brawltome/queue'
+import type { RankingRetentionPayload } from './ranking-retention-contract'
 import { rankingRetentionContract } from './ranking-retention-contract'
+
+export type CreateRankingRetentionSchedule = FixedSchedule<RankingRetentionPayload> & {
+  workClass: 'maintenance'
+}
 
 // turning retention back on re-enables a schedule that was paused
 export function reconcileRankingRetentionSchedule(database: Database, schedule: CreateRankingRetentionSchedule) {
@@ -9,5 +14,5 @@ export function reconcileRankingRetentionSchedule(database: Database, schedule: 
 }
 
 export function disableRankingRetentionSchedule(database: Database, scheduleKey: string) {
-  return disableFixedSchedule(database, { scheduleKey, kind: 'ranking-retention' })
+  return disableFixedSchedule(database, { scheduleKey, job: rankingRetentionContract })
 }

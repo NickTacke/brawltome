@@ -1,12 +1,4 @@
-import type {
-  AttemptOutcome,
-  ClanWeeklySnapshotPayload,
-  JobDefinition,
-  JobTools,
-  Lease,
-  RetryTimings,
-  SourceAdmitter,
-} from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, RetryTimings, SourceAdmitter } from '@brawltome/queue'
 import { defineJob, JobLeaseLostError } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { PostgresWeeklySnapshots } from '../db/postgres-weekly-snapshots'
@@ -16,6 +8,7 @@ import { parseGuildRank, parseGuildStats } from '../domain/guild-stats'
 import { failedCheckProvenance, successProvenance, weeklySnapshotProvenance } from '../domain/provenance'
 import { classifySourceFailure } from '../domain/source-failure'
 import { withoutNulCharacters } from '../domain/source-values'
+import type { ClanWeeklySnapshotPayload } from './clan-weekly-snapshot-contract'
 import { clanWeeklySnapshotContract } from './clan-weekly-snapshot-contract'
 import type { ClanSource } from './refresh-clan'
 import { ClanWeeklySnapshotSourceDown, ClanWeeklySnapshotYield, decideSnapshotFailure } from './weekly-snapshot-failure'

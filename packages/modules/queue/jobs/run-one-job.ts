@@ -244,13 +244,14 @@ async function settleThrownError(
 function recordAttemptCompleted(
   telemetry: Telemetry | undefined,
   lease: Lease<unknown>,
+  job: JobDefinition<unknown>,
   attempt: AttemptRecord,
   startedAt: number,
 ): void {
   const labels = { kind: lease.kind, work_class: lease.workClass, outcome: attempt.outcome }
 
   recordTelemetry(telemetry, (active) => {
-    active.metrics.add('operation_attempts_total', 1, { ...labels, cohort: cohortOf(lease.payload) })
+    active.metrics.add('operation_attempts_total', 1, { ...labels, cohort: cohortOf(lease.payload, job) })
     active.metrics.observe('operation_duration_ms', performance.now() - startedAt, labels)
 
     if (attempt.outcome !== 'succeeded') {
@@ -306,7 +307,7 @@ async function executeAttempt(
     await settleThrownError(queue, claimed, parsedLease, job, error, attempt, options)
   } finally {
     await renewal.stop()
-    recordAttemptCompleted(options.telemetry, claimed, attempt, startedAt)
+    recordAttemptCompleted(options.telemetry, claimed, job, attempt, startedAt)
   }
 
   return attempt.outcome

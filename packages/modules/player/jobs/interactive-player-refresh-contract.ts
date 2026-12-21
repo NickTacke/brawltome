@@ -1,13 +1,15 @@
 import type { JobContract, WorkClass } from '@brawltome/queue'
-import {
-  isPositiveInteger,
-  isSectionList,
-  rankedCoverageCohort,
-  readPayloadObject,
-  recentlyViewedCohort,
-} from '@brawltome/queue'
+import { isPositiveInteger, isSectionList, readPayloadObject } from '@brawltome/queue'
 
 export type PlayerRefreshSection = 'ranked' | 'stats'
+
+// background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
+// belong to no account assignment
+export const recentlyViewedCohort = 'recently-viewed'
+
+// background refreshes that keep the ranked profiles of high-rated leaderboard players fresh. they fetch the ranked
+// section only, one V0 call each, and share the primary-monitoring work class like the recently viewed cohort
+export const rankedCoverageCohort = 'ranked-coverage'
 
 export type InteractivePlayerRefreshPayload = {
   brawlhallaId: number
@@ -100,4 +102,8 @@ export const interactivePlayerRefreshContract: JobContract<InteractivePlayerRefr
   workClasses: ['interactive', 'primary-monitoring'],
   parsePayload: parseInteractivePlayerRefreshPayload,
   keepSucceededDays: 30,
+  reservesAdmission: true,
+  scheduled: true,
+  cohorts: [recentlyViewedCohort, rankedCoverageCohort],
+  satisfiedBySections: playerRefreshSections,
 }

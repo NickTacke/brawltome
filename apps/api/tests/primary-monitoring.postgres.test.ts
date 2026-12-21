@@ -120,12 +120,12 @@ describe('Primary Player monitoring', () => {
 
     const operationsA = createPostgresRefreshOperations(
       { database: replicaClients[0] },
-      { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+      { contracts: [], jobs: [interactivePlayerRefreshContract] },
     )
 
     const operationsB = createPostgresRefreshOperations(
       { database: replicaClients[1] },
-      { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+      { contracts: [], jobs: [interactivePlayerRefreshContract] },
     )
 
     const snapshot = await accounts.primaryMonitoring.readSnapshot()

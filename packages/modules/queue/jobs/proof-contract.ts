@@ -18,4 +18,6 @@ export const proofContract: JobContract<ProofEffectPayload> = {
   kind: 'proof',
   workClasses,
   parsePayload: parseProofEffectPayload,
+  // nothing schedules it either, but the telemetry tests do
+  scheduled: true,
 }

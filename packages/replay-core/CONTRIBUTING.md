@@ -7,6 +7,7 @@ The README is what npm shows partners. Notes for working on the package itself g
 | File | What it does |
 | --- | --- |
 | `src/replay-timeline.ts` | the API's timeline and its conversion to the line shape |
+| `src/stage.ts` | the level: collision lines, blast zones and camera bounds |
 | `src/timeline.ts` | a player's pose and the objects drawn at a step of a replay line |
 | `src/state.ts` | a player's status, damage, stocks, move and buttons at a step |
 | `src/path.ts` | where a player went between two steps |
@@ -17,7 +18,8 @@ The README is what npm shows partners. Notes for working on the package itself g
 | `src/bounds.ts` | camera bounds for a timeline without the level |
 | `src/offscreen.ts` | the bubbles the game draws for players out of view |
 | `src/clock.ts` | steps and milliseconds |
-| `src/planned.ts`, `src/boxes.ts` | the fields bh-native will add, and reading them at a step |
+| `src/hurtboxes.ts` | each player's hurtbox capsule by step |
+| `src/launches.ts` | the launches in their stun at a step, and the way each sends the player |
 | `src/geometry.ts` | rectangles and matrices |
 
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so

@@ -25,21 +25,31 @@ export {
   type RankingRetentionConfig,
   readRankingConfig,
 } from './config'
-export { readAppliedLeaderboardEffects } from './db/leaderboard-effects'
 export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
 export { createLeaderboardDeepCrawlProgress } from './jobs/deep-crawl-progress'
 export { createLeaderboardCollectionJob } from './jobs/leaderboard-collection-job'
 export { defaultDeepCrawlSlicePages } from './jobs/leaderboard-deep-crawl-job'
 export { leaderboardCollectionContract, leaderboardDeepCrawlContract } from './jobs/leaderboard-job-contracts'
 export {
+  type LeaderboardDeepCrawlMode,
+  type LeaderboardOperationPayload,
+  leaderboardDeepCrawlRegions,
+} from './jobs/leaderboard-payloads'
+export {
+  type CreateLeaderboardDeepCrawlSchedule,
+  type CreateLeaderboardSchedule,
   disableLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardSchedule,
 } from './jobs/leaderboard-schedules'
 export { createRankingJobs, type RankingJobDependencies, rankingJobContracts } from './jobs/ranking-jobs'
-export { rankingRetentionContract } from './jobs/ranking-retention-contract'
+export { type RankingRetentionPayload, rankingRetentionContract } from './jobs/ranking-retention-contract'
 export { createRankingRetentionJob } from './jobs/ranking-retention-job'
-export { disableRankingRetentionSchedule, reconcileRankingRetentionSchedule } from './jobs/retention-schedule'
+export {
+  type CreateRankingRetentionSchedule,
+  disableRankingRetentionSchedule,
+  reconcileRankingRetentionSchedule,
+} from './jobs/retention-schedule'
 export {
   collectAndPublishLeaderboardGeneration,
   defaultLeaderboardIntervalMs,
@@ -49,6 +59,7 @@ export {
   type LeaderboardDeepCrawlTeam,
   type LeaderboardGenerationCandidate,
   LeaderboardLeaseLostError,
+  type LeaderboardOperationKind,
   type LeaderboardPageSource,
   type LeaderboardScope,
   type LeaderboardView,

@@ -53,7 +53,7 @@ describe('Leaderboard deep crawl operations', () => {
   test('reconciles, materializes, and claims one crawl per region schedule', async () => {
     const operations = createPostgresRefreshOperations(
       { database },
-      { operationKinds: [], jobs: [leaderboardDeepCrawlContract] },
+      { contracts: [leaderboardDeepCrawlContract], jobs: [leaderboardDeepCrawlContract] },
     )
 
     const definitions = leaderboardDeepCrawlScheduleDefinitions({

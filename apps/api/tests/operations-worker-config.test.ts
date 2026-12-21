@@ -39,7 +39,6 @@ describe('operations worker configuration', () => {
 
     // byte for byte the definition production already has, so reconciling keeps the live schedule
     expect(schedules[0]).toEqual({
-      kind: 'leaderboard-deep-crawl',
       scheduleKey: 'rankings:1v1:deep:US-E',
       operationKeyPrefix: 'rankings:1v1:deep:US-E',
       workClass: 'leaderboard',
@@ -62,7 +61,6 @@ describe('operations worker configuration', () => {
     ])
 
     expect(schedules[0]).toMatchObject({
-      kind: 'leaderboard-deep-crawl',
       scheduleKey: 'rankings:1v1:deep:US-E',
       workClass: 'leaderboard',
       intervalMs: 2 * 60 * 60 * 1000,
@@ -202,7 +200,6 @@ describe('operations worker configuration', () => {
 
   test('defines one 15-minute ranking retention schedule in the maintenance work class', () => {
     expect(rankingRetentionScheduleDefinition(readRankingConfig({}).retention)).toEqual({
-      kind: 'ranking-retention',
       scheduleKey: 'rankings:retention:v1',
       operationKeyPrefix: 'rankings:retention',
       workClass: 'maintenance',
@@ -217,7 +214,6 @@ describe('operations worker configuration', () => {
     const definition = clanWeeklySnapshotScheduleDefinition()
 
     expect(definition).toEqual({
-      kind: 'clan-weekly-snapshot',
       scheduleKey: 'clans:weekly-snapshot:v1',
       operationKeyPrefix: 'clans:weekly-snapshot',
       workClass: 'maintenance',

@@ -54,10 +54,7 @@ function createQueue(
   jobs: ReadonlyArray<JobContract<unknown>> = [testJobContract],
   onInvalidRow?: (row: InvalidRow) => void,
 ) {
-  return createPostgresRefreshOperations(
-    { database },
-    { operationKinds: jobs.map(({ kind }) => kind), jobs, onInvalidRow },
-  )
+  return createPostgresRefreshOperations({ database }, { contracts: jobs, jobs, onInvalidRow })
 }
 
 type RowOverrides = { kind?: string; workClass?: string; payload?: unknown; availableAt?: Date }
@@ -359,10 +356,10 @@ describe('write paths', () => {
     ).rejects.toThrow('test job value must be a string')
 
     await expect(
-      reconcileFixedSchedule(database, {
+      reconcileFixedSchedule<unknown>(database, {
         job: testJobContract,
-        schedule: { ...definition, kind: 'test-job', payload: badPayload },
-      } as never),
+        schedule: { ...definition, payload: badPayload },
+      }),
     ).rejects.toThrow('test job value must be a string')
 
     await expect(

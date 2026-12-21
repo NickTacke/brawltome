@@ -153,13 +153,13 @@ const workClass = [
   'maintenance',
 ] as const
 
-// the background group an operation's payload names, the queue's operationCohorts, so alerts can tell them apart
+// the player refresh contract's cohorts and 'none', so alerts can tell the background groups apart
 const operationCohort = ['none', 'recently-viewed', 'ranked-coverage'] as const
 
 // the coverage bands of the player module's rankedCoveragePolicy
 const rankedCoverageBand = ['2200+', '2000-2199', '1800-1999'] as const
 
-// the deep crawl skips 3v3, like leaderboardDeepCrawlModes in the queue module
+// the deep crawl skips 3v3, like leaderboardDeepCrawlModes in the ranking module
 const deepCrawlModes = ['1v1', 'solo2v2', '2v2'] as const satisfies readonly RankedMode[]
 const deepCrawlMode = [...deepCrawlModes, 'other'] as const
 const deepCrawlRegion = [...rankedRegions, 'other'] as const

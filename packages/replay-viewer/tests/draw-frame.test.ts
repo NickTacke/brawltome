@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import type { ReplayStage, StageGeometry } from '@brawltome/replay-core'
+import type { ReplayHurtbox, ReplayLaunch, ReplayStage, StageGeometry } from '@brawltome/replay-core'
 import type { ArtAdapter, ObjectDrawing, PlayerDrawing } from '../src/art-adapter'
 import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
 import { prepareMatch, stockPaths } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
-import { arcsOf, fakeContext, movesOf, rectsOf, saveDepthOf, textsOf } from './fake-canvas'
+import { arcsOf, fakeContext, linesOf, movesOf, rectsOf, saveDepthOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
@@ -202,20 +202,124 @@ describe('drawFrame', () => {
     expect(calls.find((call) => call.kind === 'player')?.drawing?.scale).toBe(1280 / 2400)
   })
 
-  test('the stun ring follows the launched player while the launch arrows stay where they were hit', () => {
-    const launch = { step: 300, attacker: 2, target: 1, x: 0, y: 0, angle: 45, angleAfterDi: 60, knockback: 10 }
-    const prepared = prepareMatch(viewerTimeline())
-    const match = { ...prepared, timeline: { ...prepared.timeline, launches: [{ ...launch, stunSteps: 30 }] } }
+  test('the stun ring follows the launched player while the launch arrow stays where they were hit', () => {
+    const match = prepareMatch({ ...viewerTimeline(), launches: [launchOf({ angle: 90 })] })
     const overlays = { ...DEFAULT_OVERLAYS, hud: false, launches: true, stun: true }
     const frame = { ...frameAt(310, recordingArt([])), match, overlays }
 
     drawFrame(frame)
 
-    // player 1 runs right 20 units every 25 steps: at x 248 by step 310
+    // player 1 runs right 20 units every 25 steps: at x 240 when hit at step 300, at x 248 by step 310
     expect(arcsOf(frame.ctx).map(([x]) => x)).toEqual([248])
-    expect(movesOf(frame.ctx).some(([x]) => x === 0)).toBe(true)
+    // from the middle of the body, 80 over the feet, straight up (y down) and 40 + 2 per unit of strength long
+    expect(movesOf(frame.ctx)[0]).toEqual([240, -80])
+    expect(linesOf(frame.ctx)[0]).toEqual([240, -160])
+  })
+
+  test("the stun ring ends with the launch's stun, though the hitstun the timeline records goes on", () => {
+    // 160 ms of stun is 10 steps; player 1's hitstun runs from 300 to 320
+    const match = prepareMatch({ ...viewerTimeline(), launches: [launchOf({ stunMs: 160 })] })
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, stun: true }
+    const during = { ...frameAt(310, recordingArt([])), match, overlays }
+    const after = { ...frameAt(312, recordingArt([])), match, overlays }
+
+    drawFrame(during)
+    drawFrame(after)
+
+    expect(arcsOf(during.ctx)).toHaveLength(1)
+    expect(arcsOf(after.ctx)).toEqual([])
+  })
+
+  test('without launches, a dashed ring shows while a player is in hitstun', () => {
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, stun: true }
+    const during = { ...frameAt(310, recordingArt([])), overlays }
+    const after = { ...frameAt(321, recordingArt([])), overlays }
+
+    drawFrame(during)
+    drawFrame(after)
+
+    expect(arcsOf(during.ctx)).toEqual([[248, -80]])
+    expect(arcsOf(after.ctx)).toEqual([])
+  })
+
+  test('a launch DI turned draws its angle before DI too, and the stun ring goes once the stun ends', () => {
+    const launch = launchOf({ angle: 0, angleBeforeDi: 90, di: 'right' })
+    const match = prepareMatch({ ...viewerTimeline(), launches: [launch] })
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, launches: true }
+    const frame = { ...frameAt(305, recordingArt([])), match, overlays }
+
+    drawFrame(frame)
+
+    const tips = linesOf(frame.ctx).filter((_, index) => index % 3 === 0)
+
+    expect(tips).toEqual([
+      [240, -160],
+      [320, -80],
+    ])
+
+    // 336 ms of stun is 21 steps, so it is over by step 322 and the hitstun the timeline records ended at 320
+    const after = { ...frameAt(322, recordingArt([])), match, overlays: { ...overlays, stun: true } }
+
+    drawFrame(after)
+
+    expect(arcsOf(after.ctx)).toEqual([])
+  })
+
+  test('a launch DI barely turned, across 180 degrees, draws one arrow', () => {
+    const launch = launchOf({ angle: -179.9, angleBeforeDi: 179.9, di: 'left' })
+    const match = prepareMatch({ ...viewerTimeline(), launches: [launch] })
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, launches: true }
+    const frame = { ...frameAt(305, recordingArt([])), match, overlays }
+
+    drawFrame(frame)
+
+    expect(linesOf(frame.ctx)).toHaveLength(3)
+  })
+
+  test("draws each tested player's hurtbox, a capsule with a round end at each end of its line", () => {
+    const hurtboxes: ReplayHurtbox[] = [
+      {
+        slot: 1,
+        from: 310,
+        x: [2480, null],
+        y: [-500, null],
+        lineX: [0, null],
+        lineY: [-600, null],
+        radius: [600, null],
+      },
+    ]
+
+    const match = prepareMatch({ ...viewerTimeline(), hurtboxes })
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, hurtboxes: true }
+    const tested = { ...frameAt(310, recordingArt([])), match, overlays }
+    const untested = { ...frameAt(311, recordingArt([])), match, overlays }
+
+    drawFrame(tested)
+    drawFrame(untested)
+
+    expect(arcsOf(tested.ctx)).toEqual([
+      [248, -110],
+      [248, -50],
+    ])
+
+    expect(arcsOf(untested.ctx)).toEqual([])
   })
 })
+
+function launchOf(overrides: Partial<ReplayLaunch>): ReplayLaunch {
+  return {
+    step: 300,
+    attacker: 2,
+    victim: 1,
+    move: 'SwordNLight',
+    strength: 20,
+    angle: 45,
+    stunMs: 336,
+    di: '',
+    angleBeforeDi: null,
+    ...overrides,
+  }
+}
 
 describe('damage tags', () => {
   test('each player in play gets their name and damage over their head, in the damage colour', () => {

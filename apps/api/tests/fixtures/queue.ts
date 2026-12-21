@@ -5,10 +5,8 @@ import type { Database } from '@brawltome/foundation'
 import type { InteractivePlayerRefreshJobDependencies } from '@brawltome/player'
 import { createInteractivePlayerRefreshJob } from '@brawltome/player'
 import type {
-  AppliedLeaderboardEffects,
   JobDefinition,
   JobTools,
-  LeaderboardOperationKind,
   Lease,
   ProofEffectStore,
   QueueWorker,
@@ -25,18 +23,13 @@ import {
   waitForRenewal,
 } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
-import type { RankingJobDependencies } from '@brawltome/ranking'
-import {
-  createLeaderboardCollectionJob,
-  defaultDeepCrawlSlicePages,
-  readAppliedLeaderboardEffects,
-} from '@brawltome/ranking'
+import type { LeaderboardOperationKind, RankingJobDependencies } from '@brawltome/ranking'
+import { createLeaderboardCollectionJob, defaultDeepCrawlSlicePages } from '@brawltome/ranking'
 import type { StatisticsJobDependencies } from '@brawltome/statistics'
 import { createStatisticsJobs } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
-import { sql } from 'drizzle-orm'
 import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
-import { operationKinds } from '../../src/job-contracts'
+import { jobContracts } from '../../src/job-contracts'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
@@ -190,15 +183,6 @@ function withEffect(tools: JobTools, commitProofEffect: QueueWorker['commitProof
   return { ...tools, queue: { ...tools.queue, commitProofEffect } }
 }
 
-// leaderboard effects live in the rankings schema; a database without that module has none applied
-const testReadAppliedLeaderboardEffects: AppliedLeaderboardEffects = async (transaction, effectOperationIds) => {
-  const [table] = await transaction.execute<{ table: string | null }>(
-    sql`SELECT to_regclass('rankings.leaderboard_effects') AS table`,
-  )
-
-  return table.table ? readAppliedLeaderboardEffects(transaction, effectOperationIds) : new Set()
-}
-
 const testProofEffectStore: ProofEffectStore = {
   ...proofEffectStore,
   async readRows(database, operationId) {
@@ -213,10 +197,9 @@ const testProofEffectStore: ProofEffectStore = {
 // built the way the worker builds it, so expired leases read the same effect tables
 export function createTestQueue(databases: RefreshOperationsDatabases, discovery = noDiscoveryEffects) {
   return createPostgresRefreshOperations(databases, {
-    operationKinds,
+    contracts: jobContracts,
     jobs: [...createIdleWorkerJobs(discovery), testJob],
     proofEffects: testProofEffectStore,
-    readAppliedLeaderboardEffects: testReadAppliedLeaderboardEffects,
   })
 }
 

@@ -63,7 +63,7 @@ afterAll(async () => {
 async function createDeadLetter(value = 'sensitive-payload') {
   const operations = createPostgresRefreshOperations(
     { database },
-    { operationKinds: [], jobs: createTestJobs(), proofEffects: proofEffectStore },
+    { contracts: [], jobs: createTestJobs(), proofEffects: proofEffectStore },
   )
 
   const accepted = await operations.accept({
@@ -105,7 +105,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
 async function createCollectionDeadLetter() {
   const operations = createPostgresRefreshOperations(
     { database },
-    { operationKinds: [], jobs: createTestJobs(), proofEffects: proofEffectStore },
+    { contracts: [], jobs: createTestJobs(), proofEffects: proofEffectStore },
   )
 
   const reservations = createStatisticsReservations(database)

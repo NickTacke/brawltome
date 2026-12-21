@@ -1,6 +1,7 @@
 // the overlays drawn on the canvas, in level units. line widths are screen pixels divided by the scale, so they keep
 // their size on screen
-import type { BoxFrame, BoxShape, Launch, PathPoint } from '@brawltome/replay-core'
+import type { Capsule, PathPoint, ReplayLaunch } from '@brawltome/replay-core'
+import { launchDirection } from '@brawltome/replay-core'
 
 // a player's body middle stands this far above their feet
 const bodyMiddle = 80
@@ -55,76 +56,104 @@ export function drawTrail(ctx: CanvasRenderingContext2D, runs: PathPoint[][], co
   }
 }
 
-function traceShape(ctx: CanvasRenderingContext2D, shape: BoxShape): void {
+// every point within the radius of the line, as the game tests hits against it
+function traceCapsule(ctx: CanvasRenderingContext2D, capsule: Capsule): void {
+  const { fromX, fromY, toX, toY, radius } = capsule
+  const angle = Math.atan2(toY - fromY, toX - fromX)
+
   ctx.beginPath()
-
-  if (shape.shape === 'circle') {
-    ctx.arc(shape.x, shape.y, shape.radius, 0, Math.PI * 2)
-
-    return
-  }
-
-  if (shape.shape === 'capsule') {
-    const angle = Math.atan2(shape.toY - shape.fromY, shape.toX - shape.fromX)
-
-    ctx.arc(shape.toX, shape.toY, shape.radius, angle - Math.PI / 2, angle + Math.PI / 2)
-    ctx.arc(shape.fromX, shape.fromY, shape.radius, angle + Math.PI / 2, angle + (Math.PI * 3) / 2)
-    ctx.closePath()
-
-    return
-  }
-
-  ctx.save()
-  ctx.translate(shape.x + shape.width / 2, shape.y + shape.height / 2)
-  ctx.rotate(((shape.rotation ?? 0) * Math.PI) / 180)
-  ctx.rect(-shape.width / 2, -shape.height / 2, shape.width, shape.height)
-  ctx.restore()
+  ctx.arc(toX, toY, radius, angle - Math.PI / 2, angle + Math.PI / 2)
+  ctx.arc(fromX, fromY, radius, angle + Math.PI / 2, angle + (Math.PI * 3) / 2)
+  ctx.closePath()
 }
 
 export type BoxStyle = { fill: string; stroke: string }
 
 export const HURTBOX_STYLE: BoxStyle = { fill: 'rgba(48, 164, 108, 0.2)', stroke: '#30a46c' }
 
-export function drawBoxes(ctx: CanvasRenderingContext2D, frames: BoxFrame[], style: BoxStyle, scale: number): void {
+export function drawCapsules(ctx: CanvasRenderingContext2D, capsules: Capsule[], style: BoxStyle, scale: number): void {
   ctx.fillStyle = style.fill
   ctx.strokeStyle = style.stroke
   ctx.lineWidth = 1.5 / scale
 
-  for (const frame of frames) {
-    for (const shape of frame.shapes) {
-      traceShape(ctx, shape)
-      ctx.fill()
-      ctx.stroke()
-    }
+  for (const capsule of capsules) {
+    traceCapsule(ctx, capsule)
+    ctx.fill()
+    ctx.stroke()
   }
 }
 
-function arrow(ctx: CanvasRenderingContext2D, x: number, y: number, degrees: number, length: number, scale: number) {
-  const radians = (degrees * Math.PI) / 180
-  const tipX = x + Math.cos(radians) * length
-  const tipY = y + Math.sin(radians) * length
+type Point = { x: number; y: number }
+
+function arrow(ctx: CanvasRenderingContext2D, from: Point, angle: number, length: number, scale: number): void {
+  const direction = launchDirection(angle)
+  const tipX = from.x + direction.x * length
+  const tipY = from.y + direction.y * length
   const head = 14 / scale
+  const backX = -direction.x * head
+  const backY = -direction.y * head
+  // the two sides of the head, the line back from the tip turned 0.4 radians each way
+  const cos = Math.cos(0.4)
+  const sin = Math.sin(0.4)
 
   ctx.beginPath()
-  ctx.moveTo(x, y)
+  ctx.moveTo(from.x, from.y)
   ctx.lineTo(tipX, tipY)
-  ctx.moveTo(tipX - Math.cos(radians - 0.4) * head, tipY - Math.sin(radians - 0.4) * head)
+  ctx.moveTo(tipX + backX * cos - backY * sin, tipY + backX * sin + backY * cos)
   ctx.lineTo(tipX, tipY)
-  ctx.lineTo(tipX - Math.cos(radians + 0.4) * head, tipY - Math.sin(radians + 0.4) * head)
+  ctx.lineTo(tipX + backX * cos + backY * sin, tipY - backX * sin + backY * cos)
   ctx.stroke()
 }
 
-// the launch's direction before DI, faint, and after it, solid; longer for more knockback
-export function drawLaunch(ctx: CanvasRenderingContext2D, launch: Launch, color: string, scale: number): void {
-  const length = 60 + launch.knockback * 8
+// level units of arrow per unit of the launch's strength, which runs from about 1 to 280
+const lengthPerStrength = 2
+const shortestArrow = 40
+
+// the angle before DI, when it differs from the angle enough to draw apart from it
+function angleBeforeDiOf(launch: ReplayLaunch): number | undefined {
+  const before = launch.angleBeforeDi
+
+  if (before === null) {
+    return undefined
+  }
+
+  // the angles run from -180 to 180, so 179.9 and -179.9 are 0.2 apart
+  const turn = Math.abs(((before - launch.angle + 540) % 360) - 180)
+
+  if (turn < 0.5) {
+    return undefined
+  }
+
+  return before
+}
+
+// from the middle of the player's body where they were hit, the way the launch sends them, longer the stronger it is;
+// the angle before DI faint behind it when DI turned it
+export function drawLaunch(
+  ctx: CanvasRenderingContext2D,
+  launch: ReplayLaunch,
+  feet: Point,
+  color: string,
+  scale: number,
+): void {
+  const from = { x: feet.x, y: feet.y - bodyMiddle }
+  const length = shortestArrow + launch.strength * lengthPerStrength
+
+  const before = angleBeforeDiOf(launch)
 
   ctx.strokeStyle = color
-  ctx.lineWidth = 2 / scale
-  ctx.globalAlpha = 0.4
-  arrow(ctx, launch.x, launch.y - bodyMiddle, launch.angle, length, scale)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+
+  if (before !== undefined) {
+    ctx.lineWidth = 2 / scale
+    ctx.globalAlpha = 0.4
+    arrow(ctx, from, before, length, scale)
+  }
+
   ctx.globalAlpha = 1
   ctx.lineWidth = 3 / scale
-  arrow(ctx, launch.x, launch.y - bodyMiddle, launch.angleAfterDi, length, scale)
+  arrow(ctx, from, launch.angle, length, scale)
 }
 
 // a ring round a player in hitstun; with a launch's stun known, the part of it left

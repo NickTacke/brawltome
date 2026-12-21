@@ -88,7 +88,7 @@ async function acceptProofOperation(): Promise<{
   operations: ReturnType<typeof createPostgresRefreshOperations>
   operationId: string
 }> {
-  const operations = createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [testJobContract] })
+  const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [testJobContract] })
   const key = randomUUID()
 
   const accepted = await operations.accept({
@@ -140,8 +140,12 @@ describe('createJobRegistry', () => {
 
 describe('runOneJob', () => {
   test('runOneJob counts a coverage refresh attempt under its cohort', async () => {
-    const refreshContract = createPassthroughJobContract('interactive-player-refresh')
-    const operations = createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [refreshContract] })
+    const refreshContract = {
+      ...createPassthroughJobContract('interactive-player-refresh'),
+      cohorts: ['ranked-coverage'],
+    }
+
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [refreshContract] })
     const key = randomUUID()
 
     await operations.accept({

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { JobDefinition, Lease } from '@brawltome/queue'
-import { checkJobKinds, operationKinds } from '../src/job-contracts'
+import { checkAdmissionReservingContracts, checkJobKinds, jobContracts, operationKinds } from '../src/job-contracts'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
@@ -133,6 +133,21 @@ describe('worker job list', () => {
 
     expect(() => checkJobKinds(jobsWithoutFirst)).toThrow(`start worker: contracts without a job: ${firstKind}`)
     expect(() => checkJobKinds(jobsWithExtra)).toThrow('start worker: jobs without a contract: kind-without-contract')
+  })
+
+  test('reserves admission for player and clan refreshes, so the worker activates them once admitted', () => {
+    const reservingKinds = jobContracts.filter(({ reservesAdmission }) => reservesAdmission).map(({ kind }) => kind)
+
+    expect(reservingKinds.toSorted()).toEqual(['clan-refresh', 'interactive-player-refresh'])
+    expect(() => checkAdmissionReservingContracts(jobContracts)).not.toThrow()
+  })
+
+  test('refuses to start when no job contract reserves admission', () => {
+    const withoutReserving = jobContracts.filter(({ reservesAdmission }) => !reservesAdmission)
+
+    expect(() => checkAdmissionReservingContracts(withoutReserving)).toThrow(
+      'start worker: no job contract reserves admission',
+    )
   })
 
   test('clan refresh builds its Brawlhalla client around the admission of the running section', async () => {

@@ -1,5 +1,6 @@
 import type { Database } from '@brawltome/foundation'
 import { and, eq, lte, sql } from 'drizzle-orm'
+import type { TelemetryContract } from '../domain/queue-telemetry'
 import { buildTelemetrySnapshot } from '../domain/queue-telemetry'
 import type { DeadLetterReason, OperationsTelemetrySnapshot, WorkClass } from '../model'
 import { admissionRejectionCodes } from '../model'
@@ -79,12 +80,12 @@ async function readScheduleLateness(database: Database, observedAt: Date) {
 
 export async function inspectTelemetry(
   database: Database,
-  operationKinds: readonly string[],
+  contracts: readonly TelemetryContract[],
 ): Promise<OperationsTelemetrySnapshot> {
   const observedAt = await readDatabaseTime(database)
   const oldestPending = await readOldestPending(database, observedAt)
   const deadLetters = await readDeadLetterCounts(database)
   const scheduleLateness = await readScheduleLateness(database, observedAt)
 
-  return buildTelemetrySnapshot({ observedAt, oldestPending, deadLetters, scheduleLateness }, operationKinds)
+  return buildTelemetrySnapshot({ observedAt, oldestPending, deadLetters, scheduleLateness }, contracts)
 }

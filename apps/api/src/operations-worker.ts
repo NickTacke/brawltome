@@ -59,7 +59,6 @@ import {
   disableLeaderboardDeepCrawlSchedule,
   disableRankingRetentionSchedule,
   fetchLeaderboardPage,
-  readAppliedLeaderboardEffects,
   readRankingConfig,
   reconcileLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardSchedule,
@@ -77,7 +76,7 @@ import { Hono } from 'hono'
 import { internalSecretValid } from './auth/internal-secret'
 import { createWorkerDatabases } from './database-pools'
 import { createHealthRoutes } from './health-routes'
-import { checkJobKinds, operationKinds } from './job-contracts'
+import { checkAdmissionReservingContracts, checkJobKinds, jobContracts } from './job-contracts'
 import {
   clanWeeklySnapshotScheduleDefinition,
   leaderboardDeepCrawlScheduleDefinitions,
@@ -273,18 +272,18 @@ const workerJobs = createWorkerJobs({
 })
 
 checkJobKinds(workerJobs)
+checkAdmissionReservingContracts(jobContracts)
 
 const jobRegistry = createJobRegistry(workerJobs)
 
 const operations = createPostgresRefreshOperations(
   { database: databases.main, renewals: databases.renewals },
   {
-    operationKinds,
+    contracts: jobContracts,
     jobs: workerJobs,
     onInvalidRow: ({ operationId, kind, reason }) =>
       telemetry.logger.error('operation.claim.invalid_row', new Error(reason), { operationId, kind }),
     proofEffects: proofEffectStore,
-    readAppliedLeaderboardEffects,
   },
 )
 

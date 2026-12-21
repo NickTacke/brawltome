@@ -83,7 +83,7 @@ afterAll(async () => {
 async function createDeadLetter(value = 'sensitive-payload') {
   const operations = createPostgresRefreshOperations(
     { database },
-    { operationKinds: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
+    { contracts: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
   )
 
   const accepted = await operations.accept({
@@ -220,7 +220,7 @@ describe('dead-letter operations', () => {
   test('replay preserves scheduled provenance and stable interactive section effects', async () => {
     const operations = createPostgresRefreshOperations(
       { database },
-      { operationKinds: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
+      { contracts: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
     )
 
     const firstDueAt = new Date(Date.now() - 1_000).toISOString()
@@ -343,7 +343,7 @@ describe('dead-letter operations', () => {
   test('preserves clan, leaderboard, and projection kinds, payloads, and effect identity on replay', async () => {
     const operations = createPostgresRefreshOperations(
       { database },
-      { operationKinds: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
+      { contracts: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
     )
 
     const leaderboard = await operations.accept({
