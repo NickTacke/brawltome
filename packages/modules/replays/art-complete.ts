@@ -122,7 +122,7 @@ async function resultProblem(sql: Sql, job: LiveArtJob, result: ArtResult): Prom
   return null
 }
 
-// a predraw job's only answer is its set index: an index of its own patch, in the art bucket with every set it names,
+// a predraw job's only answer is its set index: an index of its own patch, in the art bucket with every file it names,
 // so a match job handed it never waits on a set that will never come
 async function readPredrawIndex(
   stores: { sql: Sql; artStore: ObjectStore },

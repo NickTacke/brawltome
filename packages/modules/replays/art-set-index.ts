@@ -8,6 +8,7 @@ import { parseArtPath } from './art-paths'
 // the index's words for a row that needs no set of its own
 const NOT_A_SET = new Set(['nothing to draw', 'draw per look'])
 
+// sets holds every file the index names: sets, merged groups and effects
 export type SetIndex = { patch: string; format: number; sets: string[] }
 
 export function readSetIndex(index: unknown): SetIndex | { reason: string } {
