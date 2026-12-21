@@ -51,9 +51,10 @@ another one:
 A module that hasn't been rebuilt keeps its old layout, arranged the way it grew.
 
 - `statistics` and `request-admission` still have their old layout.
-- `player` is halfway: its ranked reads and writes are in `db/` and `domain/`, but its career, names and discovery
-  facts are not.
+- `player` is halfway: its ranked profile reads and writes are in `db/`, but its career, names, leaderboard
+  observations and discovery facts are not.
 - `replays` and `replay-api` keep most of their files next to `index.ts`.
+- `match-insights` keeps its code in `src/`, and `analytics` keeps its rules in `visits/`.
 
 ## Adding a background job
 
