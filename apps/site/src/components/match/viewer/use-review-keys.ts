@@ -2,10 +2,36 @@ import type { RefObject } from 'react'
 import { useEffect, useRef } from 'react'
 import type { ViewerReviewMode } from './use-viewer-review'
 
-const typedTags = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+// inputs that take whatever is typed, as the viewer counts them; a checkbox in its View menu doesn't
+const typedInputs = new Set([
+  'text',
+  'search',
+  'email',
+  'url',
+  'tel',
+  'password',
+  'number',
+  'date',
+  'time',
+  'datetime-local',
+  'month',
+  'week',
+])
+
+function isTypedInto(target: EventTarget | null): boolean {
+  if (target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+    return true
+  }
+
+  if (target instanceof HTMLElement && target.isContentEditable) {
+    return true
+  }
+
+  return target instanceof HTMLInputElement && typedInputs.has(target.type)
+}
 
 function reviewActionOf(review: ViewerReviewMode, event: KeyboardEvent): (() => void) | undefined {
-  const isTyping = event.target instanceof HTMLElement && typedTags.has(event.target.tagName)
+  const isTyping = isTypedInto(event.target)
   const hasModifier = event.ctrlKey || event.metaKey || event.altKey
 
   if (!review.isReview || isTyping || hasModifier) {

@@ -54,6 +54,7 @@ function Harness({ onRender, handle }: HarnessProps) {
   return (
     <div ref={frameRef}>
       <button type="button">Play</button>
+      <input type="checkbox" aria-label="Hitboxes" />
       <canvas />
     </div>
   )
@@ -237,6 +238,15 @@ describe('a review on the viewer', () => {
     await settleLast('interrupted')
 
     expect(review.canStepBack).toBe(false)
+  })
+
+  test("N on a checkbox in the replay is still the review's", async () => {
+    act(() => review.switchMode(true))
+    await settleLast('arrived')
+    container.querySelector('input')?.focus()
+    press('n', container.querySelector('input'))
+
+    expect(review.stop?.key).toBe('punish-3')
   })
 
   test('a marker picked on the track heads for its stop', () => {
