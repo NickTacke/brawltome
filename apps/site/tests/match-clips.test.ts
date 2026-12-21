@@ -61,7 +61,7 @@ describe('a clip', () => {
   })
 
   test('of one attack plays what is left of its string, or only who swung when it missed', () => {
-    const swing = { timeMs: 5400, attacker: 1, targets: [2], victim: null, code: 'nair', weapon: 'Sword', damage: 10 }
+    const swing = { timeMs: 5400, attacker: 1, targets: [2], victims: [], code: 'nair', weapon: 'Sword', damage: 10 }
     const landed = clipOfSwing(story, swing)
     const missed = clipOfSwing(story, { ...swing, targets: [], damage: 0 })
 
@@ -71,13 +71,21 @@ describe('a clip', () => {
   })
 
   test('of an attack in no opening on that enemy is the hit alone', () => {
-    const hit = { timeMs: 5400, attacker: 1, targets: [3], victim: null, code: 'nair', weapon: 'Sword', damage: 10 }
+    const hit = { timeMs: 5400, attacker: 1, targets: [3], victims: [], code: 'nair', weapon: 'Sword', damage: 10 }
 
     expect(clipOfSwing(story, hit)).toMatchObject({ startMs: 5400, endMs: 5400, slots: [1, 3], damage: 10, ko: null })
   })
 
   test('of an attack on two enemies has both in the picture and runs to the KO of either', () => {
-    const swing = { timeMs: 5400, attacker: 1, targets: [3, 2], victim: 2, code: 'nair', weapon: 'Sword', damage: 20 }
+    const swing = {
+      timeMs: 5400,
+      attacker: 1,
+      targets: [3, 2],
+      victims: [2],
+      code: 'nair',
+      weapon: 'Sword',
+      damage: 20,
+    }
 
     expect(clipOfSwing(story, swing)).toMatchObject({ startMs: 5400, endMs: 7000, slots: [1, 3, 2], ko })
   })

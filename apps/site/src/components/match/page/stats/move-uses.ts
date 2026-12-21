@@ -10,8 +10,8 @@ export type MoveUse = {
   // every enemy it hit, nobody for a miss
   targets: number[]
   damage: number
-  // whose stock it took
-  victim: number | null
+  // whose stocks it took, the last one out last
+  victims: number[]
 }
 
 export type UsedMove = { code: string; uses: MoveUse[]; landed: number; damage: number }
@@ -27,8 +27,14 @@ export type UsedWeapon = {
 
 type Pressed = { weapon: string; code: string; use: MoveUse }
 
-function victimOf(swings: Swings, blows: Blow[]): number | null {
-  return blows.find((blow) => koOfBlow(swings, blow) !== null)?.target ?? null
+function victimsOf(swings: Swings, blows: Blow[]): number[] {
+  const taken = blows.flatMap((blow) => {
+    const koStep = koOfBlow(swings, blow)
+
+    return koStep === null ? [] : [{ victim: blow.target, koStep }]
+  })
+
+  return taken.toSorted((left, right) => left.koStep - right.koStep).map(({ victim }) => victim)
 }
 
 function readPressed(swings: Swings, slot: number): Pressed[] {
@@ -42,7 +48,7 @@ function readPressed(swings: Swings, slot: number): Pressed[] {
       timeMs: timeAt(swings.timeline, landing?.step ?? press.step),
       targets: blows.map(({ target }) => target),
       damage: landing?.damage ?? 0,
-      victim: victimOf(swings, blows),
+      victims: victimsOf(swings, blows),
     }
 
     return { weapon: press.weapon, code: press.code, use }

@@ -28,12 +28,20 @@ function heightOf({ targets, damage }: MoveUse): number {
   return targets.length === 0 ? missHeight : 12 + Math.min(damage / mostDamage, 1) * (tallestMark - 12)
 }
 
-function lookOf({ targets, victim }: MoveUse): MarkLook {
+function lookOf({ targets, victims }: MoveUse): MarkLook {
   if (targets.length === 0) {
     return 'miss'
   }
 
-  return victim === null ? 'hit' : 'ko'
+  return victims.length === 0 ? 'hit' : 'ko'
+}
+
+function koLabelOf({ victims }: MoveUse): string {
+  if (victims.length === 0) {
+    return ''
+  }
+
+  return victims.length === 1 ? ', KO' : `, ${victims.length} KOs`
 }
 
 type Swinger = { story: MatchStory; slot: number; weapon: string }
@@ -49,7 +57,7 @@ function UseMark({ use, code, isTabStop, story, slot, weapon }: UseMarkProps) {
     <button
       type="button"
       tabIndex={isTabStop ? 0 : -1}
-      aria-label={`${momentClock(use.timeMs)}, ${code} ${outcome}${use.victim === null ? '' : ', KO'}`}
+      aria-label={`${momentClock(use.timeMs)}, ${code} ${outcome}${koLabelOf(use)}`}
       className={`flex h-full max-w-8 min-w-0 flex-1 items-end px-px ${markPress}`}
       {...mark([clipOfSwing(story, { ...use, attacker: slot, code, weapon })])}
     >

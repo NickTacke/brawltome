@@ -132,9 +132,9 @@ function clipFrom(story: MatchStory, opening: StoryOpening, fromMs: number): Cli
 type Swing = {
   timeMs: number
   attacker: number
-  // every enemy it hit, and the one whose stock it took
+  // every enemy it hit, and those whose stocks it took, the last one out last
   targets: number[]
-  victim: number | null
+  victims: number[]
   code: string
   weapon: string
   damage: number
@@ -142,7 +142,8 @@ type Swing = {
 
 // one attack pressed: a hit plays on to the end of its string or the KO, and a miss shows only who swung
 export function clipOfSwing(story: MatchStory, swing: Swing): Clip {
-  const { timeMs, attacker, targets, victim, code } = swing
+  const { timeMs, attacker, targets, victims, code } = swing
+  const victim = victims.at(-1)
   const target = victim ?? targets[0]
 
   if (target === undefined) {

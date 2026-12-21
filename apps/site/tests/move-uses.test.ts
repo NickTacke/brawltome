@@ -86,14 +86,16 @@ describe('the moves used', () => {
   test('mark the press that took a stock, on whichever enemy it hit', () => {
     const second = hitOf(312, 'SwordDown', 6, 'Sword', 3)
 
-    const usesWhenOut = (victim: number, killer: number) =>
-      readUsedWeapons(swingsOf(withEvents(second, koOf(360, victim, killer))), story, 1)
+    const usesWhenOut = (...kos: LooseEvent[]) =>
+      readUsedWeapons(swingsOf(withEvents(second, ...kos)), story, 1)
         .flatMap((weapon) => weapon.moves)
-        .flatMap(({ code, uses }) => uses.flatMap((use) => (use.victim === null ? [] : [[code, use.victim]])))
+        .flatMap(({ code, uses }) => uses.flatMap((use) => (use.victims.length === 0 ? [] : [[code, ...use.victims]])))
 
-    expect(usesWhenOut(2, 1)).toEqual([['dlight', 2]])
-    expect(usesWhenOut(3, 1)).toEqual([['dlight', 3]])
-    expect(usesWhenOut(3, 2)).toEqual([])
+    expect(usesWhenOut(koOf(360, 2, 1))).toEqual([['dlight', 2]])
+    expect(usesWhenOut(koOf(360, 3, 1))).toEqual([['dlight', 3]])
+    expect(usesWhenOut(koOf(360, 3, 2))).toEqual([])
+    // both stocks, the last one out last
+    expect(usesWhenOut(koOf(360, 3, 1), koOf(370, 2, 1))).toEqual([['dlight', 3, 2]])
   })
 
   test('are told apart from what an attack sets off, and name the attack that joins the chakrams', () => {
@@ -160,7 +162,7 @@ describe('the weapons of a real 2v2', () => {
 
     expect(openings.length).toBeGreaterThan(0)
     expect(used.reduce((total, weapon) => total + weapon.openings, 0)).toBe(openings.length)
-    expect(uses.filter((use) => use.victim !== null)).toHaveLength(kos.length)
+    expect(uses.flatMap((use) => use.victims)).toHaveLength(kos.length)
 
     for (const { weapon, damage } of known) {
       const moves = used.find((entry) => entry.weapon === weapon)?.moves ?? []
