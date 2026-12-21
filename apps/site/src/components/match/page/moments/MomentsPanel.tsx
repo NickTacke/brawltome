@@ -66,7 +66,7 @@ function Filters({ players, filter, onFilter }: FilterProps) {
 export function MomentsPanel({ story, drive, time }: MomentsPanelProps) {
   const panelRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const progress = useMomentProgress(time, story.moments, drive.target)
+  const progress = useMomentProgress(time, story.moments, drive)
   const isFollowing = drive.hasStarted
   const { shown, filter } = drive
 

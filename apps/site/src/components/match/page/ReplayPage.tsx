@@ -65,7 +65,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
     (step: number) => {
       if (clock) {
         time.set(timeOfStep(clock, step))
-        driveRef.current.onTime(time.get())
+        driveRef.current.onStep(step)
       }
     },
     [clock, time, driveRef],
