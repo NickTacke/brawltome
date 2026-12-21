@@ -1,5 +1,4 @@
 import type { ReplayTimeline } from '@brawltome/api-client'
-import type { ReplayHitboxRun, ReplayMotion } from '../src/index.ts'
 
 // a short match of two players in the replay api's shape: player 1 walks right and is knocked out at step 60, player 2
 // stands still holding a sword
@@ -116,6 +115,8 @@ export function replayTimeline(): ReplayTimeline {
     objectAnimations: [{ class: 'a_DashForward', name: 'Ready' }],
     objectLooks: [],
     stage: null,
+    motion: null,
+    hitboxes: null,
   }
 }
 
@@ -159,7 +160,7 @@ export function replayStage(): NonNullable<ReplayTimeline['stage']> {
 }
 
 // a player's motion and one use of a move, as the api passes them on from the parser
-export function replayMotion(): ReplayMotion[] {
+export function replayMotion(): NonNullable<ReplayTimeline['motion']> {
   return [
     {
       slot: 1,
@@ -173,6 +174,6 @@ export function replayMotion(): ReplayMotion[] {
   ]
 }
 
-export function replayHitboxes(): ReplayHitboxRun[] {
+export function replayHitboxes(): NonNullable<ReplayTimeline['hitboxes']> {
   return [{ player: 1, move: 'BaseNeutral', from: 20, steps: [[[0, 160, 60.5, 45, 33]], [[1, 161, 60, 45, 33]]] }]
 }

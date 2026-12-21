@@ -65,6 +65,8 @@ const timeline = {
   objectAnimations: playback.objectAnimations.map(nameOf),
   objectLooks: [],
   stage: null,
+  motion: null,
+  hitboxes: null,
 }
 
 await Bun.write(target, gzipSync(JSON.stringify(timeline)))

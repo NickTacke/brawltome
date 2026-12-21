@@ -97,6 +97,21 @@ const timeline: ReplayTimelineContract = {
       softTop: true,
     },
   },
+  motion: [
+    {
+      slot: 1,
+      from: 3,
+      x: [105, 0, null, 7],
+      y: [-20, -1, 0, -2],
+      vx: [0, 125, 0, 0],
+      vy: [-50, 0, 0, 125],
+      fastFall: [
+        [3, false],
+        [5, true],
+      ],
+    },
+  ],
+  hitboxes: [{ player: 1, move: 'SwordNLight', from: 102, steps: [[[0, 160, 60.5, 45, 33]], [[0, 161, 60, 45, 33]]] }],
 }
 
 describe('replay timeline contract', () => {
@@ -104,13 +119,21 @@ describe('replay timeline contract', () => {
     expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
   })
 
-  test('reads a timeline from an older parser, without the stage', () => {
-    expect(replayTimelineSchema.parse({ ...timeline, stage: null })).toEqual({ ...timeline, stage: null })
+  test('reads a timeline from an older parser, without the stage, motion or hitboxes', () => {
+    const older = { ...timeline, stage: null, motion: null, hitboxes: null }
+
+    expect(replayTimelineSchema.parse(older)).toEqual(older)
+  })
+
+  test('refuses a motion value that is not a whole number', () => {
+    const motion = [{ ...timeline.motion?.[0], x: [10.5] }]
+
+    expect(replayTimelineSchema.safeParse({ ...timeline, motion }).success).toBe(false)
   })
 
   // a site checking our answers with this schema keeps working when a later release adds a field
   test('takes a timeline with a field it does not know yet', () => {
-    expect(replayTimelineSchema.safeParse({ ...timeline, hitboxes: [] }).success).toBe(true)
+    expect(replayTimelineSchema.safeParse({ ...timeline, hurtboxes: [] }).success).toBe(true)
   })
 
   test('refuses a timeline of another version', () => {

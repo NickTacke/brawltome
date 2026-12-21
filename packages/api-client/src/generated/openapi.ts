@@ -70,7 +70,7 @@ export interface paths {
         };
         /**
          * Get the full timeline
-         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 150 KB for a 1v1 and 300 KB for a 2v2. Version 1 only adds fields, so ignore fields you don't know.
+         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 170 KB for a 2.5-minute 1v1 and 340 KB for a 2v2, about five times that without. Version 1 only adds fields, so ignore fields you don't know.
          */
         get: operations["replayApi.timeline"];
         put?: never;
@@ -1220,6 +1220,42 @@ export interface operations {
                                 softTop: boolean;
                             };
                         } | null;
+                        /** @description Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level units per 1/24 s (the sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. A player the game stopped listing gets no values after that, so the lists can end before the match does. Null from older parser versions */
+                        motion: {
+                            slot: number;
+                            /** @description Step of the first value */
+                            from: number;
+                            /** @description Where the player is, as `positions`, in tenths of a level unit, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 10. Null for a step the game held no number, which the next change skips */
+                            x: (number | null)[];
+                            /** @description Where the player is, as `positions`, in tenths of a level unit, y down, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 10. Null for a step the game held no number, which the next change skips */
+                            y: (number | null)[];
+                            /** @description Velocity in hundredths of a level unit per 1/24 s, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 100. Null for a step the game held no number, which the next change skips */
+                            vx: (number | null)[];
+                            /** @description Velocity in hundredths of a level unit per 1/24 s, y down, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 100. Null for a step the game held no number, which the next change skips */
+                            vy: (number | null)[];
+                            /** @description True while the game asks for the fast fall animation (down held in the air). It plays only when no other animation takes over */
+                            fastFall: [
+                                number,
+                                boolean
+                            ][];
+                        }[] | null;
+                        /** @description Where players' moves reach: each use of a move over the steps in a row the game asked where it reaches, in the order they started. Only the players' own moves, not companions'. A part of a kind the game never asks about is left out. Null from older parser versions */
+                        hitboxes: {
+                            /** @description Player whose move it is */
+                            player: number;
+                            /** @description The power in the game data, such as `BaseNeutralCombo` */
+                            move: string;
+                            /** @description Step of the first entry in `steps` */
+                            from: number;
+                            /** @description One entry per step from `from`, in a row: the parts the game asked about at that step */
+                            steps: [
+                                number,
+                                number,
+                                number,
+                                number,
+                                number
+                            ][][];
+                        }[] | null;
                     };
                 };
             };

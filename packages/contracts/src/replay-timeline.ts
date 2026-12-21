@@ -181,6 +181,47 @@ const stageSchema = z.object({
   blastZones: blastZonesSchema.optional(),
 })
 
+// a value at every step as bh-native writes it: whole numbers of 1/perUnit, each the change from the last number
+function deltasOf(what: string, perUnit: number) {
+  return z
+    .array(z.number().int().nullable())
+    .describe(
+      `${what}, one per step from \`from\`. Each number is the change from the last number before it, the first ` +
+        `from 0: add them up and divide by ${perUnit}. Null for a step the game held no number, which the next ` +
+        'change skips',
+    )
+}
+
+const motionSchema = z.object({
+  slot,
+  from: step.describe('Step of the first value'),
+  x: deltasOf('Where the player is, as `positions`, in tenths of a level unit', 10),
+  y: deltasOf('Where the player is, as `positions`, in tenths of a level unit, y down', 10),
+  vx: deltasOf('Velocity in hundredths of a level unit per 1/24 s', 100),
+  vy: deltasOf('Velocity in hundredths of a level unit per 1/24 s, y down', 100),
+  fastFall: seriesOf(z.boolean()).describe(
+    'True while the game asks for the fast fall animation (down held in the air). It plays only when no other ' +
+      'animation takes over',
+  ),
+})
+
+const hitboxPartSchema = z
+  .tuple([z.number().int().nonnegative(), z.number(), z.number(), z.number(), z.number()])
+  .describe(
+    "`[part, x, y, radiusX, radiusY]`: `part` the index of the part in the move's per-part lists in the game's " +
+      'power data, the centre `x`, `y` in level units (y down), and half the width and half the height, to a ' +
+      'tenth. The game tests the capsule that fits this box, its radius the smaller of the two',
+  )
+
+const hitboxRunSchema = z.object({
+  player: slot.describe('Player whose move it is'),
+  move: z.string().describe('The power in the game data, such as `BaseNeutralCombo`'),
+  from: step.describe('Step of the first entry in `steps`'),
+  steps: z
+    .array(z.array(hitboxPartSchema))
+    .describe('One entry per step from `from`, in a row: the parts the game asked about at that step'),
+})
+
 const trackSchema = z.object({
   slot,
   from: step.describe('Step of the first sample'),
@@ -218,6 +259,24 @@ export const replayTimelineSchema = z
     objectAnimations: z.array(animationNameSchema).describe('Object animations, by the index `objects.animation` uses'),
     objectLooks: z.array(lookSchema).describe('By the index `objects.look` uses'),
     stage: stageSchema.nullable().describe('The level as the game uses it. Null from older parser versions'),
+    motion: z
+      .array(motionSchema)
+      .nullable()
+      .describe(
+        "Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level " +
+          'units per 1/24 s (the sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a ' +
+          'step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. ' +
+          'A player the game stopped listing gets no values after that, so the lists can end before the match does. ' +
+          'Null from older parser versions',
+      ),
+    hitboxes: z
+      .array(hitboxRunSchema)
+      .nullable()
+      .describe(
+        "Where players' moves reach: each use of a move over the steps in a row the game asked where it reaches, " +
+          "in the order they started. Only the players' own moves, not companions'. A part of a kind the game " +
+          'never asks about is left out. Null from older parser versions',
+      ),
   })
   .meta({ id: 'ReplayTimeline' })
 

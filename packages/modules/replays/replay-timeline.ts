@@ -88,8 +88,10 @@ const timelineSchema = z.object({
   objects: z.array(objectSchema).default([]),
   objectAnimations: animationNamesSchema,
   objectLooks: z.array(lookSchema).default([]),
-  // the stage leaves as bh-native writes it, so the contract reads it (stageOf)
+  // these leave as bh-native writes them (motion keyed by slot), so the contract reads them, each on its own
   stage: z.unknown().optional(),
+  motion: z.unknown().optional(),
+  hitboxes: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -132,19 +134,38 @@ export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineC
     objects: timeline.objects.map(objectOf),
     objectAnimations: timeline.objectAnimations.map(animationNameOf),
     objectLooks: timeline.objectLooks.map(lookOf),
-    stage: stageOf(timeline.stage),
+    stage: readOnItsOwn('stage', timeline.stage),
+    motion: readOnItsOwn('motion', motionBySlot(timeline.motion)),
+    hitboxes: readOnItsOwn('hitboxes', timeline.hitboxes),
   }
 
   // the contract is what leaves BrawlTome, so it says what the timeline is, not the shapes above
   return replayTimelineSchema.parse(trimmed)
 }
 
-// bh-native writes NaN as null, so one unreadable value can break the stage's shape. only the stage drops out then,
-// not the whole timeline
-function stageOf(stage: unknown): ReplayTimelineContract['stage'] {
-  const read = replayTimelineSchema.shape.stage.safeParse(stage ?? null)
+type OwnField = 'stage' | 'motion' | 'hitboxes'
+
+// bh-native writes NaN as null, so one unreadable value can break a field's shape. only that field drops out then,
+// as null, not the whole timeline; the timeline's own parse types what is left
+function readOnItsOwn(field: OwnField, value: unknown): unknown {
+  const read = replayTimelineSchema.shape[field].safeParse(value ?? null)
 
   return read.success ? read.data : null
+}
+
+const motionLineSchema = z.record(z.string(), z.record(z.string(), z.unknown()))
+
+// the line keys motion by player slot like positions; the contract lists it with the slot in each entry
+function motionBySlot(motion: unknown): unknown {
+  const read = motionLineSchema.safeParse(motion)
+
+  if (!read.success) {
+    return motion
+  }
+
+  return Object.entries(read.data)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, series]) => ({ slot: Number(slot), ...series }))
 }
 
 function positionsOf(positions: Timeline['positions']): ReplayTimelineContract['positions'] {

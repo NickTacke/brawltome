@@ -99,5 +99,7 @@ export function viewerTimeline(): ReplayTimeline {
     objectAnimations: [{ class: 'a__AnimationWeaponHammer', name: 'Thrown' }],
     objectLooks: [],
     stage: null,
+    motion: null,
+    hitboxes: null,
   }
 }
