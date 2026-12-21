@@ -33,7 +33,7 @@ that owns the job, not to this schema.
   (`run-one-job.ts`, `run-sections.ts`)
 - `lease-fences.ts`: checks that run inside another module's transaction, so its write only commits while the lease
   is held. `acquireActiveLeaseInTransaction` is `acquireActiveLease` for a module that writes through drizzle
-- `model.ts`: the types other modules share, and the statistics kinds, which haven't moved to their module yet
+- `model.ts`: the types other modules share
 - `operator-auth.ts`: the token check for the dead-letter CLI
 - `testing.ts`: helpers for tests, exported as `@brawltome/queue/testing`
 
@@ -45,7 +45,9 @@ Everything other packages may import is exported from `index.ts`:
 - `createPostgresRefreshOperations`: the queue bound to a database, for the API and the worker. It takes the app's
   job contracts. Its telemetry reports a dead-letter series for each kind, and schedules follow each kind's contract
 - `createPostgresDeadLetterOperations` and `authenticateDeadLetterOperator`: for the dead-letter CLI, with the
-  `DeadLetterHooks` types the owners fill in
+  `DeadLetterHooks` types the owners fill in. An owner's describer lists its effect rows by name, and an inspection
+  passes them on unread in `ownerEffects`, next to the queue's own `interactiveEffects`. The app decides how the CLI
+  prints them, so a new field name also goes into the layout in `apps/api/src/dead-letter-hooks.ts`
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
 - `createJobRegistry` and `runOneJob`: for the worker's dispatch
 - `runSections`, `waitForRenewal`, `completeWithProofEffect`: pieces a job can use to run

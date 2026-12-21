@@ -104,7 +104,7 @@ parser recorded them.
 | `launchesAt(timeline, step)` | each player still in the stun of their last launch, with the launch and `progress`, 0 at the hit and 1 when the stun ends. A new hit starts the stun over |
 | `launchDirection(angle)` | the unit vector a launch's `angle` (or `angleBeforeDi`) sends a player along, in level units, y down |
 
-`timelineFromReplay` leaves `motion` and `hitboxes` out; read them from the API's timeline.
+`timelineFromReplay` leaves `motion`, `hitboxes` and `casts` out; read them from the API's timeline.
 
 ## Tints
 

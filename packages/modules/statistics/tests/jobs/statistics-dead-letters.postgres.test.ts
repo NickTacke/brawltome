@@ -123,9 +123,9 @@ describe('statistics dead letters', () => {
   test('replays a reserved Statistics collection with stable effect identity', async () => {
     const { operations, original, operationKey } = await createCollectionDeadLetter()
 
-    expect((await deadLetters.inspectDeadLetter(original.operationId))?.statisticsEffects).toEqual([
-      expect.objectContaining({ operationKey, kind: 'statistics-ranked-collection' }),
-    ])
+    expect((await deadLetters.inspectDeadLetter(original.operationId))?.ownerEffects).toEqual({
+      statisticsEffects: [expect.objectContaining({ operationKey, kind: 'statistics-ranked-collection' })],
+    })
 
     const replayed = await deadLetters.replayDeadLetter({
       operationId: original.operationId,
@@ -214,10 +214,8 @@ describe('statistics dead letters', () => {
 
     const inspected = await deadLetters.inspectDeadLetter(lease.operationId)
 
-    expect(inspected?.statisticsPublicationEffects).toEqual([
-      { operationKey, leaseToken: lease.leaseToken, createdAt: expect.any(String) },
-    ])
-
-    expect(inspected?.statisticsEffects).toEqual([])
+    expect(inspected?.ownerEffects).toEqual({
+      statisticsPublicationEffects: [{ operationKey, leaseToken: lease.leaseToken, createdAt: expect.any(String) }],
+    })
   })
 })

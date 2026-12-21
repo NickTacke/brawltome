@@ -73,6 +73,7 @@ The viewer keeps one size in every state.
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
+| `playerColors` | `Record<number, string>` | | a colour per `slot`, everywhere a player's colour shows, the `color` and `ownerColor` an art adapter gets included. Plain colours such as `#3987e5` or `rgb(…)`; `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects renders differently on the server and the client |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown, 16 ms each; fractional between two |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 2 |
@@ -86,9 +87,10 @@ The viewer keeps one size in every state.
 | `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the move to its step |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
-| `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px |
+| `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
 | `onSeek` | `(step: number) => void` | | a seek from the viewer's own controls or keys, a marker and play restarting at the end included. Before `onMarkerSelect`. Not playback, nor the handle's calls |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
+| `children` | `ReactNode` | | the page's own content, under the control bar inside the viewer, so it goes fullscreen with it. In fullscreen the stage shrinks to leave room for it, and content taller than 40% of the screen scrolls. It mounts again when the viewer changes state (waiting, playing, failed, Try again, a new `src`), so keep state that must last in the page |
 | `className`, `style` | | | on the outer element |
 
 To own a value that has a `default…` prop, pass it with its `on…Change`: the viewer then only moves when the page
@@ -136,13 +138,17 @@ Playing on or changing the speed keeps it going.
 | `hurtboxes` | the capsule hits are tested against, at the steps the game tested the player |
 | `launches` | through the stun, an arrow from the hit along the launch, longer the stronger it is, and a faint one for the angle before DI |
 
-The View menu has a toggle for each overlay the replay has data for.
+The View menu has a toggle for each overlay the replay has data for. The viewer doesn't draw `casts` yet.
 
 ## Keyboard
 
-Keys work while focus is inside the viewer, or after a click on it while nothing else has focus. The track marks
-each KO in the colour of the player knocked out. With the track focused, the arrow keys move a second and Page Up and
-Page Down ten, even with `keyboard` off.
+Keys work while focus is inside the viewer, except while typing into a field, or after a click on it while nothing
+else has focus. The track marks each KO in the colour of the player knocked out. With the track focused, the arrow
+keys move a second and Page Up and Page Down ten, even with `keyboard` off.
+
+Inside `children`, a field, a range, a radio and any key the content calls `preventDefault` on keep the key. A key
+the page blocks on the document or the window still reaches the viewer, unless React renders into the document
+itself.
 
 | Key | |
 | --- | --- |

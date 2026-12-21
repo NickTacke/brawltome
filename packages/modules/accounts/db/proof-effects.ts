@@ -1,7 +1,6 @@
 import type { Database, Queryable } from '@brawltome/foundation'
 import { jsonb } from '@brawltome/foundation'
 import type {
-  DeadLetterInspection,
   EffectState,
   ProofEffectPayload,
   ProofEffectStore,
@@ -27,6 +26,8 @@ export const proofEffects = accountsSchema.table('proof_effects', {
 
 type EffectLookup = { effectOperationId: string }
 
+type ProofEffectRow = { operationKey: string; effectValue: ProofEffectPayload; createdAt: string }
+
 export async function proofEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM accounts.proof_effects
@@ -36,10 +37,7 @@ export async function proofEffectState(sql: Queryable, lease: EffectLookup): Pro
   return effect ? 'acknowledged' : 'none'
 }
 
-export async function readProofEffects(
-  transaction: Transaction,
-  effectOperationId: string,
-): Promise<DeadLetterInspection['proofEffects']> {
+export async function readProofEffects(transaction: Transaction, effectOperationId: string): Promise<ProofEffectRow[]> {
   const rows = await transaction
     .select()
     .from(proofEffects)

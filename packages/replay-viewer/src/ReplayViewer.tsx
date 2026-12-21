@@ -6,7 +6,8 @@ import { lateErrors } from './late-errors'
 import type { PlayerInfo } from './match'
 import type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
 import { GAME_ASPECT_RATIO, MatchPlayer } from './player/MatchPlayer'
-import { playerColors } from './slot-colors'
+import type { PageColors } from './slot-colors'
+import { matchColors } from './slot-colors'
 import { frameMessageOf, isOnItsWay } from './source/frame-message'
 import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/replay-answer'
 import { useReplaySource } from './source/use-replay-source'
@@ -20,12 +21,15 @@ export type ReplayViewerProps = ViewOptions & {
   src?: string
   // that same answer, for a page that has it already. with src too, the viewer asks src again until it is ready
   replay?: ReplayAnswer
+  // a colour per slot, over the viewer's own, so the match reads in the page's colours. slots left out keep the
+  // viewer's
+  playerColors?: PageColors
 }
 
 type ReadyAnswer = Extract<ReplayAnswer, { state: 'ready' }>
 
-function playersOf(match: ReplayMatchInput): PlayerInfo[] {
-  const colors = playerColors(match.players, match.hasTeams)
+function playersOf(match: ReplayMatchInput, pageColors: PageColors | undefined): PlayerInfo[] {
+  const colors = matchColors(match.players, match.hasTeams, pageColors)
 
   return match.players.map((player) => ({
     slot: player.slot,
@@ -54,12 +58,18 @@ function useReplayArt(art: ReplayArtInput, onError: ((error: Error) => void) | u
   return { adapter, loaded }
 }
 
-type ReadyPlayerProps = ViewOptions & { answer: ReadyAnswer; viewerRef: Ref<ReplayViewerHandle>; onRetry: () => void }
+type ReadyPlayerProps = ViewOptions & {
+  answer: ReadyAnswer
+  viewerRef: Ref<ReplayViewerHandle>
+  onRetry: () => void
+  playerColors: PageColors | undefined
+}
 
 function ReadyPlayer(props: ReadyPlayerProps) {
-  const { answer, viewerRef, ...view } = props
+  const { answer, viewerRef, playerColors: pageColors, ...view } = props
   const { adapter, loaded } = useReplayArt(answer.art, props.onError)
-  const players = useMemo(() => playersOf(answer.match), [answer.match])
+  // the match player keys its players by content, so a new object with the same colours changes nothing
+  const players = useMemo(() => playersOf(answer.match, pageColors), [answer.match, pageColors])
 
   return (
     <MatchPlayer
@@ -74,7 +84,7 @@ function ReadyPlayer(props: ReadyPlayerProps) {
 }
 
 function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHandle>) {
-  const { src, replay, ...view } = props
+  const { src, replay, playerColors: pageColors, ...view } = props
   const { source, retry } = useReplaySource({ src, replay, onError: props.onError })
   // a new attempt mounts the player afresh, which loads its art again
   const [artAttempt, setArtAttempt] = useState(0)
@@ -82,7 +92,16 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
   const message = frameMessageOf(source)
 
   if (!message && source.status === 'answered' && source.answer.state === 'ready') {
-    return <ReadyPlayer key={artAttempt} {...view} answer={source.answer} viewerRef={ref} onRetry={retryArt} />
+    return (
+      <ReadyPlayer
+        key={artAttempt}
+        {...view}
+        answer={source.answer}
+        viewerRef={ref}
+        onRetry={retryArt}
+        playerColors={pageColors}
+      />
+    )
   }
 
   const match = message?.match ?? null
@@ -95,9 +114,11 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       className={view.className}
       style={view.style}
       aspectRatio={view.aspectRatio ?? GAME_ASPECT_RATIO}
-      stage={message ? <FrameState message={message} onRetry={retry} /> : null}
+      stage={message ? <FrameState message={message} playerColors={pageColors} onRetry={retry} /> : null}
       bar={bar}
-    />
+    >
+      {view.children}
+    </ViewerShell>
   )
 }
 

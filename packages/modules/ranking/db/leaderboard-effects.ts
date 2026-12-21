@@ -1,11 +1,5 @@
 import type { Queryable } from '@brawltome/foundation'
-import type {
-  DeadLetterInspection,
-  EffectState,
-  HeldLeaderboardLease,
-  LeaderboardEffectResult,
-  Transaction,
-} from '@brawltome/queue'
+import type { EffectState, HeldLeaderboardLease, LeaderboardEffectResult, Transaction } from '@brawltome/queue'
 import { asc, eq, inArray, sql as sqlFragment } from 'drizzle-orm'
 import { bigint, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
@@ -23,6 +17,8 @@ export const leaderboardEffects = rankingsSchema.table('leaderboard_effects', {
 
 type EffectLookup = { effectOperationId: string }
 
+type LeaderboardEffectRow = { operationKey: string; leaseToken: number; createdAt: string }
+
 export async function leaderboardEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM rankings.leaderboard_effects
@@ -35,7 +31,7 @@ export async function leaderboardEffectState(sql: Queryable, lease: EffectLookup
 export async function readLeaderboardEffects(
   transaction: Transaction,
   effectOperationId: string,
-): Promise<DeadLetterInspection['leaderboardEffects']> {
+): Promise<LeaderboardEffectRow[]> {
   const rows = await transaction
     .select()
     .from(leaderboardEffects)

@@ -70,7 +70,7 @@ export interface paths {
         };
         /**
          * Get the full timeline
-         * @description Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
+         * @description Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
          */
         get: operations["replayApi.timeline"];
         put?: never;
@@ -1269,6 +1269,21 @@ export interface operations {
                             di: string;
                             /** @description Null without DI. The game may still change the impulse after DI, so the difference to `angle` is not always the DI alone */
                             angleBeforeDi: number | null;
+                        }[] | null;
+                        /** @description Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs as moves */
+                        casts: {
+                            /** @description Step the move started */
+                            step: number;
+                            player: number;
+                            /** @description Power in the game data, such as `LanceNeutral` */
+                            move: string;
+                            powerId: number;
+                            /** @description 32 unsigned bits as the move started. Not named yet */
+                            flags: number;
+                            /** @description The spent version, such as a recovery used again before landing */
+                            exhausted: boolean;
+                            /** @description Index in `casts` of the move this one follows up. Null for a move started on its own, or when that move was left out */
+                            parent: number | null;
                         }[] | null;
                     };
                 };

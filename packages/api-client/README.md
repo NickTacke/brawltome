@@ -110,6 +110,7 @@ only adds fields. Their parts have names too:
 | `ReplayHitboxRun` | one of `timeline.hitboxes` |
 | `ReplayHurtbox` | one of `timeline.hurtboxes` |
 | `ReplayLaunch` | one of `timeline.launches` |
+| `ReplayCast` | one of `timeline.casts` |
 
 ## Errors
 

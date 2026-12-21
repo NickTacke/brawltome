@@ -1,11 +1,13 @@
-import type {
-  JobContract,
-  StatisticsCollectionKind,
-  StatisticsCollectionPayload,
-  StatisticsLegendMetaPublicationPayload,
-  StatisticsPublicationPayload,
-} from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
 import { hasOnlyFields, isPositiveInteger, readPayloadObject } from '@brawltome/queue'
+
+export const statisticsCollectionKinds = ['statistics-ranked-collection', 'statistics-lifetime-collection'] as const
+export type StatisticsCollectionKind = (typeof statisticsCollectionKinds)[number]
+export type StatisticsPublicationKind = 'statistics-publication'
+export type StatisticsLegendMetaPublicationKind = 'statistics-legend-meta-publication'
+export type StatisticsCollectionPayload = { cohortId: string; brawlhallaId: number }
+export type StatisticsPublicationPayload = { generationId: string; product: 'ranked' | 'lifetime' }
+export type StatisticsLegendMetaPublicationPayload = { generationId: string }
 
 export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -50,7 +52,9 @@ function parsePublicationPayload(value: unknown): StatisticsPublicationPayload {
   return { generationId, product }
 }
 
-export const statisticsPublicationContract: JobContract<StatisticsPublicationPayload> = {
+export const statisticsPublicationContract: JobContract<StatisticsPublicationPayload> & {
+  kind: StatisticsPublicationKind
+} = {
   kind: 'statistics-publication',
   workClasses: ['global-statistics'],
   parsePayload: parsePublicationPayload,
@@ -71,7 +75,9 @@ function parseLegendMetaPublicationPayload(value: unknown): StatisticsLegendMeta
   return { generationId }
 }
 
-export const statisticsLegendMetaPublicationContract: JobContract<StatisticsLegendMetaPublicationPayload> = {
+export const statisticsLegendMetaPublicationContract: JobContract<StatisticsLegendMetaPublicationPayload> & {
+  kind: StatisticsLegendMetaPublicationKind
+} = {
   kind: 'statistics-legend-meta-publication',
   workClasses: ['global-statistics'],
   parsePayload: parseLegendMetaPublicationPayload,

@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes` and `launches` are null, and `playerLooks` is\nempty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts when the parse is\ndone, and a done parse carries the same `art` as `GET /replay-api/parses/{id}/art`.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 10 s. Takes about a minute, two when busy |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | Drawn again the next time BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts when the parse is\ndone, and a done parse carries the same `art` as `GET /replay-api/parses/{id}/art`.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 10 s. Takes about a minute, two when busy |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | Drawn again the next time BrawlTome rebuilds its art |\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
     }
   ],
   "components": {
@@ -2228,7 +2228,7 @@
       "get": {
         "operationId": "replayApi.timeline",
         "summary": "Get the full timeline",
-        "description": "Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.",
+        "description": "Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.",
         "tags": [
           "replay-api"
         ],
@@ -3756,6 +3756,69 @@
                         }
                       ],
                       "description": "Hits that knocked a player back, in step order, with the no-damage hits `events` leaves out. Drift in hitstun is in `motion`"
+                    },
+                    "casts": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step the move started"
+                              },
+                              "player": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "move": {
+                                "type": "string",
+                                "description": "Power in the game data, such as `LanceNeutral`"
+                              },
+                              "powerId": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "flags": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 4294967295,
+                                "description": "32 unsigned bits as the move started. Not named yet"
+                              },
+                              "exhausted": {
+                                "type": "boolean",
+                                "description": "The spent version, such as a recovery used again before landing"
+                              },
+                              "parent": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Index in `casts` of the move this one follows up. Null for a move started on its own, or when that move was left out"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "player",
+                              "move",
+                              "powerId",
+                              "flags",
+                              "exhausted",
+                              "parent"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs as moves"
                     }
                   },
                   "required": [
@@ -3778,7 +3841,8 @@
                     "motion",
                     "hitboxes",
                     "hurtboxes",
-                    "launches"
+                    "launches",
+                    "casts"
                   ]
                 }
               }

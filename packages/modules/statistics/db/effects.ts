@@ -1,7 +1,8 @@
 import type { Queryable } from '@brawltome/foundation'
-import type { DeadLetterInspection, EffectState, StatisticsCollectionKind, Transaction } from '@brawltome/queue'
+import type { EffectState, Transaction } from '@brawltome/queue'
 import { asc, eq, sql as sqlFragment } from 'drizzle-orm'
 import { bigint, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import type { StatisticsCollectionKind } from '../jobs/statistics-job-contracts'
 
 const statisticsSchema = pgSchema('statistics')
 
@@ -41,6 +42,15 @@ export const statisticsLegendMetaPublicationEffects = statisticsSchema.table(
 
 type EffectLookup = { effectOperationId: string }
 
+type StatisticsCollectionEffectRow = {
+  operationKey: string
+  kind: StatisticsCollectionKind
+  leaseToken: number
+  createdAt: string
+}
+
+type StatisticsPublicationEffectRow = { operationKey: string; leaseToken: number; createdAt: string }
+
 export async function statisticsCollectionEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
     SELECT operation_id FROM statistics.statistics_collection_effects
@@ -72,7 +82,7 @@ export async function legendMetaPublicationEffectState(sql: Queryable, lease: Ef
 export async function readStatisticsEffects(
   transaction: Transaction,
   effectOperationId: string,
-): Promise<DeadLetterInspection['statisticsEffects']> {
+): Promise<StatisticsCollectionEffectRow[]> {
   const rows = await transaction
     .select()
     .from(statisticsCollectionEffects)
@@ -91,7 +101,7 @@ export async function readStatisticsEffects(
 export async function readStatisticsPublicationEffects(
   transaction: Transaction,
   effectOperationId: string,
-): Promise<DeadLetterInspection['statisticsPublicationEffects']> {
+): Promise<StatisticsPublicationEffectRow[]> {
   const rows = await transaction.execute<{
     operation_key: string
     lease_token: string | number

@@ -209,6 +209,29 @@ const launchSchema = z.object({
     ),
 })
 
+const castSchema = z.object({
+  step: step.describe('Step the move started'),
+  player: slot,
+  move: z.string().describe('Power in the game data, such as `LanceNeutral`'),
+  powerId: z.number().int().nonnegative(),
+  flags: z
+    .number()
+    .int()
+    .min(0)
+    .max(2 ** 32 - 1)
+    .describe('32 unsigned bits as the move started. Not named yet'),
+  exhausted: z.boolean().describe('The spent version, such as a recovery used again before landing'),
+  parent: z
+    .number()
+    .int()
+    .nonnegative()
+    .nullable()
+    .describe(
+      'Index in `casts` of the move this one follows up. Null for a move started on its own, or when that move ' +
+        'was left out',
+    ),
+})
+
 const hitboxRunSchema = z.object({
   player: slot,
   move: z.string().describe('Power in the game data, such as `BaseNeutralCombo`'),
@@ -284,6 +307,13 @@ export const replayTimelineSchema = z
       .describe(
         'Hits that knocked a player back, in step order, with the no-damage hits `events` leaves out. Drift in ' +
           'hitstun is in `motion`',
+      ),
+    casts: z
+      .array(castSchema)
+      .nullable()
+      .describe(
+        'Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs ' +
+          'as moves',
       ),
   })
   .meta({ id: 'ReplayTimeline' })

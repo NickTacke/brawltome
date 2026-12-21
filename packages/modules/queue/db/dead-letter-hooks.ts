@@ -1,16 +1,8 @@
-import type { DeadLetterInspection } from '../model'
+import type { OwnerEffects } from '../model'
 import type { Transaction } from './transaction'
 
 // interactive section rows are the queue's own table, so it reads them for every kind itself
-export type DeadLetterEffects = Pick<
-  DeadLetterInspection,
-  'proofEffects' | 'leaderboardEffects' | 'statisticsEffects' | 'statisticsPublicationEffects'
->
-
-export type EffectDescriber = (
-  transaction: Transaction,
-  effectOperationId: string,
-) => Promise<Partial<DeadLetterEffects>>
+export type EffectDescriber = (transaction: Transaction, effectOperationId: string) => Promise<OwnerEffects>
 
 export type ReplayGuardTarget = { kind: string; effectOperationId: string }
 

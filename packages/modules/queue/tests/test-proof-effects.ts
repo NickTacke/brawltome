@@ -1,5 +1,5 @@
 import type { Database, Queryable } from '@brawltome/foundation'
-import type { DeadLetterInspection, ProofEffectStore, ProofEffectWrite, Transaction } from '@brawltome/queue'
+import type { ProofEffectPayload, ProofEffectStore, ProofEffectWrite, Transaction } from '@brawltome/queue'
 import { sql as sqlFragment } from 'drizzle-orm'
 
 // a queue-only test database keeps this table in the queue's schema; only accounts' migration moves it
@@ -21,10 +21,12 @@ async function readTestRows(database: Database, operationId: string) {
 
 export const testProofEffects: ProofEffectStore = { write: testWriteProofEffect, readRows: readTestRows }
 
+type TestProofEffectRow = { operationKey: string; effectValue: ProofEffectPayload; createdAt: string }
+
 export async function readTestProofEffects(
   transaction: Transaction,
   effectOperationId: string,
-): Promise<DeadLetterInspection['proofEffects']> {
+): Promise<TestProofEffectRow[]> {
   const rows = await transaction.execute<{
     operation_key: string
     effect_value: { value: string }

@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import { and, asc, eq } from 'drizzle-orm'
 import type { DeadLetterInspection } from '../model'
-import type { DeadLetterEffects, DeadLetterHooks } from './dead-letter-hooks'
+import type { DeadLetterHooks } from './dead-letter-hooks'
 import { deadLetterListColumns, toDeadLetterListItem } from './dead-letter-list-item'
 import { readInteractiveEffects } from './read-effect-rows'
 import { readOnlySnapshot } from './read-only-snapshot'
@@ -79,15 +79,6 @@ async function readAuditActions(
   }))
 }
 
-// an inspection always has these fields, in this order; a field no one fills stays empty
-const noEffects: Pick<DeadLetterInspection, keyof DeadLetterEffects | 'interactiveEffects'> = {
-  proofEffects: [],
-  interactiveEffects: [],
-  leaderboardEffects: [],
-  statisticsEffects: [],
-  statisticsPublicationEffects: [],
-}
-
 async function readDeadLetterOperation(transaction: Transaction, operationId: string) {
   const [row] = await transaction
     .select({
@@ -119,10 +110,10 @@ export async function inspectDeadLetter(
 
     const describeEffects = hooks.describeEffects.get(row.kind)
 
-    const [attemptRows, interactiveEffects, describedEffects, schedule, auditActions] = await Promise.all([
+    const [attemptRows, interactiveEffects, ownerEffects, schedule, auditActions] = await Promise.all([
       readAttempts(transaction, operationId),
       readInteractiveEffects(transaction, row.effectOperationId),
-      describeEffects ? describeEffects(transaction, row.effectOperationId) : undefined,
+      describeEffects ? describeEffects(transaction, row.effectOperationId) : {},
       readOriginSchedule(transaction, operationId),
       readAuditActions(transaction, operationId),
     ])
@@ -136,9 +127,8 @@ export async function inspectDeadLetter(
         replayedFromOperationId: row.replayedFromOperationId,
       },
       attempts: attemptRows,
-      ...noEffects,
-      ...describedEffects,
       interactiveEffects,
+      ownerEffects,
       schedule,
       auditActions,
     }
