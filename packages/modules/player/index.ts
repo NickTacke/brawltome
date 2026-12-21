@@ -23,6 +23,7 @@ import { addLeaderboardTeamObservationsSecondPlayerIndex } from './migrations/00
 import { movePrimaryMonitoringWatermark } from './migrations/0021-move-primary-monitoring-watermark'
 import { dropPrimaryMonitoringWatermarkView } from './migrations/0022-drop-primary-monitoring-watermark-view'
 import { addTeammateNameSignals } from './migrations/0023-add-teammate-name-signals'
+import { dropRankedPulseTables } from './migrations/0024-drop-ranked-pulse-tables'
 
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
@@ -206,6 +207,7 @@ const migrations = [
   movePrimaryMonitoringWatermark,
   dropPrimaryMonitoringWatermarkView,
   addTeammateNameSignals,
+  dropRankedPulseTables,
 ] as const
 
 export const playerModule = {
