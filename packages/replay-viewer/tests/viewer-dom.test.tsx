@@ -605,6 +605,23 @@ describe('the control bar', () => {
     expect(document.activeElement).toBe(container.querySelector('.btv-play'))
   })
 
+  test('a click on the stage that closes the View menu leaves playback alone', () => {
+    const { handle } = render()
+    const canvas = container.querySelector('canvas')
+
+    act(() => button('View').click())
+
+    act(() => {
+      canvas?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      canvas?.click()
+    })
+
+    runFrames(2)
+
+    expect(button('View').getAttribute('aria-expanded')).toBe('false')
+    expect(stepOf(handle)).toBe(0)
+  })
+
   test('with controls off the stage shows no play button and ignores clicks', () => {
     const { handle } = render({ controls: false })
 

@@ -241,6 +241,19 @@ function PlayerStage(props: PlayerStageProps) {
   const hasStarted = playback.playing || playback.step > match.timeline.startStep
   const isShowingStart = hasControls && props.isReady && !hasStarted
 
+  // a click that closes the View menu only closes it, as it does on a video
+  const isClosingMenuRef = useRef(false)
+
+  const onPointerDown = () => {
+    isClosingMenuRef.current = Boolean(props.rootRef.current?.querySelector('.btv-view-panel'))
+  }
+
+  const onClick = () => {
+    if (!isClosingMenuRef.current) {
+      playback.toggle()
+    }
+  }
+
   // the start button goes once the match plays, so focus moves to the bar's play button and the keys keep working
   const start = () => {
     playback.toggle()
@@ -254,7 +267,8 @@ function PlayerStage(props: PlayerStageProps) {
         className="btv-canvas"
         aria-label="Match replay"
         data-clickable={hasControls}
-        onClick={hasControls ? playback.toggle : undefined}
+        onPointerDown={hasControls ? onPointerDown : undefined}
+        onClick={hasControls ? onClick : undefined}
       />
       {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
       {isShowingStart ? (
