@@ -2,16 +2,17 @@ import type { Area } from './areas'
 import { listAreas } from './areas'
 import replaysGuide from './content/guides/replays.md' with { type: 'text' }
 import { renderGuide } from './guide'
+import type { IconName } from './icons'
 import { renderLayout } from './layout'
 import type { Markdown } from './markdown'
 import { createMarkdown } from './markdown'
-import type { NavigationGroup } from './navigation'
+import type { NavigationGroup, NavigationPage } from './navigation'
 import { listSearchEntries } from './navigation'
 import type { OpenApiDocument } from './openapi'
 import { renderOverview } from './overview'
 import { readPackageReadmes } from './package-readmes'
 import type { PageContent } from './page'
-import type { FixedPageSlug, PageSlug } from './paths'
+import type { FixedPageSlug } from './paths'
 import { pathOf } from './paths'
 import { renderArea } from './reference'
 
@@ -22,8 +23,6 @@ const linkTargets: Record<string, string> = {
   'https://www.npmjs.com/package/@brawltome/replay-viewer': '/docs/replay-viewer',
   'https://www.npmjs.com/package/@brawltome/replay-core': '/docs/replay-core',
 }
-
-type Page = { slug: PageSlug; content: PageContent }
 
 // the license is on npm and in the repository; here it is noise
 function withoutLicense(readme: string): string {
@@ -53,8 +52,16 @@ async function renderFixedPages(
   }
 }
 
-function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: Page[]): NavigationGroup[] {
-  const page = (slug: FixedPageSlug): Page => ({ slug, content: fixed[slug] })
+const fixedPageIcons: Record<FixedPageSlug, IconName> = {
+  '': 'overview',
+  'guides/replays': 'guide',
+  'api-client': 'api-client',
+  'replay-viewer': 'replay-viewer',
+  'replay-core': 'replay-core',
+}
+
+function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: NavigationPage[]): NavigationGroup[] {
+  const page = (slug: FixedPageSlug): NavigationPage => ({ slug, icon: fixedPageIcons[slug], content: fixed[slug] })
 
   return [
     { title: 'Get started', pages: [page('')] },
@@ -78,6 +85,7 @@ export async function renderDocsPages(document: OpenApiDocument, baseUrl: string
 
   const areaPages = areas.map((area) => ({
     slug: area.slug,
+    icon: 'area' as const,
     content: renderArea(area, baseUrl, markdown.block, markdown.inline),
   }))
 

@@ -1,9 +1,10 @@
+import type { IconName } from './icons'
 import type { PageContent } from './page'
 import type { PageSlug } from './paths'
 import { pathOf } from './paths'
 import type { SearchEntry } from './search'
 
-export type NavigationPage = { slug: PageSlug; content: PageContent }
+export type NavigationPage = { slug: PageSlug; icon: IconName; content: PageContent }
 
 export type NavigationGroup = { title: string; pages: NavigationPage[] }
 

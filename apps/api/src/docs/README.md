@@ -11,7 +11,8 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: `packages/*/README.md` as they are in this
     repository.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
-- Depends on: the OpenAPI document it is handed, `marked` for markdown and `shiki` for code, both on the server.
+- Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code and `lucide` for the
+  sidebar icons, all on the server.
   The pages load nothing from another host.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
@@ -34,7 +35,11 @@ A field list (`schema.ts`) is one row per field: name, type, then `required`, `o
 marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
 field.
 
-The sidebar starts with the logo and the search, then lists the pages, and sections only for the page you are on.
+The page sits in a framed panel on the darker rail the sidebar uses. The frame is one fixed element whose shadow
+paints the rail around it, so content scrolls under its edge and the window keeps the one scroll.
+
+The sidebar starts with the logo and a search field, then lists the pages, each with its icon (`icons.ts`), and
+sections only for the page you are on, lined up with the page's title past its icon.
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
 so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`.
 
@@ -45,8 +50,8 @@ Sizes come from two scales at the top of `styles.ts`, and a rule uses those inst
 Type: `--text-title` 28, `--text-heading` 20, `--text-subheading` 16, `--text-body` 15, `--text-small` 14,
 `--text-meta` 13, and for code `--mono-code` 13, `--mono-small` 12, `--mono-micro` 11, each on a line height of 36,
 28, 24 or 20. Space: `--space-4` to `--space-64` (4, 8, 12, 16, 24, 32, 48, 64). A heading has more room above it
-than below, and its bottom margin alone sets the gap to what follows. The page title, the panel next to it and the
-end of the sidebar's header row share one top edge (`--page-top`), and every page starts on the same left edge.
+than below, and its bottom margin alone sets the gap to what follows. The page title and the panel next to it start
+`--page-top` from the top, and every page starts on the same left edge.
 
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
 the search. The pages read and navigate the same without it.

@@ -150,6 +150,16 @@ describe('docs pages', () => {
     expect(sidebarOf(area.html)).toContain(`${areaPath}#upload-a-replay`)
   })
 
+  test('gives every page in the sidebar its icon', async () => {
+    const { html } = await fetchPage(areaPath)
+    const sidebar = html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
+    const pageLinks = sidebar.match(/<a href="\/docs[^"#]*"[^>]*>/g) ?? []
+    const iconLinks = sidebar.match(/<a href="\/docs[^"#]*"[^>]*><svg class="icon"/g) ?? []
+
+    expect(pageLinks.length).toBeGreaterThan(5)
+    expect(iconLinks).toHaveLength(pageLinks.length)
+  })
+
   test('puts the menu checkbox before the bar and the menu it opens', async () => {
     const { html } = await fetchPage(areaPath)
     const checkbox = html.indexOf('id="menu-toggle"')
