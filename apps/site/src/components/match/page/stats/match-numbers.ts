@@ -94,7 +94,9 @@ function movesOf(openings: StoryOpening[]): StoryHit[] {
     }
   }
 
-  return moves.map(({ hit }) => hit)
+  const startMs = moves[0]?.timeMs ?? 0
+
+  return moves.map(({ hit, timeMs }) => ({ ...hit, offsetMs: timeMs - startMs }))
 }
 
 function onEveryone(opening: StoryOpening, own: StoryOpening[]): BestString {

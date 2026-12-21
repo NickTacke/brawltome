@@ -136,8 +136,17 @@ export function AccuracyFigure({ numbers, most }: OwnFigureProps) {
   )
 }
 
-function clipOfBest(story: MatchStory, { opening, targets, damage }: BestString): Clip {
-  return { ...clipOfOpening(story, opening), slots: [opening.attacker, ...targets], damage }
+export function clipOfBest(story: MatchStory, { opening, targets, hits, damage }: BestString): Clip {
+  const clip = clipOfOpening(story, opening)
+  const lastHitMs = opening.startMs + (hits.at(-1)?.offsetMs ?? 0)
+
+  return {
+    ...clip,
+    endMs: Math.max(clip.endMs, lastHitMs),
+    slots: [opening.attacker, ...targets],
+    hits,
+    damage,
+  }
 }
 
 export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
