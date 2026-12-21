@@ -1,10 +1,11 @@
 # @brawltome/replay-core
 
-Plays back a Brawlhalla match from a [BrawlTome replay API](https://api.brawltome.app/docs) timeline, without any
-art: each player's animation frame, position, facing, weapon and tint at a step, the game objects drawn then, and the
-game's own camera. Use it to draw a match your own way;
-[`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer) is the ready React player built
-on it.
+Reads a Brawlhalla match at any step: where everyone is, what they're doing and what the game's camera shows.
+[Try it in the docs](https://api.brawltome.app/docs/replay-core).
+
+It takes a timeline from the [BrawlTome replay API](https://api.brawltome.app/docs) and has no art of its own, so you
+draw the match your own way. [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer) is
+the ready React player built on it.
 
 ## Install
 
@@ -20,17 +21,17 @@ No dependencies, no DOM, no Node APIs: it runs in a browser, a worker, Node, Bun
 import {
   cameraBoundsOf,
   cameraTrack,
-  objectsAt,
-  poseAt,
-  slotsOf,
-  stepAt,
   timelineFromReplay,
-  viewToCanvas,
 } from '@brawltome/replay-core'
 
-// replayTimeline: what @brawltome/api-client's getTimeline returns
+// replayTimeline comes from the client's getTimeline
 const timeline = timelineFromReplay(replayTimeline)
-const camera = cameraTrack(timeline, cameraBoundsOf(timeline), { fps: 60 })
+const bounds = cameraBoundsOf(timeline)
+const camera = cameraTrack(timeline, bounds, { fps: 60 })
+```
+
+```ts
+import { objectsAt, poseAt, slotsOf, stepAt, viewToCanvas } from '@brawltome/replay-core'
 
 function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
   const step = stepAt(timeline, timeMs)
