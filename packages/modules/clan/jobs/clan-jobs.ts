@@ -15,8 +15,8 @@ export type ClanJobDependencies = {
 export function createClanJobs(dependencies: ClanJobDependencies): Array<JobDefinition<unknown>> {
   const { clans, createAdmittedSource, weeklySnapshot } = dependencies
 
-  const refresh = createClanRefreshJob({ clans, createAdmittedSource })
+  const refreshJob = createClanRefreshJob({ clans, createAdmittedSource })
   const weeklySnapshotJob = createClanWeeklySnapshotJob({ ...weeklySnapshot, createAdmittedSource })
 
-  return [refresh, weeklySnapshotJob]
+  return [refreshJob, weeklySnapshotJob]
 }

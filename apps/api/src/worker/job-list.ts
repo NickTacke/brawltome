@@ -72,7 +72,7 @@ function admitEachRequest<Client>(createClient: BrawlhallaClientFactory<Client>)
 }
 
 export type WorkerClanDependencies = Omit<ClanJobDependencies, 'createAdmittedSource'> & {
-  // the worker's Brawlhalla client, built around one section's source admission
+  // the worker's Brawlhalla client, built around the running job's source admission
   createBrawlhallaClient: BrawlhallaClientFactory<ClanSource>
 }
 
@@ -149,9 +149,9 @@ function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): Array<JobD
 }
 
 function createClanWorkerJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {
-  const { createBrawlhallaClient, ...dependencies } = clan
+  const { clans, createBrawlhallaClient, weeklySnapshot } = clan
 
-  return createClanJobs({ ...dependencies, createAdmittedSource: admitEachRequest(createBrawlhallaClient) })
+  return createClanJobs({ clans, createAdmittedSource: admitEachRequest(createBrawlhallaClient), weeklySnapshot })
 }
 
 function createPlayerJobs(
