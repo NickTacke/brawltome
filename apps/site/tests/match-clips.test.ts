@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import {
+  clipOfDrop,
   clipOfHabit,
   clipOfHit,
   clipOfKo,
   clipOfOpening,
-  clipOfString,
   clipOfSwing,
   landedAt,
   loopOf,
@@ -24,7 +24,7 @@ const opening: StoryOpening = {
   endMs: 5900,
   damage: 30,
   cause: 'clean',
-  isKo: true,
+  startStep: 500,
   damageFrom: 150,
   hits,
 }
@@ -38,6 +38,7 @@ const ko: StoryKo = {
   code: 'nair',
   weapon: 'Sword',
   opening,
+  lastOpening: opening,
   flightFromMs: 5900,
 }
 
@@ -59,38 +60,41 @@ describe('a clip', () => {
     expect(clipOfKo(story, ko)).toEqual(clipOfOpening(story, opening))
   })
 
-  test('of a string plays from its first hit, a few steps off what the replay says', () => {
-    expect(clipOfString(story, 1, 4980)).toMatchObject({ startMs: 4980, endMs: 7000, damage: 30, ko })
-    expect(clipOfString(story, 2, 5000)).toBeNull()
-    expect(clipOfString(story, 1, 9000)).toBeNull()
-  })
-
-  test('of a string that began in the middle of an opening leaves out the hits before it', () => {
-    const clip = clipOfString(story, 1, 5410)
-
-    expect(clip?.hits.map((hit) => hit.offsetMs)).toEqual([0, 490])
-    expect(clip?.damage).toBe(20)
-  })
-
   test('of one attack plays what is left of its string, or only who swung when it missed', () => {
-    const swing = { timeMs: 5400, attacker: 1, target: 2, code: 'nair', weapon: 'Sword', damage: 10 }
+    const swing = { timeMs: 5400, attacker: 1, targets: [2], victim: null, code: 'nair', weapon: 'Sword', damage: 10 }
     const landed = clipOfSwing(story, swing)
-    const missed = clipOfSwing(story, { ...swing, target: null, damage: 0 })
+    const missed = clipOfSwing(story, { ...swing, targets: [], damage: 0 })
 
     expect([landed.startMs, landed.endMs, landed.damage]).toEqual([5400, 7000, 20])
+    expect(landed.hits.map((hit) => hit.offsetMs)).toEqual([0, 500])
     expect([missed.slots, missed.hits, missed.label]).toEqual([[1], [], 'nair missed'])
   })
 
   test('of an attack in no opening on that enemy is the hit alone', () => {
-    const hit = { timeMs: 5400, attacker: 1, target: 3, code: 'nair', weapon: 'Sword', damage: 10 }
+    const hit = { timeMs: 5400, attacker: 1, targets: [3], victim: null, code: 'nair', weapon: 'Sword', damage: 10 }
 
-    expect(clipOfSwing(story, hit)).toMatchObject({ startMs: 5400, endMs: 5400, slots: [1, 3], damage: 10 })
+    expect(clipOfSwing(story, hit)).toMatchObject({ startMs: 5400, endMs: 5400, slots: [1, 3], damage: 10, ko: null })
+  })
+
+  test('of an attack on two enemies has both in the picture and runs to the KO of either', () => {
+    const swing = { timeMs: 5400, attacker: 1, targets: [3, 2], victim: 2, code: 'nair', weapon: 'Sword', damage: 20 }
+
+    expect(clipOfSwing(story, swing)).toMatchObject({ startMs: 5400, endMs: 7000, slots: [1, 3, 2], ko })
   })
 
   test('starts at the last hit for a KO no opening is credited with', () => {
     const clip = clipOfKo(story, { ...ko, opening: null, killer: null })
 
     expect([clip.startMs, clip.endMs, clip.slots]).toEqual([5900, 7000, [2]])
+  })
+
+  test('of a dropped follow-up runs on to when it should have hit', () => {
+    const run = { attacker: 1, startMs: 3000, endMs: 3100, targets: [2], hits: hits.slice(0, 1), damage: 10, ko: null }
+    const whole = { ...run, lastBlows: new Map(), lastLanding: { step: 187, lastStep: 193, damage: 10, blows: [] } }
+    const drop = { run: whole, after: 'slight', code: 'sair', lateSteps: 2 }
+
+    expect(clipOfDrop(story, { ...drop, hitMs: 3700 })).toMatchObject({ startMs: 3000, endMs: 3700, damage: 10 })
+    expect(clipOfDrop(story, { ...drop, hitMs: 3050 }).endMs).toBe(3100)
   })
 
   test('of a hit on a teammate stays with that move', () => {

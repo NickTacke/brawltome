@@ -118,8 +118,10 @@ function drawLaunch({ ctx, frame, replay, nowMs }: Drawing, launch: ReplayLaunch
   const to = { x: from.x + heading.x * length, y: from.y + heading.y * length }
   const colour = actorColour(launch.attacker)
 
-  ctx.globalAlpha = fadeOf(progress) * 0.9
-  drawTrail(ctx, scale, [from, to], { colour, widthPx: 7 })
+  const opacity = fadeOf(progress) * 0.9
+
+  drawTrail(ctx, scale, [from, to], { colour, widthPx: 7, opacity })
+  ctx.globalAlpha = opacity
   drawArrow(ctx, scale, from, to, colour)
   ctx.globalAlpha = 1
 }

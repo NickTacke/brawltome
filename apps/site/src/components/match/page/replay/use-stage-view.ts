@@ -4,8 +4,18 @@ import { useLatest } from '../use-latest'
 
 // enough of the stage to follow the match on
 const seenShare = 0.6
+// how finely the browser tells of a stage moving in and out of view
+const viewShares = Array.from({ length: 21 }, (_, index) => index / 20)
 
 type StageView = { stageRef: RefObject<HTMLElement | null>; onLeave: () => void }
+
+// how much of the stage is in view, out of the most a window that may be lower than the stage can show
+function shareInView({ intersectionRect, boundingClientRect, rootBounds }: IntersectionObserverEntry): number {
+  const windowHeight = rootBounds?.height ?? window.innerHeight
+  const mostHeight = Math.min(boundingClientRect.height, windowHeight)
+
+  return mostHeight > 0 ? intersectionRect.height / mostHeight : 0
+}
 
 // knows whether the replay can be seen. a replay nobody sees is stopped, and one asked for from further down the page
 // begins once the page has got to it
@@ -13,6 +23,9 @@ export function useStageView({ stageRef, onLeave }: StageView) {
   const isSeenRef = useRef(true)
   const waitingRef = useRef<(() => void) | null>(null)
   const onLeaveRef = useLatest(onLeave)
+
+  // a replay in fullscreen is out of the page, which has an empty place left there
+  const isFullscreen = useCallback(() => stageRef.current?.contains(document.fullscreenElement) ?? false, [stageRef])
 
   useEffect(() => {
     const stage = stageRef.current
@@ -23,7 +36,13 @@ export function useStageView({ stageRef, onLeave }: StageView) {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const share = entries.at(-1)?.intersectionRatio ?? 0
+        const entry = entries.at(-1)
+
+        if (!entry || isFullscreen()) {
+          return
+        }
+
+        const share = shareInView(entry)
         const wasSeen = isSeenRef.current
 
         if (share >= seenShare) {
@@ -38,26 +57,33 @@ export function useStageView({ stageRef, onLeave }: StageView) {
           }
         }
       },
-      { threshold: [0, seenShare] },
+      { threshold: viewShares },
     )
 
     observer.observe(stage)
 
     return () => observer.disconnect()
-  }, [stageRef, onLeaveRef])
+  }, [stageRef, onLeaveRef, isFullscreen])
 
-  const isSeen = useCallback(() => isSeenRef.current, [])
+  const isSeen = useCallback(() => isFullscreen() || isSeenRef.current, [isFullscreen])
 
-  const whenSeen = useCallback((run: () => void) => {
-    if (isSeenRef.current) {
-      waitingRef.current = null
-      run()
+  const whenSeen = useCallback(
+    (run: () => void) => {
+      if (isSeen()) {
+        waitingRef.current = null
+        run()
 
-      return
-    }
+        return
+      }
 
-    waitingRef.current = run
+      waitingRef.current = run
+    },
+    [isSeen],
+  )
+
+  const forgetWaiting = useCallback(() => {
+    waitingRef.current = null
   }, [])
 
-  return { isSeen, whenSeen }
+  return { isSeen, whenSeen, forgetWaiting }
 }

@@ -99,21 +99,46 @@ export function drawTrail(ctx: CanvasRenderingContext2D, scale: number, points: 
   fade.addColorStop(0.55, 'rgb(0 0 0 / 0.75)')
   fade.addColorStop(1, 'rgb(0 0 0 / 1)')
 
-  paintFaded(ctx, fade, opacity, (target) => {
+  const width = (widthPx + 5) / scale
+  const box = boxInCanvas(ctx, path, width)
+
+  if (!box) {
+    return
+  }
+
+  paintFaded(ctx, { box, fade, opacity }, (target) => {
     target.fillStyle = ink
-    target.fill(bandOf(path, 0, (widthPx + 5) / scale))
+    target.fill(bandOf(path, 0, width))
     target.fillStyle = colour
     target.fill(bandOf(path, 0, widthPx / scale))
   })
 }
 
+type Box = { left: number; top: number; width: number; height: number }
+
+// the part of the canvas a band along the points covers, in its pixels
+function boxInCanvas(ctx: CanvasRenderingContext2D, points: Point[], bandWidth: number): Box | null {
+  const { a, b, c, d, e, f } = ctx.getTransform()
+  const margin = bandWidth * Math.max(Math.hypot(a, b), Math.hypot(c, d))
+  const across = points.map((point) => a * point.x + c * point.y + e)
+  const down = points.map((point) => b * point.x + d * point.y + f)
+  const left = Math.max(Math.floor(Math.min(...across) - margin), 0)
+  const top = Math.max(Math.floor(Math.min(...down) - margin), 0)
+  const width = Math.min(Math.ceil(Math.max(...across) + margin), ctx.canvas.width) - left
+  const height = Math.min(Math.ceil(Math.max(...down) + margin), ctx.canvas.height) - top
+
+  return width > 0 && height > 0 ? { left, top, width, height } : null
+}
+
+type FadedLook = { box: Box; fade: CanvasGradient; opacity: number }
+
 let layer: CanvasRenderingContext2D | null = null
 
-// paints on a canvas of its own, keeps of it what the fade lets through, and lays that over the stage
+// paints on a canvas of its own, keeps of it what the fade lets through, and lays that over the stage. it is no larger
+// than what is painted, as this happens for every trail in every frame
 function paintFaded(
   ctx: CanvasRenderingContext2D,
-  fade: CanvasGradient,
-  opacity: number,
+  { box, fade, opacity }: FadedLook,
   paint: (target: CanvasRenderingContext2D) => void,
 ): void {
   layer ??= document.createElement('canvas').getContext('2d')
@@ -122,9 +147,11 @@ function paintFaded(
     return
   }
 
-  layer.canvas.width = ctx.canvas.width
-  layer.canvas.height = ctx.canvas.height
-  layer.setTransform(ctx.getTransform())
+  const { a, b, c, d, e, f } = ctx.getTransform()
+
+  layer.canvas.width = box.width
+  layer.canvas.height = box.height
+  layer.setTransform(a, b, c, d, e - box.left, f - box.top)
   paint(layer)
   layer.globalCompositeOperation = 'destination-in'
   layer.fillStyle = fade
@@ -133,7 +160,7 @@ function paintFaded(
   ctx.save()
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.globalAlpha = opacity
-  ctx.drawImage(layer.canvas, 0, 0)
+  ctx.drawImage(layer.canvas, box.left, box.top)
   ctx.restore()
 }
 

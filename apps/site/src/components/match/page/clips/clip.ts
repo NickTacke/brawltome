@@ -1,6 +1,8 @@
 import type { HabitMoment, Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf } from '../match-story'
+import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
+import type { StringRun } from '../strings/string-run'
 
 // a stretch of the match a figure stands for: what the mini player loops and the replay plays on a click
 export type Clip = {
@@ -22,9 +24,6 @@ export type Clip = {
 // a stock that never ended is shown in its last moments
 const stillUpMs = 2500
 
-// the replay and the insights can place one hit a few steps apart
-export const sameHitMs = 60
-
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   const ko = story.kos.find((entry) => entry.opening === opening) ?? null
 
@@ -41,34 +40,36 @@ export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   }
 }
 
-// an opening from a hit in the middle of it to its end
-function clipFrom(story: MatchStory, opening: StoryOpening, fromMs: number): Clip {
-  const hits = opening.hits
-    .map((hit) => ({ ...hit, offsetMs: opening.startMs + hit.offsetMs - fromMs }))
-    .filter((hit) => hit.offsetMs >= -sameHitMs)
-    .map((hit) => ({ ...hit, offsetMs: Math.max(hit.offsetMs, 0) }))
+// a string read from the replay
+export function clipOfRun(story: MatchStory, run: StringRun): Clip {
+  const { attacker, startMs, endMs, targets, hits, damage } = run
+  const ko = story.kos.find(({ victim, timeMs }) => victim === run.ko?.victim && timeMs === run.ko.timeMs) ?? null
 
   return {
-    ...clipOfOpening(story, opening),
-    key: `opening-${opening.index}-${fromMs}`,
-    startMs: fromMs,
+    key: `string-${attacker}-${startMs}`,
+    startMs,
+    endMs: ko?.timeMs ?? endMs,
+    slots: [attacker, ...targets],
+    attacker,
     hits,
-    damage: hits.reduce((total, hit) => total + hit.damage, 0),
+    damage,
+    ko,
+    label: null,
   }
 }
 
-// the openings a player was in, by a hit as the replay places it
-function openingsAt(story: MatchStory, attacker: number, timeMs: number): StoryOpening[] {
-  return story.openings.filter(
-    (entry) => entry.attacker === attacker && entry.startMs - sameHitMs <= timeMs && timeMs <= entry.endMs + sameHitMs,
-  )
+// a string on to the attack after it that should have landed
+export function clipOfDrop(story: MatchStory, { run, hitMs }: DroppedFollowUp): Clip {
+  const clip = clipOfRun(story, run)
+
+  return { ...clip, key: `dropped-${clip.key}`, endMs: Math.max(clip.endMs, hitMs) }
 }
 
-// a string read from the replay, by its first hit; null when the insights hold no opening there
-export function clipOfString(story: MatchStory, attacker: number, startMs: number): Clip | null {
-  const [opening] = openingsAt(story, attacker, startMs)
+// an opening on to the KO that came of it, also one so late that no opening is credited with it
+export function clipToKo(story: MatchStory, opening: StoryOpening, ko: StoryKo | null): Clip {
+  const clip = clipOfOpening(story, opening)
 
-  return opening ? clipFrom(story, opening, startMs) : null
+  return ko ? { ...clip, ko, endMs: ko.timeMs } : clip
 }
 
 // a KO from the opening that led to it, or from the hit alone when none is credited
@@ -116,21 +117,48 @@ export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, dama
   }
 }
 
-type Swing = Omit<LoneHit, 'target' | 'lastMs'> & { target: number | null }
+// an opening from a hit in the middle of it to its end
+function clipFrom(story: MatchStory, opening: StoryOpening, fromMs: number): Clip {
+  const hits = opening.hits
+    .map((hit) => ({ ...hit, offsetMs: opening.startMs + hit.offsetMs - fromMs }))
+    .filter((hit) => hit.offsetMs >= 0)
+
+  const damage = hits.reduce((total, hit) => total + hit.damage, 0)
+
+  return { ...clipOfOpening(story, opening), key: `opening-${opening.index}-${fromMs}`, startMs: fromMs, hits, damage }
+}
+
+type Swing = {
+  timeMs: number
+  attacker: number
+  // every enemy it hit, and the one whose stock it took
+  targets: number[]
+  victim: number | null
+  code: string
+  weapon: string
+  damage: number
+}
 
 // one attack pressed: a hit plays on to the end of its string or the KO, and a miss shows only who swung
 export function clipOfSwing(story: MatchStory, swing: Swing): Clip {
-  const { timeMs, attacker, target, code } = swing
+  const { timeMs, attacker, targets, victim, code } = swing
+  const target = victim ?? targets[0]
 
-  if (target === null) {
+  if (target === undefined) {
     const alone = { slots: [attacker], hits: [], damage: 0, ko: null, label: `${code} missed` }
 
     return { ...alone, key: `miss-${attacker}-${timeMs}-${code}`, startMs: timeMs, endMs: timeMs, attacker }
   }
 
-  const opening = openingsAt(story, attacker, timeMs).find((entry) => entry.target === target)
+  const opening = story.openings.find(
+    (entry) =>
+      entry.attacker === attacker && entry.target === target && entry.startMs <= timeMs && timeMs <= entry.endMs,
+  )
 
-  return opening ? clipFrom(story, opening, timeMs) : clipOfHit({ ...swing, target, lastMs: timeMs })
+  const clip = opening ? clipFrom(story, opening, timeMs) : clipOfHit({ ...swing, target, lastMs: timeMs })
+  const ko = story.kos.find((entry) => entry.victim === victim && entry.timeMs >= timeMs) ?? null
+
+  return { ...clip, slots: [attacker, ...targets], ko: clip.ko ?? ko, endMs: ko?.timeMs ?? clip.endMs }
 }
 
 export function clipOfLastMoments(stock: Stock): Clip {

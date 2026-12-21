@@ -4,7 +4,7 @@ import type { ArtAdapter } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import { cropTo, drawStill } from '../src/draw/draw-still'
 import { prepareMatch } from '../src/match'
-import { fakeContext } from './fake-canvas'
+import { fakeContext, saveDepthOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 const cameraView = { x: -1000, y: -700, width: 2400, height: 1350 }
@@ -56,6 +56,26 @@ function drawWith(options: Partial<StillOptions>, isReady = true, size = { width
   }
 
   return { isWhole: drawStill(canvas, source, { step: 150, ...options }), drawn }
+}
+
+// a picture whose art draws a player the given way
+function stillOf(drawPlayer: (ctx: CanvasRenderingContext2D) => void) {
+  const canvas = { width: 320, height: 180, clientWidth: 320 } as HTMLCanvasElement
+  const context = fakeContext(canvas)
+  const errors: Error[] = []
+
+  canvas.getContext = (() => context) as unknown as HTMLCanvasElement['getContext']
+
+  const source = {
+    match: prepareMatch(hitTimeline()),
+    art: { ...artThat(true, { tinted: [], stages: 0 }), drawPlayer },
+    cameraView,
+    onError: (error: Error) => {
+      errors.push(error)
+    },
+  }
+
+  return { source, canvas, context, errors }
 }
 
 describe('cropTo', () => {
@@ -115,5 +135,47 @@ describe('drawStill', () => {
 
   test('draws nothing on a canvas without a size', () => {
     expect(drawWith({}, true, { width: 0, height: 0 })).toEqual({ isWhole: false, drawn: { tinted: [], stages: 0 } })
+  })
+
+  test('puts the canvas back after a player, under the transform the overlay set', () => {
+    const { source, canvas, context, errors } = stillOf((ctx) => {
+      ctx.translate(500, 0)
+    })
+
+    const seen: number[] = []
+
+    drawStill(canvas, source, {
+      step: 150,
+      showPlayers: false,
+      drawOverlay: (ctx, frame) => {
+        ctx.setTransform(1, 0, 0, 1, 20, 0)
+        frame.drawPlayer(1, 150)
+        seen.push(ctx.getTransform().e)
+      },
+    })
+
+    expect(seen).toEqual([20])
+    expect(saveDepthOf(context)).toBe(0)
+    expect(errors).toEqual([])
+  })
+
+  test('goes on with the overlay after a player that threw', () => {
+    const { source, canvas, context, errors } = stillOf(() => {
+      throw new Error('no such sprite')
+    })
+
+    const answers: boolean[] = []
+
+    drawStill(canvas, source, {
+      step: 150,
+      showPlayers: false,
+      drawOverlay: (_, frame) => {
+        answers.push(frame.drawPlayer(1, 150), frame.drawPlayer(2, 150))
+      },
+    })
+
+    expect(answers).toEqual([true, true])
+    expect(errors).toHaveLength(2)
+    expect(saveDepthOf(context)).toBe(0)
   })
 })

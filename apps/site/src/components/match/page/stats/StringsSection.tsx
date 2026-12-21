@@ -3,7 +3,7 @@ import { statLabel } from '../../../player/player-styles'
 import { formatDamage, momentClock } from '../../match-format'
 import type { MatchPlayer } from '../../match-players'
 import type { Clip } from '../clips/clip'
-import { clipOfString } from '../clips/clip'
+import { clipOfDrop, clipOfRun } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
 import type { MatchStory, StoryHit } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
@@ -13,6 +13,7 @@ import type { Swings } from '../replay/swings'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
 import { readDroppedFollowUps } from '../strings/dropped-follow-ups'
 import { landedStartersOf, readStarters } from '../strings/follow-up-tree'
+import type { StringRun } from '../strings/string-run'
 import type { TopString } from '../strings/top-strings'
 import { topStringsOf } from '../strings/top-strings'
 import { MoreButton } from './MoreButton'
@@ -22,7 +23,7 @@ import { isWideTree, ribbonColour, ribbonWidthOf, StringTree } from './StringTre
 
 const startersShown = 6
 
-type ClipsAt = (startsMs: number[]) => Clip[]
+type ClipsOf = (runs: StringRun[]) => Clip[]
 
 function hitsOf({ codes, weapon }: TopString): StoryHit[] {
   return codes.map((code, index) => ({
@@ -34,11 +35,11 @@ function hitsOf({ codes, weapon }: TopString): StoryHit[] {
   }))
 }
 
-type CalloutProps = { label: string; figure: string; note?: string; string: TopString; slot: number; clipsAt: ClipsAt }
+type CalloutProps = { label: string; figure: string; note?: string; string: TopString; slot: number; clipsOf: ClipsOf }
 
-function Callout({ label, figure, note, string, slot, clipsAt }: CalloutProps) {
+function Callout({ label, figure, note, string, slot, clipsOf }: CalloutProps) {
   const mark = useClipMarks()
-  const { count, kos, codes, startsMs } = string
+  const { count, kos, codes, runs } = string
   const koText = kos > 1 ? `${kos} KOs` : 'KO'
 
   return (
@@ -46,7 +47,7 @@ function Callout({ label, figure, note, string, slot, clipsAt }: CalloutProps) {
       type="button"
       aria-label={`${label}: ${codes.join(' then ')}, landed ${count} times`}
       className={`group min-w-0 text-left ${cardPress}`}
-      {...mark(clipsAt(startsMs))}
+      {...mark(clipsOf(runs))}
     >
       <span className={`block ${statLabel}`}>{label}</span>
       <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 transition-[filter] duration-100 group-hover:brightness-125">
@@ -83,25 +84,25 @@ function RibbonKey({ slot }: { slot: number }) {
   )
 }
 
-function DroppedList({ dropped, clipsAt }: { dropped: DroppedFollowUp[]; clipsAt: ClipsAt }) {
+function DroppedList({ story, dropped }: { story: MatchStory; dropped: DroppedFollowUp[] }) {
   const mark = useClipMarks()
 
   return (
     <div className="mt-8">
       <h3 className={statLabel}>Dropped</h3>
       <div className="mt-2 -ml-2.5 flex flex-wrap gap-x-2 gap-y-1">
-        {dropped.map(({ after, code, lateSteps, startMs }) => (
+        {dropped.map((drop) => (
           <button
-            key={startMs}
+            key={drop.run.startMs}
             type="button"
             className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm transition-colors hover:bg-white/[0.06]"
-            {...mark(clipsAt([startMs]))}
+            {...mark([clipOfDrop(story, drop)])}
           >
-            <span className="text-soft tabular-nums">{momentClock(startMs)}</span>
+            <span className="text-soft tabular-nums">{momentClock(drop.run.startMs)}</span>
             <span className="font-semibold text-strong">
-              {after} <span className="font-normal text-soft">&gt;</span> {code}
+              {drop.after} <span className="font-normal text-soft">&gt;</span> {drop.code}
             </span>
-            <span className="text-soft">{lateSteps > 0 ? `${lateSteps}f late` : 'missed'}</span>
+            <span className="text-soft">{drop.lateSteps > 0 ? `${drop.lateSteps}f late` : 'missed'}</span>
           </button>
         ))}
       </div>
@@ -120,14 +121,13 @@ function Strings({ story, replay, swings, slot }: StringsProps) {
   const starters = useMemo(() => landedStartersOf(readStarters(swings, slot)), [swings, slot])
 
   const dropped = useMemo(
-    () => readDroppedFollowUps(swings, replay.timeline.hurtboxes).filter((drop) => drop.attacker === slot),
+    () => readDroppedFollowUps({ swings, hurtboxes: replay.timeline.hurtboxes }, slot),
     [swings, replay, slot],
   )
 
   const { mostUsed, mostDamage } = topStringsOf(starters)
 
-  const clipsAt: ClipsAt = (startsMs) =>
-    startsMs.map((startMs) => clipOfString(story, slot, startMs)).filter((clip) => clip !== null)
+  const clipsOf: ClipsOf = (runs) => runs.map((run) => clipOfRun(story, run))
 
   if (starters.length === 0) {
     return <p className="text-soft">Nothing landed</p>
@@ -143,7 +143,7 @@ function Strings({ story, replay, swings, slot }: StringsProps) {
             note={`${formatDamage(mostUsed.damage)} damage each`}
             string={mostUsed}
             slot={slot}
-            clipsAt={clipsAt}
+            clipsOf={clipsOf}
           />
         ) : null}
         {mostDamage ? (
@@ -152,14 +152,14 @@ function Strings({ story, replay, swings, slot }: StringsProps) {
             figure={formatDamage(mostDamage.damage)}
             string={mostDamage}
             slot={slot}
-            clipsAt={clipsAt}
+            clipsOf={clipsOf}
           />
         ) : null}
       </div>
       <div className="mb-6 grid grid-flow-dense grid-cols-1 gap-x-12 gap-y-9 md:grid-cols-2 xl:grid-cols-3">
         {(isWhole ? starters : starters.slice(0, startersShown)).map((starter) => (
           <div key={starter.key} className={isWideTree(starter) ? 'min-w-0 md:col-span-2' : 'min-w-0'}>
-            <StringTree starter={starter} slot={slot} clipsAt={clipsAt} />
+            <StringTree starter={starter} slot={slot} clipsOf={clipsOf} />
           </div>
         ))}
       </div>
@@ -170,7 +170,7 @@ function Strings({ story, replay, swings, slot }: StringsProps) {
           onPress={() => setIsWhole(!isWhole)}
         />
       ) : null}
-      {dropped.length > 0 ? <DroppedList dropped={dropped} clipsAt={clipsAt} /> : null}
+      {dropped.length > 0 ? <DroppedList story={story} dropped={dropped} /> : null}
     </>
   )
 }

@@ -1,22 +1,20 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
-import type { Landing } from './landings'
+import type { Blow, Landing } from './landings'
 import { readLandings } from './landings'
 import type { Press } from './presses'
 import { readPresses } from './presses'
 import type { TimelineHit } from './timeline-hits'
 import { hitsOf } from './timeline-hits'
-import { weaponReaderOf } from './weapon-in-hand'
 
 export type SwingPlayer = { slot: number; side: number }
 
 // every attack pressed in the match and what it did to the enemies
 export type Swings = {
   timeline: ReplayTimelineInput
-  players: SwingPlayer[]
   presses: Press[]
-  enemyHits: TimelineHit[]
   landings: Map<Press, Landing>
-  weaponAt: (player: number, step: number) => string
+  // what each of them, or an item, did to one enemy, in the order it landed
+  blows: Blow[]
 }
 
 function enemyHitsOf(timeline: ReplayTimelineInput, players: SwingPlayer[]): TimelineHit[] {
@@ -31,15 +29,8 @@ export function readSwings(timeline: ReplayTimelineInput, players: SwingPlayer[]
     return null
   }
 
-  const presses = readPresses(timeline.casts)
-  const enemyHits = enemyHitsOf(timeline, players)
+  const presses = readPresses(timeline)
+  const { blows, byPress } = readLandings(presses, enemyHitsOf(timeline, players))
 
-  return {
-    timeline,
-    players,
-    presses,
-    enemyHits,
-    landings: readLandings(presses, enemyHits),
-    weaponAt: weaponReaderOf(timeline),
-  }
+  return { timeline, presses, landings: byPress, blows }
 }

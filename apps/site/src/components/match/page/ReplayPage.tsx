@@ -16,6 +16,7 @@ import { useMomentDrive } from './moments/use-moment-drive'
 import { useStepKeys } from './moments/use-step-keys'
 import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
+import { readTeamHits } from './replay/team-hits'
 import { MatchStats } from './stats/MatchStats'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
@@ -37,16 +38,18 @@ type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 export function ReplayPage({ match, insights }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
   const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
-  const story = useMemo(() => readMatchStory(insights), [insights])
+  const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
+  const story = useMemo(() => readMatchStory(insights, teamHits), [insights, teamHits])
 
   const replay = useMemo(
-    () => readMatchReplay(insights, story, clock, readTimeline),
-    [insights, story, clock, readTimeline],
+    () => readMatchReplay({ insights, story, teamHits, source: clock, timeline: readTimeline }),
+    [insights, story, teamHits, clock, readTimeline],
   )
 
   // state, not a ref, so the pictures are drawn once the replay is there to draw them
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
-  const canDraw = answer?.state !== 'failed'
+  const [isArtMissing, setArtMissing] = useState(false)
+  const canDraw = answer?.state !== 'failed' && !isArtMissing
   const stills = useMemo(() => ({ viewer, canDraw }), [viewer, canDraw])
   const [time] = useState(createTimeStore)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -59,6 +62,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   // the seek line stays the same between renders, so the viewer isn't drawn again with the page
   const driveRef = useLatest(drive)
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
+  const followArt = useCallback((state: 'loading' | 'ready' | 'failed') => setArtMissing(state === 'failed'), [])
 
   const timeline = useMemo(
     () => <MatchTimeline insights={insights} story={story} replay={replay} time={time} onSeek={seekTo} />,
@@ -88,6 +92,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                   replay={replay}
                   drive={drive}
                   time={time}
+                  onArtStateChange={followArt}
                 >
                   {timeline}
                 </MatchStage>
