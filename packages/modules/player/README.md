@@ -1,0 +1,26 @@
+# Player
+
+Stores each player's ranked and career profile, the leaderboard observations and name evidence behind them, and runs
+the player refresh jobs on the queue.
+
+## What it owns
+
+The `players` schema: ranked and career profiles, leaderboard observations, name verifications, profile views and the
+player discovery facts. The migrations in `migrations/` own it.
+
+## Public surface
+
+Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
+reservations.
+
+## Refresh settled notification
+
+When a player refresh succeeds or is dead-lettered, a trigger on `queue.operations` sends
+`{ operationId, brawlhallaId, status }` on the `refresh_operations_player_refresh_settled` channel. The trigger lives in
+the queue's migrations. This module owns the rest, in `refresh/refresh-settled.ts`:
+
+- `playerRefreshSettledChannel` and the `PlayerRefreshSettled` type
+- `createPlayerRefreshSettledListener(database)`, which listens on the client's one LISTEN connection and drops a
+  payload that doesn't parse
+
+The API uses it to tell an open profile page that its refresh settled.

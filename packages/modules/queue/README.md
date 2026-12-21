@@ -4,10 +4,11 @@ Runs background work out of Postgres. It leases jobs to the worker, retries them
 failing as dead letters. It doesn't know what a job does: each job lives in the module it belongs to.
 
 Table, metric and failure names still use the old wording, as do the two `pg_notify` channels
-(`refresh_operations_wakeup` and `refresh_operations_player_refresh_settled`). Migration ids keep their
-`refresh-operations/` prefix for good, because every migrated database has them on record. New migrations in this module
-use that prefix too. It doesn't have to match the module's name. A migration from another module that names `queue.`
-needs `requires: ['refresh-operations/0032']`, so it runs after the rename on an empty database.
+(`refresh_operations_wakeup` and `refresh_operations_player_refresh_settled`). A trigger in this module's migrations
+sends the second one when a player refresh settles, but the player module owns its payload and listener. Migration ids
+keep their `refresh-operations/` prefix for good, because every migrated database has them on record. New migrations in
+this module use that prefix too. It doesn't have to match the module's name. A migration from another module that names
+`queue.` needs `requires: ['refresh-operations/0032']`, so it runs after the rename on an empty database.
 
 ## What it owns
 

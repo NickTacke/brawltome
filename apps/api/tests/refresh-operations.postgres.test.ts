@@ -10,13 +10,15 @@ import {
 import type { Database, Migration } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import type { PlayerRefreshSettled } from '@brawltome/player'
 import {
   createPlayerRefreshReservations,
+  createPlayerRefreshSettledListener,
   playerNameVerificationContract,
   rankedPlayerPulseContract,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
-import type { Lease, PlayerRefreshSettled, ProofEffectPayload } from '@brawltome/queue'
+import type { Lease, ProofEffectPayload } from '@brawltome/queue'
 import { acceptOperation, proofContract, queueModule, SourceAdmissionLimitedError } from '@brawltome/queue'
 import { leaderboardCollectionContract, reconcileLeaderboardSchedule } from '@brawltome/ranking'
 import { createStatisticsReservations } from '@brawltome/statistics'
@@ -599,9 +601,10 @@ describe('durable Refresh Operations', () => {
   test('notifies when a player refresh settles and pushes it to open event streams', async () => {
     const operations = createTestQueue({ database })
     const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
+    const settledListener = createPlayerRefreshSettledListener(database)
     const settled: PlayerRefreshSettled[] = []
-    const listener = await operations.listenPlayerRefreshSettled((event) => settled.push(event))
-    const streams = createRefreshEventStreams({ source: operations, telemetry })
+    const listener = await settledListener.listenPlayerRefreshSettled((event) => settled.push(event))
+    const streams = createRefreshEventStreams({ source: settledListener, telemetry })
     const brawlhallaId = 7_000_000 + Math.floor(Math.random() * 1_000_000)
 
     const reserve = (id: number) =>
