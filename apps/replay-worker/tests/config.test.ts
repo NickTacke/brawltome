@@ -130,18 +130,20 @@ describe('the set format', () => {
     return root
   }
 
-  const scripts = { 'scripts/predraw-draw.ts': '', 'scripts/predraw-merge.ts': '', 'scripts/export-sets.ts': '' }
+  const beforeEffects = { 'scripts/predraw-draw.ts': '', 'scripts/predraw-merge.ts': '', 'scripts/export-sets.ts': '' }
+  const scripts = { ...beforeEffects, 'scripts/predraw-effects.ts': '' }
 
   test('is the format of the sets a bundle draws and draws matches from', () => {
     expect(readSetFormat(bundle({ ...scripts, 'src/format.ts': format }))).toBe(4)
   })
 
-  test('is null for a bundle from before render --sets or predraw merge, or one that does not say it', () => {
+  test('is null for a bundle from before render --sets, predraw merge or effects, or one that does not say it', () => {
     expect(readSetFormat(bundle({ 'scripts/predraw-draw.ts': '', 'src/format.ts': format }))).toBeNull()
 
     const beforeMerge = { 'scripts/predraw-draw.ts': '', 'scripts/export-sets.ts': '', 'src/format.ts': format }
 
     expect(readSetFormat(bundle(beforeMerge))).toBeNull()
+    expect(readSetFormat(bundle({ ...beforeEffects, 'src/format.ts': format }))).toBeNull()
 
     const unsaid = { ...scripts, 'src/format.ts': 'export const FORMAT = 3;\n' }
 

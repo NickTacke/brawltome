@@ -1,11 +1,11 @@
 // stands in for the brawlhalla-anims export (export.ts plan|render|warm|predraw, see its README). the line's fake field
 // says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render. a warm for patch 11.01 never
 // ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very
-// long reason. a predraw names four sets and one merged group of the two class sets; its draw for 11.01 draws the first
-// and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a draw run without
-// --shard writes the merged group itself, as the export's does. with --sets, plan and render name every set of the
-// index but the class sets, which their merged group stands in for, and refuse an index of another set format or game
-// file as the export does
+// long reason. a predraw names four sets, one merged group of the two class sets and one effect; its draw for 11.01
+// draws the first and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a
+// draw run without --shard writes the merged group itself, as the export's does. with --sets, plan and render name
+// every set of the index but the class sets, which their merged group stands in for, and refuse an index of another set
+// format or game file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -36,6 +36,10 @@ export const fakeSets = [
 // the merged group of the two class sets
 export const fakeMerge = `art/${'e'.repeat(32)}.json`
 
+// what a predraw draws: the sets and the one effect
+export const fakeEffect = `art/${'f'.repeat(32)}.json`
+export const fakeDrawnAhead = [...fakeSets, fakeEffect]
+
 // the sets plan and render with --sets name: like the export's, the merged group in place of its class sets
 export const fakeMatchSets = [...fakeSets.slice(0, 2), fakeMerge]
 
@@ -60,6 +64,7 @@ export function fakeSetIndex(
     weaponSkins: { '3': weaponSkinSet, '4': 'draw per look' },
     classes: { Unarmed: { Idle: { set: idleSet, bones: ['a_Body'] }, Walk: { set: walkSet, bones: ['a_Leg'] } } },
     merges: { [fakeMerge]: [idleSet, walkSet] },
+    effects: { 'SFX_Fists.swf:a_Punch': fakeEffect },
   }
 
   const text = JSON.stringify(index)
@@ -106,8 +111,13 @@ async function main(): Promise<void> {
       sets: { type: 'string' },
       check: { type: 'boolean' },
       shard: { type: 'string' },
+      'effect-pixels-per-unit': { type: 'string' },
     },
   })
+
+  if (values['effect-pixels-per-unit'] && positionals.slice(0, 2).join(' ') !== 'predraw name') {
+    fail('--effect-pixels-per-unit is for predraw name')
+  }
 
   if (positionals[0] === 'predraw') {
     return predraw(positionals.slice(1), values)
@@ -282,7 +292,7 @@ async function predraw(args: string[], values: PredrawValues): Promise<void> {
 
   const have = readHave(values.have)
   const patch = basename(gameFolder)
-  const toDraw = fakeSets.filter((path) => !have.has(path))
+  const toDraw = fakeDrawnAhead.filter((path) => !have.has(path))
   const failed: string[] = []
 
   for (const [position, path] of toDraw.entries()) {
@@ -310,11 +320,19 @@ async function predraw(args: string[], values: PredrawValues): Promise<void> {
   }
 }
 
-// predraw merge <store> --index <file> --have <file>: the patch is the index's
+// predraw merge <store> --index <file> --have <file>: the patch is the index's. like the export's, it fails each set
+// and effect that neither the store nor --have has
 function merge(store: string, values: PredrawValues): void {
   const index = JSON.parse(readFileSync(values.index ?? '', 'utf8')) as { patch: string }
+  const have = readHave(values.have)
+  const isMerged = writeMerge(store, index.patch, have)
+  const lacking = fakeDrawnAhead.filter((path) => !have.has(path) && !existsSync(join(store, path)))
 
-  if (!writeMerge(store, index.patch, readHave(values.have))) {
+  for (const path of lacking) {
+    console.log(`failed ${path} the store lacks it`)
+  }
+
+  if (!isMerged || lacking.length > 0) {
     process.exit(3)
   }
 }
