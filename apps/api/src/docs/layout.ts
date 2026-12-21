@@ -3,7 +3,7 @@ import { escapeHtml } from './markdown'
 import { renderMethod } from './method'
 import type { NavigationGroup, NavigationPage } from './navigation'
 import type { PageSection } from './page'
-import { logoPath, pathOf } from './paths'
+import { fontPaths, logoPath, pathOf } from './paths'
 import script from './script.js' with { type: 'text' }
 import type { SearchEntry } from './search'
 import { renderSearch } from './search'
@@ -90,6 +90,12 @@ function renderPager(input: LayoutInput): string {
   return `<nav class="pager" aria-label="Pages">${previous}${next}</nav>`
 }
 
+function renderPageGroup(input: LayoutInput): string {
+  const group = input.navigation.find((candidate) => candidate.pages.includes(input.page))
+
+  return group ? `<p class="page-group">${escapeHtml(group.title)}</p>` : ''
+}
+
 export function renderLayout(input: LayoutInput): string {
   const { slug, content } = input.page
   const title = slug === '' ? 'BrawlTome API' : `${content.title} · BrawlTome API`
@@ -102,6 +108,7 @@ export function renderLayout(input: LayoutInput): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <link rel="icon" href="${logoPath}">
+<link rel="preload" href="${fontPaths.latin}" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="The BrawlTome API: Brawlhalla data for your own site, as JSON over HTTPS.">
 <style>${styles}</style>
 </head>
@@ -110,6 +117,7 @@ export function renderLayout(input: LayoutInput): string {
 ${renderTopBar()}
 ${renderNavigation(input)}
 <main id="content"${mainClass}>
+${renderPageGroup(input)}
 ${content.html}
 ${renderPager(input)}
 </main>

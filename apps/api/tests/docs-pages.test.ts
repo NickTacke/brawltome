@@ -219,6 +219,31 @@ describe('docs pages', () => {
     expect(operationIds.sort()).toEqual(Object.keys(clientCalls).sort())
   })
 
+  test('serves the typeface from here, preloading the latin file', async () => {
+    const { html } = await fetchPage('/docs')
+
+    for (const path of ['/docs/fonts/golos-text-latin.woff2', '/docs/fonts/golos-text-latin-ext.woff2']) {
+      const font = await app.fetch(new Request(`http://api.test${path}`))
+
+      expect(html).toContain(`url("${path}")`)
+      expect(font.status).toBe(200)
+      expect(font.headers.get('content-type')).toBe('font/woff2')
+    }
+
+    expect(html).toContain('<link rel="preload" href="/docs/fonts/golos-text-latin.woff2" as="font"')
+  })
+
+  test('names the group a page sits in above its title', async () => {
+    const groups = { '/docs': 'Get started', '/docs/guides/replays': 'Guides', [areaPath]: 'API reference' }
+
+    for (const [path, group] of Object.entries(groups)) {
+      const { html } = await fetchPage(path)
+
+      expect(html).toContain(`<main id="content"`)
+      expect(html.slice(html.indexOf('<main'), html.indexOf('<h1'))).toContain(`<p class="page-group">${group}</p>`)
+    }
+  })
+
   test('shows the logo, served from here', async () => {
     const { html } = await fetchPage('/docs')
     const logo = await app.fetch(new Request('http://api.test/docs/logo.png'))

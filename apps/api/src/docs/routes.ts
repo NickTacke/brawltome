@@ -2,10 +2,14 @@ import { Hono } from 'hono'
 import { isOpenApiDocument } from './openapi'
 import type { DocsPages } from './pages'
 import { renderDocsPages } from './pages'
-import { logoPath, referenceIndexPath } from './paths'
+import { fontPaths, logoPath, referenceIndexPath } from './paths'
 
-// the site's own logo, scaled down and served here, so the pages load nothing from another host
-const logoFile = new URL('./assets/logo.png', import.meta.url)
+// the site's own logo, scaled down, and its typeface, served here so the pages load nothing from another host
+const assets = [
+  { path: logoPath, file: 'logo.png', type: 'image/png' },
+  { path: fontPaths.latin, file: 'golos-text-latin.woff2', type: 'font/woff2' },
+  { path: fontPaths.latinExtended, file: 'golos-text-latin-ext.woff2', type: 'font/woff2' },
+]
 
 // the pages follow from the code, so they're rendered once, on first use; a failure isn't kept
 export function createDocsRoutes(options: { readDocument: () => Promise<unknown>; baseUrl: string }): Hono {
@@ -30,11 +34,12 @@ export function createDocsRoutes(options: { readDocument: () => Promise<unknown>
     return docsPages
   }
 
-  routes.get(logoPath, () => {
-    const headers = { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }
+  for (const asset of assets) {
+    const file = new URL(`./assets/${asset.file}`, import.meta.url)
+    const headers = { 'content-type': asset.type, 'cache-control': 'public, max-age=86400' }
 
-    return new Response(Bun.file(logoFile), { headers })
-  })
+    routes.get(asset.path, () => new Response(Bun.file(file), { headers }))
+  }
 
   routes.get(referenceIndexPath, async (c) => c.redirect((await readPages()).referenceTarget))
 
