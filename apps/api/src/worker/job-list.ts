@@ -28,17 +28,8 @@ import type { JobDefinition, ProofEffectPayload, SourceAdmitter } from '@brawlto
 import { completeWithProofEffect, defineJob, proofContract } from '@brawltome/queue'
 import type { RankingJobDependencies } from '@brawltome/ranking'
 import { createRankingJobs } from '@brawltome/ranking'
-import type {
-  StatisticsCollectionJobDependencies,
-  StatisticsLegendMetaPublicationJobDependencies,
-  StatisticsPublicationJobDependencies,
-} from '@brawltome/statistics'
-import {
-  createStatisticsLegendMetaPublicationJob,
-  createStatisticsLifetimeCollectionJob,
-  createStatisticsPublicationJob,
-  createStatisticsRankedCollectionJob,
-} from '@brawltome/statistics'
+import type { StatisticsJobDependencies } from '@brawltome/statistics'
+import { createStatisticsJobs } from '@brawltome/statistics'
 import type { Telemetry } from '@brawltome/telemetry'
 import { telemetryFetch } from '@brawltome/telemetry'
 
@@ -72,12 +63,6 @@ export type WorkerPlayerDependencies = {
   verifyName: PlayerNameVerificationJobDependencies['verifyName']
 }
 
-export type WorkerStatisticsDependencies = Omit<StatisticsCollectionJobDependencies, 'statistics'> & {
-  statistics: StatisticsCollectionJobDependencies['statistics'] &
-    StatisticsPublicationJobDependencies['statistics'] &
-    StatisticsLegendMetaPublicationJobDependencies['statistics']
-}
-
 export type WorkerEsportsDependencies = {
   database: Database
 }
@@ -89,7 +74,7 @@ export type WorkerJobDependencies = {
   clan: WorkerClanDependencies
   accounts: WorkerAccountsDependencies
   player: WorkerPlayerDependencies
-  statistics: WorkerStatisticsDependencies
+  statistics: StatisticsJobDependencies
   esports: WorkerEsportsDependencies
 }
 
@@ -141,15 +126,6 @@ function createPlayerJobs(
   const nameVerification = createPlayerNameVerificationJob({ verifyName })
 
   return [interactiveRefresh, rankedPulse, nameVerification]
-}
-
-export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): Array<JobDefinition<unknown>> {
-  return [
-    createStatisticsRankedCollectionJob(statistics),
-    createStatisticsLifetimeCollectionJob(statistics),
-    createStatisticsPublicationJob(statistics),
-    createStatisticsLegendMetaPublicationJob(statistics),
-  ]
 }
 
 function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Telemetry): Array<JobDefinition<unknown>> {
