@@ -40,7 +40,7 @@ export function LegendFigures({ legend, filter }: { legend: LegendStats; filter:
   )
 }
 
-function KoSplit({ legend }: { legend: LegendStats }) {
+export function KoSplit({ legend }: { legend: LegendStats }) {
   const parts = [
     { name: legend.weapons[0], share: legend.koShare.weapons[0], fill: 'bg-primary/80' },
     { name: legend.weapons[1], share: legend.koShare.weapons[1], fill: 'bg-primary/45' },
@@ -50,7 +50,7 @@ function KoSplit({ legend }: { legend: LegendStats }) {
   return (
     <div className="flex gap-1">
       {parts.map((part) => (
-        <div key={part.name} style={{ flexGrow: part.share, flexBasis: 0 }} className="min-w-[2.75rem]">
+        <div key={part.name} style={{ flexGrow: part.share, flexBasis: 0 }} className="min-w-[3.75rem]">
           <div className={`h-2 rounded-sm ${part.fill}`} />
           <div className="mt-2 flex items-center gap-1.5">
             <img src={`/images/weapons/${part.name}.svg`} alt={part.name} title={part.name} className="size-6" />
@@ -85,10 +85,10 @@ function ShareColumns({ columns, heightRem }: { columns: Column[]; heightRem: nu
   )
 }
 
-function BestPlayers({ legend }: { legend: LegendStats }) {
+export function BestPlayers({ legend, count = 4 }: { legend: LegendStats; count?: number }) {
   return (
     <ol>
-      {legend.bestPlayers.slice(0, 4).map((player) => (
+      {legend.bestPlayers.slice(0, count).map((player) => (
         <li key={player.brawlhallaId} className="flex h-9 items-center gap-3">
           {regionOption(player.region)?.flag}
           <Link
@@ -129,7 +129,7 @@ function AlsoPlayed({ legend, onSelect }: { legend: LegendStats; onSelect: (key:
   )
 }
 
-function Block({ label, children }: { label: string; children: ReactNode }) {
+export function Block({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
       <div className={`${statLabel} mb-2`}>{label}</div>
@@ -138,14 +138,18 @@ function Block({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-export function LegendDetail({ legend, onSelect }: { legend: LegendStats; onSelect: (key: string) => void }) {
-  const regionColumns = statsRegions.map((region) => ({
+export function RegionColumns({ legend }: { legend: LegendStats }) {
+  const columns = statsRegions.map((region) => ({
     key: region,
     share: legend.regionShare[region],
     foot: regionOption(region)?.flag,
     isStrong: isRegionFavourite(legend, region),
   }))
 
+  return <ShareColumns columns={columns} heightRem={3.5} />
+}
+
+export function LegendDetail({ legend, onSelect }: { legend: LegendStats; onSelect: (key: string) => void }) {
   const highestBand = Math.max(...legend.eloShare)
 
   const eloColumns = eloBandLabels.map((label, band) => ({
@@ -162,7 +166,7 @@ export function LegendDetail({ legend, onSelect }: { legend: LegendStats; onSele
       </Block>
       <div className="grid grid-cols-[minmax(0,9fr)_minmax(0,5fr)] gap-8">
         <Block label="Pick rate by region">
-          <ShareColumns columns={regionColumns} heightRem={3.5} />
+          <RegionColumns legend={legend} />
         </Block>
         <Block label="By Elo">
           <ShareColumns columns={eloColumns} heightRem={3.5} />

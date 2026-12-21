@@ -1,23 +1,25 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { BoardView } from '../components/stats/BoardView'
-import { MosaicView } from '../components/stats/MosaicView'
-import { RegionView } from '../components/stats/RegionView'
+import { LegendsView } from '../components/stats/LegendsView'
+import { RanksView } from '../components/stats/RanksView'
+import { RecordsView } from '../components/stats/RecordsView'
+import type { StatsView } from '../components/stats/StatsHeader'
+import { statsViews } from '../components/stats/StatsHeader'
+import { WeaponsView } from '../components/stats/WeaponsView'
 
-const views = { board: BoardView, regions: RegionView, mosaic: MosaicView }
-type ViewName = keyof typeof views
+const views = { ranks: RanksView, legends: LegendsView, weapons: WeaponsView, records: RecordsView }
 
 export const Route = createFileRoute('/stats')({
-  validateSearch: (search: Record<string, unknown>): { view?: ViewName } => {
-    const view = search.view
+  validateSearch: (search: Record<string, unknown>): { view?: StatsView } => {
+    const view = statsViews.find((name) => name === search.view)
 
-    return view === 'regions' || view === 'mosaic' ? { view } : {}
+    return view && view !== 'ranks' ? { view } : {}
   },
   head: () => ({ meta: [{ title: 'Statistics | BrawlTome' }] }),
-  component: StatsPreview,
+  component: Stats,
 })
 
-function StatsPreview() {
-  const View = views[Route.useSearch().view ?? 'board']
+function Stats() {
+  const View = views[Route.useSearch().view ?? 'ranks']
 
   return <View />
 }

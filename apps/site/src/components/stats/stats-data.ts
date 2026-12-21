@@ -46,6 +46,9 @@ type Stats = {
   legends: LegendStats[]
   weapons: WeaponStats[]
   samplePlayers: SamplePlayer[]
+  // players per 10 elo from 700 up, the last one holds everyone above
+  ladder: Record<RankedRegion, number[]>
+  weaponKings: Array<{ weapon: string; name: string; brawlhallaId: number; kos: number }>
 }
 
 export const stats = sample as unknown as Stats
