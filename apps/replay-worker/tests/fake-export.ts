@@ -3,8 +3,8 @@
 // ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very
 // long reason. a predraw names four sets and one merged group of the two class sets; its draw for 11.01 draws the first
 // and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a draw run without
-// --shard writes the merged group itself, as the export's does. with --sets, plan and render name every set of the index, and refuse an index of another set format
-// or game file as the export does
+// --shard writes the merged group itself, as the export's does. with --sets, plan and render name every set of the
+// index, and refuse an index of another set format or game file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
