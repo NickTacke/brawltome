@@ -1,4 +1,3 @@
-import optionsText from './content/viewer/options.md' with { type: 'text' }
 import type { Markdown } from './markdown'
 import { renderHeading, slugify } from './markdown'
 import type { PageSection } from './page'
@@ -68,7 +67,7 @@ function renderGroup(group: ReadmeSection, markdown: Markdown): RenderedGroup {
 }
 
 // every prop, call and colour with a few words, in the two columns the "---" line splits them into
-export function renderOptions(markdown: Markdown): { html: string; sections: PageSection[] } {
+export function renderOptions(optionsText: string, markdown: Markdown): { html: string; sections: PageSection[] } {
   const columns = optionsText
     .split('\n---\n')
     .map((column) => readReadme(column).sections.map((group) => renderGroup(group, markdown)))

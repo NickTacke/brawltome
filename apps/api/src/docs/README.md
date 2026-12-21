@@ -9,8 +9,8 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
     `/docs/reference` goes to the only area, or to the list on the overview once there are more.
   - `/docs/api-client`, `/docs/replay-core`: `packages/*/README.md` as they are in this repository.
-  - `/docs/replay-viewer`: a player you can try, how to set it up, `content/viewer/tasks.md` and
-    `content/viewer/options.md`.
+  - `/docs/replay-viewer`: a player you can try, how to set it up, `content/replay-viewer/tasks.md` and
+    `content/replay-viewer/options.md`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
   The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
@@ -39,11 +39,11 @@ The viewer's page (`viewer-page.ts`) has four parts, split by lines. The title, 
 "Set it up" are cut from the package's README (`readme-sections.ts`), so a new code block in its Install or Example
 needs a label there, or the render fails.
 
-"What do you want to do?" (`viewer-tasks.ts`) is a list of tasks: a sentence, then code with a picture of the result
+"What do you want to do?" (`tasks.ts`) is a list of tasks: a sentence, then code with a picture of the result
 or whatever else shows it best. The script shows one at a time; without it they stand under each other. The search
 finds a task, and a link to one picks it.
 
-"Every option" (`viewer-options.ts`) is one line of code and a few words for each prop, call and colour. In
+"Every option" (`options.ts`) is one line of code and a few words for each prop, call and colour. In
 `options.md` the words follow `//` on the code's own line; a line without them only completes the code and isn't
 shown. The `---` line starts the second column. The search finds a group by its name and by the options in it. Types,
 defaults and exceptions stay in the README, which the page links to. A test fails when the README has a prop, call or
