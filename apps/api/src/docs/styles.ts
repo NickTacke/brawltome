@@ -62,11 +62,12 @@ export const styles = `
   --radius-control: 6px;
   --radius-panel: 8px;
   --sidebar-width: 272px;
-  --control-height: var(--space-32);
+  /* the logo and the search field share one height, with the bar's 16px all around them */
+  --control-height: 40px;
   --icon-gap: var(--space-12);
   --method-width: 36px;
-  --bar-height: var(--space-64);
-  --logo-height: var(--space-32);
+  --bar-height: calc(var(--control-height) + 2 * var(--space-16));
+  --logo-height: var(--control-height);
   --below-bar: var(--space-32);
   --page-top: var(--space-48);
   --page-padding: var(--space-48);
@@ -142,7 +143,8 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 
 .icon { flex: none; display: block; width: var(--space-16); height: var(--space-16); }
 
-.search-open { flex: 1; display: flex; align-items: center; gap: var(--space-8); height: var(--control-height); padding: 0 var(--space-8) 0 var(--space-12); font-size: var(--text-meta); color: var(--soft); background: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+/* the key sits as far from the right edge as from the top and bottom */
+.search-open { flex: 1; display: flex; align-items: center; gap: var(--space-8); height: var(--control-height); padding: 0 var(--space-8) 0 var(--space-12); font-size: var(--text-small); color: var(--soft); background: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .search-open kbd { margin-left: auto; }
 .search-open:hover { color: var(--strong); border-color: var(--soft); }
 
@@ -421,7 +423,7 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
 }
 
 @media (max-width: 860px) {
-  :root { --bar-height: 56px; --page-top: var(--space-24); --page-padding: var(--space-16); --below-bar: calc(var(--bar-height) + var(--space-24)); }
+  :root { --bar-height: 56px; --logo-height: var(--space-32); --page-top: var(--space-24); --page-padding: var(--space-16); --below-bar: calc(var(--bar-height) + var(--space-24)); }
   body { display: block; }
   /* a narrow table scrolls sideways rather than squeezing a column to a word per line */
   .table table { min-width: 560px; }
