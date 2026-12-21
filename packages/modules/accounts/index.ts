@@ -16,13 +16,10 @@ import { dropAccountPreferences } from './migrations/0013-drop-preferences'
 import { createAccounts } from './src/accounts'
 import { createPostgresAccountsStore } from './src/postgres-store'
 
-export { proofEffectState, proofEffectStore } from './db/proof-effects'
+export { proofEffectStore } from './db/proof-effects'
 
+export { type AccountsJobDependencies, createAccountsJobs } from './jobs/accounts-jobs'
 export { primaryPlayerVerificationContract } from './jobs/primary-player-verification-contract'
-export {
-  createPrimaryPlayerVerificationJob,
-  type PrimaryPlayerVerificationJobDependencies,
-} from './jobs/primary-player-verification-job'
 export {
   type Account,
   type AccountAuthentication,

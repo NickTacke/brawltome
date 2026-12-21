@@ -199,32 +199,32 @@ const leaderboardPlayerNames = createPostgresLeaderboardPlayerNames(databases.ma
 const leaderboardRanked = createPostgresLeaderboardRanked(databases.main)
 
 const workerJobs = createWorkerJobs({
-  ranking,
-  leaderboards: {
-    publication: ranking,
-    source: {
-      fetchPage: (input) =>
-        fetchLeaderboardPage(input, {
-          onRateLimited: (retryAfterSeconds) => requestAdmission.pauseSource('brawlhalla-v1', retryAfterSeconds),
-        }),
+  ranking: {
+    retention: { store: ranking, isEnabled: rankingConfig.retention.enabled, telemetry },
+    leaderboards: {
+      publication: ranking,
+      source: {
+        fetchPage: (input) =>
+          fetchLeaderboardPage(input, {
+            onRateLimited: (retryAfterSeconds) => requestAdmission.pauseSource('brawlhalla-v1', retryAfterSeconds),
+          }),
+      },
+      sourceAdmission: { admitSource: (input) => requestAdmission.admitSource(input) },
+      waitForSourceAdmission: waitForRenewal,
+      waitForSourceRetry: waitForRenewal,
+      playerNames: leaderboardPlayerNames,
+      rankedStandings: leaderboardRanked,
+      teamModes: leaderboardRanked,
+      progress: createLeaderboardDeepCrawlProgress(databases.main),
+      slicePages: defaultDeepCrawlSlicePages,
+      pageDelayMs: rankingConfig.deepCrawl.pageDelayMs,
+      retryTimings: {
+        retryDelayMs: workerConfig.retryDelayMs,
+        sourceUnavailableRetryMs: workerConfig.sourceUnavailableRetryMs,
+      },
+      telemetry,
     },
-    sourceAdmission: { admitSource: (input) => requestAdmission.admitSource(input) },
-    waitForSourceAdmission: waitForRenewal,
-    waitForSourceRetry: waitForRenewal,
-    playerNames: leaderboardPlayerNames,
-    rankedStandings: leaderboardRanked,
-    teamModes: leaderboardRanked,
-    progress: createLeaderboardDeepCrawlProgress(databases.main),
-    slicePages: defaultDeepCrawlSlicePages,
-    pageDelayMs: rankingConfig.deepCrawl.pageDelayMs,
-    retryTimings: {
-      retryDelayMs: workerConfig.retryDelayMs,
-      sourceUnavailableRetryMs: workerConfig.sourceUnavailableRetryMs,
-    },
-    telemetry,
   },
-  isRankingRetentionEnabled: rankingConfig.retention.enabled,
-  telemetry,
   discovery: {
     work: discovery,
     checks: discoveryChecks,
@@ -268,7 +268,7 @@ const workerJobs = createWorkerJobs({
     sourceAdmission: { admitSource: (input) => requestAdmission.admitSource(input) },
     ...createStatisticsCollection((queue) => createWorkerBhApiClient(undefined, queue)),
   },
-  esports: { database: databases.main },
+  esports: { database: databases.main, telemetry },
 })
 
 const jobRegistry = createJobRegistry(workerJobs)

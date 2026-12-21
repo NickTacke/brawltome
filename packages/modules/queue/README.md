@@ -91,7 +91,8 @@ If the job saves results of its own, those tables go in the owner's migrations.
    failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
    result, give it `effectState` and return `acknowledged` once the result is final, so the next claim finishes the job
    instead of running it again.
-3. Export both from the owner's `index.ts` and add the job to `createWorkerJobs` in `apps/api/src/worker/job-list.ts`.
+3. Add the job to the owner's `create<Name>Jobs` and export the contract from its `index.ts`. An owner with its first
+   job adds a `create<Name>Jobs` and spreads it into `createWorkerJobs` in `apps/api/src/worker/job-list.ts`.
    If the owner doesn't use the queue yet, add `queue` to its `dependsOn` and to `capabilityDependencies` in
    `tooling/architecture/src/current-policy.ts`.
 4. Add the kind to `allOperationKinds` in `domain/queue-telemetry.ts`, `OperationLease` in `model.ts`, and
