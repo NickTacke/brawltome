@@ -1,12 +1,13 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { OverlayName, ReplayAnswer, ReplayFailureReason } from '../src'
+import type { OverlayName, ReplayAnswer, ReplayFailureReason, ReplayMarker } from '../src'
 import { OVERLAY_NAMES, ReplayViewer } from '../src'
 import { readReplayAnswer } from '../src/source/replay-answer'
 
 // ?match=duel plays the 1v1 instead of the 2v2. ?wait=<seconds> has the route answer drawing that long first.
 // ?state=parsing|drawing|failed|missing|broken shows a replay that can't play; ?reason=<failure reason> picks the
-// failure. ?overlays=trail,path,inputs turns overlays on, ?step=<n> starts there and ?play starts playing
+// failure. ?overlays=trail,path,inputs turns overlays on, ?step=<n> starts there and ?play starts playing.
+// ?markers=3000:Opening,5200:Edgeguard marks steps on the track
 const params = new URLSearchParams(window.location.search)
 const name = params.get('match') === 'duel' ? 'duel' : 'doubles'
 const state = params.get('state')
@@ -26,6 +27,14 @@ const overlays = Object.fromEntries(
     .filter(isOverlayName)
     .map((overlay) => [overlay, true]),
 )
+
+function markerOf(written: string, index: number): ReplayMarker {
+  const [step, label] = written.split(':')
+
+  return { id: String(index), step: Number(step), label }
+}
+
+const markers = (params.get('markers') ?? '').split(',').filter(Boolean).map(markerOf)
 
 const failureReasons: readonly ReplayFailureReason[] = [
   'patch-not-supported',
@@ -80,6 +89,7 @@ const isStuck = state === 'parsing' || state === 'drawing' || state === 'failed'
 
 function Demo() {
   const [stuck, setStuck] = useState<ReplayAnswer | null>(null)
+  const [activeMarker, setActiveMarker] = useState<string>()
 
   useEffect(() => {
     if (state && isStuck) {
@@ -91,6 +101,9 @@ function Demo() {
     defaultStep: params.has('step') ? Number(params.get('step')) : undefined,
     defaultPlaying: params.has('play'),
     defaultOverlays: overlays,
+    markers,
+    activeMarker,
+    onMarkerSelect: setActiveMarker,
   }
 
   if (isStuck) {

@@ -120,6 +120,12 @@ function button(name: string): HTMLButtonElement {
   return found
 }
 
+function pressOnWindow(key: string): void {
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+  })
+}
+
 function press(key: string): void {
   act(() => {
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
@@ -542,6 +548,145 @@ describe('the control bar', () => {
     press('p')
 
     expect(stepOf(handle)).toBe(400 - 125)
+  })
+
+  test('draws the markers the page gives, the active one stronger', () => {
+    render({
+      markers: [
+        { id: 'late', step: 500, color: '#3e8ed0', label: 'Late' },
+        { id: 'early', step: 125 },
+      ],
+      activeMarker: 'late',
+    })
+
+    const ticks = [...container.querySelectorAll<HTMLElement>('.btv-track-marker')]
+
+    expect(ticks.map((tick) => tick.style.left)).toEqual([`${(125 / 625) * 100}%`, `${(500 / 625) * 100}%`])
+    expect(ticks.map((tick) => tick.dataset.active)).toEqual(['false', 'true'])
+    expect(ticks[1]?.style.background).toBe('#3e8ed0')
+  })
+
+  function trackOf(): HTMLElement {
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    if (!track) {
+      throw new Error('no track')
+    }
+
+    let isCaptured = false
+
+    track.setPointerCapture = () => {
+      isCaptured = true
+    }
+
+    track.hasPointerCapture = () => isCaptured
+
+    track.releasePointerCapture = () => {
+      isCaptured = false
+    }
+
+    return track
+  }
+
+  function pointer(track: HTMLElement, type: string, clientX: number): void {
+    act(() => {
+      track.dispatchEvent(new PointerEvent(type, { clientX, button: 0, bubbles: true }))
+    })
+  }
+
+  test('a press on a marker lands on it and tells the page, a press elsewhere only seeks', () => {
+    const picked: string[] = []
+    const { handle } = render({ markers: [{ id: 'one', step: 125 }], onMarkerSelect: (id) => picked.push(id) })
+    const track = trackOf()
+
+    // the track is 640 px wide, so step 125 sits at 128 px
+    pointer(track, 'pointerdown', 132)
+
+    expect(stepOf(handle)).toBe(125)
+    expect(picked).toEqual(['one'])
+
+    pointer(track, 'pointerup', 132)
+    track.releasePointerCapture(1)
+    pointer(track, 'pointerdown', 320)
+
+    expect(stepOf(handle)).toBe(313)
+    expect(picked).toEqual(['one'])
+  })
+
+  test('a shaky press stays on the marker, a drag leaves it', () => {
+    const { handle } = render({ markers: [{ id: 'one', step: 125 }] })
+    const track = trackOf()
+
+    pointer(track, 'pointerdown', 132)
+    pointer(track, 'pointermove', 135)
+
+    expect(stepOf(handle)).toBe(125)
+
+    pointer(track, 'pointermove', 160)
+
+    expect(stepOf(handle)).toBe(156)
+
+    pointer(track, 'pointermove', 130)
+
+    expect(stepOf(handle)).toBe(127)
+  })
+
+  test('resting on a marker shows its time and label', () => {
+    render({ markers: [{ id: 'one', step: 125, label: 'Big punish' }] })
+    pointer(trackOf(), 'pointermove', 130)
+
+    expect(container.querySelector('.btv-track-tip')?.textContent).toBe('0:02 · Big punish')
+  })
+
+  test('with markers, N and P move between them instead of the KOs, also with the controls off', () => {
+    const picked: string[] = []
+
+    const { handle } = render({
+      controls: false,
+      markers: [
+        { id: 'one', step: 100 },
+        { id: 'two', step: 450 },
+        { id: 'outside', step: 900 },
+      ],
+      onMarkerSelect: (id) => picked.push(id),
+    })
+
+    act(() => {
+      container.querySelector('canvas')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    })
+
+    pressOnWindow('n')
+    pressOnWindow('n')
+    pressOnWindow('n')
+
+    expect(stepOf(handle)).toBe(450)
+
+    pressOnWindow('p')
+
+    expect(stepOf(handle)).toBe(100)
+    expect(picked).toEqual(['one', 'two', 'one'])
+  })
+
+  test('P while playing just past a marker goes to the one before it', () => {
+    const { handle } = render({
+      markers: [
+        { id: 'one', step: 100 },
+        { id: 'two', step: 300 },
+      ],
+      defaultStep: 300,
+      defaultPlaying: true,
+    })
+
+    runFrames(20)
+    button('Pause').focus()
+    press('p')
+
+    expect(stepOf(handle)).toBe(100)
+
+    act(() => handle.current?.seek(400))
+    press('p')
+
+    expect(stepOf(handle)).toBe(300)
   })
 
   test('the stage plays from a click, and the play button over it goes once it has started', () => {
