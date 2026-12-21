@@ -41,7 +41,7 @@ export function playerColors(players: SidedPlayer[], hasTeams: boolean): Map<num
 export type PageColors = Readonly<Record<number, string>>
 
 // CSS takes these as colours but the canvas can't resolve them, and keeps the last colour it drew with when given one;
-// light-dark() it always draws light, while the names follow the page's scheme
+// light-dark() follows the canvas's scheme, which need not be the page's where the names are
 const UNRESOLVED_COLOR =
   /var\(|env\(|attr\(|light-dark\(|currentcolor|^-webkit-|^(inherit|initial|unset|revert|revert-layer)$/i
 
