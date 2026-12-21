@@ -142,7 +142,13 @@ describe('Pinned Players PostgreSQL', () => {
     await runtime.accounts.pinPlayer(second.id, 41)
 
     await Promise.all(Array.from({ length: 8 }, () => runtime.accounts.unpinPlayer(first.id, 42)))
-    expect(pinnedIds(await runtime.accounts.getPinnedPlayers(first.id))).toEqual([41, 43])
+    const remaining = await runtime.accounts.getPinnedPlayers(first.id)
+
+    expect(remaining.map(({ brawlhallaId, order }) => ({ brawlhallaId, order }))).toEqual([
+      { brawlhallaId: 41, order: 0 },
+      { brawlhallaId: 43, order: 1 },
+    ])
+
     expect(pinnedIds(await runtime.accounts.getPinnedPlayers(second.id))).toEqual([41])
 
     expect((await runtime.accounts.reorderPinnedPlayers(first.id, [43, 41])).map(({ order }) => order)).toEqual([0, 1])

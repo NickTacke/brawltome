@@ -71,7 +71,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
 
       try {
         const signIn = await runtime.accounts.signInWithDiscord({
-          providerAccountId: 'discord-race',
+          providerAccountId: 'discord-late-v2',
           displayName: 'Ada',
           avatarHash: null,
         })
