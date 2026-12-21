@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { checksumSql } from '@brawltome/foundation'
+import { checksumSql } from '@brawltome/foundation/migrations'
 import { replaysModule } from '../index'
 import { addExtracts } from '../migrations/0008-add-extracts'
 

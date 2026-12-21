@@ -1,4 +1,4 @@
-import { deployedOrder } from '@brawltome/foundation'
+import { deployedOrder } from '@brawltome/foundation/migrations'
 import type { ArchitecturePolicy } from './types'
 
 export const currentArchitecturePolicy: ArchitecturePolicy = {
@@ -56,7 +56,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/site': [],
     '@brawltome/bhapi': ['.'],
     '@brawltome/database-migrations': [],
-    '@brawltome/foundation': ['.', './testing'],
+    '@brawltome/foundation': ['.', './migrations', './testing'],
     '@brawltome/game-data': ['.', './legends', './ranked', './reference-data'],
     '@brawltome/replay-art': ['.'],
     '@brawltome/api-client': ['.'],

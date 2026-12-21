@@ -1,0 +1,7 @@
+export { deployedOrder } from './deployed-order'
+export { checkDeployedMigrationsPresent, orderMigrations } from './order'
+export type { AppliedMigration, MigrationPlan } from './plan'
+export { buildMigrationPlan, checksumSql } from './plan'
+export { migratePostgres, migrationRunnerConnections } from './postgres'
+export type { MigrationRunner } from './run'
+export { runMigrations } from './run'

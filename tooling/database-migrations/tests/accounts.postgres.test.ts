@@ -17,7 +17,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
   test('creates one account without orphans and ignores V2 sessions created after the migration', async () => {
     const { createPostgresAccounts } = await import('@brawltome/accounts')
     const orderedMigrations = await migrationsBeforeV2Drop()
-    const { migratePostgres } = await import('@brawltome/foundation')
+    const { migratePostgres } = await import('@brawltome/foundation/migrations')
     const databaseName = `brawltome_accounts_race_${process.pid}_${randomUUID().replaceAll('-', '')}`
     const adminUrl = new URL(connectionString as string)
 
@@ -170,7 +170,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
   test('copies V2 identities and valid sessions as UTC while preserving legacy tables', async () => {
     const { createPostgresAccounts } = await import('@brawltome/accounts')
     const orderedMigrations = await migrationsBeforeV2Drop()
-    const { migratePostgres } = await import('@brawltome/foundation')
+    const { migratePostgres } = await import('@brawltome/foundation/migrations')
     const databaseName = `brawltome_accounts_${process.pid}_${randomUUID().replaceAll('-', '')}`
     const adminUrl = new URL(connectionString as string)
 

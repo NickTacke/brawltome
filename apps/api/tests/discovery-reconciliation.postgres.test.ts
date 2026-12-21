@@ -9,7 +9,7 @@ import {
   discoveryReconciliationContract,
 } from '@brawltome/discovery'
 import type { BrawltomeModule, Database } from '@brawltome/foundation'
-import { migratePostgres, orderMigrations } from '@brawltome/foundation'
+import { migratePostgres, orderMigrations } from '@brawltome/foundation/migrations'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
