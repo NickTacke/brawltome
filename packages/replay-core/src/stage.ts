@@ -6,16 +6,13 @@ import type { ReplayStage } from './replay-timeline.ts'
 
 type Line = { fromX: number; fromY: number; toX: number; toY: number }
 
-// the game names its line types; only SoftCollision is one a player drops through
-function softTypesOf(stage: ReplayStage): Set<number> {
-  const soft = stage.collisionTypes.filter(([, name]) => name === 'SoftCollision').map(([type]) => type)
+// a player drops through every soft kind the game has: SoftCollision, BouncySoftCollision, SoftPressurePlateCollision
+const isSoftName = (name: string) => name.includes('Soft')
 
-  return new Set(soft)
-}
-
-function segmentOf(collision: ReplayStage['collisions'][number], softTypes: Set<number>): StageSegment {
+function segmentOf(collision: ReplayStage['collisions'][number], typeNames: Map<number, string>): StageSegment {
   const [fromX, fromY, toX, toY] = collision.line
-  const segment: StageSegment = { fromX, fromY, toX, toY, isSoft: softTypes.has(collision.type) }
+  const kind = typeNames.get(collision.type) ?? ''
+  const segment: StageSegment = { fromX, fromY, toX, toY, isSoft: isSoftName(kind), kind }
 
   if (collision.from !== undefined) {
     segment.fromStep = collision.from
@@ -41,11 +38,11 @@ function blastZonesOf(zones: NonNullable<ReplayStage['blastZones']>): BlastZones
 // stageFromReplay reads the api's stage: its camera bounds, collision lines and blast zones
 export function stageFromReplay(stage: ReplayStage): StageGeometry {
   const [x, y, width, height] = stage.cameraBounds
-  const softTypes = softTypesOf(stage)
+  const typeNames = new Map(stage.collisionTypes)
 
   const geometry: StageGeometry = {
     cameraBounds: { x, y, width, height },
-    platforms: stage.collisions.map((collision) => segmentOf(collision, softTypes)),
+    platforms: stage.collisions.map((collision) => segmentOf(collision, typeNames)),
   }
 
   if (stage.blastZones) {

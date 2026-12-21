@@ -4,22 +4,24 @@
 // (src/stage.ts). the api's hitboxes (ReplayHitboxRun) aren't read into BoxFrame
 import type { Rect } from './geometry.ts'
 
-// a collision line of the level, in level units, y down. a soft one is a platform a player can drop through. a line
-// that comes and goes has the steps it is there between; a moving one has [step, fromX, fromY, toX, toY] keys,
-// straight between them and held at the last
+// a collision line of the level, in level units, y down. a soft one is a platform a player can drop through; kind is
+// the game's name for it, such as HardCollision or TriggerCollision, when the level records one. a line that comes
+// and goes has the steps it is there between; a moving one has [step, fromX, fromY, toX, toY] keys, straight between
+// them and held at the last
 export type StageSegment = {
   fromX: number
   fromY: number
   toX: number
   toY: number
   isSoft: boolean
+  kind?: string
   fromStep?: number
   toStep?: number
   moves?: Array<[number, number, number, number, number]>
 }
 
-// past the rectangle a player in hitstun is knocked out. one not in hitstun has `extra` more past each side that
-// isn't hard, and past the top only when softTop
+// past the rectangle a player in hitstun is knocked out. one not in hitstun has `extra` more past the left and right
+// lines unless they are hard, and past the top only when softTop
 export type BlastZones = Rect & { extra?: number; hardLeft?: boolean; hardRight?: boolean; softTop?: boolean }
 
 export type StageGeometry = {

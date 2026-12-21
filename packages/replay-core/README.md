@@ -108,7 +108,6 @@ Timelines will carry more than they do now: hit boxes in the shape `hitboxesAt` 
 their knockback, stun and DI. Their shapes are exported as types (`BoxFrame`, `BoxShape`, `Launch`) and `Timeline` has
 room for them, so code can be written for them now. They are a plan and may change before the API carries them.
 
-
 ## Tints
 
 Besides the animation, the game draws each player in a colour transform: each channel times a multiplier plus an
