@@ -4,6 +4,7 @@ import type { StoryOpening } from '../src/components/match/page/match-story'
 import { killingHitsOf, readMatchStory } from '../src/components/match/page/match-story'
 import type { MatchReplay } from '../src/components/match/page/replay/match-replay'
 import type { TeamHit } from '../src/components/match/page/replay/team-hits'
+import { costliestHabitOf, habitAnswer } from '../src/components/match/page/stats/costly-habits'
 import { chanceCountOf, earlyKosOf, killDamage, readKillChances } from '../src/components/match/page/stats/kill-chances'
 import { rangeEndOf, readRangeRows } from '../src/components/match/page/stats/kill-range'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
@@ -209,5 +210,30 @@ describe('team damage', () => {
     expect(own?.moves.map((move) => move.ko)).toEqual([null, taken])
     expect(own?.kos).toEqual([taken])
     expect(own?.damage).toBe(player.insight.oddities.friendlyDamage)
+  })
+})
+
+describe('what to fix', () => {
+  test('is the habit that cost the most, with a moment for each time it did, the worst first', () => {
+    for (const { player, insight } of players) {
+      const costly = costliestHabitOf(insight)
+      const costs = costly?.moments.map((moment) => moment.costDamage) ?? []
+
+      expect(costly).not.toBeNull()
+      expect(costs).toHaveLength(costly?.punished ?? 0)
+      expect(costs).toEqual(costs.toSorted((left, right) => right - left))
+      expect(habitAnswer(player.name, costly)).toContain(`${costly?.punished} of ${costly?.count}`)
+    }
+  })
+
+  test('says so when nothing was punished', () => {
+    const [player] = players
+
+    if (!player) {
+      throw new Error('the fixture has no player')
+    }
+
+    expect(costliestHabitOf({ ...player.insight, habits: [] })).toBeNull()
+    expect(habitAnswer('Ann', null)).toBe('Ann never got hit for a habit')
   })
 })

@@ -1,11 +1,11 @@
-import type { Stock } from '@brawltome/contracts'
+import type { HabitMoment, Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf } from '../match-story'
 
 // a stretch of the match a figure stands for: what the mini player loops and the replay plays on a click
 export type Clip = {
   key: string
-  // the first hit
+  // the first hit, or what led to it
   startMs: number
   // the last hit, or the KO it led to
   endMs: number
@@ -95,6 +95,25 @@ export function clipOfLastMoments(stock: Stock): Clip {
     ko: null,
     label: 'Still up',
   }
+}
+
+// a habit and what it was punished with, or only its cost when no opening holds that
+export function clipOfHabit(story: MatchStory, moment: HabitMoment, slot: number, punish: StoryOpening | null): Clip {
+  const key = `habit-${slot}-${moment.timeMs}`
+
+  if (!punish) {
+    const { timeMs, costDamage } = moment
+    const alone = { slots: [slot], attacker: null, hits: [], damage: costDamage, ko: null, label: 'Punished' }
+
+    return { ...alone, key, startMs: timeMs, endMs: timeMs }
+  }
+
+  const whole = clipOfOpening(story, punish)
+  // a habit in the middle of a string plays from there
+  const startMs = Math.max(Math.min(moment.timeMs, whole.endMs), 0)
+  const hits = punish.hits.map((hit) => ({ ...hit, offsetMs: punish.startMs + hit.offsetMs - startMs }))
+
+  return { ...whole, key, startMs, hits, damage: moment.costDamage }
 }
 
 // how much is seen before the first hit, and after the last or the KO

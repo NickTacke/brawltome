@@ -3,6 +3,7 @@ import { memo } from 'react'
 import { usePickedPlayer } from '../../use-picked-player'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import { FixSection } from './FixSection'
 import { KillChancesSection } from './KillChancesSection'
 import { NumbersSection } from './NumbersSection'
 import { OpeningsSection } from './OpeningsSection'
@@ -29,6 +30,7 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
       <div className="[&>section:nth-child(2)]:border-t-0">
         <PlayerBar players={players} picked={picked} onPick={pick} />
         <OpeningsSection story={story} players={players} picked={picked} />
+        <FixSection story={story} replay={replay} picked={picked} />
       </div>
     </>
   )

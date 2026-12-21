@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { clipOfHit, clipOfKo, clipOfOpening, landedAt, loopOf } from '../src/components/match/page/clips/clip'
+import {
+  clipOfHabit,
+  clipOfHit,
+  clipOfKo,
+  clipOfOpening,
+  landedAt,
+  loopOf,
+} from '../src/components/match/page/clips/clip'
 import type { MiniShown } from '../src/components/match/page/clips/mini-control'
 import { CLOSE_AFTER_MS, createMiniControl, OPEN_AFTER_MS } from '../src/components/match/page/clips/mini-control'
 import { placeMini } from '../src/components/match/page/clips/mini-place'
@@ -61,6 +68,15 @@ describe('a clip', () => {
     const clip = clipOfHit(hit)
 
     expect([clip.slots, clip.startMs, clip.endMs, clip.damage]).toEqual([[1, 3], 5400, 5600, 10])
+  })
+
+  test('of a habit starts with the habit, and its hits keep their time', () => {
+    const moment = { timeMs: 4500, option: 'missed', costDamage: 30, costStep: null }
+    const clip = clipOfHabit(story, moment, 2, opening)
+
+    expect([clip.startMs, clip.endMs]).toEqual([4500, 7000])
+    expect([landedAt(clip, 4900), landedAt(clip, 5000), landedAt(clip, 5450)]).toEqual([0, 1, 2])
+    expect(clipOfHabit(story, moment, 2, null).label).toBe('Punished')
   })
 
   test('knows which of its hits have landed', () => {
