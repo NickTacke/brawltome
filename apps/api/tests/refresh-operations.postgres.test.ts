@@ -306,6 +306,8 @@ describe('durable Refresh Operations', () => {
     expect(new Set(keptSeries.map(({ labels }) => labels.kind))).toEqual(new Set(operationKinds))
     expect(keptSeries).toHaveLength(snapshot.deadLetters.length)
     expect(telemetry.stats().seriesDropped).toBe(0)
+
+    await telemetry.shutdown(1_000)
   })
 
   test('accepts a later same-owner migration while rejecting known history mutation', async () => {
