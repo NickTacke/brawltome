@@ -255,14 +255,29 @@ describe('playing the match moment by moment', () => {
     expect(calls.at(-1)).toBe('play to 1095 from here')
 
     playOnTo(3500)
+    calls.length = 0
 
     act(() => {
       moveTo(0)
       drive.onSeek()
     })
 
-    expect(calls.at(-1)).toBe('play to 1095 from here')
+    expect(calls).toEqual(['play to 1095 from here'])
     expect(step).toBe(0)
+  })
+
+  test('with stops on it halts for a moment that ends inside an earlier one', () => {
+    const long = { ...momentOf(0, 1), endMs: 12_000 }
+    const inside = { ...momentOf(1, 2), startMs: 10_200, endMs: 10_700 }
+
+    open(viewer, [long, inside, momentOf(2, 1)])
+    act(() => drive.switchStopping())
+    act(() => drive.seekTo(9000))
+    expect(calls.at(-1)).toBe('play to 1115 from here')
+
+    haltAt(1115)
+    act(() => drive.onPlaying(true))
+    expect(calls.at(-1)).toBe('play to 1245 from here')
   })
 
   test('N steps from the moment it halted after, not past one that began meanwhile', () => {
