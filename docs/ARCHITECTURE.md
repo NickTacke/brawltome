@@ -66,8 +66,10 @@ Tables use `timestamptz`, never `timestamp`: postgres.js reads a `timestamp` in 
 `jsonb` or `json` column in a drizzle table uses foundation's `jsonb()` or `json()`. drizzle's own builders encode the
 value and the shared client encodes it again, so the database would store a JSON string.
 
-`@brawltome/bhapi` is the Brawlhalla API client. `@brawltome/game-data`, `@brawltome/telemetry` and
-`@brawltome/contracts` hold static data, metrics helpers and the generated contracts.
+`@brawltome/bhapi` is the Brawlhalla API client. `@brawltome/s3` is the S3 client: the api keeps replay files and art
+in R2 through its `createS3ObjectStore`, and hands the stores to the modules on their runtime, since a module may
+not import an adapter. `@brawltome/game-data`, `@brawltome/telemetry` and `@brawltome/contracts` hold static data,
+metrics helpers and the generated contracts.
 
 ## How processes load modules
 
