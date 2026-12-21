@@ -25,7 +25,7 @@ What to work on next is in [`docs/ROADMAP.md`](docs/ROADMAP.md). How the modules
 | `packages/replay-viewer` | `@brawltome/replay-viewer`, published to npm: the React replay viewer partner sites use, in BrawlTome's art |
 | `packages/game-data`, `packages/telemetry` | Static game data; OpenTelemetry + metrics helpers |
 | `tooling/architecture` | Dependency and module-boundary rules (`bun run architecture:check`) |
-| `tooling/database-migrations` | `migrate` command and the list of modules it migrates |
+| `tooling/database-migrations` | `migrate` command, the list of modules it migrates and the check that no deployed migration went missing |
 | `tooling/analytics-review` | Weekly product analytics review from Loki |
 | `infra/app` | Production compose, zero-downtime `deploy.sh`, Postgres storage, pgBackRest backups |
 | `infra/observability` | Prometheus, Alertmanager, Loki, Tempo, Grafana, OTel collector |

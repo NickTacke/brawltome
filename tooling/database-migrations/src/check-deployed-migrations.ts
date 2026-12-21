@@ -1,7 +1,7 @@
 import type { Migration } from '@brawltome/foundation'
 import { deployedOrder } from '@brawltome/foundation/migrations'
 
-// a module that drops a migration production already ran would leave the database ahead of the code
+// orderMigrations skips a deployed migration that is missing, so a fresh database would quietly migrate without it
 export function checkDeployedMigrationsPresent(migrations: readonly Migration[]): void {
   const identities = new Set(migrations.map(({ identity }) => identity))
 
