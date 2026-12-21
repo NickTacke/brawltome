@@ -5,6 +5,7 @@ import {
   clipOfKo,
   clipOfOpening,
   clipOfString,
+  clipOfSwing,
   landedAt,
   loopOf,
 } from '../src/components/match/page/clips/clip'
@@ -69,6 +70,21 @@ describe('a clip', () => {
 
     expect(clip?.hits.map((hit) => hit.offsetMs)).toEqual([0, 490])
     expect(clip?.damage).toBe(20)
+  })
+
+  test('of one attack plays what is left of its string, or only who swung when it missed', () => {
+    const swing = { timeMs: 5400, attacker: 1, target: 2, code: 'nair', weapon: 'Sword', damage: 10 }
+    const landed = clipOfSwing(story, swing)
+    const missed = clipOfSwing(story, { ...swing, target: null, damage: 0 })
+
+    expect([landed.startMs, landed.endMs, landed.damage]).toEqual([5400, 7000, 20])
+    expect([missed.slots, missed.hits, missed.label]).toEqual([[1], [], 'nair missed'])
+  })
+
+  test('of an attack in no opening on that enemy is the hit alone', () => {
+    const hit = { timeMs: 5400, attacker: 1, target: 3, code: 'nair', weapon: 'Sword', damage: 10 }
+
+    expect(clipOfSwing(story, hit)).toMatchObject({ startMs: 5400, endMs: 5400, slots: [1, 3], damage: 10 })
   })
 
   test('starts at the last hit for a KO no opening is credited with', () => {

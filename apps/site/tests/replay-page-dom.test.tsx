@@ -119,13 +119,13 @@ describe('the match page with ?page=new', () => {
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     // what was pressed isn't known
-    expect(hasSection('string-tree')).toBe(false)
+    expect(hasSection('string-tree') || hasSection('weapons')).toBe(false)
   })
 
-  test('shows what followed what in a replay that recorded it', async () => {
+  test('shows what was pressed and what followed in a replay that recorded it', async () => {
     await open(match)
 
-    expect(hasSection('string-tree')).toBe(true)
+    expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
     expect(container.querySelectorAll('button[aria-label*=" then "]').length).toBeGreaterThan(0)
   })
 
@@ -152,7 +152,7 @@ describe('the match page with ?page=new', () => {
     // only the time: no picture that never comes, and no damage read from nowhere
     expect(seekLine()?.textContent).toContain('0:00')
     expect(container.querySelector('canvas')).toBeNull()
-    expect(hasSection('string-tree')).toBe(false)
+    expect(hasSection('string-tree') || hasSection('weapons')).toBe(false)
   })
 
   test('says so while the match is drawn, and when that failed', async () => {

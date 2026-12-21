@@ -21,8 +21,9 @@ export type Clip = {
 
 // a stock that never ended is shown in its last moments
 const stillUpMs = 2500
+
 // the replay and the insights can place one hit a few steps apart
-const sameHitMs = 60
+export const sameHitMs = 60
 
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   const ko = story.kos.find((entry) => entry.opening === opening) ?? null
@@ -56,12 +57,16 @@ function clipFrom(story: MatchStory, opening: StoryOpening, fromMs: number): Cli
   }
 }
 
+// the openings a player was in, by a hit as the replay places it
+function openingsAt(story: MatchStory, attacker: number, timeMs: number): StoryOpening[] {
+  return story.openings.filter(
+    (entry) => entry.attacker === attacker && entry.startMs - sameHitMs <= timeMs && timeMs <= entry.endMs + sameHitMs,
+  )
+}
+
 // a string read from the replay, by its first hit; null when the insights hold no opening there
 export function clipOfString(story: MatchStory, attacker: number, startMs: number): Clip | null {
-  const opening = story.openings.find(
-    (entry) =>
-      entry.attacker === attacker && entry.startMs - sameHitMs <= startMs && startMs <= entry.endMs + sameHitMs,
-  )
+  const [opening] = openingsAt(story, attacker, startMs)
 
   return opening ? clipFrom(story, opening, startMs) : null
 }
@@ -109,6 +114,23 @@ export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, dama
     ko: null,
     label: null,
   }
+}
+
+type Swing = Omit<LoneHit, 'target' | 'lastMs'> & { target: number | null }
+
+// one attack pressed: a hit plays on to the end of its string or the KO, and a miss shows only who swung
+export function clipOfSwing(story: MatchStory, swing: Swing): Clip {
+  const { timeMs, attacker, target, code } = swing
+
+  if (target === null) {
+    const alone = { slots: [attacker], hits: [], damage: 0, ko: null, label: `${code} missed` }
+
+    return { ...alone, key: `miss-${attacker}-${timeMs}-${code}`, startMs: timeMs, endMs: timeMs, attacker }
+  }
+
+  const opening = openingsAt(story, attacker, timeMs).find((entry) => entry.target === target)
+
+  return opening ? clipFrom(story, opening, timeMs) : clipOfHit({ ...swing, target, lastMs: timeMs })
 }
 
 export function clipOfLastMoments(stock: Stock): Clip {
