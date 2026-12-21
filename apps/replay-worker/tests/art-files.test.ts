@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isSetIndexPath, readIndexSets } from '../src/art-files'
-import { fakeSetIndex, fakeSets } from './fake-export'
+import { isSetIndexPath, readIndexMerges, readIndexSets } from '../src/art-files'
+import { fakeMerge, fakeSetIndex, fakeSets } from './fake-export'
 
 describe('a set index', () => {
   let root: string
@@ -40,6 +40,23 @@ describe('a set index', () => {
     expect(readIndexSets(indexFile(JSON.stringify({ ...index, skins: { '1': '../../etc/passwd' } })))).toBeNull()
     expect(readIndexSets(indexFile(JSON.stringify({ ...index, classes: { Unarmed: 'Idle' } })))).toBeNull()
     expect(readIndexSets(indexFile(JSON.stringify({ ...index, classes: { Unarmed: { Idle: 7 } } })))).toBeNull()
+  })
+
+  test('names each merged group with its class sets, and none when it was named before merged groups', () => {
+    const index = JSON.parse(fakeSetIndex('11.00').text)
+
+    expect(readIndexMerges(indexFile(JSON.stringify(index)))).toEqual(new Map([[fakeMerge, fakeSets.slice(2)]]))
+    expect(readIndexMerges(indexFile(JSON.stringify({ ...index, merges: undefined })))).toEqual(new Map())
+  })
+
+  test('is refused when its merged groups are not groups of class sets in the store layout', () => {
+    const index = JSON.parse(fakeSetIndex('11.00').text)
+
+    expect(readIndexMerges(indexFile('not json'))).toBeNull()
+    expect(readIndexMerges(indexFile(JSON.stringify({ ...index, merges: [fakeMerge] })))).toBeNull()
+    expect(readIndexMerges(indexFile(JSON.stringify({ ...index, merges: { '../x.json': fakeSets } })))).toBeNull()
+    expect(readIndexMerges(indexFile(JSON.stringify({ ...index, merges: { [fakeMerge]: fakeSets[0] } })))).toBeNull()
+    expect(readIndexMerges(indexFile(JSON.stringify({ ...index, merges: { [fakeMerge]: ['sets/x'] } })))).toBeNull()
   })
 
   test('is stored as sets/<32 hex digits>.json', () => {

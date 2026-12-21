@@ -12,6 +12,7 @@ import {
   fakeGroups,
   fakeMap,
   fakeMapId,
+  fakeMerge,
   fakePack,
   fakeSetIndex,
   fakeSetSheets,
@@ -809,7 +810,7 @@ describe('the art runner', () => {
       return paths.flatMap((path) => [...fakeSetSheets(path).map((sheet) => sheet.path), path])
     }
 
-    test("draws a patch's sets: names them, asks, draws what is missing, sends sheets, then sets, then the index", async () => {
+    test("draws a patch's sets: names them, asks, draws what is missing, merges, sends sheets, sets, then the index", async () => {
       nextJob = { kind: 'predraw' }
 
       expect(await runner({ setFormat: 4 }).runOnce()).toBe('done')
@@ -826,23 +827,33 @@ describe('the art runner', () => {
         'missing',
         ...setFiles(fakeSets).map(() => 'put'),
         'missing',
+        'predraw merge',
+        'missing',
+        'put',
+        'missing',
         'put',
         'result',
       ])
 
       expect(argsOf('predraw name')).toContain('11.00')
       expect(argsOf('predraw draw')).not.toContain('--check')
+      expect(argsOf('predraw draw').join(' ')).toContain('--shard 1/1')
 
       const folders = received.puts.map((path) => path.slice(0, path.indexOf('/')))
 
-      expect(folders).toEqual(['sheets', 'sheets', 'sheets', 'sheets', 'sheets', 'sheets', 'art', 'art', 'art', 'sets'])
-      expect(received.puts.sort()).toEqual([...setFiles(fakeSets), index.path].sort())
+      const sheets = setFiles(fakeSets)
+        .filter((path) => path.startsWith('sheets/'))
+        .map(() => 'sheets')
+
+      expect(folders).toEqual([...sheets, ...fakeSets.map(() => 'art'), 'art', 'sets'])
+      expect(received.puts.slice(-2)).toEqual([fakeMerge, index.path])
+      expect(received.puts.sort()).toEqual([...setFiles(fakeSets), fakeMerge, index.path].sort())
       expect(new TextDecoder().decode(bucket.get(index.path))).toBe(index.text)
       expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
     })
 
     test('run again, draws and sends only the sets the art bucket lacks', async () => {
-      const [drawnSet, ...rest] = fakeSets as [string, string, string]
+      const [drawnSet, ...rest] = fakeSets as [string, ...string[]]
 
       for (const path of setFiles([drawnSet])) {
         storedJson(path, {})
@@ -852,22 +863,84 @@ describe('the art runner', () => {
 
       await runner({ setFormat: 4 }).runOnce()
 
-      expect(received.puts.sort()).toEqual([...setFiles(rest), index.path].sort())
+      expect(received.puts.sort()).toEqual([...setFiles(rest), fakeMerge, index.path].sort())
       expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
     })
 
-    test('a draw that fails some sets sends the ones it drew, but no index, and fails the job', async () => {
-      const [first, second, failed] = fakeSets as [string, string, string]
+    test('run again after the class sets were sent, merges from them and sends only the merged group', async () => {
+      const classSets = fakeSets.slice(2)
+
+      for (const path of setFiles(fakeSets)) {
+        storedJson(path, { sheets: [path] })
+      }
+
+      nextJob = { kind: 'predraw' }
+
+      await runner({ setFormat: 4 }).runOnce()
+
+      expect(received.calls).toContain(`get ${classSets[0]}`)
+      expect(received.calls).toContain(`get ${classSets[1]}`)
+      expect(received.puts).toEqual([fakeMerge, index.path])
+      expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
+    })
+
+    test('a merged group already in the art bucket is not merged again, and its class sets stay up there', async () => {
+      for (const path of [...setFiles(fakeSets), fakeMerge]) {
+        storedJson(path, {})
+      }
+
+      nextJob = { kind: 'predraw' }
+
+      await runner({ setFormat: 4 }).runOnce()
+
+      expect(received.calls.filter((call) => call.startsWith('get '))).toEqual([])
+      expect(received.puts).toEqual([index.path])
+      expect(received.results).toHaveLength(1)
+    })
+
+    test('a draw that fails some sets sends the ones it drew, but no merged group or index, and fails the job', async () => {
+      const [failed, ...drawn] = [...fakeSets].reverse() as [string, ...string[]]
 
       nextJob = { kind: 'predraw', patch: '11.03' }
 
       await runner({ setFormat: 4 }).runOnce()
 
-      expect(received.puts.sort()).toEqual(setFiles([first, second]).sort())
+      expect(received.calls).not.toContain('predraw merge')
+      expect(received.puts.sort()).toEqual(setFiles(drawn).sort())
       expect(received.results).toEqual([])
 
       expect(received.failures).toEqual([
         { code: 'export-failed', message: `predraw draw failed 1 sets: failed ${failed} a piece needs 24 colours` },
+      ])
+    })
+
+    test('a merge that exits 3 sends the sets, but no index, and fails the job', async () => {
+      nextJob = { kind: 'predraw', patch: '11.04' }
+
+      await runner({ setFormat: 4 }).runOnce()
+
+      expect(received.puts.sort()).toEqual(setFiles(fakeSets).sort())
+      expect(received.results).toEqual([])
+
+      expect(received.failures).toEqual([
+        {
+          code: 'export-failed',
+          message: `predraw merge failed 1 merged groups: failed ${fakeMerge} a_Body is in two of its class sets`,
+        },
+      ])
+    })
+
+    test('no index is sent while the art bucket lacks a merged group it names', async () => {
+      nextJob = { kind: 'predraw' }
+      extraMissing = [fakeMerge]
+
+      await runner({ setFormat: 4 }).runOnce()
+
+      expect(received.puts).not.toContain(index.path)
+      expect(received.results).toEqual([])
+
+      expect(received.failures).toEqual([
+        { code: 'export-failed', message: `the art bucket lacks 1 files ${index.path} names: ${fakeMerge}` },
       ])
     })
 

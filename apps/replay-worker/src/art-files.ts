@@ -115,6 +115,42 @@ export function readIndexSets(indexFile: string): string[] | null {
   return [...new Set(sets)]
 }
 
+// the merged class groups of the index (merges in SetIndex), each with the class sets it holds; empty for an index
+// named before merged groups, null when they aren't { group: [class set, ...] } in the store layout
+export function readIndexMerges(indexFile: string): Map<string, string[]> | null {
+  let index: unknown
+
+  try {
+    index = JSON.parse(readFileSync(indexFile, 'utf8'))
+  } catch {
+    return null
+  }
+
+  if (!isRecord(index)) {
+    return null
+  }
+
+  if (index.merges === undefined) {
+    return new Map()
+  }
+
+  if (!isRecord(index.merges)) {
+    return null
+  }
+
+  const merges = new Map<string, string[]>()
+
+  for (const [group, members] of Object.entries(index.merges)) {
+    if (!isSetPath(group) || !Array.isArray(members) || !members.every(isSetPath)) {
+      return null
+    }
+
+    merges.set(group, members)
+  }
+
+  return merges
+}
+
 // as render --sets checks it: the sets' format and the sha256 of the game's BrawlhallaAir.swf; null when the file isn't
 // a json object
 export function readIndexOrigin(indexFile: string): { format: unknown; game: unknown } | null {

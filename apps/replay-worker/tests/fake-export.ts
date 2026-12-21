@@ -1,8 +1,9 @@
 // stands in for the brawlhalla-anims export (export.ts plan|render|warm|predraw, see its README). the line's fake field
 // says what to do: ok (the default), no-animations, bad-plan, crash-render, hang-render. a warm for patch 11.01 never
 // ends, one for 11.02 lists a path outside the store, and ones for 11.03 and 11.04 leave a level out, 11.04 with a very
-// long reason. a predraw names three sets; its draw for 11.01 draws the first and never ends, and the one for 11.03
-// fails the last. with --sets, plan and render name every set of the index, and refuse an index of another set format
+// long reason. a predraw names four sets and one merged group of the two class sets; its draw for 11.01 draws the first
+// and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a draw run without
+// --shard writes the merged group itself, as the export's does. with --sets, plan and render name every set of the index, and refuse an index of another set format
 // or game file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -23,8 +24,16 @@ export const warningBeforeFailure = 'warning: map 136: no Bare.png in the game f
 
 const warmSkipOfPatch: Record<string, string> = { '11.03': warmSkip, '11.04': longWarmSkip }
 
-// the sets a predraw names: a skin's, a weapon skin's and a class's
-export const fakeSets = [`art/${'a'.repeat(32)}.json`, `art/${'b'.repeat(32)}.json`, `art/${'c'.repeat(32)}.json`]
+// the sets a predraw names: a skin's, a weapon skin's and two of a class's
+export const fakeSets = [
+  `art/${'a'.repeat(32)}.json`,
+  `art/${'b'.repeat(32)}.json`,
+  `art/${'c'.repeat(32)}.json`,
+  `art/${'d'.repeat(32)}.json`,
+]
+
+// the merged group of the two class sets
+export const fakeMerge = `art/${'e'.repeat(32)}.json`
 
 // the set format the fake export draws, and the game file each test game folder holds, which an index is named from
 export const fakeSetFormat = 4
@@ -35,7 +44,7 @@ export function fakeSetIndex(
   patch: string,
   origin: { format?: number; game?: string } = {},
 ): { path: string; text: string } {
-  const [skinSet, weaponSkinSet, classSet] = fakeSets
+  const [skinSet, weaponSkinSet, idleSet, walkSet] = fakeSets
 
   const index = {
     format: origin.format ?? fakeSetFormat,
@@ -45,7 +54,8 @@ export function fakeSetIndex(
     game: origin.game ?? createHash('sha256').update(fakeGameFile).digest('hex'),
     skins: { '1': skinSet, '2': 'nothing to draw' },
     weaponSkins: { '3': weaponSkinSet, '4': 'draw per look' },
-    classes: { Unarmed: { Idle: { set: classSet, bones: ['a_Body'] } } },
+    classes: { Unarmed: { Idle: { set: idleSet, bones: ['a_Body'] }, Walk: { set: walkSet, bones: ['a_Leg'] } } },
+    merges: { [fakeMerge]: [idleSet, walkSet] },
   }
 
   const text = JSON.stringify(index)
@@ -91,6 +101,7 @@ async function main(): Promise<void> {
       index: { type: 'string' },
       sets: { type: 'string' },
       check: { type: 'boolean' },
+      shard: { type: 'string' },
     },
   })
 
@@ -230,10 +241,16 @@ async function warm(store: string, values: { have?: string; patch?: string; list
   console.error(`${store}: wrote ${paths.length} files, ${have.size} given, 0 s`)
 }
 
+type PredrawValues = { patch?: string; index?: string; have?: string; shard?: string }
+
 // predraw name <game folder> --patch <version> --index <file>; predraw draw <game folder> <store> --index <file>
-// --have <file> [--check]
-async function predraw(args: string[], values: { patch?: string; index?: string; have?: string }): Promise<void> {
+// --have <file> [--shard i/n] [--check]; predraw merge <store> --index <file> --have <file>
+async function predraw(args: string[], values: PredrawValues): Promise<void> {
   const [subcommand, gameFolder = '', store = ''] = args
+
+  if (subcommand === 'merge') {
+    return merge(gameFolder, values)
+  }
 
   if (!existsSync(gameFolder)) {
     fail(`no game folder ${gameFolder}`)
@@ -275,9 +292,51 @@ async function predraw(args: string[], values: { patch?: string; index?: string;
     console.log(`failed ${path} a piece needs 24 colours`)
   }
 
-  if (failed.length > 0) {
+  const isMergeFailed = values.shard === undefined && !writeMerge(store, patch, have)
+
+  if (failed.length > 0 || isMergeFailed) {
     process.exit(3)
   }
+}
+
+// predraw merge <store> --index <file> --have <file>: the patch is the index's
+function merge(store: string, values: PredrawValues): void {
+  const index = JSON.parse(readFileSync(values.index ?? '', 'utf8')) as { patch: string }
+
+  if (!writeMerge(store, index.patch, readHave(values.have))) {
+    process.exit(3)
+  }
+}
+
+// false when the merged group isn't there and can't be written: a class set of it isn't in the store, or in 11.04
+// two of them share a bone
+function writeMerge(store: string, patch: string, have: Set<string>): boolean {
+  if (have.has(fakeMerge) || existsSync(join(store, fakeMerge))) {
+    return true
+  }
+
+  const members = fakeSets.slice(2)
+  const missing = members.filter((path) => !existsSync(join(store, path)))
+
+  if (missing.length > 0) {
+    console.log(`failed ${fakeMerge} the store is missing ${missing.length} of its 2 class sets: ${missing.join(', ')}`)
+
+    return false
+  }
+
+  if (patch === '11.04') {
+    console.log(`failed ${fakeMerge} a_Body is in two of its class sets`)
+
+    return false
+  }
+
+  const groups = members.map((path) => JSON.parse(readFileSync(join(store, path), 'utf8')) as { sheets: unknown[] })
+  const body = { format: 4, sheets: groups.flatMap((group) => group.sheets), pieces: [], bones: {}, weapons: {} }
+
+  write(store, fakeMerge, new TextEncoder().encode(JSON.stringify(body)))
+  console.log(fakeMerge)
+
+  return true
 }
 
 // a set's sheets first and its file last, as predraw draws them, so a set file means a whole set
