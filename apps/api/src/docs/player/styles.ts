@@ -16,6 +16,7 @@ main .player-poster img { width: 100%; height: auto; aspect-ratio: 16 / 9; objec
 .player-controls { display: flex; flex-direction: column; gap: var(--space-16); min-width: 0; }
 .player-label { font-size: var(--text-meta); line-height: var(--leading-small); color: var(--soft); }
 .player-overlays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); margin-top: var(--space-8); }
+.player-overlays.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .player-choice { display: flex; align-items: center; gap: var(--space-8); }
 .player-choice .player-label { flex: none; width: var(--space-64); }
 .player-choice button { flex: 1; }
@@ -31,6 +32,7 @@ main .player-note { margin: var(--space-8) 0 0; font-size: var(--text-small); li
 
 @media (max-width: 359px) {
   .player-overlays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .player-overlays.is-wide { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (min-width: 1440px) {

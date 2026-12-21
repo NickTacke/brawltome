@@ -30,7 +30,7 @@ function highlightLines(code: string, language: string, markdown: Markdown): str
 
 // the prop, the call or the property a line of code is about
 function nameIn(code: string): string {
-  const name = /[\w-]+(?=[=(:]|$)/.exec(code)?.[0]
+  const name = /[\w-]+(?=[=(:']|$)/.exec(code)?.[0]
 
   if (!name) {
     throw new Error(`render the docs: no option in "${code.trim()}"`)
