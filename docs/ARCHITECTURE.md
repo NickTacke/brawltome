@@ -57,8 +57,9 @@ Modules are rebuilt one at a time. Until then a module keeps its old layout; see
 - `BrawltomeModule`, `ModuleRuntime` and `checkModuleList`
 - `publicProcedure` and `internalProcedure`, the oRPC bases for a module's procedures
 - `@brawltome/foundation/migrations`, the migration runner: `orderMigrations`, `runMigrations`, `migratePostgres`,
-  `deployedOrder`, `checkDeployedMigrationsPresent` and the plan and checksum helpers. Only tooling packages and test
-  files may import it, so production migrates only through `tooling/database-migrations`.
+  `deployedOrder` and the plan and checksum helpers. Only tooling packages and test files may import it, so
+  production migrates only through `tooling/database-migrations`, which also refuses to run when a module lost a
+  migration production already ran.
 - `@brawltome/foundation/testing`, which has `createTestDatabase` and `expectTablesMatchDatabase`. The latter checks
   a module's drizzle tables against its migrated schema. Only test files may import it.
 

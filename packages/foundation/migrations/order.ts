@@ -20,16 +20,6 @@ export function orderMigrations(unresolvedMigrations: readonly Migration[]): Mig
   return [...deployed, ...orderByDependencies(undeployed, placed)]
 }
 
-export function checkDeployedMigrationsPresent(migrations: readonly Migration[]): void {
-  const identities = new Set(migrations.map(({ identity }) => identity))
-
-  for (const identity of deployedOrder) {
-    if (!identities.has(identity)) {
-      throw new Error(`deployed migration ${identity} is missing from the modules`)
-    }
-  }
-}
-
 export function dependenciesOf(migration: Migration): string[] {
   const requirements = migration.requires ?? []
 
