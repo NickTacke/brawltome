@@ -179,7 +179,7 @@ async function fetchCrawlPage(crawl: DeepCrawl): Promise<PageFetchResult> {
       throw error
     }
 
-    return /exceeds total_pages/.test(error.message) ? 'ended' : 'skipped'
+    return error.reason === 'page_past_end' ? 'ended' : 'skipped'
   }
 }
 

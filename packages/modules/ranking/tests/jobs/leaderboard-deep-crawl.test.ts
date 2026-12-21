@@ -4,7 +4,7 @@ import { defaultDeepCrawlSlicePages } from '../../jobs/leaderboard-deep-crawl-jo
 import { LeaderboardDeepCrawlYield } from '../../jobs/leaderboard-failure'
 import type { LeaderboardDeepCrawlPayload } from '../../jobs/leaderboard-payloads'
 import type { LeaderboardPlayerStanding } from '../../jobs/player-propagation'
-import { LeaderboardSourceError } from '../../v1-leaderboard-source'
+import { fetchLeaderboardPage, LeaderboardSourceError } from '../../v1-leaderboard-source'
 import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtures'
 
 function deepCrawlLease(): Lease<LeaderboardDeepCrawlPayload> {
@@ -188,16 +188,6 @@ describe('leaderboard deep crawl job', () => {
     expect(skipped.nameWrites).toEqual([20, 20, 4])
     expect(skipped.transitions).toEqual(['complete'])
 
-    // a leaderboard that shrank mid-crawl ends it
-    const shrank = await run(45, {
-      failOnPage: 31,
-      failure: new LeaderboardSourceError('source_contract_invalid', 'requested page 31 exceeds total_pages 30', false),
-    })
-
-    expect(shrank.fetched.at(-1)).toBe(31)
-    expect(shrank.nameWrites).toEqual([20, 10])
-    expect(shrank.transitions).toEqual(['complete'])
-
     // an unavailable source defers; a bad first page still fails
     const unavailable = await run(45, {
       failOnPage: 3,
@@ -230,6 +220,63 @@ describe('leaderboard deep crawl job', () => {
     expect(resumed.fetched[0]).toBe(41)
     expect(resumed.fetched).toHaveLength(60)
     expect(resumed.transitions).toEqual(['complete'])
+  })
+
+  test('ends the crawl when the leaderboard shrank below the requested page', async () => {
+    const lease = deepCrawlLease()
+    const fetched: number[] = []
+    const nameWrites: number[] = []
+    const transitions: string[] = []
+
+    // the board reports 45 pages until page 31 is requested, then only 30
+    const fetcher = async (url: RequestInfo | URL) => {
+      const page = Number(new URL(String(url)).searchParams.get('page'))
+
+      fetched.push(page)
+
+      const row = {
+        players: [{ id: page, username: `Player ${page}` }],
+        rating: 1_900,
+        best_rating: 2_000,
+        rank: page,
+        wins: 3,
+        losses: 2,
+        region: 'AUS',
+        tier: 'Platinum 5',
+      }
+
+      return Response.json(page > 30 ? { rankings: [], total_pages: 30 } : { rankings: [row], total_pages: 45 })
+    }
+
+    const operations = {
+      claim: async () => lease,
+      renew: async () => 'renewed' as const,
+      complete: async () => {
+        transitions.push('complete')
+
+        return 'transitioned' as const
+      },
+      fail: async (_lease: Lease<unknown>, failure: OperationFailure) => {
+        transitions.push(`fail:${failure.code}`)
+
+        return 'transitioned' as const
+      },
+    }
+
+    await runLeaderboardJobOnce(operations, lease, {
+      source: { fetchPage: (input) => fetchLeaderboardPage(input, { fetcher }) },
+      playerNames: {
+        applyLeaderboardNames: async ({ players }) => {
+          nameWrites.push(players.length)
+
+          return { changed: 0 }
+        },
+      },
+    })
+
+    expect(fetched.at(-1)).toBe(31)
+    expect(nameWrites).toEqual([20, 10])
+    expect(transitions).toEqual(['complete'])
   })
 
   test('deep crawls solo 2v2 and 2v2 into their own observations without touching names', async () => {

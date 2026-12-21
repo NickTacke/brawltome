@@ -41,20 +41,26 @@ type SourceErrorCode =
   | 'source_not_found'
   | 'source_transport_failed'
 
+type SourceErrorReason = 'page_past_end'
+
 export class LeaderboardSourceError extends Error {
+  // splits failures that share a code, because the code itself is logged and stored with failures
+  public readonly reason: SourceErrorReason | undefined
+
   constructor(
     public readonly code: SourceErrorCode,
     message: string,
     public readonly retryable: boolean,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { reason?: SourceErrorReason },
   ) {
     super(message, options)
     this.name = 'LeaderboardSourceError'
+    this.reason = options?.reason
   }
 }
 
-function invalid(message: string): never {
-  throw new LeaderboardSourceError('source_contract_invalid', message, false)
+function invalid(message: string, reason?: SourceErrorReason): never {
+  throw new LeaderboardSourceError('source_contract_invalid', message, false, { reason })
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -218,7 +224,7 @@ export function decodeLeaderboardPage(
   }
 
   if (!Number.isSafeInteger(expected.page) || expected.page < 1 || expected.page > Math.max(1, totalPages)) {
-    invalid(`requested page ${expected.page} exceeds total_pages ${totalPages}`)
+    invalid(`requested page ${expected.page} exceeds total_pages ${totalPages}`, 'page_past_end')
   }
 
   return {
