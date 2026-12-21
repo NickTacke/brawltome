@@ -1,4 +1,4 @@
-import { escapeHtml } from './markdown'
+import { escapeHtml } from './html'
 import { renderMethod } from './method'
 import type { Endpoint, OpenApiDocument } from './openapi'
 import { listEndpoints } from './openapi'

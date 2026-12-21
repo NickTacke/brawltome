@@ -279,6 +279,22 @@ td { padding: var(--space-8) var(--space-24) var(--space-8) 0; }
 td:first-child code { white-space: nowrap; }
 th:last-child, td:last-child { padding-right: 0; }
 
+/* things to look up: the call on the left, what it gives on the right */
+.entries { container-type: inline-size; }
+main .entries { padding: 0; margin: 0; list-style: none; }
+main .entries > li { display: grid; gap: var(--space-4) var(--space-24); max-width: none; margin: 0; padding: var(--space-12) 0; }
+main .entries > li:first-child { padding-top: var(--space-4); }
+.entries > li + li { border-top: 1px solid var(--hairline); }
+main .entries code { overflow-wrap: anywhere; }
+main .entry-name code { display: block; padding: 0; font-size: var(--text-small); font-weight: 600; line-height: var(--leading-body); color: var(--strong); background: none; }
+main .entry-text p { margin: 0; }
+@container (min-width: 480px) {
+  main .entries > li { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); }
+}
+@container (min-width: 900px) {
+  main .entries > li { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); }
+}
+
 main img { display: block; width: 100%; height: auto; border-radius: var(--radius-control); }
 main p:has(> img) { max-width: none; }
 

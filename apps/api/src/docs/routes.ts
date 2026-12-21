@@ -3,6 +3,9 @@ import { isOpenApiDocument } from './openapi'
 import type { DocsPages } from './pages'
 import { renderDocsPages } from './pages'
 import { fontPaths, logoPath, referenceIndexPath } from './paths'
+import { loadPlayerScript } from './player/bundle'
+import { exampleReplayPath } from './player/element'
+import { loadExampleReplay } from './player/example-replay'
 import { stills } from './stills'
 
 // the site's own logo, scaled down, its typeface and the viewer's stills, served here so the pages load nothing from
@@ -43,6 +46,28 @@ export function createDocsRoutes(options: { readDocument: () => Promise<unknown>
 
     routes.get(asset.path, () => new Response(Bun.file(file), { headers }))
   }
+
+  routes.get('/docs/player/:file', async (c, next) => {
+    const script = await loadPlayerScript()
+
+    if (c.req.path !== script.path) {
+      return next()
+    }
+
+    return c.body(script.code, 200, {
+      'content-type': 'text/javascript; charset=utf-8',
+      'cache-control': 'public, max-age=31536000, immutable',
+    })
+  })
+
+  routes.get(exampleReplayPath, async (c) =>
+    c.body(await loadExampleReplay(), 200, {
+      'content-type': 'application/json',
+      'content-encoding': 'gzip',
+      // short, as the script's moments are steps of this very match
+      'cache-control': 'public, max-age=300',
+    }),
+  )
 
   routes.get(referenceIndexPath, async (c) => c.redirect((await readPages()).referenceTarget))
 

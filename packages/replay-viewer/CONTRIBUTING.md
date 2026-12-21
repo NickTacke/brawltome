@@ -11,6 +11,8 @@ a recorded ranked 2v2 through a stand-in for a partner's route, in the art on ar
 - `?state=parsing`, `drawing` or `failed` (with `&reason=no-timeline` and the like) holds a state; `missing` and
   `broken` show a route that answers 404 or 500
 - `?overlays=trail,path,inputs`, `?step=2400` and `?play` set up playback
+- `?markers=1910:Axe hit,3592:KO:#e66767` marks steps, `?buttons` adds a button of the page's own and `?theme=cream`
+  gives the viewer other colours
 
 `bun demo/scripts/fetch-fixture.ts` fetches the recorded matches again from the live API, with the key in
 `BRAWLTOME_KEY_FILE`.
@@ -25,7 +27,8 @@ too, but only once the API with that picture is deployed.
 `bunx playwright install chromium`. The step, overlays and crop of each still are in the script.
 
 The match has to be one with only Brawlhalla's own characters, skins and maps, and the script gives its players
-stand-in names. Another match needs new steps and crops.
+stand-in names. Another match needs new steps and crops, and new `moments` for the player in the docs, which plays
+the same match (`apps/api/src/docs/player/settings.ts`).
 
 `playerColors` also reaches an art adapter, as `color` and `ownerColor`.
 

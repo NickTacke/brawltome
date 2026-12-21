@@ -1,6 +1,6 @@
+import { escapeHtml } from './html'
 import type { IconName } from './icons'
 import { renderIcon } from './icons'
-import { escapeHtml } from './markdown'
 import { renderMethod } from './method'
 
 // an endpoint is marked by its method, anything else by its icon
