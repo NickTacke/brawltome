@@ -104,7 +104,11 @@ async function startOnWorker(operationId: string): Promise<void> {
     WHERE id <> ${operationId} AND status IN ('pending', 'awaiting_admission', 'leased')
   `
 
-  const operations = createPostgresRefreshOperations({ database }, { jobs: [interactivePlayerRefreshContract] })
+  const operations = createPostgresRefreshOperations(
+    { database },
+    { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+  )
+
   const lease = await operations.claim('worker', 30_000, admission)
 
   expect(lease?.operationId).toBe(operationId)

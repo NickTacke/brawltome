@@ -40,7 +40,10 @@ afterAll(async () => {
 
 describe('ranked coverage operations', () => {
   test('enqueues a ranked-only background refresh once per player', async () => {
-    const operations = createPostgresRefreshOperations({ database }, { jobs: [interactivePlayerRefreshContract] })
+    const operations = createPostgresRefreshOperations(
+      { database },
+      { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+    )
 
     expect(await enqueueRankedCoverageRefresh(database, 100)).toBe(true)
     expect(await enqueueRankedCoverageRefresh(database, 100)).toBe(false)

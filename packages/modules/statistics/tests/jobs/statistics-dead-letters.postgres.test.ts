@@ -65,7 +65,7 @@ const statisticsJobs = [
 ]
 
 async function createCollectionDeadLetter() {
-  const operations = createPostgresRefreshOperations({ database }, { jobs: statisticsJobs })
+  const operations = createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: statisticsJobs })
   const reservations = createStatisticsReservations(database)
   const cohortId = randomUUID()
   const operationKey = `statistics:${cohortId}:42:ranked`
@@ -184,7 +184,7 @@ describe('statistics dead letters', () => {
   })
 
   test('lists both publication tables for the publication kinds', async () => {
-    const operations = createPostgresRefreshOperations({ database }, { jobs: statisticsJobs })
+    const operations = createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: statisticsJobs })
     const reservations = createStatisticsReservations(database)
     const operationKey = `statistics:${randomUUID()}:legend-meta`
 

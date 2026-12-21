@@ -3,7 +3,7 @@ import { createEsportsProcedures } from './api/procedures'
 import { createEsports } from './migrations/0001-create-esports'
 
 export { failureBackoffMs, linkedTtlMs, noneTtlMs } from './domain'
-export { createEsportsJobs, type EsportsJobDependencies } from './jobs/esports-jobs'
+export { createEsportsJobs, type EsportsJobDependencies, esportsJobContracts } from './jobs/esports-jobs'
 export { type EsportsRefreshPayload, esportsRefreshContract } from './jobs/esports-refresh-contract'
 export { type EsportsSetsBackfillPayload, esportsSetsBackfillContract } from './jobs/esports-sets-backfill-contract'
 

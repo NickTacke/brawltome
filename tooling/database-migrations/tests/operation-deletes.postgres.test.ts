@@ -38,7 +38,7 @@ async function materializeLeaderboardOperation(): Promise<string> {
 
   const operations = createPostgresRefreshOperations(
     { database },
-    { jobs: [leaderboardContract], readAppliedLeaderboardEffects: async () => new Set() },
+    { operationKinds: [], jobs: [leaderboardContract], readAppliedLeaderboardEffects: async () => new Set() },
   )
 
   await operations.materializeDueSchedules()

@@ -54,7 +54,10 @@ function createQueue(
   jobs: ReadonlyArray<JobContract<unknown>> = [testJobContract],
   onInvalidRow?: (row: InvalidRow) => void,
 ) {
-  return createPostgresRefreshOperations({ database }, { jobs, onInvalidRow })
+  return createPostgresRefreshOperations(
+    { database },
+    { operationKinds: jobs.map(({ kind }) => kind), jobs, onInvalidRow },
+  )
 }
 
 type RowOverrides = { kind?: string; workClass?: string; payload?: unknown; availableAt?: Date }
@@ -280,7 +283,7 @@ describe('claim on a row its release cannot run', () => {
     const after = await queue.inspectTelemetry()
 
     expect(after.deadLetters).toHaveLength(before.deadLetters.length)
-    expect(after.deadLetters.some(({ kind }) => (kind as string) === 'kind-from-another-release')).toBe(false)
+    expect(after.deadLetters.some(({ kind }) => kind === 'kind-from-another-release')).toBe(false)
 
     expect(new Set(after.deadLetters.map(({ reason }) => reason))).toEqual(
       new Set(before.deadLetters.map(({ reason }) => reason)),

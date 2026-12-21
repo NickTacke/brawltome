@@ -22,7 +22,9 @@ import { leaderboardCollectionContract, reconcileLeaderboardSchedule } from '@br
 import { createStatisticsReservations } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
 import postgres from 'postgres'
+import { operationKinds } from '../src/job-contracts'
 import { apiModules } from '../src/modules'
+import { createOperationsTelemetryObserver } from '../src/operations-worker-runtime'
 import { createPostgresReadiness } from '../src/postgres-readiness'
 import { createRefreshEventStreams } from '../src/refresh-event-streams'
 import { createProofJob, createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
@@ -282,6 +284,27 @@ describe('durable Refresh Operations', () => {
 
       await control.end()
     }
+  })
+
+  test('reports a dead letter series for every job kind, and the metric keeps every one', async () => {
+    const snapshot = await createTestQueue({ database }).inspectTelemetry()
+    const telemetry = createTelemetry({ service: 'operations-worker', drainIntervalMs: 0 })
+
+    const observer = createOperationsTelemetryObserver({
+      operations: { inspectTelemetry: async () => snapshot },
+      telemetry,
+      intervalMs: 60_000,
+      timeoutMs: 1_000,
+    })
+
+    observer.trigger()
+    await Bun.sleep(0)
+
+    const keptSeries = telemetry.metrics.snapshot().find(({ name }) => name === 'operation_dead_letters')?.series ?? []
+
+    expect(new Set(keptSeries.map(({ labels }) => labels.kind))).toEqual(new Set(operationKinds))
+    expect(keptSeries).toHaveLength(snapshot.deadLetters.length)
+    expect(telemetry.stats().seriesDropped).toBe(0)
   })
 
   test('accepts a later same-owner migration while rejecting known history mutation', async () => {

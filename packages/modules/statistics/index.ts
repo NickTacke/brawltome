@@ -53,7 +53,7 @@ export {
   statisticsLegendMetaPublicationContract,
   statisticsPublicationContract,
 } from './jobs/statistics-job-contracts'
-export { createStatisticsJobs, type StatisticsJobDependencies } from './jobs/statistics-jobs'
+export { createStatisticsJobs, type StatisticsJobDependencies, statisticsJobContracts } from './jobs/statistics-jobs'
 export { createStatisticsReservations, type StatisticsReservations } from './jobs/statistics-reservations'
 export {
   buildLegendMetaArtifact,

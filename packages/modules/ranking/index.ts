@@ -36,7 +36,7 @@ export {
   reconcileLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardSchedule,
 } from './jobs/leaderboard-schedules'
-export { createRankingJobs, type RankingJobDependencies } from './jobs/ranking-jobs'
+export { createRankingJobs, type RankingJobDependencies, rankingJobContracts } from './jobs/ranking-jobs'
 export { rankingRetentionContract } from './jobs/ranking-retention-contract'
 export { createRankingRetentionJob } from './jobs/ranking-retention-job'
 export { disableRankingRetentionSchedule, reconcileRankingRetentionSchedule } from './jobs/retention-schedule'

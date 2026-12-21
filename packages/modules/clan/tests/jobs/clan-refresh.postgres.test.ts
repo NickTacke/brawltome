@@ -51,7 +51,7 @@ describe('clan refresh job on the real queue', () => {
       }),
     })
 
-    const queue = createPostgresRefreshOperations({ database }, { jobs: [job] })
+    const queue = createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [job] })
     const dedupeKey = `clan:${randomUUID()}`
 
     const reserved = await reserveClanRefresh(database, {

@@ -8,7 +8,7 @@ import { validateWordTerms } from './migrations/0005-validate-word-terms'
 
 export { type DiscoveryConfig, readDiscoveryConfig } from './config'
 export { createClanDiscoveryProjectionJob } from './jobs/clan-discovery-projection-job'
-export { createDiscoveryJobs, type DiscoveryJobDependencies } from './jobs/discovery-jobs'
+export { createDiscoveryJobs, type DiscoveryJobDependencies, discoveryJobContracts } from './jobs/discovery-jobs'
 export {
   createDiscoveryReconciliationBackoff,
   type DiscoveryReconciliationBackoff,

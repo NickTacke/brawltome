@@ -1,16 +1,23 @@
 import type { Database } from '@brawltome/foundation'
-import type { JobDefinition } from '@brawltome/queue'
+import type { JobContract, JobDefinition } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 import { telemetryFetch } from '@brawltome/telemetry'
 import { createBrawltoolsClient } from '../source/brawltools-client'
 import { enqueueEsportsSetsBackfill } from './enqueue-esports-jobs'
+import { esportsRefreshContract } from './esports-refresh-contract'
 import { createEsportsRefreshJob } from './esports-refresh-job'
+import { esportsSetsBackfillContract } from './esports-sets-backfill-contract'
 import { createEsportsSetsBackfillJob } from './esports-sets-backfill-job'
 
 export type EsportsJobDependencies = {
   database: Database
   telemetry: Telemetry
 }
+
+export const esportsJobContracts: ReadonlyArray<JobContract<unknown>> = [
+  esportsRefreshContract,
+  esportsSetsBackfillContract,
+]
 
 export function createEsportsJobs(dependencies: EsportsJobDependencies): Array<JobDefinition<unknown>> {
   const { database, telemetry } = dependencies

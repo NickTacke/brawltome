@@ -5,7 +5,7 @@ import type {
   OperationsTelemetrySnapshot,
   WorkClass,
 } from '../model'
-import { leaderboardOperationKinds, operationCohorts, statisticsCollectionKinds, workClasses } from '../model'
+import { leaderboardOperationKinds, operationCohorts, workClasses } from '../model'
 
 type OperationKind = OperationLease['kind']
 
@@ -15,27 +15,6 @@ export type TelemetryReadings = {
   deadLetters: Array<{ workClass: WorkClass; kind: string; reason: DeadLetterReason; cohort: string; count: number }>
   scheduleLateness: Array<{ kind: string; latenessMs: number }>
 }
-
-const allOperationKinds: OperationKind[] = [
-  'proof',
-  'primary-player-verification',
-  'interactive-player-refresh',
-  'clan-refresh',
-  'clan-weekly-snapshot',
-  'player-discovery-projection',
-  'clan-discovery-projection',
-  'discovery-reconciliation',
-  'ranked-player-pulse',
-  'player-name-verification',
-  'ranking-retention',
-  'leaderboard-deep-crawl',
-  ...leaderboardOperationKinds,
-  ...statisticsCollectionKinds,
-  'statistics-publication',
-  'statistics-legend-meta-publication',
-  'esports-refresh',
-  'esports-sets-backfill',
-]
 
 const scheduledKinds: OperationKind[] = [
   'proof',
@@ -60,7 +39,7 @@ export function cohortOf(payload: unknown): OperationCohort {
   return cohort ?? 'none'
 }
 
-function cohortsOf(workClass: WorkClass, kind: OperationKind): readonly OperationCohort[] {
+function cohortsOf(workClass: WorkClass, kind: string): readonly OperationCohort[] {
   if (kind !== cohortKind || !cohortWorkClasses.has(workClass)) {
     return ['none']
   }
@@ -68,7 +47,7 @@ function cohortsOf(workClass: WorkClass, kind: OperationKind): readonly Operatio
   return operationCohorts
 }
 
-function isAdmissionSeriesKept(kind: OperationKind, hasAdmissionRejections: boolean): boolean {
+function isAdmissionSeriesKept(kind: string, hasAdmissionRejections: boolean): boolean {
   return hasAdmissionRejections || kind === 'interactive-player-refresh' || kind === 'clan-refresh'
 }
 
@@ -88,14 +67,17 @@ function countsBySeries(readings: TelemetryReadings): Map<string, number> {
   return counts
 }
 
-function deadLetterSeries(readings: TelemetryReadings): OperationsTelemetrySnapshot['deadLetters'] {
+function deadLetterSeries(
+  readings: TelemetryReadings,
+  operationKinds: readonly string[],
+): OperationsTelemetrySnapshot['deadLetters'] {
   const counts = countsBySeries(readings)
 
   // execution series are always present so rate-based alerts see a zero baseline; admission series stay sparse
   // outside the interactive kinds to keep the gauge under the per-metric series bound, and only visitors, outside
   // any cohort, are ever rejected at admission
   return workClasses.flatMap((workClass) =>
-    allOperationKinds.flatMap((kind) => {
+    operationKinds.flatMap((kind) => {
       const executions = cohortsOf(workClass, kind).map((cohort) => ({
         workClass,
         kind,
@@ -118,14 +100,17 @@ function deadLetterSeries(readings: TelemetryReadings): OperationsTelemetrySnaps
 }
 
 // a zero for every series without rows, so alerts always see the series
-export function buildTelemetrySnapshot(readings: TelemetryReadings): OperationsTelemetrySnapshot {
+export function buildTelemetrySnapshot(
+  readings: TelemetryReadings,
+  operationKinds: readonly string[],
+): OperationsTelemetrySnapshot {
   const pendingAgeByClass = new Map(readings.oldestPending.map((row) => [row.workClass, row.ageMs]))
   const latenessByKind = new Map(readings.scheduleLateness.map((row) => [row.kind, row.latenessMs]))
 
   return {
     observedAt: readings.observedAt.toISOString(),
     oldestPending: workClasses.map((workClass) => ({ workClass, ageMs: pendingAgeByClass.get(workClass) ?? 0 })),
-    deadLetters: deadLetterSeries(readings),
+    deadLetters: deadLetterSeries(readings, operationKinds),
     scheduleLateness: scheduledKinds.map((kind) => ({ kind, latenessMs: latenessByKind.get(kind) ?? 0 })),
   }
 }

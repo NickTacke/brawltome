@@ -18,7 +18,7 @@ import { createPostgresAccountsStore } from './src/postgres-store'
 
 export { proofEffectStore } from './db/proof-effects'
 
-export { type AccountsJobDependencies, createAccountsJobs } from './jobs/accounts-jobs'
+export { type AccountsJobDependencies, accountsJobContracts, createAccountsJobs } from './jobs/accounts-jobs'
 export { primaryPlayerVerificationContract } from './jobs/primary-player-verification-contract'
 export {
   type Account,

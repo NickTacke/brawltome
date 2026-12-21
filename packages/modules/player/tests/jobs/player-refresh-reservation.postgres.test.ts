@@ -29,7 +29,10 @@ beforeAll(async () => {
     modules: [queueModule, playerModule],
   })
 
-  queue = createPostgresRefreshOperations({ database }, { jobs: [interactivePlayerRefreshContract, proofContract] })
+  queue = createPostgresRefreshOperations(
+    { database },
+    { operationKinds: [], jobs: [interactivePlayerRefreshContract, proofContract] },
+  )
 })
 
 afterAll(async () => {

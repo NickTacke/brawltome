@@ -77,6 +77,7 @@ import { Hono } from 'hono'
 import { internalSecretValid } from './auth/internal-secret'
 import { createWorkerDatabases } from './database-pools'
 import { createHealthRoutes } from './health-routes'
+import { checkJobKinds, operationKinds } from './job-contracts'
 import {
   clanWeeklySnapshotScheduleDefinition,
   leaderboardDeepCrawlScheduleDefinitions,
@@ -271,11 +272,14 @@ const workerJobs = createWorkerJobs({
   esports: { database: databases.main, telemetry },
 })
 
+checkJobKinds(workerJobs)
+
 const jobRegistry = createJobRegistry(workerJobs)
 
 const operations = createPostgresRefreshOperations(
   { database: databases.main, renewals: databases.renewals },
   {
+    operationKinds,
     jobs: workerJobs,
     onInvalidRow: ({ operationId, kind, reason }) =>
       telemetry.logger.error('operation.claim.invalid_row', new Error(reason), { operationId, kind }),

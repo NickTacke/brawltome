@@ -52,5 +52,6 @@ The `esports` schema, described in `db/tables.ts`:
 - `createEsportsJobs`: the refresh and sets backfill jobs, built around the module's own Brawltools client, for the
   operations worker's job list. The player page read enqueues a refresh when the stored data is due one, and a
   refresh enqueues the backfill
-- `esportsRefreshContract` and `esportsSetsBackfillContract`: the job contracts
+- `esportsRefreshContract` and `esportsSetsBackfillContract`: the job contracts. `esportsJobContracts` lists both,
+  for the app's list of job kinds
 - `linkedTtlMs`, `noneTtlMs` and `failureBackoffMs`: how long stored data stays fresh, for whoever enqueues a refresh

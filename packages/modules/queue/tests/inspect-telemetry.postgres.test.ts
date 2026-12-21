@@ -28,7 +28,7 @@ describe('inspectTelemetry', () => {
     await database.sql`ANALYZE queue.operations`
 
     const statements = await captureStatements(database.connectionString, (capturing) =>
-      createPostgresRefreshOperations({ database: capturing }).inspectTelemetry(),
+      createPostgresRefreshOperations({ database: capturing }, { operationKinds: [] }).inspectTelemetry(),
     )
 
     const deadLetterCount = statements.find((statement) => statement.includes("status = 'dead_letter'"))

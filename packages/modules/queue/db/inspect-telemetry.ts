@@ -77,11 +77,14 @@ async function readScheduleLateness(database: Database, observedAt: Date) {
   return rows.map((row) => ({ kind: row.kind, latenessMs: Number(row.latenessMs) }))
 }
 
-export async function inspectTelemetry(database: Database): Promise<OperationsTelemetrySnapshot> {
+export async function inspectTelemetry(
+  database: Database,
+  operationKinds: readonly string[],
+): Promise<OperationsTelemetrySnapshot> {
   const observedAt = await readDatabaseTime(database)
   const oldestPending = await readOldestPending(database, observedAt)
   const deadLetters = await readDeadLetterCounts(database)
   const scheduleLateness = await readScheduleLateness(database, observedAt)
 
-  return buildTelemetrySnapshot({ observedAt, oldestPending, deadLetters, scheduleLateness })
+  return buildTelemetrySnapshot({ observedAt, oldestPending, deadLetters, scheduleLateness }, operationKinds)
 }

@@ -8,44 +8,61 @@ const emptyReadings = {
   scheduleLateness: [],
 }
 
+const operationKinds = ['clan-weekly-snapshot', 'interactive-player-refresh', 'leaderboard-1v1']
+
 describe('queue telemetry snapshot', () => {
   test('reports a zero dead letter series for the clan weekly snapshot in every work class', () => {
-    const { deadLetters } = buildTelemetrySnapshot(emptyReadings)
+    const { deadLetters } = buildTelemetrySnapshot(emptyReadings, operationKinds)
     const snapshotSeries = deadLetters.filter(({ kind }) => kind === 'clan-weekly-snapshot')
 
     expect(snapshotSeries).toHaveLength(6)
     expect(snapshotSeries.every(({ count, reason }) => count === 0 && reason === 'execution')).toBe(true)
   })
 
+  test('reports dead letters for the kinds it is given and no other', () => {
+    const { deadLetters } = buildTelemetrySnapshot(
+      {
+        ...emptyReadings,
+        deadLetters: [{ workClass: 'maintenance', kind: 'proof', reason: 'execution', cohort: 'none', count: 2 }],
+      },
+      operationKinds,
+    )
+
+    expect(new Set(deadLetters.map(({ kind }) => kind))).toEqual(new Set(operationKinds))
+  })
+
   test('reports the lateness of the clan weekly snapshot schedule', () => {
-    const { scheduleLateness } = buildTelemetrySnapshot({
-      ...emptyReadings,
-      scheduleLateness: [{ kind: 'clan-weekly-snapshot', latenessMs: 40 }],
-    })
+    const { scheduleLateness } = buildTelemetrySnapshot(
+      { ...emptyReadings, scheduleLateness: [{ kind: 'clan-weekly-snapshot', latenessMs: 40 }] },
+      operationKinds,
+    )
 
     expect(scheduleLateness).toContainEqual({ kind: 'clan-weekly-snapshot', latenessMs: 40 })
   })
 
   test('splits player refresh dead letters by cohort, so coverage can be told apart', () => {
-    const { deadLetters } = buildTelemetrySnapshot({
-      ...emptyReadings,
-      deadLetters: [
-        {
-          workClass: 'primary-monitoring',
-          kind: 'interactive-player-refresh',
-          reason: 'execution',
-          cohort: 'ranked-coverage',
-          count: 3,
-        },
-        {
-          workClass: 'primary-monitoring',
-          kind: 'interactive-player-refresh',
-          reason: 'execution',
-          cohort: 'none',
-          count: 1,
-        },
-      ],
-    })
+    const { deadLetters } = buildTelemetrySnapshot(
+      {
+        ...emptyReadings,
+        deadLetters: [
+          {
+            workClass: 'primary-monitoring',
+            kind: 'interactive-player-refresh',
+            reason: 'execution',
+            cohort: 'ranked-coverage',
+            count: 3,
+          },
+          {
+            workClass: 'primary-monitoring',
+            kind: 'interactive-player-refresh',
+            reason: 'execution',
+            cohort: 'none',
+            count: 1,
+          },
+        ],
+      },
+      operationKinds,
+    )
 
     const monitoring = deadLetters.filter(
       ({ workClass, kind, reason }) =>
@@ -69,9 +86,5 @@ describe('queue telemetry snapshot', () => {
     expect(cohortOf({ cohort: 'someone-else' })).toBe('none')
     expect(cohortOf({ brawlhallaId: 1 })).toBe('none')
     expect(cohortOf(null)).toBe('none')
-  })
-
-  test('stays within the per-metric series limit of the telemetry package', () => {
-    expect(buildTelemetrySnapshot(emptyReadings).deadLetters.length).toBeLessThanOrEqual(256)
   })
 })

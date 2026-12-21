@@ -1,6 +1,7 @@
-import type { JobDefinition, ProofEffectPayload } from '@brawltome/queue'
+import type { JobContract, JobDefinition, ProofEffectPayload } from '@brawltome/queue'
 import { completeWithProofEffect, defineJob, proofContract } from '@brawltome/queue'
 import { proofEffectState } from '../db/proof-effects'
+import { primaryPlayerVerificationContract } from './primary-player-verification-contract'
 import type { PrimaryPlayerVerificationJobDependencies } from './primary-player-verification-job'
 import { createPrimaryPlayerVerificationJob } from './primary-player-verification-job'
 
@@ -21,6 +22,11 @@ function createProofJob(verificationJob: JobDefinition<ProofEffectPayload>): Job
     },
   })
 }
+
+export const accountsJobContracts: ReadonlyArray<JobContract<unknown>> = [
+  primaryPlayerVerificationContract,
+  proofContract,
+]
 
 export function createAccountsJobs(dependencies: AccountsJobDependencies): Array<JobDefinition<unknown>> {
   const verificationJob = createPrimaryPlayerVerificationJob(dependencies)
