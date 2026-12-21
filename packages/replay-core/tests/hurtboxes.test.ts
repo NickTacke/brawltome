@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { hurtboxesAt, hurtboxTracksOf } from '../src/index.ts'
+import { hurtboxTracksOf } from '../src/hurtboxes.ts'
+import { hurtboxesAt } from '../src/index.ts'
 import { replayHurtboxes } from './replay-timeline-fixture.ts'
 
 describe('hurtboxTracksOf', () => {

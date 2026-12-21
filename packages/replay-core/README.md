@@ -105,7 +105,6 @@ replays parsed before the parser recorded them. `timelineFromReplay` reads both 
 | `hurtboxesAt(timeline, step)` | the capsule of each player the game tested at the step: `slot`, the ends of its line (`fromX`, `fromY`, `toX`, `toY`) and `radius`, in level units. The game works one out only when an area comes near the player, mostly a move, so most steps have none |
 | `launchesAt(timeline, step)` | each player still in the stun of their last launch, with the launch and `progress`, 0 at the hit and 1 when the stun ends. A new hit starts the stun over |
 | `launchDirection(angle)` | the unit vector a launch's `angle` (or `angleBeforeDi`) sends a player along, in level units. The API counts the angle up from the right, against the level's y |
-| `hurtboxTracksOf(hurtboxes)` | the API's hurtboxes as a capsule per step, keyed by slot: what `timelineFromReplay` puts in `timeline.hurtboxes` |
 
 The timeline's `motion` (each player's place and velocity at every step) and `hitboxes` (each use of a move, with the
 parts the game asked about at each step) are null for older replays too. `timelineFromReplay` leaves them out; read
