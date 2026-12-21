@@ -5,6 +5,7 @@ import type { ArtFailure, ArtJobKind, LiveArtJob } from './art-lease'
 import { deferArtJob, failExhaustedArtJobs, findLiveArtJob, finishArtWithFailure, giveBack } from './art-lease'
 import { parseArtPath } from './art-paths'
 import { queueArtJob, queuePredrawJob, queueWarmJob } from './art-queue'
+import { switchSetIndex } from './art-set-switch'
 import { unstoredArtPaths } from './art-stored'
 import type { StoreArtOutcome } from './art-upload'
 import { storeArtFile } from './art-upload'
@@ -16,8 +17,8 @@ import type { ReplaysDeps, WorkerReport } from './model'
 // after a match is stored, the worker on VM 106 exports its legends' art: it claims an art job, asks which files the
 // art bucket lacks, sends those, then the manifest. the worker holds no storage keys and its uploads aren't trusted:
 // every file is checked against its path before it is stored, and a manifest only once the bucket has every file it
-// names. a predraw job draws a patch's pre-drawn sets and its set index the same way; once the patch has an index, a
-// worker that can draw from sets is handed it with each match job of the patch
+// names. a predraw job draws a patch's pre-drawn sets and its set index the same way; once the patch has an index
+// and an operator switched it on, a worker that can draw from sets is handed it with each match job of the patch
 
 export type ClaimedArtJob = {
   jobId: string
@@ -112,14 +113,14 @@ async function takeNextArtJob(sql: Sql, canDrawSets: boolean): Promise<(LiveArtJ
 }
 
 // render --sets refuses an index of another set format and fails the match, so a worker whose export draws another
-// format than the index's, or none, draws the match as if its patch had no index
+// format than the index's, or none, draws the match as if its patch had no index. so does an index switched off
 async function setIndexOf(sql: Sql, patch: string, setFormat: number | null): Promise<string | null> {
   if (setFormat === null) {
     return null
   }
 
   const [index] = await sql<Array<{ path: string }>>`
-    SELECT path FROM replays.set_indexes WHERE patch = ${patch} AND format = ${setFormat}
+    SELECT path FROM replays.set_indexes WHERE patch = ${patch} AND format = ${setFormat} AND is_used
   `
 
   return index?.path ?? null
@@ -231,6 +232,8 @@ export type ReplayArtJobs = {
   queue(matchId: string): Promise<void>
   queueWarm(patch: string): Promise<void>
   queuePredraw(patch: string): Promise<void>
+  // false when the patch has no set index
+  switchSets(patch: string, isUsed: boolean): Promise<boolean>
   claim(report: WorkerReport): Promise<ClaimedArtJob | null>
   missing(jobId: string, leaseToken: string, paths: string[]): Promise<string[] | 'lease-lost'>
   store(jobId: string, leaseToken: string, path: string, bytes: Uint8Array): Promise<StoreArtOutcome>
@@ -247,6 +250,7 @@ export function createReplayArtJobs(deps: ReplaysDeps): ReplayArtJobs {
     queue: (matchId) => queueArtJob(deps, matchId),
     queueWarm: (patch) => queueWarmJob(deps, patch),
     queuePredraw: (patch) => queuePredrawJob(deps, patch),
+    switchSets: (patch, isUsed) => switchSetIndex(deps, patch, isUsed),
     claim: (report) => claimArtJob(deps, report),
     missing: (jobId, leaseToken, paths) => missingArtFiles(deps, jobId, leaseToken, paths),
     store: (jobId, leaseToken, path, bytes) => storeArtFile(deps, jobId, leaseToken, path, bytes),

@@ -25,9 +25,10 @@ the sets' format with each claim, and the api hands it two more things:
   merged group in place of its class sets, so a merge that exits 3 fails the job and the patch gets no index. A draw
   that fails some sets or runs out of time still sends the sets it finished, so running the job again draws only the
   rest. The api keeps the index as the patch's once the job ends.
-- A match job of a patch with an index in the worker's set format carries the index's path. The worker downloads it
-  and runs `plan --sets` and `render --sets`, which name the players' sets instead of drawing them. If the bucket lacks
-  one of the sets, the job goes back for ten minutes instead. Without an index the match is drawn as before.
+- A match job of a patch with an index in the worker's set format, switched on for that patch, carries the index's
+  path. The worker downloads it and runs `plan --sets` and `render --sets`, which name the players' sets instead of
+  drawing them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Without an index the
+  match is drawn as before.
 - The export refuses an index of another set format, or one named from another `BrawlhallaAir.swf` than the game
   folder's, and that would fail the match for good. So the worker checks both first, and on a mismatch logs why and
   draws the match as without an index.
