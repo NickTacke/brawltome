@@ -1,3 +1,4 @@
+import type { VisitLimiter } from '@brawltome/analytics'
 import type { DesktopLobbyContract, DesktopLobbyInputContract } from '@brawltome/contracts'
 import { desktopLobbyInputSchema } from '@brawltome/contracts'
 import type { Telemetry } from '@brawltome/telemetry'
@@ -14,7 +15,6 @@ import { opponentRefreshMaxUsageRatio } from '../desktop/request-refresh'
 import type { DesktopVariables } from '../desktop/require-desktop-version'
 import { requireDesktopVersion } from '../desktop/require-desktop-version'
 import type { StoredPlayer } from '../desktop/stored-player'
-import type { VisitLimiter } from '../visits'
 
 // far more than one app loads matches, so only a retry loop or many players behind one address reach it
 export const lobbiesPerMinute = 30

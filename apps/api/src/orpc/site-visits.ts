@@ -1,6 +1,6 @@
+import type { SiteVisitDependencies } from '@brawltome/analytics'
+import { recordSiteEvent, recordSiteVisit } from '@brawltome/analytics'
 import { siteEventInputSchema, siteVisitInputSchema, siteVisitResponseSchema } from '@brawltome/contracts'
-import type { SiteVisitDependencies } from '../visits'
-import { recordSiteEvent, recordSiteVisit } from '../visits'
 import { internalApiProcedure } from './context'
 
 // keyed per day by the address the api trusts for the visitor

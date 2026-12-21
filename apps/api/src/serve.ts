@@ -1,5 +1,10 @@
 import { createPostgresAccounts } from '@brawltome/accounts'
-import { createPostgresDailySalts } from '@brawltome/analytics'
+import {
+  createDailyVisitorKeys,
+  createPostgresDailySalts,
+  createServerBoundSalts,
+  createVisitLimiter,
+} from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
 import type { Migration, ModuleRuntime } from '@brawltome/foundation'
@@ -45,7 +50,6 @@ import { createReplayWorkerRoutes } from './routes/replay-worker.routes'
 import { readAuthenticatedRefreshIpLimit, readPort, readRuntimeConfig, readShutdownAnnounceMs } from './runtime-config'
 import { createRuntimeLifecycle } from './runtime-lifecycle'
 import { createRuntimeTelemetry } from './telemetry'
-import { createDailyVisitorKeys, createServerBoundSalts, createVisitLimiter } from './visits'
 
 if (!process.env.INTERNAL_API_SECRET || process.env.INTERNAL_API_SECRET.length < 32) {
   throw new Error('INTERNAL_API_SECRET must be set and at least 32 characters')

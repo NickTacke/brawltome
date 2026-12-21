@@ -1,7 +1,7 @@
 # Analytics
 
-Keeps the secret the api mixes into its daily visitor keys, so every api process uses the same one for a day. The
-page view counting itself is in `apps/api/src/visits`.
+Turns site visits and events into metrics and log lines, keyed by a visitor key that changes every day. It also keeps
+the secret the api mixes into those keys, so every api process uses the same one for a day.
 
 ## What it owns
 
@@ -37,9 +37,9 @@ before stays until the next one comes.
 
 Callers keep the salt in memory for the day. The api asks once per process per day.
 
-A database backup taken during the day holds that day's row. The api therefore doesn't use the stored salt as it
-is: it mixes it with a secret from its own environment (`apps/api/src/visits/server-bound-salt.ts`), so the table
-alone can't recreate a day's keys.
+A database backup taken during the day holds that day's row. The stored salt is therefore never used as it is:
+`visits/server-bound-salt.ts` mixes it with a secret the api passes in from its own environment, so the table alone
+can't recreate a day's keys.
 
 The salt must never be logged, returned by a procedure or put in an error message. drizzle writes a failed query's
 parameters into its error, so a failed insert is thrown again without them.
@@ -47,10 +47,15 @@ parameters into its error, so a failed insert is thrown again without them.
 ## Layout
 
 - `db/`: `tables.ts`, `ensure-daily-salt.ts` for the use case and `postgres-daily-salts.ts`, which binds it to a database
+- `visits/`: admitting a visitor, the daily visitor key, the per-visitor rate limit and the visit, event, search,
+  web vital and client error counters
 - `migrations/`: creates the schema and the table
-- `tests/`: the table check and the salt rules against Postgres
+- `tests/`: the table check, the salt rules against Postgres, and the visitor key rules
 
 ## Public surface
 
 - `analyticsModule`: the module object (name and migrations)
 - `createPostgresDailySalts`, for the api's visitor keys
+- `createServerBoundSalts` and `createDailyVisitorKeys`, which turn a day's salt into visitor keys
+- `createVisitLimiter`, the per-visitor rate limit
+- `recordSiteVisit` and `recordSiteEvent`, which the api's site visit procedures call

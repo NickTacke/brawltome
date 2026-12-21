@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { randomBytes } from 'node:crypto'
-import { createServerBoundSalts } from '../src/visits/server-bound-salt'
+import { createServerBoundSalts } from '../visits/server-bound-salt'
 
 const serverSecret = 'a'.repeat(32)
 const otherServerSecret = 'b'.repeat(32)
