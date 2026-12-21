@@ -2,6 +2,7 @@ import type { RefObject } from 'react'
 import { useEffect } from 'react'
 import type { KeyAction } from './keyboard'
 import { keyActionOf } from './keyboard'
+import { isHandledByPage } from './page-keys'
 import { useLatest } from './use-latest'
 
 // the keys belong to the viewer while focus is inside it, or while nothing has focus and the viewer was the last thing
@@ -26,7 +27,7 @@ export function useViewerKeys(
 
     const onKeyDown = (event: KeyboardEvent) => {
       // a widget in the page's own content that handled the key keeps it
-      if (event.defaultPrevented && isInPageContent(event.target)) {
+      if (isHandledByPage(event)) {
         return
       }
 
@@ -52,8 +53,4 @@ export function useViewerKeys(
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [rootRef, isEnabled, onActionRef])
-}
-
-function isInPageContent(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest('.btv-page') !== null
 }

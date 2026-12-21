@@ -153,7 +153,9 @@ speed when the viewer is narrow.
 The viewer takes keys while focus is inside it, except while typing into a field, or after it was clicked while nothing
 else has focus. A click on the stage plays or pauses, unless `controls` is off. The track marks each KO in the colour
 of the player knocked out, and the page's markers above it; with the track focused, the arrow keys move a second and
-Page Up and Page Down ten, even with `keyboard` off.
+Page Up and Page Down ten, even with `keyboard` off. Inside `children`, a field, a range, a radio and any key the
+content calls `preventDefault` on keep the key; a key the page blocks elsewhere, such as on the document, still reaches
+the viewer.
 
 | Key | |
 | --- | --- |

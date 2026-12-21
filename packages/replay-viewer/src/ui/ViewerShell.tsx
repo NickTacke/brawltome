@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { useState } from 'react'
+import { pageKeyHandlers } from '../hooks/page-keys'
 import { useElementHeight } from '../hooks/use-element-height'
 import { VIEWER_CSS } from './styles'
 
@@ -41,7 +42,11 @@ export function ViewerShell(props: ViewerShellProps) {
       </div>
       <div ref={setUnder} className="btv-under">
         {props.bar}
-        {props.children ? <div className="btv-page">{props.children}</div> : null}
+        {props.children ? (
+          <div className="btv-page" {...pageKeyHandlers}>
+            {props.children}
+          </div>
+        ) : null}
       </div>
     </div>
   )

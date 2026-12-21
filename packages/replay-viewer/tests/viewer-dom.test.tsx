@@ -1241,8 +1241,8 @@ describe('the page inside the frame', () => {
     expect(stepOf(handle)).toBeGreaterThan(0)
   })
 
-  test('a key the page blocks outside the viewer still reaches the viewer', () => {
-    const { handle } = render()
+  test('a key the page blocks outside the viewer still reaches the viewer, also from its own content', () => {
+    const { handle } = render({ children: <button type="button">Next lane</button> })
     const blockScroll = (event: KeyboardEvent) => event.preventDefault()
 
     document.addEventListener('keydown', blockScroll, { capture: true })
@@ -1250,11 +1250,29 @@ describe('the page inside the frame', () => {
     try {
       button('Play').focus()
       press('ArrowRight')
+
+      const afterBar = stepOf(handle) ?? 0
+
+      expect(afterBar).toBeGreaterThan(0)
+
+      button('Next lane').focus()
+      press('ArrowRight')
+
+      expect(stepOf(handle)).toBeGreaterThan(afterBar)
     } finally {
       document.removeEventListener('keydown', blockScroll, { capture: true })
     }
+  })
 
-    expect(stepOf(handle)).toBeGreaterThan(0)
+  test('a plain listener inside the content that handles a key keeps it', () => {
+    const { handle } = render({ children: <div className="plain-widget" role="listbox" tabIndex={0} /> })
+    const widget = container.querySelector<HTMLElement>('.plain-widget')
+
+    widget?.addEventListener('keydown', (event) => event.preventDefault())
+    widget?.focus()
+    press('ArrowRight')
+
+    expect(stepOf(handle)).toBe(0)
   })
 })
 
