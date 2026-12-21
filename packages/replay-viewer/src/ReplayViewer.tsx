@@ -28,7 +28,7 @@ export type ReplayViewerProps = {
   timeline: ReplayTimelineInput
   // draws the players, objects and stage; plainArt() when left out. keep it the same object between renders
   art?: ArtAdapter
-  // the level's camera bounds, platforms and blast zones, if the page has them. timelines carry no stage yet
+  // the level's camera bounds, platforms and blast zones, if the page has them. the timeline's own stage isn't read yet
   stage?: StageGeometry
   // names and colours by slot, for the HUD, the inputs and plainArt
   players?: PlayerInfo[]

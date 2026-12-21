@@ -31,7 +31,7 @@ function hasSeries(timeline: Timeline, series: 'input' | 'hitstun'): boolean {
   return Object.values(timeline.state).some((state) => (state[series]?.length ?? 0) > 0)
 }
 
-// the level from the viewer's stage prop until the timeline carries its own
+// the level from the viewer's stage prop until the timeline's own is read
 function withStage(timeline: Timeline, stage: StageGeometry | undefined): Timeline {
   if (timeline.stage || !stage) {
     return timeline
