@@ -55,6 +55,7 @@ export const styles = `
   --page-padding: var(--space-48);
   --page-width: 1496px;
   --panel-head-height: 40px;
+  --answer-height: min(600px, 55dvh);
   --examples-width: 540px;
   --examples-gap: var(--space-48);
   --code-foreground: var(--text);
@@ -244,6 +245,12 @@ pre.code code { background: none; padding: 0; font-size: inherit; line-height: i
 .code-tabs-bar button { font-family: var(--mono); font-size: var(--mono-small); }
 .code-tabs-bar button[aria-pressed="true"] { color: var(--strong); background: var(--raised); }
 .code-tabs.is-tabbed .code-block { margin: 0; background: none; border: 0; border-radius: 0; }
+
+/* the answer sits under the request in the sticky column, so it scrolls in place to keep the column on screen */
+.answer-example { margin-top: var(--space-12); }
+.answer-example .code-block { margin: 0; }
+.answer-example .code-label { color: var(--green); }
+.answer-example pre.code { max-height: var(--answer-height); overflow: auto; }
 .is-tabbed .code-head { position: absolute; top: 0; right: 0; border: 0; }
 .is-tabbed .code-label { display: none; }
 
