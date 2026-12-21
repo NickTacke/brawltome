@@ -1,11 +1,13 @@
 import type { MatchInsights } from '@brawltome/contracts'
 import type { Rect, ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
+import { stepOfTime } from '../../viewer/use-viewer-review'
 import type { MatchStory } from '../match-story'
 import { insightCode } from './cast-code'
 import type { KoExit } from './ko-exits'
 import { readKoExits } from './ko-exits'
 import type { Point } from './point'
 import type { TeamHit } from './team-hits'
+import { hitsOf } from './timeline-hits'
 
 // a move that landed, on an enemy or on a teammate
 export type LiveHit = { timeMs: number; attacker: number; code: string; damage: number; at: Point }
@@ -15,6 +17,7 @@ export type MatchReplay = {
   source: ReplayTimelineInput
   timeline: Timeline
   exits: KoExit[]
+  // in the order they landed
   hits: LiveHit[]
 }
 
@@ -23,16 +26,20 @@ function blastOf({ stage }: Timeline): Rect | null {
   return stage?.blastZones ?? stage?.cameraBounds ?? null
 }
 
-// the insights place a hit as a share of the stage's box
-function readEnemyHits({ insights }: MatchInsights): LiveHit[] {
+// the insights place a hit in the stage's box and one past it on the box's edge, so where it hit is the replay's
+function readEnemyHits({ insights }: MatchInsights, source: ReplayTimelineInput): LiveHit[] {
   const { box, marks } = insights.stage
+  const spots = new Map(hitsOf(source).map((hit) => [`${hit.step} ${hit.attacker} ${hit.target}`, hit.at]))
 
-  return marks.hits.map(({ timeMs, attacker, move, damage, x, y }) => ({
+  return marks.hits.map(({ timeMs, attacker, target, move, damage, x, y }) => ({
     timeMs,
     attacker,
     code: insightCode(move),
     damage,
-    at: { x: box.minX + x * box.width, y: box.minY + y * box.height },
+    at: spots.get(`${stepOfTime(source, timeMs)} ${attacker} ${target}`) ?? {
+      x: box.minX + x * box.width,
+      y: box.minY + y * box.height,
+    },
   }))
 }
 
@@ -55,6 +62,6 @@ export function readMatchReplay({ insights, story, teamHits, source, timeline }:
     source,
     timeline,
     exits: blast ? readKoExits(story.kos, timeline, source, blast) : [],
-    hits: [...readEnemyHits(insights), ...teamHits],
+    hits: [...readEnemyHits(insights, source), ...teamHits].toSorted((left, right) => left.timeMs - right.timeMs),
   }
 }
