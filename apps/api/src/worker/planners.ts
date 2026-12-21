@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { PostgresDiscovery } from '@brawltome/discovery'
+import type { DiscoveryReconciliationBackoff, PostgresDiscovery } from '@brawltome/discovery'
 import {
   clanDiscoveryProjectionContract,
   discoveryReconciliationContract,
@@ -18,7 +18,6 @@ import type {
 } from '@brawltome/queue'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
-import type { createDiscoveryReconciliationBackoff } from '../discovery-reconciliation-backoff'
 import { reconcileInteractiveAdmissions } from './interactive-admissions'
 
 // one concern of the reconcile step: tick() does its planning and returns how many things it changed
@@ -54,10 +53,7 @@ export type PlannerDependencies = {
   discovery: {
     sources: Record<DiscoveryOwner, { lag(): Promise<number> }>
     checks: Pick<PostgresDiscovery, 'reconciliationDue'>
-    reconciliationBackoff: Pick<
-      ReturnType<typeof createDiscoveryReconciliationBackoff>,
-      'shouldEnqueue' | 'recordEnqueued'
-    >
+    reconciliationBackoff: Pick<DiscoveryReconciliationBackoff, 'shouldEnqueue' | 'recordEnqueued'>
     config: { projectionBatchSize: number; reconciliationIntervalMs: number }
   }
   statisticsCohort: { reconcile(): Promise<number> }
