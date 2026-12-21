@@ -13,15 +13,14 @@ boards and each player's standing.
   function that reconciles it, in `jobs/leaderboard-schedules.ts` and `jobs/retention-schedule.ts`
 
 The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_sets` and `legacy_set_sources` behind. No
-code outside the migrations uses them, but the retention function `rankings.expire_v1_generations` still reads
-`legacy_import_sets`.
+runtime code uses them, but the retention function `rankings.expire_v1_generations` still reads `legacy_import_sets`.
 
 ## Layout
 
 - `domain/`: the types, the publication port and the leaderboard rules. No database or HTTP code
 - `source/`: the client for the V1 leaderboards
 - `retention.ts`: the retention bounds and the port the retention job deletes through
-- `db/`: one file per use case. `postgres-ranking.ts` binds these to a database as `createPostgresRanking`:
+- `db/`: one file per use case, and the helpers they share. `postgres-ranking.ts` binds these to a database as `createPostgresRanking`:
   - reads: `leaderboard-page.ts`, `recent-activity.ts`, `recent-movers.ts`, `valhallan-evidence.ts` and
     `regional-boards.ts`
   - writes: `publish-generation.ts`, `collection-failures.ts` and `expire-generations.ts`
