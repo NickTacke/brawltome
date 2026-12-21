@@ -69,7 +69,7 @@ export const styles = `
   --bar-height: calc(var(--control-height) + 2 * var(--space-16));
   --logo-height: var(--control-height);
   --below-bar: var(--space-32);
-  --page-top: var(--space-48);
+  --page-top: var(--space-32);
   --page-padding: var(--space-48);
   --page-width: 1496px;
   --panel-head-height: 40px;
@@ -169,7 +169,7 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 
 /* groups are split by a hairline, and their names step back so the pages lead */
 .sidebar h2 { font-size: var(--text-meta); font-weight: 500; line-height: var(--leading-small); color: var(--soft); margin: var(--space-16) var(--space-8) var(--space-4); }
-.sidebar h2:not(:first-child) { margin: var(--space-16) 0 var(--space-4); padding: var(--space-16) var(--space-8) 0; border-top: 1px solid var(--hairline); }
+.sidebar h2:not(:first-child), .sidebar-end h2 { margin: var(--space-16) 0 var(--space-4); padding: var(--space-16) var(--space-8) 0; border-top: 1px solid var(--hairline); }
 .sidebar ul { list-style: none; margin: 0; padding: 0; }
 .sidebar li a { display: flex; align-items: center; gap: var(--icon-gap); padding: var(--space-4) var(--space-8); border-radius: var(--radius-control); color: var(--text); font-size: var(--text-small); line-height: var(--leading-body); }
 .sidebar li a .icon { color: var(--soft); }
@@ -177,7 +177,6 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 .sidebar li a:hover .icon, .sidebar a[aria-current] .icon { color: var(--strong); }
 .sidebar li a[aria-current="page"] { color: var(--strong); font-weight: 500; }
 .sidebar li:not(:has([aria-current="location"])) > a[aria-current="page"] { background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); }
-/* a page's sections line up with its title, past the icon */
 /* a page's sections hang off a line under its icon; the section you're reading lights its stretch of the line */
 .sidebar ul ul { position: relative; margin: var(--space-4) 0 var(--space-8); }
 .sidebar ul ul::before { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--space-16) - 0.5px); width: 1px; background: var(--line); }
@@ -188,12 +187,13 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 .sidebar ul ul a:hover { background: none; }
 .sidebar li:not(.is-endpoint) + .is-endpoint { margin-top: var(--space-8); }
 :is(.sidebar, .search) .method { flex: none; width: var(--method-width); font-size: var(--mono-micro); line-height: var(--space-16); letter-spacing: 0.02em; }
-.sidebar-foot { margin: auto 0 0; padding-top: var(--space-12); border-top: 1px solid var(--hairline); }
-.sidebar > ul:last-of-type { margin-bottom: var(--space-24); }
+/* at the bottom while the sidebar has room, else after the list */
+.sidebar-end { margin-top: auto; }
+.sidebar-foot { margin: var(--space-16) 0 0; padding-top: var(--space-12); border-top: 1px solid var(--hairline); }
 .sidebar-foot a { display: flex; align-items: center; gap: var(--icon-gap); padding: var(--space-4) var(--space-8); border-radius: var(--radius-control); color: var(--soft); font-size: var(--text-meta); line-height: var(--leading-body); }
 .sidebar-foot a:hover { color: var(--strong); background: var(--raised); text-decoration: none; }
 
-main { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-width: var(--page-width); margin: 0 auto; padding: var(--page-top) var(--page-padding) var(--space-64); }
+main { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-width: var(--page-width); margin: 0 auto; padding: var(--page-top) var(--page-padding) var(--space-32); }
 
 /* a heading's own bottom margin sets the gap to what follows, whatever that is */
 main h1 { color: var(--strong); font-size: var(--text-title); font-weight: 600; line-height: var(--leading-title); margin: 0 0 var(--space-12); letter-spacing: -0.015em; overflow-wrap: anywhere; }
@@ -207,9 +207,6 @@ main ul, main ol { padding-left: var(--space-24); margin: var(--space-12) 0; }
 main li { margin: var(--space-4) 0; }
 main li::marker { color: var(--soft); }
 main strong { color: var(--strong); font-weight: 600; }
-
-/* the group a page sits in, above its title, for whoever lands here from search */
-main .page-group { margin: 0 0 var(--space-4); font-size: var(--text-meta); font-weight: 500; line-height: var(--leading-small); color: var(--soft); }
 
 .anchor { margin-left: var(--space-4); color: var(--soft); font-weight: 400; opacity: 0; }
 .anchor:hover { color: var(--primary); text-decoration: none; }
@@ -340,7 +337,7 @@ main .endpoint-index li { max-width: none; margin: 0; }
 main .area-endpoints-title { display: flex; align-items: center; max-width: none; height: var(--panel-head-height); margin: 0; padding: 0 var(--space-16); font: var(--mono-small) / var(--leading-small) var(--mono); color: var(--soft); border-bottom: 1px solid var(--hairline); }
 .area-text > :first-child { margin-top: 0; }
 
-.pager { display: flex; justify-content: space-between; gap: var(--space-24); margin-top: var(--space-64); padding-top: var(--space-24); border-top: 1px solid var(--hairline); }
+.pager { display: flex; justify-content: space-between; gap: var(--space-24); margin-top: var(--space-48); padding-top: var(--space-24); border-top: 1px solid var(--hairline); }
 .pager a { display: flex; flex-direction: column; gap: var(--space-4); color: var(--strong); font-weight: 500; }
 .pager a:hover { color: var(--primary); text-decoration: none; }
 .pager-next { align-items: flex-end; text-align: right; }
@@ -480,7 +477,7 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .menu-toggle:checked ~ .top-bar .menu-label { color: var(--strong); background: var(--raised); }
   .sidebar { display: none; position: fixed; top: var(--bar-height); left: 0; right: 0; z-index: 9; height: auto; max-height: calc(100dvh - var(--bar-height)); padding: var(--space-8) var(--space-16) var(--space-24); border-right: 0; border-bottom: 1px solid var(--line); }
   .menu-toggle:checked ~ .sidebar { display: flex; }
-  .sidebar li a { padding: var(--space-8); font-size: var(--text-body); }
+  .sidebar li a, .sidebar-foot a { padding: var(--space-8); font-size: var(--text-body); }
   .sidebar ul ul a { padding: var(--space-8) var(--space-8) var(--space-8) calc(var(--space-8) + var(--space-16) + var(--icon-gap)); font-size: var(--text-small); }
   .row-section { margin-top: var(--space-32); }
   main h2 { margin-top: var(--space-32); }
@@ -489,6 +486,5 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .area-index .endpoint-index a { display: block; }
   .area-index .endpoint-title { font-weight: 500; color: var(--strong); }
   .area-index .endpoint-route { font-size: var(--mono-small); color: var(--soft); }
-  .pager { margin-top: var(--space-48); }
 }
 `

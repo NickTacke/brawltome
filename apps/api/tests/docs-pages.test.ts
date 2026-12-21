@@ -192,22 +192,37 @@ describe('docs pages', () => {
     expect(sidebarOf(area.html)).toContain(`${areaPath}#upload-a-replay`)
   })
 
-  test('gives each API area an icon in the sidebar, and no other page', async () => {
+  test('gives every page an icon in the sidebar, and puts the packages last', async () => {
     const { html } = await fetchPage(areaPath)
     const sidebar = html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
-    const iconLinks = sidebar.match(/<a href="\/docs[^"#]*"[^>]*><svg class="icon"/g) ?? []
+    const links = [...sidebar.matchAll(/<a href="(\/docs[^"#]*)"[^>]*>(<svg class="icon".*?<\/svg>)/g)]
+    const icon = Object.fromEntries(links.map(([, path, svg]) => [path, svg]))
 
-    expect(iconLinks).toEqual([`<a href="${areaPath}" aria-current="page"><svg class="icon"`])
+    expect(icon).toEqual({
+      '/docs': renderIcon('compass'),
+      '/docs/guides/replays': renderIcon('book'),
+      [areaPath]: renderIcon('filePlay'),
+      '/docs/api-client': renderIcon('box'),
+      '/docs/replay-viewer': renderIcon('box'),
+      '/docs/replay-core': renderIcon('box'),
+      '/docs/openapi.json': renderIcon('documentText'),
+    })
+
+    const order = ['<h2>API reference</h2>', 'sidebar-end', '<h2>Packages</h2>', 'sidebar-foot']
+    const positions = order.map((part) => sidebar.indexOf(part))
+
+    expect(positions).not.toContain(-1)
+    expect(positions).toEqual(positions.toSorted((a, b) => a - b))
   })
 
-  test('marks a search entry by its method, its area, a document or a hash', async () => {
+  test('marks a search entry by its method, its page or a hash', async () => {
     const { html } = await fetchPage(areaPath)
     const search = html.slice(html.indexOf('<dialog class="search"'), html.indexOf('</dialog>'))
 
     const markOf = (href: string) =>
       search.split(`<a href="${href}"><span class="search-mark">`)[1]?.split('</span>')[0]
 
-    expect(markOf('/docs')).toBe(renderIcon('documentText'))
+    expect(markOf('/docs')).toBe(renderIcon('compass'))
     expect(markOf(areaPath)).toBe(renderIcon('filePlay'))
     expect(markOf('/docs#limits')).toBe(renderIcon('hashtag'))
     expect(markOf(`${areaPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')
@@ -282,21 +297,6 @@ describe('docs pages', () => {
       const siteFont = Bun.file(new URL(`../../site/src/fonts/${name}`, import.meta.url))
 
       expect(Bun.hash(await docsFont.arrayBuffer())).toBe(Bun.hash(await siteFont.arrayBuffer()))
-    }
-  })
-
-  test('names the group a page sits in above its title', async () => {
-    const groups = {
-      '/docs': 'Get started',
-      '/docs/guides/replays': 'Guides',
-      [areaPath]: 'API reference',
-      '/docs/api-client': 'Packages',
-    }
-
-    for (const [path, group] of Object.entries(groups)) {
-      const { html } = await fetchPage(path)
-
-      expect(html.slice(html.indexOf('<main'), html.indexOf('<h1'))).toContain(`<p class="page-group">${group}</p>`)
     }
   })
 
