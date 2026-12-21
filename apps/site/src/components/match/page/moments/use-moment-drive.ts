@@ -98,7 +98,10 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
 
   // on to the next stop from where the clock is, or to the end when there is none
   const headOn = () => {
-    const ahead = shown.find((moment) => run.isAhead(moment.endMs))
+    // one opening can end inside another, so the nearest stop isn't always the next one to begin
+    const [ahead] = shown
+      .filter((moment) => run.isAhead(moment.endMs))
+      .toSorted((left, right) => left.endMs - right.endMs)
 
     if (ahead) {
       setStop(ahead.index)

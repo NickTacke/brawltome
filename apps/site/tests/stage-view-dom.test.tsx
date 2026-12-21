@@ -51,6 +51,10 @@ function show(seen: number, { stage, window }: { stage: number; window: number }
   act(() => report([entry as IntersectionObserverEntry]))
 }
 
+function scrollTo(y: number): void {
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
+}
+
 function fullscreen(element: Element | null): void {
   Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => element })
 }
@@ -62,6 +66,8 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
+  scrollTo(500)
+
   const container = document.createElement('div')
 
   document.body.replaceChildren(container)
@@ -97,6 +103,16 @@ describe('the replay', () => {
     show(0, { stage: 900, window: 393 })
     show(300, { stage: 900, window: 393 })
 
+    expect(isInView()).toBe(true)
+  })
+
+  test('is in view at the top of the page, though its header leaves less room than that', () => {
+    show(0, { stage: 480, window: 288 })
+    show(158, { stage: 480, window: 288 })
+    expect(isInView()).toBe(false)
+
+    scrollTo(0)
+    show(159, { stage: 480, window: 288 })
     expect(isInView()).toBe(true)
   })
 
