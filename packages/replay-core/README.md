@@ -17,23 +17,35 @@ No dependencies, no DOM, no Node APIs: it runs in a browser, a worker, Node, Bun
 
 ## Example
 
+`match.ts` reads the match, once:
+
 ```ts
 import {
   cameraBoundsOf,
   cameraTrack,
+  collisionBoundsOf,
   timelineFromReplay,
 } from '@brawltome/replay-core'
 
-// replayTimeline comes from the client's getTimeline
-const timeline = timelineFromReplay(replayTimeline)
+// from getTimeline of @brawltome/api-client
+export const timeline = timelineFromReplay(replayTimeline)
+
+const { stage } = timeline
 const bounds = cameraBoundsOf(timeline)
-const camera = cameraTrack(timeline, bounds, { fps: 60 })
+
+export const camera = cameraTrack(timeline, bounds, {
+  fps: 60,
+  floor: stage && collisionBoundsOf(stage),
+})
 ```
+
+`draw.ts` draws it at a time:
 
 ```ts
 import { objectsAt, poseAt, slotsOf, stepAt, viewToCanvas } from '@brawltome/replay-core'
+import { camera, timeline } from './match'
 
-function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
+export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
   const step = stepAt(timeline, timeMs)
   const view = camera.at(step)
 
@@ -66,7 +78,7 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | Call | Gives |
 | --- | --- |
 | `timelineFromReplay(replayTimeline)` | the `Timeline` the calls below read. It takes a `ReplayTimelineInput`, which the client's `ReplayTimeline` fits |
-| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined while nothing is shown (before the spawn, after a KO). `frameCount(animationIndex)` holds the frame on the animation's last |
+| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined at a step the replay records no animation or position for. `frameCount(animationIndex)` holds the frame on the animation's last |
 | `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
 | `positionAt(timeline, slot, step)` | a player's feet, eased between the samples taken every `positions.every` steps |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |
