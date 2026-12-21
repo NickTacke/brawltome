@@ -31,6 +31,7 @@ export {
   rankedClanListInputSchema,
   rankedClanListSchema,
 } from './clan'
+export { type DayClimberContract, type DayClimbersContract, dayClimbersSchema } from './day-climbers'
 export {
   type DesktopRankedLookupContract,
   desktopRankedLookupInputSchema,

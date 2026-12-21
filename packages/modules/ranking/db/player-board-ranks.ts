@@ -1,7 +1,7 @@
 import type { Sql } from '@brawltome/foundation'
 import type { LeaderboardScope } from '../domain/leaderboard-publication'
 import type { RegionalLeaderboardScope } from '../domain/leaderboard-source'
-import { leaderboardSourcePageSize } from '../domain/leaderboard-source'
+import { cutOffRating } from './cut-off-rating'
 import { rowsByRating } from './rows-by-rating'
 
 export type PlayerBoardRanks = { globalRank: number | null; regionRank: number | null }
@@ -20,15 +20,14 @@ type PlacedOn = {
 const lastExactGlobalPlace = 1_000
 
 // picks and ranks the board as the leaderboard page does, so both show one number; a board the player is not on
-// gives no row. a regional board counts as filled when its last row has the rank a full scan ends at: a full scan
-// that drops a duplicate row comes up one short, so the row count would not do
+// gives no row
 async function readPlaces(sql: Sql, brawlhallaId: number, scopes: LeaderboardScope[]): Promise<PlacedOn[]> {
   return sql<PlacedOn[]>`
-    SELECT board.scope, ranked.rating_standing, ranked.rating, last_listed.rating AS cut_off_rating
+    SELECT board.scope, ranked.rating_standing, ranked.rating,
+           CASE WHEN board.scope <> 'all' THEN (${cutOffRating(sql, sql`board.id`)}) END AS cut_off_rating
     FROM unnest(${scopes}::text[]) AS asked(scope)
     CROSS JOIN LATERAL (
-      SELECT snapshot.id, snapshot.scope,
-             generation.page_depth * ${leaderboardSourcePageSize}::integer AS full_scan_rows
+      SELECT snapshot.id, snapshot.scope
       FROM rankings.snapshots snapshot
       JOIN rankings.generations generation
         ON generation.id = snapshot.generation_id AND generation.mode = snapshot.mode
@@ -39,14 +38,6 @@ async function readPlaces(sql: Sql, brawlhallaId: number, scopes: LeaderboardSco
       LIMIT 1
     ) board
     CROSS JOIN LATERAL (${rowsByRating(sql, sql`board.id`)}) ranked
-    LEFT JOIN LATERAL (
-      SELECT listed.source_rank, listed.rating
-      FROM rankings.snapshot_rows listed
-      WHERE listed.snapshot_id = board.id
-        AND board.scope <> 'all'
-      ORDER BY listed.source_rank DESC
-      LIMIT 1
-    ) last_listed ON last_listed.source_rank >= board.full_scan_rows
     WHERE ranked.player_one_id = ${brawlhallaId}
   `
 }
@@ -64,10 +55,7 @@ function globalRankOf(place: PlacedOn | null): number | null {
   return place.rating_standing
 }
 
-// brawlhalla lists a block of players first, some of them rated far below the rest of the board, and then everyone
-// else by rating down to the last row. so a board the scan filled holds every player rated at least as high as that
-// last row and only a few of the players below it: a standing is exact down to that rating and says nothing under
-// it. a board the scan did not fill lists its whole region, so every standing on it is exact
+// a place under the cut-off says nothing
 function regionRankOf(place: PlacedOn | null): number | null {
   if (!place) {
     return null
