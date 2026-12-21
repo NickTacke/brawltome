@@ -48,7 +48,8 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const replay = useMemo(() => readMatchReplay(clock, readTimeline), [clock, readTimeline])
   // state, not a ref, so the pictures are drawn once the replay is there to draw them
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
-  const canDraw = answer?.state !== 'failed'
+  const [isArtMissing, setArtMissing] = useState(false)
+  const canDraw = answer?.state !== 'failed' && !isArtMissing
   const stills = useMemo(() => ({ viewer, canDraw }), [viewer, canDraw])
   const [time] = useState(createTimeStore)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -73,6 +74,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const onPlayingChange = useCallback((isPlaying: boolean) => driveRef.current.onPlaying(isPlaying), [driveRef])
   const onSeek = useCallback(() => driveRef.current.onSeek(), [driveRef])
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
+  const followArt = useCallback((state: 'loading' | 'ready' | 'failed') => setArtMissing(state === 'failed'), [])
 
   const timeline = useMemo(
     () => <MatchTimeline insights={insights} story={story} replay={replay} time={time} onSeek={seekTo} />,
@@ -93,6 +95,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                 aspectRatio={gameShape}
                 track={false}
                 onStepChange={followStep}
+                onArtStateChange={followArt}
                 onPlayingChange={onPlayingChange}
                 onSeek={onSeek}
                 className={stageLook}

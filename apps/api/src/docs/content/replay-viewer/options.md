@@ -5,6 +5,7 @@
   src="/replays/123" // your route that answers with `getReplay`
   replay={answer} // or that answer, if you have it
   onError={report} // something failed to load or draw
+  onArtStateChange={(state) => {}} // 'loading', 'ready' or 'failed'
 />
 ```
 

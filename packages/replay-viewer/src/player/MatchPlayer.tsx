@@ -1,7 +1,7 @@
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent, Ref, RefObject } from 'react'
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import type { StillOptions } from '../draw/draw-still'
@@ -18,6 +18,7 @@ import { useIdleControls } from '../hooks/use-idle-controls'
 import { useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
+import type { PreloadState } from '../hooks/use-preload'
 import { usePreload } from '../hooks/use-preload'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
@@ -83,6 +84,8 @@ export type ViewOptions = {
   onSeek?: (step: number) => void
   // the replay failing to load, the art failing, or a draw call throwing
   onError?: (error: Error) => void
+  // whether the match's art is there, for a page that draws pictures with drawStill
+  onArtStateChange?: (state: PreloadState) => void
   className?: string
   style?: CSSProperties
   // the page's own content, under the control bar inside the viewer, so it goes fullscreen with it
@@ -257,10 +260,20 @@ function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
   return useMemo(() => withPlayers(preparedMatch, readPlayers(key)), [preparedMatch, key])
 }
 
+function useArtStateReport(state: PreloadState, onChange: ViewOptions['onArtStateChange']): void {
+  const onChangeRef = useLatest(onChange)
+
+  useEffect(() => {
+    onChangeRef.current?.(state)
+  }, [state, onChangeRef])
+}
+
 // art that failed to load: the same frame, with a way to load it again
 function DrawFailed(props: MatchPlayerProps) {
   const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
-  const bar = props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} />
+
+  const bar =
+    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} hasTrack={props.track ?? true} />
 
   return (
     <ViewerShell
@@ -368,7 +381,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
-  const isIdle = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
+  const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
+
+  useArtStateReport(preload, props.onArtStateChange)
 
   useFrameDrawing({
     canvasRef,
@@ -470,6 +485,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       stage={stage}
       bar={bar}
       isIdle={isIdle}
+      isWaking={isWaking}
     >
       {props.children}
     </ViewerShell>
