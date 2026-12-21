@@ -1,6 +1,7 @@
-import type { Lead, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import type { Knockout, Lead, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
 import { comparePlayers } from '../review/lane-players'
-import { moveCode } from '../review/move-notation'
+import { insightCode } from './replay/cast-code'
+import type { TeamHit } from './replay/team-hits'
 
 export type StoryHit = { code: string; weapon: string; damage: number; offsetMs: number; isTrue: boolean }
 
@@ -20,8 +21,8 @@ export type StoryKo = {
   victim: number
   killer: number | null
   damage: number
-  // the move's code, or sd when nobody is credited
-  code: string
+  // the move's code, or sd when nobody is credited. null while it isn't known: a teammate's move is only in the replay
+  code: string | null
   weapon: string | null
   opening: StoryOpening | null
   // when the killing hit landed, where the flight to the blast line is drawn from
@@ -73,7 +74,7 @@ function readOpenings(insights: Insights): StoryOpening[] {
     endMs: punish.endMs,
     damage: punish.damage,
     hits: punish.hits.map((hit) => ({
-      code: moveCode(hit.move),
+      code: insightCode(hit.move),
       weapon: hit.weapon,
       damage: hit.damage,
       offsetMs: hit.offsetMs,
@@ -82,25 +83,47 @@ function readOpenings(insights: Insights): StoryOpening[] {
   }))
 }
 
-// the last hit the player took before going out, whether or not an opening is credited with the KO
-function killingHitMs(insights: Insights, victim: number, koMs: number): number | null {
-  const last = insights.stage.marks.hits.findLast((hit) => hit.target === victim && hit.timeMs <= koMs)
+// the insights leave team hits out, so what a teammate went out by is read from the replay's
+function teamHitBefore({ killer, victim, timeMs, isByTeammate }: Knockout, teamHits: TeamHit[]): TeamHit | null {
+  const isKilling = (hit: TeamHit) => hit.attacker === killer && hit.target === victim && hit.timeMs <= timeMs
 
-  return last && koMs - last.timeMs <= longestFlightMs ? last.timeMs : null
+  return isByTeammate ? (teamHits.findLast(isKilling) ?? null) : null
 }
 
-function readKos(insights: Insights, openings: StoryOpening[]): StoryKo[] {
-  return insights.knockouts.map((knockout) => ({
-    timeMs: knockout.timeMs,
-    victim: knockout.victim,
-    killer: knockout.killer,
-    damage: knockout.damage,
-    code: knockout.move ? moveCode(knockout.move) : 'sd',
-    weapon: knockout.weapon,
-    opening: knockout.punishIndex === null ? null : (openings[knockout.punishIndex] ?? null),
-    flightFromMs:
-      killingHitMs(insights, knockout.victim, knockout.timeMs) ?? Math.max(knockout.timeMs - fallShownMs, 0),
-  }))
+type KillingMove = { code: string | null; weapon: string | null }
+
+function killingMoveOf({ killer, victim, move, weapon }: Knockout, teamHit: TeamHit | null): KillingMove {
+  if (killer === null || killer === victim) {
+    return { code: 'sd', weapon: null }
+  }
+
+  return move ? { code: insightCode(move), weapon } : { code: teamHit?.code ?? null, weapon: teamHit?.weapon ?? null }
+}
+
+// the last hit the player took before going out, whether or not an opening is credited with the KO. a KO by a teammate
+// comes from their hit, not from an enemy's before it
+function flightStartOf(knockout: Knockout, teamHit: TeamHit | null, insights: Insights): number {
+  const { victim, timeMs, isByTeammate } = knockout
+  const enemyHit = insights.stage.marks.hits.findLast((hit) => hit.target === victim && hit.timeMs <= timeMs)
+  const last = isByTeammate ? teamHit : enemyHit
+
+  return last && timeMs - last.timeMs <= longestFlightMs ? last.timeMs : Math.max(timeMs - fallShownMs, 0)
+}
+
+function readKos(insights: Insights, openings: StoryOpening[], teamHits: TeamHit[]): StoryKo[] {
+  return insights.knockouts.map((knockout) => {
+    const teamHit = teamHitBefore(knockout, teamHits)
+
+    return {
+      timeMs: knockout.timeMs,
+      victim: knockout.victim,
+      killer: knockout.killer,
+      damage: knockout.damage,
+      ...killingMoveOf(knockout, teamHit),
+      opening: knockout.punishIndex === null ? null : (openings[knockout.punishIndex] ?? null),
+      flightFromMs: flightStartOf(knockout, teamHit, insights),
+    }
+  })
 }
 
 function readMoments(insights: Insights, openings: StoryOpening[], kos: StoryKo[]): StoryMoment[] {
@@ -136,11 +159,11 @@ function readSides(players: SummaryPlayer[]): StorySide[] {
   })
 }
 
-// winners first, as everywhere on the match page
-export function readMatchStory(insights: MatchInsights): MatchStory {
+// winners first, as everywhere on the match page. the team hits come with the replay, a little after the rest
+export function readMatchStory(insights: MatchInsights, teamHits: TeamHit[] = []): MatchStory {
   const players = [...insights.summary.players].sort(comparePlayers)
   const openings = readOpenings(insights.insights)
-  const kos = readKos(insights.insights, openings)
+  const kos = readKos(insights.insights, openings, teamHits)
 
   return {
     durationMs: insights.summary.durationMs,
@@ -153,6 +176,10 @@ export function readMatchStory(insights: MatchInsights): MatchStory {
 }
 
 // the string that took a stock, or the one move when no opening is credited with it
-export function killingHitsOf(ko: StoryKo): StoryHit[] {
-  return ko.opening?.hits ?? [{ code: ko.code, weapon: ko.weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }]
+export function killingHitsOf({ opening, code, weapon }: StoryKo): StoryHit[] {
+  if (opening) {
+    return opening.hits
+  }
+
+  return code === null ? [] : [{ code, weapon: weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }]
 }

@@ -107,7 +107,9 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
   const match = message?.match ?? null
 
   const bar =
-    view.controls === false ? null : <IdleBar durationMs={match?.durationMs ?? null} isOnItsWay={isOnItsWay(source)} />
+    view.controls === false ? null : (
+      <IdleBar durationMs={match?.durationMs ?? null} isOnItsWay={isOnItsWay(source)} hasTrack={view.track ?? true} />
+    )
 
   return (
     <ViewerShell
