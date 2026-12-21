@@ -39,19 +39,24 @@ function renderSectionLinks(page: NavigationPage): string {
 function renderPageLink(page: NavigationPage, currentPage: NavigationPage): string {
   const isCurrent = page.slug === currentPage.slug
   const current = isCurrent ? ' aria-current="page"' : ''
-  const link = `<a href="${pathOf(page.slug)}"${current}>${page.icon ? renderIcon(page.icon) : ''}<span>${escapeHtml(page.content.title)}</span></a>`
+  const link = `<a href="${pathOf(page.slug)}"${current}>${renderIcon(page.icon)}<span>${escapeHtml(page.content.title)}</span></a>`
 
   return isCurrent ? `<li>${link}${renderSectionLinks(page)}</li>` : `<li>${link}</li>`
 }
 
+function renderGroup(group: NavigationGroup, currentPage: NavigationPage): string {
+  const links = group.pages.map((page) => renderPageLink(page, currentPage))
+
+  return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
+}
+
 function renderNavigation(input: LayoutInput): string {
-  const groups = input.navigation.map((group) => {
-    const links = group.pages.map((page) => renderPageLink(page, input.page))
+  const renderGroups = (groups: NavigationGroup[]) => groups.map((group) => renderGroup(group, input.page)).join('')
+  const groups = renderGroups(input.navigation.filter((group) => !group.isAtEnd))
+  const endGroups = renderGroups(input.navigation.filter((group) => group.isAtEnd))
+  const document = `<a href="/docs/openapi.json">${renderIcon('documentText')}<span>OpenAPI document</span></a>`
 
-    return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
-  })
-
-  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}${iconCredit}<p class="sidebar-foot"><a href="/docs/openapi.json"><span>OpenAPI document</span></a></p></nav>`
+  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups}${iconCredit}<div class="sidebar-end">${endGroups}<p class="sidebar-foot">${document}</p></div></nav>`
 }
 
 // the checkbox opens the menu on a phone without script, so it sits before the header and the menu it styles;
@@ -90,12 +95,6 @@ function renderPager(input: LayoutInput): string {
   return `<nav class="pager" aria-label="Pages">${previous}${next}</nav>`
 }
 
-function renderPageGroup(input: LayoutInput): string {
-  const group = input.navigation.find((candidate) => candidate.pages.some((page) => page.slug === input.page.slug))
-
-  return group ? `<p class="page-group">${escapeHtml(group.title)}</p>` : ''
-}
-
 export function renderLayout(input: LayoutInput): string {
   const { slug, content } = input.page
   const title = slug === '' ? 'BrawlTome API' : `${content.title} · BrawlTome API`
@@ -116,7 +115,6 @@ export function renderLayout(input: LayoutInput): string {
 ${renderTopBar()}
 ${renderNavigation(input)}
 <main id="content">
-${renderPageGroup(input)}
 ${content.html}
 ${renderPager(input)}
 </main>

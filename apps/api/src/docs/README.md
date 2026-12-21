@@ -87,9 +87,11 @@ column and the description the next, so the names scan down the page.
 The sidebar sits on a darker rail, split from the page by one line; the page runs to the window's edges.
 
 The sidebar starts with the logo and the search field on one row, both `--control-height` tall with the bar's 16px
-around them, then lists the pages. Only an API area has an icon, one for what it is about (`icons.ts`), so a long
-list of areas stays easy to scan. Sections show only for the page you are on, hanging off a line under where the icon
-sits.
+around them, then lists the pages. Every page has an icon: a house for the overview, a book for a guide, a box for a
+package, and for an API area one for what it is about (`icons.ts`). The packages and the OpenAPI document sit at the
+bottom, so the list of areas can grow above them. Sections show only for the page you are on, hanging off a line under
+its icon.
+
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
 so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`, and
 so is the typeface, Golos Text (SIL OFL, `assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the
@@ -102,16 +104,15 @@ Sizes come from two scales at the top of `styles.ts`, and a rule uses those inst
 Type: `--text-title` 28, `--text-heading` 20, `--text-subheading` 16, `--text-body` 15, `--text-small` 14,
 `--text-meta` 13, and for code `--mono-code` 13, `--mono-small` 12, `--mono-micro` 11, each on a line height of 36,
 28, 24 or 20. Space: `--space-4` to `--space-64` (4, 8, 12, 16, 24, 32, 48, 64). A heading has more room above it
-than below, and its bottom margin alone sets the gap to what follows. Every page names its sidebar group above its
-title, for whoever lands there from search. The page title and the panel next to it line up under that name,
+than below, and its bottom margin alone sets the gap to what follows. The page title and the panel next to it line up
 `--page-top` from the top, and every page starts on the same left edge.
 
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the task list, the current section in the
 sidebar and the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick, or a
 warning when copying fails, from the `icon-*` templates in the page, so the script draws no icons of its own.
 
-Controls carry an icon where it says what they do: the search marks an endpoint by its method, an area by its icon,
-any other page by a document and a section by a hash, and the pager points its arrow the way the link goes.
+Controls carry an icon where it says what they do: the search marks an endpoint by its method, a page by its icon
+and a section by a hash, and the pager points its arrow the way the link goes.
 
 To change what a page says, edit the markdown it comes from: the overview, the guide, a package README, an
 endpoint's description in its contract, or a public section's description in its module.
