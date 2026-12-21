@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { calls } from '../src/docs/player/calls'
-import { firstAnswersId } from '../src/docs/player/element'
+import { pageDataId } from '../src/docs/player/element'
 import { formatValue } from '../src/docs/player/format-value'
 import { createPublicApiApp } from './fixtures/public-api-app'
 
@@ -8,7 +8,7 @@ const app = createPublicApiApp()
 const corePage = async () => (await app.fetch(new Request('http://api.test/docs/replay-core'))).text()
 
 async function firstAnswers(): Promise<Record<string, string>> {
-  const script = new RegExp(`<script type="application/json" id="${firstAnswersId}">(.*?)</script>`)
+  const script = new RegExp(`<script type="application/json" id="${pageDataId}">(.*?)</script>`)
 
   return JSON.parse(script.exec(await corePage())?.[1] ?? '{}')
 }

@@ -1,0 +1,89 @@
+## Client
+
+```ts
+createClient({ key }) // the client all calls are on
+createClient({ baseUrl }) // another address for the API
+createClient({ fetch }) // your own `fetch`
+```
+
+## Upload
+
+```ts
+uploadReplay(file) // send a file, and get its parse
+getParse(id) // how far it is
+waitForParse(id, options) // the parse, once it is done or failed
+```
+
+## Read
+
+```ts
+getData(id) // the players, the result and the stats
+getTimeline(id) // every step of the match
+getArt(id) // where the match's art is
+```
+
+## Show
+
+```ts
+getReplay(id) // all the viewer needs, in one answer
+waitForReplay(id, options) // the same, once it is ready or failed
+```
+
+## While waiting
+
+```ts
+const options = {
+  intervalMs: 10_000, // how often it asks
+  timeoutMs: 300_000, // when it gives up, with a `TimeoutError`
+  signal: request.signal, // stops when this aborts
+}
+```
+
+## Why a replay failed
+
+```ts
+'parse-failed' // the file couldn't be read
+'patch-not-supported' // the parser doesn't play this patch yet
+'no-art' // not a ranked game, so it isn't drawn
+'no-timeline' // a custom room records none
+'art-failed' // drawing the match failed
+'expired' // an unranked game, sent over 7 days ago
+```
+
+---
+
+## Parse status
+
+```ts
+'queued' // waiting, or being read
+'done' // the match is there
+'failed' // `failure` says why
+'expired' // the data is gone, send the file again
+```
+
+## Error
+
+```ts
+error.code // one of the codes below
+error.status // the HTTP status
+error.message // what went wrong, in words
+error.retryAfterSeconds // how long to wait, when there is a limit
+error.data // what else the API said
+```
+
+## Error codes
+
+```ts
+'UNAUTHORIZED' // 401, the key is missing or wrong
+'KEY_REVOKED' // 401, the key was revoked
+'RATE_LIMITED' // 429, too many requests
+'DAILY_LIMIT' // 429, no uploads left today
+'TOO_MANY_PENDING' // 429, 50 files still wait on their parse
+'FILE_TOO_LARGE' // 413, the file is over 2 MiB
+'NOT_A_REPLAY' // 422, the file isn't a Brawlhalla replay
+'INVALID_ID' // 400, the id isn't a parse id
+'NOT_FOUND' // 404, you have no parse with this id
+'NOT_DONE' // 409, the parse isn't done yet
+'NO_TIMELINE' // 404, a custom room records none
+'UNEXPECTED_RESPONSE' // an answer that isn't the API's own
+```

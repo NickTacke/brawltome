@@ -41,7 +41,13 @@ export function useViewerOnDemand() {
     setIsStarted(true)
   }
 
-  return { isStarted, isDrawn, onDraw, attach, run, start: () => setIsStarted(true) }
+  // also takes back a play that waits for the match
+  const pause = () => {
+    waiting.current = undefined
+    viewer.current?.pause()
+  }
+
+  return { isStarted, isDrawn, onDraw, attach, run, pause, start: () => setIsStarted(true) }
 }
 
 // the still's button goes when the match is there, so whoever pressed it by keyboard lands on the viewer's own
