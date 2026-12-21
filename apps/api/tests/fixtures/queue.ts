@@ -1,4 +1,6 @@
 import { proofEffectStore } from '@brawltome/accounts'
+import type { DiscoveryJobDependencies } from '@brawltome/discovery'
+import type { EsportsJobDependencies } from '@brawltome/esports'
 import type { Database } from '@brawltome/foundation'
 import type { InteractivePlayerRefreshJobDependencies } from '@brawltome/player'
 import { createInteractivePlayerRefreshJob } from '@brawltome/player'
@@ -23,26 +25,25 @@ import {
   waitForRenewal,
 } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
+import type { RankingJobDependencies } from '@brawltome/ranking'
 import {
   createLeaderboardCollectionJob,
   defaultDeepCrawlSlicePages,
   readAppliedLeaderboardEffects,
 } from '@brawltome/ranking'
+import type { StatisticsJobDependencies } from '@brawltome/statistics'
+import { createStatisticsJobs } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
 import { sql } from 'drizzle-orm'
 import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
-  WorkerDiscoveryDependencies,
-  WorkerEsportsDependencies,
-  WorkerLeaderboardDependencies,
   WorkerPlayerDependencies,
-  WorkerStatisticsDependencies,
 } from '../../src/worker/job-list'
-import { createStatisticsJobs, createWorkerJobs } from '../../src/worker/job-list'
+import { createWorkerJobs } from '../../src/worker/job-list'
 
-type DiscoveryEffectChecks = WorkerDiscoveryDependencies['checks']
+type DiscoveryEffectChecks = DiscoveryJobDependencies['checks']
 
 const noDiscoveryEffects: DiscoveryEffectChecks = {
   projectionEffectState: async () => 'none',
@@ -76,8 +77,8 @@ export const idlePlayerDependencies: WorkerPlayerDependencies = {
   verifyName: async () => undefined,
 }
 
-export const idleStatisticsDependencies: WorkerStatisticsDependencies = {
-  statistics: {} as WorkerStatisticsDependencies['statistics'],
+export const idleStatisticsDependencies: StatisticsJobDependencies = {
+  statistics: {} as StatisticsJobDependencies['statistics'],
   sourceAdmission: { admitSource: async () => ({ outcome: 'admitted' }) },
   collectEvidence: async () => {
     throw new Error('this test never collects Statistics evidence')
@@ -86,10 +87,10 @@ export const idleStatisticsDependencies: WorkerStatisticsDependencies = {
 }
 
 // the esports jobs only reach the database when they run
-export const idleEsportsDependencies: WorkerEsportsDependencies = { database: {} as Database }
+export const idleEsportsDependencies: EsportsJobDependencies = { database: {} as Database, telemetry: idleTelemetry }
 
-export const idleLeaderboardDependencies: WorkerLeaderboardDependencies = {
-  publication: {} as WorkerLeaderboardDependencies['publication'],
+const idleLeaderboardDependencies: RankingJobDependencies['leaderboards'] = {
+  publication: {} as RankingJobDependencies['leaderboards']['publication'],
   source: {
     fetchPage: async () => {
       throw new Error('this test never reads a leaderboard page')
@@ -111,10 +112,19 @@ export const idleLeaderboardDependencies: WorkerLeaderboardDependencies = {
   telemetry: idleTelemetry,
 }
 
+export const idleRankingDependencies: RankingJobDependencies = {
+  retention: {
+    store: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
+    isEnabled: true,
+    telemetry: idleTelemetry,
+  },
+  leaderboards: idleLeaderboardDependencies,
+}
+
 // a real collection job over the given stores and source, for tests that run one against real tables
 export function createLeaderboardTestJob(
   kind: LeaderboardOperationKind,
-  overrides: Partial<WorkerLeaderboardDependencies>,
+  overrides: Partial<RankingJobDependencies['leaderboards']>,
 ): JobDefinition<unknown> {
   return createLeaderboardCollectionJob(kind, {
     ...idleLeaderboardDependencies,
@@ -124,8 +134,8 @@ export function createLeaderboardTestJob(
 
 // the worker's four Statistics jobs, for tests that run one against real stores
 export function createStatisticsTestJobs(
-  statistics: WorkerStatisticsDependencies['statistics'],
-  overrides: Partial<WorkerStatisticsDependencies> = {},
+  statistics: StatisticsJobDependencies['statistics'],
+  overrides: Partial<StatisticsJobDependencies> = {},
 ): Array<JobDefinition<unknown>> {
   return createStatisticsJobs({ ...idleStatisticsDependencies, statistics, ...overrides })
 }
@@ -133,15 +143,12 @@ export function createStatisticsTestJobs(
 // the job list only runs these when a job executes, and these tests are about what the jobs tell claim
 function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): Array<JobDefinition<unknown>> {
   return createWorkerJobs({
-    ranking: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
-    leaderboards: idleLeaderboardDependencies,
-    isRankingRetentionEnabled: true,
-    telemetry: idleTelemetry,
+    ranking: idleRankingDependencies,
     discovery: {
-      work: {} as WorkerDiscoveryDependencies['work'],
+      work: {} as DiscoveryJobDependencies['work'],
       checks: discoveryChecks,
-      playerSource: {} as WorkerDiscoveryDependencies['playerSource'],
-      clanSource: {} as WorkerDiscoveryDependencies['clanSource'],
+      playerSource: {} as DiscoveryJobDependencies['playerSource'],
+      clanSource: {} as DiscoveryJobDependencies['clanSource'],
       leaseActive: async () => true,
     },
     clan: {

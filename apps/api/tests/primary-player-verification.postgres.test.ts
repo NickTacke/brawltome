@@ -1,20 +1,20 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { accountsModule, primaryPlayerVerificationContract } from '@brawltome/accounts'
+import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { JobDefinition, WorkClass } from '@brawltome/queue'
 import { acceptOperation, assertValidJobInput, proofContract, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import { createTelemetry } from '@brawltome/telemetry'
-import type { WorkerAccountsDependencies, WorkerDiscoveryDependencies } from '../src/worker/job-list'
+import type { WorkerAccountsDependencies } from '../src/worker/job-list'
 import { createWorkerJobs } from '../src/worker/job-list'
 import {
   createTestDeadLetters,
   createTestQueue,
   idleEsportsDependencies,
-  idleLeaderboardDependencies,
   idlePlayerDependencies,
+  idleRankingDependencies,
   idleStatisticsDependencies,
 } from './fixtures/queue'
 
@@ -51,15 +51,12 @@ function createVerificationJobs(verify: Verify) {
   }
 
   const jobs = createWorkerJobs({
-    ranking: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
-    leaderboards: idleLeaderboardDependencies,
-    isRankingRetentionEnabled: true,
-    telemetry: createTelemetry({ service: 'worker', drainIntervalMs: 0 }),
+    ranking: idleRankingDependencies,
     discovery: {
-      work: {} as WorkerDiscoveryDependencies['work'],
+      work: {} as DiscoveryJobDependencies['work'],
       checks: { projectionEffectState: async () => 'none', reconciliationEffectApplied: async () => false },
-      playerSource: {} as WorkerDiscoveryDependencies['playerSource'],
-      clanSource: {} as WorkerDiscoveryDependencies['clanSource'],
+      playerSource: {} as DiscoveryJobDependencies['playerSource'],
+      clanSource: {} as DiscoveryJobDependencies['clanSource'],
       leaseActive: async () => true,
     },
     clan: { clans: {} as never, createBrawlhallaClient: () => ({}) as never, weeklySnapshot: {} as never },

@@ -17,6 +17,7 @@ The `esports` schema, described in `db/tables.ts`:
 
 - `queue`, to run its refresh jobs
 - `player`, for the account an esports record belongs to
+- `telemetry`, for the logger and so each Brawltools call counts as a source call
 
 ## Layout
 
@@ -48,8 +49,8 @@ The `esports` schema, described in `db/tables.ts`:
 
 - `esportsModule`: the module object (name, migrations and routes). Its one procedure, `esports.byPlayerId`, serves
   `GET /v1/players/{id}/esports` to internal callers
-- `esportsRefreshContract`, `createEsportsRefreshJob`, `esportsSetsBackfillContract` and
-  `createEsportsSetsBackfillJob`: the jobs, for the worker's job list. The player page read enqueues a refresh when
-  the stored data is due one, and a refresh enqueues the backfill
-- `createBrawltoolsClient`: the client the worker builds the jobs around
+- `createEsportsJobs`: the refresh and sets backfill jobs, built around the module's own Brawltools client, for the
+  operations worker's job list. The player page read enqueues a refresh when the stored data is due one, and a
+  refresh enqueues the backfill
+- `esportsRefreshContract` and `esportsSetsBackfillContract`: the job contracts
 - `linkedTtlMs`, `noneTtlMs` and `failureBackoffMs`: how long stored data stays fresh, for whoever enqueues a refresh
