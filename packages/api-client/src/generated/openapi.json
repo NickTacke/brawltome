@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\n### Quick start\n\n1. Upload a `.replay` file: `POST /replay-api/parses`. You get a parse, usually `queued`.\n2. Poll `GET /replay-api/parses/{id}` every 10 s until `status` is no longer `queued`: `done`, `failed` or\n   `expired`. A parse takes under a minute when the queue is quiet.\n3. `GET /replay-api/parses/{id}/data`: the match, each player's stats and the events.\n4. `GET /replay-api/parses/{id}/timeline`: every step of the match, for a replay player.\n5. `GET /replay-api/parses/{id}/art`: where the match art is served, once the file is a BrawlTome match.\n\nWith the packages, the key stays on your server. One route answers the page, and the viewer asks it again on its\nown while the replay is read and drawn:\n\n```ts\n// server: npm i @brawltome/api-client\nimport { createClient } from '@brawltome/api-client'\n\nconst brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })\n\n// GET /replays/:id\nexport const replay = async (id: string) => Response.json(await brawltome.getReplay(id))\n```\n\n```tsx\n// page: npm i @brawltome/replay-viewer\nimport { ReplayViewer } from '@brawltome/replay-viewer'\n\n<ReplayViewer src={'/replays/' + parseId} />\n```\n\n`getReplay` reads the parse, the data, the timeline and the art in one call and says where the replay is:\n`parsing`, `drawing`, `ready` or `failed` with a reason. `uploadReplay(file)` answers the parse; its `id` is what the route takes.\n\nEvery call throws a `BrawltomeApiError` with a `code` from the endpoint's list, such as `NOT_FOUND` for an unknown\nid. Answer the page with the error's `status`, so the viewer says the replay wasn't found or asks again later.\n\nPackages:\n\n- [`@brawltome/api-client`](https://www.npmjs.com/package/@brawltome/api-client): typed client for these\n  endpoints\n- [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer): React player for a replay,\n  in the game's own art\n- [`@brawltome/replay-core`](https://www.npmjs.com/package/@brawltome/replay-core): the timeline helpers the viewer\n  uses, for building your own player\n\n### Authentication\n\n`Authorization: Bearer bt_<32 alphanumeric>`. Keys are issued per site on request. Keep them server side and\nreport a leaked key to have it rotated.\n\n### Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes."
+    "description": "## Base URL\n\n`https://api.brawltome.app/v1`\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site and invite only. If yours leaks, say so:\nit is replaced and the old one stops working.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\nPer key. A call over the limit answers 429 `RATE_LIMITED`; `data.retryAfterSeconds` says when to try again.\nEach area lists its own limits."
   },
   "servers": [
     {
@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\n`stage` is the level as the game uses it: collision lines, respawns, camera bounds and blast zones, in level\nunits. It is null for replays parsed before the parser recorded it. The replay viewer frames its camera with it.\n\n`motion` has each player's place and velocity at every step, `hitboxes` where their moves reach, step by step,\n`hurtboxes` where each player can be hit, and `launches` every hit that knocked a player back, with its angle,\nstun and DI. Each is null for replays parsed before the parser recorded it. `motion` and `hurtboxes` keep each\nnumber as the change from the one before; the field descriptions say how to add them up.\n\n### Art\n\n`GET /replay-api/parses/{id}/art` says where BrawlTome serves this match's legend and map art: a manifest\nnaming the files, and the base address they sit under. A parse has art once its file is a BrawlTome match,\nwhich every ranked game is. Its export starts when the parse is done, and a done parse carries the same\n`art`, so polling the parse alone is enough.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 10 s or so. A match takes about a minute to draw, two when busy |\n| `ready` | `manifestUrl` points at the manifest, under `baseUrl` |\n| `none` | Nothing is drawn for this parse and nothing will be; both addresses are null |\n| `failed` | The last export failed. It is drawn again the next time BrawlTome rebuilds its art |\n\nOnly `queued` is worth polling. Sending the file again starts no new export, so `none` and `failed` stay as\nthey are until BrawlTome itself redraws.\n\n`@brawltome/replay-viewer` draws the match in these files. `getReplay` in `@brawltome/api-client` reads them\nwith the rest, so a page using both needs nothing from this endpoint.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+      "description": "Upload a Brawlhalla `.replay` file and read back the match: its players and stats, a step-by-step timeline,\nand the art to draw it.\n\n## Timeline\n\nTimes are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded when the value\nchanges. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` are what the indices in `state` and\n`objects` point at. A custom room has no timeline (`NO_TIMELINE`).\n\n`stage`, `motion`, `hitboxes`, `hurtboxes` and `launches` are null for replays parsed before the parser\nrecorded them. `motion` and `hurtboxes` keep each number as the change from the one before; their field\ndescriptions say how to add them up.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, which every ranked game is. The export starts when the\nparse is done. A done parse carries the same `art` as `GET /replay-api/parses/{id}/art`, so polling the parse\nis enough.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 10 s. Drawing takes about a minute, two when busy |\n| `ready` | Read `manifestUrl`; it names the files under `baseUrl` |\n| `none` | No art for this parse; both addresses are null |\n| `failed` | The export failed. It is drawn again the next time BrawlTome rebuilds its art |\n\n`none` and `failed` don't change on their own, and re-uploading the file starts no new export.\n\n`getReplay` in `@brawltome/api-client` returns the art with the rest, so a page using it and\n`@brawltome/replay-viewer` never calls this endpoint.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
     }
   ],
   "components": {
@@ -136,7 +136,7 @@
                                 "failed"
                               ],
                               "type": "string",
-                              "description": "Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art"
+                              "description": "`queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export"
                             },
                             "manifestUrl": {
                               "anyOf": [
@@ -148,7 +148,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none`"
+                              "description": "Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had"
                             },
                             "baseUrl": {
                               "anyOf": [
@@ -160,7 +160,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Where the files the manifest names are served. Always null when the state is `none`"
+                              "description": "Where the files in the manifest are served. Always null for `none`"
                             }
                           },
                           "required": [
@@ -173,7 +173,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done`"
+                      "description": "What `GET /replay-api/parses/{id}/art` answers. Set when `done`"
                     }
                   },
                   "required": [
@@ -540,7 +540,7 @@
       "get": {
         "operationId": "replayApi.parse",
         "summary": "Get a parse",
-        "description": "`expired`: the data is deleted; upload the file again to parse it again. A `done` parse carries `art`, so one call says whether the match can be drawn yet.",
+        "description": "Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file again. A `done` parse has `art`.",
         "tags": [
           "replay-api"
         ],
@@ -637,7 +637,7 @@
                                 "failed"
                               ],
                               "type": "string",
-                              "description": "Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art"
+                              "description": "`queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export"
                             },
                             "manifestUrl": {
                               "anyOf": [
@@ -649,7 +649,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none`"
+                              "description": "Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had"
                             },
                             "baseUrl": {
                               "anyOf": [
@@ -661,7 +661,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Where the files the manifest names are served. Always null when the state is `none`"
+                              "description": "Where the files in the manifest are served. Always null for `none`"
                             }
                           },
                           "required": [
@@ -674,7 +674,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done`"
+                      "description": "What `GET /replay-api/parses/{id}/art` answers. Set when `done`"
                     }
                   },
                   "required": [
@@ -979,7 +979,7 @@
       "get": {
         "operationId": "replayApi.data",
         "summary": "Get the parsed replay",
-        "description": "Gzipped when the request has `Accept-Encoding: gzip`: about 50 KB for a 1v1 and 100 KB for a 2v2. Version 1 only adds fields, so ignore fields you don't know.",
+        "description": "The match, its result and each player's stats. Gzipped with `Accept-Encoding: gzip`: about 50 KB for a 1v1, 100 KB for a 2v2. Version 1 only adds fields; ignore ones you don't know.",
         "tags": [
           "replay-api"
         ],
@@ -1088,11 +1088,11 @@
                               },
                               "team": {
                                 "type": "integer",
-                                "description": "The game's team number: 1 or 2 in a team match, 0 for every player otherwise. Group by `side`"
+                                "description": "The game's team number: 1 or 2 in a team match, else 0. Group by `side`"
                               },
                               "side": {
                                 "type": "integer",
-                                "description": "Group players by this: the team in a team match, the slot otherwise"
+                                "description": "The team in a team match, else the slot. Group players by this"
                               },
                               "brawlhallaId": {
                                 "type": "integer"
@@ -1153,7 +1153,7 @@
                                 "cut-short"
                               ],
                               "type": "string",
-                              "description": "`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before that, because a player left or the time limit ran out. The winner of a cut-short match is the side that fell least, which can differ from the game's own result when a player left"
+                              "description": "`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match ended early, because a player left or the time limit ran out; the side that fell least wins, which can differ from the game's own result when a player left"
                             }
                           },
                           "required": [
@@ -1259,7 +1259,7 @@
                                 "type": "number"
                               }
                             },
-                            "description": "Per weapon by the game's own name, the game's own counters: `TimeHeld` (ms) and `DamageTaken` (damage taken while holding it). Game weapons and `Unarmed`, no items. `weaponStats` has these with display names"
+                            "description": "The game's own counters per weapon, by its game name: `TimeHeld` (ms) and `DamageTaken` (while holding it). Weapons and `Unarmed`, no items. `weaponStats` has these with display names"
                           },
                           "weaponStats": {
                             "type": "array",
@@ -1275,16 +1275,15 @@
                                   "description": "The name players know, like `Gauntlets`"
                                 },
                                 "timeHeldMs": {
-                                  "type": "integer",
-                                  "description": "Time the player held it"
+                                  "type": "integer"
                                 },
                                 "damageDealt": {
                                   "type": "number",
-                                  "description": "Damage it dealt to opponents, not teammates"
+                                  "description": "To opponents, not teammates"
                                 },
                                 "damageTaken": {
                                   "type": "number",
-                                  "description": "Damage the player took while holding it, from anyone, teammates included"
+                                  "description": "While holding it, from anyone, teammates included"
                                 },
                                 "kos": {
                                   "type": "integer",
@@ -1300,7 +1299,7 @@
                                 "kos"
                               ]
                             },
-                            "description": "Per weapon, from the game's own counters, most held first. Game weapons and `Unarmed`. Items like bombs have no row, so what was done with them only counts in the totals above"
+                            "description": "Per weapon, most held first. Weapons and `Unarmed`; items like bombs have no row and only count in the totals above"
                           }
                         },
                         "required": [
@@ -1338,12 +1337,10 @@
                               "description": "Length of a step in ms. Times in the timeline are in steps"
                             },
                             "startStep": {
-                              "type": "integer",
-                              "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                              "type": "integer"
                             },
                             "endStep": {
-                              "type": "integer",
-                              "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                              "type": "integer"
                             },
                             "events": {
                               "type": "array",
@@ -1353,8 +1350,7 @@
                                     "type": "object",
                                     "properties": {
                                       "step": {
-                                        "type": "integer",
-                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                        "type": "integer"
                                       },
                                       "type": {
                                         "const": "attack"
@@ -1390,8 +1386,7 @@
                                     "type": "object",
                                     "properties": {
                                       "step": {
-                                        "type": "integer",
-                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                        "type": "integer"
                                       },
                                       "type": {
                                         "const": "hit"
@@ -1443,8 +1438,7 @@
                                     "type": "object",
                                     "properties": {
                                       "step": {
-                                        "type": "integer",
-                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                        "type": "integer"
                                       },
                                       "type": {
                                         "const": "ko"
@@ -1487,8 +1481,7 @@
                                     "type": "object",
                                     "properties": {
                                       "step": {
-                                        "type": "integer",
-                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                        "type": "integer"
                                       },
                                       "type": {
                                         "const": "dodge"
@@ -1523,8 +1516,7 @@
                                     "type": "object",
                                     "properties": {
                                       "step": {
-                                        "type": "integer",
-                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                        "type": "integer"
                                       },
                                       "type": {
                                         "const": "jump"
@@ -1549,8 +1541,7 @@
                                     "type": "object",
                                     "properties": {
                                       "step": {
-                                        "type": "integer",
-                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                        "type": "integer"
                                       },
                                       "type": {
                                         "enum": [
@@ -1574,8 +1565,7 @@
                                     "type": "object",
                                     "properties": {
                                       "step": {
-                                        "type": "integer",
-                                        "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                        "type": "integer"
                                       },
                                       "type": {
                                         "enum": [
@@ -1669,8 +1659,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "boolean"
@@ -1684,8 +1673,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "string"
@@ -1699,8 +1687,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "number"
@@ -1714,8 +1701,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "integer"
@@ -1729,8 +1715,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "string"
@@ -1744,8 +1729,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "string"
@@ -1759,8 +1743,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "boolean"
@@ -1774,8 +1757,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "boolean"
@@ -1789,8 +1771,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "boolean"
@@ -1804,8 +1785,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "integer"
@@ -1819,8 +1799,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "boolean"
@@ -1834,8 +1813,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "boolean"
@@ -1849,12 +1827,10 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `timeline.stepMs` ms"
+                                          "type": "integer"
                                         }
                                       ]
                                     },
@@ -2259,7 +2235,7 @@
       "get": {
         "operationId": "replayApi.timeline",
         "summary": "Get the full timeline",
-        "description": "Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1 and 400 KB for a 2v2 as long, six to seven times that without. Version 1 only adds fields, so ignore fields you don't know.",
+        "description": "Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped with `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.",
         "tags": [
           "replay-api"
         ],
@@ -2339,8 +2315,7 @@
                             "type": "object",
                             "properties": {
                               "step": {
-                                "type": "integer",
-                                "description": "Step of the match; a step lasts `stepMs` ms"
+                                "type": "integer"
                               },
                               "type": {
                                 "const": "attack"
@@ -2376,8 +2351,7 @@
                             "type": "object",
                             "properties": {
                               "step": {
-                                "type": "integer",
-                                "description": "Step of the match; a step lasts `stepMs` ms"
+                                "type": "integer"
                               },
                               "type": {
                                 "const": "hit"
@@ -2429,8 +2403,7 @@
                             "type": "object",
                             "properties": {
                               "step": {
-                                "type": "integer",
-                                "description": "Step of the match; a step lasts `stepMs` ms"
+                                "type": "integer"
                               },
                               "type": {
                                 "const": "ko"
@@ -2473,8 +2446,7 @@
                             "type": "object",
                             "properties": {
                               "step": {
-                                "type": "integer",
-                                "description": "Step of the match; a step lasts `stepMs` ms"
+                                "type": "integer"
                               },
                               "type": {
                                 "const": "dodge"
@@ -2509,8 +2481,7 @@
                             "type": "object",
                             "properties": {
                               "step": {
-                                "type": "integer",
-                                "description": "Step of the match; a step lasts `stepMs` ms"
+                                "type": "integer"
                               },
                               "type": {
                                 "const": "jump"
@@ -2535,8 +2506,7 @@
                             "type": "object",
                             "properties": {
                               "step": {
-                                "type": "integer",
-                                "description": "Step of the match; a step lasts `stepMs` ms"
+                                "type": "integer"
                               },
                               "type": {
                                 "enum": [
@@ -2560,8 +2530,7 @@
                             "type": "object",
                             "properties": {
                               "step": {
-                                "type": "integer",
-                                "description": "Step of the match; a step lasts `stepMs` ms"
+                                "type": "integer"
                               },
                               "type": {
                                 "enum": [
@@ -2656,8 +2625,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "string"
@@ -2672,8 +2640,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "number"
@@ -2688,8 +2655,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "integer"
@@ -2704,8 +2670,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "string"
@@ -2720,8 +2685,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "string"
@@ -2736,8 +2700,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2751,8 +2714,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2766,8 +2728,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2781,8 +2742,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2796,8 +2756,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2811,8 +2770,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2827,8 +2785,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "integer"
@@ -2842,8 +2799,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2858,8 +2814,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "boolean"
@@ -2874,12 +2829,10 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 }
                               ]
                             },
@@ -2891,8 +2844,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "array",
@@ -2910,8 +2862,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "anyOf": [
@@ -2940,8 +2891,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "integer",
@@ -3133,8 +3083,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "anyOf": [
@@ -3163,8 +3112,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "number"
@@ -3194,8 +3142,7 @@
                               "type": "array",
                               "prefixItems": [
                                 {
-                                  "type": "integer",
-                                  "description": "Step of the match; a step lasts `stepMs` ms"
+                                  "type": "integer"
                                 },
                                 {
                                   "type": "number"
@@ -3376,8 +3323,7 @@
                                       "type": "array",
                                       "prefixItems": [
                                         {
-                                          "type": "integer",
-                                          "description": "Step of the match; a step lasts `stepMs` ms"
+                                          "type": "integer"
                                         },
                                         {
                                           "type": "number"
@@ -3456,7 +3402,7 @@
                                 },
                                 "extra": {
                                   "type": "number",
-                                  "description": "How much further out the side lines, and the top line when `softTop`, are for a player not in hitstun"
+                                  "description": "How much further out a line is for a player not in hitstun"
                                 },
                                 "hardLeft": {
                                   "type": "boolean",
@@ -3525,7 +3471,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Where the player is: the same point as `positions` (the feet), one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for"
+                                "description": "The feet's x, the point `positions` has, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game held no number for"
                               },
                               "y": {
                                 "type": "array",
@@ -3539,7 +3485,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Where the player is: the same point as `positions` (the feet), y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for"
+                                "description": "The feet's y, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game held no number for"
                               },
                               "vx": {
                                 "type": "array",
@@ -3553,7 +3499,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Velocity, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for"
+                                "description": "Velocity along x, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 100 is in level units per 1/24 s. Null for a step the game held no number for"
                               },
                               "vy": {
                                 "type": "array",
@@ -3567,7 +3513,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Velocity, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for"
+                                "description": "Velocity along y, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 100 is in level units per 1/24 s. Null for a step the game held no number for"
                               },
                               "fastFall": {
                                 "type": "array",
@@ -3575,8 +3521,7 @@
                                   "type": "array",
                                   "prefixItems": [
                                     {
-                                      "type": "integer",
-                                      "description": "Step of the match; a step lasts `stepMs` ms"
+                                      "type": "integer"
                                     },
                                     {
                                       "type": "boolean"
@@ -3601,7 +3546,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level units per 1/24 s (the running sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. A player the game stopped listing gets no values after that, so the lists can end before the match does. Null from older parser versions"
+                      "description": "Each player's place and velocity at every step. With `v` the velocity in level units per 1/24 s, a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. The lists end when the game stops listing a player, which can be before the match does. Null from older parser versions"
                     },
                     "hitboxes": {
                       "anyOf": [
@@ -3665,7 +3610,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where players' moves reach: each use of a move over the steps in a row the game asked where it reaches, in the order they started. Only the players' own moves, not companions'. A part of a kind the game never asks about is left out. Null from older parser versions"
+                      "description": "Where players' moves reach: one entry per use of a move, over the steps in a row the game asked where it reaches, in the order they started. Players' own moves only, not companions'. A part of a kind the game never asks about is left out. Null from older parser versions"
                     },
                     "hurtboxes": {
                       "anyOf": [
@@ -3694,7 +3639,7 @@
                                     }
                                   ]
                                 },
-                                "description": "One end of the capsule's line, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its x in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                                "description": "x of one end of the capsule's line, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at"
                               },
                               "y": {
                                 "type": "array",
@@ -3708,7 +3653,7 @@
                                     }
                                   ]
                                 },
-                                "description": "One end of the capsule's line, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its y in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                                "description": "y of that end, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at"
                               },
                               "lineX": {
                                 "type": "array",
@@ -3722,7 +3667,7 @@
                                     }
                                   ]
                                 },
-                                "description": "From that end to the other end, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance across in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                                "description": "x from that end to the other end, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at"
                               },
                               "lineY": {
                                 "type": "array",
@@ -3736,7 +3681,7 @@
                                     }
                                   ]
                                 },
-                                "description": "From that end to the other end, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance down in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                                "description": "y from that end to the other end, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at"
                               },
                               "radius": {
                                 "type": "array",
@@ -3750,7 +3695,7 @@
                                     }
                                   ]
                                 },
-                                "description": "How far around the line the capsule reaches, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the radius in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                                "description": "How far around the line the capsule reaches, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at"
                               }
                             },
                             "required": [
@@ -3768,7 +3713,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where each player can be hit: the capsule the game tests hits against, every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a move, so most steps are null. The first test at a step counts. A player the game stopped listing gets no values after that. Null from older parser versions"
+                      "description": "Where each player can be hit: a capsule, every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a move, so most steps are null: untested, not without a hurtbox. The first test at a step counts. The lists end when the game stops listing a player. Null from older parser versions"
                     },
                     "launches": {
                       "anyOf": [
@@ -3801,7 +3746,7 @@
                               },
                               "angle": {
                                 "type": "number",
-                                "description": "Direction of the impulse in degrees, to a tenth: 0 to the right, 90 straight up, 180 to the left and negative downwards. Up is against the level's y, which points down"
+                                "description": "Direction of the impulse in degrees, to a tenth: 0 right, 90 up, 180 left, negative down. Up is against the level's y, which points down"
                               },
                               "stunMs": {
                                 "type": "number",
@@ -3809,7 +3754,7 @@
                               },
                               "di": {
                                 "type": "string",
-                                "description": "Directions the player held when the game turned the impulse by them, such as `up` or `down-left`. Empty when the game did not turn it, which is most hits"
+                                "description": "Directions held when the game turned the impulse by them, such as `up` or `down-left`. Empty when it did not, which is most hits"
                               },
                               "angleBeforeDi": {
                                 "anyOf": [
@@ -3840,7 +3785,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Each hit that knocked a player back, in step order, as the game handed the knockback on. Hits that dealt no damage are here too, though `events` leaves them out. The drift from holding a direction in hitstun is in `motion`. Null from older parser versions"
+                      "description": "Each hit that knocked a player back, in step order. Hits that dealt no damage are here too, though `events` leaves them out. Drift from holding a direction in hitstun is in `motion`. Null from older parser versions"
                     }
                   },
                   "required": [
@@ -4243,7 +4188,7 @@
       "get": {
         "operationId": "replayApi.art",
         "summary": "Get the art of a parse",
-        "description": "Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. The same as `art` on the parse. A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers `none`. The export starts when the parse is done, so poll while the state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the file again starts no new export.",
+        "description": "Where the legend and map art of this match is served; the same as `art` on a done parse. Poll while `state` is `queued`.",
         "tags": [
           "replay-api"
         ],
@@ -4274,7 +4219,7 @@
                         "failed"
                       ],
                       "type": "string",
-                      "description": "Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art"
+                      "description": "`queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export"
                     },
                     "manifestUrl": {
                       "anyOf": [
@@ -4286,7 +4231,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none`"
+                      "description": "Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had"
                     },
                     "baseUrl": {
                       "anyOf": [
@@ -4298,7 +4243,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where the files the manifest names are served. Always null when the state is `none`"
+                      "description": "Where the files in the manifest are served. Always null for `none`"
                     }
                   },
                   "required": [

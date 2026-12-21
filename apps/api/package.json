@@ -37,7 +37,9 @@
     "@orpc/zod": "1.16.2",
     "drizzle-orm": "0.45.4",
     "hono": "^4.13.17",
+    "marked": "18.4.2",
     "postgres": "^3.4.0",
+    "shiki": "4.7.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -1,0 +1,196 @@
+import { describe, expect, test } from 'bun:test'
+import { listAreas } from '../src/docs/areas'
+import type { OpenApiDocument } from '../src/docs/openapi'
+import { listEndpoints } from '../src/docs/openapi'
+import { fixedPageSlugs, pathOf } from '../src/docs/paths'
+import { clientCalls } from '../src/docs/reference'
+import { createPublicApiApp } from './fixtures/public-api-app'
+
+const app = createPublicApiApp()
+
+async function fetchPage(path: string): Promise<{ status: number; type: string | null; html: string }> {
+  const response = await app.fetch(new Request(`http://api.test${path}`))
+
+  return { status: response.status, type: response.headers.get('content-type'), html: await response.text() }
+}
+
+async function fetchDocument(): Promise<OpenApiDocument> {
+  const response = await app.fetch(new Request('http://api.test/docs/openapi.json'))
+
+  return (await response.json()) as OpenApiDocument
+}
+
+const areaPath = '/docs/reference/replay-api'
+
+async function listPagePaths(): Promise<string[]> {
+  const areas = listAreas(await fetchDocument())
+
+  return [...fixedPageSlugs, ...areas.map((area) => area.slug)].map(pathOf)
+}
+
+describe('docs pages', () => {
+  test('serves every page as HTML', async () => {
+    const paths = await listPagePaths()
+
+    expect(paths).toContain(areaPath)
+
+    for (const path of paths) {
+      const page = await fetchPage(path)
+
+      expect(page.status).toBe(200)
+      expect(page.type).toContain('text/html')
+    }
+  })
+
+  test('loads nothing from another host', async () => {
+    for (const path of await listPagePaths()) {
+      const { html } = await fetchPage(path)
+
+      expect(html).not.toMatch(/<script[^>]+src=/)
+      expect(html).not.toMatch(/<link[^>]+href="https?:/)
+      expect(html).not.toMatch(/<img[^>]+src="https?:/)
+    }
+  })
+
+  test('starts with the overview and links to every page', async () => {
+    const { html } = await fetchPage('/docs')
+
+    expect(html).toContain('Authentication')
+
+    for (const path of await listPagePaths()) {
+      expect(html).toContain(`href="${path}"`)
+    }
+  })
+
+  test('lists every area with its endpoints on the overview', async () => {
+    const { html } = await fetchPage('/docs')
+
+    for (const endpoint of listEndpoints(await fetchDocument())) {
+      expect(html).toContain(`href="${areaPath}#${endpoint.id}"`)
+      expect(html).toContain(endpoint.path)
+    }
+  })
+
+  test('sends /docs/reference to the only area', async () => {
+    const response = await app.fetch(new Request('http://api.test/docs/reference'))
+
+    expect(response.status).toBe(302)
+    expect(response.headers.get('location')).toBe(areaPath)
+  })
+
+  test('shows one request and its answer next to the overview', async () => {
+    const { html } = await fetchPage('/docs')
+
+    expect(html).toContain('class="opening-request"')
+    expect(html).toContain('class="code-tabs"')
+    expect(html).toContain('uploadReplay')
+  })
+
+  test('lays the guide out as numbered steps and lists the states of a replay', async () => {
+    const { html } = await fetchPage('/docs/guides/replays')
+
+    expect(html).toContain('class="steps"')
+    expect(html).toContain('Put the viewer on the page')
+
+    for (const state of ['parsing', 'drawing', 'ready', 'failed']) {
+      expect(html).toContain(`<td><code>${state}</code></td>`)
+    }
+  })
+
+  test('shows the package READMEs, with their npm links pointing here', async () => {
+    const { html } = await fetchPage('/docs/replay-viewer')
+
+    expect(html).toContain('ReplayViewer')
+    expect(html).toContain('href="/docs/api-client"')
+    expect(html).not.toContain('## License')
+  })
+
+  test('lists every public endpoint and its error codes in the reference', async () => {
+    const { html } = await fetchPage(areaPath)
+
+    for (const path of Object.keys((await fetchDocument()).paths)) {
+      expect(html).toContain(path)
+    }
+
+    for (const code of ['NOT_A_REPLAY', 'DAILY_LIMIT', 'NOT_FOUND', 'NO_TIMELINE']) {
+      expect(html).toContain(code)
+    }
+
+    expect(html).toContain('Publication and retention')
+  })
+
+  test('shows error messages as text, with the data they carry', async () => {
+    const { html } = await fetchPage(areaPath)
+
+    expect(html).toContain('Authorization: Bearer &lt;key&gt;')
+    expect(html).toContain('Has <code>retryAfterSeconds</code>')
+  })
+
+  test('names each kind of event instead of numbering them', async () => {
+    const { html } = await fetchPage(areaPath)
+
+    expect(html.replaceAll(/<[^>]+>/g, '')).toContain('type: &quot;dash&quot; | &quot;respawn&quot;')
+    expect(html).not.toContain('variant 1')
+  })
+
+  test('colours methods and status codes by what they are', async () => {
+    const { html } = await fetchPage(areaPath)
+
+    expect(html).toContain('<span class="method method-post">POST</span>')
+    expect(html).toContain('<span class="status status-4xx">404</span>')
+    expect(html).toContain('<span class="status status-2xx">200</span>')
+  })
+
+  test('lists sections in the sidebar only for the page you are on', async () => {
+    const overview = await fetchPage('/docs')
+    const area = await fetchPage(areaPath)
+    const sidebarOf = (html: string) => html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
+
+    expect(sidebarOf(overview.html)).not.toContain(`${areaPath}#`)
+    expect(sidebarOf(area.html)).toContain(`${areaPath}#upload-a-replay`)
+  })
+
+  test('puts the menu checkbox before the bar and the menu it opens', async () => {
+    const { html } = await fetchPage(areaPath)
+    const checkbox = html.indexOf('id="menu-toggle"')
+    const bar = html.indexOf('<header class="top-bar">')
+    const menu = html.indexOf('<nav id="navigation"')
+
+    expect(checkbox).toBeGreaterThan(-1)
+    expect(bar).toBeGreaterThan(checkbox)
+    expect(menu).toBeGreaterThan(bar)
+    expect(html.slice(bar, menu)).toContain('class="search-open"')
+  })
+
+  test('opens an area with a list of its endpoints by title and route', async () => {
+    const { html } = await fetchPage(areaPath)
+    const list = html.slice(html.indexOf('class="area-endpoints"'), html.indexOf('class="area-text"'))
+
+    for (const endpoint of listEndpoints(await fetchDocument())) {
+      expect(list).toContain(`href="${areaPath}#${endpoint.id}"`)
+      expect(list).toContain(`<span class="endpoint-title">${endpoint.title}</span>`)
+      expect(list).toContain(endpoint.path)
+    }
+  })
+
+  test('has an api-client example for every public operation', async () => {
+    const operationIds = listEndpoints(await fetchDocument()).map((endpoint) => endpoint.operation.operationId)
+
+    expect(operationIds.sort()).toEqual(Object.keys(clientCalls).sort())
+  })
+
+  test('shows the logo, served from here', async () => {
+    const { html } = await fetchPage('/docs')
+    const logo = await app.fetch(new Request('http://api.test/docs/logo.png'))
+
+    expect(html).toContain('<img src="/docs/logo.png" alt="BrawlTome"')
+    expect(logo.status).toBe(200)
+    expect(logo.headers.get('content-type')).toBe('image/png')
+  })
+
+  test('answers an unknown page with 404', async () => {
+    const page = await fetchPage('/docs/scalar')
+
+    expect(page.status).toBe(404)
+  })
+})

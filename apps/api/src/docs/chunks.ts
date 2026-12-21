@@ -1,0 +1,69 @@
+export type Chunk =
+  | { kind: 'prose'; text: string }
+  | { kind: 'code'; text: string; language: string }
+  | { kind: 'embed'; name: string }
+
+const fence = '```'
+
+function fenceChunk(lines: string[]): Chunk {
+  const [language = '', name = ''] = lines[0].slice(fence.length).split(' ')
+
+  if (language === 'embed') {
+    return { kind: 'embed', name }
+  }
+
+  return { kind: 'code', text: lines.join('\n'), language }
+}
+
+function findFenceEnd(lines: string[], start: number): number {
+  const end = lines.findIndex((line, index) => index > start && line.trimEnd() === fence)
+
+  if (end === -1) {
+    throw new Error(`split a docs page: the code fence on line ${start + 1} never closes`)
+  }
+
+  return end
+}
+
+// a page is cut at its code fences and at each "## " heading, so a section's text can sit next to its code.
+// a fence named embed stands for a part made in code, such as the list of areas
+export function listChunks(markdown: string): Chunk[] {
+  const lines = markdown.split('\n')
+  const chunks: Chunk[] = []
+  let prose: string[] = []
+  let index = 0
+
+  function closeProse(): void {
+    const text = prose.join('\n')
+
+    if (text.trim() !== '') {
+      chunks.push({ kind: 'prose', text })
+    }
+
+    prose = []
+  }
+
+  while (index < lines.length) {
+    const line = lines[index]
+
+    if (line.startsWith(fence)) {
+      const end = findFenceEnd(lines, index)
+
+      closeProse()
+      chunks.push(fenceChunk(lines.slice(index, end + 1)))
+      index = end + 1
+      continue
+    }
+
+    if (line.startsWith('## ')) {
+      closeProse()
+    }
+
+    prose.push(line)
+    index += 1
+  }
+
+  closeProse()
+
+  return chunks
+}

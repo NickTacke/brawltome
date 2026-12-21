@@ -1,0 +1,55 @@
+# docs
+
+The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI document and a few markdown files.
+
+- Owns: the pages and their look.
+  - `/docs`, the overview: `content/overview/` next to the OpenAPI document's own description (base URL,
+    authentication, errors, limits) and a list of the API areas.
+  - `/docs/guides/replays`: `content/guides/replays.md`.
+  - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
+    `/docs/reference` goes to the only area, or to the list on the overview once there are more.
+  - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: `packages/*/README.md` as they are in this
+    repository.
+- Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
+- Depends on: the OpenAPI document it is handed, `marked` for markdown and `shiki` for code, both on the server.
+  The pages load nothing from another host.
+
+A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
+overview with no change here. `clientCalls` in `reference.ts` needs a line per new operation, and a test says so.
+An endpoint page shows path parameters, a `multipart/form-data` body, the `200` answer and the errors: what the
+replay endpoints use. An endpoint with query parameters, a JSON body or another success status needs
+`reference.ts` to learn it first.
+
+The guide and the lower part of the overview put text and code side by side (`rows.ts`): text starts a row, and the
+code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays its own block
+under them. A fence can name its label after the language: ` ```ts server.ts `. A fence named ` ```embed areas `
+stands for a part made in code, here the list of areas. In a guide, the sections before the first `---` line are
+numbered steps.
+
+Colour says what a thing is, and nothing else is coloured: the HTTP method (`method.ts`, the same in the sidebar,
+headings, endpoint lists and search), a status code by its class, and in a field list the type, a literal value and
+`required`. The colours are the variables at the top of `styles.ts`.
+
+A field list (`schema.ts`) is one row per field: name, type, then `required`, `optional` or `nullable`. A request
+marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
+field.
+
+The sidebar starts with the logo and the search, then lists the pages, and sections only for the page you are on.
+On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
+so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`.
+
+An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
+lists the same endpoints as rows under each area. Both come from `renderEndpointIndex` in `areas.ts`.
+
+Sizes come from two scales at the top of `styles.ts`, and a rule uses those instead of a pixel value of its own.
+Type: `--text-title` 28, `--text-heading` 20, `--text-subheading` 16, `--text-body` 15, `--text-small` 14,
+`--text-meta` 13, and for code `--mono-code` 13, `--mono-small` 12, `--mono-micro` 11, each on a line height of 36,
+28, 24 or 20. Space: `--space-4` to `--space-64` (4, 8, 12, 16, 24, 32, 48, 64). A heading has more room above it
+than below, and its bottom margin alone sets the gap to what follows. The page title, the panel next to it and the
+end of the sidebar's header row share one top edge (`--page-top`), and every page starts on the same left edge.
+
+`script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
+the search. The pages read and navigate the same without it.
+
+To change what a page says, edit the markdown it comes from: the overview, the guide, a package README, an
+endpoint's description in its contract, or a public section's description in its module.
