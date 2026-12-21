@@ -5,6 +5,7 @@ import type { LadderBar, LadderTier } from './ladder'
 import {
   chartStartRating,
   countsFromTop,
+  hasTopPlace,
   ladderBars,
   ladderTiers,
   lowestRating,
@@ -15,6 +16,7 @@ import {
   roundedShare,
   sum,
   tierAt,
+  topPlace,
 } from './ladder'
 import { Choices, StatsSection } from './StatsSection'
 import type { LadderMode, RegionChoice } from './stats-data'
@@ -22,9 +24,6 @@ import { ladderOf } from './stats-data'
 
 const startRating = 1600
 const fewestForWinRate = 20
-const topPlace = 100
-// in a smaller ladder the top 100 would reach down to the middle
-const fewestForTopPlace = 1000
 const fewestForChart = 100
 // the ladder only lists those past their first games
 const fewestGames = 10
@@ -83,9 +82,9 @@ function RatingInput({ rating, onPick }: RatingProps) {
   )
 }
 
-type MarkerProps = { position: number; rating: number; share: number }
+type MarkerProps = { position: number; rating: number; place: string }
 
-function RatingMarker({ position, rating, share }: MarkerProps) {
+function RatingMarker({ position, rating, place }: MarkerProps) {
   const tier = tierAt(rating)
 
   return (
@@ -98,7 +97,7 @@ function RatingMarker({ position, rating, share }: MarkerProps) {
         className={`numeric absolute top-0 whitespace-nowrap ${position > labelFlipsAt ? 'right-3 text-right' : 'left-3'}`}
       >
         <div className="text-3xl leading-none max-sm:text-2xl max-sm:leading-none font-bold tracking-tight text-strong">
-          {placeText(share)}
+          {place}
         </div>
         <div className="mt-1.5 text-sm leading-none text-soft">
           {formatGrouped(rating)} Elo, <span style={{ color: tier.colour }}>{tier.name}</span>
@@ -135,15 +134,19 @@ function TopPlaceMarker({ position, bars, highest, ratingPosition }: TopPlaceMar
 
 type SpreadProps = RatingProps & {
   bars: LadderBar[]
-  share: number
+  playersFromHere: number
+  total: number
   topRating: number | null
   onPreview: (rating: number | null) => void
 }
 
-function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadProps) {
+function Spread({ bars, rating, playersFromHere, total, topRating, onPick, onPreview }: SpreadProps) {
   const highest = Math.max(...bars.map(({ players }) => players), 1)
+
   // the bright bars are the players the headline counts
-  const isCounted = (bar: LadderBar) => (countsFromTop(share) ? bar.rating >= rating : bar.rating < rating)
+  const isCounted = (bar: LadderBar) =>
+    countsFromTop(playersFromHere / total) ? bar.rating >= rating : bar.rating < rating
+
   const positionOf = (elo: number) => Math.min(Math.max((elo - chartStartRating) / (bars.length * ratingPerBar), 0), 1)
 
   return (
@@ -151,7 +154,7 @@ function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadPro
       className="relative pt-16 [--chart-height:11rem] max-sm:[--chart-height:10rem]"
       onMouseLeave={() => onPreview(null)}
     >
-      <RatingMarker position={positionOf(rating)} rating={rating} share={share} />
+      <RatingMarker position={positionOf(rating)} rating={rating} place={placeText(playersFromHere, total)} />
       {topRating !== null && (
         <TopPlaceMarker
           position={positionOf(topRating)}
@@ -219,7 +222,6 @@ export function RanksSection({ region }: { region: RegionChoice }) {
   const [previewed, setPreviewed] = useState<number | null>(null)
   const ladder = ladderOf(mode, region)
   const total = sum(ladder.players)
-  const shareAt = (rating: number) => playersFrom(ladder, rating) / total
   const marked = previewed ?? picked
 
   const controls = (
@@ -242,13 +244,14 @@ export function RanksSection({ region }: { region: RegionChoice }) {
   return (
     <StatsSection id="ranks" title="Ranks" note={note} controls={controls}>
       <output className="sr-only">
-        {placeText(shareAt(picked))} at {picked} Elo, {tierAt(picked).name}
+        {placeText(playersFrom(ladder, picked), total)} at {picked} Elo, {tierAt(picked).name}
       </output>
       <Spread
         bars={ladderBars(ladder)}
         rating={marked}
-        share={shareAt(marked)}
-        topRating={total < fewestForTopPlace ? null : ratingOfPlace(ladder, topPlace)}
+        playersFromHere={playersFrom(ladder, marked)}
+        total={total}
+        topRating={hasTopPlace(total) ? ratingOfPlace(ladder, topPlace) : null}
         onPick={setPicked}
         onPreview={setPreviewed}
       />

@@ -102,11 +102,6 @@ function axisLabel(hour: number, { currentHour, isTwelveHourClock }: Clock): str
     return 'Now'
   }
 
-  // later hours have not come yet today, so theirs are from the day before
-  if (currentHour !== null && hour === currentHour + 1) {
-    return 'Yesterday'
-  }
-
   return hour % hoursPerLabel === 0 && !isCrowded(hour, currentHour, wordRoom) ? hourText(hour, isTwelveHourClock) : ''
 }
 
@@ -116,11 +111,22 @@ function isCrowded(hour: number, currentHour: number | null, room: { before: num
 }
 
 function isOnPhoneAxis(hour: number, { currentHour }: Clock): boolean {
-  if (currentHour !== null && hour === currentHour + 1) {
-    return hour <= hoursPerDay - phoneWordRoom.after
-  }
+  return (
+    hour === currentHour ||
+    hour - 1 === currentHour ||
+    (hour % hoursPerPhoneLabel === 0 && !isCrowded(hour, currentHour, phoneWordRoom))
+  )
+}
 
-  return hour === currentHour || (hour % hoursPerPhoneLabel === 0 && !isCrowded(hour, currentHour, phoneWordRoom))
+function Yesterday({ hour }: { hour: number }) {
+  const isShortOnPhone = hoursPerDay - hour < phoneWordRoom.after
+
+  return (
+    <>
+      <span className={isShortOnPhone ? 'max-sm:hidden' : ''}>Yesterday</span>
+      {isShortOnPhone && <span className="sm:hidden">Yest.</span>}
+    </>
+  )
 }
 
 function HourAxis({ clock }: { clock: Clock }) {
@@ -135,7 +141,10 @@ function HourAxis({ clock }: { clock: Clock }) {
             key={hour}
             className={`numeric flex text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${hour - 1 === clock.currentHour ? 'justify-start pl-1.5' : 'justify-center'} ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
           >
-            <span className={isOnPhoneAxis(hour, clock) ? '' : 'max-sm:hidden'}>{axisLabel(hour, clock)}</span>
+            <span className={isOnPhoneAxis(hour, clock) ? '' : 'max-sm:hidden'}>
+              {/* later hours have not come yet today, so theirs are from the day before */}
+              {hour - 1 === clock.currentHour ? <Yesterday hour={hour} /> : axisLabel(hour, clock)}
+            </span>
           </span>
         ))}
       </div>

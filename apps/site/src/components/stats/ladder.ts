@@ -98,11 +98,20 @@ export function countsFromTop(shareFromHere: number): boolean {
   return shareFromHere <= 0.5
 }
 
+// a ladder has a place worth naming once a hundred is a small part of it
+export const topPlace = 100
+const fewestForTopPlace = 1000
+
+export function hasTopPlace(total: number): boolean {
+  return total >= fewestForTopPlace
+}
+
 // "top 86%" would sound like praise, so the lower half counts who is behind instead
-export function placeText(shareFromHere: number): string {
+export function placeText(playersFromHere: number, total: number): string {
+  const shareFromHere = playersFromHere / total
   const shareBehind = 1 - shareFromHere
 
-  if (shareFromHere <= 0) {
+  if (playersFromHere <= 0) {
     return 'Above everyone'
   }
 
@@ -110,7 +119,11 @@ export function placeText(shareFromHere: number): string {
     return `Bottom ${roundedShare(finestShare)}`
   }
 
-  return countsFromTop(shareFromHere)
-    ? `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
-    : `Better than ${roundedShare(shareBehind)}`
+  if (!countsFromTop(shareFromHere)) {
+    return `Better than ${roundedShare(shareBehind)}`
+  }
+
+  return playersFromHere <= topPlace && hasTopPlace(total)
+    ? `Top ${playersFromHere}`
+    : `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
 }

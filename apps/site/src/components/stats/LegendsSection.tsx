@@ -33,7 +33,7 @@ const tallestBarRem = 5
 
 function sampleNote(region: RegionChoice, shown: RegionChoice): string {
   if (shown !== region) {
-    return `Worldwide, too few players from ${regionOption(region)?.label} yet`
+    return `Global, too few players from ${regionOption(region)?.label} yet`
   }
 
   const players = shown === 'all' ? stats.players : stats.regionPlayers[shown]
