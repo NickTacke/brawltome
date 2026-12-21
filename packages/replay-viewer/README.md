@@ -1,7 +1,10 @@
 # @brawltome/replay-viewer
 
-A React component that plays a Brawlhalla match back from the [BrawlTome replay API](https://api.brawltome.app/docs),
-in the game's own art, with the game's camera, scrubbing, speeds from 0.25x to 4x and [overlays](#overlays).
+A React component that plays a Brawlhalla match back, in the game's own art.
+[Try it in the docs](https://api.brawltome.app/docs/replay-viewer).
+
+It reads the match from the [BrawlTome replay API](https://api.brawltome.app/docs) and has the game's camera,
+scrubbing, speeds from 0.25x to 4x and [overlays](#overlays).
 
 ![A ranked 1v1 in the viewer: Teros hits Volkov with an axe, over the control bar](https://api.brawltome.app/docs/stills/viewer.webp)
 
@@ -45,6 +48,8 @@ import { ReplayViewer } from '@brawltome/replay-viewer'
 <ReplayViewer src={`/replays/${parseId}`} />
 ```
 
+### Asking again
+
 Until the replay is ready the viewer asks the route again, for up to ten minutes and only while the tab is visible:
 after 3, 8 and 13 seconds, every 10 seconds for two minutes, then every 30. A 429, 502, 503 or 504, or a request that
 fails once the match is known, is asked again on the same schedule.
@@ -73,47 +78,80 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 
 ## Props
 
+### Source
+
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
-| `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
+| `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
+
+### Playback
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown, 16 ms each; fractional between two |
-| `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
+| `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | whether the match plays |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 4 |
 | `loop` | `boolean` | `false` | start again at the end |
-| `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
-| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
-| `trailSteps` | `number` | `60` | how far back the trail reaches |
-| `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
-| `markers` | `ReplayMarker[]` | | `{ id, step, color?, label? }` to mark on the track. One outside the match or with an `id` already used is left out. N and P move between markers instead of KOs, also with `controls` off |
-| `activeMarker` | `string` | | the marker to draw stronger, by `id` |
-| `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the move to its step |
-| `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
-| `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
-| `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
 | `onSeek` | `(step: number) => void` | | a seek from the viewer's own controls, keys or markers, or play starting over at the end, but not playback or the handle's calls. Before `onMarkerSelect` |
-| `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
-| `children` | `ReactNode` | | the page's own content, under the control bar, also in fullscreen, where it scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
-| `className`, `style` | | | on the outer element |
 
 To own a value that has a `default…` prop, pass it with its `on…Change`: the viewer then only moves when the page
 passes the new value back. With `step` owned, `onSeek` and `onMarkerSelect` fire once the viewer has asked through
 `onStepChange`. A new `src` starts over (first step, paused, default speed, camera and overlays) unless the page owns
 them.
 
+### View
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
+| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
+| `trailSteps` | `number` | `60` | how far back the trail reaches |
+| `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
+| `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
+| `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
+
+### Markers
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `markers` | `ReplayMarker[]` | | `{ id, step, color?, label? }` to mark on the track. One outside the match or with an `id` already used is left out. N and P move between markers instead of KOs, also with `controls` off |
+| `activeMarker` | `string` | | the marker to draw stronger, by `id` |
+| `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the move to its step |
+
+### Around it
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
+| `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
+| `children` | `ReactNode` | | the page's own content, under the control bar, also in fullscreen, where it scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
+| `className`, `style` | | | on the outer element |
+
 ## Handle
 
-A ref gives the handle once the replay is ready to play, and `null` before: `play()`, `pause()`, `toggle()`,
-`seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `playTo(step, options)`, `getStep()` and `getCanvas()`. It stays the same
-object until the ref is given `null`, so a page can keep it in state.
+A ref gives the handle once the replay is ready to play, and `null` before. It stays the same object until the ref is
+given `null`, so a page can keep it in state.
+
+| Call | |
+| --- | --- |
+| `play()`, `pause()`, `toggle()` | start, stop, or whichever it isn't doing |
+| `seek(step)` | go to a step |
+| `seekTime(ms)` | go to a time from the match's first step |
+| `stepBy(steps)` | go some whole steps forward, or back when negative, and pause |
+| `playTo(step, options)` | play up to a step and pause on it |
+| `getStep()` | the step shown |
+| `getCanvas()` | the canvas the match is drawn on |
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
 
 <ReplayViewer ref={viewer} src={src} />
 <button onClick={() => viewer.current?.seekTime(83_000)}>Jump to 1:23</button>
-<button onClick={() => viewer.current?.playTo(knockoutStep, { from: knockoutStep - 125, slowMs: 400 })}>Watch the KO</button>
+<button onClick={() => viewer.current?.playTo(knockoutStep, { slowMs: 400 })}>
+  Watch the KO
+</button>
 ```
 
 `playTo` plays from `options.from` (else the step shown) to `step` and pauses exactly on it, with the last

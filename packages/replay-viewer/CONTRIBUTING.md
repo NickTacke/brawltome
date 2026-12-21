@@ -25,7 +25,8 @@ too, but only once the API with that picture is deployed.
 `bunx playwright install chromium`. The step, overlays and crop of each still are in the script.
 
 The match has to be one with only Brawlhalla's own characters, skins and maps, and the script gives its players
-stand-in names. Another match needs new steps and crops.
+stand-in names. Another match needs new steps and crops, and new `moments` for the player in the docs, which plays
+the same match (`apps/api/src/docs/player/settings.ts`).
 
 `playerColors` also reaches an art adapter, as `color` and `ownerColor`.
 
