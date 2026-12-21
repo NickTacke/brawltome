@@ -89,13 +89,7 @@ describe('operations worker configuration', () => {
         statementTimeoutMs: 5 * 60 * 1000,
         idleInTransactionSessionTimeoutMs: 5 * 60 * 1000,
       },
-      discovery: {
-        projectionBatchSize: 500,
-        statementTimeoutMs: 30 * 60 * 1000,
-        reconciliationIntervalMs: 60 * 60 * 1000,
-        reconciliationFailureBackoffMs: 5 * 60 * 1000,
-        reconciliationMaxFailureBackoffMs: 60 * 60 * 1000,
-      },
+      discoveryStatementTimeoutMs: 30 * 60 * 1000,
       admission: {
         totalConcurrency: 8,
         interactiveReservation: 2,
@@ -125,14 +119,6 @@ describe('operations worker configuration', () => {
       'SOURCE_UNAVAILABLE_RETRY_MS',
     )
 
-    expect(() => readOperationsWorkerConfig({ DISCOVERY_PROJECTION_BATCH_SIZE: '1001' })).toThrow(
-      'DISCOVERY_PROJECTION_BATCH_SIZE',
-    )
-
-    expect(() => readOperationsWorkerConfig({ DISCOVERY_RECONCILIATION_INTERVAL_MS: '59999' })).toThrow(
-      'DISCOVERY_RECONCILIATION_INTERVAL_MS',
-    )
-
     expect(
       readOperationsWorkerConfig({
         OPERATIONS_RETRY_DELAY_MS: '1000',
@@ -148,17 +134,6 @@ describe('operations worker configuration', () => {
     expect(() => readOperationsWorkerConfig({ OPERATIONS_RETRY_MAX_DELAY_MS: '1999' })).toThrow(
       'OPERATIONS_RETRY_MAX_DELAY_MS',
     )
-
-    expect(() => readOperationsWorkerConfig({ DISCOVERY_RECONCILIATION_FAILURE_BACKOFF_MS: '59999' })).toThrow(
-      'DISCOVERY_RECONCILIATION_FAILURE_BACKOFF_MS',
-    )
-
-    expect(() =>
-      readOperationsWorkerConfig({
-        DISCOVERY_RECONCILIATION_FAILURE_BACKOFF_MS: '600000',
-        DISCOVERY_RECONCILIATION_MAX_FAILURE_BACKOFF_MS: '599999',
-      }),
-    ).toThrow('DISCOVERY_RECONCILIATION_MAX_FAILURE_BACKOFF_MS')
   })
 
   test('bounds worker database sessions without overriding explicit connection parameters', () => {
@@ -310,7 +285,7 @@ describe('operations worker configuration', () => {
 
   test('gives discovery its own statement timeout for full-snapshot reconciliation', () => {
     expect(
-      readOperationsWorkerConfig({ OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS: '3600000' }).discovery.statementTimeoutMs,
+      readOperationsWorkerConfig({ OPERATIONS_DISCOVERY_STATEMENT_TIMEOUT_MS: '3600000' }).discoveryStatementTimeoutMs,
     ).toBe(3_600_000)
 
     for (const value of ['59999', '7200001', 'x']) {
