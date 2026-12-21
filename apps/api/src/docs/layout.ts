@@ -105,7 +105,6 @@ export function renderLayout(input: LayoutInput): string {
 <a class="skip" href="#content">Skip to content</a>
 ${renderTopBar()}
 ${renderNavigation(input)}
-<div class="frame" aria-hidden="true"></div>
 <main id="content"${mainClass}>
 ${content.html}
 ${renderPager(input)}

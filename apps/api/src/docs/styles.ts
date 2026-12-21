@@ -43,15 +43,13 @@ export const styles = `
   --radius-control: 6px;
   --radius-panel: 8px;
   --sidebar-width: 272px;
-  --frame-gap: var(--space-8);
-  --radius-frame: 12px;
   --control-height: var(--space-32);
   --icon-gap: var(--space-12);
   --method-width: 36px;
   --bar-height: var(--space-64);
   --logo-height: var(--space-32);
   --below-bar: var(--space-32);
-  --page-top: calc(var(--frame-gap) + var(--space-64));
+  --page-top: var(--space-64);
   --page-padding: var(--space-48);
   --page-width: 1496px;
   --panel-head-height: 40px;
@@ -100,18 +98,6 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 .skip { position: absolute; top: calc(-1 * var(--space-64)); left: var(--space-12); z-index: 20; padding: var(--space-8) var(--space-12); background: var(--raised); color: var(--strong); border-radius: var(--radius-control); }
 .skip:focus { top: var(--space-12); }
 
-/* the page sits in a framed panel, the sidebar on the darker rail around it. the frame is fixed and its shadow paints
-   the rail, so content that scrolls past the panel's edge is hidden under it */
-.frame {
-  position: fixed;
-  inset: var(--frame-gap) var(--frame-gap) var(--frame-gap) var(--sidebar-width);
-  z-index: 5;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-frame);
-  box-shadow: 0 0 0 100vmax var(--rail);
-  pointer-events: none;
-}
-
 /* the name and search head the sidebar column; on a phone they become a bar across the page */
 .top-bar {
   grid-column: 1;
@@ -125,6 +111,7 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
   height: var(--bar-height);
   padding: 0 var(--space-16);
   background: var(--rail);
+  border-right: 1px solid var(--line);
 }
 /* the line under the bar is inset like the group lines below it */
 .top-bar::after { content: ""; position: absolute; right: var(--space-16); bottom: 0; left: var(--space-16); border-bottom: 1px solid var(--hairline); }
@@ -156,6 +143,7 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
   overflow-y: auto;
   padding: 0 var(--space-16) var(--space-16);
   background: var(--rail);
+  border-right: 1px solid var(--line);
 }
 
 /* groups are split by a hairline, and their names step back so the pages lead */
@@ -184,7 +172,7 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 .sidebar-foot a { display: flex; align-items: center; gap: var(--icon-gap); padding: var(--space-4) var(--space-8); border-radius: var(--radius-control); color: var(--soft); font-size: var(--text-meta); line-height: var(--leading-body); }
 .sidebar-foot a:hover { color: var(--strong); background: var(--raised); text-decoration: none; }
 
-main { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-width: var(--page-width); margin: 0 auto; padding: var(--page-top) calc(var(--page-padding) + var(--frame-gap)) var(--space-64) var(--page-padding); }
+main { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-width: var(--page-width); margin: 0 auto; padding: var(--page-top) var(--page-padding) var(--space-64); }
 /* a one-column page is narrower, and starts on the left edge the wide pages have */
 main.linear { max-width: 1000px; margin-left: max(0px, calc((100% - var(--page-width)) / 2)); }
 
@@ -384,12 +372,11 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
 }
 
 @media (max-width: 860px) {
-  .frame { display: none; }
   :root { --bar-height: 56px; --page-top: var(--space-24); --page-padding: var(--space-16); --below-bar: calc(var(--bar-height) + var(--space-24)); }
   body { display: block; }
   /* a narrow table scrolls sideways rather than squeezing a column to a word per line */
   .table table { min-width: 560px; }
-  .top-bar { justify-content: space-between; padding: 0 var(--space-8) 0 var(--space-16); border-bottom: 1px solid var(--line); }
+  .top-bar { justify-content: space-between; padding: 0 var(--space-8) 0 var(--space-16); border-right: 0; border-bottom: 1px solid var(--line); }
   .top-bar::after { display: none; }
   .search-open { flex: none; height: auto; border: 0; }
   .search-open, .menu-label { padding: var(--space-8) var(--space-12); font-size: var(--text-small); line-height: var(--leading-small); color: var(--text); background: none; border-radius: var(--radius-control); cursor: pointer; }

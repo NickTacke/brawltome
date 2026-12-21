@@ -38,8 +38,7 @@ A field list (`schema.ts`) is one row per field: name, type, then `required`, `o
 marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
 field.
 
-The page sits in a framed panel on the darker rail the sidebar uses. The frame is one fixed element whose shadow
-paints the rail around it, so content scrolls under its edge and the window keeps the one scroll.
+The sidebar sits on a darker rail, split from the page by one line; the page runs to the window's edges.
 
 The sidebar starts with the logo and the search field on one row, then lists the pages. Only an API area has an icon,
 one for what it is about (`icons.ts`), so a long list of areas stays easy to scan. Sections show only for the page
