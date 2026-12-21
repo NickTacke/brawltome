@@ -28,7 +28,9 @@ export type { BoxFrame, BoxShape, Launch, StageGeometry, StageSegment } from './
 export {
   type AnimationName,
   type ReplayEvent,
+  type ReplayHitboxRun,
   type ReplayLook,
+  type ReplayMotion,
   type ReplayObject,
   type ReplayPlayerState,
   type ReplayStage,

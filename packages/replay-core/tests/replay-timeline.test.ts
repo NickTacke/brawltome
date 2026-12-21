@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayTimelineInput } from '../src/index.ts'
-import { cameraBoundsOf, cameraTrack, objectsAt, poseAt, timelineFromReplay } from '../src/index.ts'
-import { replayStage, replayTimeline } from './replay-timeline-fixture.ts'
+import { cameraBoundsOf, cameraTrack, hitboxesAt, objectsAt, poseAt, timelineFromReplay } from '../src/index.ts'
+import { replayHitboxes, replayMotion, replayStage, replayTimeline } from './replay-timeline-fixture.ts'
 
 describe('timelineFromReplay', () => {
   test("takes the api client's ReplayTimeline as it is", () => {
@@ -64,9 +64,18 @@ describe('timelineFromReplay', () => {
 
     expect('stage' in plain || 'hitboxes' in plain || 'launches' in plain).toBe(false)
 
-    const hitboxes = [{ step: 20, slot: 1, shapes: [] }]
+    const launches = [
+      { step: 20, attacker: 2, target: 1, x: 0, y: 0, angle: 45, angleAfterDi: 50, knockback: 30, stunSteps: 12 },
+    ]
 
-    expect(timelineFromReplay({ ...replayTimeline(), hitboxes }).hitboxes).toBe(hitboxes)
+    expect(timelineFromReplay({ ...replayTimeline(), launches }).launches).toBe(launches)
+  })
+
+  test("leaves the api's motion and hitboxes out of the timeline, so hitboxesAt finds none", () => {
+    const timeline = timelineFromReplay({ ...replayTimeline(), motion: replayMotion(), hitboxes: replayHitboxes() })
+
+    expect('motion' in timeline || 'hitboxes' in timeline).toBe(false)
+    expect(hitboxesAt(timeline, 20)).toEqual([])
   })
 
   test("leaves the api's stage out of the timeline, so the camera bounds still come from the players", () => {

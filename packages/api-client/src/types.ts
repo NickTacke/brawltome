@@ -23,6 +23,10 @@ export type ReplayEventType = ReplayEvent['type']
 // one kind of event: ReplayEventOf<'ko'>
 export type ReplayEventOf<Type extends ReplayEventType> = Extract<ReplayEvent, { type: Type }>
 export type ReplayPlayerState = ReplayTimeline['state'][number]
+// null in a timeline from an older parser version
+export type ReplayStage = NonNullable<ReplayTimeline['stage']>
+export type ReplayMotion = NonNullable<ReplayTimeline['motion']>[number]
+export type ReplayHitboxRun = NonNullable<ReplayTimeline['hitboxes']>[number]
 
 // every error code an endpoint documents, read from the public document so a new one shows up here
 export type ApiErrorCode = (typeof apiErrorCodes)[number]

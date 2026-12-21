@@ -88,8 +88,10 @@ const timelineSchema = z.object({
   objects: z.array(objectSchema).default([]),
   objectAnimations: animationNamesSchema,
   objectLooks: z.array(lookSchema).default([]),
-  // the stage leaves as bh-native writes it, so the contract reads it (stageOf)
+  // these leave as bh-native writes them (motion keyed by slot), so the contract reads them, each on its own
   stage: z.unknown().optional(),
+  motion: z.unknown().optional(),
+  hitboxes: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -102,8 +104,15 @@ export type ReadReplayTimeline =
   // a custom room, which bh-native records no timeline for
   | { status: 'no-timeline' }
 
-// null for a custom room; throws for a line of a replay that didn't play
-export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineContract | null {
+export type OwnField = 'stage' | 'motion' | 'hitboxes'
+
+// null for a custom room; throws for a line of a replay that didn't play. onDropped hears of a field the line has that
+// doesn't fit the contract, which goes out as null
+export function trimReplayTimeline(
+  raw: unknown,
+  build: string,
+  onDropped: (field: OwnField) => void = () => undefined,
+): ReplayTimelineContract | null {
   const line = readReplayLine(raw)
 
   if (!line.played) {
@@ -132,19 +141,82 @@ export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineC
     objects: timeline.objects.map(objectOf),
     objectAnimations: timeline.objectAnimations.map(animationNameOf),
     objectLooks: timeline.objectLooks.map(lookOf),
-    stage: stageOf(timeline.stage),
+    ...ownFieldsOf(timeline, onDropped),
   }
 
   // the contract is what leaves BrawlTome, so it says what the timeline is, not the shapes above
   return replayTimelineSchema.parse(trimmed)
 }
 
-// bh-native writes NaN as null, so one unreadable value can break the stage's shape. only the stage drops out then,
-// not the whole timeline
-function stageOf(stage: unknown): ReplayTimelineContract['stage'] {
-  const read = replayTimelineSchema.shape.stage.safeParse(stage ?? null)
+function ownFieldsOf(timeline: Timeline, onDropped: (field: OwnField) => void): Record<OwnField, unknown> {
+  const readField = (field: OwnField, value: unknown) => readOnItsOwn(field, value, onDropped)
 
-  return read.success ? read.data : null
+  return {
+    stage: readField('stage', timeline.stage),
+    motion: readField('motion', motionBySlot(timeline.motion)),
+    hitboxes: readField('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes)),
+  }
+}
+
+// bh-native writes NaN as null, so one unreadable value can break a field's shape. only that field drops out then,
+// as null, not the whole timeline; the timeline's own parse types what is left
+function readOnItsOwn(field: OwnField, value: unknown, onDropped: (field: OwnField) => void): unknown {
+  if (value === undefined || value === null) {
+    return null
+  }
+
+  const read = replayTimelineSchema.shape[field].safeParse(value)
+
+  if (!read.success) {
+    onDropped(field)
+
+    return null
+  }
+
+  return read.data
+}
+
+const hitboxRunsLineSchema = z.array(z.object({ from: step, steps: z.array(z.array(z.array(z.unknown()))) }).loose())
+
+const isFiniteNumber = (value: unknown) => typeof value === 'number' && Number.isFinite(value)
+
+// a match has thousands of parts, and bh-native writes a NaN as null: such a part drops out on its own. a step left
+// empty in a run stays as [] so the steps after it keep their place; one at either end goes, and so does a run left
+// with no steps
+function hitboxesWithoutBadParts(hitboxes: unknown): unknown {
+  const read = hitboxRunsLineSchema.safeParse(hitboxes)
+
+  if (!read.success) {
+    return hitboxes
+  }
+
+  return read.data.flatMap((run) => {
+    const steps = run.steps.map((parts) => parts.filter((part) => part.every(isFiniteNumber)))
+    const first = steps.findIndex((parts) => parts.length > 0)
+
+    if (first === -1) {
+      return []
+    }
+
+    const last = steps.findLastIndex((parts) => parts.length > 0)
+
+    return [{ ...run, from: run.from + first, steps: steps.slice(first, last + 1) }]
+  })
+}
+
+const motionLineSchema = z.record(z.string(), z.record(z.string(), z.unknown()))
+
+// the line keys motion by player slot like positions; the contract lists it with the slot in each entry
+function motionBySlot(motion: unknown): unknown {
+  const read = motionLineSchema.safeParse(motion)
+
+  if (!read.success) {
+    return motion
+  }
+
+  return Object.entries(read.data)
+    .filter(([key]) => isPlayerSlot(key))
+    .map(([slot, series]) => ({ slot: Number(slot), ...series }))
 }
 
 function positionsOf(positions: Timeline['positions']): ReplayTimelineContract['positions'] {
@@ -229,7 +301,7 @@ function objectOf(object: LineObject): ReplayTimelineContract['objects'][number]
 
 // gzipped JSON, trimmed from the stored line on the first read and kept per build
 export async function readReplayTimeline(
-  deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
+  deps: Pick<ReplaysDeps, 'database' | 'objectStore' | 'logger'>,
   digest: string,
 ): Promise<ReadReplayTimeline> {
   const stored = await findStoredLine(deps.database.sql, digest)
@@ -246,7 +318,11 @@ export async function readReplayTimeline(
   }
 
   // a custom room's line is small, so reading it again on each request costs little
-  const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, stored.lineKey), stored.build)
+  // a partner reads a null field as an older parser, so a field dropped for not fitting is logged
+  const logDropped = (field: OwnField) =>
+    deps.logger.error('replays.timeline.field_dropped', undefined, { digest, build: stored.build, field })
+
+  const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, stored.lineKey), stored.build, logDropped)
 
   if (!timeline) {
     return { status: 'no-timeline' }

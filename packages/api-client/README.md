@@ -76,6 +76,9 @@ too:
 | `ReplayEvent`, `ReplayEventType` | one of `timeline.events` or `data.timeline.events`, and its `type` |
 | `ReplayEventOf<'ko'>` | one kind of event |
 | `ReplayPlayerState` | one of `timeline.state`: a player's values step by step |
+| `ReplayStage` | `timeline.stage`: the level's collision lines, respawns, camera bounds and blast zones |
+| `ReplayMotion` | one of `timeline.motion`: a player's place and velocity at every step |
+| `ReplayHitboxRun` | one of `timeline.hitboxes`: one use of a move, the parts it asked about step by step |
 
 ## Errors
 

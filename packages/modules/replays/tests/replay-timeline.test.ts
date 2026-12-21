@@ -5,6 +5,7 @@ import { trimReplayTimeline } from '../replay-timeline'
 import type { InsightFixtureName } from './fixtures/insight-lines'
 import { insightFixtureNames, insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
+import { lineHitboxes, lineMotion } from './fixtures/motion-hitboxes'
 import { lineStage } from './fixtures/stage'
 
 type RawLine = {
@@ -16,6 +17,8 @@ type RawLine = {
     objects: Array<Record<string, unknown>>
     playerLooks?: unknown
     stage?: unknown
+    motion?: unknown
+    hitboxes?: unknown
   }
 }
 
@@ -234,12 +237,94 @@ describe('replay timeline', () => {
     expect(timeline.state.map((state) => state.slot)).toEqual([1, 2])
   })
 
+  test("lists each player's motion with its slot, the numbers as the line has them", () => {
+    const line = readFixtureLine()
+
+    line.timeline.motion = { ...lineMotion(), '0': lineMotion()['1'] }
+
+    const motion = trimmed(line).motion ?? []
+
+    expect(motion.map((player) => player.slot)).toEqual([1, 2])
+    expect(motion[0]).toEqual({ slot: 1, ...lineMotion()['1'] } as never)
+    expect(motion[1]?.x).toEqual([15800, null, 4])
+  })
+
+  test('passes the hitboxes on as the line has them', () => {
+    const line = readFixtureLine()
+
+    line.timeline.hitboxes = lineHitboxes()
+
+    expect(trimmed(line).hitboxes).toEqual(lineHitboxes() as never)
+  })
+
+  test('leaves out only the field with a value that does not fit, and keeps the rest of the timeline', () => {
+    const line = readFixtureLine()
+    const motion = lineMotion()
+    const hitboxes = lineHitboxes()
+
+    motion['1'].x = [105, 'NaN', 7] as never
+    line.timeline.motion = motion
+    line.timeline.hitboxes = hitboxes
+
+    expect(trimmed(line).motion).toBeNull()
+    expect(trimmed(line).hitboxes).toEqual(lineHitboxes() as never)
+
+    hitboxes[0]?.steps[1]?.[0]?.splice(3)
+    line.timeline.motion = lineMotion()
+
+    const timeline = trimmed(line)
+
+    expect(timeline.hitboxes).toBeNull()
+    expect(timeline.motion?.length).toBe(2)
+    expect(timeline.state.map((state) => state.slot)).toEqual([1, 2])
+  })
+
+  test('leaves out only a hitbox part the parser wrote a null in, and a run left with no parts', () => {
+    const line = readFixtureLine()
+    const hitboxes = lineHitboxes()
+
+    hitboxes[0]?.steps[0]?.[1]?.splice(2, 1, null as never)
+    hitboxes[1]?.steps[0]?.[0]?.splice(1, 1, null as never)
+    line.timeline.hitboxes = hitboxes
+
+    expect(trimmed(line).hitboxes).toEqual([
+      { player: 1, move: 'SwordNLight', from: 102, steps: [[[0, 160, 60.5, 45, 33]], [[0, 161, 60, 45, 33]]] },
+    ])
+  })
+
+  test('keeps the place of the steps after a step left with no parts, and moves from past one at the start', () => {
+    const line = readFixtureLine()
+    const parts = (x: number | null) => [[0, x, 60, 45, 33]]
+
+    line.timeline.hitboxes = [
+      { player: 1, move: 'SwordNLight', from: 100, steps: [parts(null), parts(1), parts(null), parts(3), parts(null)] },
+    ]
+
+    expect(trimmed(line).hitboxes).toEqual([
+      { player: 1, move: 'SwordNLight', from: 101, steps: [[[0, 1, 60, 45, 33]], [], [[0, 3, 60, 45, 33]]] },
+    ])
+  })
+
+  test('tells of a field it drops for not fitting, and not of one the line leaves out', () => {
+    const line = readFixtureLine()
+    const dropped: string[] = []
+    const motion = lineMotion()
+
+    motion['1'].x = [105, 'NaN', 7] as never
+    line.timeline.motion = motion
+
+    expect(trimReplayTimeline(line, 'dev-1', (field) => dropped.push(field))?.motion).toBeNull()
+    expect(dropped).toEqual(['motion'])
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
     expect(timeline).toMatchObject({
       stepZeroTime: null,
       stage: null,
+      motion: null,
+      hitboxes: null,
       animations: [],
       playerLooks: [],
       objects: [],

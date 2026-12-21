@@ -597,6 +597,29 @@ describe.skipIf(!connectionString)('replay extracts', () => {
     expect(await readReplayTimeline(deps, replay.digest)).toEqual({ status: 'done', gzipped })
   })
 
+  test('logs a timeline field that is dropped for not fitting, with the digest', async () => {
+    const replay = await requested()
+    const line = JSON.parse(makeLine({ queue: 'unranked' }))
+    const logged: unknown[] = []
+
+    const logger = {
+      error: (event: string, _error?: unknown, attributes?: unknown) => {
+        logged.push({ event, attributes })
+      },
+    }
+
+    line.timeline.stage = { step: 2, cameraBounds: [null, 0, 4800, 2700] }
+    await completeNext(JSON.stringify(line))
+    await readReplayTimeline({ ...deps, logger }, replay.digest)
+
+    expect(logged).toEqual([
+      {
+        event: 'replays.timeline.field_dropped',
+        attributes: { digest: replay.digest, build: 'dev-1', field: 'stage' },
+      },
+    ])
+  })
+
   test('an expired extract takes its kept timeline with it', async () => {
     const replay = await requested()
 

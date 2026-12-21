@@ -115,6 +115,8 @@ export function replayTimeline(): ReplayTimeline {
     objectAnimations: [{ class: 'a_DashForward', name: 'Ready' }],
     objectLooks: [],
     stage: null,
+    motion: null,
+    hitboxes: null,
   }
 }
 
@@ -155,4 +157,23 @@ export function replayStage(): NonNullable<ReplayTimeline['stage']> {
       softTop: true,
     },
   }
+}
+
+// a player's motion and one use of a move, as the api passes them on from the parser
+export function replayMotion(): NonNullable<ReplayTimeline['motion']> {
+  return [
+    {
+      slot: 1,
+      from: 10,
+      x: [0, 100, null, 100],
+      y: [0, 0, 0, 0],
+      vx: [0, 2604, 0, 0],
+      vy: [0, 0, 0, 0],
+      fastFall: [[10, false]],
+    },
+  ]
+}
+
+export function replayHitboxes(): NonNullable<ReplayTimeline['hitboxes']> {
+  return [{ player: 1, move: 'BaseNeutral', from: 20, steps: [[[0, 160, 60.5, 45, 33]], [[1, 161, 60, 45, 33]]] }]
 }
