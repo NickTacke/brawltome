@@ -156,10 +156,23 @@ export function usePlayback(options: PlaybackOptions): Playback {
   const isStepControlled = options.step !== undefined
   const isWaitingRef = useRef(false)
   const { targetRef, settle } = usePlayTarget(resetKey)
+  // the step the viewer last moved to, to tell a step the page moved by itself from one it passed back
+  const movedToRef = useRef(step)
 
   useIsomorphicLayoutEffect(() => {
     stepRef.current = step
-  }, [step])
+
+    if (step !== movedToRef.current) {
+      settle('interrupted')
+    }
+  }, [step, settle])
+
+  // a page that owns playing and pauses by itself interrupts a playTo as the viewer's own pause does
+  useIsomorphicLayoutEffect(() => {
+    if (!playing) {
+      settle('interrupted')
+    }
+  }, [playing, settle])
 
   useIsomorphicLayoutEffect(() => {
     isWaitingRef.current = false
@@ -171,6 +184,7 @@ export function usePlayback(options: PlaybackOptions): Playback {
         stepRef.current = target
       }
 
+      movedToRef.current = target
       setStep(target)
     },
     [setStep, isStepControlled],
@@ -184,7 +198,8 @@ export function usePlayback(options: PlaybackOptions): Playback {
 
     const target = targetRef.current
     const pace = speed * rateTowards(target, stepRef.current)
-    const next = nextStep(timeline, stepRef.current, elapsedMs, pace, loop)
+    // heading for a target, the clock stops at the end instead of wrapping past it
+    const next = nextStep(timeline, stepRef.current, elapsedMs, pace, loop && target === null)
 
     // the first frame after play has no time behind it
     if (next.step === stepRef.current && !next.isAtEnd) {
@@ -247,6 +262,10 @@ export function usePlayback(options: PlaybackOptions): Playback {
   const playTo = useCallback(
     (to: number, playToOptions: PlayToOptions = {}) => {
       settle('interrupted')
+
+      if (!Number.isFinite(to)) {
+        return Promise.resolve<PlayToResult>('interrupted')
+      }
 
       const target = clampStep(timeline, to)
       const from = clampStep(timeline, playToOptions.from ?? stepRef.current)

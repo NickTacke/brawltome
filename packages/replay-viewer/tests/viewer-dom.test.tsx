@@ -333,6 +333,70 @@ describe('playTo', () => {
     expect(button('Play')).toBeDefined()
   })
 
+  test('with loop on, it still stops on a target at or near the end', async () => {
+    const { handle } = render({ loop: true })
+    const atEnd = playTo(handle, 625, { from: 600 })
+
+    runFrames(40)
+
+    expect(await atEnd).toBe('arrived')
+    expect(stepOf(handle)).toBe(625)
+
+    const nearEnd = playTo(handle, 622, { from: 620 })
+
+    runFrames(2, 100)
+
+    expect(await nearEnd).toBe('arrived')
+    expect(stepOf(handle)).toBe(622)
+  })
+
+  test('a step the page moves by itself interrupts it', async () => {
+    const steps: number[] = []
+    const props = { onStepChange: (step: number) => steps.push(step) }
+    const { handle, rerender } = render({ ...props, step: 100 })
+    const arrival = playTo(handle, 300)
+
+    rerender({ ...props, step: 500 })
+
+    expect(await arrival).toBe('interrupted')
+  })
+
+  test('a page that owns playing and pauses interrupts it', async () => {
+    const { handle, rerender } = render({ playing: true })
+    const arrival = playTo(handle, 300)
+
+    rerender({ playing: false })
+
+    expect(await arrival).toBe('interrupted')
+  })
+
+  test('a frame step or the play button interrupts it', async () => {
+    const { handle } = render()
+    const stepped = playTo(handle, 300)
+
+    act(() => handle.current?.stepBy(1))
+
+    expect(await stepped).toBe('interrupted')
+
+    const toggled = playTo(handle, 300)
+
+    act(() => button('Pause').click())
+
+    expect(await toggled).toBe('interrupted')
+  })
+
+  test('a target past the end stops on the end; one that is no number does nothing', async () => {
+    const { handle } = render({ defaultStep: 600 })
+    const pastEnd = playTo(handle, 9000)
+
+    runFrames(30)
+
+    expect(await pastEnd).toBe('arrived')
+    expect(stepOf(handle)).toBe(625)
+    expect(await playTo(handle, Number.NaN)).toBe('interrupted')
+    expect(stepOf(handle)).toBe(625)
+  })
+
   test('the viewer going away settles it', async () => {
     const { handle } = render()
     const arrival = playTo(handle, 300)

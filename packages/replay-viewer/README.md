@@ -113,8 +113,10 @@ A ref gives the handle once the replay is ready to play, and `null` before: `pla
 `playTo(step, options)`, `getStep()` and `getCanvas()`.
 
 `playTo` plays a moment and stops on it: from `options.from` (else the step shown) to `step`, where it pauses exactly,
-with the last `options.slowMs` of match time at 0.3 of the speed. It resolves `'arrived'` there, or `'interrupted'`
-when a seek, a pause, another `playTo` or a new replay comes first. A step behind where it starts is landed on at once.
+with the last `options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits
+until it is there. It resolves `'arrived'` on the step, or `'interrupted'` when a seek, a pause, a frame step, another
+`playTo`, a new replay or the viewer going away comes first; so does a `step` or `playing` the page owns and moves by
+itself. Playing on or changing the speed keeps it going. A step behind where it starts is landed on at once.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
