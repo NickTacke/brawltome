@@ -250,6 +250,30 @@ describe('the handle', () => {
     expect(button('Play')).toBeDefined()
     expect(handle.current?.getCanvas()).toBeInstanceOf(HTMLCanvasElement)
   })
+
+  test('stays the same while it plays, so a page can keep it in state', () => {
+    const handles: Array<ReplayViewerHandle | null> = []
+
+    function Page() {
+      const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
+
+      handles.push(viewer)
+
+      return <MatchPlayer ref={setViewer} timeline={timeline} art={defaultArt} players={[]} defaultPlaying />
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root ??= createRoot(container)
+    act(() => root?.render(<Page />))
+    runFrames(5)
+
+    const shown = new Set(handles.filter((viewer) => viewer !== null))
+    const [viewer] = shown
+
+    expect(shown.size).toBe(1)
+    expect(viewer?.getStep()).toBeGreaterThan(0)
+  })
 })
 
 describe('playTo', () => {

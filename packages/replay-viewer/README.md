@@ -113,7 +113,8 @@ A new `src` starts over: the first step, paused, with the default speed, camera 
 speed, camera or overlays from one match to the next, control them with their `on…Change` props.
 
 A ref gives the handle once the replay is ready to play, and `null` before: `play()`, `pause()`, `toggle()`,
-`seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `playTo(step, options)`, `getStep()` and `getCanvas()`.
+`seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `playTo(step, options)`, `getStep()` and `getCanvas()`. It stays the same
+object while that replay shows, so a page can keep it in state.
 
 `playTo` plays a moment and stops on it: from `options.from` (else the step shown) to `step`, where it pauses exactly,
 with the last `options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits
