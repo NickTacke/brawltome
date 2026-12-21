@@ -56,7 +56,7 @@ export function createWorkerDatabases(connectionString: string, config: WorkerCo
   // connection options, so an operator's own statement_timeout in DATABASE_URL still applies
   const discoveryUrl = workerDatabaseUrl(connectionString, {
     ...config.database,
-    statementTimeoutMs: config.discovery.statementTimeoutMs,
+    statementTimeoutMs: config.discoveryStatementTimeoutMs,
   })
 
   return {

@@ -6,6 +6,7 @@ import { addSemanticMigrationEvidence } from './migrations/0003-add-semantic-mig
 import { addWordTerms } from './migrations/0004-add-word-terms'
 import { validateWordTerms } from './migrations/0005-validate-word-terms'
 
+export { type DiscoveryConfig, readDiscoveryConfig } from './config'
 export {
   type ClanDiscoveryProjectionJobDependencies,
   createClanDiscoveryProjectionJob,

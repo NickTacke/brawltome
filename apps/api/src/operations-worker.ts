@@ -15,7 +15,11 @@ import {
   defaultClanWeeklySnapshotSliceGuilds,
   reconcileClanWeeklySnapshotSchedule,
 } from '@brawltome/clan'
-import { createDiscoveryReconciliationBackoff, createPostgresDiscovery } from '@brawltome/discovery'
+import {
+  createDiscoveryReconciliationBackoff,
+  createPostgresDiscovery,
+  readDiscoveryConfig,
+} from '@brawltome/discovery'
 import { checkModuleList } from '@brawltome/foundation'
 import { createLegendReferenceIndex, legendSlug, legends, normalizeWeaponName } from '@brawltome/game-data'
 import type { CareerLegendReference } from '@brawltome/player'
@@ -143,6 +147,7 @@ checkModuleList(workerModules)
 const telemetry = createRuntimeTelemetry('operations-worker')
 const workerConfig = readOperationsWorkerConfig(process.env)
 const rankingConfig = readRankingConfig(process.env)
+const discoveryConfig = readDiscoveryConfig(process.env)
 // three clients by role (main, lease renewals, discovery), sized in database-pools.ts to fit the connection budget
 const databases = createWorkerDatabases(configuredConnectionString, workerConfig)
 const brawlhallaV1RequestLimit = readBrawlhallaV1RequestLimit(process.env.BRAWLHALLA_V1_REQUEST_LIMIT)
@@ -428,8 +433,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 }
 
 const discoveryReconciliationBackoff = createDiscoveryReconciliationBackoff({
-  baseMs: workerConfig.discovery.reconciliationFailureBackoffMs,
-  maxMs: workerConfig.discovery.reconciliationMaxFailureBackoffMs,
+  baseMs: discoveryConfig.reconciliationFailureBackoffMs,
+  maxMs: discoveryConfig.reconciliationMaxFailureBackoffMs,
   operationStatus: operations.operationStatus,
 })
 
@@ -495,8 +500,8 @@ const planners = createPlanners({
     checks: discoveryChecks,
     reconciliationBackoff: discoveryReconciliationBackoff,
     config: {
-      projectionBatchSize: workerConfig.discovery.projectionBatchSize,
-      reconciliationIntervalMs: workerConfig.discovery.reconciliationIntervalMs,
+      projectionBatchSize: discoveryConfig.projectionBatchSize,
+      reconciliationIntervalMs: discoveryConfig.reconciliationIntervalMs,
     },
   },
   statisticsCohort: { reconcile: () => reconcileStatisticsCohort(statistics, statisticsReservations, ranking.queries) },
