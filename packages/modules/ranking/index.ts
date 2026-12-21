@@ -27,12 +27,48 @@ export {
 } from './config'
 export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
 export {
+  type LeaderboardDeepCrawlStanding,
+  type LeaderboardDeepCrawlTeam,
+  leaderboardDeepCrawlStandings,
+  leaderboardDeepCrawlTeams,
+} from './domain/deep-crawl-standings'
+export {
+  defaultLeaderboardIntervalMs,
+  defaultLeaderboardPageDepth,
+  type LeaderboardOperationKind,
+  leaderboardModeFromOperationKind,
+  maxLeaderboardPageDepth,
+} from './domain/leaderboard-operation'
+export {
+  LeaderboardCandidateError,
+  type LeaderboardGenerationCandidate,
+  LeaderboardLeaseLostError,
+  type LeaderboardScope,
+  type PublishedLeaderboardRow,
+  type PublishedRegionalBoard,
+  type RankingPublicationAuthorization,
+  type RankingPublicationStore,
+  regionPublicationKey,
+} from './domain/leaderboard-publication'
+export {
   type LeaderboardMode,
+  type LeaderboardPageSource,
   LeaderboardSourceError,
   leaderboardModes,
   type RegionalLeaderboardScope,
   regionalLeaderboardScopes,
 } from './domain/leaderboard-source'
+export {
+  type LeaderboardView,
+  type PlayerValhallanEvidence,
+  type PlayerValhallanQueries,
+  type RankingQueries,
+  type RecentActivityEntry,
+  type RecentActivityView,
+  type RecentMoversQueries,
+  type RecentMoversView,
+} from './domain/leaderboard-views'
+export { collectAndPublishLeaderboardGeneration } from './jobs/collect-leaderboard-generation'
 export { createLeaderboardDeepCrawlProgress } from './jobs/deep-crawl-progress'
 export { createLeaderboardCollectionJob } from './jobs/leaderboard-collection-job'
 export { defaultDeepCrawlSlicePages } from './jobs/leaderboard-deep-crawl-job'
@@ -57,36 +93,6 @@ export {
   disableRankingRetentionSchedule,
   reconcileRankingRetentionSchedule,
 } from './jobs/retention-schedule'
-export {
-  collectAndPublishLeaderboardGeneration,
-  defaultLeaderboardIntervalMs,
-  defaultLeaderboardPageDepth,
-  LeaderboardCandidateError,
-  type LeaderboardDeepCrawlStanding,
-  type LeaderboardDeepCrawlTeam,
-  type LeaderboardGenerationCandidate,
-  LeaderboardLeaseLostError,
-  type LeaderboardOperationKind,
-  type LeaderboardPageSource,
-  type LeaderboardScope,
-  type LeaderboardView,
-  leaderboardDeepCrawlStandings,
-  leaderboardDeepCrawlTeams,
-  leaderboardModeFromOperationKind,
-  maxLeaderboardPageDepth,
-  type PlayerValhallanEvidence,
-  type PlayerValhallanQueries,
-  type PublishedLeaderboardRow,
-  type PublishedRegionalBoard,
-  type RankingPublicationAuthorization,
-  type RankingPublicationStore,
-  type RankingQueries,
-  type RecentActivityEntry,
-  type RecentActivityView,
-  type RecentMoversQueries,
-  type RecentMoversView,
-  regionPublicationKey,
-} from './leaderboard'
 export { createPostgresRanking, type PostgresRanking } from './postgres'
 export {
   maxRankingRetentionBatch,

@@ -1,5 +1,5 @@
 import type { PlayerRankedProfileContract } from '@brawltome/contracts'
-import type { PlayerValhallanEvidence } from '../leaderboard'
+import type { PlayerValhallanEvidence } from './leaderboard-views'
 
 type RankedSnapshot = NonNullable<PlayerRankedProfileContract['snapshot']>
 

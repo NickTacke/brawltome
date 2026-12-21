@@ -1,7 +1,7 @@
 import type { RankedMode } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import { isIntegerBetween, isOneOf, readPayloadObject } from '@brawltome/queue'
-import { maxLeaderboardPageDepth } from '../leaderboard'
+import { maxLeaderboardPageDepth } from '../domain/leaderboard-operation'
 
 export const minLeaderboardIntervalMs = 60_000
 export const maxLeaderboardIntervalMs = 24 * 60 * 60 * 1000

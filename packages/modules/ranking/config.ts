@@ -1,11 +1,11 @@
 import { parseBoundedInteger, parsePositiveInteger } from '@brawltome/foundation'
+import { defaultLeaderboardIntervalMs, defaultLeaderboardPageDepth } from './domain/leaderboard-operation'
 import {
   maxLeaderboardDeepCrawlIntervalMs,
   maxLeaderboardIntervalMs,
   minLeaderboardDeepCrawlIntervalMs,
   minLeaderboardIntervalMs,
 } from './jobs/leaderboard-payloads'
-import { defaultLeaderboardIntervalMs, defaultLeaderboardPageDepth } from './leaderboard'
 import { maxRankingRetentionBatch, maxRankingRetentionHours, minRankingRetentionHours } from './retention'
 
 type Env = Record<string, string | undefined>
