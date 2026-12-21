@@ -186,8 +186,8 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       operationId: 'replayApi.parse',
       summary: 'Get a parse',
       description:
-        '`expired`: the data is deleted; upload the file again to parse it again. A `done` parse carries `art`, ' +
-        'so one call says whether the match can be drawn yet.',
+        'Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file ' +
+        'again. A `done` parse has `art`.',
       tags,
     })
     .errors({ NOT_FOUND: notFound })
@@ -210,8 +210,8 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       operationId: 'replayApi.data',
       summary: 'Get the parsed replay',
       description:
-        'Gzipped when the request has `Accept-Encoding: gzip`: about 50 KB for a 1v1 and 100 KB for a 2v2. ' +
-        "Version 1 only adds fields, so ignore fields you don't know.",
+        "The match, its result and each player's stats. Gzipped with `Accept-Encoding: gzip`: about 50 KB for a " +
+        "1v1, 100 KB for a 2v2. Version 1 only adds fields; ignore ones you don't know.",
       tags,
       outputStructure: 'detailed',
       spec: (operation) => ({
@@ -247,9 +247,8 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       summary: 'Get the full timeline',
       description:
         'Every step of the players and game objects, with the animations and looks they are drawn in. ' +
-        'Gzipped when the request has `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1 and 400 KB for a ' +
-        '2v2 as long, six to seven times that without. ' +
-        "Version 1 only adds fields, so ignore fields you don't know.",
+        'Gzipped with `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven ' +
+        "times that without. Version 1 only adds fields; ignore ones you don't know.",
       tags,
       outputStructure: 'detailed',
       spec: (operation) => ({
@@ -292,11 +291,8 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       operationId: 'replayApi.art',
       summary: 'Get the art of a parse',
       description:
-        'Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. ' +
-        'The same as `art` on the parse. A parse has art once its file is a BrawlTome match, which every ranked ' +
-        'game is; anything else answers `none`. The export starts when the parse is done, so poll while the ' +
-        'state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and ' +
-        'sending the file again starts no new export.',
+        'Where the legend and map art of this match is served; the same as `art` on a done parse. Poll while ' +
+        '`state` is `queued`.',
       tags,
     })
     .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })
