@@ -3,6 +3,7 @@ import { and, asc, eq } from 'drizzle-orm'
 import type { DeadLetterInspection } from '../model'
 import type { DeadLetterEffects, DeadLetterHooks } from './dead-letter-hooks'
 import { deadLetterListColumns, toDeadLetterListItem } from './dead-letter-list-item'
+import { readInteractiveEffects } from './read-effect-rows'
 import { readOnlySnapshot } from './read-only-snapshot'
 import { attempts, deadLetterActions, operations, scheduleOccurrences, schedules } from './tables'
 import type { Transaction } from './transaction'
@@ -78,8 +79,8 @@ async function readAuditActions(
   }))
 }
 
-// an inspection always has these fields; a kind with no describer leaves them empty
-const noEffects: DeadLetterEffects = {
+// an inspection always has these fields, in this order; a kind with no describer leaves them empty
+const noEffects: DeadLetterEffects & Pick<DeadLetterInspection, 'interactiveEffects'> = {
   proofEffects: [],
   interactiveEffects: [],
   leaderboardEffects: [],
@@ -118,8 +119,9 @@ export async function inspectDeadLetter(
 
     const describeEffects = hooks.describeEffects.get(row.kind)
 
-    const [attemptRows, describedEffects, schedule, auditActions] = await Promise.all([
+    const [attemptRows, interactiveEffects, describedEffects, schedule, auditActions] = await Promise.all([
       readAttempts(transaction, operationId),
+      readInteractiveEffects(transaction, row.effectOperationId),
       describeEffects ? describeEffects(transaction, row.effectOperationId) : undefined,
       readOriginSchedule(transaction, operationId),
       readAuditActions(transaction, operationId),
@@ -135,6 +137,7 @@ export async function inspectDeadLetter(
       },
       attempts: attemptRows,
       ...noEffects,
+      interactiveEffects,
       ...describedEffects,
       schedule,
       auditActions,

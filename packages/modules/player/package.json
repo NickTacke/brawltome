@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./dead-letter-hooks": "./jobs/dead-letter-hooks.ts"
+    ".": "./index.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script"

@@ -671,6 +671,23 @@ describe('dead-letter operations', () => {
     })
   })
 
+  test('the inspection lists the section rows of any kind, with no describer', async () => {
+    const { operationId, lease } = await createDeadLetter('sections')
+
+    await database.sql`
+      INSERT INTO queue.interactive_refresh_effects (operation_id, section, lease_token)
+      VALUES (${lease.effectOperationId}, 'stats', ${lease.leaseToken}),
+             (${lease.effectOperationId}, 'profile', ${lease.leaseToken})
+    `
+
+    const inspected = await deadLetters.inspectDeadLetter(operationId)
+
+    expect(inspected?.interactiveEffects).toEqual([
+      { section: 'profile', leaseToken: lease.leaseToken, completedAt: expect.any(String) },
+      { section: 'stats', leaseToken: lease.leaseToken, completedAt: expect.any(String) },
+    ])
+  })
+
   test('a describer fills in its own field and leaves the rest of the inspection in place', async () => {
     const { operations, operationId, lease } = await createDeadLetter('described')
 
