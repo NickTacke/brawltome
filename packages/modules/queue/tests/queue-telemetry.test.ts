@@ -11,10 +11,20 @@ const emptyReadings = {
   scheduleLateness: [],
 }
 
+const playerRefresh: TelemetryContract = {
+  kind: 'interactive-player-refresh',
+  workClasses: ['interactive', 'primary-monitoring'],
+  reservesAdmission: true,
+  scheduled: true,
+  cohorts: ['recently-viewed', 'ranked-coverage'],
+}
+
+const leaderboard: TelemetryContract = { kind: 'leaderboard-1v1', workClasses: ['leaderboard'] }
+
 const contracts: TelemetryContract[] = [
-  { kind: 'clan-weekly-snapshot' },
-  { kind: 'interactive-player-refresh', reservesAdmission: true },
-  { kind: 'leaderboard-1v1' },
+  { kind: 'clan-weekly-snapshot', workClasses: ['maintenance'], scheduled: true },
+  playerRefresh,
+  leaderboard,
 ]
 
 function admissionSeries(deadLetters: OperationsTelemetrySnapshot['deadLetters']): string[] {
@@ -66,13 +76,22 @@ describe('queue telemetry snapshot', () => {
     )
   })
 
-  test('reports the lateness of the clan weekly snapshot schedule', () => {
+  test('reports the schedule lateness of scheduled kinds only, zero when they are on time', () => {
     const { scheduleLateness } = buildTelemetrySnapshot(
-      { ...emptyReadings, scheduleLateness: [{ kind: 'clan-weekly-snapshot', latenessMs: 40 }] },
+      {
+        ...emptyReadings,
+        scheduleLateness: [
+          { kind: 'clan-weekly-snapshot', latenessMs: 40 },
+          { kind: 'leaderboard-1v1', latenessMs: 70 },
+        ],
+      },
       contracts,
     )
 
-    expect(scheduleLateness).toContainEqual({ kind: 'clan-weekly-snapshot', latenessMs: 40 })
+    expect(scheduleLateness).toEqual([
+      { kind: 'clan-weekly-snapshot', latenessMs: 40 },
+      { kind: 'interactive-player-refresh', latenessMs: 0 },
+    ])
   })
 
   test('splits player refresh dead letters by cohort, so coverage can be told apart', () => {
@@ -115,11 +134,25 @@ describe('queue telemetry snapshot', () => {
     )
   })
 
-  test('reads the cohort from a payload, and none when it names no known one', () => {
-    expect(cohortOf({ cohort: 'ranked-coverage', brawlhallaId: 1 })).toBe('ranked-coverage')
-    expect(cohortOf({ cohort: 'recently-viewed' })).toBe('recently-viewed')
-    expect(cohortOf({ cohort: 'someone-else' })).toBe('none')
-    expect(cohortOf({ brawlhallaId: 1 })).toBe('none')
-    expect(cohortOf(null)).toBe('none')
+  test('splits dead letters by cohort only in the work classes of the kind', () => {
+    const { deadLetters } = buildTelemetrySnapshot(emptyReadings, contracts)
+
+    const leaderboardCohorts = deadLetters
+      .filter(
+        ({ workClass, kind, reason }) =>
+          workClass === 'leaderboard' && kind === 'interactive-player-refresh' && reason === 'execution',
+      )
+      .map(({ cohort }) => cohort)
+
+    expect(leaderboardCohorts).toEqual(['none'])
+  })
+
+  test('reads the cohort from a payload, and none when the contract does not declare it', () => {
+    expect(cohortOf({ cohort: 'ranked-coverage', brawlhallaId: 1 }, playerRefresh)).toBe('ranked-coverage')
+    expect(cohortOf({ cohort: 'recently-viewed' }, playerRefresh)).toBe('recently-viewed')
+    expect(cohortOf({ cohort: 'someone-else' }, playerRefresh)).toBe('none')
+    expect(cohortOf({ brawlhallaId: 1 }, playerRefresh)).toBe('none')
+    expect(cohortOf(null, playerRefresh)).toBe('none')
+    expect(cohortOf({ cohort: 'recently-viewed' }, leaderboard)).toBe('none')
   })
 })

@@ -13,6 +13,13 @@ player discovery facts. The migrations in `migrations/` own it.
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
 reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
 
+## Refresh cohorts
+
+A background player refresh names its cohort in the payload: `recently-viewed` from the freshness planner, or
+`ranked-coverage` from the ranked coverage planner. The refresh contract lists both in `cohorts`, so the queue's
+telemetry splits the kind's dead letters by cohort. A new cohort also goes in `operationCohort` in
+`packages/telemetry`, or its series are dropped.
+
 ## Refresh settled notification
 
 When a player refresh succeeds or is dead-lettered, a trigger on `queue.operations` sends

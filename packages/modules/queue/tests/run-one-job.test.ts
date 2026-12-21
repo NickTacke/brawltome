@@ -140,7 +140,11 @@ describe('createJobRegistry', () => {
 
 describe('runOneJob', () => {
   test('runOneJob counts a coverage refresh attempt under its cohort', async () => {
-    const refreshContract = createPassthroughJobContract('interactive-player-refresh')
+    const refreshContract = {
+      ...createPassthroughJobContract('interactive-player-refresh'),
+      cohorts: ['ranked-coverage'],
+    }
+
     const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [refreshContract] })
     const key = randomUUID()
 

@@ -1,13 +1,12 @@
 import type { Database } from '@brawltome/foundation'
 import type { ActiveOperation, ActiveOperationDetails, WorkClass } from '@brawltome/queue'
+import { findActiveOperationDetails, rewritePendingOperation } from '@brawltome/queue'
+import type { InteractivePlayerRefreshPayload, PlayerRefreshSection } from './interactive-player-refresh-contract'
 import {
-  findActiveOperationDetails,
+  interactivePlayerRefreshContract,
   rankedCoverageCohort,
   recentlyViewedCohort,
-  rewritePendingOperation,
-} from '@brawltome/queue'
-import type { InteractivePlayerRefreshPayload, PlayerRefreshSection } from './interactive-player-refresh-contract'
-import { interactivePlayerRefreshContract } from './interactive-player-refresh-contract'
+} from './interactive-player-refresh-contract'
 
 const playerRefreshKind = 'interactive-player-refresh'
 const sectionOrder: readonly PlayerRefreshSection[] = ['ranked', 'stats']

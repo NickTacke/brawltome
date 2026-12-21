@@ -266,7 +266,8 @@ export type OperationsTelemetrySnapshot = {
     workClass: WorkClass
     kind: string
     reason: DeadLetterReason
-    cohort: OperationCohort
+    // one of the kind's contract cohorts, or 'none'
+    cohort: string
     count: number
   }>
   scheduleLateness: Array<{ kind: string; latenessMs: number }>
@@ -275,18 +276,6 @@ export type OperationsTelemetrySnapshot = {
 export type ReserveInteractiveRefreshResult =
   | { outcome: 'reserved'; operationId: string; reservationToken: string }
   | { outcome: 'already-active'; operationId: string }
-
-// background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
-// belong to no account assignment
-export const recentlyViewedCohort = 'recently-viewed' as const
-
-// background refreshes that keep the ranked profiles of high-rated leaderboard players fresh. they fetch the ranked
-// section only, one V0 call each, and share the primary-monitoring work class like the recently viewed cohort
-export const rankedCoverageCohort = 'ranked-coverage' as const
-
-// the background group an operation's payload names, as telemetry labels it; work outside a cohort is 'none'
-export const operationCohorts = ['none', recentlyViewedCohort, rankedCoverageCohort] as const
-export type OperationCohort = (typeof operationCohorts)[number]
 
 export type OperationFailure = {
   code: string
