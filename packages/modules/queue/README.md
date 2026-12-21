@@ -56,8 +56,8 @@ Everything other packages may import is exported from `index.ts`:
   `activateBound`, `rejectReserved`, `rejectExpired`, `rewritePendingOperation`: for writing work
 - `findActiveOperation`, `findActiveOperationDetails`, `listAwaitingBinding`, `countActive`, `readAttemptHistory`,
   `readEffectLineage`, `operationMatches`: for reading it
-- `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the planners, with
-  `FixedSchedule<Payload>`, the shape an owner builds its schedule types on
+- `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the module that owns the job,
+  with `FixedSchedule<Payload>`, the shape an owner builds its schedule types on
 - `succeededRetention`: the retention windows of the worker's jobs, for the retention planner
 - the fences from `lease-fences.ts`
 - `model.ts`, re-exported whole
@@ -95,7 +95,7 @@ If the job saves results of its own, those tables go in the owner's migrations.
    always reported. If the payload's `cohort` field names background groups that alerts must tell apart, list them in
    `cohorts` and in `operationCohort` in `packages/telemetry`.
 2. Add the job in `jobs/<kind>-job.ts`, as `create<Name>Job(dependencies)` returning `defineJob({ ...contract,
-   failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
+failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
    result, give it `effectState` and return `acknowledged` once the result is final, so the next claim finishes the job
    instead of running it again.
 3. Add the job to the owner's `create<Name>Jobs`, add its contract to the owner's `<name>JobContracts` next to it,

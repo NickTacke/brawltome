@@ -14,7 +14,7 @@ boards and each player's standing.
 
 ## What it exposes
 
-Everything other packages may import is exported from `index.ts`, and only what something outside the module uses:
+`index.ts` exports only what something outside the module uses. The main groups:
 
 - `rankingModule`: the module object (name, migrations and the oRPC procedures under `/players/{id}/ranked`,
   `/players/{id}/board-ranks` and `/leaderboards/...`)
@@ -30,3 +30,4 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `queue`: jobs, schedules and the lease fences
 - `player`: player names and ranked profiles for the procedures
 - `game-data`: the ranked regions and modes
+- `contracts`, `foundation` and `telemetry`: the shared API types, database helpers and metrics
