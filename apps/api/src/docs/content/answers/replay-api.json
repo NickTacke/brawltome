@@ -1,0 +1,507 @@
+{
+  "replayApi.submit": {
+    "id": "6f1c2a9e-3b4d-4e8a-9c71-2d5f8b0e4a13",
+    "status": "queued",
+    "patch": null,
+    "build": null,
+    "isReliable": null,
+    "failure": null,
+    "art": null
+  },
+  "replayApi.parse": {
+    "id": "6f1c2a9e-3b4d-4e8a-9c71-2d5f8b0e4a13",
+    "status": "done",
+    "patch": "11.02",
+    "build": "main-394e4ac-pgo",
+    "isReliable": true,
+    "failure": null,
+    "art": {
+      "state": "ready",
+      "manifestUrl": "https://art.brawltome.app/matches/0b7e5d21-94c3-4f6a-8e12-c5a9d3f07b68/main-394e4ac-pgo-1d4b8f3a-6e2c-4a97-b5d0-8c3e7f19a264/manifest.json",
+      "baseUrl": "https://art.brawltome.app"
+    }
+  },
+  "replayApi.data": {
+    "version": 1,
+    "build": "main-394e4ac-pgo",
+    "patch": "11.02",
+    "isReliable": false,
+    "match": {
+      "mapId": 135,
+      "mapName": "Demon Island",
+      "modeName": "Stock",
+      "queue": "ranked",
+      "isRanked": true,
+      "isCustom": false,
+      "hasTeams": false,
+      "stocks": 3,
+      "durationMs": 168832,
+      "players": [
+        {
+          "slot": 1,
+          "team": 0,
+          "side": 1,
+          "brawlhallaId": 1,
+          "name": "Player A",
+          "legendId": 28,
+          "legendName": "KOR",
+          "legendDisplayName": "Kor"
+        },
+        {
+          "slot": 2,
+          "team": 0,
+          "side": 2,
+          "brawlhallaId": 2,
+          "name": "Player B",
+          "legendId": 45,
+          "legendName": "ZARIEL",
+          "legendDisplayName": "Zariel"
+        }
+      ],
+      "result": {
+        "winningSide": 2,
+        "winningSlots": [2],
+        "endedBy": "stocks"
+      }
+    },
+    "stats": [
+      {
+        "slot": 1,
+        "damageDealt": 261.9,
+        "damageTaken": 617.26,
+        "kos": 1,
+        "deaths": 3,
+        "suicides": 0,
+        "teamKos": 0,
+        "clashes": 0,
+        "dodges": 41,
+        "airDodges": 38,
+        "jumps": 112,
+        "airJumps": 51,
+        "dashes": 72,
+        "dashJumps": 31,
+        "timeInAirMs": 118768,
+        "timeOnGroundMs": 40576,
+        "timeOnWallMs": 0,
+        "score": null,
+        "weapons": {
+          "Unarmed": {
+            "TimeHeld": 46624,
+            "DamageTaken": 137.24
+          },
+          "Fists": {
+            "TimeHeld": 72256,
+            "DamageTaken": 257.19
+          },
+          "Hammer": {
+            "TimeHeld": 40464,
+            "DamageTaken": 222.83
+          }
+        },
+        "weaponStats": [
+          {
+            "weapon": "Fists",
+            "displayName": "Gauntlets",
+            "timeHeldMs": 72256,
+            "damageDealt": 155,
+            "damageTaken": 257.19,
+            "kos": 1
+          }
+        ]
+      },
+      {
+        "slot": 2,
+        "damageDealt": 617.26,
+        "damageTaken": 261.9,
+        "kos": 3,
+        "deaths": 1,
+        "suicides": 0,
+        "teamKos": 0,
+        "clashes": 0,
+        "dodges": 32,
+        "airDodges": 29,
+        "jumps": 71,
+        "airJumps": 37,
+        "dashes": 82,
+        "dashJumps": 18,
+        "timeInAirMs": 95792,
+        "timeOnGroundMs": 67952,
+        "timeOnWallMs": 352,
+        "score": null,
+        "weapons": {
+          "Bow": {
+            "TimeHeld": 12528,
+            "DamageTaken": 12.61
+          },
+          "Unarmed": {
+            "TimeHeld": 36976,
+            "DamageTaken": 92.14
+          },
+          "Fists": {
+            "TimeHeld": 114592,
+            "DamageTaken": 157.15
+          }
+        },
+        "weaponStats": [
+          {
+            "weapon": "Fists",
+            "displayName": "Gauntlets",
+            "timeHeldMs": 114592,
+            "damageDealt": 452.7,
+            "damageTaken": 157.15,
+            "kos": 2
+          }
+        ]
+      }
+    ],
+    "timeline": {
+      "stepMs": 16,
+      "startStep": 375,
+      "endStep": 10927,
+      "events": [
+        {
+          "step": 501,
+          "type": "attack",
+          "player": 1,
+          "move": "BaseAir",
+          "weapon": "Unarmed",
+          "signature": false,
+          "air": true
+        },
+        {
+          "step": 520,
+          "type": "hit",
+          "attacker": 2,
+          "target": 1,
+          "move": "BowAirSide",
+          "weapon": "Bow",
+          "damage": 14.55,
+          "x": 114.7,
+          "y": 262.7,
+          "teamDamage": false
+        },
+        {
+          "step": 3594,
+          "type": "ko",
+          "player": 1,
+          "killer": 2,
+          "damage": 213.86,
+          "teamKo": false
+        }
+      ],
+      "positions": {
+        "every": 4,
+        "slots": [
+          {
+            "slot": 1,
+            "from": 0,
+            "x": [0, 0, 0, 0, -2608, -2608],
+            "y": [-1667, -1667, -1667, -1667, -1667, -1667]
+          },
+          {
+            "slot": 2,
+            "from": 0,
+            "x": [0, 0, 0, 0, 2608, 2608],
+            "y": [-1667, -1667, -1667, -1667, -1667, -1667]
+          }
+        ]
+      },
+      "state": [
+        {
+          "slot": 1,
+          "facingRight": [[0, true], [142, false]],
+          "status": [[0, "spawning"], [16, "ko"]],
+          "damage": [[0, 0], [520, 14.55]],
+          "stocks": [[0, 3], [3594, 2]],
+          "weapon": [[0, "Unarmed"], [857, "Fists"]],
+          "move": [[0, ""], [501, "BaseAir"]],
+          "hitstun": [[0, false], [520, true]],
+          "dodging": [[0, false], [742, true]],
+          "inAir": [[0, false], [16, true]],
+          "airJumpsUsed": [[16, 0], [549, 1]],
+          "invulnerable": [[0, false], [999, true]],
+          "afterRespawn": [[0, false], [3890, true]],
+          "lastHit": [[520, 520], [556, 556]]
+        },
+        {
+          "slot": 2,
+          "facingRight": [[0, true], [143, false]],
+          "status": [[0, "spawning"], [16, "ko"]],
+          "damage": [[0, 0], [660, 12.61]],
+          "stocks": [[0, 3], [9612, 2]],
+          "weapon": [[0, "Unarmed"], [498, "Bow"]],
+          "move": [[0, ""], [507, "BowAirSide"]],
+          "hitstun": [[0, false], [660, true]],
+          "dodging": [[0, false], [680, true]],
+          "inAir": [[0, false], [16, true]],
+          "airJumpsUsed": [[16, 0], [457, 1]],
+          "invulnerable": [[0, false], [682, true]],
+          "afterRespawn": [[0, false], [9908, true]],
+          "lastHit": [[660, 660], [1402, 1402]]
+        }
+      ]
+    }
+  },
+  "replayApi.timeline": {
+    "version": 1,
+    "build": "main-394e4ac-pgo",
+    "patch": "11.02",
+    "stepMs": 16,
+    "startStep": 375,
+    "endStep": 14384,
+    "stepZeroTime": 16,
+    "events": [
+      {
+        "step": 421,
+        "type": "attack",
+        "player": 2,
+        "move": "BaseAir",
+        "weapon": "Unarmed",
+        "signature": false,
+        "air": true
+      },
+      {
+        "step": 537,
+        "type": "hit",
+        "attacker": 1,
+        "target": 2,
+        "move": "BaseSide",
+        "weapon": "Unarmed",
+        "damage": 13,
+        "x": -156.9,
+        "y": 569,
+        "teamDamage": false
+      },
+      {
+        "step": 5433,
+        "type": "ko",
+        "player": 1,
+        "killer": 2,
+        "damage": 261.96,
+        "teamKo": false
+      }
+    ],
+    "positions": {
+      "every": 4,
+      "slots": [
+        {
+          "slot": 1,
+          "from": 0,
+          "x": [0, 0, 0, 0, 2608, 2608],
+          "y": [-1667, -1667, -1667, -1667, -1667, -1667]
+        },
+        {
+          "slot": 2,
+          "from": 0,
+          "x": [0, 0, 0, 0, -2608, -2608],
+          "y": [-1667, -1667, -1667, -1667, -1667, -1667]
+        }
+      ]
+    },
+    "state": [
+      {
+        "slot": 1,
+        "status": [[0, "spawning"], [16, "ko"]],
+        "damage": [[0, 0], [902, 8]],
+        "stocks": [[0, 3], [5433, 2]],
+        "weapon": [[0, "Unarmed"], [842, "Spear"]],
+        "move": [[0, ""], [469, "BaseAirDown"]],
+        "facingRight": [[0, true], [143, false]],
+        "inAir": [[0, false], [16, true]],
+        "onWall": [[0, false], [5267, true]],
+        "hitstun": [[0, false], [902, true]],
+        "dodging": [[0, false], [939, true]],
+        "gravityCancel": [[0, false], [469, true]],
+        "airJumpsUsed": [[16, 0], [433, 1]],
+        "invulnerable": [[0, false], [941, true]],
+        "afterRespawn": [[0, false], [5729, true]],
+        "lastHit": [[902, 902], [918, 918]],
+        "input": [[0, []], [379, ["down", "left"]]],
+        "animation": [[0, 0, 0.4281, 0.428143], [16, 1, 0, 0.384]],
+        "look": [[0, 0], [842, 3]]
+      },
+      {
+        "slot": 2,
+        "status": [[0, "spawning"], [16, "ko"]],
+        "damage": [[0, 0], [537, 13]],
+        "stocks": [[0, 3], [6924, 2]],
+        "weapon": [[0, "Unarmed"], [511, "Spear"]],
+        "move": [[0, ""], [421, "BaseAir"]],
+        "facingRight": [[0, true], [142, false]],
+        "inAir": [[0, false], [16, true]],
+        "onWall": [[0, false], [1487, true]],
+        "hitstun": [[0, false], [537, true]],
+        "dodging": [[0, false], [564, true]],
+        "gravityCancel": [[0, false], [906, true]],
+        "airJumpsUsed": [[16, 0], [480, 1]],
+        "invulnerable": [[0, false], [566, true]],
+        "afterRespawn": [[0, false], [7220, true]],
+        "lastHit": [[537, 537], [718, 718]],
+        "input": [[0, []], [26, ["jump", "dodge"]]],
+        "animation": [[0, 0, 0.4206, 0.420667], [16, 1, 0, 0.384]],
+        "look": [[0, 1], [511, 2]]
+      }
+    ],
+    "animations": [
+      {
+        "class": "a__KickAnimation",
+        "name": "Ready"
+      }
+    ],
+    "playerLooks": [
+      {
+        "customArt": [
+          {
+            "file": "Gfx_Player.swf",
+            "name": "NoAccent",
+            "artType": 2,
+            "right": false
+          }
+        ],
+        "colorSwaps": [
+          {
+            "from": 16764057,
+            "to": 16574157,
+            "artType": 2
+          }
+        ]
+      }
+    ],
+    "objects": [
+      {
+        "from": 0,
+        "to": 60,
+        "owner": null,
+        "follows": null,
+        "file": "Animation_Pets_Tanuki.swf",
+        "class": "a__CompanionAnimationTanuki1",
+        "look": 0,
+        "behind": true,
+        "animation": [[0, 0, 0.384, 0.384], [52, 0, 0, 0.384]],
+        "transform": [[0, 1, 0, 0, 1, 0, 0.6], [3, 1, 0, 0, 1, 0, 5.5]],
+        "alpha": []
+      }
+    ],
+    "objectAnimations": [
+      {
+        "class": "a__CompanionAnimationTanuki1",
+        "name": "Ready"
+      }
+    ],
+    "objectLooks": [
+      {
+        "customArt": [
+          {
+            "file": "Gfx_Pets_Tanuki.swf",
+            "name": "SwapTanuki",
+            "artType": 6,
+            "right": false
+          }
+        ],
+        "colorSwaps": []
+      }
+    ],
+    "stage": {
+      "step": 0,
+      "collisionTypes": [[1, "HardCollision"], [2, "SoftCollision"]],
+      "collisions": [
+        {
+          "type": 1,
+          "line": [-780, 1030, 780, 1030]
+        }
+      ],
+      "respawns": [[-915, 298.700012207031, false], [-645, 299, true]],
+      "cameraBounds": [-2608, -1467, 5216, 2934],
+      "blastZones": {
+        "left": -3508,
+        "top": -1867,
+        "right": 3508,
+        "bottom": 2467,
+        "extra": 200,
+        "hardLeft": false,
+        "hardRight": false,
+        "softTop": false
+      }
+    },
+    "motion": [
+      {
+        "slot": 1,
+        "from": 0,
+        "x": [0, 0, 0, 0, 0, 0],
+        "y": [-16670, 0, 0, 0, 0, 0],
+        "vx": [0, 0, 0, 0, 0, 0],
+        "vy": [0, 0, 0, 0, 0, 0],
+        "fastFall": [[0, false], [446, true]]
+      },
+      {
+        "slot": 2,
+        "from": 0,
+        "x": [0, 0, 0, 0, 0, 0],
+        "y": [-16670, 0, 0, 0, 0, 0],
+        "vx": [0, 0, 0, 0, 0, 0],
+        "vy": [0, 0, 0, 0, 0, 0],
+        "fastFall": [[0, false], [497, true]]
+      }
+    ],
+    "hitboxes": [
+      {
+        "player": 2,
+        "move": "BaseAir",
+        "from": 428,
+        "steps": [
+          [[0, -65.4, 259, 34, 53], [1, -69.4, 279, 35, 42]],
+          [[0, -52.2, 257.7, 34, 53], [1, -56.2, 277.7, 35, 42]]
+        ]
+      }
+    ],
+    "hurtboxes": [
+      {
+        "slot": 1,
+        "from": 428,
+        "x": [5572, 39, 46, 56, 63, null],
+        "y": [3083, -156, -150, -143, -136, null],
+        "lineX": [0, 0, 0, 0, 0, null],
+        "lineY": [-150, 0, 0, 0, 0, null],
+        "radius": [725, 0, 0, 0, 0, null]
+      },
+      {
+        "slot": 2,
+        "from": 473,
+        "x": [120, null, null, null, -62, -35],
+        "y": [3083, null, null, null, -585, -129],
+        "lineX": [0, null, null, null, 0, 0],
+        "lineY": [-150, null, null, null, 0, 0],
+        "radius": [725, null, null, null, 0, 0]
+      }
+    ],
+    "launches": [
+      {
+        "step": 537,
+        "attacker": 1,
+        "victim": 2,
+        "move": "BaseSide",
+        "strength": 78.6,
+        "angle": 178.3,
+        "stunMs": 288,
+        "di": "",
+        "angleBeforeDi": null
+      }
+    ],
+    "casts": [
+      {
+        "step": 392,
+        "player": 1,
+        "move": "DashCloud",
+        "powerId": 1398,
+        "flags": 0,
+        "exhausted": false,
+        "parent": null
+      }
+    ]
+  },
+  "replayApi.art": {
+    "state": "ready",
+    "manifestUrl": "https://art.brawltome.app/matches/0b7e5d21-94c3-4f6a-8e12-c5a9d3f07b68/main-394e4ac-pgo-1d4b8f3a-6e2c-4a97-b5d0-8c3e7f19a264/manifest.json",
+    "baseUrl": "https://art.brawltome.app"
+  }
+}

@@ -20,7 +20,7 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
-import { createReplayJobs, inspectReplayQueue } from '@brawltome/replays'
+import { createReplayJobs, inspectReplayQueue, readReplaysConfig } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -46,7 +46,7 @@ import { createVisitorRefreshProcedures } from './orpc/visitor-refresh'
 import { createVisitorViewProcedures } from './orpc/visitor-views'
 import { createPostgresReadiness } from './postgres-readiness'
 import { createRefreshEventStreams } from './refresh-event-streams'
-import { readReplayConfig } from './replay-config'
+import { readReplayStorageConfig } from './replay-storage-config'
 import { createDesktopRankedRoutes } from './routes/desktop-ranked.routes'
 import { createDesktopV1Routes, lobbiesPerMinute } from './routes/desktop-v1.routes'
 import { createRefreshEventRoutes } from './routes/refresh-events.routes'
@@ -107,12 +107,13 @@ const clanRepo = createPostgresClans(database)
 const clanRefreshReservations = createClanRefreshReservations(database)
 const playerRefreshReservations = createPlayerRefreshReservations(database)
 const dailySalts = createPostgresDailySalts(database)
-const replayConfig = readReplayConfig(process.env)
-const replayFiles = replayConfig.storage ? createS3ObjectStore(replayConfig.storage) : undefined
+const replayConfig = readReplayStorageConfig(process.env)
+const replaysConfig = readReplaysConfig(process.env)
+const replayFiles = replayConfig.storage ? createS3ObjectStore(replayConfig.storage) : null
 
 const replayArt = replayConfig.art
   ? { store: createS3ObjectStore(replayConfig.art.storage), baseUrl: replayConfig.art.baseUrl }
-  : undefined
+  : null
 
 const moduleLogger = createModuleLogger(telemetry.logger)
 
@@ -120,10 +121,12 @@ const moduleRuntime: ApiRuntime = {
   database,
   logger: moduleLogger,
   metrics: telemetry.metrics,
-  objectStore: replayFiles,
-  replayOperatorAccountIds: replayConfig.operatorAccountIds,
-  replaysOpen: replayConfig.isOpen,
-  replayArt,
+  replays: {
+    files: replayFiles,
+    art: replayArt,
+    operatorAccountIds: replaysConfig.operatorAccountIds,
+    isOpen: replaysConfig.isOpen,
+  },
   replayApi: {
     admitApiClient: ({ clientId, requestLimitPerWindow }) =>
       requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),

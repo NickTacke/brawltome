@@ -56,8 +56,12 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const runtime = {
       database,
       logger: silentLogger,
-      objectStore,
-      replayArt: { store: artStore, baseUrl: artBaseUrl },
+      replays: {
+        files: objectStore,
+        art: { store: artStore, baseUrl: artBaseUrl },
+        operatorAccountIds: [],
+        isOpen: false,
+      },
       replayApi: {
         admitApiClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
           admitted.push(client)

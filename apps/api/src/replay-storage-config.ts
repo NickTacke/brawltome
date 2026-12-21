@@ -7,18 +7,14 @@ export type ReplayConfig = {
   // the public art bucket and the address it is served at; null when no ART_ setting is given, and then no art is
   // exported
   art: { storage: S3ObjectStoreOptions; baseUrl: string } | null
-  operatorAccountIds: string[]
-  // replays and match pages for everyone; until then operators only (the pages are designed locally first)
-  isOpen: boolean
 }
 
 type Env = Record<string, string | undefined>
 
 const storageNames = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const
 const artNames = ['ART_R2_BUCKET', 'ART_R2_ACCESS_KEY_ID', 'ART_R2_SECRET_ACCESS_KEY', 'ART_BASE_URL'] as const
-const accountIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
-export function readReplayConfig(env: Env): ReplayConfig {
+export function readReplayStorageConfig(env: Env): ReplayConfig {
   const workerToken = env.REPLAY_WORKER_TOKEN
 
   if (!workerToken || Buffer.byteLength(workerToken) < 32) {
@@ -31,8 +27,6 @@ export function readReplayConfig(env: Env): ReplayConfig {
     workerToken,
     storage,
     art: readArt(env, storage),
-    operatorAccountIds: readOperators(env.REPLAY_OPERATOR_ACCOUNTS),
-    isOpen: env.REPLAYS_OPEN === 'true',
   }
 }
 
@@ -100,19 +94,4 @@ function readArtBaseUrl(value: string): string {
 
   // the api joins art paths to it with a slash of its own
   return value.replace(/\/+$/, '')
-}
-
-function readOperators(value: string | undefined): string[] {
-  const ids = (value ?? '')
-    .split(',')
-    .map((id) => id.trim())
-    .filter((id) => id.length > 0)
-
-  for (const id of ids) {
-    if (!accountIdPattern.test(id)) {
-      throw new Error(`REPLAY_OPERATOR_ACCOUNTS holds something that isn't an account id: ${id}`)
-    }
-  }
-
-  return ids
 }
