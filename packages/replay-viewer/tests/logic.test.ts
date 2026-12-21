@@ -491,6 +491,28 @@ describe('markers', () => {
     expect(previousMarker(markers, 50, 62.5)).toBeUndefined()
   })
 
+  test('of two markers on one step, next, previous and a press all take the first', () => {
+    const twins = markersIn({ startStep: 0, endStep: 625 }, [
+      { id: 'z', step: 100 },
+      { id: 'first', step: 300 },
+      { id: 'second', step: 300 },
+    ])
+
+    expect(nextMarker(twins, 150)?.id).toBe('first')
+    expect(previousMarker(twins, 400, 62.5)?.id).toBe('first')
+    expect(previousMarker(twins, 300, 62.5)?.id).toBe('z')
+    expect(markerAt(twins, 30, (marker) => marker.step / 10)?.id).toBe('first')
+  })
+
+  test('of two markers with one id, the first is kept', () => {
+    const kept = markersIn({ startStep: 0, endStep: 625 }, [
+      { id: 'same', step: 300 },
+      { id: 'same', step: 100 },
+    ])
+
+    expect(kept).toEqual([{ id: 'same', step: 300 }])
+  })
+
   test('a press picks the nearest marker within six pixels, the earlier of two as near', () => {
     const pxOf = (marker: { step: number }) => marker.step / 10
 

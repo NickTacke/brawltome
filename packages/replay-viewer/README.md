@@ -94,7 +94,7 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see below |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
-| `markers` | `ReplayMarker[]` | | moments to mark on the track: `{ id, step, color?, label? }`, each with its own `id`. Markers outside the match are left out. N and P move between them instead of the KOs, also with `controls` off |
+| `markers` | `ReplayMarker[]` | | moments to mark on the track: `{ id, step, color?, label? }`, each with its own `id`. Markers outside the match, and a second one with the same `id`, are left out. N and P move between them instead of the KOs, also with `controls` off |
 | `activeMarker` | `string` | | the id of the marker to draw stronger, such as the moment the page is showing |
 | `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the viewer moved to its step, or asked to through `onStepChange` when the page owns the step |
 | `controls` | `boolean` | `true` | the control bar under the stage, the play button over it and click to play |
@@ -139,8 +139,9 @@ speed when the viewer is narrow.
 ## Keyboard
 
 The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus. A click on the
-stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out, and the page's markers above it;
-with the track focused, the arrow keys move a second and Page Up and Page Down ten, even with `keyboard` off.
+stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out, and
+the page's markers above it; with the track focused, the arrow keys move a second and Page Up and Page Down ten, even
+with `keyboard` off.
 
 | Key | |
 | --- | --- |

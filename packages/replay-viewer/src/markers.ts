@@ -12,16 +12,26 @@ export type ReplayMarker = {
 // a press this close to a marker, in CSS pixels, picks the marker
 export const PICK_RADIUS_PX = 6
 
+// within this much after landing on a marker, previous goes to the one before it, as it does for KOs
+export const WATCHING_MS = 1000
+
 type StepRange = { startStep: number; endStep: number }
 
 // markersIn keeps the markers inside the match, in match order, so the next and previous ones are found in one pass
-// and none sits where the track can't show it
+// and none sits where the track can't show it. of two with one id, the first is kept
 export function markersIn(range: StepRange, markers: readonly ReplayMarker[]): ReplayMarker[] {
-  const inside = markers.filter(
-    (marker) => Number.isFinite(marker.step) && marker.step >= range.startStep && marker.step <= range.endStep,
-  )
+  const ids = new Set<string>()
 
-  return inside.sort((left, right) => left.step - right.step)
+  const kept = markers.filter((marker) => {
+    const isInside = Number.isFinite(marker.step) && marker.step >= range.startStep && marker.step <= range.endStep
+    const isNew = !ids.has(marker.id)
+
+    ids.add(marker.id)
+
+    return isInside && isNew
+  })
+
+  return kept.sort((left, right) => left.step - right.step)
 }
 
 // the first marker after the shown step, or undefined when none is left
@@ -37,16 +47,18 @@ export function previousMarker(
   watchingSteps: number,
 ): ReplayMarker | undefined {
   const reached = markers.filter((marker) => marker.step <= step + 0.5)
-  const watched = reached.at(-1)
+  const lastStep = reached.at(-1)?.step
 
-  if (!watched) {
+  if (lastStep === undefined) {
     return undefined
   }
 
-  const hasJustLanded = step - watched.step <= watchingSteps
-  const before = reached.filter((marker) => marker.step < watched.step)
+  const hasJustLanded = step - lastStep <= watchingSteps
+  const before = reached.filter((marker) => marker.step < lastStep)
+  const landedStep = hasJustLanded ? before.at(-1)?.step : lastStep
 
-  return hasJustLanded ? before.at(-1) : watched
+  // of markers on one step, the first, as N and a press pick
+  return reached.find((marker) => marker.step === landedStep)
 }
 
 // markerAt is the marker nearest a point on the track, when it is close enough to pick; of two as near, the earlier,

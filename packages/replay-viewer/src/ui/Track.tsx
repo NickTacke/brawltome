@@ -12,7 +12,7 @@ import { formatClock, formatDuration } from './format'
 export type TrackMarkers = {
   markers: ReplayMarker[]
   activeMarker: string | undefined
-  // a marker picked on the track: the viewer has already moved to it
+  // a marker picked on the track, after the viewer moved to it or asked to
   onMarkerSelect: ((id: string) => void) | undefined
 }
 
