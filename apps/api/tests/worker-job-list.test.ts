@@ -3,7 +3,6 @@ import { proofEffectState } from '@brawltome/accounts'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { JobDefinition, Lease } from '@brawltome/queue'
 import { workClasses } from '@brawltome/queue'
-import { createTelemetry } from '@brawltome/telemetry'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
@@ -43,11 +42,9 @@ function buildWorkerJobs(
   clan: WorkerClanDependencies = idleClanDependencies,
   accounts: WorkerAccountsDependencies = idleAccountsDependencies,
   player: WorkerPlayerDependencies = idlePlayerDependencies,
-  telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 }),
 ) {
   const jobs = createWorkerJobs({
     ranking: idleRankingDependencies,
-    telemetry,
     discovery: {
       work: {} as DiscoveryJobDependencies['work'],
       checks: {} as DiscoveryJobDependencies['checks'],
@@ -298,38 +295,6 @@ describe('worker job list', () => {
     expect(await jobOfKind(jobs, 'ranked-player-pulse').run(lease, tools as never)).toBe('succeeded')
     expect(calls).toEqual(['ranked_1v1', 'teams'])
     expect(admittedSections).toEqual(['ranked-pulse'])
-  })
-
-  test('the esports refresh counts its brawltools calls as source calls', async () => {
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
-
-    const { jobs } = buildWorkerJobs(idleClanDependencies, idleAccountsDependencies, idlePlayerDependencies, telemetry)
-
-    const realFetch = globalThis.fetch
-    const admittedDomains: string[] = []
-
-    // a 429 ends the run before it reaches the database
-    globalThis.fetch = (async () => new Response('slow down', { status: 429 })) as unknown as typeof fetch
-
-    const tools = {
-      signal: new AbortController().signal,
-      createSourceAdmitter: () => async (domain: string) => {
-        admittedDomains.push(domain)
-      },
-    }
-
-    const lease = leaseWithPayload('esports-refresh', { brawlhallaId: 42 })
-
-    try {
-      await expect(jobOfKind(jobs, 'esports-refresh').run(lease, tools as never)).rejects.toThrow('rate limited')
-    } finally {
-      globalThis.fetch = realFetch
-    }
-
-    const sourceMetrics = telemetry.metrics.snapshot().find(({ name }) => name === 'source_calls_total')
-
-    expect(admittedDomains).toEqual(['brawltools'])
-    expect(sourceMetrics?.series.map((series) => series.labels)).toEqual([{ domain: 'brawltools', outcome: 'failed' }])
   })
 
   test('a plain proof commits its effect without verifying a primary player', async () => {

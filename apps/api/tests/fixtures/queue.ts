@@ -1,5 +1,6 @@
 import { proofEffectStore } from '@brawltome/accounts'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
+import type { EsportsJobDependencies } from '@brawltome/esports'
 import type { Database } from '@brawltome/foundation'
 import type { InteractivePlayerRefreshJobDependencies } from '@brawltome/player'
 import { createInteractivePlayerRefreshJob } from '@brawltome/player'
@@ -38,7 +39,6 @@ import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
-  WorkerEsportsDependencies,
   WorkerPlayerDependencies,
 } from '../../src/worker/job-list'
 import { createWorkerJobs } from '../../src/worker/job-list'
@@ -87,7 +87,7 @@ export const idleStatisticsDependencies: StatisticsJobDependencies = {
 }
 
 // the esports jobs only reach the database when they run
-export const idleEsportsDependencies: WorkerEsportsDependencies = { database: {} as Database }
+export const idleEsportsDependencies: EsportsJobDependencies = { database: {} as Database, telemetry: idleTelemetry }
 
 const idleLeaderboardDependencies: RankingJobDependencies['leaderboards'] = {
   publication: {} as RankingJobDependencies['leaderboards']['publication'],
@@ -144,7 +144,6 @@ export function createStatisticsTestJobs(
 function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): Array<JobDefinition<unknown>> {
   return createWorkerJobs({
     ranking: idleRankingDependencies,
-    telemetry: idleTelemetry,
     discovery: {
       work: {} as DiscoveryJobDependencies['work'],
       checks: discoveryChecks,

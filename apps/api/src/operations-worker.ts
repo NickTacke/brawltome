@@ -225,7 +225,6 @@ const workerJobs = createWorkerJobs({
       telemetry,
     },
   },
-  telemetry,
   discovery: {
     work: discovery,
     checks: discoveryChecks,
@@ -269,7 +268,7 @@ const workerJobs = createWorkerJobs({
     sourceAdmission: { admitSource: (input) => requestAdmission.admitSource(input) },
     ...createStatisticsCollection((queue) => createWorkerBhApiClient(undefined, queue)),
   },
-  esports: { database: databases.main },
+  esports: { database: databases.main, telemetry },
 })
 
 const jobRegistry = createJobRegistry(workerJobs)
