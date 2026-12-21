@@ -806,6 +806,8 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         await client`CREATE TABLE clans.clans (clan_id integer PRIMARY KEY)`
         await client`CREATE TABLE accounts.users (id uuid PRIMARY KEY)`
         await client`CREATE TABLE accounts.preferences (account_id uuid PRIMARY KEY)`
+        await client`CREATE TABLE players.ranked_v1_pulse_state (brawlhalla_id integer PRIMARY KEY)`
+        await client`CREATE TABLE players.ranked_v1_fixed_team_pulses (brawlhalla_id integer PRIMARY KEY)`
 
         await client`
           CREATE TABLE refresh_operations.operations (
@@ -1007,6 +1009,10 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
           SELECT to_regclass('players.ranked_v1_pulse_state')::text AS table_name
         `
 
+        const [rankedFixedTeamPulses] = await client<Array<{ table_name: string | null }>>`
+          SELECT to_regclass('players.ranked_v1_fixed_team_pulses')::text AS table_name
+        `
+
         const [activeLeaseFence] = await client<Array<{ function_name: string | null }>>`
           SELECT to_regprocedure(
             'queue.acquire_active_lease(uuid,text,bigint)'
@@ -1041,7 +1047,8 @@ describe.skipIf(!connectionString)('PostgreSQL migration runner', () => {
         expect(rankedProfiles.table_name).toBe('players.ranked_profiles')
         expect(rankedSoloQueue.table_name).toBe('players.ranked_solo_queue')
         expect(careerProfiles.table_name).toBe('players.career_profiles')
-        expect(rankedPulseState.table_name).toBe('players.ranked_v1_pulse_state')
+        expect(rankedPulseState.table_name).toBeNull()
+        expect(rankedFixedTeamPulses.table_name).toBeNull()
         expect(activeLeaseFence.function_name).toContain('acquire_active_lease')
         expect(interactiveSectionFence.function_name).toContain('commit_interactive_section_if_owned')
         expect(statisticsEffectFence.function_name).toContain('record_statistics_collection_effect')
