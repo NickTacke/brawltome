@@ -103,13 +103,15 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
   )
 
   const lead = (isUpright: boolean) => (
-    <FollowingLead
-      time={time}
-      insights={insights}
-      selectedSlot={selectedSlot}
-      onSeek={seekByHand}
-      isUpright={isUpright}
-    />
+    <div className="contents" onFocus={() => handKeysToReplay(frameRef.current)}>
+      <FollowingLead
+        time={time}
+        insights={insights}
+        selectedSlot={selectedSlot}
+        onSeek={seekByHand}
+        isUpright={isUpright}
+      />
+    </div>
   )
 
   return (
@@ -171,6 +173,12 @@ function ViewerTools({ review }: { review: ViewerReviewMode }) {
       onCameraMode={noCameraChange}
     />
   )
+}
+
+// the lead sits outside the viewer, which takes keys only with focus inside it or after a click on it. a press on the
+// lead moves the replay and focuses the lead, which tab never reaches, so that focus is passed on to the replay
+function handKeysToReplay(frame: HTMLElement | null) {
+  frame?.querySelector<HTMLElement>('.btv-track')?.focus({ preventScroll: true })
 }
 
 type FollowingLeadProps = Omit<Parameters<typeof PickedLead>[0], 'timeMs'> & { time: TimeStore }

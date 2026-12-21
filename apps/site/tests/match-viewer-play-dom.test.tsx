@@ -77,6 +77,27 @@ describe('the match page playing a loaded replay in the viewer', () => {
     container.remove()
   })
 
+  test('a press on the lead hands the keys to the replay', async () => {
+    const container = document.createElement('div')
+    const root: Root = createRoot(container)
+
+    document.body.append(container)
+
+    await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
+    await settleFor(20)
+
+    const leadScrubber = container.querySelector<HTMLElement>('[data-lead="upright"] [role="slider"]')
+
+    // a press focuses what it lands on, after its pointer events on a tap
+    await act(async () => leadScrubber?.focus())
+
+    expect(leadScrubber).not.toBeNull()
+    expect(document.activeElement?.className).toBe('btv-track')
+
+    await act(async () => root.unmount())
+    container.remove()
+  })
+
   test('Esc that closes the View menu keeps the review on, with focus in it', async () => {
     const container = document.createElement('div')
     const root: Root = createRoot(container)
