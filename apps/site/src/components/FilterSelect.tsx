@@ -96,7 +96,9 @@ export function FilterSelect<Value extends string>({
 
   return (
     <div ref={rootRef} className="relative flex min-w-0 items-center gap-2">
-      {!isLabelHidden && <span className="hidden text-sm font-bold text-soft uppercase sm:inline">{label}:</span>}
+      {!isLabelHidden && (
+        <span className="hidden text-sm font-bold tracking-wide text-soft uppercase sm:inline">{label}:</span>
+      )}
       <button
         ref={triggerRef}
         type="button"
