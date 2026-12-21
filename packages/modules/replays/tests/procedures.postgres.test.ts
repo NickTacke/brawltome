@@ -45,9 +45,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     procedures = createReplayProcedures({
       database,
       logger: silentLogger,
-      objectStore,
-      replayOperatorAccountIds: [operatorAccountId],
-      replaysOpen: true,
+      replays: { files: objectStore, art: null, operatorAccountIds: [operatorAccountId], isOpen: true },
     })
   })
 
@@ -172,9 +170,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     procedures = createReplayProcedures({
       database,
       logger: silentLogger,
-      objectStore,
-      replayOperatorAccountIds: [operator.account.id],
-      replaysOpen: true,
+      replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen: true },
     })
 
     const operatorResult = await call(procedures.upload, { files: [replayFile()] }, visitor(operator.sessionToken))
@@ -402,9 +398,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     const closed = createReplayProcedures({
       database,
       logger: silentLogger,
-      objectStore,
-      replayOperatorAccountIds: [operator.account.id],
-      replaysOpen: false,
+      replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen: false },
     })
 
     expect(await call(closed.access, undefined, visitor(visitorSession))).toEqual({
@@ -454,9 +448,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     const open = createReplayProcedures({
       database,
       logger: silentLogger,
-      objectStore,
-      replayOperatorAccountIds: [operator.account.id],
-      replaysOpen: true,
+      replays: { files: objectStore, art: null, operatorAccountIds: [operator.account.id], isOpen: true },
     })
 
     const canUpload = async (sessionToken?: string) =>

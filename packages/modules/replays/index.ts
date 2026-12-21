@@ -1,5 +1,6 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createReplayProcedures } from './api/procedures'
+import type { ReplaysRuntime } from './api/runtime'
 import { createReplays } from './migrations/0001-create-replays'
 import { addWorkerReports } from './migrations/0002-add-worker-reports'
 import { addArt } from './migrations/0003-add-art'
@@ -10,6 +11,7 @@ import { addSetIndexes } from './migrations/0007-add-set-indexes'
 import { addExtracts } from './migrations/0008-add-extracts'
 import { restoreParsedAt } from './migrations/0009-restore-parsed-at'
 
+export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
 export type { ArtMap, ArtResult } from './art-complete'
 export type { ArtFailure, ArtFailureCode, ArtJobKind } from './art-lease'
@@ -60,4 +62,4 @@ export const replaysModule = {
   dependsOn: ['accounts'],
   migrations,
   routes: createReplayProcedures,
-} satisfies BrawltomeModule
+} satisfies BrawltomeModule<ReplaysRuntime>
