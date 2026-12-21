@@ -155,6 +155,9 @@ describe('the art runner', () => {
       return await stored(rest.join('/'), new Uint8Array(await request.arrayBuffer()))
     }
 
+    // an answer the worker stopped waiting for can outlast its test, and must not end up in the next one's record
+    const testReceived = received
+
     if (action === 'result') {
       received.results.push(await request.json())
       await Bun.sleep(resultDelayMs)
@@ -168,7 +171,7 @@ describe('the art runner', () => {
       received.renewals += 1
     }
 
-    received.calls.push(action ?? '')
+    testReceived.calls.push(action ?? '')
 
     if (action === 'renew' && isLeaseGoneInRender && received.calls.includes('render')) {
       return new Response(null, { status: 409 })
@@ -228,6 +231,9 @@ describe('the art runner', () => {
     received.calls.push('put')
     received.puts.push(path)
 
+    // a stalled upload can outlast its test too, and must not store its file in the next one's bucket
+    const testBucket = bucket
+
     const failed = failedUploads.get(path)
 
     if (failed && failed.count > 0) {
@@ -248,7 +254,7 @@ describe('the art runner', () => {
       return new Response(null, { status: 423, headers: { 'retry-after': '5' } })
     }
 
-    bucket.set(path, bytes)
+    testBucket.set(path, bytes)
 
     return new Response(null, { status: 204 })
   }
