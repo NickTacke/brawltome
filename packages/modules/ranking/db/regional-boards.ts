@@ -1,6 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
+import type { PublishedLeaderboardRow, PublishedRegionalBoard } from '../domain/leaderboard-publication'
 import type { LeaderboardMode, RegionalLeaderboardScope } from '../domain/leaderboard-source'
-import type { PublishedLeaderboardRow, PublishedRegionalBoard } from '../leaderboard'
 import type { StoredIdentityRow } from './stored-identity'
 import { publishedIdentity } from './stored-identity'
 

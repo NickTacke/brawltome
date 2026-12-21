@@ -1,6 +1,6 @@
 import { leaderboardRecentMoverCount } from '@brawltome/contracts'
 import type { Queryable } from '@brawltome/foundation'
-import type { RecentActivityEntry } from '../leaderboard'
+import type { RecentActivityEntry } from '../domain/leaderboard-views'
 import type { ActivityRow, ComparedSnapshots } from './activity-rows'
 import { activityColumns, activityEntry, playedRows } from './activity-rows'
 

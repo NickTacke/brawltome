@@ -1,5 +1,5 @@
 import type { JobContract, JobDefinition } from '@brawltome/queue'
-import { leaderboardOperationKinds } from '../leaderboard'
+import { leaderboardOperationKinds } from '../domain/leaderboard-operation'
 import type { LeaderboardCollectionJobDependencies } from './leaderboard-collection-job'
 import { createLeaderboardCollectionJob } from './leaderboard-collection-job'
 import type { LeaderboardDeepCrawlJobDependencies } from './leaderboard-deep-crawl-job'

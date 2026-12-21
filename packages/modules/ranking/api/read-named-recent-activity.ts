@@ -1,7 +1,7 @@
 import type { LeaderboardRecentActivityOutput, LeaderboardRecentMoversOutput } from '@brawltome/contracts'
 import { leaderboardRecentMoversOutputSchema, parseLeaderboardRecentActivityOutput } from '@brawltome/contracts'
 import type { PlayerReferenceQueries } from '@brawltome/player'
-import type { RankingQueries, RecentMoversQueries } from '../leaderboard'
+import type { RankingQueries, RecentMoversQueries } from '../domain/leaderboard-views'
 import { enrichLeaderboardEntries } from './enrich-leaderboard-entries'
 
 export async function readNamedRecentActivity(

@@ -1,9 +1,9 @@
 import type { JobTools, Lease, SourceAdmissionPort } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 import { observeSourceCall } from '@brawltome/telemetry'
+import { LeaderboardLeaseLostError } from '../domain/leaderboard-publication'
+import type { LeaderboardPageSource } from '../domain/leaderboard-source'
 import { LeaderboardSourceError } from '../domain/leaderboard-source'
-import type { LeaderboardPageSource } from '../leaderboard'
-import { LeaderboardLeaseLostError } from '../leaderboard'
 
 export type AdmittedPageFetchDependencies = {
   source: LeaderboardPageSource

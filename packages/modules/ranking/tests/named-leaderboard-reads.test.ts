@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import type { PlayerReferenceQueries } from '@brawltome/player'
 import { readNamedLeaderboard } from '../api/read-named-leaderboard'
 import { readNamedRecentActivity } from '../api/read-named-recent-activity'
-import type { RankingQueries } from '../leaderboard'
+import type { RankingQueries } from '../domain/leaderboard-views'
 
 type LeaderboardResult = Awaited<ReturnType<RankingQueries['getLeaderboard']>>
 type RecentActivityResult = Awaited<ReturnType<RankingQueries['getRecentActivity']>>

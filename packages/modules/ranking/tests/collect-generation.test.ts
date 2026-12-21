@@ -1,20 +1,21 @@
 import { describe, expect, test } from 'bun:test'
 import type {
-  LeaderboardMode,
-  RegionalLeaderboardScope,
-  SourceLeaderboardIdentity,
-  SourceLeaderboardRow,
-} from '../domain/leaderboard-source'
-import { LeaderboardSourceError, regionalLeaderboardScopes } from '../domain/leaderboard-source'
-import type {
   LeaderboardGenerationCandidate,
   LeaderboardScope,
   PublishedLeaderboardRow,
   PublishedRegionalBoard,
   RankingPublicationAuthorization,
   RankingPublicationStore,
-} from '../leaderboard'
-import { collectAndPublishLeaderboardGeneration, LeaderboardLeaseLostError, regionPublicationKey } from '../leaderboard'
+} from '../domain/leaderboard-publication'
+import { LeaderboardLeaseLostError, regionPublicationKey } from '../domain/leaderboard-publication'
+import type {
+  LeaderboardMode,
+  RegionalLeaderboardScope,
+  SourceLeaderboardIdentity,
+  SourceLeaderboardRow,
+} from '../domain/leaderboard-source'
+import { LeaderboardSourceError, regionalLeaderboardScopes } from '../domain/leaderboard-source'
+import { collectAndPublishLeaderboardGeneration } from '../jobs/collect-leaderboard-generation'
 
 const authorization: RankingPublicationAuthorization = {
   operationId: 'operation-id',

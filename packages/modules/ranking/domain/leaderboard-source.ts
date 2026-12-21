@@ -32,6 +32,14 @@ export type SourceLeaderboardPage = {
   totalPages: number
 }
 
+export type LeaderboardPageSource = {
+  fetchPage(input: {
+    mode: LeaderboardMode
+    region: RegionalLeaderboardScope
+    page: number
+  }): Promise<SourceLeaderboardPage>
+}
+
 type SourceErrorCode =
   | 'source_contract_invalid'
   | 'source_data_inconsistent'
