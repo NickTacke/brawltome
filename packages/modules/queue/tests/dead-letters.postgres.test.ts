@@ -28,7 +28,7 @@ const queueOnlyJobs = [
     'interactive-player-refresh',
     'leaderboard-1v1',
     'player-discovery-projection',
-    'ranked-player-pulse',
+    'player-name-verification',
   ].map(createPassthroughJobContract),
 ]
 
@@ -478,44 +478,46 @@ describe('dead-letter operations', () => {
     await operations.complete(projectionSuccessor)
 
     await operations.accept({
-      job: createPassthroughJobContract('ranked-player-pulse'),
-      dedupeKey: `pulse-dead-letter:${randomUUID()}`,
-      operationKey: `pulse-effect:${randomUUID()}`,
-      workClass: 'primary-monitoring',
-      payload: { brawlhallaId: 42 },
+      job: createPassthroughJobContract('player-name-verification'),
+      dedupeKey: `name-dead-letter:${randomUUID()}`,
+      operationKey: `name-effect:${randomUUID()}`,
+      workClass: 'maintenance',
+      payload: { brawlhallaId: 42, playerName: 'Replay Test' },
       provenance: { source: 'integration-test' },
       maxAttempts: 1,
     })
 
-    const pulseLease = requireLease(await operations.claim('pulse-original', 10_000, admission, 'ranked-player-pulse'))
-
-    await operations.fail(pulseLease, { code: 'pulse_repairable', message: 'pulse repairable', retryable: false }, 0)
-
-    const pulseReplay = await deadLetters.replayDeadLetter({
-      operationId: pulseLease.operationId,
-      actorId: 'operator:pulse',
-      reason: 'pulse source repaired',
-    })
-
-    if (pulseReplay.outcome !== 'replayed') {
-      throw new Error('Expected pulse replay')
-    }
-
-    const pulseSuccessor = requireLease(
-      await operations.claim('pulse-replay', 10_000, admission, 'ranked-player-pulse'),
+    const nameLease = requireLease(
+      await operations.claim('name-original', 10_000, admission, 'player-name-verification'),
     )
 
-    expect(pulseSuccessor).toMatchObject({
-      operationId: pulseReplay.replayOperationId,
-      effectOperationId: pulseLease.effectOperationId,
-      effectCreatedAt: pulseLease.effectCreatedAt,
-      kind: 'ranked-player-pulse',
-      workClass: 'primary-monitoring',
-      payload: pulseLease.payload,
+    await operations.fail(nameLease, { code: 'name_repairable', message: 'name repairable', retryable: false }, 0)
+
+    const nameReplay = await deadLetters.replayDeadLetter({
+      operationId: nameLease.operationId,
+      actorId: 'operator:name',
+      reason: 'name source repaired',
+    })
+
+    if (nameReplay.outcome !== 'replayed') {
+      throw new Error('Expected name verification replay')
+    }
+
+    const nameSuccessor = requireLease(
+      await operations.claim('name-replay', 10_000, admission, 'player-name-verification'),
+    )
+
+    expect(nameSuccessor).toMatchObject({
+      operationId: nameReplay.replayOperationId,
+      effectOperationId: nameLease.effectOperationId,
+      effectCreatedAt: nameLease.effectCreatedAt,
+      kind: 'player-name-verification',
+      workClass: 'maintenance',
+      payload: nameLease.payload,
       attemptNumber: 1,
     })
 
-    await operations.complete(pulseSuccessor)
+    await operations.complete(nameSuccessor)
 
     const monitoringTarget = {
       assignmentId: randomUUID(),

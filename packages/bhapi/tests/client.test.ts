@@ -329,20 +329,13 @@ describe('v1 client', () => {
     expect(attempts).toBe(1)
   })
 
-  it('returns sparse V1 player payloads unchanged', async () => {
+  it('returns a sparse V1 player payload unchanged', async () => {
     const sparseStats = { brawlhalla_id: PLAYER_ID, rating: 2700, games: 101 }
-
-    const sparseTeams = {
-      brawlhalla_id: PLAYER_ID,
-      teams: { ranked_2v2: [{ brawlhalla_id_one: PLAYER_ID, brawlhalla_id_two: 42, wins: 7 }] },
-    }
 
     const sparse = Bun.serve({
       port: 0,
-      fetch(request) {
-        return new URL(request.url).pathname.endsWith('/teams')
-          ? Response.json(sparseTeams)
-          : Response.json(sparseStats)
+      fetch() {
+        return Response.json(sparseStats)
       },
     })
 
@@ -350,7 +343,6 @@ describe('v1 client', () => {
       const client = new BhApiClient({ apiKey: 'test', baseUrl: `http://localhost:${sparse.port}` })
 
       expect(await client.getPlayerStatsV1Payload(PLAYER_ID, 'ranked_1v1')).toEqual(sparseStats)
-      expect(await client.getPlayerTeamsV1Payload(PLAYER_ID)).toEqual(sparseTeams)
     } finally {
       await sparse.stop()
     }

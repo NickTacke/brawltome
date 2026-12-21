@@ -6,11 +6,7 @@ import {
   discoveryReconciliationContract,
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
-import {
-  interactivePlayerRefreshContract,
-  playerNameVerificationContract,
-  rankedPlayerPulseContract,
-} from '@brawltome/player'
+import { interactivePlayerRefreshContract, playerNameVerificationContract } from '@brawltome/player'
 import type { JobContract, WorkClass } from '@brawltome/queue'
 import { assertValidJobInput } from '@brawltome/queue'
 import {
@@ -113,21 +109,10 @@ const cases: Array<{ job: JobContract<unknown>; accepted: Sample[]; rejected: Sa
     ],
   },
   {
-    job: rankedPlayerPulseContract,
-    accepted: [{ name: 'player', workClass: 'primary-monitoring', payload: { brawlhallaId: 1 } }],
-    rejected: [
-      { name: 'above 32 bits', workClass: 'primary-monitoring', payload: { brawlhallaId: 2_147_483_648 } },
-      {
-        name: 'player refresh',
-        workClass: 'primary-monitoring',
-        payload: { brawlhallaId: 1, staleSections: ['ranked'] },
-      },
-    ],
-  },
-  {
     job: playerNameVerificationContract,
     accepted: [{ name: 'name', workClass: 'maintenance', payload: { brawlhallaId: 1, playerName: 'name' } }],
     rejected: [
+      { name: 'above 32 bits', workClass: 'maintenance', payload: { brawlhallaId: 2_147_483_648, playerName: 'name' } },
       { name: 'empty name', workClass: 'maintenance', payload: { brawlhallaId: 1, playerName: '' } },
       { name: 'extra field', workClass: 'maintenance', payload: { brawlhallaId: 1, playerName: 'name', extra: true } },
       { name: 'other work class', workClass: 'interactive', payload: { brawlhallaId: 1, playerName: 'name' } },

@@ -413,7 +413,6 @@
     "packages/modules/player/tests/canonical-player-name.test.ts": 1,
     "packages/modules/player/tests/career-source.test.ts": 1,
     "packages/modules/player/tests/config.test.ts": 1,
-    "packages/modules/player/tests/jobs/ranked-player-pulse.test.ts": 1,
     "packages/modules/player/tests/planners/freshness-planner.test.ts": 1,
     "packages/modules/player/tests/planners/player-name-verification.test.ts": 1,
     "packages/modules/player/tests/planners/player-refresh-history.test.ts": 1,

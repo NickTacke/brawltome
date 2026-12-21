@@ -78,8 +78,6 @@ export {
   createRankedCoverageRefreshes,
   type RankedCoverageRefreshes,
 } from './jobs/ranked-coverage-refreshes'
-export { rankedPlayerPulseContract } from './jobs/ranked-player-pulse-contract'
-export { createRankedPlayerPulseJob } from './jobs/ranked-player-pulse-job'
 export {
   createRecentlyViewedRefreshes,
   type FreshnessAttempt,
@@ -151,9 +149,7 @@ export {
 } from './ranked/postgres'
 export {
   refreshCanonicalRankedPlayer,
-  refreshRankedPlayerPulse,
   type V0RankedSource,
-  type V1RankedPulseSource,
 } from './ranked/refresh'
 export {
   type CanonicalPlayerNameEvidence,

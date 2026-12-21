@@ -22,7 +22,6 @@ export function rankedProfile(input: ProfileInput): RankedPlayerProfile {
     lastSuccessAt: input.lastSuccessAt,
     freshness: input.freshness ?? 'fresh',
     freshForSeconds: 3600,
-    sparsePulse: null,
     snapshot: {
       oneVsOne: { ...input.oneVsOne, region: input.region, globalRank: 1200, regionRank: 9 },
       rankedLegends: [],

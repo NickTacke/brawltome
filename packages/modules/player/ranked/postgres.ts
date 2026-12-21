@@ -4,9 +4,9 @@ import { getLegendById } from '@brawltome/game-data/legends'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
 import { selectCanonicalPlayerName } from '../reference'
 import { readTeammateNames, recordTeammateNameSignals } from '../teammate-name-signals'
-import type { MainLegend, RankedPlayerProfile, RankedPlayerQueries, RankedPulseSourceStatus } from './model'
+import type { MainLegend, RankedPlayerProfile, RankedPlayerQueries } from './model'
 import { deriveObservedRatingDirection, RANKED_FRESHNESS_SECONDS, rankedFreshness } from './model'
-import type { V0RankedSnapshot, V1RankedPulse } from './source'
+import type { V0RankedSnapshot } from './source'
 
 export type CanonicalRankedEffect = {
   operationId: string
@@ -17,7 +17,6 @@ export type CanonicalRankedEffect = {
   section: 'ranked'
 }
 
-export type RankedWriteResult = 'applied' | 'already-applied' | 'lease-lost' | 'no-op' | 'stale'
 type FencedResult = 'applied' | 'already-applied' | 'lease-lost'
 type CanonicalWriteResult = FencedResult | 'stale'
 type CareerMainLegendResolver = (brawlhallaId: number) => Promise<Omit<MainLegend, 'source'> | null>
@@ -38,15 +37,6 @@ type ProfileStateRow = {
   region_rank: number | null
   ranked_main_legend_id: number | null
   ranked_main_legend_name_key: string | null
-  v0_effect_created_at: string | null
-  v0_effect_operation_id: string | null
-  pulse_rating: number | null
-  pulse_peak_rating: number | null
-  pulse_wins: number | null
-  pulse_games: number | null
-  pulse_effect_created_at: string | null
-  pulse_effect_operation_id: string | null
-  pulse_checked_at: Date | null
   observation_region: string | null
   observation_rating: number | null
   observation_peak_rating: number | null
@@ -54,7 +44,6 @@ type ProfileStateRow = {
   observation_wins: number | null
   observation_games: number | null
   observation_observed_at: Date | null
-  pulse_last_success_at: Date | null
 }
 
 // the table's check keeps the snapshot columns null until the first successful refresh, and all of them set after
@@ -76,15 +65,6 @@ type HistoryRow = Omit<ValuesRow, 'tier'> & {
   tier: string | null
   recorded_at: Date
   history_source: 'v0-player-snapshot' | 'v2-legacy'
-}
-
-type PulseValuesRow = {
-  pulse_rating: number | null
-  pulse_peak_rating: number | null
-  pulse_wins: number | null
-  pulse_games: number | null
-  pulse_effect_created_at: string | null
-  pulse_effect_operation_id: string | null
 }
 
 type UpdateOrder = { createdAt: string | null; operationId: string | null }
@@ -118,39 +98,6 @@ function isNewer(left: UpdateOrder, right: UpdateOrder): boolean {
   }
 
   return (left.operationId ?? '') > (right.operationId ?? '')
-}
-
-function pulseIsEffective(row: PulseValuesRow, canonicalOrder: UpdateOrder): boolean {
-  return isNewer({ createdAt: row.pulse_effect_created_at, operationId: row.pulse_effect_operation_id }, canonicalOrder)
-}
-
-function effectiveValues(row: ValuesRow & PulseValuesRow, canonicalOrder: UpdateOrder) {
-  if (!pulseIsEffective(row, canonicalOrder)) {
-    return values(row)
-  }
-
-  return {
-    rating: row.pulse_rating ?? row.rating,
-    peakRating: row.pulse_peak_rating ?? row.peak_rating,
-    tier: row.tier,
-    wins: row.pulse_wins ?? row.wins,
-    games: row.pulse_games ?? row.games,
-  }
-}
-
-// when the values effectiveValues picked were fetched: the V0 refresh, or the pulse that overrides it. a leaderboard
-// observation only wins when it is newer, so the newest source is always the one shown
-function effectiveValuesAt(
-  row: PulseValuesRow,
-  canonicalOrder: UpdateOrder,
-  v0RefreshedAt: number,
-  pulseAt: Date | null,
-): number {
-  if (!pulseIsEffective(row, canonicalOrder)) {
-    return v0RefreshedAt
-  }
-
-  return Math.max(v0RefreshedAt, pulseAt?.getTime() ?? 0)
 }
 
 type ObservationValuesRow = {
@@ -282,10 +229,7 @@ export function createPostgresRankedPlayers(
     legacyRating: number | null
   } | null>
   recordChecked(brawlhallaId: number, effect: CanonicalRankedEffect): Promise<FencedResult>
-  recordPulseChecked(brawlhallaId: number, effect: CanonicalRankedEffect): Promise<RankedWriteResult>
-  pulseStatusById(brawlhallaId: number): Promise<RankedPulseSourceStatus | null>
   applySnapshot(snapshot: V0RankedSnapshot, effect: CanonicalRankedEffect): Promise<CanonicalWriteResult>
-  applyPulse(pulse: V1RankedPulse, effect: CanonicalRankedEffect): Promise<RankedWriteResult>
 } {
   const client = database.sql
   const now = options.now ?? (() => new Date())
@@ -350,21 +294,11 @@ export function createPostgresRankedPlayers(
                profile.rating, profile.peak_rating, profile.tier, profile.wins, profile.games,
                profile.global_rank, profile.region_rank, profile.ranked_main_legend_id,
                profile.ranked_main_legend_name_key,
-               to_char(profile.v0_effect_created_at AT TIME ZONE 'UTC',
-                 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS v0_effect_created_at,
-               profile.v0_effect_operation_id, pulse.rating AS pulse_rating,
-               pulse.peak_rating AS pulse_peak_rating, pulse.wins AS pulse_wins,
-               pulse.games AS pulse_games, pulse.checked_at AS pulse_checked_at,
-               pulse.last_success_at AS pulse_last_success_at,
-               to_char(pulse.one_vs_one_effect_created_at AT TIME ZONE 'UTC',
-                 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS pulse_effect_created_at,
-               pulse.one_vs_one_effect_operation_id AS pulse_effect_operation_id,
                observation.region AS observation_region, observation.rating AS observation_rating,
                observation.peak_rating AS observation_peak_rating, observation.tier AS observation_tier,
                observation.wins AS observation_wins, observation.games AS observation_games,
                observation.observed_at AS observation_observed_at
         FROM players.ranked_profiles profile
-        LEFT JOIN players.ranked_v1_pulse_state pulse USING (brawlhalla_id)
         LEFT JOIN players.leaderboard_ranked_observations observation USING (brawlhalla_id)
         WHERE profile.brawlhalla_id = ${brawlhallaId}
       `
@@ -375,10 +309,6 @@ export function createPostgresRankedPlayers(
 
         const freshness = rankedFreshness(profile.last_success_at, now())
 
-        const sparsePulse = profile.pulse_checked_at
-          ? { checkedAt: profile.pulse_checked_at, lastSuccessAt: profile.pulse_last_success_at }
-          : null
-
         if (!profile.last_success_at) {
           return {
             brawlhallaId,
@@ -386,7 +316,6 @@ export function createPostgresRankedPlayers(
             lastSuccessAt: null,
             freshness,
             freshForSeconds: RANKED_FRESHNESS_SECONDS,
-            sparsePulse,
             snapshot: null,
           }
         }
@@ -408,9 +337,7 @@ export function createPostgresRankedPlayers(
           sql<
             Array<
               ValuesRow &
-                PulseValuesRow &
                 ObservationValuesRow & {
-                  pulse_observed_at: Date | null
                   brawlhalla_id_one: number
                   brawlhalla_id_two: number
                   team_name: string
@@ -421,19 +348,10 @@ export function createPostgresRankedPlayers(
           >`
           SELECT team.brawlhalla_id_one, team.brawlhalla_id_two, team.team_name, team.rating,
                  team.peak_rating, team.tier, team.wins, team.games, team.region, team.global_rank,
-                 pulse.rating AS pulse_rating, pulse.peak_rating AS pulse_peak_rating,
-                 pulse.wins AS pulse_wins, pulse.games AS pulse_games,
-                 to_char(pulse.effect_created_at AT TIME ZONE 'UTC',
-                   'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS pulse_effect_created_at,
-                 pulse.effect_operation_id AS pulse_effect_operation_id, pulse.observed_at AS pulse_observed_at,
                  observation.rating AS observation_rating, observation.peak_rating AS observation_peak_rating,
                  observation.tier AS observation_tier, observation.wins AS observation_wins,
                  observation.games AS observation_games, observation.observed_at AS observation_observed_at
           FROM players.ranked_fixed_teams team
-          LEFT JOIN players.ranked_v1_fixed_team_pulses pulse
-            ON pulse.brawlhalla_id = team.brawlhalla_id
-            AND pulse.brawlhalla_id_one = LEAST(team.brawlhalla_id_one, team.brawlhalla_id_two)
-            AND pulse.brawlhalla_id_two = GREATEST(team.brawlhalla_id_one, team.brawlhalla_id_two)
           LEFT JOIN players.leaderboard_team_observations observation
             ON observation.brawlhalla_id_one = LEAST(team.brawlhalla_id_one, team.brawlhalla_id_two)
             AND observation.brawlhalla_id_two = GREATEST(team.brawlhalla_id_one, team.brawlhalla_id_two)
@@ -522,23 +440,12 @@ export function createPostgresRankedPlayers(
         `,
         ])
 
-        const canonicalOrder = {
-          createdAt: profile.v0_effect_created_at,
-          operationId: profile.v0_effect_operation_id,
-        }
-
-        // each leaderboard observation competes with the source its values currently come from: the V0 refresh, or a
-        // pulse that overrides it. solo queue has no pulse. the pulse state's last_success_at also moves on team-only
-        // pulses, so for 1v1 it is an upper bound on when the effective 1v1 pulse landed
-        const v0RefreshedAt = profile.last_success_at?.getTime() ?? 0
+        const v0RefreshedAt = profile.last_success_at.getTime()
 
         const oneVsOne = withLeaderboardObservation(
           profile,
-          {
-            ...effectiveValues(profile, canonicalOrder),
-            region: profile.region,
-          },
-          effectiveValuesAt(profile, canonicalOrder, v0RefreshedAt, profile.pulse_last_success_at),
+          { ...values(profile), region: profile.region },
+          v0RefreshedAt,
         )
 
         const rankedMainLegend =
@@ -606,7 +513,6 @@ export function createPostgresRankedPlayers(
           lastSuccessAt: profile.last_success_at,
           freshness,
           freshForSeconds: RANKED_FRESHNESS_SECONDS,
-          sparsePulse,
           snapshot: {
             oneVsOne: {
               ...oneVsOne,
@@ -626,11 +532,7 @@ export function createPostgresRankedPlayers(
                 teamName: row.team_name,
                 region: row.region,
                 globalRank: row.global_rank,
-                ...withNewerObservation(
-                  effectiveValues(row, canonicalOrder),
-                  row,
-                  effectiveValuesAt(row, canonicalOrder, v0RefreshedAt, row.pulse_observed_at),
-                ),
+                ...withNewerObservation(values(row), row, v0RefreshedAt),
               })),
               ...crawlOnlyFixedTeams,
             ],
@@ -681,48 +583,6 @@ export function createPostgresRankedPlayers(
 
         return 'applied' as const
       })
-    },
-
-    async recordPulseChecked(brawlhallaId, effect) {
-      return client.begin(async (sql) => {
-        if (!(await commitInteractiveSection(sql, effect))) {
-          return 'lease-lost' as const
-        }
-
-        await lockRankedPlayer(sql, brawlhallaId)
-
-        const inserted = await sql<Array<{ operation_id: string }>>`
-          INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
-          VALUES (${effect.effectOperationId ?? effect.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
-          ON CONFLICT (operation_id, section) DO NOTHING
-          RETURNING operation_id
-        `
-
-        if (!inserted[0]) {
-          return 'already-applied' as const
-        }
-
-        const recorded = await sql<Array<{ brawlhalla_id: number }>>`
-          INSERT INTO players.ranked_v1_pulse_state (brawlhalla_id, checked_at)
-          SELECT brawlhalla_id, clock_timestamp()
-          FROM players.ranked_profiles
-          WHERE brawlhalla_id = ${brawlhallaId} AND last_success_at IS NOT NULL
-          ON CONFLICT (brawlhalla_id) DO UPDATE SET checked_at = EXCLUDED.checked_at
-          RETURNING brawlhalla_id
-        `
-
-        return recorded[0] ? ('applied' as const) : ('no-op' as const)
-      })
-    },
-
-    async pulseStatusById(brawlhallaId) {
-      const [status] = await client<Array<{ checked_at: Date; last_success_at: Date | null }>>`
-        SELECT checked_at, last_success_at
-        FROM players.ranked_v1_pulse_state
-        WHERE brawlhalla_id = ${brawlhallaId}
-      `
-
-      return status ? { checkedAt: status.checked_at, lastSuccessAt: status.last_success_at } : null
     },
 
     async applySnapshot(snapshot, effect) {
@@ -817,22 +677,6 @@ export function createPostgresRankedPlayers(
             ranked_main_legend_name_key = EXCLUDED.ranked_main_legend_name_key,
             v0_effect_created_at = EXCLUDED.v0_effect_created_at,
             v0_effect_operation_id = EXCLUDED.v0_effect_operation_id
-        `
-
-        await sql`
-          UPDATE players.ranked_v1_pulse_state
-          SET rating = NULL, peak_rating = NULL, wins = NULL, games = NULL,
-              one_vs_one_effect_created_at = NULL, one_vs_one_effect_operation_id = NULL
-          WHERE brawlhalla_id = ${snapshot.brawlhallaId}
-            AND (one_vs_one_effect_created_at, one_vs_one_effect_operation_id::text) <=
-              (${effect.effectCreatedAt}::timestamptz, ${effect.effectOperationId ?? effect.operationId}::text)
-        `
-
-        await sql`
-          DELETE FROM players.ranked_v1_fixed_team_pulses
-          WHERE brawlhalla_id = ${snapshot.brawlhallaId}
-            AND (effect_created_at, effect_operation_id::text) <=
-              (${effect.effectCreatedAt}::timestamptz, ${effect.effectOperationId ?? effect.operationId}::text)
         `
 
         if (snapshot.name && previous?.player_name && previous.player_name !== snapshot.name) {
@@ -937,159 +781,6 @@ export function createPostgresRankedPlayers(
         }
 
         return 'applied' as const
-      })
-    },
-
-    async applyPulse(pulse, effect) {
-      return client.begin(async (sql) => {
-        if (!(await commitInteractiveSection(sql, effect))) {
-          return 'lease-lost' as const
-        }
-
-        await lockRankedPlayer(sql, pulse.brawlhallaId)
-
-        const [profile] = await sql<
-          Array<{
-            brawlhalla_id: number
-            v0_effect_created_at: string | null
-            v0_effect_operation_id: string | null
-            pulse_effect_created_at: string | null
-            pulse_effect_operation_id: string | null
-          }>
-        >`
-          SELECT profile.brawlhalla_id,
-                 to_char(profile.v0_effect_created_at AT TIME ZONE 'UTC',
-                   'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS v0_effect_created_at,
-                 profile.v0_effect_operation_id,
-                 to_char(pulse.one_vs_one_effect_created_at AT TIME ZONE 'UTC',
-                   'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS pulse_effect_created_at,
-                 pulse.one_vs_one_effect_operation_id AS pulse_effect_operation_id
-          FROM players.ranked_profiles profile
-          LEFT JOIN players.ranked_v1_pulse_state pulse USING (brawlhalla_id)
-          WHERE profile.brawlhalla_id = ${pulse.brawlhallaId} AND profile.last_success_at IS NOT NULL
-          FOR UPDATE OF profile
-        `
-
-        if (!profile) {
-          return 'no-op' as const
-        }
-
-        const incomingOrder = {
-          createdAt: effect.effectCreatedAt,
-          operationId: effect.effectOperationId ?? effect.operationId,
-        }
-
-        const [existingEffect] = await sql<Array<{ operation_id: string }>>`
-          SELECT operation_id
-          FROM players.interactive_refresh_effects
-          WHERE operation_id = ${incomingOrder.operationId}::uuid AND section = ${effect.section}
-        `
-
-        if (existingEffect) {
-          return 'already-applied' as const
-        }
-
-        const inserted = await sql<Array<{ operation_id: string }>>`
-          INSERT INTO players.interactive_refresh_effects (operation_id, section, lease_token)
-          VALUES (${incomingOrder.operationId}::uuid, ${effect.section}, ${effect.leaseToken})
-          ON CONFLICT (operation_id, section) DO NOTHING
-          RETURNING operation_id
-        `
-
-        if (!inserted[0]) {
-          return 'already-applied' as const
-        }
-
-        const canonicalOrder = {
-          createdAt: profile.v0_effect_created_at,
-          operationId: profile.v0_effect_operation_id,
-        }
-
-        const previousPulseOrder = {
-          createdAt: profile.pulse_effect_created_at,
-          operationId: profile.pulse_effect_operation_id,
-        }
-
-        const newerThanCanonical = isNewer(incomingOrder, canonicalOrder)
-
-        const oneVsOneApplied =
-          pulse.oneVsOne !== null && newerThanCanonical && isNewer(incomingOrder, previousPulseOrder)
-
-        const [clock] = await sql<Array<{ observed_at: Date }>>`SELECT clock_timestamp() AS observed_at`
-        const observedAt = clock.observed_at
-
-        if (oneVsOneApplied && pulse.oneVsOne) {
-          const one = pulse.oneVsOne
-
-          await sql`
-            INSERT INTO players.ranked_v1_pulse_state
-              (brawlhalla_id, checked_at, last_success_at, rating, peak_rating, wins, games,
-               one_vs_one_effect_created_at, one_vs_one_effect_operation_id)
-            VALUES
-              (${pulse.brawlhallaId}, ${observedAt}, ${observedAt}, ${one.rating ?? null},
-               ${one.peakRating ?? null}, ${one.wins ?? null}, ${one.games ?? null},
-               ${incomingOrder.createdAt}, ${incomingOrder.operationId}::uuid)
-            ON CONFLICT (brawlhalla_id) DO UPDATE SET
-              checked_at = EXCLUDED.checked_at,
-              last_success_at = EXCLUDED.last_success_at,
-              rating = COALESCE(EXCLUDED.rating, players.ranked_v1_pulse_state.rating),
-              peak_rating = COALESCE(EXCLUDED.peak_rating, players.ranked_v1_pulse_state.peak_rating),
-              wins = COALESCE(EXCLUDED.wins, players.ranked_v1_pulse_state.wins),
-              games = COALESCE(EXCLUDED.games, players.ranked_v1_pulse_state.games),
-              one_vs_one_effect_created_at = EXCLUDED.one_vs_one_effect_created_at,
-              one_vs_one_effect_operation_id = EXCLUDED.one_vs_one_effect_operation_id
-          `
-        }
-
-        const teamResults = newerThanCanonical
-          ? await Promise.all(
-              pulse.fixedTeams.map(
-                (team) => sql<Array<{ brawlhalla_id: number }>>`
-                INSERT INTO players.ranked_v1_fixed_team_pulses
-                  (brawlhalla_id, brawlhalla_id_one, brawlhalla_id_two, rating, peak_rating, wins, games,
-                   effect_created_at, effect_operation_id, observed_at)
-                SELECT ${pulse.brawlhallaId}, ${team.brawlhallaIdOne}, ${team.brawlhallaIdTwo},
-                       ${team.values.rating ?? null}, ${team.values.peakRating ?? null}, ${team.values.wins ?? null},
-                       ${team.values.games ?? null}, ${incomingOrder.createdAt}, ${incomingOrder.operationId}::uuid,
-                       ${observedAt}
-                FROM players.ranked_fixed_teams canonical
-                WHERE canonical.brawlhalla_id = ${pulse.brawlhallaId}
-                  AND LEAST(canonical.brawlhalla_id_one, canonical.brawlhalla_id_two) = ${team.brawlhallaIdOne}
-                  AND GREATEST(canonical.brawlhalla_id_one, canonical.brawlhalla_id_two) = ${team.brawlhallaIdTwo}
-                ON CONFLICT (brawlhalla_id, brawlhalla_id_one, brawlhalla_id_two) DO UPDATE SET
-                  rating = COALESCE(EXCLUDED.rating, players.ranked_v1_fixed_team_pulses.rating),
-                  peak_rating = COALESCE(EXCLUDED.peak_rating, players.ranked_v1_fixed_team_pulses.peak_rating),
-                  wins = COALESCE(EXCLUDED.wins, players.ranked_v1_fixed_team_pulses.wins),
-                  games = COALESCE(EXCLUDED.games, players.ranked_v1_fixed_team_pulses.games),
-                  effect_created_at = EXCLUDED.effect_created_at,
-                  effect_operation_id = EXCLUDED.effect_operation_id,
-                  observed_at = EXCLUDED.observed_at
-                WHERE (EXCLUDED.effect_created_at, EXCLUDED.effect_operation_id::text) >
-                  (players.ranked_v1_fixed_team_pulses.effect_created_at,
-                   players.ranked_v1_fixed_team_pulses.effect_operation_id::text)
-                RETURNING brawlhalla_id
-              `,
-              ),
-            )
-          : []
-
-        const fixedTeamApplied = teamResults.some((rows) => rows.length > 0)
-
-        if (fixedTeamApplied && !oneVsOneApplied) {
-          await sql`
-            INSERT INTO players.ranked_v1_pulse_state (brawlhalla_id, checked_at, last_success_at)
-            VALUES (${pulse.brawlhallaId}, ${observedAt}, ${observedAt})
-            ON CONFLICT (brawlhalla_id) DO UPDATE SET
-              checked_at = EXCLUDED.checked_at,
-              last_success_at = EXCLUDED.last_success_at
-          `
-        }
-
-        if (oneVsOneApplied || fixedTeamApplied) {
-          return 'applied' as const
-        }
-
-        return !newerThanCanonical || pulse.oneVsOne !== null ? ('stale' as const) : ('no-op' as const)
       })
     },
   }

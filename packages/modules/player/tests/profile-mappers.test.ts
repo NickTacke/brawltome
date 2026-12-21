@@ -13,7 +13,6 @@ function rankedProfile(snapshot: Partial<NonNullable<RankedPlayerProfile['snapsh
     lastSuccessAt: observedAt,
     freshness: 'fresh',
     freshForSeconds: 3600,
-    sparsePulse: null,
     snapshot: {
       oneVsOne: {
         rating: 0,
@@ -40,35 +39,31 @@ describe('mapPlayerRankedProfile', () => {
   test('writes every date as an ISO string', () => {
     const earlier = new Date('2026-08-09T21:55:00Z')
 
-    const profile = {
-      ...rankedProfile({
-        ratingHistory: [
-          {
-            source: 'v0-player-snapshot',
-            rating: 0,
-            peakRating: 782,
-            tier: 'Tin 0',
-            wins: 0,
-            games: 0,
-            recordedAt: observedAt,
-          },
-          { source: 'legacy-v2', rating: 100, peakRating: 782, tier: 'Tin 0', wins: 1, games: 0, recordedAt: earlier },
-        ],
-        observedRatingDirection: {
-          direction: 'down',
-          ratingChange: -100,
-          observationCount: 2,
-          fromObservedAt: earlier,
-          toObservedAt: observedAt,
+    const profile = rankedProfile({
+      ratingHistory: [
+        {
+          source: 'v0-player-snapshot',
+          rating: 0,
+          peakRating: 782,
+          tier: 'Tin 0',
+          wins: 0,
+          games: 0,
+          recordedAt: observedAt,
         },
-      }),
-      sparsePulse: { checkedAt: observedAt, lastSuccessAt: observedAt },
-    } satisfies RankedPlayerProfile
+        { source: 'legacy-v2', rating: 100, peakRating: 782, tier: 'Tin 0', wins: 1, games: 0, recordedAt: earlier },
+      ],
+      observedRatingDirection: {
+        direction: 'down',
+        ratingChange: -100,
+        observationCount: 2,
+        fromObservedAt: earlier,
+        toObservedAt: observedAt,
+      },
+    })
 
     expect(mapPlayerRankedProfile(profile)).toMatchObject({
       checkedAt: '2026-08-09T22:00:00.000Z',
       lastSuccessAt: '2026-08-09T22:00:00.000Z',
-      sparsePulse: { checkedAt: '2026-08-09T22:00:00.000Z', lastSuccessAt: '2026-08-09T22:00:00.000Z' },
       snapshot: {
         ratingHistory: [{ recordedAt: '2026-08-09T22:00:00.000Z' }, { recordedAt: '2026-08-09T21:55:00.000Z' }],
         observedRatingDirection: {
@@ -79,6 +74,13 @@ describe('mapPlayerRankedProfile', () => {
         },
       },
     })
+  })
+
+  test('answers sparsePulse as null, with and without a snapshot', () => {
+    const neverFetched = { ...rankedProfile(), lastSuccessAt: null, freshness: 'unavailable' as const, snapshot: null }
+
+    expect(mapPlayerRankedProfile(rankedProfile())).toHaveProperty('sparsePulse', null)
+    expect(mapPlayerRankedProfile(neverFetched)).toHaveProperty('sparsePulse', null)
   })
 
   test('answers an unplaced 1v1 region with null instead of failing the profile', () => {

@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
@@ -285,7 +284,7 @@ describe('Ranked standings observed on leaderboards', () => {
     }
   })
 
-  test('shows whichever of the V0 refresh, a team pulse, and a team observation is newest', async () => {
+  test('shows the newest team observation after the V0 refresh', async () => {
     const control = postgres(connectionString, { max: 1 })
     const standings = createPostgresLeaderboardRanked(database)
     const ranked = createPostgresRankedPlayers(database)
@@ -301,23 +300,8 @@ describe('Ranked standings observed on leaderboards', () => {
       games,
     })
 
-    const pulseAt = async (observedAt: string) => {
-      await control`
-        INSERT INTO players.ranked_v1_fixed_team_pulses
-          (brawlhalla_id, brawlhalla_id_one, brawlhalla_id_two, rating, peak_rating, wins, games, effect_created_at,
-           effect_operation_id, observed_at)
-        VALUES (500, 500, 501, 1850, 1900, 15, 25, ${observedAt}, ${randomUUID()}::uuid, ${observedAt})
-        ON CONFLICT (brawlhalla_id, brawlhalla_id_one, brawlhalla_id_two) DO UPDATE SET
-          effect_created_at = EXCLUDED.effect_created_at, observed_at = EXCLUDED.observed_at
-      `
-    }
-
     try {
       await insertRanked(control, 500, '2026-10-07T10:00:00Z')
-
-      await control`
-        UPDATE players.ranked_profiles SET v0_effect_created_at = '2026-10-07T10:00:00Z' WHERE brawlhalla_id = 500
-      `
 
       await control`
         INSERT INTO players.ranked_fixed_teams
@@ -326,20 +310,14 @@ describe('Ranked standings observed on leaderboards', () => {
         VALUES (500, 0, 500, 501, 'Duo', 1700, 1750, 'Platinum 2', 7, 12, 'EU', 300)
       `
 
-      // V0 10:00, crawl 11:00, pulse 12:00: the pulse is newest
       await standings.applyLeaderboardTeams({
         observedAt: new Date('2026-10-07T11:00:00Z'),
         teams: [team(1800, 11, 18)],
       })
 
-      await pulseAt('2026-10-07T12:00:00Z')
-
       expect((await ranked.byId(500))?.snapshot?.fixedTeams[0]).toEqual(
-        expect.objectContaining({ rating: 1850, wins: 15, games: 25 }),
+        expect.objectContaining({ rating: 1800, wins: 11, games: 18 }),
       )
-
-      // V0 10:00, pulse 11:00, crawl 12:00: the crawl is newest
-      await pulseAt('2026-10-07T11:00:00Z')
 
       await standings.applyLeaderboardTeams({
         observedAt: new Date('2026-10-07T12:00:00Z'),
