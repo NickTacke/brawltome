@@ -40,7 +40,7 @@ export type ViewOptions = {
   playing?: boolean
   defaultPlaying?: boolean
   onPlayingChange?: (playing: boolean) => void
-  // 0.25 to 2
+  // 0.25 to 4
   speed?: number
   defaultSpeed?: number
   onSpeedChange?: (speed: number) => void

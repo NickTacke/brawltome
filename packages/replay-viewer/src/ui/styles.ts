@@ -154,7 +154,7 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-view-group { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .btv-view-group legend { padding: 0; margin-bottom: 6px; color: var(--btv-muted); font-size: 12px; }
 .btv-view-speed { display: none; }
-.btv-choices { display: flex; gap: 2px; }
+.btv-choices { display: flex; flex-wrap: wrap; gap: 2px; }
 .btv-choice {
   appearance: none; border: 0; border-radius: 4px; padding: 4px 8px; background: transparent;
   color: var(--btv-muted); font: inherit; white-space: nowrap; cursor: pointer;
