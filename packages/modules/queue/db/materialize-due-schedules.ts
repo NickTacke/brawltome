@@ -185,6 +185,7 @@ async function insertScheduledOperation(
   schedule: DueSchedule,
   windows: { firstWindowNumber: number },
   materializedAt: Date,
+  activeScheduleKey: string | undefined,
 ): Promise<string | undefined> {
   const operationId = randomUUID()
 
@@ -194,7 +195,7 @@ async function insertScheduledOperation(
       id: operationId,
       effectOperationId: operationId,
       kind: schedule.kind,
-      dedupeKey: scheduledDedupeKey(schedule, windows.firstWindowNumber),
+      dedupeKey: scheduledDedupeKey(schedule.id, windows.firstWindowNumber, activeScheduleKey),
       operationKey: `${schedule.operationKeyPrefix}:${schedule.id}:${windows.firstWindowNumber}`,
       resourceKey: schedule.resourceKey,
       workClass: schedule.workClass,
@@ -269,6 +270,7 @@ async function materializeSchedule(
   schedule: DueSchedule,
   materializedAt: Date,
   readAppliedEffects: AppliedLeaderboardEffects | undefined,
+  activeScheduleKey: string | undefined,
 ): Promise<Occurrence | null> {
   const windows = describeDueWindows({
     nextWindowNumber: schedule.nextWindowNumber,
@@ -292,7 +294,7 @@ async function materializeSchedule(
 
   const insertedOperationId = completedRefreshId
     ? undefined
-    : await insertScheduledOperation(transaction, schedule, windows, materializedAt)
+    : await insertScheduledOperation(transaction, schedule, windows, materializedAt, activeScheduleKey)
 
   const operationId = insertedOperationId ?? completedRefreshId
 
@@ -332,7 +334,13 @@ export async function materializeDueSchedules(
   {
     limit,
     readAppliedLeaderboardEffects,
-  }: { limit: number; readAppliedLeaderboardEffects?: AppliedLeaderboardEffects },
+    activeScheduleKeys,
+  }: {
+    limit: number
+    readAppliedLeaderboardEffects?: AppliedLeaderboardEffects
+    // by kind; a kind missing here gets one dedupe key per window
+    activeScheduleKeys: ReadonlyMap<string, string>
+  },
 ): Promise<MaterializeSchedulesResult> {
   if (!Number.isInteger(limit) || limit < 1 || limit > maximumLimit) {
     throw new Error(`schedule materialization limit must be an integer between 1 and ${maximumLimit}`)
@@ -352,6 +360,7 @@ export async function materializeDueSchedules(
         schedule,
         clock.materialized_at,
         readAppliedLeaderboardEffects,
+        activeScheduleKeys.get(schedule.kind),
       )
 
       if (occurrence) {
