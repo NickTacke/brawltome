@@ -48,8 +48,8 @@ function rateLimited(retryAfterSeconds: number): RefreshOutcomeContract {
 }
 
 // false only for an expired reservation nobody was charged for: it's rejected, so this request can make its own.
-// an expired one the requester was charged for never got activated, because its request died in between, so it is
-// activated here. a live one is left alone: its request may still be activating it
+// an expired one the requester was charged for was never activated by its request, so it is activated here. a live
+// one is left alone: its request may still be activating it
 async function isStillActive(request: InteractivePlayerRefreshRequest, active: ActivePlayerRefresh): Promise<boolean> {
   const reservations = request.playerRefreshReservations
 

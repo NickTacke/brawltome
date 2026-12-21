@@ -214,14 +214,16 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
         reservationTtlSeconds,
       })
 
-      const operationId = held.outcome === 'reserved' ? held.operationId : ''
+      if (held.outcome !== 'reserved') {
+        throw new Error('expected the reservation')
+      }
 
       const outcome = await visitorRefresh(brawlhallaId, {
-        hasAdmission: async (reservationKey) => reservationKey === operationId,
+        hasAdmission: async (reservationKey) => reservationKey === held.operationId,
       })
 
-      expect(outcome).toMatchObject({ outcome: 'alreadyRefreshing', operationId })
-      expect(await readOperation(operationId)).toMatchObject({ status })
+      expect(outcome).toMatchObject({ outcome: 'alreadyRefreshing', operationId: held.operationId })
+      expect(await readOperation(held.operationId)).toMatchObject({ status })
     }
   })
 
