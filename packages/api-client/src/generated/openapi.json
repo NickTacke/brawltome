@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\n`stage` is the level as the game uses it: collision lines, respawns, camera bounds and blast zones, in level\nunits. It is null for replays parsed before the parser recorded it. The replay viewer frames its camera with it.\n\n`motion` has each player's place and velocity at every step, and `hitboxes` where their moves reach, step by\nstep. Both are null for replays parsed before the parser recorded them. `motion` keeps each number as the\nchange from the one before; the field descriptions say how to add them up.\n\n### Art\n\n`GET /replay-api/parses/{id}/art` says where BrawlTome serves this match's legend and map art: a manifest\nnaming the files, and the base address they sit under. A parse has art once its file is a BrawlTome match,\nwhich every ranked game is. Its export starts when the parse is done, and a done parse carries the same\n`art`, so polling the parse alone is enough.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 10 s or so. A match takes about a minute to draw, two when busy |\n| `ready` | `manifestUrl` points at the manifest, under `baseUrl` |\n| `none` | Nothing is drawn for this parse and nothing will be; both addresses are null |\n| `failed` | The last export failed. It is drawn again the next time BrawlTome rebuilds its art |\n\nOnly `queued` is worth polling. Sending the file again starts no new export, so `none` and `failed` stay as\nthey are until BrawlTome itself redraws.\n\n`@brawltome/replay-viewer` draws the match in these files. `getReplay` in `@brawltome/api-client` reads them\nwith the rest, so a page using both needs nothing from this endpoint.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\n`stage` is the level as the game uses it: collision lines, respawns, camera bounds and blast zones, in level\nunits. It is null for replays parsed before the parser recorded it. The replay viewer frames its camera with it.\n\n`motion` has each player's place and velocity at every step, `hitboxes` where their moves reach, step by step,\n`hurtboxes` where each player can be hit, and `launches` every hit that knocked a player back, with its angle,\nstun and DI. Each is null for replays parsed before the parser recorded it. `motion` and `hurtboxes` keep each\nnumber as the change from the one before; the field descriptions say how to add them up.\n\n### Art\n\n`GET /replay-api/parses/{id}/art` says where BrawlTome serves this match's legend and map art: a manifest\nnaming the files, and the base address they sit under. A parse has art once its file is a BrawlTome match,\nwhich every ranked game is. Its export starts when the parse is done, and a done parse carries the same\n`art`, so polling the parse alone is enough.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 10 s or so. A match takes about a minute to draw, two when busy |\n| `ready` | `manifestUrl` points at the manifest, under `baseUrl` |\n| `none` | Nothing is drawn for this parse and nothing will be; both addresses are null |\n| `failed` | The last export failed. It is drawn again the next time BrawlTome rebuilds its art |\n\nOnly `queued` is worth polling. Sending the file again starts no new export, so `none` and `failed` stay as\nthey are until BrawlTome itself redraws.\n\n`@brawltome/replay-viewer` draws the match in these files. `getReplay` in `@brawltome/api-client` reads them\nwith the rest, so a page using both needs nothing from this endpoint.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
     }
   ],
   "components": {
@@ -2259,7 +2259,7 @@
       "get": {
         "operationId": "replayApi.timeline",
         "summary": "Get the full timeline",
-        "description": "Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 170 KB for a 2.5-minute 1v1 and 340 KB for a 2v2, about five times that without. Version 1 only adds fields, so ignore fields you don't know.",
+        "description": "Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1 and 400 KB for a 2v2 as long, six to seven times that without. Version 1 only adds fields, so ignore fields you don't know.",
         "tags": [
           "replay-api"
         ],
@@ -3666,6 +3666,181 @@
                         }
                       ],
                       "description": "Where players' moves reach: each use of a move over the steps in a row the game asked where it reaches, in the order they started. Only the players' own moves, not companions'. A part of a kind the game never asks about is left out. Null from older parser versions"
+                    },
+                    "hurtboxes": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "slot": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "from": {
+                                "type": "integer",
+                                "description": "Step of the first value"
+                              },
+                              "x": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "description": "One end of the capsule's line, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its x in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                              },
+                              "y": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "description": "One end of the capsule's line, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its y in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                              },
+                              "lineX": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "description": "From that end to the other end, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance across in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                              },
+                              "lineY": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "description": "From that end to the other end, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance down in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                              },
+                              "radius": {
+                                "type": "array",
+                                "items": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "description": "How far around the line the capsule reaches, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the radius in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox"
+                              }
+                            },
+                            "required": [
+                              "slot",
+                              "from",
+                              "x",
+                              "y",
+                              "lineX",
+                              "lineY",
+                              "radius"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Where each player can be hit: the capsule the game tests hits against, every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a move, so most steps are null. The first test at a step counts. A player the game stopped listing gets no values after that. Null from older parser versions"
+                    },
+                    "launches": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "step": {
+                                "type": "integer",
+                                "description": "Step of the hit"
+                              },
+                              "attacker": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "Player who hit, 0 when no player did"
+                              },
+                              "victim": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "description": "Player knocked back"
+                              },
+                              "move": {
+                                "type": "string",
+                                "description": "The power in the game data that hit, such as `AxeAir`"
+                              },
+                              "strength": {
+                                "type": "number",
+                                "description": "Length of the impulse the game hands on, to a tenth"
+                              },
+                              "angle": {
+                                "type": "number",
+                                "description": "Direction of the impulse in degrees, to a tenth: 0 to the right, 90 straight up, 180 to the left and negative downwards. Up is against the level's y, which points down"
+                              },
+                              "stunMs": {
+                                "type": "number",
+                                "description": "Stun in ms, 16 a step. A few moves take 5 ms off, so it is not always whole steps"
+                              },
+                              "di": {
+                                "type": "string",
+                                "description": "Directions the player held when the game turned the impulse by them, such as `up` or `down-left`. Empty when the game did not turn it, which is most hits"
+                              },
+                              "angleBeforeDi": {
+                                "anyOf": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "`angle` before that turn, null without one. The game may still change the impulse after the turn (it scales a downward one by the move), so the difference is not always the turn alone"
+                              }
+                            },
+                            "required": [
+                              "step",
+                              "attacker",
+                              "victim",
+                              "move",
+                              "strength",
+                              "angle",
+                              "stunMs",
+                              "di",
+                              "angleBeforeDi"
+                            ]
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Each hit that knocked a player back, in step order, as the game handed the knockback on. Hits that dealt no damage are here too, though `events` leaves them out. The drift from holding a direction in hitstun is in `motion`. Null from older parser versions"
                     }
                   },
                   "required": [
@@ -3686,7 +3861,9 @@
                     "objectLooks",
                     "stage",
                     "motion",
-                    "hitboxes"
+                    "hitboxes",
+                    "hurtboxes",
+                    "launches"
                   ]
                 }
               }

@@ -1,7 +1,23 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayTimelineInput } from '../src/index.ts'
-import { cameraBoundsOf, cameraTrack, hitboxesAt, objectsAt, poseAt, timelineFromReplay } from '../src/index.ts'
-import { replayHitboxes, replayMotion, replayStage, replayTimeline } from './replay-timeline-fixture.ts'
+import {
+  cameraBoundsOf,
+  cameraTrack,
+  hitboxesAt,
+  hurtboxesAt,
+  launchesAt,
+  objectsAt,
+  poseAt,
+  timelineFromReplay,
+} from '../src/index.ts'
+import {
+  replayHitboxes,
+  replayHurtboxes,
+  replayLaunches,
+  replayMotion,
+  replayStage,
+  replayTimeline,
+} from './replay-timeline-fixture.ts'
 
 describe('timelineFromReplay', () => {
   test("takes the api client's ReplayTimeline as it is", () => {
@@ -59,16 +75,20 @@ describe('timelineFromReplay', () => {
     expect(track.at(50)).toBeDefined()
   })
 
-  test('passes on the planned fields only when present', () => {
-    const plain = timelineFromReplay(replayTimeline())
+  test('leaves the stage out when the timeline carries none', () => {
+    expect('stage' in timelineFromReplay(replayTimeline())).toBe(false)
+  })
 
-    expect('stage' in plain || 'hitboxes' in plain || 'launches' in plain).toBe(false)
+  test("leaves the api's hurtboxes and launches out of the timeline, so hurtboxesAt and launchesAt find none", () => {
+    const timeline = timelineFromReplay({
+      ...replayTimeline(),
+      hurtboxes: replayHurtboxes(),
+      launches: replayLaunches(),
+    })
 
-    const launches = [
-      { step: 20, attacker: 2, target: 1, x: 0, y: 0, angle: 45, angleAfterDi: 50, knockback: 30, stunSteps: 12 },
-    ]
-
-    expect(timelineFromReplay({ ...replayTimeline(), launches }).launches).toBe(launches)
+    expect('hurtboxes' in timeline || 'launches' in timeline).toBe(false)
+    expect(hurtboxesAt(timeline, 20)).toEqual([])
+    expect(launchesAt(timeline, 31)).toEqual([])
   })
 
   test("leaves the api's motion and hitboxes out of the timeline, so hitboxesAt finds none", () => {

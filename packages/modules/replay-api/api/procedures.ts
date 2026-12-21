@@ -247,8 +247,8 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       summary: 'Get the full timeline',
       description:
         'Every step of the players and game objects, with the animations and looks they are drawn in. ' +
-        'Gzipped when the request has `Accept-Encoding: gzip`: about 170 KB for a 2.5-minute 1v1 and 340 KB for a ' +
-        '2v2, about five times that without. ' +
+        'Gzipped when the request has `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1 and 400 KB for a ' +
+        '2v2 as long, six to seven times that without. ' +
         "Version 1 only adds fields, so ignore fields you don't know.",
       tags,
       outputStructure: 'detailed',

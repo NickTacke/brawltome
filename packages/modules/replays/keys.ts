@@ -32,7 +32,7 @@ export function playbackKey(matchId: string, build: string, version: number): st
 // the trims of the replay api's data and timeline go up one whenever they keep something new, apart from the versions
 // the contracts carry, which only change when a field changes. 1 was the first trim of each
 export const REPLAY_DATA_TRIM = 2
-export const REPLAY_TIMELINE_TRIM = 4
+export const REPLAY_TIMELINE_TRIM = 5
 
 // trimmed from the line of one build by one trim. a new trim gives a new key, so data trimmed the old way is never
 // read again

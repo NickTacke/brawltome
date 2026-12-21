@@ -13,6 +13,8 @@ export type {
   ReplayEventOf,
   ReplayEventType,
   ReplayHitboxRun,
+  ReplayHurtbox,
+  ReplayLaunch,
   ReplayMatch,
   ReplayMatchResult,
   ReplayMotion,

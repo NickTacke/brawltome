@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { gzipSync } from 'node:zlib'
 import { replayTimelineSchema } from '@brawltome/contracts'
+import type { Dropped } from '../replay-timeline'
 import { trimReplayTimeline } from '../replay-timeline'
+import { lineHurtboxes, lineLaunches } from './fixtures/hurtboxes-launches'
 import type { InsightFixtureName } from './fixtures/insight-lines'
 import { insightFixtureNames, insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
@@ -19,6 +21,8 @@ type RawLine = {
     stage?: unknown
     motion?: unknown
     hitboxes?: unknown
+    hurtboxes?: unknown
+    launches?: unknown
   }
 }
 
@@ -305,16 +309,112 @@ describe('replay timeline', () => {
     ])
   })
 
+  test('tells how many hitbox parts it leaves out, and when no run is left', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+    const parts = (x: number | null) => [[0, x, 60, 45, 33]]
+
+    line.timeline.hitboxes = [
+      { player: 1, move: 'SwordNLight', from: 100, steps: [parts(null), parts(1), parts(null)] },
+    ]
+
+    trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    line.timeline.hitboxes = [{ player: 1, move: 'SwordNLight', from: 100, steps: [parts(null), [], parts(null)] }]
+    trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(dropped).toEqual([
+      { kind: 'entries', field: 'hitboxes', count: 2, isEmptied: false },
+      { kind: 'entries', field: 'hitboxes', count: 2, isEmptied: true },
+    ])
+  })
+
   test('tells of a field it drops for not fitting, and not of one the line leaves out', () => {
     const line = readFixtureLine()
-    const dropped: string[] = []
+    const dropped: Dropped[] = []
     const motion = lineMotion()
 
     motion['1'].x = [105, 'NaN', 7] as never
     line.timeline.motion = motion
 
-    expect(trimReplayTimeline(line, 'dev-1', (field) => dropped.push(field))?.motion).toBeNull()
-    expect(dropped).toEqual(['motion'])
+    expect(trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))?.motion).toBeNull()
+    expect(dropped).toEqual([{ kind: 'field', field: 'motion' }])
+  })
+
+  test("lists each player's hurtboxes with its slot, the numbers and untested steps as the line has them", () => {
+    const line = readFixtureLine()
+
+    line.timeline.hurtboxes = { ...lineHurtboxes(), '0': lineHurtboxes()['2'] }
+
+    const hurtboxes = trimmed(line).hurtboxes ?? []
+
+    expect(hurtboxes.map((player) => player.slot)).toEqual([1, 2])
+    expect(hurtboxes[0]).toEqual({ slot: 1, ...lineHurtboxes()['1'] } as never)
+    expect(hurtboxes[1]?.radius).toEqual([300, null, 50])
+  })
+
+  test('passes the launches on as the line has them', () => {
+    const line = readFixtureLine()
+
+    line.timeline.launches = lineLaunches()
+
+    expect(trimmed(line).launches).toEqual(lineLaunches() as never)
+  })
+
+  test('leaves out only a launch that does not fit, and tells how many', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+    const [first, second, third] = lineLaunches()
+
+    const misfits = [
+      { ...second, strength: null },
+      { ...second, angle: null },
+      { ...second, stunMs: null },
+      { ...second, victim: 0 },
+      { ...second, move: null },
+      { ...second, step: 50.5 },
+    ]
+
+    line.timeline.launches = [first, ...misfits, third]
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.launches?.map((launch) => launch.step)).toEqual([40, 648])
+    expect(dropped).toEqual([{ kind: 'entries', field: 'launches', count: 6, isEmptied: false }])
+  })
+
+  test('tells when no launch is left of the ones the line has', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+
+    line.timeline.launches = [{ ...lineLaunches()[0], victim: 'two' }]
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.launches).toEqual([])
+    expect(dropped).toEqual([{ kind: 'entries', field: 'launches', count: 1, isEmptied: true }])
+  })
+
+  test('drops hurtboxes or launches that do not fit on their own, tells of it, and keeps the rest', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+    const hurtboxes = lineHurtboxes()
+
+    hurtboxes['1'].radius = [725, 'NaN', null, 0] as never
+    line.timeline.hurtboxes = hurtboxes
+    line.timeline.launches = { 0: lineLaunches()[0] }
+    line.timeline.motion = lineMotion()
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.hurtboxes).toBeNull()
+    expect(timeline?.launches).toBeNull()
+    expect(timeline?.motion?.length).toBe(2)
+
+    expect(dropped).toEqual([
+      { kind: 'field', field: 'hurtboxes' },
+      { kind: 'field', field: 'launches' },
+    ])
   })
 
   test('what an older line does not record comes out empty', () => {
@@ -325,6 +425,8 @@ describe('replay timeline', () => {
       stage: null,
       motion: null,
       hitboxes: null,
+      hurtboxes: null,
+      launches: null,
       animations: [],
       playerLooks: [],
       objects: [],

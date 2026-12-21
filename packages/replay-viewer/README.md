@@ -131,7 +131,7 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `launches` | the launch angle, the angle after DI, and the stun left |
 
 The View menu in the control bar shows a toggle for each overlay the replay has data for, with the camera, and the
-speed when the viewer is narrow. Hurtboxes and launches aren't in replays yet.
+speed when the viewer is narrow. Replays carry hurtboxes and launches, but the viewer doesn't draw them yet.
 
 ## Keyboard
 

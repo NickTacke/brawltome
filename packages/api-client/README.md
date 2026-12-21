@@ -121,6 +121,8 @@ too:
 | `ReplayStage` | `timeline.stage`: the level's collision lines, respawns, camera bounds and blast zones |
 | `ReplayMotion` | one of `timeline.motion`: a player's place and velocity at every step |
 | `ReplayHitboxRun` | one of `timeline.hitboxes`: one use of a move, the parts it asked about step by step |
+| `ReplayHurtbox` | one of `timeline.hurtboxes`: a player's capsule at every step the game tested them |
+| `ReplayLaunch` | one of `timeline.launches`: a hit that knocked a player back, with its angle, stun and DI |
 
 ## Errors
 

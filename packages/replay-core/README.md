@@ -79,7 +79,7 @@ their feet.
 | `offscreenPlayersAt(timeline, step)`, `bubblesAt(view, players)`, `bubbleMatrix(bubble)` | the bubbles at the screen's edge for players out of view, see [Off screen](#off-screen) |
 | `stepAt`, `timeAt`, `durationMsOf`, `clampStep`, `stepMsOf` | between steps and milliseconds from the match's first step |
 | `stageFromReplay`, `segmentAt`, `collisionBoundsOf` | the level, see [The stage](#the-stage) |
-| `hitboxesAt`, `hurtboxesAt`, `launchesAt` | the planned fields at a step, see below; empty until a timeline carries them |
+| `hitboxesAt`, `hurtboxesAt`, `launchesAt` | the planned fields at a step, see below; empty until `timelineFromReplay` fills them |
 
 ### The stage
 
@@ -95,18 +95,25 @@ the camera bounds, the collision lines as `StageSegment`s and the blast zones. F
 | `segmentAt(segment, step)` | where a collision line is at a step, or undefined while it isn't there |
 | `collisionBoundsOf(stage)` | the box around the collision lines, the camera's `floor` option |
 
-### Motion and hitboxes
+### Motion, boxes and launches
 
-Newer timelines also carry `motion` (`ReplayMotion`: each player's place and velocity at every step, each number the
-change since the last step that had a value) and `hitboxes` (`ReplayHitboxRun`: each use of a move, with the parts the
-game asked about at each step). Both are null for replays parsed before the parser recorded them. `timelineFromReplay`
-doesn't read them yet, so `hitboxesAt` still finds none.
+Newer timelines also carry:
+
+- `motion` (`ReplayMotion`): each player's place and velocity at every step, each number the change since the last
+  step that had a value;
+- `hitboxes` (`ReplayHitboxRun`): each use of a move, with the parts the game asked about at each step;
+- `hurtboxes` (`ReplayHurtbox`): each player's capsule at the steps the game tested them, in the same deltas as
+  `motion`;
+- `launches` (`ReplayLaunch`): each hit that knocked a player back, with its strength, angle, stun and DI.
+
+Each is null for replays parsed before the parser recorded it. `timelineFromReplay` doesn't read them yet, so
+`hitboxesAt`, `hurtboxesAt` and `launchesAt` still find none.
 
 ### Planned fields
 
-Timelines will carry more than they do now: hit boxes in the shape `hitboxesAt` reads, hurtboxes, and launches with
-their knockback, stun and DI. Their shapes are exported as types (`BoxFrame`, `BoxShape`, `Launch`) and `Timeline` has
-room for them, so code can be written for them now. They are a plan and may change before the API carries them.
+`Timeline` has room for hit boxes, hurtboxes and launches in the shapes `hitboxesAt`, `hurtboxesAt` and `launchesAt`
+read, exported as types (`BoxFrame`, `BoxShape`, `Launch`), so code can be written for them now. Nothing fills them
+yet. They are a plan and may change when `timelineFromReplay` starts reading the API's fields into them.
 
 ## Tints
 

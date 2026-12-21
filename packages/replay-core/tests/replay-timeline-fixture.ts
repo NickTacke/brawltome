@@ -117,6 +117,8 @@ export function replayTimeline(): ReplayTimeline {
     stage: null,
     motion: null,
     hitboxes: null,
+    hurtboxes: null,
+    launches: null,
   }
 }
 
@@ -176,4 +178,35 @@ export function replayMotion(): NonNullable<ReplayTimeline['motion']> {
 
 export function replayHitboxes(): NonNullable<ReplayTimeline['hitboxes']> {
   return [{ player: 1, move: 'BaseNeutral', from: 20, steps: [[[0, 160, 60.5, 45, 33]], [[1, 161, 60, 45, 33]]] }]
+}
+
+// a player's capsule at three steps, the middle one untested, and one launch, as the api passes them on
+export function replayHurtboxes(): NonNullable<ReplayTimeline['hurtboxes']> {
+  return [
+    {
+      slot: 1,
+      from: 20,
+      x: [500, null, 10],
+      y: [-300, null, 0],
+      lineX: [0, null, 0],
+      lineY: [-400, null, 0],
+      radius: [250, null, 0],
+    },
+  ]
+}
+
+export function replayLaunches(): NonNullable<ReplayTimeline['launches']> {
+  return [
+    {
+      step: 30,
+      attacker: 2,
+      victim: 1,
+      move: 'SwordNLight',
+      strength: 21.4,
+      angle: 62.5,
+      stunMs: 336,
+      di: 'up',
+      angleBeforeDi: 45,
+    },
+  ]
 }
