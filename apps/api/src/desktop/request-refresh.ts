@@ -1,9 +1,9 @@
 import type { RefreshOutcomeContract } from '@brawltome/contracts'
 import type { PlayerRefreshReservations } from '@brawltome/player'
+import { sourceBudgetOpen } from '@brawltome/player'
 import type { PostgresRequestAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 import { requestInteractivePlayerRefresh } from '../interactive-player-refresh'
-import { sourceBudgetOpen } from '../player-name-verification'
 
 // desktop refreshes stop at this share of the V0 window, so the rest stays for people on the site
 export const opponentRefreshMaxUsageRatio = 0.75

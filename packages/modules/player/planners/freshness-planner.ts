@@ -1,6 +1,6 @@
 import { parseBoundedInteger } from '@brawltome/foundation'
-import type { FreshnessAttempt, RefreshRequestDemand } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
+import type { FreshnessAttempt, RefreshRequestDemand } from '../jobs/recently-viewed-refreshes'
 import type { SourceUsage } from './player-name-verification'
 import { sourceBudgetOpen } from './player-name-verification'
 import { requirePlayerRefreshHistory } from './player-refresh-history'

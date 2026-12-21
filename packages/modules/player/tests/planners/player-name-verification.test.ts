@@ -1,16 +1,19 @@
 import { describe, expect, test } from 'bun:test'
-import type { NameVerificationPreparation } from '@brawltome/player'
 import { SourceAdmissionLimitedError } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
-import { readFreshnessPlannerConfig } from '../src/freshness-planner'
+import type { NameVerificationPreparation } from '../../name-verification'
+import { readFreshnessPlannerConfig } from '../../planners/freshness-planner'
 import {
   createPlayerNameVerificationPlanner,
   executePlayerNameVerification,
   readPlayerNameVerificationConfig,
   sourceBudgetOpen,
-} from '../src/player-name-verification'
+} from '../../planners/player-name-verification'
 
-const config = readPlayerNameVerificationConfig({})
+// the Brawlhalla V0 admission window
+const v0WindowMs = 15 * 60 * 1000
+const readConfig = (env: NodeJS.ProcessEnv) => readPlayerNameVerificationConfig(env, v0WindowMs)
+const config = readConfig({})
 const candidate = { brawlhallaId: 7, playerName: 'New', v0Name: 'Old' }
 const backlog = { rename_signal: 2, demand: 3, team_name: 5, other: 40 }
 
@@ -80,19 +83,17 @@ describe('player name verification config', () => {
       windowMs: 15 * 60 * 1000,
     })
 
-    expect(readPlayerNameVerificationConfig({ PLAYER_NAME_VERIFICATION_PER_WINDOW: '0' }).perWindow).toBe(0)
+    expect(readConfig({ PLAYER_NAME_VERIFICATION_PER_WINDOW: '0' }).perWindow).toBe(0)
 
-    expect(readPlayerNameVerificationConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '0.25' }).maxUsageRatio).toBe(
-      0.25,
-    )
+    expect(readConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '0.25' }).maxUsageRatio).toBe(0.25)
 
-    expect(readPlayerNameVerificationConfig({ PLAYER_NAME_VERIFICATION_STALE_RECHECK_DAYS: '30' }).staleRecheckMs).toBe(
+    expect(readConfig({ PLAYER_NAME_VERIFICATION_STALE_RECHECK_DAYS: '30' }).staleRecheckMs).toBe(
       30 * 24 * 60 * 60 * 1000,
     )
 
-    expect(() => readPlayerNameVerificationConfig({ PLAYER_NAME_VERIFICATION_PER_WINDOW: '151' })).toThrow()
-    expect(() => readPlayerNameVerificationConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '0' })).toThrow()
-    expect(() => readPlayerNameVerificationConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '1.5' })).toThrow()
+    expect(() => readConfig({ PLAYER_NAME_VERIFICATION_PER_WINDOW: '151' })).toThrow()
+    expect(() => readConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '0' })).toThrow()
+    expect(() => readConfig({ PLAYER_NAME_VERIFICATION_MAX_USAGE_RATIO: '1.5' })).toThrow()
   })
 
   // the freshness planner keeps v0 usage at its own cap all day, so a lower cap here would never open

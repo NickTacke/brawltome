@@ -4,6 +4,7 @@ import type { BhApiClientOptions, RequestQueue } from '@brawltome/bhapi'
 import {
   BhApiClient,
   brawlhallaV0RequestLimit,
+  brawlhallaV0WindowMs,
   createBhApiRequestQueue,
   createBhApiV1RequestQueue,
 } from '@brawltome/bhapi'
@@ -19,6 +20,9 @@ import { checkModuleList } from '@brawltome/foundation'
 import { createLegendReferenceIndex, legendSlug, legends, normalizeWeaponName } from '@brawltome/game-data'
 import type { CareerLegendReference } from '@brawltome/player'
 import {
+  createFreshnessPlanner,
+  createPlayerNameVerificationExecutor,
+  createPlayerNameVerificationPlanner,
   createPostgresCareerPlayers,
   createPostgresLeaderboardPlayerNames,
   createPostgresLeaderboardRanked,
@@ -28,9 +32,13 @@ import {
   createPostgresProfileViews,
   createPostgresRankedCoverage,
   createPostgresRankedPlayers,
+  createRankedCoveragePlanner,
   createRankedCoverageRefreshes,
   createRecentlyViewedRefreshes,
   createSteamPlayerEvidenceResolver,
+  readFreshnessPlannerConfig,
+  readPlayerNameVerificationConfig,
+  readRankedCoveragePlannerConfig,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
 import type { Lease } from '@brawltome/queue'
@@ -62,7 +70,6 @@ import { Hono } from 'hono'
 import { internalSecretValid } from './auth/internal-secret'
 import { createWorkerDatabases } from './database-pools'
 import { createDiscoveryReconciliationBackoff } from './discovery-reconciliation-backoff'
-import { createFreshnessPlanner, readFreshnessPlannerConfig } from './freshness-planner'
 import { createHealthRoutes } from './health-routes'
 import {
   clanWeeklySnapshotScheduleDefinition,
@@ -75,13 +82,7 @@ import {
   readSourceBackgroundHeadroom,
 } from './operations-worker-config'
 import { runOperationsWorker } from './operations-worker-runtime'
-import {
-  createPlayerNameVerificationExecutor,
-  createPlayerNameVerificationPlanner,
-  readPlayerNameVerificationConfig,
-} from './player-name-verification'
 import { createPostgresReadiness } from './postgres-readiness'
-import { createRankedCoveragePlanner, readRankedCoveragePlannerConfig } from './ranked-coverage-planner'
 import { readAuthenticatedRefreshIpLimit, readPort, readRuntimeConfig } from './runtime-config'
 import { createRuntimeLifecycle } from './runtime-lifecycle'
 import { reconcileStatisticsCohort } from './statistics-cohort-reconciliation'
@@ -170,7 +171,7 @@ const rankedPlayers = createPostgresRankedPlayers(databases.main, {
   resolveCareerMainLegend: (brawlhallaId) => careerPlayers.mainLegendById(brawlhallaId),
 })
 
-const nameVerificationConfig = readPlayerNameVerificationConfig(process.env)
+const nameVerificationConfig = readPlayerNameVerificationConfig(process.env, brawlhallaV0WindowMs)
 
 const executePlayerNameVerification = createPlayerNameVerificationExecutor({
   config: nameVerificationConfig,
