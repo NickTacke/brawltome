@@ -128,8 +128,9 @@ Migrations still have to be backward compatible with the release that serves dur
 
 `bun run architecture:check` (`tooling/architecture`) enforces the boundaries:
 
-- A module's `package.json` exports only `.`, which is its `index.ts`. Other packages can't import deeper paths.
-- `@brawltome/foundation/testing` is test-only.
+- A module's `package.json` exports `.`, which is its `index.ts`, and only the subpaths the policy lists for it
+  (`allowedExports`). Other packages can't import deeper paths.
+- `@brawltome/foundation/testing` and a module's `./testing`, such as `@brawltome/replays/testing`, are test-only.
 - `@brawltome/foundation/migrations` is for tooling and tests only (`toolingOnlyExports` in the policy). No app or
   module can order or run migrations.
 - A module may import only the modules the policy lists for it (`capabilityDependencies` in

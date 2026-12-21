@@ -9,7 +9,6 @@ import { migratePostgres } from './migrations/postgres'
 import type { BrawltomeModule } from './module'
 import { checkModuleList } from './module'
 import type { ModuleLogger } from './module-runtime'
-import type { ObjectStore } from './object-store'
 
 export { expectTablesMatchDatabase } from './table-drift'
 
@@ -248,27 +247,4 @@ async function migrateOrDrop(
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
-}
-
-// keys() comes back sorted
-export function createMemoryObjectStore(): ObjectStore & { keys(): string[] } {
-  const objects = new Map<string, Uint8Array>()
-
-  return {
-    async put(key, body) {
-      objects.set(key, body.slice())
-    },
-
-    async get(key) {
-      return objects.get(key)?.slice() ?? null
-    },
-
-    async delete(key) {
-      objects.delete(key)
-    },
-
-    keys() {
-      return [...objects.keys()].sort()
-    },
-  }
 }

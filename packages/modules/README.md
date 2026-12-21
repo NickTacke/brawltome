@@ -29,7 +29,7 @@ Not every module needs every folder. Leave out the ones it has no use for.
 - Migrations live in the module that owns the table. When one needs another module's table to exist first, list that
   migration's identity in `requires`.
 - Tests go in `tests/` or in `*.test.ts` files. They are the only place that may import
-  `@brawltome/foundation/testing`.
+  `@brawltome/foundation/testing` or a module's `./testing`.
 
 ## Worked example
 
