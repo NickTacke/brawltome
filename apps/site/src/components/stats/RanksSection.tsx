@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { formatGrouped } from '../player/player-format'
+import { regionOption } from '../regions'
 import type { LadderBar, LadderTier } from './ladder'
 import {
+  chartStartRating,
   ladderBars,
   ladderOf,
   ladderTiers,
-  lowestRating,
   playersFrom,
   ratingOfPlace,
   ratingPerBar,
@@ -19,6 +20,8 @@ import type { LadderMode, RegionChoice } from './stats-data'
 const startRating = 1500
 const fewestForWinRate = 20
 const topPlace = 100
+const fewestForChart = 100
+const labelFlipsAt = 0.7
 
 const modeOptions = [
   { value: '1v1', label: '1v1' },
@@ -29,54 +32,78 @@ const modeOptions = [
 type RatingProps = { rating: number; onPick: (rating: number) => void }
 
 function RatingInput({ rating, onPick }: RatingProps) {
-  const tier = tierAt(rating)
-
   return (
-    <label className="mt-2 flex items-center gap-2 text-sm text-soft">
-      at
+    <label className="flex items-center gap-2.5 text-sm text-soft">
+      Your Elo:
       <input
         type="number"
         inputMode="numeric"
-        aria-label="Your Elo"
         value={rating}
         onFocus={(event) => event.target.select()}
         onChange={(event) => onPick(Number(event.target.value))}
-        className="numeric h-8 w-[4.5rem] rounded-control border border-line bg-transparent text-center text-base font-bold text-strong [appearance:textfield] focus:border-primary focus:outline-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="numeric h-9 w-[4.5rem] rounded-control border border-line bg-transparent text-center text-base font-bold text-strong [appearance:textfield] focus:border-primary focus:outline-none [&::-webkit-inner-spin-button]:appearance-none"
       />
-      Elo, <span style={{ color: tier.colour }}>{tier.name}</span>
     </label>
   )
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+type MarkerProps = { position: number; rating: number; share: number }
+
+function RatingMarker({ position, rating, share }: MarkerProps) {
+  const tier = tierAt(rating)
+
   return (
-    <div className="flex justify-between py-1.5">
-      <dt className="text-soft">{label}</dt>
-      <dd className="numeric font-bold text-strong">{value}</dd>
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 z-10 w-px bg-strong/80"
+      style={{ left: `${position * 100}%` }}
+    >
+      <div
+        className={`numeric absolute top-0 whitespace-nowrap ${position > labelFlipsAt ? 'right-3 text-right' : 'left-3'}`}
+      >
+        <div className="text-3xl leading-none font-bold tracking-tight text-strong">
+          {share > 0 ? `Top ${roundedShare(share)}` : 'Above everyone'}
+        </div>
+        <div className="mt-1.5 text-sm leading-none text-soft">
+          {formatGrouped(rating)} Elo, <span style={{ color: tier.colour }}>{tier.name}</span>
+        </div>
+      </div>
     </div>
   )
 }
 
-type SpreadProps = RatingProps & { bars: LadderBar[]; share: number; onPreview: (rating: number | null) => void }
+function TopPlaceMarker({ position }: { position: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-0 h-10 w-px bg-soft/60"
+      style={{ left: `${position * 100}%` }}
+    >
+      <span
+        className={`numeric absolute top-0 text-xs leading-none whitespace-nowrap text-soft ${position > labelFlipsAt ? 'right-2' : 'left-2'}`}
+      >
+        Top {topPlace}
+      </span>
+    </div>
+  )
+}
 
-function Spread({ bars, rating, share, onPick, onPreview }: SpreadProps) {
+type SpreadProps = RatingProps & {
+  bars: LadderBar[]
+  share: number
+  topRating: number | null
+  onPreview: (rating: number | null) => void
+}
+
+function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadProps) {
   const highest = Math.max(...bars.map(({ players }) => players), 1)
-  const position = Math.min(Math.max((rating - lowestRating) / (bars.length * ratingPerBar), 0), 1)
+  const positionOf = (elo: number) => Math.min(Math.max((elo - chartStartRating) / (bars.length * ratingPerBar), 0), 1)
 
   return (
-    <div className="relative pt-6" onMouseLeave={() => onPreview(null)}>
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 z-10 w-px bg-strong/80"
-        style={{ left: `${position * 100}%` }}
-      >
-        <span
-          className={`numeric absolute top-0 text-sm leading-none whitespace-nowrap text-soft ${position > 0.7 ? 'right-2' : 'left-2'}`}
-        >
-          <span className="font-bold text-strong">{formatGrouped(rating)}</span> top {roundedShare(share)}
-        </span>
-      </span>
-      <div className="flex h-44 items-end gap-0.5 max-sm:gap-px">
+    <div className="relative pt-16" onMouseLeave={() => onPreview(null)}>
+      <RatingMarker position={positionOf(rating)} rating={rating} share={share} />
+      {topRating !== null && <TopPlaceMarker position={positionOf(topRating)} />}
+      <div className="flex h-48 items-end gap-0.5 max-sm:h-40 max-sm:gap-px">
         {bars.map((bar) => (
           <button
             key={bar.rating}
@@ -99,8 +126,14 @@ function Spread({ bars, rating, share, onPick, onPreview }: SpreadProps) {
 }
 
 function Tiers({ tiers, total }: { tiers: LadderTier[]; total: number }) {
+  // on wide screens every tier sits under its own bars
+  const tierWidths = tiers.map(({ from, to }) => `minmax(0,${to - Math.max(from, chartStartRating)}fr)`).join(' ')
+
   return (
-    <div className="grid grid-cols-3 gap-y-4 border-t border-line pt-3 md:grid-cols-6">
+    <div
+      className="grid grid-cols-3 gap-y-4 border-t border-line pt-3 lg:grid-cols-(--tier-widths)"
+      style={{ '--tier-widths': tierWidths }}
+    >
       {tiers.map((tier) => (
         <div key={tier.name} className="numeric flex min-w-0 items-center gap-2.5 text-xs text-soft">
           <img src={`/images/banners/${tier.name}.png`} alt="" className="h-14 w-10 shrink-0 object-contain" />
@@ -124,37 +157,38 @@ export function RanksSection({ region }: { region: RegionChoice }) {
   const [picked, setPicked] = useState(startRating)
   const [previewed, setPreviewed] = useState<number | null>(null)
   const ladder = ladderOf(mode, region)
-  const total = Math.max(sum(ladder.players), 1)
-  const tiers = ladderTiers(ladder)
-  const topRating = ratingOfPlace(ladder, topPlace)
+  const total = sum(ladder.players)
   const shareAt = (rating: number) => playersFrom(ladder, rating) / total
   const marked = previewed ?? picked
 
-  const side = (
+  const controls = (
     <>
-      <Choices label="Mode" value={mode} options={modeOptions} onChange={setMode} />
-      <div className="numeric mt-5 text-[2.75rem] leading-none font-bold tracking-tight text-strong">
-        Top {roundedShare(shareAt(picked))}
-      </div>
       <RatingInput rating={picked} onPick={setPicked} />
-      <dl className="mt-4 divide-y divide-line/50 text-sm">
-        <Fact label={mode === '2v2' ? 'Teams' : 'Players'} value={formatGrouped(sum(ladder.players))} />
-        <Fact label="Diamonds" value={formatGrouped(tiers.at(-1)?.players ?? 0)} />
-        <Fact label="Top 100 starts at" value={topRating === null ? '–' : formatGrouped(topRating)} />
-      </dl>
+      <Choices label="Bracket" value={mode} options={modeOptions} onChange={setMode} />
     </>
   )
 
+  const note = `${formatGrouped(total)} ${mode === '2v2' ? 'teams' : 'players'}`
+
+  if (total < fewestForChart) {
+    return (
+      <StatsSection id="ranks" title="Ranks" note={note} controls={controls}>
+        <p className="py-10 text-soft">Too few from {regionOption(region)?.label} yet for a chart.</p>
+      </StatsSection>
+    )
+  }
+
   return (
-    <StatsSection id="ranks" title="Ranks" side={side}>
+    <StatsSection id="ranks" title="Ranks" note={note} controls={controls}>
       <Spread
         bars={ladderBars(ladder)}
         rating={marked}
         share={shareAt(marked)}
+        topRating={ratingOfPlace(ladder, topPlace)}
         onPick={setPicked}
         onPreview={setPreviewed}
       />
-      <Tiers tiers={tiers} total={total} />
+      <Tiers tiers={ladderTiers(ladder)} total={total} />
     </StatsSection>
   )
 }

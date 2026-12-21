@@ -4,7 +4,7 @@ import { regionOption } from '../regions'
 import { sum } from './ladder'
 import type { RankedRegion } from './regions'
 import { statsRegions } from './regions'
-import { Headline, StatsSection } from './StatsSection'
+import { StatsSection } from './StatsSection'
 import type { RegionChoice } from './stats-data'
 import { stats } from './stats-data'
 import { useLocalHour } from './use-local-hour'
@@ -12,6 +12,7 @@ import { useLocalHour } from './use-local-hour'
 const hoursPerDay = 24
 const hoursPerLabel = 6
 const hoursPerLabelLarge = 2
+const sampledPlayers = 'top 1,000 over the last 24 hours, in your time'
 
 function clockTime(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`
@@ -26,6 +27,25 @@ function localHours(region: RankedRegion, offsetHours: number): number[] {
 
 function peakHour(hours: number[]): number {
   return hours.indexOf(Math.max(...hours))
+}
+
+function Peak({ hours }: { hours: number[] }) {
+  return (
+    <span className="numeric text-sm text-soft">
+      Peak <span className="font-bold text-strong">{clockTime(peakHour(hours))}</span>
+    </span>
+  )
+}
+
+function hourLabel(hour: number, currentHour: number | null, labelEvery: number): string {
+  if (hour === currentHour) {
+    return 'Now'
+  }
+
+  // the word needs the room of its neighbours
+  const isNextToNow = currentHour !== null && Math.abs(hour - currentHour) <= labelEvery / 2
+
+  return hour % labelEvery === 0 && !isNextToNow ? String(hour).padStart(2, '0') : ''
 }
 
 type HourBarsProps = { hours: number[]; currentHour: number | null; heightClass: string; labelEvery: number }
@@ -45,8 +65,10 @@ function HourBars({ hours, currentHour, heightClass, labelEvery }: HourBarsProps
               style={{ height: `${Math.max(3, (games / busiest) * 100)}%` }}
             />
           </div>
-          <div className="numeric mt-1 h-4 text-[0.6875rem] whitespace-nowrap text-soft">
-            {hour % labelEvery === 0 ? String(hour).padStart(2, '0') : ''}
+          <div
+            className={`numeric mt-1 h-4 text-[0.6875rem] whitespace-nowrap ${hour === currentHour ? 'font-bold text-strong' : 'text-soft'}`}
+          >
+            {hourLabel(hour, currentHour, labelEvery)}
           </div>
           {hour === hovered && (
             <div className="numeric pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 rounded-control border border-line bg-ink px-2 py-1 text-xs whitespace-nowrap text-soft">
@@ -84,9 +106,7 @@ function AllRegions({ onRegion }: { onRegion: (region: RegionChoice) => void }) 
                 {regionOption(region)?.flag}
                 {regionOption(region)?.label}
               </button>
-              <span className="numeric text-soft">
-                Peak <span className="font-bold text-strong">{clockTime(peakHour(hours))}</span>
-              </span>
+              <Peak hours={hours} />
             </div>
             <HourBars hours={hours} currentHour={currentHour} heightClass="h-12" labelEvery={hoursPerLabel} />
           </div>
@@ -96,39 +116,23 @@ function AllRegions({ onRegion }: { onRegion: (region: RegionChoice) => void }) 
   )
 }
 
-function busiestRegion(offsetHours: number, hour: number): RankedRegion {
-  const games = (region: RankedRegion) => localHours(region, offsetHours)[hour] ?? 0
-
-  return statsRegions.reduce((busiest, region) => (games(region) > games(busiest) ? region : busiest))
-}
-
 export function HoursSection({ region, onRegion }: HoursSectionProps) {
   const { offsetHours, currentHour } = useLocalHour()
-  const hours = region === 'all' ? null : localHours(region, offsetHours)
-  const now = currentHour ?? 0
 
-  const side = (
-    <>
-      {hours ? (
-        <Headline note="busiest hour, in your time">{clockTime(peakHour(hours))}</Headline>
-      ) : (
-        <Headline note="most games around this hour">
-          <span className="text-3xl">{regionOption(busiestRegion(offsetHours, now))?.label}</span>
-        </Headline>
-      )}
-      <p className="mt-4 text-[0.8125rem] text-soft">
-        Ranked 1v1 games of each region's top 1,000 over the last 24 hours. White is now.
-      </p>
-    </>
-  )
+  if (region === 'all') {
+    return (
+      <StatsSection id="hours" title="Busiest hours" note={`Games by each region's ${sampledPlayers}`}>
+        <AllRegions onRegion={onRegion} />
+      </StatsSection>
+    )
+  }
+
+  const hours = localHours(region, offsetHours)
+  const note = `Games by ${regionOption(region)?.label}'s ${sampledPlayers}`
 
   return (
-    <StatsSection id="hours" title="Busiest hours" side={side}>
-      {hours ? (
-        <HourBars hours={hours} currentHour={currentHour} heightClass="h-40" labelEvery={hoursPerLabelLarge} />
-      ) : (
-        <AllRegions onRegion={onRegion} />
-      )}
+    <StatsSection id="hours" title="Busiest hours" note={note} controls={<Peak hours={hours} />}>
+      <HourBars hours={hours} currentHour={currentHour} heightClass="h-40" labelEvery={hoursPerLabelLarge} />
     </StatsSection>
   )
 }

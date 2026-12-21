@@ -2,7 +2,11 @@ import { ratingBands } from '../player/player-format'
 import type { Ladder, LadderMode, RegionChoice } from './stats-data'
 import { regionsIn, stats } from './stats-data'
 
-export const lowestRating = 700
+const lowestRating = 200
+
+// the few players below count in every share, but would only draw an empty stretch
+export const chartStartRating = 700
+
 const ratingStep = 10
 const stepsPerBar = 2
 
@@ -34,8 +38,10 @@ export function tierAt(rating: number): (typeof ratingBands)[number] {
 }
 
 export function ladderBars({ players }: Ladder): LadderBar[] {
-  return Array.from({ length: Math.ceil(players.length / stepsPerBar) }, (_, bar) => {
-    const first = bar * stepsPerBar
+  const firstShown = stepOf(chartStartRating)
+
+  return Array.from({ length: Math.ceil((players.length - firstShown) / stepsPerBar) }, (_, bar) => {
+    const first = firstShown + bar * stepsPerBar
     const rating = lowestRating + first * ratingStep
 
     return {

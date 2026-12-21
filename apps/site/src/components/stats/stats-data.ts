@@ -5,7 +5,7 @@ import sample from './sample.json'
 export type RegionChoice = RankedRegion | 'all'
 export type LadderMode = '1v1' | '2v2' | 'solo'
 
-// one entry per 10 elo from 700 up, the last one holds everyone above
+// one entry per 10 elo from 200 up, the last one holds everyone above
 export type Ladder = { players: number[]; games: number[]; wins: number[] }
 
 type SeasonChange = { last: number; margin: number }

@@ -5,7 +5,7 @@ export type LegendMetric = 'picks' | 'change' | 'oneTricks'
 
 type Metric = {
   label: string
-  headline: (name: string) => string
+  note: string
   legends: (region: RegionChoice) => LegendStats[]
   amount: (legend: LegendStats, region: RegionChoice) => number
   text: (amount: number) => string
@@ -35,21 +35,21 @@ function movedLegends(region: RegionChoice): LegendStats[] {
 export const legendMetrics: Record<LegendMetric, Metric> = {
   picks: {
     label: 'Picks',
-    headline: (name) => `${name}, most picked`,
+    note: 'Pick rate',
     legends: legendsByShare,
     amount: legendShare,
     text: percent,
   },
   change: {
     label: 'Up and down',
-    headline: (name) => `${name} pick rate since S${stats.season - 1}`,
+    note: `Pick rate change since Season ${stats.season - 1}`,
     legends: movedLegends,
     amount: shareChange,
     text: points,
   },
   oneTricks: {
     label: 'One-tricks',
-    headline: (name) => `of ${name} mains play little else`,
+    note: 'Mains who play little else,',
     legends: () =>
       stats.legends
         .filter(({ mains }) => mains >= fewestMains)

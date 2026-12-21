@@ -1,31 +1,21 @@
 import type { ReactNode } from 'react'
 
-type StatsSectionProps = { id: string; title: string; side: ReactNode; children: ReactNode }
+type StatsSectionProps = { id: string; title: string; note?: string; controls?: ReactNode; children: ReactNode }
 
-// every section reads the same way: the answer and its controls on the left, the picture on the right
-export function StatsSection({ id, title, side, children }: StatsSectionProps) {
+export function StatsSection({ id, title, note, controls, children }: StatsSectionProps) {
   return (
-    <section
-      aria-labelledby={id}
-      className="grid gap-x-14 gap-y-5 border-t border-line/60 py-8 xl:grid-cols-[17rem_minmax(0,1fr)]"
-    >
-      <div className="min-w-0 self-start xl:sticky xl:top-8">
-        <h2 id={id} className="text-xl font-bold text-strong">
-          {title}
-        </h2>
-        {side}
+    <section aria-labelledby={id} className="border-t border-line/60 py-8">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h2 id={id} className="text-xl font-bold text-strong">
+            {title}
+          </h2>
+          {note && <p className="numeric text-sm text-soft">{note}</p>}
+        </div>
+        {controls && <div className="flex flex-wrap items-center gap-x-8 gap-y-2">{controls}</div>}
       </div>
-      <div className="min-w-0">{children}</div>
+      {children}
     </section>
-  )
-}
-
-export function Headline({ children, note }: { children: ReactNode; note: ReactNode }) {
-  return (
-    <div className="mt-3">
-      <div className="numeric text-[2.75rem] leading-none font-bold tracking-tight text-strong">{children}</div>
-      <div className="mt-2 text-sm text-soft">{note}</div>
-    </div>
   )
 }
 
@@ -36,16 +26,17 @@ type ChoicesProps<Value extends string> = {
   onChange: (value: Value) => void
 }
 
+// marked by colour alone, like the leaderboard's tabs
 export function Choices<Value extends string>({ label, value, options, onChange }: ChoicesProps<Value>) {
   return (
-    <fieldset aria-label={label} className="mt-3 flex w-fit rounded-control border border-line p-0.5">
+    <fieldset aria-label={label} className="flex gap-5">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`h-7 rounded-[0.3125rem] px-2.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-colors ${option.value === value ? 'bg-white/[0.1] text-strong' : 'text-soft hover:text-strong'}`}
+          className={`h-9 text-sm font-semibold whitespace-nowrap transition-colors ${option.value === value ? 'text-strong' : 'text-soft hover:text-text'}`}
         >
           {option.label}
         </button>

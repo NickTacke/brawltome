@@ -6,12 +6,12 @@ import { regionOption } from '../regions'
 import { LegendDetail } from './LegendDetail'
 import type { LegendMetric } from './legend-metrics'
 import { legendMetrics, metricOptions } from './legend-metrics'
-import { Choices, Headline, StatsSection } from './StatsSection'
+import { Choices, StatsSection } from './StatsSection'
 import type { LegendStats, RegionChoice } from './stats-data'
 import { legendShare, percent, pickRegion, points, shareChange, stats } from './stats-data'
 import { WeaponFilter } from './WeaponFilter'
 
-const tileRem = 4
+const tileRem = 4.25
 const collapsedRows = 2
 const tallestBarRem = 5
 
@@ -67,16 +67,11 @@ function LegendCard({ legend, region }: { legend: LegendStats; region: RegionCho
   )
 }
 
-function SampleNote({ region }: { region: RegionChoice }) {
-  const shown = pickRegion(region)
+function sampleNote(region: RegionChoice, shown: RegionChoice): string {
   const players = shown === 'all' ? stats.players : stats.regionPlayers[shown]
+  const sample = `${formatGrouped(players)} Platinum and Diamond players`
 
-  return (
-    <p className="numeric mt-4 text-[0.8125rem] text-soft">
-      {shown === region ? '' : `Not enough players from ${regionOption(region)?.label} yet, so this is global. `}
-      From {formatGrouped(players)} Platinum and Diamond players.
-    </p>
-  )
+  return shown === region ? sample : `${sample} worldwide, too few from ${regionOption(region)?.label} yet`
 }
 
 export function LegendsSection({ region }: { region: RegionChoice }) {
@@ -86,25 +81,14 @@ export function LegendsSection({ region }: { region: RegionChoice }) {
   const metric = legendMetrics[metricKey]
   const legends = metric.legends(shown).filter((legend) => weapon === null || legend.weapons.includes(weapon))
   const highest = Math.max(...metric.legends(shown).map((legend) => Math.abs(metric.amount(legend, shown))), 0.001)
-  const [first] = legends
-
-  const side = (
-    <>
-      <Choices label="Show" value={metricKey} options={metricOptions} onChange={setMetricKey} />
-      {first && (
-        <div className="mt-5 flex items-center gap-3">
-          <img src={legendAvatarUrl(first.key)} alt="" className="size-16 rounded-lg bg-raised object-cover" />
-          <div className="-mt-3">
-            <Headline note={metric.headline(first.name)}>{metric.text(metric.amount(first, shown))}</Headline>
-          </div>
-        </div>
-      )}
-      <SampleNote region={region} />
-    </>
-  )
 
   return (
-    <StatsSection id="legends" title="Legends" side={side}>
+    <StatsSection
+      id="legends"
+      title="Legends"
+      note={`${metric.note} among ${sampleNote(region, shown)}`}
+      controls={<Choices label="Show" value={metricKey} options={metricOptions} onChange={setMetricKey} />}
+    >
       <WeaponFilter region={shown} weapon={weapon} onWeapon={setWeapon} />
       <div className="mt-5">
         <TileGrid
