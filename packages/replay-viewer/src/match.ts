@@ -21,7 +21,7 @@ export type Match = {
   slots: number[]
   bounds: Rect
   // whether the timeline records what an overlay shows
-  has: { inputs: boolean; hitboxes: boolean; hurtboxes: boolean; launches: boolean; stun: boolean }
+  has: { inputs: boolean; hitboxes: boolean; stage: boolean; hurtboxes: boolean; launches: boolean; stun: boolean }
   colors: Map<number, string>
   names: Map<number, string>
   // the slots with teammates next to each other, for anything that lists the players
@@ -46,7 +46,8 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
 
   const has = {
     inputs: hasSeries(timeline, 'input'),
-    hitboxes: (timeline.hitboxes?.length ?? 0) > 0,
+    hitboxes: (source.hitboxes?.length ?? 0) > 0,
+    stage: (timeline.stage?.platforms?.length ?? 0) > 0,
     hurtboxes: (timeline.hurtboxes?.length ?? 0) > 0,
     launches: (timeline.launches?.length ?? 0) > 0,
     stun: hasSeries(timeline, 'hitstun'),
@@ -100,6 +101,19 @@ export function cameraFor(match: Match, speed: number, aspectRatio: number): Cam
   cameras.set(match.timeline, kept)
 
   return track
+}
+
+// the whole stage camera shows the camera bounds, or the blast zones and the room past them while those are drawn
+export function wholeStageView(match: Match, isShowingBlastZones: boolean): Rect {
+  const zones = match.timeline.stage?.blastZones
+
+  if (!isShowingBlastZones || !zones) {
+    return match.bounds
+  }
+
+  const extra = zones.extra ?? 0
+
+  return { x: zones.x - extra, y: zones.y - extra, width: zones.width + extra * 2, height: zones.height + extra * 2 }
 }
 
 // withPlayers names and colours each slot from the replay's players, else P1, P2 in the viewer's palette

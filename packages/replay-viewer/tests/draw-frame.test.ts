@@ -240,3 +240,34 @@ describe('damage tags', () => {
     expect(textsOf(off.ctx)).toEqual([])
   })
 })
+
+describe('the stage overlay', () => {
+  test('draws the hard and soft collision lines and leaves out triggers', () => {
+    const stage = {
+      step: 0,
+      collisionTypes: [
+        [1, 'HardCollision'],
+        [2, 'SoftCollision'],
+        [4, 'TriggerCollision'],
+      ] as Array<[number, string]>,
+      collisions: [
+        { type: 1, line: [0, 400, 1000, 400] as [number, number, number, number] },
+        { type: 2, line: [100, 200, 300, 200] as [number, number, number, number] },
+        { type: 4, line: [700, 50, 900, 50] as [number, number, number, number] },
+      ],
+      respawns: [],
+      cameraBounds: [-1000, -800, 3000, 1600] as [number, number, number, number],
+    }
+
+    const match = prepareMatch({ ...viewerTimeline(), stage })
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, stage: true }
+    const frame = { ...frameAt(0, recordingArt([])), match, overlays }
+
+    drawFrame(frame)
+
+    expect(movesOf(frame.ctx)).toEqual([
+      [0, 400],
+      [100, 200],
+    ])
+  })
+})

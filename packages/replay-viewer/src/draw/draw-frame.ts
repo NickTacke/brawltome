@@ -3,7 +3,6 @@
 import type { Bubble, Matrix, ObjectPose, PlayerPose, Rect, ReplayLook } from '@brawltome/replay-core'
 import {
   bubblesBySlot,
-  hitboxesAt,
   hurtboxesAt,
   intoBubble,
   launchesAt,
@@ -16,10 +15,12 @@ import {
 } from '@brawltome/replay-core'
 import type { ArtAdapter, BubbleDrawing, PlayerDrawing } from '../art-adapter'
 import { toError } from '../errors'
+import { hitboxPartsAt } from '../hitbox-runs'
 import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
-import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
+import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
+import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import { drawTag, stackTags, tagHeightOf, tagPointOf, tagSizeFor, tagWidthOf } from './draw-tags'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
@@ -100,6 +101,24 @@ function drawStage(frame: Frame): void {
   const stage = { view, bounds: match.bounds, stage: level, scale, width, height, levelToCanvas, pixelRatio }
 
   inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
+}
+
+// over the level's art and under the players, as the game lays the lines under its fighters
+function drawStageLines(frame: Frame): void {
+  const { overlays, match, step, scale } = frame
+  const stage = match.timeline.stage
+
+  if (!overlays.stage || !stage) {
+    return
+  }
+
+  inLevel(frame, 'the collision lines', () => drawCollisions(frame.ctx, stage, step, scale))
+
+  if (stage.blastZones) {
+    const zones = stage.blastZones
+
+    inLevel(frame, 'the blast zones', () => drawBlastZones(frame.ctx, zones, scale))
+  }
 }
 
 function drawObject(frame: Frame, pose: ObjectPose): boolean {
@@ -339,7 +358,9 @@ function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void
   }
 
   if (overlays.hitboxes) {
-    inLevel(frame, 'hitboxes', () => drawBoxes(frame.ctx, hitboxesAt(match.timeline, step), HITBOX_STYLE, scale))
+    const parts = hitboxPartsAt(match.source.hitboxes ?? [], step)
+
+    inLevel(frame, 'hitboxes', () => drawHitboxParts(frame.ctx, parts, match.colors, scale))
   }
 
   drawLaunches(frame, poses)
@@ -362,6 +383,7 @@ export function drawFrame(input: FrameInput): boolean {
   frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
   frame.ctx.clearRect(0, 0, frame.width, frame.height)
   drawStage(frame)
+  drawStageLines(frame)
   drawPaths(frame)
 
   const isBehindWhole = drawObjects(frame, objects, true)
