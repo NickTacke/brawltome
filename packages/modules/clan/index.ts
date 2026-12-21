@@ -11,23 +11,15 @@ export { createPostgresClanDiscoverySource } from './db/postgres-clan-discovery-
 export { type ClanQueries, createPostgresClans } from './db/postgres-clans'
 export { createPostgresWeeklySnapshots, type PostgresWeeklySnapshots } from './db/postgres-weekly-snapshots'
 export type { ClanProvenance } from './domain/provenance'
+export { type ClanJobDependencies, createClanJobs } from './jobs/clan-jobs'
 export { clanRefreshContract } from './jobs/clan-refresh-contract'
-export {
-  type ClanRefreshJobDependencies,
-  createClanRefreshJob,
-} from './jobs/clan-refresh-job'
 export {
   type ClanRefreshReservations,
   createClanRefreshReservations,
   reserveClanRefresh,
 } from './jobs/clan-refresh-reservation'
 export { clanWeeklySnapshotContract } from './jobs/clan-weekly-snapshot-contract'
-export {
-  type ClanWeeklySnapshotJobDependencies,
-  clanWeeklySnapshotIntervalMs,
-  createClanWeeklySnapshotJob,
-  defaultClanWeeklySnapshotSliceGuilds,
-} from './jobs/clan-weekly-snapshot-job'
+export { clanWeeklySnapshotIntervalMs, defaultClanWeeklySnapshotSliceGuilds } from './jobs/clan-weekly-snapshot-job'
 export { reconcileClanWeeklySnapshotSchedule } from './jobs/clan-weekly-snapshot-schedule'
 export type { ClanSource } from './jobs/refresh-clan'
 export { type ClanRequesterResolution, requestInteractiveClanRefresh } from './refresh/interactive-refresh'
