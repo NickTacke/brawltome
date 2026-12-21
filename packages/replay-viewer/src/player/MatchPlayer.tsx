@@ -227,7 +227,9 @@ function isPlayerInfo(value: unknown): value is PlayerInfo {
 
 function useViewState(props: ViewOptions) {
   const [camera, setCamera] = useControllable(props.camera, props.defaultCamera ?? 'game', props.onCameraChange)
-  const controlledOverlays = props.overlays === undefined ? undefined : overlaysWith(props.overlays)
+  const { overlays: given } = props
+  // the same object while the page passes the same one, or each render of the page draws the frame again
+  const controlledOverlays = useMemo(() => (given === undefined ? undefined : overlaysWith(given)), [given])
 
   const [overlays, setOverlays] = useControllable(
     controlledOverlays,

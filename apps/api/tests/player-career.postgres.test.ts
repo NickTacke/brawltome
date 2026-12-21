@@ -147,11 +147,6 @@ const populatedLegend = {
   timeheldweapontwo: 100,
 }
 
-const resolveLegend = (legendId: number, legendNameKey: string) =>
-  legendId === 3 && legendNameKey === 'bodvar'
-    ? { legendId, legendNameKey, weaponOne: 'Hammer', weaponTwo: 'Sword' }
-    : null
-
 async function expireLease(operationId: string) {
   const control = postgres(connectionString, { max: 1 })
 
@@ -180,7 +175,6 @@ describe('Players-owned canonical career state', () => {
       91913839,
       { caller: 'on-demand' },
       effectFor(lease),
-      resolveLegend,
     )
 
     expect(await operations.beginInteractiveSection(lease, 'stats')).toBe('already-applied')
@@ -226,7 +220,6 @@ describe('Players-owned canonical career state', () => {
           brawlhallaId,
           { caller: 'on-demand' },
           effectFor(lease),
-          resolveLegend,
         )
 
         expect(await operations.complete(lease)).toBe('transitioned')
@@ -258,7 +251,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(initialLease),
-        resolveLegend,
       )
 
       await operations.complete(initialLease)
@@ -282,7 +274,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(repairLease),
-        resolveLegend,
       )
 
       await operations.complete(repairLease)
@@ -316,7 +307,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(renamedLease),
-        resolveLegend,
       )
 
       await operations.complete(renamedLease)
@@ -337,7 +327,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(ambiguousLease),
-        resolveLegend,
       )
 
       await operations.complete(ambiguousLease)
@@ -361,7 +350,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(corroboratedAmbiguousLease),
-        resolveLegend,
       )
 
       await operations.complete(corroboratedAmbiguousLease)
@@ -396,7 +384,6 @@ describe('Players-owned canonical career state', () => {
       brawlhallaId,
       { caller: 'on-demand' },
       effectFor(firstLease),
-      resolveLegend,
     )
 
     await operations.complete(firstLease)
@@ -446,7 +433,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(retryLease),
-        resolveLegend,
       ),
     ).rejects.toThrow('career.legends must be an array')
 
@@ -463,7 +449,6 @@ describe('Players-owned canonical career state', () => {
       brawlhallaId,
       { caller: 'on-demand' },
       effectFor(retryLease),
-      resolveLegend,
     )
 
     await operations.complete(retryLease)
@@ -520,7 +505,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(firstLease),
-        resolveLegend,
       ),
     ).rejects.toThrow('career.legends must be an array')
 
@@ -543,7 +527,6 @@ describe('Players-owned canonical career state', () => {
       brawlhallaId,
       { caller: 'on-demand' },
       effectFor(retry),
-      resolveLegend,
     )
 
     await operations.complete(retry)
@@ -573,7 +556,6 @@ describe('Players-owned canonical career state', () => {
           brawlhallaId,
           { caller: 'on-demand' },
           effectFor(lease),
-          resolveLegend,
         ),
       ).resolves.toBe('applied')
 
@@ -615,7 +597,6 @@ describe('Players-owned canonical career state', () => {
           brawlhallaId,
           { caller: 'on-demand' },
           effectFor(oldLease),
-          resolveLegend,
         ),
         refreshCanonicalCareerPlayer(
           players,
@@ -623,7 +604,6 @@ describe('Players-owned canonical career state', () => {
           brawlhallaId,
           { caller: 'on-demand' },
           effectFor(newLease),
-          resolveLegend,
         ),
       ])
 
@@ -654,7 +634,6 @@ describe('Players-owned canonical career state', () => {
       brawlhallaId,
       { caller: 'on-demand' },
       effectFor(lease),
-      resolveLegend,
     )
 
     const careerSuccess = await careerPlayers.byId(brawlhallaId)
@@ -696,7 +675,6 @@ describe('Players-owned canonical career state', () => {
         brawlhallaId,
         { caller: 'on-demand' },
         effectFor(lease),
-        resolveLegend,
       ),
     ).rejects.toThrow('lease lost')
 
@@ -722,7 +700,6 @@ describe('Players-owned canonical career state', () => {
       brawlhallaId,
       { caller: 'on-demand' },
       effectFor(lease),
-      resolveLegend,
     )
 
     expect(await operations.beginInteractiveSection(lease, 'stats')).toBe('already-applied')

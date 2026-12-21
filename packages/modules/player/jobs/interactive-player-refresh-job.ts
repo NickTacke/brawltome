@@ -3,7 +3,6 @@ import { allSectionsCommitted, defineJob, runSections } from '@brawltome/queue'
 import type { CanonicalCareerEffect, PostgresCareerPlayers } from '../career/postgres'
 import type { V0CareerSource } from '../career/refresh'
 import { refreshCanonicalCareerPlayer } from '../career/refresh'
-import type { CareerLegendResolver } from '../career/source'
 import type { CanonicalRankedEffect, PostgresRankedPlayers } from '../ranked/postgres'
 import type { V0RankedSource } from '../ranked/refresh'
 import { refreshCanonicalRankedPlayer } from '../ranked/refresh'
@@ -20,7 +19,6 @@ export type InteractivePlayerRefreshJobDependencies = {
   // the Brawlhalla client, with every call going through this section's admission
   createAdmittedSource(admitSource: SourceAdmitter): PlayerRefreshSource
   isPrimaryMonitoringTarget(assignmentId: string, brawlhallaId: number): Promise<boolean>
-  resolveLegendReference: CareerLegendResolver
 }
 
 type PlayerRefreshLease = Lease<InteractivePlayerRefreshPayload>
@@ -118,14 +116,7 @@ async function refreshSection(
     return
   }
 
-  await refreshCanonicalCareerPlayer(
-    dependencies.careerPlayers,
-    source,
-    brawlhallaId,
-    { caller },
-    careerEffect(lease),
-    dependencies.resolveLegendReference,
-  )
+  await refreshCanonicalCareerPlayer(dependencies.careerPlayers, source, brawlhallaId, { caller }, careerEffect(lease))
 }
 
 export function createInteractivePlayerRefreshJob(

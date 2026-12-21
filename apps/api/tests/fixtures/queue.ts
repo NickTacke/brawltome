@@ -75,7 +75,6 @@ export const idlePlayerDependencies: WorkerPlayerDependencies = {
   rankedPlayers: {} as WorkerPlayerDependencies['rankedPlayers'],
   careerPlayers: {} as WorkerPlayerDependencies['careerPlayers'],
   createBrawlhallaClient: () => ({}) as ReturnType<WorkerPlayerDependencies['createBrawlhallaClient']>,
-  resolveLegendReference: () => null,
   verifyName: async () => undefined,
 }
 
@@ -285,7 +284,6 @@ export function createScriptedPlayerRefreshJob(
       },
     }),
     isPrimaryMonitoringTarget: async () => true,
-    resolveLegendReference: () => null,
   }
 
   const job = createInteractivePlayerRefreshJob(dependencies) as JobDefinition<unknown>

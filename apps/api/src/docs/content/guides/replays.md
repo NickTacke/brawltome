@@ -88,7 +88,7 @@ export const replay = async (id: string) => {
 | `failed` | | `id`, `reason`, `match` when it was read | it can't be played back |
 
 `reason` is one of `patch-not-supported`, `parse-failed`, `expired`, `no-timeline`, `no-art` or `art-failed`. The
-[api-client page](/docs/api-client) says what each means.
+[api-client page](/docs/api-client#why-a-replay-failed) says what each means.
 
 ## Without the packages
 

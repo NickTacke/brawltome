@@ -166,7 +166,6 @@ describe('Primary Player monitoring', () => {
     const refreshJob = createInteractivePlayerRefreshJob({
       rankedPlayers,
       careerPlayers,
-      resolveLegendReference: () => null,
       isPrimaryMonitoringTarget: async (assignmentId, targetBrawlhallaId) => {
         const current = await accounts.primaryMonitoring.readSnapshot()
 

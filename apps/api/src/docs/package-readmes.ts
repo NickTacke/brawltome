@@ -1,6 +1,6 @@
 export type PackageReadmes = { 'api-client': string; 'replay-viewer': string; 'replay-core': string }
 
-// read as files, not imported: the app may not depend on a published package, only show its README
+// read as files: a package doesn't export its README
 const packagesFolder = new URL('../../../../packages/', import.meta.url)
 
 async function readPackageReadme(name: keyof PackageReadmes): Promise<string> {

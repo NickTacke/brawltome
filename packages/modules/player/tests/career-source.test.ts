@@ -52,14 +52,9 @@ const completeSnapshot = {
   ],
 }
 
-const resolveLegend = (legendId: number, legendNameKey: string) =>
-  legendId === 3 && legendNameKey === 'bodvar'
-    ? { legendId: 3, legendNameKey: 'bodvar', weaponOne: 'Hammer', weaponTwo: 'Sword' }
-    : null
-
 describe('V0 career snapshot source contract', () => {
   test('maps one complete observation and preserves exact decimal damage', () => {
-    expect(decodeV0CareerSnapshot(completeSnapshot, 91913839, resolveLegend)).toEqual({
+    expect(decodeV0CareerSnapshot(completeSnapshot, 91913839)).toEqual({
       brawlhallaId: 91913839,
       name: 'Measured Zero',
       guild: { guildId: 2_616_365, guildName: 'Son of God' },
@@ -110,13 +105,13 @@ describe('V0 career snapshot source contract', () => {
   })
 
   test.each([undefined, null])('maps authoritative guild absence from %p', (clan) => {
-    expect(decodeV0CareerSnapshot({ ...completeSnapshot, clan }, 91913839, resolveLegend).guild).toBeNull()
+    expect(decodeV0CareerSnapshot({ ...completeSnapshot, clan }, 91913839).guild).toBeNull()
   })
 
   test.each(['MÃ¼ller', 'Müller', 'Player 😀', '日本語', 'Привет', 'Â©', 'MÃ(ller', 'MÃ\u0083Â¼ller'])(
     'preserves the observed V0 name %p until persistence can corroborate it',
     (name) => {
-      expect(decodeV0CareerSnapshot({ ...completeSnapshot, name }, 91913839, resolveLegend).name).toBe(name)
+      expect(decodeV0CareerSnapshot({ ...completeSnapshot, name }, 91913839).name).toBe(name)
     },
   )
 
@@ -132,7 +127,7 @@ describe('V0 career snapshot source contract', () => {
   })
 
   test('accepts an authoritative empty legend collection', () => {
-    const decoded = decodeV0CareerSnapshot({ ...completeSnapshot, legends: [] }, 91913839, resolveLegend)
+    const decoded = decodeV0CareerSnapshot({ ...completeSnapshot, legends: [] }, 91913839)
 
     expect(decoded.legends).toEqual([])
     expect(decoded.weapons).toEqual([])
@@ -158,11 +153,12 @@ describe('V0 career snapshot source contract', () => {
     { ...completeSnapshot, legends: [completeSnapshot.legends[0], completeSnapshot.legends[0]] },
     { ...completeSnapshot, legends: [{ ...completeSnapshot.legends[0], wins: -1 }] },
   ])('rejects partial, contradictory, or malformed observations %#', (payload: unknown) => {
-    expect(() => decodeV0CareerSnapshot(payload, 91913839, resolveLegend)).toThrow()
+    expect(() => decodeV0CareerSnapshot(payload, 91913839)).toThrow()
   })
 
   test('omits an unresolved new legend without discarding the valid profile', () => {
-    const decoded = decodeV0CareerSnapshot(completeSnapshot, 91913839, () => null)
+    const newLegend = { ...completeSnapshot.legends[0], legend_id: 9_999, legend_name_key: 'brand new legend' }
+    const decoded = decodeV0CareerSnapshot({ ...completeSnapshot, legends: [newLegend] }, 91913839)
 
     expect(decoded.name).toBe('Measured Zero')
     expect(decoded.combat.matchTime).toBe(600)
