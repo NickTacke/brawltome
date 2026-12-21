@@ -41,7 +41,8 @@ field.
 
 The sidebar sits on a darker rail, split from the page by one line; the page runs to the window's edges.
 
-The sidebar starts with the logo and the search field on one row, then lists the pages. Only an API area has an icon,
+The sidebar starts with the logo and the search field on one row, both `--control-height` tall with the bar's 16px
+around them, then lists the pages. Only an API area has an icon,
 one for what it is about (`icons.ts`), so a long list of areas stays easy to scan. Sections show only for the page
 you are on, hanging off a line under where the icon sits.
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
