@@ -1,6 +1,5 @@
 import type { RefreshOutcomeContract } from '@brawltome/contracts'
-import type { PlayerRefreshReservations } from '@brawltome/player'
-import type { ActorAdmission, AdmissionActor } from '@brawltome/request-admission'
+import type { PlayerRefreshReservations } from '../jobs/player-refresh-reservation'
 
 const temporarilyUnavailable = {
   outcome: 'temporarilyUnavailable' as const,
@@ -13,16 +12,22 @@ const otherRefreshRunning = {
   retry: { kind: 'after' as const, afterSeconds: 2 },
 }
 
-type ActorResolution = AdmissionActor | RefreshOutcomeContract
+export type RequesterAdmission = { outcome: 'admitted' } | { outcome: 'rate-limited'; retryAfterSeconds: number }
 
-interface InteractivePlayerRefreshRequest {
+// admit charges the requester once per reservation key
+export type AdmittableRequester = { admit(reservationKey: string): Promise<RequesterAdmission> }
+
+export type RequesterResolution = AdmittableRequester | { refusal: RefreshOutcomeContract }
+
+export interface InteractivePlayerRefreshRequest {
   brawlhallaId: number
   dedupeKey: string
   staleSections: Array<'ranked' | 'stats'>
   provenance: { source: string; requestedBy?: string }
   playerRefreshReservations: PlayerRefreshReservations
-  requestAdmission: ActorAdmission
-  resolveActor: () => Promise<ActorResolution> | ActorResolution
+  // whether a requester was already charged under this reservation key
+  hasAdmission(reservationKey: string): Promise<boolean>
+  resolveRequester: () => Promise<RequesterResolution> | RequesterResolution
   onError?: (error: unknown) => void
 }
 
@@ -50,7 +55,7 @@ async function isStillActive(request: InteractivePlayerRefreshRequest, active: A
     return true
   }
 
-  if (await request.requestAdmission.hasActorReservation(active.operationId)) {
+  if (await request.hasAdmission(active.operationId)) {
     await reservations.activateAdmittedInteractivePlayerRefresh(active.operationId)
 
     return true
@@ -99,7 +104,7 @@ async function answerWithoutChange(request: InteractivePlayerRefreshRequest): Pr
 // a queued refresh missing the visitor's sections becomes theirs, so they're admitted as if it were their own
 async function takeOver(
   request: InteractivePlayerRefreshRequest,
-  actor: AdmissionActor,
+  requester: AdmittableRequester,
 ): Promise<RefreshOutcomeContract> {
   const active = await findActive(request)
 
@@ -115,7 +120,7 @@ async function takeOver(
   }
 
   const reservationKey = `${request.dedupeKey}:takeover:${active.operationId}`
-  const admission = await request.requestAdmission.admitActor(actor, reservationKey)
+  const admission = await requester.admit(reservationKey)
 
   if (admission.outcome === 'rate-limited') {
     return rateLimited(admission.retryAfterSeconds)
@@ -135,7 +140,7 @@ async function takeOver(
 
 async function reserveOwnRefresh(
   request: InteractivePlayerRefreshRequest,
-  actor: AdmissionActor,
+  requester: AdmittableRequester,
 ): Promise<RefreshOutcomeContract> {
   const reservations = request.playerRefreshReservations
 
@@ -149,10 +154,10 @@ async function reserveOwnRefresh(
   })
 
   if (reserved.outcome === 'already-active') {
-    return takeOver(request, actor)
+    return takeOver(request, requester)
   }
 
-  const admission = await request.requestAdmission.admitActor(actor, reserved.operationId)
+  const admission = await requester.admit(reserved.operationId)
 
   if (admission.outcome === 'rate-limited') {
     await reservations.rejectInteractivePlayerRefresh(
@@ -186,13 +191,13 @@ export async function requestInteractivePlayerRefresh(
       return unchanged
     }
 
-    const actor = await request.resolveActor()
+    const requester = await request.resolveRequester()
 
-    if ('outcome' in actor) {
-      return actor
+    if ('refusal' in requester) {
+      return requester.refusal
     }
 
-    return await reserveOwnRefresh(request, actor)
+    return await reserveOwnRefresh(request, requester)
   } catch (error) {
     request.onError?.(error)
 

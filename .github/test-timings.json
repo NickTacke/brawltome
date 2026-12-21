@@ -30,7 +30,6 @@
     "apps/api/tests/identity/auth-routes.test.ts": 0,
     "apps/api/tests/identity/discord-client.test.ts": 0,
     "apps/api/tests/identity/protected-procedure.test.ts": 0,
-    "apps/api/tests/interactive-player-refresh.postgres.test.ts": 400,
     "apps/api/tests/internal-procedure.test.ts": 0,
     "apps/api/tests/internal-secret.test.ts": 0,
     "apps/api/tests/job-contracts.test.ts": 0,
@@ -461,6 +460,8 @@
     "tooling/database-migrations/tests/postgres.test.ts": 8300,
     "tooling/database-migrations/tests/primary-player.postgres.test.ts": 300,
     "tooling/database-migrations/tests/queue-rename.postgres.test.ts": 600,
-    "tooling/database-migrations/tests/queue-schema-rename.postgres.test.ts": 1300
+    "tooling/database-migrations/tests/queue-schema-rename.postgres.test.ts": 1300,
+    "packages/modules/player/tests/refresh/interactive-refresh.postgres.test.ts": 400,
+    "packages/modules/player/tests/refresh/refresh-plan.test.ts": 0
   }
 }

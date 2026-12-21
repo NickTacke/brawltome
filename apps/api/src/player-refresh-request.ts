@@ -5,11 +5,11 @@ import type {
   PlayerRefreshReservations,
   RankedPlayerQueries,
 } from '@brawltome/player'
-import { CAREER_FRESHNESS_SECONDS, RANKED_FRESHNESS_SECONDS } from '@brawltome/player'
+import { planPlayerRefresh, requestInteractivePlayerRefresh } from '@brawltome/player'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { TurnstileVerification } from './auth/turnstile'
-import { requestInteractivePlayerRefresh } from './interactive-player-refresh'
+import { admittableRequester } from './refresh-requester'
 
 export type PlayerRefreshContext = {
   telemetry: Telemetry
@@ -35,16 +35,6 @@ function recordTelemetry(record: () => void): void {
   } catch {
     return
   }
-}
-
-function timestamp(value: Date | string | null | undefined): number {
-  if (!value) {
-    return 0
-  }
-
-  const milliseconds = new Date(value).getTime()
-
-  return Number.isFinite(milliseconds) ? milliseconds : 0
 }
 
 export async function requestPlayerRefresh(
@@ -78,63 +68,46 @@ async function resolvePlayerRefresh(
     ctx.careerPlayerQueries.byId(input.id),
   ])
 
-  const rankedStale = !ranked?.lastSuccessAt || now - ranked.lastSuccessAt.getTime() > RANKED_FRESHNESS_SECONDS * 1_000
+  const plan = planPlayerRefresh(input.id, { ranked, career }, now)
 
-  const statsStale =
-    career?.snapshotSource === 'legacy-v2' ||
-    !career?.lastSuccessAt ||
-    now - career.lastSuccessAt.getTime() > CAREER_FRESHNESS_SECONDS * 1_000
-
-  if (!rankedStale && !statsStale) {
+  if (!plan) {
     return { player, refresh: { outcome: 'notNeeded', retry: { kind: 'none' } } }
   }
 
-  const staleSections = [rankedStale ? ('ranked' as const) : null, statsStale ? ('stats' as const) : null].filter(
-    (section): section is 'ranked' | 'stats' => section !== null,
-  )
-
-  const dedupeKey = [
-    'player',
-    input.id,
-    `ranked:${timestamp(ranked?.lastSuccessAt)}`,
-    `stats:${timestamp(career?.lastSuccessAt)}`,
-    `sections:${staleSections.join(',')}`,
-  ].join(':')
-
   const refresh = await requestInteractivePlayerRefresh({
     brawlhallaId: input.id,
-    dedupeKey,
-    staleSections,
+    dedupeKey: plan.dedupeKey,
+    staleSections: plan.staleSections,
     provenance: {
       source: discordUserId ? 'discord' : 'interactive-api',
       requestedBy: discordUserId,
     },
     playerRefreshReservations: ctx.playerRefreshReservations,
-    requestAdmission: ctx.requestAdmission,
-    resolveActor: async () => {
+    hasAdmission: (reservationKey) => ctx.requestAdmission.hasActorReservation(reservationKey),
+    resolveRequester: async () => {
       if (discordUserId) {
-        return { kind: 'discord', discordUserId }
+        return admittableRequester(ctx.requestAdmission, { kind: 'discord', discordUserId })
       }
 
       if (!ctx.refreshTrust.trusted) {
         if (!input.turnstileToken) {
-          return { outcome: 'verificationRequired', retry: { kind: 'verify' } }
+          return { refusal: { outcome: 'verificationRequired', retry: { kind: 'verify' } } }
         }
 
         const verification = await ctx.verifyRefreshChallenge(input.turnstileToken, ctx.clientIp)
 
         if (verification === 'unavailable') {
-          return temporarilyUnavailable
+          return { refusal: temporarilyUnavailable }
         }
 
         if (verification === 'invalid') {
-          return { outcome: 'verificationRequired', retry: { kind: 'verify' } }
+          return { refusal: { outcome: 'verificationRequired', retry: { kind: 'verify' } } }
         }
 
         ctx.refreshTrust.grant()
       }
 
-      return { kind: 'verified-anonymous', ip: ctx.clientIp }
+      return admittableRequester(ctx.requestAdmission, { kind: 'verified-anonymous', ip: ctx.clientIp })
     },
     onError: (error) =>
       recordTelemetry(() =>
