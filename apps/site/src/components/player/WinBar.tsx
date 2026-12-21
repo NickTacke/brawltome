@@ -1,3 +1,5 @@
+import { smallCaps } from './player-styles'
+
 export function WinBar({ wins, games }: { wins: number; games: number }) {
   const percent = games > 0 ? (wins / games) * 100 : 0
 
@@ -10,5 +12,5 @@ export function WinBar({ wins, games }: { wins: number; games: number }) {
 }
 
 export function WinRateLabel() {
-  return <span className="font-sans text-[0.6875rem] font-bold tracking-wide text-soft/75">WIN RATE:</span>
+  return <span className={`font-sans ${smallCaps} text-soft/75`}>Win rate:</span>
 }
