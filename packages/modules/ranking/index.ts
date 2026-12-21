@@ -77,7 +77,6 @@ export {
   type RankingRetentionAuthorization,
   type RankingRetentionInput,
   type RankingRetentionResult,
-  type RankingRetentionStore,
 } from './retention'
 export {
   fetchLeaderboardPage,

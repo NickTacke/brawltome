@@ -88,7 +88,7 @@ export const idleStatisticsDependencies: WorkerStatisticsDependencies = {
 // the esports jobs only reach the database when they run
 export const idleEsportsDependencies: WorkerEsportsDependencies = { database: {} as Database }
 
-export const idleLeaderboardDependencies: RankingJobDependencies['leaderboards'] = {
+const idleLeaderboardDependencies: RankingJobDependencies['leaderboards'] = {
   publication: {} as RankingJobDependencies['leaderboards']['publication'],
   source: {
     fetchPage: async () => {
