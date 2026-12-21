@@ -96,6 +96,9 @@ export type JobContract<Payload> = {
   scheduled?: true
   // the background groups a payload's cohort field may name; telemetry splits the kind's dead letters by them
   cohorts?: readonly string[]
+  // a schedule of this kind keeps one active run, deduped as schedule:<id>:<key>; live rows hold the key, so never
+  // change it
+  activeScheduleKey?: string
 }
 
 export type JobDefinition<Payload> = JobContract<Payload> & {

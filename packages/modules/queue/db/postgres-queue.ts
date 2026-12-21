@@ -52,6 +52,12 @@ export function createPostgresRefreshOperations(
 
   const admissionKinds = options.contracts.filter(({ reservesAdmission }) => reservesAdmission).map(({ kind }) => kind)
 
+  const activeScheduleKeys = new Map(
+    options.contracts.flatMap(({ kind, activeScheduleKey }) =>
+      activeScheduleKey ? [[kind, activeScheduleKey] as const] : [],
+    ),
+  )
+
   return {
     configureAdmission: (admission: AdmissionConfig) => configureAdmission(database, admission),
 
@@ -67,6 +73,7 @@ export function createPostgresRefreshOperations(
       materializeDueSchedules(database, {
         limit,
         readAppliedLeaderboardEffects: options.readAppliedLeaderboardEffects,
+        activeScheduleKeys,
       }),
 
     async claim(

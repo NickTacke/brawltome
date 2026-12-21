@@ -111,4 +111,6 @@ If the job saves results of its own, those tables go in the owner's migrations.
    is still claiming, and it dead-letters a kind it doesn't know.
 7. In the next release, start writing it: a call to `acceptOperation`, or a planner in
    `apps/api/src/worker/planners.ts` if it runs on a schedule. A scheduled job's contract also sets
-   `scheduled: true`, or `schedule_lateness_ms` never reports it.
+   `scheduled: true`, or `schedule_lateness_ms` never reports it. If a window must not start a second run while one is
+   still active, set `activeScheduleKey`: every window of a schedule then shares the dedupe key
+   `schedule:<id>:<activeScheduleKey>`. Live rows hold that key, so never change it once shipped.

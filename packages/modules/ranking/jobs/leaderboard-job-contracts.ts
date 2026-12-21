@@ -24,4 +24,6 @@ export const leaderboardDeepCrawlContract: JobContract<LeaderboardDeepCrawlPaylo
   parsePayload: validateLeaderboardDeepCrawlPayload,
   keepSucceededDays: 7,
   scheduled: true,
+  // crawls run for hours, so a window arriving mid-crawl waits instead of starting a second one
+  activeScheduleKey: 'deep-crawl',
 }
