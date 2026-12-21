@@ -4,8 +4,8 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
+import { createPostgresRanking } from '../db/postgres-ranking'
 import { rankingModule } from '../index'
-import { createPostgresRanking } from '../postgres'
 
 type Mode = '1v1' | '3v3'
 
