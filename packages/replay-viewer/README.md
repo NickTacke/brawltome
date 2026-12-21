@@ -77,7 +77,7 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
-| `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's |
+| `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown, 16 ms each; fractional between two |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 4 |
@@ -86,13 +86,13 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
-| `markers` | `ReplayMarker[]` | | `{ id, step, color?, label? }` to mark on the track, inside the match and each with its own `id`. N and P then move between markers instead of KOs |
+| `markers` | `ReplayMarker[]` | | `{ id, step, color?, label? }` to mark on the track. One outside the match or with an `id` already used is left out. N and P move between markers instead of KOs, also with `controls` off |
 | `activeMarker` | `string` | | the marker to draw stronger, by `id` |
 | `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the move to its step |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
-| `onSeek` | `(step: number) => void` | | a seek from the viewer's own controls, keys or markers, or play starting over at the end. Before `onMarkerSelect` |
+| `onSeek` | `(step: number) => void` | | a seek from the viewer's own controls, keys or markers, or play starting over at the end, but not playback or the handle's calls. Before `onMarkerSelect` |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
 | `children` | `ReactNode` | | the page's own content, under the control bar, also in fullscreen, where it scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className`, `style` | | | on the outer element |
@@ -139,7 +139,7 @@ Playing on or changing the speed keeps it going.
 | `hitboxes` | `hurtboxes` | `launches` |
 | --- | --- | --- |
 | ![Circles along the swing of an axe](https://api.brawltome.app/docs/stills/hitboxes.webp) | ![A capsule around the player who is hit](https://api.brawltome.app/docs/stills/hurtboxes.webp) | ![An arrow from the hit through the launched player](https://api.brawltome.app/docs/stills/launches.webp) |
-| each attack's hit shapes, in the attacker's colour | the capsule hits are tested against, at the steps the game tested it | the launch, longer the stronger it is, and a faint arrow for the angle before DI |
+| each attack's hit shapes, in the attacker's colour | the capsule hits are tested against, at the steps the game tested it | through the stun, the launch, longer the stronger it is, and a faint arrow for the angle before DI |
 
 | `stun` | `path` | `stage` |
 | --- | --- | --- |
