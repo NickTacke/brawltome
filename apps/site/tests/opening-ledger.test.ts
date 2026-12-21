@@ -20,6 +20,7 @@ function openingsOf(...inputs: OpeningInput[]): StoryOpening[] {
     ...input,
     index,
     endMs: input.startMs,
+    startStep: input.startMs / 10,
     damageFrom: 0,
     hits: [{ code: 'sair', weapon: 'Sword', damage: input.damage, offsetMs: 0, isTrue: false }],
   }))
@@ -43,6 +44,16 @@ describe('the opening ledger', () => {
     expect(whiff?.damageWon).toBe(10)
     expect(whiff?.damageLost).toBe(44)
     expect(whiff?.netDamage).toBe(-34)
+  })
+
+  test('the difference is the one between the two numbers shown', () => {
+    const close = openingsOf(
+      { attacker: 1, target: 2, cause: 'clean', damage: 78.6, startMs: 1000 },
+      { attacker: 2, target: 1, cause: 'clean', damage: 29.4, startMs: 2000 },
+    )
+
+    // 79 and 29, though 49.2 lie between them
+    expect(readOpeningLedger(close, causes, 1).rows[0]?.netDamage).toBe(50)
   })
 
   test('the rows go from the way that paid best to the one that cost most, and a way nobody used is left out', () => {

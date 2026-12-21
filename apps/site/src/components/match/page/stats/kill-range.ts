@@ -1,6 +1,6 @@
 import type { MatchPlayer } from '../../match-players'
 import type { Clip } from '../clips/clip'
-import { clipOfHit, clipOfOpening } from '../clips/clip'
+import { clipOfHit, clipToKo } from '../clips/clip'
 import type { MatchStory, StoryOpening } from '../match-story'
 import type { TeamHit } from '../replay/team-hits'
 import { killDamage, koAfter } from './kill-chances'
@@ -30,11 +30,11 @@ type Dealt = { timeMs: number; damage: number; damageFrom: number | null; source
 
 function sourceOf(story: MatchStory, opening: StoryOpening): Source {
   const { attacker, damageFrom } = opening
-  const clip = clipOfOpening(story, opening)
   const ko = koAfter(story, opening)
+  const clip = clipToKo(story, opening, ko)
 
   if (ko) {
-    return { attacker, look: 'took', clip: { ...clip, ko, endMs: ko.timeMs } }
+    return { attacker, look: 'took', clip }
   }
 
   return { attacker, look: damageFrom >= killDamage ? 'lived' : 'early', clip }

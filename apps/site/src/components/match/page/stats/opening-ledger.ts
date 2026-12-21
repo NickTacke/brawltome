@@ -8,6 +8,7 @@ export type LedgerRow = {
   lost: StoryOpening[]
   damageWon: number
   damageLost: number
+  // of the two as they are shown, in whole numbers
   netDamage: number
 }
 
@@ -36,7 +37,7 @@ function rowOf({ cause, label }: CauseRecord, openings: StoryOpening[], slot: nu
   const damageWon = damageOf(won)
   const damageLost = damageOf(lost)
 
-  return { cause, label, won, lost, damageWon, damageLost, netDamage: damageWon - damageLost }
+  return { cause, label, won, lost, damageWon, damageLost, netDamage: Math.round(damageWon) - Math.round(damageLost) }
 }
 
 function sum(rows: LedgerRow[], read: (row: LedgerRow) => number): number {
