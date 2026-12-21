@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FilterSelect } from '../FilterSelect'
+import { BetaMark } from '../page-stage'
 import { ClimbersSection } from './ClimbersSection'
 import { HoursSection } from './HoursSection'
 import { LegendsSection } from './LegendsSection'
@@ -15,7 +16,10 @@ export function StatsPage() {
 
   return (
     <div className={widePage}>
-      <h1 className="pr-11 text-3xl font-bold tracking-tight text-strong sm:text-5xl md:pr-0">Season {stats.season}</h1>
+      <div className="flex items-center gap-2.5 pr-11 sm:gap-4 md:pr-0">
+        <h1 className="text-3xl font-bold tracking-tight text-strong sm:text-5xl">Season {stats.season}</h1>
+        <BetaMark />
+      </div>
       <div className="mt-3 mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <p className="text-soft">Ranked since {seasonStart}</p>
         <FilterSelect label="Region" value={region} options={regionsBySize} onChange={setRegion} />
