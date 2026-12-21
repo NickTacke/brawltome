@@ -175,13 +175,13 @@ describe('the re-ask loop', () => {
     }
   }
 
-  function start(ask: Ask) {
+  function start(ask: Ask, given?: ReplayAnswer) {
     const sources: ReplaySource[] = []
     const errors: Error[] = []
 
     const stop = poll({
       ask,
-      startWithAsk: true,
+      given,
       onSource: (source) => sources.push(source),
       onError: (error) => errors.push(error),
     })
@@ -224,6 +224,23 @@ describe('the re-ask loop', () => {
     expect(replies.asked()).toBe(4)
     expect(errors.map((error) => error.message)).toEqual(['offline'])
     expect(sources.map((source) => source.status)).toEqual(['answered', 'answered'])
+  })
+
+  test('a first request that drops keeps the lineup the page gave', async () => {
+    const replies = asker([new Error('offline'), answered(ready)])
+    const { sources, errors } = start(replies.ask, drawing)
+
+    await settle()
+
+    expect(replies.asked()).toBe(0)
+
+    for (const delayMs of [3000, 5000]) {
+      jest.advanceTimersByTime(delayMs)
+      await settle()
+    }
+
+    expect(errors.map((error) => error.message)).toEqual(['offline'])
+    expect(sources.map((source) => source.status)).toEqual(['answered'])
   })
 
   test('waits for a hidden tab to be shown before it asks again', async () => {

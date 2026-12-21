@@ -52,7 +52,7 @@ import { ReplayViewer } from '@brawltome/replay-viewer'
 
 Until the replay is ready the viewer asks the route again, for up to ten minutes and only while the tab is visible:
 after 3, 8 and 13 seconds, every 10 seconds for two minutes, then every 30. A 429, 502, 503 or 504, or a request that
-fails once the match is known, is asked again on the same schedule.
+fails after a `parsing` or `drawing` answer, is asked again on the same schedule.
 
 A server-rendered page passes the answer it has as `replay`. With `src` too, the viewer asks `src` until the replay
 is ready:
@@ -74,7 +74,7 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 | --- | --- |
 | `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading holds the clock |
 | a 404 from the route | "Replay not found." |
-| another error before the match is known, or art that fails to load | a line and Try again |
+| another error before any answer, or art that fails to load | a line and Try again |
 
 ## Props
 
