@@ -32,11 +32,11 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 - `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts` and
   `read-ranked-clans.ts` call the `db/` use cases with the database and turn the result into the public shape.
   `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has already read.
-- `jobs/`: `refresh-clan.ts` fetches a section from the source and publishes it. `clan-refresh-job.ts` is the queue
-  job that runs it, section by section. `clan-refresh-reservation.ts` reserves and activates the queue operation.
-  `clan-weekly-snapshot-job.ts` is the weekly snapshot job, and `clan-weekly-snapshot-schedule.ts` keeps its schedule.
-  `weekly-snapshot-fetch.ts` fetches one guild with its retries, and `weekly-snapshot-failure.ts` decides what a failed
-  attempt does.
+- `jobs/`: `clan-jobs.ts` builds the module's jobs for the operations worker. `refresh-clan.ts` fetches a section from
+  the source and publishes it. `clan-refresh-job.ts` is the queue job that runs it, section by section.
+  `clan-refresh-reservation.ts` reserves and activates the queue operation. `clan-weekly-snapshot-job.ts` is the weekly
+  snapshot job, and `clan-weekly-snapshot-schedule.ts` keeps its schedule. `weekly-snapshot-fetch.ts` fetches one guild
+  with its retries, and `weekly-snapshot-failure.ts` decides what a failed attempt does.
 - `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
   `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
   admit and activate a new one.
@@ -50,9 +50,9 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `toClanProfileContract`: turns a stored clan into its public shape, for the API's clan refresh
 - `createPostgresClans` and the `ClanQueries` type: the old closure, for the refresh paths until the queue is replaced
 - `createPostgresClanDiscoverySource`, for the operations worker
-- `createClanRefreshJob`, for the operations worker's job list
-- `createClanWeeklySnapshotJob`, `createPostgresWeeklySnapshots` and `reconcileClanWeeklySnapshotSchedule`, for the
-  operations worker, and `clanWeeklySnapshotContract`, for the API's contract tests
+- `createClanJobs`: the clan refresh and weekly snapshot jobs, for the operations worker's job list
+- `createPostgresWeeklySnapshots` and `reconcileClanWeeklySnapshotSchedule`, for the operations worker, and
+  `clanWeeklySnapshotContract`, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
 - `planClanRefresh`, `requestInteractiveClanRefresh` and the `ClanRequesterResolution` type, for the API's clan
   refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission

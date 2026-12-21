@@ -60,10 +60,10 @@ export {
   createInteractivePlayerRefreshJob,
   type InteractivePlayerRefreshJobDependencies,
 } from './jobs/interactive-player-refresh-job'
+export { createPlayerJobs, type PlayerJobDependencies } from './jobs/player-jobs'
 export { playerNameVerificationContract } from './jobs/player-name-verification-contract'
 export {
   createPlayerNameVerificationJob,
-  type PlayerNameVerificationJobDependencies,
   type PlayerNameVerificationPayload,
 } from './jobs/player-name-verification-job'
 export {
