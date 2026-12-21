@@ -117,6 +117,7 @@ describe('oRPC router built from a module list', () => {
       'seasonStarts',
       'mostPlayedLegends',
       'metaLegends',
+      'rankedLadders',
     ])
 
     expect(Object.keys(router.ranking)).toEqual([

@@ -94,6 +94,7 @@ describe('player.rankedSummaries over oRPC', () => {
     }
 
     expect(Object.keys(document.paths).sort()).toEqual([
+      '/ladders',
       '/legends/meta',
       '/legends/most-played',
       '/players/ranked-summaries',

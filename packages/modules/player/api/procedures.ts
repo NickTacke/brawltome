@@ -6,6 +6,7 @@ import {
   playerRankedSummariesInputSchema,
   playerRankedSummariesSchema,
   playerReferenceByIdInputSchema,
+  rankedLaddersSchema,
   seasonStartsSchema,
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
@@ -19,9 +20,13 @@ import { createReadCache } from '../read-cache'
 import { mapPlayerCareerProfile } from './map-career-profile'
 import { readMetaLegends } from './read-meta-legends'
 import { readMostPlayedLegends } from './read-most-played-legends'
+import { readRankedLadders } from './read-ranked-ladders'
 
 // shares over a season of snapshots move by fractions of a percent in an hour, and the read sums every one of them
 const mostPlayedLegendsLifetimeMs = 60 * 60 * 1000
+
+// early in a season the crawl still adds players by the minute
+const rankedLaddersLifetimeMs = 15 * 60 * 1000
 
 export function createPlayerProcedures(runtime: ModuleRuntime) {
   const { database } = runtime
@@ -38,6 +43,11 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
   const cachedMetaLegends = createReadCache(
     async () => readMetaLegends(database, await cachedSeasonStarts()),
     mostPlayedLegendsLifetimeMs,
+  )
+
+  const cachedRankedLadders = createReadCache(
+    async () => readRankedLadders(database, await cachedSeasonStarts()),
+    rankedLaddersLifetimeMs,
   )
 
   const rankedSummaries = internalProcedure
@@ -109,5 +119,24 @@ export function createPlayerProcedures(runtime: ModuleRuntime) {
     .output(metaLegendsSchema)
     .handler(() => cachedMetaLegends())
 
-  return { rankedSummaries, referenceById, careerById, seasonStarts, mostPlayedLegends, metaLegends }
+  const rankedLadders = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/ladders',
+      operationId: 'player.rankedLadders',
+      summary: 'How many players stand at each rating this season, by mode and region',
+      tags: ['player'],
+    })
+    .output(rankedLaddersSchema)
+    .handler(() => cachedRankedLadders())
+
+  return {
+    rankedSummaries,
+    referenceById,
+    careerById,
+    seasonStarts,
+    mostPlayedLegends,
+    metaLegends,
+    rankedLadders,
+  }
 }
