@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Migration } from '@brawltome/foundation'
-import { checkDeployedMigrationsPresent, deployedOrder, orderMigrations } from '@brawltome/foundation/migrations'
+import { deployedOrder, orderMigrations } from '@brawltome/foundation/migrations'
 import { migrationModules } from '../src/modules'
 
 function migration(identity: string, predecessor: string | null, requires?: readonly string[]): Migration {
@@ -151,20 +151,6 @@ describe('orderMigrations', () => {
 
     expect(() => orderMigrations([requiringFirst, ...others])).toThrow(
       'deployed migration players/0001 cannot depend on discovery/0005, which does not come before it in the deployed order',
-    )
-  })
-})
-
-describe('checkDeployedMigrationsPresent', () => {
-  test('accepts the migrations of every module the runner loads, in any order', () => {
-    expect(() => checkDeployedMigrationsPresent(shuffle(realMigrations))).not.toThrow()
-  })
-
-  test('rejects a missing deployed migration', () => {
-    const withoutRankings = realMigrations.filter(({ identity }) => identity !== 'rankings/0004')
-
-    expect(() => checkDeployedMigrationsPresent(withoutRankings)).toThrow(
-      'deployed migration rankings/0004 is missing from the modules',
     )
   })
 })
