@@ -14,7 +14,7 @@ type Env = Record<string, string | undefined>
 const storageNames = ['R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const
 const artNames = ['ART_R2_BUCKET', 'ART_R2_ACCESS_KEY_ID', 'ART_R2_SECRET_ACCESS_KEY', 'ART_BASE_URL'] as const
 
-export function readReplayConfig(env: Env): ReplayConfig {
+export function readReplayStorageConfig(env: Env): ReplayConfig {
   const workerToken = env.REPLAY_WORKER_TOKEN
 
   if (!workerToken || Buffer.byteLength(workerToken) < 32) {

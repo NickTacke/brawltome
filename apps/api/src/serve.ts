@@ -46,7 +46,7 @@ import { createVisitorRefreshProcedures } from './orpc/visitor-refresh'
 import { createVisitorViewProcedures } from './orpc/visitor-views'
 import { createPostgresReadiness } from './postgres-readiness'
 import { createRefreshEventStreams } from './refresh-event-streams'
-import { readReplayConfig } from './replay-config'
+import { readReplayStorageConfig } from './replay-storage-config'
 import { createDesktopRankedRoutes } from './routes/desktop-ranked.routes'
 import { createDesktopV1Routes, lobbiesPerMinute } from './routes/desktop-v1.routes'
 import { createRefreshEventRoutes } from './routes/refresh-events.routes'
@@ -107,7 +107,7 @@ const clanRepo = createPostgresClans(database)
 const clanRefreshReservations = createClanRefreshReservations(database)
 const playerRefreshReservations = createPlayerRefreshReservations(database)
 const dailySalts = createPostgresDailySalts(database)
-const replayConfig = readReplayConfig(process.env)
+const replayConfig = readReplayStorageConfig(process.env)
 const replaysConfig = readReplaysConfig(process.env)
 const replayFiles = replayConfig.storage ? createS3ObjectStore(replayConfig.storage) : null
 
