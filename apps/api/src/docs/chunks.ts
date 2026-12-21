@@ -26,6 +26,10 @@ function findFenceEnd(lines: string[], start: number): number {
   return end
 }
 
+// a table is a "|" line with a "| --- |" line under it; a lone "|" line is text
+const startsTable = (lines: string[], index: number) =>
+  lines[index].startsWith('|') && /^\|[\s:|-]+\|?\s*$/.test(lines[index + 1] ?? '')
+
 function findTableEnd(lines: string[], start: number): number {
   const end = lines.findIndex((line, index) => index > start && !line.startsWith('|'))
 
@@ -62,7 +66,7 @@ export function listChunks(markdown: string): Chunk[] {
       continue
     }
 
-    if (line.startsWith('|')) {
+    if (startsTable(lines, index)) {
       const end = findTableEnd(lines, index)
 
       closeProse()

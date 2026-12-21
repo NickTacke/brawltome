@@ -37,6 +37,12 @@ describe('docs rows', () => {
     expect(html).toContain('<md>\nMore</md>')
   })
 
+  test('keeps a line that starts with a bar but has no table under it as text', () => {
+    const { html } = renderRows(['Run it with', '| grep foo', 'to filter.'].join('\n'), markdown)
+
+    expect(html).toBe('<div class="row"><md>Run it with\n| grep foo\nto filter.</md></div>')
+  })
+
   test('in sections, keeps a heading with the text after its code and stacks its code', () => {
     const text = ['## Install', `${fence}sh`, 'npm i', fence, 'No dependencies.', `${fence}ts`, 'a', fence]
     const { html } = renderRows(text.join('\n'), markdown, {}, 'sections')
