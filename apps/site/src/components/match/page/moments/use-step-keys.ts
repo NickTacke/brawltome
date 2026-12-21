@@ -1,0 +1,38 @@
+import { useEffect } from 'react'
+import { useLatest } from '../use-latest'
+import type { MomentDrive } from './use-moment-drive'
+
+const typedInto = 'input:not([type="checkbox"]), textarea, select, [contenteditable]'
+
+// steps with N, P and R wherever focus is, and plays with Space while nothing has it, as long as the replay can be
+// seen. it listens before the viewer, which has KOs on the same keys
+export function useStepKeys(drive: MomentDrive, isSeen: () => boolean): void {
+  const driveRef = useLatest(drive)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const isTyping = event.target instanceof Element && event.target.matches(typedInto)
+
+      if (isTyping || !isSeen() || event.altKey || event.ctrlKey || event.metaKey) {
+        return
+      }
+
+      const { step, replay, togglePlay } = driveRef.current
+      const hasNoFocus = event.target === document.body
+      const actions: Record<string, () => unknown> = { n: () => step(1), p: () => step(-1), r: replay }
+      const action = event.key === ' ' && hasNoFocus && !event.repeat ? togglePlay : actions[event.key.toLowerCase()]
+
+      if (!action) {
+        return
+      }
+
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      action()
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [driveRef, isSeen])
+}
