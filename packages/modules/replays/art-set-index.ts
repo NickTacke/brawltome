@@ -43,7 +43,7 @@ export function readSetIndex(index: unknown): SetIndex | { reason: string } {
   }
 
   const setNames = names.filter((name) => typeof name === 'string')
-  const classSets = classNames.filter((name) => !NOT_A_SET.has(name))
+  const classSets = classNames.filter((name) => typeof name === 'string' && !NOT_A_SET.has(name))
   const merges = mergedGroups(index.merges, new Set(classSets))
 
   if ('reason' in merges) {
