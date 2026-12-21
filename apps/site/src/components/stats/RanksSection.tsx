@@ -21,6 +21,8 @@ import { ladderOf } from './stats-data'
 const startRating = 1500
 const fewestForWinRate = 20
 const topPlace = 100
+// in a smaller ladder the top 100 would reach down to the middle
+const fewestForTopPlace = 1000
 const fewestForChart = 100
 // the ladder only lists those past their first games
 const fewestGames = 10
@@ -157,15 +159,19 @@ function Tiers({ tiers, total }: { tiers: LadderTier[]; total: number }) {
       style={{ '--tier-widths': tierWidths }}
     >
       {tiers.map((tier) => (
-        <div key={tier.name} className="numeric flex min-w-0 items-center gap-2.5 text-xs text-soft">
-          <img src={`/images/banners/${tier.name}.png`} alt="" className="h-14 w-10 shrink-0 object-contain" />
+        <div key={tier.name} className="numeric flex min-w-0 items-center gap-2.5 text-xs text-soft max-sm:gap-2">
+          <img
+            src={`/images/banners/${tier.name}.png`}
+            alt=""
+            className="h-14 w-10 shrink-0 object-contain max-sm:h-10 max-sm:w-7"
+          />
           <div className="min-w-0 leading-snug">
             <div className="font-bold" style={{ color: tier.colour }}>
               {tier.name}
             </div>
             <div className="text-lg leading-tight font-bold text-strong">{roundedShare(tier.players / total)}</div>
-            <div className="whitespace-nowrap">
-              {tier.players < fewestForWinRate ? '–' : `${Math.round(tier.winRate * 100)}% wins`}
+            <div className="min-h-[1lh] whitespace-nowrap">
+              {tier.players < fewestForWinRate ? '' : `${Math.round(tier.winRate * 100)}% win rate`}
             </div>
           </div>
         </div>
@@ -209,7 +215,7 @@ export function RanksSection({ region }: { region: RegionChoice }) {
         bars={ladderBars(ladder)}
         rating={marked}
         share={shareAt(marked)}
-        topRating={ratingOfPlace(ladder, topPlace)}
+        topRating={total < fewestForTopPlace ? null : ratingOfPlace(ladder, topPlace)}
         onPick={setPicked}
         onPreview={setPreviewed}
       />

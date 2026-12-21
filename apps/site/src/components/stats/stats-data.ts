@@ -100,10 +100,9 @@ export function percent(share: number): string {
   return `${(share * 100).toFixed(1)}%`
 }
 
-export function points(edge: number): string {
-  const sign = edge < 0 ? '−' : '+'
-
-  return `${sign}${Math.abs(edge * 100).toFixed(1)}`
+// from last season's pick rate to this one's
+export function fromTo(legend: LegendStats, region: RegionChoice): string {
+  return `${(legend.lastSeason[region].last * 100).toFixed(1)} → ${percent(legendShare(legend, region))}`
 }
 
 export function isEdgeClear(legend: LegendStats): boolean {
