@@ -75,7 +75,7 @@ export type ReplayStage = {
   // [x, y, width, height]
   cameraBounds: [number, number, number, number]
   // where a player in hitstun is knocked out; one not in hitstun has extra more past each side that isn't hard, and
-  // past the top when softTop
+  // past the top only when softTop. without softTop, when the top counts for them depends on a state not recorded
   blastZones?: {
     left: number
     top: number
