@@ -155,7 +155,7 @@ else has focus. A click on the stage plays or pauses, unless `controls` is off. 
 of the player knocked out, and the page's markers above it; with the track focused, the arrow keys move a second and
 Page Up and Page Down ten, even with `keyboard` off. Inside `children`, a field, a range, a radio and any key the
 content calls `preventDefault` on keep the key; a key the page blocks on the document or the window still reaches the
-viewer.
+viewer, unless React renders into the document itself.
 
 | Key | |
 | --- | --- |

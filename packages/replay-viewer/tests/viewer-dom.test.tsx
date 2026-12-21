@@ -1294,6 +1294,31 @@ describe('the page inside the frame', () => {
     }
   })
 
+  test('a viewer that failed takes no keys after a click outside it', async () => {
+    const { art } = recordingArt({ preload: () => Promise.reject(new Error('down')) })
+
+    render({ art, onError: () => undefined })
+    await act(async () => undefined)
+
+    const outside = document.createElement('p')
+
+    document.body.append(outside)
+
+    act(() => {
+      outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    })
+
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+
+    act(() => {
+      document.body.dispatchEvent(space)
+    })
+
+    outside.remove()
+
+    expect(space.defaultPrevented).toBe(false)
+  })
+
   test('a viewer inside another one takes its keys alone', () => {
     const inner = createRef<ReplayViewerHandle>()
 

@@ -22,7 +22,10 @@ export function useViewerKeys(
     let wasClickedLast = false
 
     const onPointerDown = (event: PointerEvent) => {
-      wasClickedLast = event.target instanceof Element && event.target.closest('.btv') === rootRef.current
+      const root = rootRef.current
+
+      // a viewer that failed has no root, which must not match a click outside every viewer
+      wasClickedLast = root !== null && event.target instanceof Element && event.target.closest('.btv') === root
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
