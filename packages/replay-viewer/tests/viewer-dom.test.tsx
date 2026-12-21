@@ -4,6 +4,7 @@ import { act, createRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
+import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
 import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
 import type { ReplayViewerProps } from '../src/ReplayViewer'
@@ -247,6 +248,99 @@ describe('the handle', () => {
     expect(stepOf(handle)).toBe(11)
     expect(button('Play')).toBeDefined()
     expect(handle.current?.getCanvas()).toBeInstanceOf(HTMLCanvasElement)
+  })
+})
+
+describe('playTo', () => {
+  function playTo(handle: { current: ReplayViewerHandle | null }, step: number, options?: PlayToOptions) {
+    let settled: Promise<PlayToResult> = Promise.resolve('interrupted')
+
+    act(() => {
+      settled = handle.current?.playTo(step, options) ?? settled
+    })
+
+    return settled
+  }
+
+  test('plays from a step and stops exactly on the target, paused', async () => {
+    const { handle } = render()
+    const arrival = playTo(handle, 100, { from: 50 })
+
+    expect(stepOf(handle)).toBe(50)
+
+    runFrames(80)
+
+    expect(await arrival).toBe('arrived')
+    expect(stepOf(handle)).toBe(100)
+    expect(button('Play')).toBeDefined()
+  })
+
+  test('a long frame never runs past the target', async () => {
+    const { handle } = render({ defaultStep: 100 })
+    const arrival = playTo(handle, 103)
+
+    runFrames(3, 100)
+
+    expect(await arrival).toBe('arrived')
+    expect(stepOf(handle)).toBe(103)
+  })
+
+  test('the last slowMs play at 0.3 of the speed', () => {
+    const { handle } = render()
+
+    void playTo(handle, 200, { from: 100, slowMs: 320 })
+
+    // the first frame only starts the clock; 320 ms is 20 steps
+    runFrames(81)
+
+    expect(stepOf(handle)).toBe(180)
+
+    runFrames(1)
+
+    expect(stepOf(handle)).toBeCloseTo(180.3)
+  })
+
+  test('a seek, a pause or another playTo interrupts it', async () => {
+    const { handle } = render()
+
+    const seeked = playTo(handle, 300)
+
+    act(() => handle.current?.seek(10))
+
+    expect(await seeked).toBe('interrupted')
+
+    const paused = playTo(handle, 300)
+
+    act(() => handle.current?.pause())
+
+    expect(await paused).toBe('interrupted')
+
+    const replaced = playTo(handle, 300)
+    const next = playTo(handle, 20)
+
+    expect(await replaced).toBe('interrupted')
+
+    runFrames(20)
+
+    expect(await next).toBe('arrived')
+  })
+
+  test('a target behind where it starts lands on it at once', async () => {
+    const { handle } = render({ defaultStep: 200, defaultPlaying: true })
+
+    expect(await playTo(handle, 150)).toBe('arrived')
+    expect(stepOf(handle)).toBe(150)
+    expect(button('Play')).toBeDefined()
+  })
+
+  test('the viewer going away settles it', async () => {
+    const { handle } = render()
+    const arrival = playTo(handle, 300)
+
+    act(() => root?.unmount())
+    root = undefined
+
+    expect(await arrival).toBe('interrupted')
   })
 })
 

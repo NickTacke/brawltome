@@ -5,6 +5,7 @@ import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
 import type { KeyAction } from '../hooks/keyboard'
+import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
 import { useCanvasSize } from '../hooks/use-canvas-size'
 import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
@@ -96,6 +97,9 @@ export type ReplayViewerHandle = {
   seekTime(ms: number): void
   // a whole number of steps forwards or back; pauses
   stepBy(steps: number): void
+  // plays from options.from (else the shown step) and pauses exactly on step, the last options.slowMs of match time
+  // slowed. settles 'arrived' there, or 'interrupted' by a seek, a pause, another playTo or a new replay
+  playTo(step: number, options?: PlayToOptions): Promise<PlayToResult>
   getStep(): number
   getCanvas(): HTMLCanvasElement | null
 }
@@ -361,6 +365,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       seek: playback.seek,
       seekTime: (ms) => playback.seek(stepAt(match.timeline, ms)),
       stepBy: playback.stepBy,
+      playTo: playback.playTo,
       getStep: () => playback.step,
       getCanvas: () => canvasRef.current,
     }),
