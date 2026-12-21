@@ -36,7 +36,7 @@ export function Choices<Value extends string>({ label, value, options, onChange 
           type="button"
           aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
-          className={`h-9 text-sm font-semibold whitespace-nowrap transition-colors ${option.value === value ? 'text-strong' : 'text-soft hover:text-text'}`}
+          className={`-mx-2 h-9 px-2 text-sm font-semibold whitespace-nowrap transition-colors ${option.value === value ? 'text-strong' : 'text-soft hover:text-text'}`}
         >
           {option.label}
         </button>

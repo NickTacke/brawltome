@@ -1,138 +1,121 @@
 import { useState } from 'react'
 import { formatGrouped } from '../player/player-format'
 import { regionOption } from '../regions'
-import { sum } from './ladder'
+import { busiestStretch, hoursPerDay, toLocalHours } from './busiest-hours'
 import type { RankedRegion } from './regions'
-import { statsRegions } from './regions'
 import { StatsSection } from './StatsSection'
 import type { RegionChoice } from './stats-data'
-import { stats } from './stats-data'
+import { regionsBySize, stats } from './stats-data'
 import { useLocalHour } from './use-local-hour'
 
-const hoursPerDay = 24
-const hoursPerLabel = 6
-const hoursPerLabelLarge = 2
-const sampledPlayers = 'top 1,000 over the last 24 hours, in your time'
+const hoursPerLabel = 3
+const faintestCell = 0.06
+
+const rowColumns = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_6.5rem]'
+const cellColumns = 'grid grid-cols-[repeat(24,minmax(0,1fr))] gap-0.5 max-sm:col-span-2 max-sm:row-start-2'
 
 function clockTime(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`
 }
 
-// games by the visitor's own hours, from midnight on
-function localHours(region: RankedRegion, offsetHours: number): number[] {
-  const byUtcHour = stats.hours[region]
+type HourCellProps = { hour: number; games: number; heat: number; isNow: boolean }
 
-  return byUtcHour.map((_, hour) => byUtcHour[(hour - offsetHours + 2 * hoursPerDay) % hoursPerDay] ?? 0)
-}
+function HourCell({ hour, games, heat, isNow }: HourCellProps) {
+  const [isHovered, setIsHovered] = useState(false)
 
-function peakHour(hours: number[]): number {
-  return hours.indexOf(Math.max(...hours))
-}
-
-function Peak({ hours }: { hours: number[] }) {
   return (
-    <span className="numeric text-sm text-soft">
-      Peak <span className="font-bold text-strong">{clockTime(peakHour(hours))}</span>
-    </span>
+    <div
+      className={`relative h-6 rounded-[0.1875rem] max-sm:h-4 ${isNow ? 'ring-1 ring-strong/70' : ''}`}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
+      <div className="size-full rounded-[0.1875rem] bg-primary" style={{ opacity: Math.max(heat, faintestCell) }} />
+      {isHovered && (
+        <div className="numeric pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 rounded-control border border-line bg-ink px-2 py-1 text-xs whitespace-nowrap text-soft">
+          <span className="font-bold text-strong">{clockTime(hour)}</span> {formatGrouped(games)} games
+        </div>
+      )}
+    </div>
   )
 }
 
-function hourLabel(hour: number, currentHour: number | null, labelEvery: number): string {
+type RegionRowProps = { region: RankedRegion; offsetHours: number; currentHour: number | null; isFaded: boolean }
+
+function RegionRow({ region, offsetHours, currentHour, isFaded }: RegionRowProps) {
+  const hours = toLocalHours(stats.hours[region], offsetHours)
+  const most = Math.max(...hours, 1)
+  const { from, to } = busiestStretch(hours)
+
+  return (
+    <li className={`${rowColumns} gap-y-1.5 transition-opacity duration-200 ease-out ${isFaded ? 'opacity-35' : ''}`}>
+      <span className="flex items-center gap-2.5 text-sm font-semibold whitespace-nowrap text-text">
+        {regionOption(region)?.flag}
+        {regionOption(region)?.label}
+      </span>
+      <div className={cellColumns} aria-hidden="true">
+        {hours
+          .map((games, hour) => ({ games, hour }))
+          .map(({ games, hour }) => (
+            <HourCell key={hour} hour={hour} games={games} heat={games / most} isNow={hour === currentHour} />
+          ))}
+      </div>
+      <span className="numeric text-right text-sm font-bold whitespace-nowrap text-strong">
+        {clockTime(from)}–{clockTime(to)}
+      </span>
+    </li>
+  )
+}
+
+function hourLabel(hour: number, currentHour: number | null): string {
   if (hour === currentHour) {
     return 'Now'
   }
 
   // the word needs the room of its neighbours
-  const isNextToNow = currentHour !== null && Math.abs(hour - currentHour) <= labelEvery / 2
+  const isNextToNow = currentHour !== null && Math.abs(hour - currentHour) < hoursPerLabel - 1
 
-  return hour % labelEvery === 0 && !isNextToNow ? String(hour).padStart(2, '0') : ''
+  return hour % hoursPerLabel === 0 && !isNextToNow ? String(hour).padStart(2, '0') : ''
 }
 
-type HourBarsProps = { hours: number[]; currentHour: number | null; heightClass: string; labelEvery: number }
-
-function HourBars({ hours, currentHour, heightClass, labelEvery }: HourBarsProps) {
-  const [hovered, setHovered] = useState<number | null>(null)
-  const busiest = Math.max(...hours, 1)
-  const bars = hours.map((games, hour) => ({ hour, games }))
+function HourAxis({ currentHour }: { currentHour: number | null }) {
+  const hours = Array.from({ length: hoursPerDay }, (_, hour) => hour)
 
   return (
-    <div className="flex gap-0.5" onMouseLeave={() => setHovered(null)}>
-      {bars.map(({ hour, games }) => (
-        <div key={hour} className="relative min-w-0 flex-1" onMouseEnter={() => setHovered(hour)}>
-          <div className={`flex items-end ${heightClass}`}>
-            <div
-              className={`w-full rounded-t-[0.125rem] ${hour === currentHour ? 'bg-strong' : hour === hovered ? 'bg-primary' : 'bg-primary/55'}`}
-              style={{ height: `${Math.max(3, (games / busiest) * 100)}%` }}
-            />
-          </div>
-          <div
-            className={`numeric mt-1 h-4 text-[0.6875rem] whitespace-nowrap ${hour === currentHour ? 'font-bold text-strong' : 'text-soft'}`}
+    <div className={`${rowColumns} mt-1.5`} aria-hidden="true">
+      <span className="max-sm:hidden" />
+      <div className={cellColumns}>
+        {hours.map((hour) => (
+          <span
+            key={hour}
+            className={`numeric flex justify-center text-[0.6875rem] whitespace-nowrap ${hour === currentHour ? 'font-bold text-strong' : 'text-soft'}`}
           >
-            {hourLabel(hour, currentHour, labelEvery)}
-          </div>
-          {hour === hovered && (
-            <div className="numeric pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 rounded-control border border-line bg-ink px-2 py-1 text-xs whitespace-nowrap text-soft">
-              <span className="font-bold text-strong">{clockTime(hour)}</span> {formatGrouped(games)} games
-            </div>
-          )}
-        </div>
-      ))}
+            {hourLabel(hour, currentHour)}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }
 
-type HoursSectionProps = { region: RegionChoice; onRegion: (region: RegionChoice) => void }
-
-const regionsBySize = [...statsRegions].sort(
-  (left, right) => sum(stats.modes['1v1'][right].players) - sum(stats.modes['1v1'][left].players),
-)
-
-function AllRegions({ onRegion }: { onRegion: (region: RegionChoice) => void }) {
+export function HoursSection({ region }: { region: RegionChoice }) {
   const { offsetHours, currentHour } = useLocalHour()
 
   return (
-    <div className="grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-      {regionsBySize.map((region) => {
-        const hours = localHours(region, offsetHours)
-
-        return (
-          <div key={region}>
-            <div className="mb-2 flex items-center justify-between text-sm">
-              <button
-                type="button"
-                onClick={() => onRegion(region)}
-                className="flex items-center gap-2.5 font-semibold text-text hover:text-strong"
-              >
-                {regionOption(region)?.flag}
-                {regionOption(region)?.label}
-              </button>
-              <Peak hours={hours} />
-            </div>
-            <HourBars hours={hours} currentHour={currentHour} heightClass="h-12" labelEvery={hoursPerLabel} />
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-export function HoursSection({ region, onRegion }: HoursSectionProps) {
-  const { offsetHours, currentHour } = useLocalHour()
-
-  if (region === 'all') {
-    return (
-      <StatsSection id="hours" title="Busiest hours" note={`Games by each region's ${sampledPlayers}`}>
-        <AllRegions onRegion={onRegion} />
-      </StatsSection>
-    )
-  }
-
-  const hours = localHours(region, offsetHours)
-  const note = `Games by ${regionOption(region)?.label}'s ${sampledPlayers}`
-
-  return (
-    <StatsSection id="hours" title="Busiest hours" note={note} controls={<Peak hours={hours} />}>
-      <HourBars hours={hours} currentHour={currentHour} heightClass="h-40" labelEvery={hoursPerLabelLarge} />
+    <StatsSection id="hours" title="Busiest hours" note="Each region's top 1,000, last 24 hours, in your time">
+      <ul className="flex flex-col gap-1 max-sm:gap-3">
+        {regionsBySize.map(({ value }) =>
+          value === 'all' ? null : (
+            <RegionRow
+              key={value}
+              region={value}
+              offsetHours={offsetHours}
+              currentHour={currentHour}
+              isFaded={region !== 'all' && region !== value}
+            />
+          ),
+        )}
+      </ul>
+      <HourAxis currentHour={currentHour} />
     </StatsSection>
   )
 }

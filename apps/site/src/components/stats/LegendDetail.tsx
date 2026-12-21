@@ -1,15 +1,15 @@
-import { X } from 'lucide-react'
+import { CloseCircle } from '@solar-icons/react'
 import type { ReactNode } from 'react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { statLabel } from '../player/player-styles'
 import { regionOption } from '../regions'
+import { hasOneTrickShare, oneTrickShare, wholePercent } from './legend-metrics'
 import type { LegendStats, RegionChoice } from './stats-data'
 import {
   coveredRegions,
   isChangeClear,
   isEdgeClear,
   legendShare,
-  legendsByShare,
   percent,
   points,
   shareChange,
@@ -63,10 +63,10 @@ function RegionShares({ legend }: { legend: LegendStats }) {
 type LegendDetailProps = { legend: LegendStats; region: RegionChoice; onClose: () => void }
 
 export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
-  const place = legendsByShare(region).indexOf(legend) + 1
+  const lastSeason = `S${stats.season - 1}`
 
   return (
-    <div className="relative grid items-start gap-x-10 gap-y-4 pr-8 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="relative grid items-start gap-x-10 gap-y-4 pr-8 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] lg:gap-x-14">
       <div className="flex items-center gap-3">
         <img src={legendAvatarUrl(legend.key)} alt="" className="size-16 rounded-md bg-raised object-cover" />
         <div>
@@ -78,19 +78,23 @@ export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
           </div>
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
-        <Figure label="Pick rate" note={`${place} of ${stats.legends.length}`}>
+      <div className="flex flex-wrap gap-x-12 gap-y-4">
+        <Figure label="Pick rate" note={`${percent(legend.lastSeason[region].last)} in ${lastSeason}`}>
           {percent(legendShare(legend, region))}
         </Figure>
-        <Figure label={`Since S${stats.season - 1}`} note={margin(legend.lastSeason[region].margin)}>
+        <Figure label={`Since ${lastSeason}`} note={margin(legend.lastSeason[region].margin)}>
           <Signed value={shareChange(legend, region)} isClear={isChangeClear(legend, region)} />
         </Figure>
-        <Figure label="Wins vs usual" note={margin(legend.winEdgeMargin)}>
-          <Signed value={legend.winEdge} isClear={isEdgeClear(legend)} />
-        </Figure>
-        <Figure label="One-tricks" note={`of ${legend.mains} mains`}>
-          {legend.mains > 0 ? `${Math.round((legend.oneTricks / legend.mains) * 100)}%` : '–'}
-        </Figure>
+        {isEdgeClear(legend) && (
+          <Figure label="Wins vs usual" note={margin(legend.winEdgeMargin)}>
+            <Signed value={legend.winEdge} isClear />
+          </Figure>
+        )}
+        {hasOneTrickShare(legend) && (
+          <Figure label="One-tricks" note={`of ${legend.mains} mains`}>
+            {wholePercent(oneTrickShare(legend))}
+          </Figure>
+        )}
       </div>
       <RegionShares legend={legend} />
       <button
@@ -99,7 +103,7 @@ export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
         onClick={onClose}
         className="absolute top-0 right-0 text-soft transition-colors hover:text-strong"
       >
-        <X className="size-5" aria-hidden="true" />
+        <CloseCircle className="size-6" aria-hidden="true" />
       </button>
     </div>
   )

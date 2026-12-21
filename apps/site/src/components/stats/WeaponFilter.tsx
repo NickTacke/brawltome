@@ -1,42 +1,38 @@
-import type { RegionChoice } from './stats-data'
-import { stats, weaponShare } from './stats-data'
+import { stats } from './stats-data'
 
-type WeaponFilterProps = { region: RegionChoice; weapon: string | null; onWeapon: (weapon: string | null) => void }
+type WeaponFilterProps = { weapon: string | null; onWeapon: (weapon: string | null) => void }
 
-export function WeaponFilter({ region, weapon, onWeapon }: WeaponFilterProps) {
-  const rows = stats.weapons
-    .map((name) => ({ name, share: weaponShare(name, region) }))
-    .sort((left, right) => right.share - left.share)
-
+export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
   return (
-    <fieldset
-      aria-label="Weapon"
-      className="grid grid-cols-8 gap-x-1.5 gap-y-3 border-b border-line/60 pb-4 md:grid-cols-15"
-    >
-      {rows.map(({ name, share }) => {
-        const isShown = weapon === null || weapon === name
+    <fieldset aria-label="Weapon" className="flex flex-wrap items-center gap-x-2 gap-y-2">
+      <span className="mr-2 text-sm text-soft max-sm:w-full">Weapon:</span>
+      {stats.weapons.map((name) => {
+        const isSelected = weapon === name
+        const isShown = weapon === null || isSelected
 
         return (
           <button
             key={name}
             type="button"
-            aria-pressed={weapon === name}
+            aria-pressed={isSelected}
             aria-label={name}
             title={name}
-            onClick={() => onWeapon(weapon === name ? null : name)}
-            className={`group flex flex-col items-center transition-opacity ${isShown ? '' : 'opacity-40 hover:opacity-100'}`}
+            onClick={() => onWeapon(isSelected ? null : name)}
+            className={`rounded-md transition-opacity ${isShown ? 'hover:brightness-125' : 'opacity-40 hover:opacity-100'} ${isSelected ? 'ring-2 ring-primary' : ''}`}
           >
-            <img
-              src={`/images/weapons/${name}.svg`}
-              alt=""
-              className={`size-9 max-sm:size-8 ${weapon === name ? 'rounded-md ring-2 ring-primary' : ''}`}
-            />
-            <span className="numeric mt-1 text-xs font-semibold text-soft group-hover:text-strong">
-              {Math.round(share * 100)}%
-            </span>
+            <img src={`/images/weapons/${name}.svg`} alt="" className="size-8" />
           </button>
         )
       })}
+      {weapon !== null && (
+        <button
+          type="button"
+          onClick={() => onWeapon(null)}
+          className="ml-2 h-8 text-sm font-semibold text-soft transition-colors hover:text-strong"
+        >
+          All weapons
+        </button>
+      )}
     </fieldset>
   )
 }

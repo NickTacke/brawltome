@@ -1,8 +1,7 @@
 import { ratingBands } from '../player/player-format'
-import type { Ladder, LadderMode, RegionChoice } from './stats-data'
-import { regionsIn, stats } from './stats-data'
+import type { Ladder } from './stats-data'
 
-const lowestRating = 200
+export const lowestRating = 200
 
 // the few players below count in every share, but would only draw an empty stretch
 export const chartStartRating = 700
@@ -17,20 +16,6 @@ export type LadderTier = { name: string; colour: string; players: number; winRat
 
 export function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0)
-}
-
-function addUp(columns: number[][]): number[] {
-  return (columns[0] ?? []).map((_, step) => sum(columns.map((column) => column[step] ?? 0)))
-}
-
-export function ladderOf(mode: LadderMode, region: RegionChoice): Ladder {
-  const ladders = regionsIn(region).map((key) => stats.modes[mode][key])
-
-  return {
-    players: addUp(ladders.map(({ players }) => players)),
-    games: addUp(ladders.map(({ games }) => games)),
-    wins: addUp(ladders.map(({ wins }) => wins)),
-  }
 }
 
 export function tierAt(rating: number): (typeof ratingBands)[number] {
@@ -57,7 +42,8 @@ function stepOf(rating: number): number {
 }
 
 export function playersFrom({ players }: Ladder, rating: number): number {
-  return sum(players.slice(stepOf(rating)))
+  // the last step holds everyone above it too
+  return sum(players.slice(Math.min(stepOf(rating), players.length - 1)))
 }
 
 // the elo, to the nearest ten below, that a place on the ladder takes

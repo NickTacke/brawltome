@@ -5,8 +5,8 @@ import type { LadderBar, LadderTier } from './ladder'
 import {
   chartStartRating,
   ladderBars,
-  ladderOf,
   ladderTiers,
+  lowestRating,
   playersFrom,
   ratingOfPlace,
   ratingPerBar,
@@ -16,12 +16,16 @@ import {
 } from './ladder'
 import { Choices, StatsSection } from './StatsSection'
 import type { LadderMode, RegionChoice } from './stats-data'
+import { ladderOf } from './stats-data'
 
 const startRating = 1500
 const fewestForWinRate = 20
 const topPlace = 100
 const fewestForChart = 100
+// the ladder only lists those past their first games
+const fewestGames = 10
 const labelFlipsAt = 0.7
+const highestTypedRating = 3000
 
 const modeOptions = [
   { value: '1v1', label: '1v1' },
@@ -32,19 +36,39 @@ const modeOptions = [
 type RatingProps = { rating: number; onPick: (rating: number) => void }
 
 function RatingInput({ rating, onPick }: RatingProps) {
+  // what is being typed, until it is a rating someone can have
+  const [draft, setDraft] = useState<string | null>(null)
+
+  function type(value: string) {
+    const digits = value.replaceAll(/\D/g, '').slice(0, 4)
+    const typed = Number(digits)
+
+    setDraft(digits)
+
+    if (typed >= lowestRating && typed <= highestTypedRating) {
+      onPick(typed)
+    }
+  }
+
   return (
     <label className="flex items-center gap-2.5 text-sm text-soft">
       Your Elo:
       <input
-        type="number"
+        type="text"
         inputMode="numeric"
-        value={rating}
+        autoComplete="off"
+        value={draft ?? rating}
         onFocus={(event) => event.target.select()}
-        onChange={(event) => onPick(Number(event.target.value))}
-        className="numeric h-9 w-[4.5rem] rounded-control border border-line bg-transparent text-center text-base font-bold text-strong [appearance:textfield] focus:border-primary focus:outline-none [&::-webkit-inner-spin-button]:appearance-none"
+        onChange={(event) => type(event.target.value)}
+        onBlur={() => setDraft(null)}
+        className="numeric h-9 w-[4.5rem] rounded-control border border-line bg-transparent text-center text-base font-bold text-strong focus:border-primary focus:outline-none"
       />
     </label>
   )
+}
+
+function placeText(share: number): string {
+  return share > 0 ? `Top ${roundedShare(share)}` : 'Above everyone'
 }
 
 type MarkerProps = { position: number; rating: number; share: number }
@@ -61,9 +85,7 @@ function RatingMarker({ position, rating, share }: MarkerProps) {
       <div
         className={`numeric absolute top-0 whitespace-nowrap ${position > labelFlipsAt ? 'right-3 text-right' : 'left-3'}`}
       >
-        <div className="text-3xl leading-none font-bold tracking-tight text-strong">
-          {share > 0 ? `Top ${roundedShare(share)}` : 'Above everyone'}
-        </div>
+        <div className="text-3xl leading-none font-bold tracking-tight text-strong">{placeText(share)}</div>
         <div className="mt-1.5 text-sm leading-none text-soft">
           {formatGrouped(rating)} Elo, <span style={{ color: tier.colour }}>{tier.name}</span>
         </div>
@@ -103,7 +125,7 @@ function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadPro
     <div className="relative pt-16" onMouseLeave={() => onPreview(null)}>
       <RatingMarker position={positionOf(rating)} rating={rating} share={share} />
       {topRating !== null && <TopPlaceMarker position={positionOf(topRating)} />}
-      <div className="flex h-48 items-end gap-0.5 max-sm:h-40 max-sm:gap-px">
+      <div className="flex h-44 items-end gap-0.5 max-sm:h-40 max-sm:gap-px">
         {bars.map((bar) => (
           <button
             key={bar.rating}
@@ -168,7 +190,7 @@ export function RanksSection({ region }: { region: RegionChoice }) {
     </>
   )
 
-  const note = `${formatGrouped(total)} ${mode === '2v2' ? 'teams' : 'players'}`
+  const note = `${formatGrouped(total)} ${mode === '2v2' ? 'teams' : 'players'} with ${fewestGames}+ games`
 
   if (total < fewestForChart) {
     return (
@@ -180,6 +202,9 @@ export function RanksSection({ region }: { region: RegionChoice }) {
 
   return (
     <StatsSection id="ranks" title="Ranks" note={note} controls={controls}>
+      <output className="sr-only">
+        {placeText(shareAt(picked))} at {picked} Elo, {tierAt(picked).name}
+      </output>
       <Spread
         bars={ladderBars(ladder)}
         rating={marked}

@@ -1,3 +1,6 @@
+import { formatCompact } from '../player/player-format'
+import { regionOptions } from '../regions'
+import { sum } from './ladder'
 import type { RankedRegion } from './regions'
 import { statsRegions } from './regions'
 import sample from './sample.json'
@@ -29,8 +32,10 @@ type Stats = {
   regionPlayers: Record<RankedRegion, number>
   legends: LegendStats[]
   weapons: string[]
-  oneTrickShare: number
   modes: Record<LadderMode, Record<RankedRegion, Ladder>>
+  // ranked 1v1 players by their number of games, the last one holds everyone above
+  playersByGames: Record<RankedRegion, number[]>
+  alsoIn2v2: Record<RankedRegion, number>
   // ranked 1v1 games by utc hour over the last day, among the top 1,000
   hours: Record<RankedRegion, number[]>
 }
@@ -38,7 +43,7 @@ type Stats = {
 export const stats = sample as unknown as Stats
 export const legendByKey = new Map(stats.legends.map((legend) => [legend.key, legend]))
 
-const fewestRegionPlayers = 100
+const fewestRegionPlayers = 400
 const widestTrustedEdgeMargin = 0.03
 
 export const coveredRegions = statsRegions.filter((region) => stats.regionPlayers[region] >= fewestRegionPlayers)
@@ -51,6 +56,29 @@ export function pickRegion(region: RegionChoice): RegionChoice {
 export function regionsIn(region: RegionChoice): readonly RankedRegion[] {
   return region === 'all' ? statsRegions : [region]
 }
+
+function addUp(columns: number[][]): number[] {
+  return (columns[0] ?? []).map((_, step) => sum(columns.map((column) => column[step] ?? 0)))
+}
+
+export function ladderOf(mode: LadderMode, region: RegionChoice): Ladder {
+  const ladders = regionsIn(region).map((key) => stats.modes[mode][key])
+
+  return {
+    players: addUp(ladders.map(({ players }) => players)),
+    games: addUp(ladders.map(({ games }) => games)),
+    wins: addUp(ladders.map(({ wins }) => wins)),
+  }
+}
+
+export function playersByGames(region: RegionChoice): number[] {
+  return addUp(regionsIn(region).map((key) => stats.playersByGames[key]))
+}
+
+export const regionsBySize = regionOptions
+  .map((option) => ({ ...option, players: sum(ladderOf('1v1', option.value).players) }))
+  .sort((left, right) => right.players - left.players)
+  .map(({ players, ...option }) => ({ ...option, detail: formatCompact(players) }))
 
 export function legendShare(legend: LegendStats, region: RegionChoice): number {
   return region === 'all' ? legend.pickShare : legend.regionShare[region]
@@ -68,19 +96,14 @@ export function isChangeClear(legend: LegendStats, region: RegionChoice): boolea
   return Math.abs(shareChange(legend, region)) > legend.lastSeason[region].margin
 }
 
-// every pick counts for both of the legend's weapons
-export function weaponShare(weapon: string, region: RegionChoice): number {
-  return stats.legends
-    .filter((legend) => legend.weapons.includes(weapon))
-    .reduce((sum, legend) => sum + legendShare(legend, region), 0)
-}
-
 export function percent(share: number): string {
   return `${(share * 100).toFixed(1)}%`
 }
 
 export function points(edge: number): string {
-  return `${edge > 0 ? '+' : edge < 0 ? '−' : ''}${Math.abs(edge * 100).toFixed(1)}`
+  const sign = edge < 0 ? '−' : '+'
+
+  return `${sign}${Math.abs(edge * 100).toFixed(1)}`
 }
 
 export function isEdgeClear(legend: LegendStats): boolean {
