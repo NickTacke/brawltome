@@ -12,23 +12,26 @@ export type ReplayMarker = {
 // a press this close to a marker, in CSS pixels, picks the marker
 export const PICK_RADIUS_PX = 6
 
-// within this much after landing on a marker, previous goes to the one before it, as it does for KOs
+// within this much after landing on a marker or a KO's lead-in, previous goes to the one before it
 export const WATCHING_MS = 1000
 
 type StepRange = { startStep: number; endStep: number }
 
 // markersIn keeps the markers inside the match, in match order, so the next and previous ones are found in one pass
-// and none sits where the track can't show it. of two with one id, the first is kept
+// and none sits where the track can't show it. of two inside it with one id, the first is kept
 export function markersIn(range: StepRange, markers: readonly ReplayMarker[]): ReplayMarker[] {
   const ids = new Set<string>()
 
   const kept = markers.filter((marker) => {
     const isInside = Number.isFinite(marker.step) && marker.step >= range.startStep && marker.step <= range.endStep
-    const isNew = !ids.has(marker.id)
+
+    if (!isInside || ids.has(marker.id)) {
+      return false
+    }
 
     ids.add(marker.id)
 
-    return isInside && isNew
+    return true
   })
 
   return kept.sort((left, right) => left.step - right.step)

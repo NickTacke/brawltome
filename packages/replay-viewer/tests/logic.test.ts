@@ -511,6 +511,13 @@ describe('markers', () => {
     ])
 
     expect(kept).toEqual([{ id: 'same', step: 300 }])
+
+    const outsideFirst = markersIn({ startStep: 0, endStep: 625 }, [
+      { id: 'same', step: 9999 },
+      { id: 'same', step: 100 },
+    ])
+
+    expect(outsideFirst).toEqual([{ id: 'same', step: 100 }])
   })
 
   test('a press picks the nearest marker within six pixels, the earlier of two as near', () => {

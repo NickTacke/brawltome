@@ -1,13 +1,11 @@
 import type { Timeline } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
+import { WATCHING_MS } from './markers'
 
 export type Knockout = { step: number; slot: number }
 
 // how far before a KO the next and previous keys land, so the hit that caused it plays first
 const leadInMs = 2000
-
-// within this much after a KO's lead-in, previous counts the KO as the one being watched and goes to the one before
-const watchingMs = 1000
 
 const knockedOut = new Set(['ko', 'eliminated'])
 
@@ -58,7 +56,7 @@ export function previousKnockoutStep(timeline: Timeline, knockouts: Knockout[], 
     return undefined
   }
 
-  const hasJustLanded = step - watched <= stepsIn(timeline, watchingMs)
+  const hasJustLanded = step - watched <= stepsIn(timeline, WATCHING_MS)
 
   return hasJustLanded ? landings[watchedIndex - 1] : watched
 }

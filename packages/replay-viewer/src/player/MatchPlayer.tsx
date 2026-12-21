@@ -60,8 +60,7 @@ export type ViewOptions = {
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
   // moments the page marks on the track, each with its own id; ones outside the match, and a second with one id, are
-  // left out. N and P move
-  // between them instead of the KOs, also with the controls off
+  // left out. N and P move between them instead of the KOs, also with the controls off
   markers?: readonly ReplayMarker[]
   // the marker drawn stronger, such as the moment the page is showing
   activeMarker?: string
