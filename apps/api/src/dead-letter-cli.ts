@@ -4,7 +4,7 @@ import {
   createPostgresDeadLetterOperations,
   OperatorAuthenticationError,
 } from '@brawltome/queue'
-import { createDeadLetterHooks } from './dead-letter-hooks'
+import { createDeadLetterHooks, toOperatorInspection } from './dead-letter-hooks'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -136,7 +136,7 @@ async function main() {
         throw new CliError('not_found', 'dead letter not found')
       }
 
-      writeJson(process.stdout, { ok: true, data: inspection })
+      writeJson(process.stdout, { ok: true, data: toOperatorInspection(inspection) })
 
       return
     }

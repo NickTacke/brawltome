@@ -52,7 +52,6 @@ export {
 } from './db/activate-operation'
 export { lockEffectOperation } from './db/collection-seal'
 export type {
-  DeadLetterEffects,
   DeadLetterHooks,
   EffectDescriber,
   ReplayGuard,
