@@ -13,13 +13,15 @@ export type TagInput = {
   y: number
   pixelRatio: number
   fontFamily: string
-  // 1 on a stage 1280 px wide or more, down to 0.75 on a phone, so tags never crowd a small stage
+  // 1 on a stage 1280 px wide or more, shrinking with the stage to 0.62 on a phone, so tags never crowd a small stage
   size: number
 }
 
 // tags at full size from a stage this wide, in CSS pixels
 const fullSizeWidthPx = 1280
-const smallestSize = 0.75
+// the smallest size, from a stage this wide down: the name about 8 px and the damage 11 px, still legible
+const smallestSize = 0.62
+const smallestSizeWidthPx = 360
 // how tall a legend stands mid-attack, in level units, so the tag clears their head and weapon
 const legendHeight = 215
 const gapPx = 10
@@ -43,7 +45,10 @@ const damageStops: Array<[number, [number, number, number]]> = [
 ]
 
 export function tagSizeFor(stageWidthPx: number): number {
-  return Math.min(1, Math.max(smallestSize, stageWidthPx / fullSizeWidthPx))
+  const along = (stageWidthPx - smallestSizeWidthPx) / (fullSizeWidthPx - smallestSizeWidthPx)
+  const clamped = Math.min(1, Math.max(0, along))
+
+  return smallestSize + (1 - smallestSize) * clamped
 }
 
 export function damageColor(damage: number): string {
@@ -195,7 +200,7 @@ type TagPlace = { levelToCanvas: Matrix; pixelRatio: number; size: number }
 // at the top edge has no room over it, so the tag goes under it, and a tag never runs off the top
 export function tagPointOf(pose: PlayerPose, bubble: Bubble | undefined, place: TagPlace) {
   const [scaleX, , , scaleY, offsetX, offsetY] = place.levelToCanvas
-  const gap = gapPx * place.pixelRatio
+  const gap = gapPx * place.pixelRatio * place.size
   const height = tagHeightPx * place.pixelRatio * place.size
   const levelX = bubble ? bubble.x : pose.x
   const levelTop = bubble ? bubble.y - bubble.radius : pose.y - legendHeight
