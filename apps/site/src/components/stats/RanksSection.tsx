@@ -7,6 +7,7 @@ import {
   ladderBars,
   ladderTiers,
   lowestRating,
+  placeText,
   playersFrom,
   ratingOfPlace,
   ratingPerBar,
@@ -18,7 +19,7 @@ import { Choices, StatsSection } from './StatsSection'
 import type { LadderMode, RegionChoice } from './stats-data'
 import { ladderOf } from './stats-data'
 
-const startRating = 1500
+const startRating = 1600
 const fewestForWinRate = 20
 const topPlace = 100
 // in a smaller ladder the top 100 would reach down to the middle
@@ -27,6 +28,8 @@ const fewestForChart = 100
 // the ladder only lists those past their first games
 const fewestGames = 10
 const labelFlipsAt = 0.7
+// share of the width a label needs to its right
+const topLabelRoom = 0.85
 const highestTypedRating = 3000
 
 const modeOptions = [
@@ -43,13 +46,22 @@ function RatingInput({ rating, onPick }: RatingProps) {
 
   function type(value: string) {
     const digits = value.replaceAll(/\D/g, '').slice(0, 4)
-    const typed = Number(digits)
+    const typed = Math.min(Number(digits), highestTypedRating)
 
-    setDraft(digits)
+    setDraft(digits && String(typed))
 
-    if (typed >= lowestRating && typed <= highestTypedRating) {
+    // a first digit or two is still on its way to a rating
+    if (typed >= lowestRating) {
       onPick(typed)
     }
+  }
+
+  function finish() {
+    if (draft) {
+      onPick(Math.max(Number(draft), lowestRating))
+    }
+
+    setDraft(null)
   }
 
   return (
@@ -62,15 +74,12 @@ function RatingInput({ rating, onPick }: RatingProps) {
         value={draft ?? rating}
         onFocus={(event) => event.target.select()}
         onChange={(event) => type(event.target.value)}
-        onBlur={() => setDraft(null)}
+        onBlur={finish}
+        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
         className="numeric h-9 w-[4.5rem] rounded-control border border-line bg-transparent text-center text-base font-bold text-strong focus:border-primary focus:outline-none"
       />
     </label>
   )
-}
-
-function placeText(share: number): string {
-  return share > 0 ? `Top ${roundedShare(share)}` : 'Above everyone'
 }
 
 type MarkerProps = { position: number; rating: number; share: number }
@@ -87,7 +96,9 @@ function RatingMarker({ position, rating, share }: MarkerProps) {
       <div
         className={`numeric absolute top-0 whitespace-nowrap ${position > labelFlipsAt ? 'right-3 text-right' : 'left-3'}`}
       >
-        <div className="text-3xl leading-none font-bold tracking-tight text-strong">{placeText(share)}</div>
+        <div className="text-3xl leading-none max-sm:text-2xl max-sm:leading-none font-bold tracking-tight text-strong">
+          {placeText(share)}
+        </div>
         <div className="mt-1.5 text-sm leading-none text-soft">
           {formatGrouped(rating)} Elo, <span style={{ color: tier.colour }}>{tier.name}</span>
         </div>
@@ -96,15 +107,24 @@ function RatingMarker({ position, rating, share }: MarkerProps) {
   )
 }
 
-function TopPlaceMarker({ position }: { position: number }) {
+type TopPlaceMarkerProps = { position: number; bars: LadderBar[]; highest: number; ratingPosition: number }
+
+function TopPlaceMarker({ position, bars, highest, ratingPosition }: TopPlaceMarkerProps) {
+  const distance = position - ratingPosition
+  const isLabelLeft = position > topLabelRoom && !(distance >= 0 && distance < 1 - topLabelRoom)
+
+  // tall enough for the label to clear the bars around it
+  const nearbyBars = bars.filter((_, index) => Math.abs(index / bars.length - position) < 1 - topLabelRoom)
+  const tallestNearby = Math.max(...nearbyBars.map(({ players }) => players), 0) / highest
+
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-0 h-10 w-px bg-soft/60"
-      style={{ left: `${position * 100}%` }}
+      className="pointer-events-none absolute bottom-0 w-px bg-soft/60"
+      style={{ left: `${position * 100}%`, height: `calc(${tallestNearby} * var(--chart-height) + 1.75rem)` }}
     >
       <span
-        className={`numeric absolute top-0 text-xs leading-none whitespace-nowrap text-soft ${position > labelFlipsAt ? 'right-2' : 'left-2'}`}
+        className={`numeric absolute top-0 text-xs leading-none whitespace-nowrap text-soft ${isLabelLeft ? 'right-2' : 'left-2'}`}
       >
         Top {topPlace}
       </span>
@@ -124,10 +144,20 @@ function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadPro
   const positionOf = (elo: number) => Math.min(Math.max((elo - chartStartRating) / (bars.length * ratingPerBar), 0), 1)
 
   return (
-    <div className="relative pt-16" onMouseLeave={() => onPreview(null)}>
+    <div
+      className="relative pt-16 [--chart-height:11rem] max-sm:[--chart-height:10rem]"
+      onMouseLeave={() => onPreview(null)}
+    >
       <RatingMarker position={positionOf(rating)} rating={rating} share={share} />
-      {topRating !== null && <TopPlaceMarker position={positionOf(topRating)} />}
-      <div className="flex h-44 items-end gap-0.5 max-sm:h-40 max-sm:gap-px">
+      {topRating !== null && (
+        <TopPlaceMarker
+          position={positionOf(topRating)}
+          bars={bars}
+          highest={highest}
+          ratingPosition={positionOf(rating)}
+        />
+      )}
+      <div className="flex h-(--chart-height) items-end gap-0.5 max-sm:gap-px">
         {bars.map((bar) => (
           <button
             key={bar.rating}
@@ -139,7 +169,7 @@ function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadPro
             className="flex h-full min-w-0 flex-1 items-end"
           >
             <span
-              className={`w-full rounded-t-[0.125rem] transition-[height,opacity] duration-200 ease-out ${bar.rating >= rating ? '' : 'opacity-35'}`}
+              className={`w-full rounded-t-[0.125rem] transition-[height,opacity] duration-200 ease-out ${bar.rating >= rating ? '' : 'opacity-45'}`}
               style={{ height: `${Math.max(1, (bar.players / highest) * 100)}%`, backgroundColor: bar.colour }}
             />
           </button>

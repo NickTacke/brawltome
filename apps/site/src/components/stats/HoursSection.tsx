@@ -136,13 +136,16 @@ export function HoursSection({ region }: { region: RegionChoice }) {
       note="Top 1,000 of each region, last 24 hours, in your time"
       controls={<BusyKey />}
     >
-      <HourAxis clock={clock} />
-      <ul className="flex flex-col gap-1.5 max-sm:gap-3">
-        {main && <RegionRow region={main} clock={clock} isMain />}
-        {others.map((entry) => (
-          <RegionRow key={entry} region={entry} clock={clock} isMain={false} />
-        ))}
-      </ul>
+      {/* shown once the visitor's clock is known, so no row or label moves under their eyes */}
+      <div className={`transition-opacity duration-200 ease-out ${clock.currentHour === null ? 'opacity-0' : ''}`}>
+        <HourAxis clock={clock} />
+        <ul className="flex flex-col gap-1.5 max-sm:gap-3">
+          <RegionRow region={main} clock={clock} isMain />
+          {others.map((entry) => (
+            <RegionRow key={entry} region={entry} clock={clock} isMain={false} />
+          ))}
+        </ul>
+      </div>
     </StatsSection>
   )
 }

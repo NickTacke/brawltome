@@ -9,7 +9,7 @@ type LocalHour = {
   offsetHours: number
   currentHour: number | null
   isTwelveHourClock: boolean
-  region: RankedRegion | null
+  region: RankedRegion
 }
 
 function subscribeToClock(onChange: () => void): () => void {
@@ -30,16 +30,16 @@ function readIsTwelveHourClock(): boolean {
   return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 ?? false
 }
 
-function readRegion(): RankedRegion | null {
+function readRegion(): RankedRegion {
   return likelyRegion(new Intl.DateTimeFormat().resolvedOptions().timeZone)
 }
 
-// the server can't know the visitor's clock, so the hours start in utc and move once the page is awake
+// the server can't know the visitor's clock, so there is no current hour until the page is awake
 export function useLocalHour(): LocalHour {
   const offsetHours = useSyncExternalStore(subscribeToClock, readOffsetHours, () => 0)
   const currentHour = useSyncExternalStore(subscribeToClock, readCurrentHour, () => null)
   const isTwelveHourClock = useSyncExternalStore(subscribeToClock, readIsTwelveHourClock, () => false)
-  const region = useSyncExternalStore(subscribeToClock, readRegion, () => null)
+  const region = useSyncExternalStore(subscribeToClock, readRegion, () => 'EU' as const)
 
   return { offsetHours, currentHour, isTwelveHourClock, region }
 }

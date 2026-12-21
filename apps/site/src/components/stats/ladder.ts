@@ -91,3 +91,22 @@ export function roundedShare(share: number): string {
 
   return value > 0 && value < 0.1 ? '<0.1%' : `${value.toFixed(1)}%`
 }
+
+const finestShare = 0.001
+
+// "top 86%" would sound like praise, so the lower half counts who is behind instead
+export function placeText(shareFromHere: number): string {
+  const shareBehind = 1 - shareFromHere
+
+  if (shareFromHere <= 0) {
+    return 'Above everyone'
+  }
+
+  if (shareBehind < finestShare) {
+    return `Bottom ${roundedShare(finestShare)}`
+  }
+
+  return shareFromHere <= 0.5
+    ? `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
+    : `Better than ${roundedShare(shareBehind)}`
+}

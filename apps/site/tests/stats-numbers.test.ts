@@ -1,7 +1,14 @@
 import { describe, expect, test } from 'bun:test'
 import { busiestStretch, busyStep, hourText, stretchText, toLocalHours } from '../src/components/stats/busiest-hours'
 import { gamesBars, medianGames, shareFromGames } from '../src/components/stats/games-played'
-import { ladderBars, ladderTiers, lowestRating, playersFrom, ratingOfPlace } from '../src/components/stats/ladder'
+import {
+  ladderBars,
+  ladderTiers,
+  lowestRating,
+  placeText,
+  playersFrom,
+  ratingOfPlace,
+} from '../src/components/stats/ladder'
 import { likelyRegion } from '../src/components/stats/visitor-region'
 
 const ladderSteps = 230
@@ -17,6 +24,17 @@ function ladderWith(playersByRating: Record<number, number>) {
 }
 
 describe('ladder', () => {
+  test.each([
+    [0, 'Above everyone'],
+    [0.0004, 'Top 0.1%'],
+    [0.24, 'Top 24%'],
+    [0.5, 'Top 50%'],
+    [0.86, 'Better than 14%'],
+    [1, 'Bottom 0.1%'],
+  ])('a share of %p from a rating up reads as %s', (share, text) => {
+    expect(placeText(share)).toBe(text)
+  })
+
   test('a rating above the last step still finds the players in it', () => {
     const ladder = ladderWith({ 1500: 95, 2490: 5 })
 

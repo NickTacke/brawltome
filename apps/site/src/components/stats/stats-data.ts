@@ -18,6 +18,8 @@ export type LegendStats = {
   name: string
   weapons: [string, string]
   pickShare: number
+  winRate: number
+  // how far that is from what the same players usually win
   winEdge: number
   winEdgeMargin: number
   regionShare: Record<RankedRegion, number>

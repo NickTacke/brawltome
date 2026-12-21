@@ -23,7 +23,7 @@ import { WeaponFilter } from './WeaponFilter'
 type View = 'change' | 'picks'
 
 const viewOptions = [
-  { value: 'change', label: 'Up and down' },
+  { value: 'change', label: 'Changes' },
   { value: 'picks', label: 'Pick rate' },
 ] as const
 
@@ -87,16 +87,20 @@ function LegendTiles({ legends, region, kind, sizeOf }: LegendTilesProps) {
           isSelected={isSelected}
         />
       )}
+      isCardHintShown={false}
       renderCard={(legend) => <LegendCard legend={legend} region={region} />}
       renderDetail={(legend, close) => <LegendDetail legend={legend} region={region} onClose={close} />}
     />
   )
 }
 
-function Half({ title, ...tiles }: LegendTilesProps & { title: string }) {
+function Half({ title, order, ...tiles }: LegendTilesProps & { title: string; order: string }) {
   return (
     <div className="min-w-0">
-      <h3 className="mb-3 text-sm font-semibold text-text">{title}</h3>
+      <div className="mb-3 flex items-baseline gap-2.5 text-sm">
+        <h3 className="font-semibold text-text">{title}</h3>
+        <span className="text-soft">{order}</span>
+      </div>
       {tiles.legends.length > 0 ? <LegendTiles {...tiles} /> : <p className="py-6 text-soft">No one yet.</p>}
     </div>
   )
@@ -110,8 +114,22 @@ function ChangeView({ region }: { region: RegionChoice }) {
 
   return (
     <div className="grid gap-x-14 gap-y-6 xl:grid-cols-2">
-      <Half title="Played more" legends={rises} region={region} kind="rise" sizeOf={sizeOf} />
-      <Half title="Played less" legends={falls} region={region} kind="fall" sizeOf={sizeOf} />
+      <Half
+        title="Played more"
+        order="biggest rise first"
+        legends={rises}
+        region={region}
+        kind="rise"
+        sizeOf={sizeOf}
+      />
+      <Half
+        title="Played less"
+        order="biggest drop first"
+        legends={falls}
+        region={region}
+        kind="fall"
+        sizeOf={sizeOf}
+      />
     </div>
   )
 }
@@ -148,7 +166,7 @@ export function LegendsSection({ region }: { region: RegionChoice }) {
     <StatsSection
       id="legends"
       title="Legends"
-      note={`${isChange ? 'Compared to last season' : 'Share of games'} · ${sampleNote(region, shown)}`}
+      note={`${isChange ? 'Pick rate vs last season' : 'Pick rate this season'} · ${sampleNote(region, shown)}`}
       controls={<Choices label="Show" value={view} options={viewOptions} onChange={setView} />}
     >
       <ViewShown key={shown} region={shown} />
