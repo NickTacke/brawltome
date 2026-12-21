@@ -734,6 +734,23 @@ test('overlay toggles change what the viewer shows', () => {
   expect(shownKeys).toEqual(['→'])
 })
 
+test('a page that renders again with the same overlays draws no frame for it', () => {
+  let drawn = 0
+
+  const drawOverlay = () => {
+    drawn += 1
+  }
+
+  const props = { overlays: { hitboxes: true }, drawOverlay }
+  const { rerender } = render(props)
+  const drawnAtFirst = drawn
+
+  rerender({ ...props })
+
+  expect(drawnAtFirst).toBeGreaterThan(0)
+  expect(drawn).toBe(drawnAtFirst)
+})
+
 test('the inputs sit on the stage, so turning them on never grows the page', () => {
   render({ defaultOverlays: { inputs: true } })
 
