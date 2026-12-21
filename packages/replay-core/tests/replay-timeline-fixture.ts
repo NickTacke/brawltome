@@ -212,7 +212,7 @@ export function replayLaunches(): NonNullable<ReplayTimeline['launches']> {
   ]
 }
 
-// a move and the follow-up it chained into, as the api passes them on
+// two parts of one attack, the second pointing at the first, as the api passes them on
 export function replayCasts(): NonNullable<ReplayTimeline['casts']> {
   return [
     { step: 40, player: 2, move: 'LanceNeutral', powerId: 72, flags: 2155872904, exhausted: false, parent: null },
