@@ -8,6 +8,7 @@ import { chanceCountOf, earlyKosOf, killDamage, readKillChances } from '../src/c
 import { rangeEndOf, readRangeRows } from '../src/components/match/page/stats/kill-range'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
 import { killDiOf, readStockEnds } from '../src/components/match/page/stats/stock-ends'
+import { readTeamDamage } from '../src/components/match/page/stats/team-damage'
 import { readInsights } from './match-fixtures'
 
 const insights = readInsights('duel-a')
@@ -182,5 +183,31 @@ describe('kill range', () => {
 
       expect(earlyKosOf(story, slot) + chanceCountOf(chances).taken).toBe(own.length)
     }
+  })
+})
+
+describe('team damage', () => {
+  test('marks the move that took the teammate out, and no other', () => {
+    const [ko] = story.kos
+    const [player] = players
+
+    if (!ko || !player) {
+      throw new Error('the fixture has no KO')
+    }
+
+    const at = { x: 0, y: 0 }
+    const hit = { attacker: player.slot, target: 9, code: 'nair', weapon: 'Sword', damage: 9, at }
+
+    const hits = [
+      { ...hit, timeMs: 1000, lastMs: 1000 },
+      { ...hit, timeMs: 5000, lastMs: 5400 },
+    ]
+
+    const taken = { ...ko, killer: player.slot, isByTeammate: true, flightFromMs: 5430 }
+    const [own] = readTeamDamage([player], { ...story, kos: [taken] }, hits)
+
+    expect(own?.moves.map((move) => move.ko)).toEqual([null, taken])
+    expect(own?.kos).toEqual([taken])
+    expect(own?.damage).toBe(player.insight.oddities.friendlyDamage)
   })
 })

@@ -6,6 +6,7 @@ import type { MatchReplay } from '../replay/match-replay'
 import { KillChancesSection } from './KillChancesSection'
 import { NumbersSection } from './NumbersSection'
 import { StocksSection } from './StocksSection'
+import { TeamDamageSection } from './TeamDamageSection'
 
 type MatchStatsProps = { insights: MatchInsights; story: MatchStory; replay: MatchReplay | null }
 
@@ -18,6 +19,7 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
       <NumbersSection story={story} players={players} />
       <StocksSection story={story} players={players} replay={replay} />
       <KillChancesSection story={story} players={players} replay={replay} />
+      {players.length > 2 ? <TeamDamageSection story={story} players={players} replay={replay} /> : null}
     </>
   )
 })
