@@ -1,6 +1,6 @@
 {
   "name": "@brawltome/api-client",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Typed client for the BrawlTome replay API",
   "license": "MIT",
   "type": "module",
