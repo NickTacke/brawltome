@@ -34,6 +34,40 @@ const timeline = await brawltome.getTimeline(parse.id)
 console.log(data.match.mapName, timeline.events.length)
 ```
 
+## A replay for a viewer
+
+`getReplay(id)` reads everything [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer)
+needs in one answer. Serve it from a route of your own, so the key stays on your server:
+
+```ts
+const brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })
+
+// POST /api/replays, with the .replay file as the body
+export const upload = async (request: Request) => Response.json(await brawltome.uploadReplay(await request.blob()))
+// GET /api/replays/:id
+export const replay = async (id: string) => Response.json(await brawltome.getReplay(id))
+```
+
+| `state` | Has | Means |
+| --- | --- | --- |
+| `parsing` | `id` | the file is being read, about 10 s |
+| `drawing` | `match` | BrawlTome is drawing the legends and the map, about a minute |
+| `ready` | `match`, `timeline`, `art` | everything to play it back. It doesn't change, so it can be cached |
+| `failed` | `reason`, `match` when it was read | it can't be played back |
+
+| `reason` | Means |
+| --- | --- |
+| `patch-not-supported` | the parser doesn't play this patch yet; try again after an update |
+| `parse-failed` | the file couldn't be read |
+| `expired` | an unranked game's data is kept 7 days; send the file again |
+| `no-timeline` | a custom room records no timeline |
+| `no-art` | BrawlTome draws only ranked games |
+| `art-failed` | drawing the match failed |
+
+A poll while the art is drawn costs one request: the client keeps the match of the last 200 replays it read, and
+two asks for one replay at once share one read. `waitForReplay(id, options?)` polls until the replay is `ready` or
+`failed`, for scripts.
+
 ## API
 
 | Call | Returns |
@@ -45,16 +79,19 @@ console.log(data.match.mapName, timeline.events.length)
 | `getData(id)` | `ReplayData`: players and end-of-match stats |
 | `getTimeline(id)` | `ReplayTimeline`: every step of the players and game objects |
 | `getArt(id)` | `ReplayArt`: where BrawlTome's own art for the match is served, once its file is a match |
+| `getReplay(id)` | `Replay`: `parsing`, `drawing`, `ready` or `failed`, as above |
+| `waitForReplay(id, { intervalMs?, timeoutMs?, signal? })` | the replay once it's `ready` or `failed` |
 
 `waitForParse` polls every 10 seconds by default. On `RATE_LIMITED` it waits `retryAfterSeconds` and goes on. It
 rejects with a `TimeoutError` after `timeoutMs`, or with the signal's reason when `signal` aborts.
 
-`getArt` answers a `state` of `queued`, `ready`, `none` or `failed`. A parse has art once its file is a BrawlTome
-match, which every ranked game is. The first call for a match nothing has drawn yet starts the export.
+`getArt` answers a `state` of `queued`, `ready`, `none` or `failed`, and a `done` parse carries the same as `art`.
+A parse has art once its file is a BrawlTome match, which every ranked game is. Drawing starts when the parse is
+done.
 
 | State | What to do |
 | --- | --- |
-| `queued` | poll, about once a minute, until the state changes |
+| `queued` | poll every 10 s or so; a match takes about a minute to draw, two when busy |
 | `ready` | `manifestUrl` points at the manifest, under `baseUrl` |
 | `none` | nothing is drawn for this parse and nothing will be; both addresses are `null` |
 | `failed` | the last export failed; it is drawn again the next time BrawlTome rebuilds its art |

@@ -1,5 +1,7 @@
 import { readErrorResponse } from './errors'
 import { readJson } from './read-json'
+import type { Replay } from './replay'
+import { createReplayReader } from './replay'
 import type { ParseStatus, ReplayArt, ReplayData, ReplayParse, ReplayTimeline } from './types'
 import type { WaitOptions } from './wait'
 import { waitUntilFinished } from './wait'
@@ -28,12 +30,20 @@ export type BrawltomeClient = {
   getTimeline(id: string): Promise<ReplayTimeline>
   /** where BrawlTome's own art for this match is served, once its file is a match; poll while `queued` */
   getArt(id: string): Promise<ReplayArt>
+  /** everything a replay viewer needs in one answer: `parsing`, `drawing`, `ready` or `failed` with a reason */
+  getReplay(id: string): Promise<Replay>
+  /** polls until the replay is `ready` or `failed`, and returns it */
+  waitForReplay(id: string, options?: WaitOptions): Promise<Replay>
 }
 
 const finishedStatuses: ReadonlySet<ParseStatus> = new Set(['done', 'failed', 'expired'])
 
 function isFinished(parse: ReplayParse): boolean {
   return finishedStatuses.has(parse.status)
+}
+
+function isSettled(replay: Replay): boolean {
+  return replay.state === 'ready' || replay.state === 'failed'
 }
 
 function toBlob(file: ReplayFile): Blob {
@@ -73,6 +83,12 @@ export function createClient(options: ClientOptions): BrawltomeClient {
     return readJson<T>(response)
   }
 
+  const getParse = (id: string) => requestJson<ReplayParse>(parsePath(id))
+  const getData = (id: string) => requestJson<ReplayData>(parsePath(id, '/data'))
+  const getTimeline = (id: string) => requestJson<ReplayTimeline>(parsePath(id, '/timeline'))
+  const getArt = (id: string) => requestJson<ReplayArt>(parsePath(id, '/art'))
+  const getReplay = createReplayReader({ getParse, getData, getTimeline, getArt })
+
   return {
     uploadReplay(file, fileName = 'match.replay') {
       const form = new FormData()
@@ -81,14 +97,16 @@ export function createClient(options: ClientOptions): BrawltomeClient {
 
       return requestJson<ReplayParse>('/replay-api/parses', { method: 'POST', body: form })
     },
-    getParse: (id) => requestJson<ReplayParse>(parsePath(id)),
+    getParse,
     waitForParse(id, waitOptions = {}) {
       const readParse = (signal: AbortSignal) => requestJson<ReplayParse>(parsePath(id), { signal })
 
       return waitUntilFinished(readParse, isFinished, waitOptions)
     },
-    getData: (id) => requestJson<ReplayData>(parsePath(id, '/data')),
-    getTimeline: (id) => requestJson<ReplayTimeline>(parsePath(id, '/timeline')),
-    getArt: (id) => requestJson<ReplayArt>(parsePath(id, '/art')),
+    getData,
+    getTimeline,
+    getArt,
+    getReplay,
+    waitForReplay: (id, waitOptions = {}) => waitUntilFinished(() => getReplay(id), isSettled, waitOptions),
   }
 }
