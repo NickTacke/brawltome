@@ -37,7 +37,7 @@ export type RankedCoveragePlannerConfig = {
 
 type SkipReason = 'source_paused' | 'budget' | 'interactive' | 'slot_busy' | 'nothing_due'
 
-export function readRankedCoveragePlannerConfig(env: NodeJS.ProcessEnv): RankedCoveragePlannerConfig {
+export function readRankedCoveragePlannerConfig(env: Record<string, string | undefined>): RankedCoveragePlannerConfig {
   // off unless set: the release that teaches the worker this refresh has to ship before anything requests one
   const enabled = env.RANKED_COVERAGE_ENABLED ?? 'false'
 

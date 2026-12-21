@@ -39,9 +39,8 @@ function ratio(value: string | undefined, fallback: number, name: string): numbe
   return parsed
 }
 
-// the caller passes the V0 admission window, a fact of the Brawlhalla API
 export function readPlayerNameVerificationConfig(
-  env: NodeJS.ProcessEnv,
+  env: Record<string, string | undefined>,
   sourceWindowMs: number,
 ): PlayerNameVerificationConfig {
   return {

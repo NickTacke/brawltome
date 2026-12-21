@@ -183,8 +183,9 @@ literal (`'clan' as const`), so `OrpcRouter` (in `router.ts`) keeps every proced
 the literal the router type would accept any key.
 
 A module with settings exports a `read<Name>Config(env)`, such as ranking's `readRankingConfig`, which parses its own
-keys with their defaults and bounds. The app calls it once at startup and passes the result on, so a bad value stops
-the process before it serves or runs anything.
+keys with their defaults and bounds. A fact the app owns, such as an API's rate window, comes in as a second argument.
+The app calls it once at startup and passes the result on, so a bad value stops the process before it serves or runs
+anything.
 
 A module builds each procedure on one of two bases from `@brawltome/foundation`: `publicProcedure` for what anyone
 may call, or `internalProcedure` for what only the site and the bot may call. The
