@@ -555,6 +555,15 @@ test('a page colour the canvas cannot draw leaves the viewer colour', () => {
   const colors = matchColors(players, false, { 1: '', 2: 'var(--blue)', 3: 'currentColor', 4: 'inherit' })
 
   expect([...colors.values()]).toEqual([slotColor(1), slotColor(2), slotColor(3), slotColor(4)])
+
+  for (const value of [
+    'env(safe-area-inset-top)',
+    'attr(data-c type(<color>))',
+    '-webkit-link',
+    'light-dark(red, blue)',
+  ]) {
+    expect(isPlainColor(value)).toBe(false)
+  }
 })
 
 test('in the browser a page colour must parse as a colour', () => {

@@ -40,8 +40,10 @@ export function playerColors(players: SidedPlayer[], hasTeams: boolean): Map<num
 // a colour per slot a page gives, over the viewer's own
 export type PageColors = Readonly<Record<number, string>>
 
-// the canvas can't resolve these, and it keeps the last colour it drew with when given one
-const UNRESOLVED_COLOR = /var\(|currentcolor|^(inherit|initial|unset|revert|revert-layer)$/i
+// CSS takes these as colours but the canvas can't resolve them, and keeps the last colour it drew with when given one;
+// light-dark() it always draws light, while the names follow the page's scheme
+const UNRESOLVED_COLOR =
+  /var\(|env\(|attr\(|light-dark\(|currentcolor|^-webkit-|^(inherit|initial|unset|revert|revert-layer)$/i
 
 // isPlainColor is a colour the canvas and the page both draw the same: hex, rgb(), hsl(), a name and the like
 export function isPlainColor(value: unknown): value is string {
