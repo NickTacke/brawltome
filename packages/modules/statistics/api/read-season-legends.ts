@@ -49,7 +49,6 @@ function legendOf(samples: SeasonSamples, legendId: number, wins: LegendWins): S
 
   return {
     legendNameKey: legendSlug(legendId, reference.displayName),
-    name: reference.displayName,
     weapons: [normalizeWeaponName(reference.weaponOne), normalizeWeaponName(reference.weaponTwo)],
     ...wins,
     picks: legendShares(samples, legendId),

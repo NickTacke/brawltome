@@ -21,7 +21,6 @@ const legendPicksSchema = z
 const seasonLegendSchema = z
   .object({
     legendNameKey: z.string().min(1),
-    name: z.string().min(1),
     weapons: z.tuple([z.string().min(1), z.string().min(1)]),
     // the players who picked it, so nobody reads much into a handful of them
     players: z.int().positive(),

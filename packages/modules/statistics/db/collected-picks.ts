@@ -17,7 +17,8 @@ export async function readCollectedPicks(
   const rows = await database.sql<CollectedPicksRow[]>`
     WITH newest AS (
       SELECT DISTINCT ON (observation.brawlhalla_id)
-             observation.brawlhalla_id, cohort.region, observation.observed_at, observation.evidence
+             observation.brawlhalla_id, cohort.region, observation.observed_at,
+             (observation.evidence->>'rating')::int AS rating, observation.evidence->'legends' AS legends
       FROM statistics.observations observation
       JOIN statistics.cohorts cohort ON cohort.id = observation.cohort_id
       WHERE observation.product = 'ranked'
@@ -25,14 +26,14 @@ export async function readCollectedPicks(
         AND observation.observed_at < ${to}
       ORDER BY observation.brawlhalla_id, observation.observed_at DESC
     )
-    SELECT newest.brawlhalla_id::int, newest.region, (newest.evidence->>'rating')::int AS rating, newest.observed_at,
+    SELECT newest.brawlhalla_id::int, newest.region, newest.rating, newest.observed_at,
            jsonb_agg(jsonb_build_object(
              'legendId', legend->'legendId', 'games', legend->'games', 'wins', legend->'wins'
            )) AS legends
     FROM newest
-    CROSS JOIN LATERAL jsonb_array_elements(newest.evidence->'legends') AS legend
+    CROSS JOIN LATERAL jsonb_array_elements(newest.legends) AS legend
     WHERE (legend->>'games')::int > 0
-    GROUP BY newest.brawlhalla_id, newest.region, newest.observed_at, newest.evidence
+    GROUP BY newest.brawlhalla_id, newest.region, newest.rating, newest.observed_at
   `
 
   return rows.map((row) => ({

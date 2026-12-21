@@ -6,12 +6,20 @@ import { readSeasonLegends } from './read-season-legends'
 // the collector adds a few hundred players an hour, which barely moves a share
 const seasonLegendsLifetimeMs = 60 * 60 * 1000
 
-export function createStatisticsProcedures({ database }: ModuleRuntime) {
+export function createStatisticsProcedures({ database, logger }: ModuleRuntime) {
   // checked before it is kept, so an answer the route can't give never replaces a good one
-  const cachedSeasonLegends = createReadCache(
-    async () => seasonLegendsSchema.parse(await readSeasonLegends(database)),
-    seasonLegendsLifetimeMs,
-  )
+  async function readChecked() {
+    try {
+      return seasonLegendsSchema.parse(await readSeasonLegends(database))
+    } catch (error) {
+      // the cache answers with the last good one, so nobody would notice otherwise
+      logger.error('statistics.season_legends.read_failed', error)
+
+      throw error
+    }
+  }
+
+  const cachedSeasonLegends = createReadCache(readChecked, seasonLegendsLifetimeMs)
 
   const seasonLegends = internalProcedure
     .route({

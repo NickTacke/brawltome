@@ -10,7 +10,7 @@ import { createStatisticsProcedures } from '../api/procedures'
 import { readSeasonLegends } from '../api/read-season-legends'
 import { statisticsModule } from '../index'
 import type { CollectedPlayer } from './season-legend-fixtures'
-import { insertCollectedRun, insertRefreshedPlayer, insertReset } from './season-legend-fixtures'
+import { insertCareer, insertCollectedRun, insertRefreshedPlayer, insertReset } from './season-legend-fixtures'
 
 const random = 2
 const bodvar = 3
@@ -24,6 +24,7 @@ const seasonStart = '2026-06-24T14:00:00.000Z'
 const beforeTheStart = '2026-06-24T13:59:59.000Z'
 const thisSeason = '2026-07-01T12:00:00.000Z'
 const laterThisSeason = '2026-07-02T12:00:00.000Z'
+const latestThisSeason = '2026-07-03T12:00:00.000Z'
 
 const internalCaller = { context: { isInternalCaller: true } }
 const outsideCaller = { context: { isInternalCaller: false } }
@@ -141,9 +142,18 @@ async function insertThisSeason() {
     ],
   })
 
-  await insertCollectedRun(database, {
-    players: [playing(3000, bodvar, laterThisSeason), playing(3004, bodvar, laterThisSeason, { rating: 1999 })],
+  const moved = playing(3000, bodvar, laterThisSeason, {
+    legends: [
+      { legendId: bodvar, games: 10, wins: 6 },
+      { legendId: orion, games: 0, wins: 0 },
+    ],
   })
+
+  await insertCollectedRun(database, {
+    players: [moved, playing(3004, bodvar, laterThisSeason, { rating: 1999 })],
+  })
+
+  await insertCareer(database, 3000, latestThisSeason)
 }
 
 beforeAll(async () => {
@@ -162,23 +172,24 @@ beforeAll(async () => {
   })
 
   await insertRefreshedPlayer(database, playing(2000, bodvar, beforeTheStart))
-  await insertStandings({ firstId: 501, count: 1, at: lastSeason })
+  await insertRefreshedPlayer(database, playing(2004, bodvar, beforeTheStart, { region: 'US-E' }))
   await insertReset(database, { firstId: 100, day: '2026-03-25T15:00:00.000Z' })
+
+  withoutLadder = await readSeasonLegends(database)
+
+  await insertStandings({ firstId: 501, count: 1, at: lastSeason })
 
   firstSeason = await readSeasonLegends(database)
 
   await insertReset(database, { firstId: 200, day: '2026-06-24T15:00:00.000Z' })
   await insertThisSeason()
+  await insertLadder()
 
   oneShort = await readSeasonLegends(database)
 
   const eastCoast = crowd(7000, 10, bodvar, thisSeason).map((player) => ({ ...player, region: 'US-E' as const }))
 
   await insertRefreshedPlayers(eastCoast)
-
-  withoutLadder = await readSeasonLegends(database)
-
-  await insertLadder()
 
   withoutLastSeason = await readExpected()
 
@@ -198,7 +209,13 @@ describe('readSeasonLegends', () => {
   })
 
   test('has nothing to compare the first detected season with', () => {
-    expect(firstSeason).toMatchObject({ season: 40, scopes: [{ scope: 'all', players: 400 }, { scope: 'EU' }] })
+    expect(firstSeason?.season).toBe(40)
+
+    expect(firstSeason?.scopes).toEqual([
+      { scope: 'all', players: 401 },
+      { scope: 'EU', players: 400 },
+    ])
+
     expect(legendIn(firstSeason, 'bodvar').picks[0]).toMatchObject({ share: 0.75, lastShare: null, changeMargin: null })
   })
 
@@ -208,7 +225,11 @@ describe('readSeasonLegends', () => {
   })
 
   test('names no legends without a ladder to weigh the regions by', () => {
-    expect(withoutLadder).toMatchObject({ season: 41, legends: [] })
+    expect(withoutLadder).toMatchObject({
+      season: 40,
+      legends: [],
+      scopes: [{ scope: 'all', players: 401 }, { scope: 'EU' }],
+    })
   })
 
   test('needs 400 players last season to compare with', () => {
@@ -222,7 +243,6 @@ describe('readSeasonLegends', () => {
     expect(legendIn(answer, 'cassidy')).toMatchObject({ players: 396, games: 3960 })
 
     expect(legendIn(answer, 'bodvar')).toMatchObject({
-      name: 'BÖDVAR',
       weapons: ['Hammer', 'Sword'],
       players: 11,
       games: 110,
@@ -258,7 +278,9 @@ describe('statistics.seasonLegends', () => {
   })
 
   test('does not keep an answer it cannot give', async () => {
-    const { seasonLegends } = createStatisticsProcedures({ database, logger: silentLogger })
+    const loggedEvents: string[] = []
+    const logger = { ...silentLogger, error: (event: string) => void loggedEvents.push(event) }
+    const { seasonLegends } = createStatisticsProcedures({ database, logger })
 
     await insertRefreshedPlayer(
       database,
@@ -266,6 +288,7 @@ describe('statistics.seasonLegends', () => {
     )
 
     await expect(call(seasonLegends, undefined, internalCaller)).rejects.toThrow()
+    expect(loggedEvents).toEqual(['statistics.season_legends.read_failed'])
 
     await database.sql`UPDATE players.ranked_legends SET wins = 6 WHERE brawlhalla_id = 9001`
 

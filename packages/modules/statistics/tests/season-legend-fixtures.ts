@@ -88,17 +88,57 @@ export async function insertCollectedRun(
       VALUES (${cohortId}, ${brawlhallaId}, ${ordinal}, 2100, ${ordinal.toString(16).padStart(64, '0')})
     `
 
-    await sql`
-      INSERT INTO statistics.collection_operations (cohort_id, brawlhalla_id, product, operation_id)
-      VALUES (${cohortId}, ${brawlhallaId}, 'ranked', ${randomUUID()})
-    `
-
-    await sql`
-      INSERT INTO statistics.observations
-        (cohort_id, brawlhalla_id, product, effect_operation_id, operation_key, lease_token, observed_at,
-         evidence_version, evidence)
-      VALUES (${cohortId}, ${brawlhallaId}, 'ranked', ${randomUUID()}, ${randomUUID()}, 1, ${observedAt}, 1,
-        ${sql.json({ rating, legends })})
-    `
+    await insertObservation(database, {
+      cohortId,
+      brawlhallaId,
+      product: 'ranked',
+      observedAt,
+      evidence: { rating, legends },
+    })
   }
+}
+
+type Observation = {
+  cohortId: string
+  brawlhallaId: number
+  product: 'ranked' | 'lifetime'
+  observedAt: string
+  evidence: { rating: number; legends: SeasonPicks['legends'] } | { legends: [] }
+}
+
+async function insertObservation(
+  { sql }: Database,
+  { cohortId, brawlhallaId, product, observedAt, evidence }: Observation,
+) {
+  await sql`
+    INSERT INTO statistics.collection_operations (cohort_id, brawlhalla_id, product, operation_id)
+    VALUES (${cohortId}, ${brawlhallaId}, ${product}, ${randomUUID()})
+  `
+
+  await sql`
+    INSERT INTO statistics.observations
+      (cohort_id, brawlhalla_id, product, effect_operation_id, operation_key, lease_token, observed_at,
+       evidence_version, evidence)
+    VALUES (${cohortId}, ${brawlhallaId}, ${product}, ${randomUUID()}, ${randomUUID()}, 1, ${observedAt}, 1,
+      ${sql.json(evidence)})
+  `
+}
+
+// the runs collect a player's career next to their season, which says nothing about their ranked picks
+export async function insertCareer(database: Database, brawlhallaId: number, observedAt: string) {
+  const [member] = await database.sql<Array<{ cohort_id: string }>>`
+    SELECT cohort_id FROM statistics.cohort_members WHERE brawlhalla_id = ${brawlhallaId} LIMIT 1
+  `
+
+  if (!member) {
+    throw new Error(`player ${brawlhallaId} was never collected`)
+  }
+
+  await insertObservation(database, {
+    cohortId: member.cohort_id,
+    brawlhallaId,
+    product: 'lifetime',
+    observedAt,
+    evidence: { legends: [] },
+  })
 }
