@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import type { ReplayHitboxRun } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
 import { actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
@@ -65,11 +66,18 @@ describe('prepareMatch', () => {
     expect(availableOverlays(match)).toEqual(['hud', 'inputs', 'trail', 'path', 'stun'])
 
     const withBoxes = prepareMatch(
-      { ...viewerTimeline(), hitboxes: [{ step: 1, slot: 1, shapes: [{ shape: 'circle', x: 0, y: 0, radius: 5 }] }] },
+      { ...viewerTimeline(), hurtboxes: [{ step: 1, slot: 1, shapes: [{ shape: 'circle', x: 0, y: 0, radius: 5 }] }] },
       undefined,
     )
 
-    expect(availableOverlays(withBoxes)).toContain('hitboxes')
+    expect(availableOverlays(withBoxes)).toContain('hurtboxes')
+  })
+
+  test("offers no hitbox overlay for the api's hitboxes, which it doesn't draw yet", () => {
+    const hitboxes: ReplayHitboxRun[] = [{ player: 1, move: 'BaseNeutral', from: 1, steps: [[[0, 160, 60.5, 45, 33]]] }]
+    const withHitboxes = prepareMatch({ ...viewerTimeline(), hitboxes }, undefined)
+
+    expect(availableOverlays(withHitboxes)).not.toContain('hitboxes')
   })
 
   test("takes the stage prop's camera bounds until the timeline has its own", () => {

@@ -267,8 +267,9 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `hitboxes`, `hurtboxes` | attack and body shapes |
 | `launches` | the launch angle, the angle after DI, and the stun left |
 
-The control bar shows a toggle for each overlay the timeline has data for. Timelines don't carry hitboxes, hurtboxes or
-launches yet; the viewer draws them as soon as they do, with the shapes in `BoxFrame` and `Launch`.
+The control bar shows a toggle for each overlay the timeline has data for. Newer timelines carry `hitboxes`, but the
+viewer doesn't read them yet. Hurtboxes and launches aren't in timelines yet; the viewer draws them as soon as they
+are, with the shapes in `BoxFrame` and `Launch`.
 
 ## Keyboard
 
