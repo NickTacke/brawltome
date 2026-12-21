@@ -24,10 +24,26 @@ import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE 
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import type { TagBox } from './draw-tags'
 import { drawTag, stackTags, tagHeightOf, tagPointOf, tagSizeFor, tagWidthOf } from './draw-tags'
+import { drawFaded } from './faded'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
 // scale is screen (CSS) pixels per level unit; levelToCanvas maps level units to the canvas's device pixels
-export type OverlayFrame = { step: number; view: Rect; scale: number; levelToCanvas: Matrix; match: Match }
+export type OverlayFrame = {
+  step: number
+  view: Rect
+  scale: number
+  levelToCanvas: Matrix
+  match: Match
+  // draws a player where they were at any step, in the match's own art; false while that art is still on its way
+  drawPlayer: (slot: number, step: number, options?: PlayerStillOptions) => boolean
+}
+
+export type PlayerStillOptions = {
+  // false leaves out the colour the game flashes over a player who was just hit
+  hasTint?: boolean
+  // 0 to 1. the player is faded as one, so no joints show through
+  opacity?: number
+}
 
 export type FrameInput = {
   ctx: CanvasRenderingContext2D
@@ -40,6 +56,10 @@ export type FrameInput = {
   height: number
   pixelRatio: number
   overlays: Overlays
+  // false leaves the players and the objects out, for a page that draws its own over the stage
+  hasPlayers?: boolean
+  // false draws nobody for a player out of view, instead of the bubble at the edge
+  hasBubbles?: boolean
   trailSteps: number
   paths: Map<number, StockPath[]> | undefined
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
@@ -51,24 +71,29 @@ export type FrameInput = {
 
 type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
 
-// every draw call starts in level units and leaves the canvas as it found it. a call that throws skips only itself
-// and counts as drawn, so a broken adapter never holds the clock
-function inLevel(frame: Frame, what: string, draw: () => boolean | void): boolean {
-  const { ctx } = frame
-
-  ctx.save()
+// a draw call leaves the canvas as it found it. one that throws skips only itself and counts as drawn, so a broken
+// adapter never holds the clock
+function drawSafely(frame: Frame, target: CanvasRenderingContext2D, what: string, draw: () => boolean | void): boolean {
+  target.save()
 
   try {
-    ctx.setTransform(...frame.levelToCanvas)
-
     return draw() !== false
   } catch (error) {
     frame.onError(toError(error, `draw ${what}`))
 
     return true
   } finally {
-    ctx.restore()
+    target.restore()
   }
+}
+
+// a draw call that starts in level units
+function inLevel(frame: Frame, what: string, draw: () => boolean | void): boolean {
+  return drawSafely(frame, frame.ctx, what, () => {
+    frame.ctx.setTransform(...frame.levelToCanvas)
+
+    return draw()
+  })
 }
 
 function lookOf(looks: ReplayLook[] | undefined, index: number | undefined) {
@@ -379,20 +404,58 @@ function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
   }
 }
 
-// drawFrame draws the match at a step and says whether every player and object was drawn whole (an adapter returns
-// false while its art is still loading)
-export function drawFrame(input: FrameInput): boolean {
-  const levelToCanvas = viewToCanvas(input.view, input.width, input.height)
-  // line widths are set in screen pixels, so they keep their size on a 2x screen
-  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] / input.pixelRatio }
-  const objects = objectsAt(frame.match.timeline, frame.step, frameCounter(frame, 'object'))
-  const poses = posesOf(frame)
-  const bubbles = bubblesBySlot(frame.match.timeline, frame.view, frame.step)
+// a player at a step other than the shown one, for the page's overlay, under the transform the page has set
+function drawPlayerStill(frame: Frame, slot: number, step: number, options: PlayerStillOptions = {}): boolean {
+  const pose = poseAt(frame.match.timeline, slot, step, frameCounter(frame, 'player'))
+  const drawing = pose ? playerDrawing({ ...frame, step }, slot, pose, false) : undefined
 
-  frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
-  frame.ctx.clearRect(0, 0, frame.width, frame.height)
-  drawStage(frame)
-  drawStageLines(frame)
+  if (!drawing) {
+    return true
+  }
+
+  const { hasTint = true, opacity = 1 } = options
+  const shown = hasTint ? drawing : { ...drawing, tint: undefined }
+
+  const drawOn = (target: CanvasRenderingContext2D) =>
+    drawSafely(frame, target, `player ${slot}`, () => frame.art.drawPlayer(target, shown))
+
+  return opacity < 1 ? drawFaded(frame.ctx, opacity, drawOn) : drawOn(frame.ctx)
+}
+
+// false while the art of a player the page drew is on its way
+function drawOverlay(frame: Frame): boolean {
+  const { step, view, scale, levelToCanvas, match } = frame
+  let isWhole = true
+
+  const overlayFrame: OverlayFrame = {
+    step,
+    view,
+    scale,
+    levelToCanvas,
+    match,
+    drawPlayer: (slot, atStep, options) => {
+      const isPlayerWhole = drawPlayerStill(frame, slot, atStep, options)
+
+      isWhole = isWhole && isPlayerWhole
+
+      return isPlayerWhole
+    },
+  }
+
+  inLevel(frame, 'the overlay', () => frame.drawOverlay?.(frame.ctx, overlayFrame))
+
+  return isWhole
+}
+
+const noBubbles = new Map<string, Bubble>()
+
+// everyone and everything that moves, with what the overlays show of them. false while some of its art is loading
+function drawMatch(frame: Frame): boolean {
+  const { timeline } = frame.match
+  const objects = objectsAt(timeline, frame.step, frameCounter(frame, 'object'))
+  const poses = posesOf(frame)
+  const bubbles = frame.hasBubbles === false ? noBubbles : bubblesBySlot(timeline, frame.view, frame.step)
+
   drawPaths(frame)
 
   const isBehindWhole = drawObjects(frame, objects, true)
@@ -407,9 +470,23 @@ export function drawFrame(input: FrameInput): boolean {
     drawTags(frame, poses, bubbles)
   }
 
-  const overlayFrame = { step: frame.step, view: frame.view, scale: frame.scale, levelToCanvas, match: frame.match }
-
-  inLevel(frame, 'the overlay', () => input.drawOverlay?.(frame.ctx, overlayFrame))
-
   return isBehindWhole && arePlayersWhole && isFrontWhole && areBubblesWhole
+}
+
+// drawFrame draws the match at a step and says whether every player and object was drawn whole (an adapter returns
+// false while its art is still loading)
+export function drawFrame(input: FrameInput): boolean {
+  const levelToCanvas = viewToCanvas(input.view, input.width, input.height)
+  // line widths are set in screen pixels, so they keep their size on a 2x screen
+  const frame: Frame = { ...input, levelToCanvas, scale: levelToCanvas[0] / input.pixelRatio }
+
+  frame.ctx.setTransform(1, 0, 0, 1, 0, 0)
+  frame.ctx.clearRect(0, 0, frame.width, frame.height)
+  drawStage(frame)
+  drawStageLines(frame)
+
+  const isMatchWhole = frame.hasPlayers === false || drawMatch(frame)
+  const isOverlayWhole = drawOverlay(frame)
+
+  return isMatchWhole && isOverlayWhole
 }

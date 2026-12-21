@@ -1,9 +1,12 @@
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
 import type { CSSProperties, ReactNode, Ref, RefObject } from 'react'
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
+import type { StillOptions } from '../draw/draw-still'
+import { drawStill } from '../draw/draw-still'
+import { reportError } from '../errors'
 import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
 import { useCanvasSize } from '../hooks/use-canvas-size'
@@ -14,6 +17,7 @@ import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
+import type { PreloadState } from '../hooks/use-preload'
 import { usePreload } from '../hooks/use-preload'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
@@ -77,6 +81,8 @@ export type ViewOptions = {
   onSeek?: (step: number) => void
   // the replay failing to load, the art failing, or a draw call throwing
   onError?: (error: Error) => void
+  // whether the match's art is there, for a page that draws pictures with drawStill
+  onArtStateChange?: (state: PreloadState) => void
   className?: string
   style?: CSSProperties
   // the page's own content, under the control bar inside the viewer, so it goes fullscreen with it
@@ -109,6 +115,9 @@ export type ReplayViewerHandle = {
   playTo(step: number, options?: PlayToOptions): Promise<PlayToResult>
   getStep(): number
   getCanvas(): HTMLCanvasElement | null
+  // draws any moment of the match on another canvas, in the match's own art, without moving the replay. false while
+  // some of that art is still on its way
+  drawStill(canvas: HTMLCanvasElement, options: StillOptions): boolean
 }
 
 const defaultTrailSteps = 60
@@ -248,6 +257,14 @@ function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
   return useMemo(() => withPlayers(preparedMatch, readPlayers(key)), [preparedMatch, key])
 }
 
+function useArtStateReport(state: PreloadState, onChange: ViewOptions['onArtStateChange']): void {
+  const onChangeRef = useLatest(onChange)
+
+  useEffect(() => {
+    onChangeRef.current?.(state)
+  }, [state, onChangeRef])
+}
+
 // art that failed to load: the same frame, with a way to load it again
 function DrawFailed(props: MatchPlayerProps) {
   const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
@@ -334,6 +351,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const size = useCanvasSize(stageRef)
   const match = useMatch(timeline, props.players)
   const preload = usePreload(art, timeline, props.onError)
+
+  useArtStateReport(preload, props.onArtStateChange)
+
   const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
 
   const playback = usePlayback({
@@ -372,6 +392,13 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const playbackRef = useLatest(playback)
   const timelineRef = useLatest(match.timeline)
 
+  const stillRef = useLatest((canvas: HTMLCanvasElement, options: StillOptions) => {
+    const cameraView = cameraTrack.at(options.step) ?? match.bounds
+    const onError = (error: Error) => reportError(props.onError, error)
+
+    return preload === 'ready' && drawStill(canvas, { match, art, cameraView, onError }, options)
+  })
+
   useImperativeHandle(
     ref,
     () => ({
@@ -384,8 +411,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       playTo: (step, options) => playbackRef.current.playTo(step, options),
       getStep: () => playbackRef.current.step,
       getCanvas: () => canvasRef.current,
+      drawStill: (canvas, options) => stillRef.current(canvas, options),
     }),
-    [playbackRef, timelineRef],
+    [playbackRef, timelineRef, stillRef],
   )
 
   useViewerKeys(rootRef, keyboard, (action) => {

@@ -1,5 +1,6 @@
 export type { PlayerState, ReplayTimelineInput } from '@brawltome/replay-core'
-export type { OverlayFrame } from './draw/draw-frame'
+export type { OverlayFrame, PlayerStillOptions } from './draw/draw-frame'
+export type { StillOptions } from './draw/draw-still'
 export type { PlayToOptions, PlayToResult } from './hooks/play-to'
 export { SPEEDS } from './hooks/use-playback'
 export type { ReplayMarker } from './markers'

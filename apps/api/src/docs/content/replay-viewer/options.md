@@ -5,6 +5,7 @@
   src="/replays/123" // your route that answers with `getReplay`
   replay={answer} // or that answer, if you have it
   onError={report} // something failed to load or draw
+  onArtStateChange={(state) => {}} // 'loading', 'ready' or 'failed'
 />
 ```
 
@@ -42,6 +43,7 @@ viewer.current?.stepBy(-1) // one step back, and pause
 viewer.current?.playTo(3592) // play up to a step and stop on it
 viewer.current?.getStep() // the step shown
 viewer.current?.getCanvas() // the canvas it draws on
+viewer.current?.drawStill(canvas, { step: 3592 }) // a picture of a step, on your canvas
 ```
 
 ---
