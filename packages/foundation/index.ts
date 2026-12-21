@@ -11,7 +11,7 @@ export type { MigrationRunner } from './migrations/run'
 export { runMigrations } from './migrations/run'
 export type { BrawltomeModule, PublicApiSection } from './module'
 export { checkModuleList, listPublicApiSections } from './module'
-export type { ApiClientAdmission, ModuleLogger, ModuleRuntime } from './module-runtime'
+export type { ModuleLogger, ModuleRuntime } from './module-runtime'
 export { createS3ObjectStore, type ObjectStore, type S3ObjectStoreOptions } from './object-store'
 export {
   apiKeySecuritySchemeName,

@@ -7,7 +7,7 @@ import {
 } from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
-import type { Migration, ModuleRuntime } from '@brawltome/foundation'
+import type { Migration } from '@brawltome/foundation'
 import { checkModuleList, createS3ObjectStore, listPublicApiSections } from '@brawltome/foundation'
 import {
   createPlayerRefreshReservations,
@@ -20,6 +20,7 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
+import type { ReplayApiRuntime } from '@brawltome/replay-api'
 import { createReplayJobs, inspectReplayQueue } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
@@ -115,7 +116,7 @@ const replayArt = replayConfig.art
 
 const moduleLogger = createModuleLogger(telemetry.logger)
 
-const moduleRuntime: ModuleRuntime = {
+const moduleRuntime: ReplayApiRuntime = {
   database,
   logger: moduleLogger,
   metrics: telemetry.metrics,
@@ -123,8 +124,10 @@ const moduleRuntime: ModuleRuntime = {
   replayOperatorAccountIds: replayConfig.operatorAccountIds,
   replaysOpen: replayConfig.isOpen,
   replayArt,
-  admitApiClient: ({ clientId, requestLimitPerWindow }) =>
-    requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),
+  replayApi: {
+    admitApiClient: ({ clientId, requestLimitPerWindow }) =>
+      requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),
+  },
 }
 
 const postgresReadiness = createPostgresReadiness(

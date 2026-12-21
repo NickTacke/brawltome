@@ -1,5 +1,5 @@
-import type { ModuleRuntime } from '@brawltome/foundation'
 import { createDatabase, listPublicApiSections } from '@brawltome/foundation'
+import type { ReplayApiRuntime } from '@brawltome/replay-api'
 import { apiModules } from './modules'
 import { REST_PREFIX } from './orpc/mount'
 import { generatePublicDocument } from './orpc/reference'
@@ -11,10 +11,10 @@ const database = createDatabase('postgres://localhost/public-openapi', {
   applicationName: 'public-openapi',
 })
 
-const runtime: ModuleRuntime = {
+const runtime: ReplayApiRuntime = {
   database,
   logger: { error: () => undefined },
-  admitApiClient: async () => ({ outcome: 'admitted' }),
+  replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
 }
 
 // prints the document /docs/openapi.json serves, for the published api client to generate its types from

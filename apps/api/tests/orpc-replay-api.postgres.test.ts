@@ -5,9 +5,9 @@ import { resolve } from 'node:path'
 import { createPostgresAccounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
 import { replayDataSchema, replayTimelineSchema } from '@brawltome/contracts'
-import type { ApiClientAdmission } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createMemoryObjectStore, createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
+import type { ApiClientAdmission } from '@brawltome/replay-api'
 import { replayApiModule } from '@brawltome/replay-api'
 import type { JobFailureCode, ReplayJobs } from '@brawltome/replays'
 import { createReplayJobs, replaysModule } from '@brawltome/replays'
@@ -58,10 +58,12 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       logger: silentLogger,
       objectStore,
       replayArt: { store: artStore, baseUrl: artBaseUrl },
-      admitApiClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
-        admitted.push(client)
+      replayApi: {
+        admitApiClient: async (client: { clientId: string; requestLimitPerWindow: number }) => {
+          admitted.push(client)
 
-        return admission
+          return admission
+        },
       },
     }
 

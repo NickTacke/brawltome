@@ -1,9 +1,12 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createReplayApiProcedures } from './api/procedures'
 import { replayApiSection } from './api/reference'
+import type { ReplayApiRuntime } from './api/runtime'
 import { createReplayApi } from './migrations/0001-create-replay-api'
 import { addParses } from './migrations/0002-add-parses'
 import { addClientRequestLimits } from './migrations/0003-add-client-request-limits'
+
+export type { ApiClientAdmission, ReplayApiRuntime } from './api/runtime'
 
 const migrations = [createReplayApi, addParses, addClientRequestLimits] as const
 
@@ -13,4 +16,4 @@ export const replayApiModule = {
   migrations,
   routes: createReplayApiProcedures,
   publicApi: replayApiSection,
-} satisfies BrawltomeModule
+} satisfies BrawltomeModule<ReplayApiRuntime>
