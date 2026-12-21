@@ -1,31 +1,19 @@
-import startGuide from './content/start.md' with { type: 'text' }
-import { pathOf, renderLayout } from './layout'
-import type { Heading, Markdown } from './markdown'
+import type { Area } from './areas'
+import { listAreas } from './areas'
+import replaysGuide from './content/guides/replays.md' with { type: 'text' }
+import { renderGuide } from './guide'
+import { renderLayout } from './layout'
+import type { Markdown } from './markdown'
 import { createMarkdown } from './markdown'
-import type { PackageReadmes } from './package-readmes'
+import type { NavigationGroup } from './navigation'
+import { listSearchEntries } from './navigation'
+import type { OpenApiDocument } from './openapi'
+import { renderOverview } from './overview'
 import { readPackageReadmes } from './package-readmes'
-import type { Endpoint, OpenApiDocument } from './reference'
-import { listEndpoints, renderReference } from './reference'
-import type { SearchEntry } from './search'
-
-export const pageSlugs = ['', 'api-client', 'replay-viewer', 'replay-core', 'reference'] as const
-
-export type PageSlug = (typeof pageSlugs)[number]
-
-export type NavigationGroup = { title: string; pages: Array<{ slug: PageSlug; title: string }> }
-
-export const navigation: NavigationGroup[] = [
-  { title: 'Guide', pages: [{ slug: '', title: 'Start here' }] },
-  {
-    title: 'Packages',
-    pages: [
-      { slug: 'api-client', title: 'api-client' },
-      { slug: 'replay-viewer', title: 'replay-viewer' },
-      { slug: 'replay-core', title: 'replay-core' },
-    ],
-  },
-  { title: 'HTTP API', pages: [{ slug: 'reference', title: 'Reference' }] },
-]
+import type { PageContent } from './page'
+import type { FixedPageSlug, PageSlug } from './paths'
+import { pathOf } from './paths'
+import { renderArea } from './reference'
 
 const linkTargets: Record<string, string> = {
   'https://api.brawltome.app/docs': '/docs',
@@ -35,7 +23,7 @@ const linkTargets: Record<string, string> = {
   'https://www.npmjs.com/package/@brawltome/replay-core': '/docs/replay-core',
 }
 
-type PageContent = { title: string; html: string; headings: Heading[] }
+type Page = { slug: PageSlug; content: PageContent }
 
 // the license is on npm and in the repository; here it is noise
 function withoutLicense(readme: string): string {
@@ -44,79 +32,66 @@ function withoutLicense(readme: string): string {
 
 function renderReadme(markdown: Markdown, readme: string): PageContent {
   const rendered = markdown.block(withoutLicense(readme))
-  const title = /^# (.+)$/m.exec(readme)?.[1] ?? ''
+  const title = /^# @brawltome\/(.+)$/m.exec(readme)?.[1] ?? ''
 
-  return { title, ...rendered }
+  return { title, html: rendered.html, sections: rendered.headings, isLinear: true }
 }
 
-function renderPageContents(
+async function renderFixedPages(
   markdown: Markdown,
   document: OpenApiDocument,
-  baseUrl: string,
-  readmes: PackageReadmes,
-): Record<PageSlug, PageContent> {
-  const reference = renderReference(document, baseUrl, markdown.block, markdown.inline)
+  areas: Area[],
+): Promise<Record<FixedPageSlug, PageContent>> {
+  const readmes = await readPackageReadmes()
 
   return {
-    '': { title: 'BrawlTome replay API', ...markdown.block(startGuide) },
+    '': renderOverview(document.info.description ?? '', areas, markdown),
+    'guides/replays': renderGuide(replaysGuide, markdown),
     'api-client': renderReadme(markdown, readmes['api-client']),
     'replay-viewer': renderReadme(markdown, readmes['replay-viewer']),
     'replay-core': renderReadme(markdown, readmes['replay-core']),
-    reference: { title: 'HTTP API', ...reference },
   }
 }
 
-type NavigationPage = NavigationGroup['pages'][number]
+function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: Page[]): NavigationGroup[] {
+  const page = (slug: FixedPageSlug): Page => ({ slug, content: fixed[slug] })
 
-function listPageEntries(
-  group: NavigationGroup,
-  page: NavigationPage,
-  content: PageContent,
-  routes: Map<string, string>,
-): SearchEntry[] {
-  const path = pathOf(page.slug)
-
-  const sections = content.headings.map((heading) => {
-    const href = `${path}#${heading.id}`
-
-    return { href, title: heading.text, context: page.title, detail: routes.get(href) }
-  })
-
-  return [{ href: path, title: page.title, context: group.title }, ...sections]
+  return [
+    { title: 'Get started', pages: [page('')] },
+    { title: 'Guides', pages: [page('guides/replays')] },
+    { title: 'API reference', pages: areaPages },
+    { title: 'Packages', pages: [page('api-client'), page('replay-viewer'), page('replay-core')] },
+  ]
 }
 
-// one entry per page and per section; an endpoint also says its method and path, so "POST" or "/art" finds it
-function listSearchEntries(contents: Record<PageSlug, PageContent>, endpoints: Endpoint[]): SearchEntry[] {
-  const routes = new Map(
-    endpoints.map((endpoint) => [`${pathOf('reference')}#${endpoint.id}`, `${endpoint.method} ${endpoint.path}`]),
-  )
-
-  return navigation.flatMap((group) =>
-    group.pages.flatMap((page) => listPageEntries(group, page, contents[page.slug], routes)),
-  )
+// with one area its page is the reference; with more, the overview lists them
+function findReferenceTarget(areas: Area[]): string {
+  return areas.length === 1 ? pathOf(areas[0].slug) : `${pathOf('')}#api-areas`
 }
 
-export type DocsPages = Record<PageSlug, string>
+export type DocsPages = { htmlByPath: ReadonlyMap<string, string>; referenceTarget: string }
 
 export async function renderDocsPages(document: OpenApiDocument, baseUrl: string): Promise<DocsPages> {
   const markdown = await createMarkdown(linkTargets)
-  const readmes = await readPackageReadmes()
-  const contents = renderPageContents(markdown, document, baseUrl, readmes)
-  const endpoints: Endpoint[] = listEndpoints(document)
-  const searchEntries = listSearchEntries(contents, endpoints)
+  const areas = listAreas(document)
+  const fixed = await renderFixedPages(markdown, document, areas)
 
-  const render = (slug: PageSlug) =>
-    renderLayout({ slug, content: contents[slug], navigation, endpoints, searchEntries })
+  const areaPages = areas.map((area) => ({
+    slug: area.slug,
+    content: renderArea(area, baseUrl, markdown.block, markdown.inline),
+  }))
 
-  return {
-    '': render(''),
-    'api-client': render('api-client'),
-    'replay-viewer': render('replay-viewer'),
-    'replay-core': render('replay-core'),
-    reference: render('reference'),
+  const navigation = groupPages(fixed, areaPages)
+  const searchEntries = listSearchEntries(navigation)
+  const pages = navigation.flatMap((group) => group.pages)
+
+  const htmlByPath = new Map(
+    pages.map((page) => [pathOf(page.slug), renderLayout({ page, pages, navigation, searchEntries })]),
+  )
+
+  if (htmlByPath.size !== pages.length) {
+    throw new Error('render the docs: two pages share one address; check the public sections for a repeated name')
   }
-}
 
-export function isPageSlug(slug: string): slug is PageSlug {
-  return (pageSlugs as readonly string[]).includes(slug)
+  return { htmlByPath, referenceTarget: findReferenceTarget(areas) }
 }

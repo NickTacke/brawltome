@@ -1,0 +1,27 @@
+import type { PageContent } from './page'
+import type { PageSlug } from './paths'
+import { pathOf } from './paths'
+import type { SearchEntry } from './search'
+
+export type NavigationPage = { slug: PageSlug; content: PageContent }
+
+export type NavigationGroup = { title: string; pages: NavigationPage[] }
+
+function listPageEntries(group: NavigationGroup, page: NavigationPage): SearchEntry[] {
+  const path = pathOf(page.slug)
+  const { title, sections } = page.content
+
+  const sectionEntries = sections.map((section) => ({
+    href: `${path}#${section.id}`,
+    title: section.text,
+    context: title,
+    detail: section.route,
+  }))
+
+  return [{ href: path, title, context: group.title }, ...sectionEntries]
+}
+
+// one entry per page and per section; an endpoint also says its method and path, so "POST" or "/art" finds it
+export function listSearchEntries(navigation: NavigationGroup[]): SearchEntry[] {
+  return navigation.flatMap((group) => group.pages.flatMap((page) => listPageEntries(group, page)))
+}

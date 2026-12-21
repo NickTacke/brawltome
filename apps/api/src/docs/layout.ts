@@ -1,49 +1,53 @@
-import type { Heading } from './markdown'
 import { escapeHtml } from './markdown'
-import type { NavigationGroup, PageSlug } from './pages'
-import type { Endpoint } from './reference'
+import type { NavigationGroup, NavigationPage } from './navigation'
+import type { PageSection } from './page'
+import { pathOf } from './paths'
 import script from './script.js' with { type: 'text' }
 import type { SearchEntry } from './search'
 import { renderSearch } from './search'
 import { styles } from './styles'
 
-type NavigationPage = NavigationGroup['pages'][number]
-
 type LayoutInput = {
-  slug: PageSlug
-  content: { title: string; html: string; headings: Heading[] }
+  page: NavigationPage
+  pages: NavigationPage[]
   navigation: NavigationGroup[]
-  endpoints: Endpoint[]
   searchEntries: SearchEntry[]
 }
 
-export function pathOf(slug: PageSlug): string {
-  return slug === '' ? '/docs' : `/docs/${slug}`
+function renderSectionLink(path: string, section: PageSection): string {
+  const method = section.method ? `<span class="method">${section.method}</span>` : ''
+
+  return `<li><a href="${path}#${section.id}">${method}${escapeHtml(section.text)}</a></li>`
 }
 
-// the reference lists its endpoints under its own link, so they're one click away from every page
-function renderEndpointLinks(endpoints: Endpoint[]): string {
-  const links = endpoints.map(
-    (endpoint) =>
-      `<li><a href="/docs/reference#${endpoint.id}">${escapeHtml(endpoint.operation.summary ?? endpoint.path)}</a></li>`,
-  )
+// the page you're on lists its sections; an area's endpoints are listed from every page, one click away
+function renderSectionLinks(page: NavigationPage, isCurrent: boolean): string {
+  const sections = isCurrent ? page.content.sections : page.content.sections.filter((section) => section.method)
 
-  return `<ul>${links.join('')}</ul>`
+  if (sections.length === 0) {
+    return ''
+  }
+
+  const path = pathOf(page.slug)
+
+  return `<ul>${sections.map((section) => renderSectionLink(path, section)).join('')}</ul>`
+}
+
+function renderPageLink(page: NavigationPage, currentPage: NavigationPage): string {
+  const isCurrent = page.slug === currentPage.slug
+  const current = isCurrent ? ' aria-current="page"' : ''
+
+  return `<li><a href="${pathOf(page.slug)}"${current}>${escapeHtml(page.content.title)}</a>${renderSectionLinks(page, isCurrent)}</li>`
 }
 
 function renderNavigation(input: LayoutInput): string {
   const groups = input.navigation.map((group) => {
-    const links = group.pages.map((page) => {
-      const current = page.slug === input.slug ? ' aria-current="page"' : ''
-      const endpoints = page.slug === 'reference' ? renderEndpointLinks(input.endpoints) : ''
-
-      return `<li><a href="${pathOf(page.slug)}"${current}>${escapeHtml(page.title)}</a>${endpoints}</li>`
-    })
+    const links = group.pages.map((page) => renderPageLink(page, input.page))
 
     return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
   })
 
-  return `<nav id="navigation" aria-label="Docs">${groups.join('')}</nav>`
+  return `<nav id="navigation" aria-label="Docs">${groups.join('')}<p class="sidebar-foot"><a href="/docs/openapi.json">OpenAPI document</a></p></nav>`
 }
 
 // the checkbox opens the menu on a phone without script; the search button shows once the script runs
@@ -59,36 +63,29 @@ ${renderNavigation(input)}
 </header>`
 }
 
-function renderTableOfContents(headings: Heading[]): string {
-  if (headings.length < 2) {
-    return '<aside class="toc"></aside>'
-  }
-
-  const links = headings.map((heading) => `<li><a href="#${heading.id}">${escapeHtml(heading.text)}</a></li>`)
-
-  return `<aside class="toc" aria-label="On this page"><p>On this page</p><ul>${links.join('')}</ul></aside>`
-}
-
 function renderPagerLink(page: NavigationPage | undefined, direction: 'previous' | 'next'): string {
   if (!page) {
     return '<span></span>'
   }
 
   const label = direction === 'previous' ? 'Previous' : 'Next'
+  const rel = direction === 'previous' ? 'prev' : 'next'
 
-  return `<a class="pager-${direction}" href="${pathOf(page.slug)}" rel="${direction === 'previous' ? 'prev' : 'next'}"><span>${label}</span>${escapeHtml(page.title)}</a>`
+  return `<a class="pager-${direction}" href="${pathOf(page.slug)}" rel="${rel}"><span>${label}</span>${escapeHtml(page.content.title)}</a>`
 }
 
 function renderPager(input: LayoutInput): string {
-  const pages = input.navigation.flatMap((group) => group.pages)
-  const index = pages.findIndex((page) => page.slug === input.slug)
+  const index = input.pages.findIndex((page) => page.slug === input.page.slug)
+  const previous = renderPagerLink(input.pages[index - 1], 'previous')
+  const next = renderPagerLink(input.pages[index + 1], 'next')
 
-  return `<nav class="pager" aria-label="Pages">${renderPagerLink(pages[index - 1], 'previous')}${renderPagerLink(pages[index + 1], 'next')}</nav>`
+  return `<nav class="pager" aria-label="Pages">${previous}${next}</nav>`
 }
 
 export function renderLayout(input: LayoutInput): string {
-  const title = input.slug === '' ? 'BrawlTome API' : `${input.content.title} · BrawlTome API`
-  const pageClass = input.slug === 'reference' ? 'page page-reference' : 'page'
+  const { slug, content } = input.page
+  const title = slug === '' ? 'BrawlTome API' : `${content.title} · BrawlTome API`
+  const mainClass = content.isLinear ? ' class="linear"' : ''
 
   return `<!doctype html>
 <html lang="en">
@@ -96,19 +93,16 @@ export function renderLayout(input: LayoutInput): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
-<meta name="description" content="Brawlhalla replays for your site: upload a .replay file, read the match, play it back.">
+<meta name="description" content="The BrawlTome API: Brawlhalla data for your own site, as JSON over HTTPS.">
 <style>${styles}</style>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 ${renderSidebar(input)}
-<div class="${pageClass}">
-<main id="content">
-${input.content.html}
+<main id="content"${mainClass}>
+${content.html}
 ${renderPager(input)}
 </main>
-${renderTableOfContents(input.content.headings)}
-</div>
 ${renderSearch(input.searchEntries)}
 <script type="module">${script}</script>
 </body>

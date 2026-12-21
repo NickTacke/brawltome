@@ -2,15 +2,32 @@
 
 The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI document and a few markdown files.
 
-- Owns: the pages and their look. `content/start.md` is the guide; the package pages show `packages/*/README.md`
-  as they are in this repository; the reference renders the public OpenAPI document.
+- Owns: the pages and their look.
+  - `/docs`, the overview: `content/overview/` next to the OpenAPI document's own description (base URL,
+    authentication, errors, limits) and a list of the API areas.
+  - `/docs/guides/replays`: `content/guides/replays.md`.
+  - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
+    `/docs/reference` goes to the only area, or to the list on the overview once there are more.
+  - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: `packages/*/README.md` as they are in this
+    repository.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown and `shiki` for code, both on the server.
   The pages load nothing from another host.
 
-`script.js` is inlined into every page and adds the copy buttons, the example tabs, the current section in "On this
-page" and the search. The pages read and navigate the same without it. A code fence can name its label after the
-language: ` ```ts server.ts `.
+A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
+overview with no change here. `clientCalls` in `reference.ts` needs a line per new operation, and a test says so.
+An endpoint page shows path parameters, a `multipart/form-data` body, the `200` answer and the errors: what the
+replay endpoints use. An endpoint with query parameters, a JSON body or another success status needs
+`reference.ts` to learn it first.
 
-To change what a page says, edit the markdown it comes from: the guide, a package README, an endpoint's
-description in its contract, or a public section's description in its module.
+The guide and the lower part of the overview put text and code side by side (`rows.ts`): text starts a row, and the
+code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays its own block
+under them. A fence can name its label after the language: ` ```ts server.ts `. A fence named ` ```embed areas `
+stands for a part made in code, here the list of areas. In a guide, the sections before the first `---` line are
+numbered steps.
+
+`script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
+the search. The pages read and navigate the same without it.
+
+To change what a page says, edit the markdown it comes from: the overview, the guide, a package README, an
+endpoint's description in its contract, or a public section's description in its module.

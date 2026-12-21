@@ -1,0 +1,22 @@
+export const fixedPageSlugs = ['', 'guides/replays', 'api-client', 'replay-viewer', 'replay-core'] as const
+
+export type FixedPageSlug = (typeof fixedPageSlugs)[number]
+
+export type AreaPageSlug = `reference/${string}`
+
+export type PageSlug = FixedPageSlug | AreaPageSlug
+
+export const referenceIndexPath = '/docs/reference'
+
+export function pathOf(slug: PageSlug): string {
+  return slug === '' ? '/docs' : `/docs/${slug}`
+}
+
+// an area's name is its OpenAPI tag, and it becomes part of an address
+export function areaSlugOf(areaName: string): AreaPageSlug {
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(areaName)) {
+    throw new Error(`render the docs: the tag "${areaName}" can't be a page address; use lowercase words and dashes`)
+  }
+
+  return `reference/${areaName}`
+}

@@ -1,41 +1,11 @@
-import type { Heading, MarkdownRenderer } from './markdown'
-import { escapeHtml, renderHeading, slugify } from './markdown'
+import type { Area } from './areas'
+import { renderEndpointIndex } from './areas'
+import type { MarkdownRenderer } from './markdown'
+import { escapeHtml, renderHeading } from './markdown'
+import type { Endpoint, Operation, Parameter, Response } from './openapi'
+import type { PageContent } from './page'
 import type { InlineRenderer, Schema } from './schema'
 import { renderFields, renderSchema } from './schema'
-
-type Parameter = { name: string; in: string; required?: boolean; description?: string; schema: Schema }
-
-type Content = Record<string, { schema: Schema }>
-
-type Response = { description?: string; headers?: Record<string, unknown>; content?: Content }
-
-export type Operation = {
-  operationId: string
-  summary?: string
-  description?: string
-  tags?: string[]
-  parameters?: Parameter[]
-  requestBody?: { content: Content }
-  responses: Record<string, Response>
-}
-
-export type OpenApiDocument = {
-  info: { description?: string }
-  servers?: Array<{ url: string }>
-  tags?: Array<{ name: string; description?: string; 'x-displayName'?: string }>
-  paths: Record<string, Record<string, Operation>>
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-// the document comes in as plain JSON; a renamed top-level field fails here, not halfway through a page
-export function isOpenApiDocument(value: unknown): value is OpenApiDocument {
-  return isRecord(value) && isRecord(value.info) && isRecord(value.paths)
-}
-
-export type Endpoint = { method: string; path: string; operation: Operation; id: string }
 
 type ErrorCode = { status: string; code: string; message: string; dataFields: string[] }
 
@@ -46,17 +16,6 @@ export const clientCalls: Record<string, string> = {
   'replayApi.data': 'const data = await brawltome.getData(id)',
   'replayApi.timeline': 'const timeline = await brawltome.getTimeline(id)',
   'replayApi.art': 'const art = await brawltome.getArt(id)',
-}
-
-export function listEndpoints(document: OpenApiDocument): Endpoint[] {
-  return Object.entries(document.paths).flatMap(([path, methods]) =>
-    Object.entries(methods).map(([method, operation]) => ({
-      method: method.toUpperCase(),
-      path,
-      operation,
-      id: slugify(operation.summary ?? `${method} ${path}`),
-    })),
-  )
 }
 
 function listErrorCodes(responses: Record<string, Response>): ErrorCode[] {
@@ -171,11 +130,10 @@ function renderEndpoint(
   inline: InlineRenderer,
 ): string {
   const { operation } = endpoint
-  const title = escapeHtml(operation.summary ?? endpoint.path)
 
   return `<section class="endpoint">
 <div class="endpoint-head">
-${renderHeading(2, endpoint.id, title)}
+${renderHeading(2, endpoint.id, escapeHtml(endpoint.title))}
 <p class="route"><span class="method">${endpoint.method}</span> ${escapeHtml(endpoint.path)}</p>
 ${markdown(operation.description ?? '').html}
 </div>
@@ -189,30 +147,30 @@ ${renderErrors(operation)}
 </section>`
 }
 
-export function renderReference(
-  document: OpenApiDocument,
+// on a wide screen the area's own text sits next to its list of endpoints, in the column the examples use
+export function renderArea(
+  area: Area,
   baseUrl: string,
   markdown: MarkdownRenderer,
   inline: InlineRenderer,
-): { html: string; headings: Heading[] } {
-  const introduction = markdown(document.info.description ?? '')
-  const sections = (document.tags ?? []).map((tag) => markdown(tag.description ?? ''))
-  const endpoints = listEndpoints(document)
+): PageContent {
+  const text = markdown(area.description)
 
   const html = [
-    '<div class="reference-introduction">',
-    '<h1>HTTP API</h1>',
-    introduction.html,
-    ...sections.map((section) => section.html),
-    '</div>',
-    ...endpoints.map((endpoint) => renderEndpoint(endpoint, baseUrl, markdown, inline)),
+    '<section class="area-introduction">',
+    `<h1>${escapeHtml(area.title)}</h1>`,
+    `<div class="area-endpoints"><p class="aside-title">Endpoints</p>${renderEndpointIndex(area)}</div>`,
+    `<div class="area-text">${text.html}</div>`,
+    '</section>',
+    ...area.endpoints.map((endpoint) => renderEndpoint(endpoint, baseUrl, markdown, inline)),
   ].join('\n')
 
-  const headings = [
-    ...introduction.headings,
-    ...sections.flatMap((section) => section.headings),
-    ...endpoints.map((endpoint) => ({ id: endpoint.id, text: endpoint.operation.summary ?? endpoint.path })),
-  ]
+  const endpointSections = area.endpoints.map((endpoint) => ({
+    id: endpoint.id,
+    text: endpoint.title,
+    method: endpoint.method,
+    route: `${endpoint.method} ${endpoint.path}`,
+  }))
 
-  return { html, headings }
+  return { title: area.title, html, sections: [...text.headings, ...endpointSections] }
 }

@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "Base URL `https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site and invite only. Keep yours on your server,\nand say so if it leaks: it is replaced and the old one stops working.\n\n## Errors\n\n```json\n{ \"defined\": true, \"code\": \"DAILY_LIMIT\", \"status\": 429, \"message\": \"...\", \"data\": { \"retryAfterSeconds\": 3600 } }\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes."
+    "description": "## Base URL\n\n`https://api.brawltome.app/v1`. JSON over HTTPS, server to server.\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site and invite only. Keep yours on your server,\nand say so if it leaks: it is replaced and the old one stops working.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\nRequests are limited per key. A call over the limit answers `RATE_LIMITED` with status 429, and\n`data.retryAfterSeconds` says when to try again. An area lists its own limits."
   },
   "servers": [
     {

@@ -101,8 +101,8 @@ function addTabs(group) {
 }
 
 function watchSections() {
-  const links = [...document.querySelectorAll('.toc a, .sidebar [aria-current="page"] + ul a')]
-  const sections = [...document.querySelectorAll('.toc a')].map((link) => document.getElementById(link.hash.slice(1)))
+  const links = [...document.querySelectorAll('.sidebar [aria-current="page"] + ul a')]
+  const sections = links.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean)
 
   function markCurrentSection() {
     const isAtEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2

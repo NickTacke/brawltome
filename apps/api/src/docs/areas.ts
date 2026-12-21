@@ -1,0 +1,32 @@
+import { escapeHtml } from './markdown'
+import type { Endpoint, OpenApiDocument } from './openapi'
+import { listEndpoints } from './openapi'
+import type { AreaPageSlug } from './paths'
+import { areaSlugOf, pathOf } from './paths'
+
+export type Area = { name: string; title: string; slug: AreaPageSlug; description: string; endpoints: Endpoint[] }
+
+// an area is a tag of the document with the endpoints that carry it, so a new public section shows up by itself
+export function listAreas(document: OpenApiDocument): Area[] {
+  const endpoints = listEndpoints(document)
+
+  return (document.tags ?? []).map((tag) => ({
+    name: tag.name,
+    title: tag['x-displayName'] ?? tag.name,
+    slug: areaSlugOf(tag.name),
+    description: tag.description ?? '',
+    endpoints: endpoints.filter((endpoint) => endpoint.operation.tags?.includes(tag.name)),
+  }))
+}
+
+function renderEndpointLink(area: Area, endpoint: Endpoint): string {
+  const href = `${pathOf(area.slug)}#${endpoint.id}`
+
+  return `<li><a href="${href}"><span class="method">${endpoint.method}</span><span class="endpoint-path">${escapeHtml(endpoint.path)}</span><span class="endpoint-summary">${escapeHtml(endpoint.title)}</span></a></li>`
+}
+
+export function renderEndpointIndex(area: Area): string {
+  const links = area.endpoints.map((endpoint) => renderEndpointLink(area, endpoint))
+
+  return `<ul class="endpoint-index">${links.join('')}</ul>`
+}

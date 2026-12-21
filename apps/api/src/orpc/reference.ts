@@ -16,9 +16,11 @@ const DOCUMENT_PATH = '/docs/openapi.json'
 
 const PUBLIC_BASE_URL = 'https://api.brawltome.app/v1'
 
-// what /docs shows above the endpoints; the guide and the packages have pages of their own
+// what holds for every area; the docs overview shows it under its opening text
 const introduction = [
-  `Base URL \`${PUBLIC_BASE_URL}\`. JSON over HTTPS, server to server.`,
+  '## Base URL',
+  '',
+  `\`${PUBLIC_BASE_URL}\`. JSON over HTTPS, server to server.`,
   '',
   '## Authentication',
   '',
@@ -27,11 +29,22 @@ const introduction = [
   '',
   '## Errors',
   '',
-  '```json',
-  '{ "defined": true, "code": "DAILY_LIMIT", "status": 429, "message": "...", "data": { "retryAfterSeconds": 3600 } }',
+  '```json Error',
+  '{',
+  '  "defined": true,',
+  '  "code": "RATE_LIMITED",',
+  '  "status": 429,',
+  '  "message": "Too many requests; try again later",',
+  '  "data": { "retryAfterSeconds": 60 }',
+  '}',
   '```',
   '',
   '`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.',
+  '',
+  '## Limits',
+  '',
+  'Requests are limited per key. A call over the limit answers `RATE_LIMITED` with status 429, and',
+  '`data.retryAfterSeconds` says when to try again. An area lists its own limits.',
 ].join('\n')
 
 function hasPublicTag(tags: readonly string[] | undefined, sectionNames: ReadonlySet<string>): boolean {
