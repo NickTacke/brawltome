@@ -235,6 +235,12 @@ export {
   replayUploadRejectionSchema,
   replayUploadResultSchema,
 } from './replays'
+export {
+  type LegendScopeContract,
+  type SeasonLegendContract,
+  type SeasonLegendsContract,
+  seasonLegendsSchema,
+} from './season-legends'
 export { type SeasonStartContract, seasonStartsSchema } from './season-starts'
 export { type SiteEventInputContract, siteEventInputSchema } from './site-event'
 export { type SiteVisitInputContract, siteVisitInputSchema, siteVisitResponseSchema } from './site-visit'
