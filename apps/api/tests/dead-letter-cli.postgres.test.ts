@@ -7,12 +7,14 @@ import { accountsModule, proofEffectStore } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import type { AdmissionConfig, Lease, ProofEffectPayload } from '@brawltome/queue'
+import type { AdmissionConfig, JobContract, Lease, ProofEffectPayload } from '@brawltome/queue'
 import { createPostgresRefreshOperations, proofContract, queueModule } from '@brawltome/queue'
+import { testJobContract } from '@brawltome/queue/testing'
 import { rankingModule } from '@brawltome/ranking'
 import { createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
-import { createTestJobs } from './fixtures/queue'
+import { toOperatorInspection } from '../src/dead-letter-hooks'
+import { createTestDeadLetters, createTestJobs } from './fixtures/queue'
 
 const repositoryRoot = resolve(import.meta.dir, '../../..')
 
@@ -60,14 +62,14 @@ afterAll(async () => {
   await database?.drop()
 })
 
-async function createDeadLetter(value = 'sensitive-payload') {
+async function createDeadLetter(value = 'sensitive-payload', job: JobContract<ProofEffectPayload> = proofContract) {
   const operations = createPostgresRefreshOperations(
     { database },
     { contracts: [], jobs: createTestJobs(), proofEffects: proofEffectStore },
   )
 
   const accepted = await operations.accept({
-    job: proofContract,
+    job,
     dedupeKey: `dead-letter:${randomUUID()}`,
     operationKey: `effect:${randomUUID()}`,
     workClass: 'maintenance',
@@ -396,5 +398,96 @@ describe('dead-letter CLI', () => {
 
     expect(exitCode, stderr).toBe(0)
     expect(JSON.parse(stdout)).toMatchObject({ ok: true, data: { operation: { operationId } } })
+  })
+
+  test('inspect prints every effect field, in one order, for a kind with or without effects', async () => {
+    const rawToken = `raw-secret-${randomUUID()}`
+    const undescribed = await createDeadLetter('no-describer', testJobContract)
+    const described = await createDeadLetter('described')
+
+    await database.sql`
+      INSERT INTO queue.interactive_refresh_effects (operation_id, section, lease_token)
+      VALUES (${undescribed.lease.effectOperationId}, 'stats', ${undescribed.lease.leaseToken})
+    `
+
+    await database.sql`
+      INSERT INTO accounts.proof_effects (operation_key, operation_id, lease_token, effect_value)
+      VALUES (
+        ${described.lease.operationKey},
+        ${described.lease.effectOperationId},
+        ${described.lease.leaseToken},
+        ${database.sql.json({ value: 'x' })}
+      )
+    `
+
+    const fields = [
+      'operation',
+      'attempts',
+      'proofEffects',
+      'interactiveEffects',
+      'leaderboardEffects',
+      'statisticsEffects',
+      'statisticsPublicationEffects',
+      'schedule',
+      'auditActions',
+    ]
+
+    const undescribedOutput = await runCli(['inspect', undescribed.operationId], operatorEnv(rawToken))
+    const undescribedData = JSON.parse(undescribedOutput.stdout).data
+
+    expect(Object.keys(undescribedData)).toEqual(fields)
+
+    expect(undescribedData).toEqual({
+      operation: expect.objectContaining({ kind: 'test-job' }),
+      attempts: [expect.objectContaining({ outcome: 'dead_letter' })],
+      proofEffects: [],
+      interactiveEffects: [
+        { section: 'stats', leaseToken: undescribed.lease.leaseToken, completedAt: expect.any(String) },
+      ],
+      leaderboardEffects: [],
+      statisticsEffects: [],
+      statisticsPublicationEffects: [],
+      schedule: null,
+      auditActions: [],
+    })
+
+    const describedOutput = await runCli(['inspect', described.operationId], operatorEnv(rawToken))
+    const describedData = JSON.parse(describedOutput.stdout).data
+
+    expect(Object.keys(describedData)).toEqual(fields)
+
+    expect(describedData).toMatchObject({
+      proofEffects: [
+        { operationKey: described.lease.operationKey, effectValue: { value: 'x' }, createdAt: expect.any(String) },
+      ],
+      interactiveEffects: [],
+      leaderboardEffects: [],
+      statisticsEffects: [],
+      statisticsPublicationEffects: [],
+    })
+  })
+
+  test('an owner listing section rows never replaces the queue section rows', async () => {
+    const { operationId, lease } = await createDeadLetter('sections', testJobContract)
+
+    await database.sql`
+      INSERT INTO queue.interactive_refresh_effects (operation_id, section, lease_token)
+      VALUES (${lease.effectOperationId}, 'profile', ${lease.leaseToken})
+    `
+
+    const inspection = await createTestDeadLetters(database).inspectDeadLetter(operationId)
+
+    if (!inspection) {
+      throw new Error('Expected a dead letter')
+    }
+
+    const printed = toOperatorInspection({
+      ...inspection,
+      ownerEffects: { interactiveEffects: [{ section: 'forged' }] },
+    })
+
+    expect(printed.interactiveEffects).toEqual([
+      { section: 'profile', leaseToken: lease.leaseToken, completedAt: expect.any(String) },
+    ])
   })
 })

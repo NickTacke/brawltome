@@ -45,7 +45,9 @@ Everything other packages may import is exported from `index.ts`:
 - `createPostgresRefreshOperations`: the queue bound to a database, for the API and the worker. It takes the app's
   job contracts. Its telemetry reports a dead-letter series for each kind, and schedules follow each kind's contract
 - `createPostgresDeadLetterOperations` and `authenticateDeadLetterOperator`: for the dead-letter CLI, with the
-  `DeadLetterHooks` types the owners fill in
+  `DeadLetterHooks` types the owners fill in. An owner's describer lists its effect rows by name, and an inspection
+  passes them on unread in `ownerEffects`, next to the queue's own `interactiveEffects`. The app decides how the CLI
+  prints them
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
 - `createJobRegistry` and `runOneJob`: for the worker's dispatch
 - `runSections`, `waitForRenewal`, `completeWithProofEffect`: pieces a job can use to run

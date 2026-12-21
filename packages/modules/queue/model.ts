@@ -152,6 +152,9 @@ export type DeadLetterAuditAction = {
   replayOperationId: string | null
 }
 
+// the effect rows a kind's owner lists for a dead letter, by name. the queue passes them on without reading them
+export type OwnerEffects = Record<string, unknown[]>
+
 export type DeadLetterInspection = {
   operation: DeadLetterListItem & {
     dedupeKey: string
@@ -169,32 +172,12 @@ export type DeadLetterInspection = {
     outcome: 'succeeded' | 'retry' | 'dead_letter' | 'lease_expired' | null
     error: OperationFailure | null
   }>
-  proofEffects: Array<{
-    operationKey: string
-    effectValue: { value: string }
-    createdAt: string
-  }>
   interactiveEffects: Array<{
     section: 'ranked' | 'stats' | 'profile' | 'roster'
     leaseToken: number
     completedAt: string
   }>
-  leaderboardEffects: Array<{
-    operationKey: string
-    leaseToken: number
-    createdAt: string
-  }>
-  statisticsEffects: Array<{
-    operationKey: string
-    kind: StatisticsCollectionKind
-    leaseToken: number
-    createdAt: string
-  }>
-  statisticsPublicationEffects: Array<{
-    operationKey: string
-    leaseToken: number
-    createdAt: string
-  }>
+  ownerEffects: OwnerEffects
   schedule: {
     scheduleId: string
     scheduleKey: string

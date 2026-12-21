@@ -645,30 +645,13 @@ describe('dead-letter operations', () => {
     }
   })
 
-  test('a kind with no describer keeps every field of the inspection, empty', async () => {
+  test('a kind with no describer lists no owner effects', async () => {
     const { operationId } = await createDeadLetter('no-describer')
 
     const inspected = await deadLetters.inspectDeadLetter(operationId)
 
-    expect(Object.keys(inspected ?? {})).toEqual([
-      'operation',
-      'attempts',
-      'proofEffects',
-      'interactiveEffects',
-      'leaderboardEffects',
-      'statisticsEffects',
-      'statisticsPublicationEffects',
-      'schedule',
-      'auditActions',
-    ])
-
-    expect(inspected).toMatchObject({
-      proofEffects: [],
-      interactiveEffects: [],
-      leaderboardEffects: [],
-      statisticsEffects: [],
-      statisticsPublicationEffects: [],
-    })
+    expect(inspected?.ownerEffects).toEqual({})
+    expect(inspected?.interactiveEffects).toEqual([])
   })
 
   test('the inspection lists the section rows of any kind, with no describer', async () => {
@@ -688,7 +671,7 @@ describe('dead-letter operations', () => {
     ])
   })
 
-  test('a describer fills in its own field and leaves the rest of the inspection in place', async () => {
+  test('a describer lists its owner rows by name, apart from the queue section rows', async () => {
     const { operations, operationId, lease } = await createDeadLetter('described')
 
     await database.sql`
@@ -710,12 +693,11 @@ describe('dead-letter operations', () => {
 
     const inspected = await describing.inspectDeadLetter(operationId)
 
-    expect(inspected?.proofEffects).toEqual([
-      { operationKey: lease.operationKey, effectValue: { value: 'x' }, createdAt: expect.any(String) },
-    ])
+    expect(inspected?.ownerEffects).toEqual({
+      proofEffects: [{ operationKey: lease.operationKey, effectValue: { value: 'x' }, createdAt: expect.any(String) }],
+    })
 
     expect(inspected?.interactiveEffects).toEqual([])
-    expect(Object.keys(inspected ?? {})[2]).toBe('proofEffects')
     expect(await operations.inspect(operationId)).toMatchObject({ operation: { status: 'dead_letter' } })
   })
 
