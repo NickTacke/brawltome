@@ -9,6 +9,8 @@ import { MatchByKind } from '../src/components/match/MatchByKind'
 import { slotColour } from '../src/components/match/match-styles'
 import type { StageTools } from '../src/components/match/stage/stage-tools'
 import { StageToolsContext } from '../src/components/match/stage/stage-tools'
+// the page loads the viewer on demand; importing it here first keeps its download out of these tests' timing
+import '../src/components/match/viewer/ViewerReplay'
 import { matchDetailOf } from './match-fixtures'
 
 type Art = MatchDetailContract['art']
@@ -71,7 +73,10 @@ async function mount(element: ReactNode): Promise<void> {
   document.body.append(container)
   root = createRoot(container)
 
-  await act(async () => root.render(<StageToolsContext value={tools}>{element}</StageToolsContext>))
+  await act(async () => {
+    root.render(<StageToolsContext value={tools}>{element}</StageToolsContext>)
+    await Bun.sleep(0)
+  })
 }
 
 async function unmount(): Promise<void> {

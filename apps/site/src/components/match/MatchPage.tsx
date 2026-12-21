@@ -1,5 +1,5 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import { useRef } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { MatchIdentity } from './MatchIdentity'
 import { columnPiece, mainColumn, modulesColumn, pageColumns, sideColumn } from './match-layout'
 import { MatchModules } from './modules/MatchModules'
@@ -13,8 +13,10 @@ import { useLegends } from './stage/use-legends'
 import { useMatchArt } from './stage/use-match-art'
 import { usePickedPlayer } from './use-picked-player'
 import { useStickyTop } from './use-sticky-top'
-import { ViewerReplay } from './viewer/ViewerReplay'
 import { WatchProvider } from './watch-moment'
+
+// only ?player=viewer plays in the replay viewer, so nobody else downloads it
+const ViewerReplay = lazy(() => import('./viewer/ViewerReplay').then((module) => ({ default: module.ViewerReplay })))
 
 // past the content column on wide screens, as the replay wants the room; the rail is 3.5625rem
 const widePage =
@@ -63,7 +65,9 @@ export function MatchPage({ match, insights, isViewer = false }: MatchPageProps)
         <div className={mainColumn}>
           <div data-column-piece="replay" className={`${columnPiece} max-xl:order-2`}>
             {isViewer ? (
-              <ViewerReplay match={match} insights={insights} art={art} selectedSlot={picked.slot} />
+              <Suspense fallback={<div className="aspect-video" />}>
+                <ViewerReplay match={match} insights={insights} art={art} selectedSlot={picked.slot} />
+              </Suspense>
             ) : (
               <ReviewReplay insights={insights} legends={legends} selectedSlot={picked.slot} />
             )}
