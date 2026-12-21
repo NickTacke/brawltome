@@ -11,6 +11,7 @@ import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
+import { useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import { usePreload } from '../hooks/use-preload'
@@ -365,20 +366,24 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     onError: props.onError,
   })
 
+  // one handle for as long as the replay shows, so a page that keeps it in state isn't handed a new one each frame
+  const playbackRef = useLatest(playback)
+  const timelineRef = useLatest(match.timeline)
+
   useImperativeHandle(
     ref,
     () => ({
-      play: () => playback.setPlaying(true),
-      pause: () => playback.setPlaying(false),
-      toggle: playback.toggle,
-      seek: playback.seek,
-      seekTime: (ms) => playback.seek(stepAt(match.timeline, ms)),
-      stepBy: playback.stepBy,
-      playTo: playback.playTo,
-      getStep: () => playback.step,
+      play: () => playbackRef.current.setPlaying(true),
+      pause: () => playbackRef.current.setPlaying(false),
+      toggle: () => playbackRef.current.toggle(),
+      seek: (step) => playbackRef.current.seek(step),
+      seekTime: (ms) => playbackRef.current.seek(stepAt(timelineRef.current, ms)),
+      stepBy: (steps) => playbackRef.current.stepBy(steps),
+      playTo: (step, options) => playbackRef.current.playTo(step, options),
+      getStep: () => playbackRef.current.step,
       getCanvas: () => canvasRef.current,
     }),
-    [playback, match],
+    [playbackRef, timelineRef],
   )
 
   useViewerKeys(rootRef, keyboard, (action) => {
