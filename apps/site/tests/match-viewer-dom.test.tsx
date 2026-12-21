@@ -119,6 +119,18 @@ describe('the match page with ?player=viewer', () => {
     await unmount()
   })
 
+  test('a review puts its stop buttons inside the viewer, under its control bar', async () => {
+    await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />)
+
+    const reviewButton = [...container.querySelectorAll('button')].find((button) => button.textContent === 'Review')
+
+    await act(async () => reviewButton?.click())
+
+    expect(container.querySelector('.btv .btv-page [aria-label="Next stop"]')).not.toBeNull()
+
+    await unmount()
+  })
+
   test('without the flag the page plays the old stage', async () => {
     await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} />)
 

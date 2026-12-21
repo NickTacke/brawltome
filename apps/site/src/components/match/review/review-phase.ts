@@ -3,7 +3,7 @@ import type { Moment } from '@brawltome/contracts'
 // a few frames after the first hit, so the hit itself is on screen
 export const holdMs = 60
 // the last stretch before the hit plays slowed, so the eye is there when it lands
-const easeMs = 450
+export const easeMs = 450
 // scrubbing further than this from the stop ends the explanation
 const nearMs = 500
 

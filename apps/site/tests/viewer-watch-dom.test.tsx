@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act, useRef } from 'react'
 import type { Root } from 'react-dom/client'
@@ -12,42 +11,32 @@ const calls: string[] = []
 let watch: ((timeMs: number) => void) | null = null
 let root: Root
 
-const viewer: ReplayViewerHandle = {
-  play: () => {
-    calls.push('play')
-  },
-  pause: () => undefined,
-  toggle: () => undefined,
-  seek: () => undefined,
-  seekTime: (ms) => {
-    calls.push(`seek ${ms}`)
-  },
-  stepBy: () => undefined,
-  playTo: async () => 'arrived',
-  getStep: () => 0,
-  getCanvas: () => null,
+type PlayFrom = (timeMs: number) => void
+
+const playFrom: PlayFrom = (timeMs) => {
+  calls.push(`play from ${timeMs}`)
 }
 
 function keepWatch(next: ((timeMs: number) => void) | null): void {
   watch = next
 }
 
-type ReplayProps = { handle: ReplayViewerHandle | null; onRender: typeof keepWatch }
+type ReplayProps = { play: PlayFrom | null; onRender: typeof keepWatch }
 
-function Replay({ handle, onRender }: ReplayProps) {
+function Replay({ play, onRender }: ReplayProps) {
   const frameRef = useRef<HTMLDivElement | null>(null)
 
-  useViewerWatch(frameRef, handle)
+  useViewerWatch(frameRef, play)
   onRender(useWatch())
 
   return <div ref={frameRef} />
 }
 
-function render(handle: ReplayViewerHandle | null): void {
+function render(play: PlayFrom | null): void {
   act(() =>
     root.render(
       <WatchProvider>
-        <Replay handle={handle} onRender={keepWatch} />
+        <Replay play={play} onRender={keepWatch} />
       </WatchProvider>,
     ),
   )
@@ -74,21 +63,21 @@ describe('a watch button on the viewer', () => {
 
     expect(calls).toEqual(['scroll'])
 
-    render(viewer)
+    render(playFrom)
 
-    expect(calls).toEqual(['scroll', `seek ${20_000 - leadInMs}`, 'play'])
+    expect(calls).toEqual(['scroll', `play from ${20_000 - leadInMs}`])
 
-    render(viewer)
+    render(playFrom)
 
-    expect(calls).toHaveLength(3)
+    expect(calls).toHaveLength(2)
 
     act(() => watch?.(20_000))
 
-    expect(calls.slice(3)).toEqual(['scroll', `seek ${20_000 - leadInMs}`, 'play'])
+    expect(calls.slice(2)).toEqual(['scroll', `play from ${20_000 - leadInMs}`])
 
     act(() => watch?.(1000))
 
-    expect(calls.slice(6)).toEqual(['scroll', 'seek 0', 'play'])
+    expect(calls.slice(4)).toEqual(['scroll', 'play from 0'])
 
     act(() => root.unmount())
   })
@@ -96,12 +85,12 @@ describe('a watch button on the viewer', () => {
   test('a viewer mounted again does not replay a moment already watched', () => {
     calls.length = 0
     root = createRoot(document.createElement('div'))
-    render(viewer)
+    render(playFrom)
     act(() => watch?.(30_000))
     render(null)
-    render({ ...viewer })
+    render((timeMs) => playFrom(timeMs))
 
-    expect(calls).toEqual(['scroll', `seek ${30_000 - leadInMs}`, 'play'])
+    expect(calls).toEqual(['scroll', `play from ${30_000 - leadInMs}`])
 
     act(() => root.unmount())
   })
