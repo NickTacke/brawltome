@@ -260,7 +260,9 @@ function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
 // art that failed to load: the same frame, with a way to load it again
 function DrawFailed(props: MatchPlayerProps) {
   const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
-  const bar = props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} />
+
+  const bar =
+    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} hasTrack={props.track ?? true} />
 
   return (
     <ViewerShell
@@ -368,7 +370,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
-  const isIdle = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
+  const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
   useFrameDrawing({
     canvasRef,
@@ -470,6 +472,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       stage={stage}
       bar={bar}
       isIdle={isIdle}
+      isWaking={isWaking}
     >
       {props.children}
     </ViewerShell>
