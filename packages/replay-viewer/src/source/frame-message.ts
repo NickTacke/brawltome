@@ -45,8 +45,13 @@ export function frameMessageOf(source: ReplaySource): FrameMessage | null {
       return { copy: '', match: null, canRetry: false }
     case 'answered':
       return waitingMessage(source.answer, source.waitedMs)
-    case 'gave-up':
-      return { copy: 'Still drawing. Try again later.', match: matchOf(source.answer), canRetry: true }
+    case 'gave-up': {
+      const copy =
+        source.answer.state === 'parsing' ? 'Still reading. Try again later.' : 'Still drawing. Try again later.'
+
+      return { copy, match: matchOf(source.answer), canRetry: true }
+    }
+
     case 'not-found':
       return { copy: 'Replay not found.', match: null, canRetry: false }
     case 'unreachable':

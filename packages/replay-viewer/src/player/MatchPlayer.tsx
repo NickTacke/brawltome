@@ -1,5 +1,5 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
-import { stepAt, stepMsOf } from '@brawltome/replay-core'
+import { stepAt, stepMsOf, timeAt } from '@brawltome/replay-core'
 import type { CSSProperties, Ref } from 'react'
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
@@ -18,7 +18,9 @@ import type { Overlays } from '../overlays'
 import { overlaysWith } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
+import { FrameState } from '../ui/FrameState'
 import { Hud } from '../ui/Hud'
+import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
 import { ViewerShell } from '../ui/ViewerShell'
 
@@ -67,6 +69,8 @@ export type MatchPlayerProps = ViewOptions & {
   players: PlayerInfo[]
   // how much of the art has arrived, 0 to 1, while it loads
   artLoaded?: number
+  // loads the art again after it failed
+  onRetry?: () => void
 }
 
 export type ReplayViewerHandle = {
@@ -84,6 +88,7 @@ export type ReplayViewerHandle = {
 }
 
 const defaultTrailSteps = 60
+const noRetry = () => undefined
 
 export const GAME_ASPECT_RATIO = 16 / 9
 
@@ -166,6 +171,22 @@ function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
   return useMemo(() => withPlayers(preparedMatch, readPlayers(key)), [preparedMatch, key])
 }
 
+// art that failed to load: the same frame, with a way to load it again
+function DrawFailed(props: MatchPlayerProps & { durationMs: number }) {
+  const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
+  const bar = props.controls === false ? null : <IdleBar durationMs={props.durationMs} />
+
+  return (
+    <ViewerShell
+      className={props.className}
+      style={props.style}
+      aspectRatio={props.aspectRatio ?? GAME_ASPECT_RATIO}
+      stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} />}
+      bar={bar}
+    />
+  )
+}
+
 function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle>) {
   const { timeline, art, controls = true, keyboard = true } = props
   const rootRef = useRef<HTMLDivElement>(null)
@@ -225,18 +246,15 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     runKeyAction(action, playback, stepsPerSecond, () => setCamera(camera === 'game' ? 'stage' : 'game'))
   })
 
-  const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1 && preload !== 'failed'
+  const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1
+
+  if (preload === 'failed') {
+    return <DrawFailed {...props} durationMs={timeAt(match.timeline, match.timeline.endStep)} />
+  }
 
   const stage = (
     <>
       <canvas ref={canvasRef} className="btv-canvas" aria-label="Match replay" />
-      {preload === 'failed' ? (
-        <div className="btv-state">
-          <div className="btv-state-line" role="status">
-            Couldn't draw this match.
-          </div>
-        </div>
-      ) : null}
       {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
       {overlays.hud && preload === 'ready' ? <Hud match={match} step={playback.step} /> : null}
       {/* over the stage's bottom edge, so the page never grows when they are turned on */}

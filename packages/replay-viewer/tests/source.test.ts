@@ -1,7 +1,10 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { askAgainInMs } from '../src/source/ask-again'
 import { frameMessageOf } from '../src/source/frame-message'
+import type { ReplayAnswer } from '../src/source/replay-answer'
 import { readReplayAnswer } from '../src/source/replay-answer'
+import type { Ask, ReplaySource } from '../src/source/use-replay-source'
+import { poll } from '../src/source/use-replay-source'
 import { viewerTimeline } from './fixture'
 
 const match = {
@@ -109,5 +112,165 @@ describe('the frame', () => {
 
   test('has nothing to say once the replay can play', () => {
     expect(answered({ state: 'ready', id: 'a', match, timeline: viewerTimeline(), art })).toBeNull()
+  })
+})
+
+describe('the re-ask loop', () => {
+  type Listener = () => void
+
+  // a document that is shown or hidden as the test says
+  const page = {
+    visibilityState: 'visible' as DocumentVisibilityState,
+    listeners: new Set<Listener>(),
+    addEventListener: (_: string, listener: Listener) => page.listeners.add(listener),
+    removeEventListener: (_: string, listener: Listener) => page.listeners.delete(listener),
+  }
+
+  const documentBefore = Object.getOwnPropertyDescriptor(globalThis, 'document')
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+    page.visibilityState = 'visible'
+    page.listeners.clear()
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: page })
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+
+    if (documentBefore) {
+      Object.defineProperty(globalThis, 'document', documentBefore)
+    } else {
+      Reflect.deleteProperty(globalThis, 'document')
+    }
+  })
+
+  const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match }
+  const ready: ReplayAnswer = { state: 'ready', id: 'a', match, timeline: viewerTimeline(), art }
+
+  // answers in turn, and repeats the last answer after that
+  function asker(answers: Array<ReplaySource | 'busy' | Error>) {
+    let count = 0
+
+    const ask: Ask = async () => {
+      const answer = answers[Math.min(count, answers.length - 1)]
+
+      count++
+
+      if (answer instanceof Error) {
+        throw answer
+      }
+
+      return answer ?? 'busy'
+    }
+
+    return { ask, asked: () => count }
+  }
+
+  const answered = (answer: ReplayAnswer): ReplaySource => ({ status: 'answered', answer, waitedMs: 0 })
+
+  async function settle(): Promise<void> {
+    for (let index = 0; index < 10; index++) {
+      await Promise.resolve()
+    }
+  }
+
+  function start(ask: Ask) {
+    const sources: ReplaySource[] = []
+    const errors: Error[] = []
+
+    const stop = poll({
+      ask,
+      startWithAsk: true,
+      onSource: (source) => sources.push(source),
+      onError: (error) => errors.push(error),
+    })
+
+    return { sources, errors, stop }
+  }
+
+  test('asks again while the match is drawn, and stops once it is ready', async () => {
+    const replies = asker([answered(drawing), answered(drawing), answered(ready)])
+    const { sources } = start(replies.ask)
+
+    await settle()
+    jest.advanceTimersByTime(3000)
+    await settle()
+    jest.advanceTimersByTime(5000)
+    await settle()
+    jest.advanceTimersByTime(60_000)
+    await settle()
+
+    expect(replies.asked()).toBe(3)
+
+    expect(sources.map((source) => (source.status === 'answered' ? source.answer.state : source.status))).toEqual([
+      'drawing',
+      'drawing',
+      'ready',
+    ])
+  })
+
+  test('a busy route and a dropped request are asked again, and the lineup stays', async () => {
+    const replies = asker([answered(drawing), 'busy', new Error('offline'), answered(ready)])
+    const { sources, errors } = start(replies.ask)
+
+    await settle()
+
+    for (const delayMs of [3000, 5000, 5000]) {
+      jest.advanceTimersByTime(delayMs)
+      await settle()
+    }
+
+    expect(replies.asked()).toBe(4)
+    expect(errors.map((error) => error.message)).toEqual(['offline'])
+    expect(sources.map((source) => source.status)).toEqual(['answered', 'answered'])
+  })
+
+  test('waits for a hidden tab to be shown before it asks again', async () => {
+    const replies = asker([answered(drawing)])
+
+    start(replies.ask)
+    await settle()
+    page.visibilityState = 'hidden'
+    jest.advanceTimersByTime(60_000)
+    await settle()
+
+    expect(replies.asked()).toBe(1)
+
+    page.visibilityState = 'visible'
+
+    for (const listener of page.listeners) {
+      listener()
+    }
+
+    await settle()
+
+    expect(replies.asked()).toBe(2)
+  })
+
+  test('asks nothing more once stopped', async () => {
+    const replies = asker([answered(drawing)])
+    const { stop } = start(replies.ask)
+
+    await settle()
+    stop()
+    jest.advanceTimersByTime(60_000)
+    await settle()
+
+    expect(replies.asked()).toBe(1)
+    expect(page.listeners.size).toBe(0)
+  })
+
+  test('gives up after ten minutes of drawing, keeping the lineup', async () => {
+    const replies = asker([answered(drawing)])
+    const { sources } = start(replies.ask)
+
+    for (let waitedSec = 0; waitedSec <= 640; waitedSec += 1) {
+      jest.advanceTimersByTime(1000)
+      await settle()
+    }
+
+    expect(sources.at(-1)).toEqual({ status: 'gave-up', answer: drawing })
+    expect(replies.asked()).toBe(31)
   })
 })

@@ -23,7 +23,15 @@ type SourceOptions = {
 // a route that is busy or rate limited is asked again on the usual schedule
 const busyStatuses = new Set([429, 502, 503, 504])
 
-type Ask = (signal: AbortSignal) => Promise<ReplaySource | 'busy'>
+export type Ask = (signal: AbortSignal) => Promise<ReplaySource | 'busy'>
+
+async function readJson(response: Response, src: string): Promise<unknown> {
+  try {
+    return await response.json()
+  } catch (error) {
+    throw new Error(`load the replay at ${src}: the answer isn't json`, { cause: error })
+  }
+}
 
 function askerFor(src: string): Ask {
   return async (signal) => {
@@ -41,7 +49,7 @@ function askerFor(src: string): Ask {
       throw new Error(`load the replay at ${src}: HTTP ${response.status}`)
     }
 
-    const answer = readReplayAnswer(await response.json())
+    const answer = readReplayAnswer(await readJson(response, src))
 
     if (!answer) {
       throw new Error(`load the replay at ${src}: the answer isn't a replay`)
@@ -55,6 +63,11 @@ function initialSource(replay: ReplayAnswer | undefined): ReplaySource {
   return replay ? { status: 'answered', answer: replay, waitedMs: 0 } : { status: 'loading' }
 }
 
+// whether the viewer already plays this replay, which a fresh copy of the same answer must not restart
+function isPlaying(source: ReplaySource, id: string | undefined): boolean {
+  return source.status === 'answered' && source.answer.state === 'ready' && source.answer.id === id
+}
+
 type PollOptions = {
   ask: Ask
   startWithAsk: boolean
@@ -62,29 +75,87 @@ type PollOptions = {
   onError: (error: Error) => void
 }
 
-// asks, then asks again on the schedule until the replay is ready or failed. a hidden tab waits to ask until it is
-// shown again, so a page left open in the background costs the partner's key nothing
-function poll(options: PollOptions): () => void {
+// runs an ask now, or once the tab is shown again, so a page left open in the background costs the partner's key
+// nothing
+function whenShown(run: () => void) {
+  let isWaiting = false
+
+  const onVisibilityChange = () => {
+    if (isWaiting && document.visibilityState === 'visible') {
+      isWaiting = false
+      run()
+    }
+  }
+
+  document.addEventListener('visibilitychange', onVisibilityChange)
+
+  return {
+    request: () => {
+      if (document.visibilityState === 'hidden') {
+        isWaiting = true
+
+        return
+      }
+
+      run()
+    },
+    stop: () => document.removeEventListener('visibilitychange', onVisibilityChange),
+  }
+}
+
+function gaveUp(lastAnswer: ReplayAnswer | undefined): ReplaySource {
+  return lastAnswer ? { status: 'gave-up', answer: lastAnswer } : { status: 'unreachable' }
+}
+
+// asks, then asks again on the schedule until the replay is ready or failed
+export function poll(options: PollOptions): () => void {
   const controller = new AbortController()
   const startedAtMs = Date.now()
   let lastAnswer: ReplayAnswer | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
-  let isAskWaiting = false
+  const shown = whenShown(() => void ask())
 
   const scheduleNext = () => {
-    const waitedMs = Date.now() - startedAtMs
-    const delayMs = askAgainInMs(waitedMs)
+    const delayMs = askAgainInMs(Date.now() - startedAtMs)
 
     if (delayMs === null) {
-      options.onSource(lastAnswer ? { status: 'gave-up', answer: lastAnswer } : { status: 'unreachable' })
+      options.onSource(gaveUp(lastAnswer))
 
       return
     }
 
-    timer = setTimeout(askWhenShown, delayMs)
+    timer = setTimeout(shown.request, delayMs)
   }
 
-  const ask = async () => {
+  const onAnswered = (source: ReplaySource) => {
+    const waitedMs = Date.now() - startedAtMs
+
+    options.onSource(source.status === 'answered' ? { ...source, waitedMs } : source)
+
+    if (source.status === 'answered' && !isSettled(source.answer)) {
+      lastAnswer = source.answer
+      scheduleNext()
+    }
+  }
+
+  const onFailed = (error: unknown) => {
+    if (controller.signal.aborted) {
+      return
+    }
+
+    options.onError(toError(error, 'load the replay'))
+
+    // a replay already on its way is asked again, so one dropped request never loses it
+    if (lastAnswer) {
+      scheduleNext()
+
+      return
+    }
+
+    options.onSource({ status: 'unreachable' })
+  }
+
+  async function ask() {
     try {
       const source = await options.ask(controller.signal)
 
@@ -94,42 +165,11 @@ function poll(options: PollOptions): () => void {
         return
       }
 
-      const waitedMs = Date.now() - startedAtMs
-
-      options.onSource(source.status === 'answered' ? { ...source, waitedMs } : source)
-
-      if (source.status === 'answered' && !isSettled(source.answer)) {
-        lastAnswer = source.answer
-        scheduleNext()
-      }
+      onAnswered(source)
     } catch (error) {
-      if (controller.signal.aborted) {
-        return
-      }
-
-      options.onError(toError(error, 'load the replay'))
-      options.onSource({ status: 'unreachable' })
+      onFailed(error)
     }
   }
-
-  function askWhenShown() {
-    if (document.visibilityState === 'hidden') {
-      isAskWaiting = true
-
-      return
-    }
-
-    void ask()
-  }
-
-  const onVisibilityChange = () => {
-    if (isAskWaiting && document.visibilityState === 'visible') {
-      isAskWaiting = false
-      void ask()
-    }
-  }
-
-  document.addEventListener('visibilitychange', onVisibilityChange)
 
   if (options.startWithAsk) {
     void ask()
@@ -140,7 +180,7 @@ function poll(options: PollOptions): () => void {
   return () => {
     controller.abort()
     clearTimeout(timer)
-    document.removeEventListener('visibilitychange', onVisibilityChange)
+    shown.stop()
   }
 }
 
@@ -154,9 +194,14 @@ export function useReplaySource(options: SourceOptions): { source: ReplaySource;
   // a page that renders a new object for the same answer keeps the viewer where it is
   const replayKey = replay ? `${replay.id}:${replay.state}` : ''
   const replayRef = useLatest(replay)
+  const sourceRef = useLatest(source)
 
   useEffect(() => {
     const given = replayRef.current
+
+    if (isPlaying(sourceRef.current, given?.id)) {
+      return
+    }
 
     setSource(initialSource(given))
 
@@ -170,7 +215,7 @@ export function useReplaySource(options: SourceOptions): { source: ReplaySource;
       onSource: setSource,
       onError: (error) => reportError(onErrorRef.current, error),
     })
-  }, [src, replayKey, attempt, onErrorRef, replayRef])
+  }, [src, replayKey, attempt, onErrorRef, replayRef, sourceRef])
 
   const retry = useCallback(() => setAttempt((count) => count + 1), [])
 

@@ -288,11 +288,16 @@ describe('preload', () => {
     await expect(art.preload?.(timeline, controller.signal)).rejects.toThrow()
   })
 
-  test('fails but still draws the players when only the map file is gone', async () => {
+  test('plays without the level when only the map file is gone, and says so through onError', async () => {
     const fetcher = fetchOf(() => new Response('', { status: 404 }))
-    const art = brawltomeArt({ ...options, fetch: fetcher.get })
+    const failures: Error[] = []
+    const art = brawltomeArt({ ...options, fetch: fetcher.get, onError: (error) => failures.push(error) })
 
-    await expect(art.preload?.(timeline, new AbortController().signal)).rejects.toThrow('HTTP 404')
+    await art.preload?.(timeline, new AbortController().signal)
+
+    expect(failures.map((failure) => (failure.cause instanceof Error ? failure.cause.message : ''))).toEqual([
+      expect.stringContaining('HTTP 404'),
+    ])
 
     art.drawPlayer(contextAt([1, 0, 0, 1, 0, 0]), playerDrawing())
 

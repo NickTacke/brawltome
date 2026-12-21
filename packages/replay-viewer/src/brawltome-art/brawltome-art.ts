@@ -210,6 +210,22 @@ function stageSourceOf(replay: Replay) {
   return { assetUrl: replay.assetUrl, mapPath: replay.manifest.map.layout, background: replay.manifest.background }
 }
 
+// the level's art, or none when it fails: the players still play over the viewer's background, and the failure goes
+// to onError
+async function loadStage(replay: Replay, options: BrawltomeArtOptions, signal: AbortSignal): Promise<StageArt> {
+  try {
+    return await loadStageArt(stageSourceOf(replay), options.fetch ?? fetch, signal)
+  } catch (error) {
+    if (signal.aborted || isAbort(error)) {
+      throw error
+    }
+
+    options.onError?.(new Error(`load the level of ${options.manifestUrl}`, { cause: error }))
+
+    return noStageArt
+  }
+}
+
 // brawltomeArt draws a match with the art BrawlTome drew for it, from the manifest the replay's answer names. until
 // the level arrives the stage is left to the viewer's background. a load that fails rejects preload, which the
 // viewer passes to onError
@@ -227,7 +243,7 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
     changes.notify()
 
     // the level loads after the players, so a map file that fails still leaves a match that plays
-    stage = await loadStageArt(stageSourceOf(art.replay), options.fetch ?? fetch, signal)
+    stage = await loadStage(art.replay, options, signal)
     changes.notify()
   }
 

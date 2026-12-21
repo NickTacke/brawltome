@@ -18,7 +18,7 @@ export type FrameDrawingOptions = {
   art: ArtAdapter
   step: number
   camera: CameraMode
-  // the follow camera at the playback speed
+  // the game's camera at the playback speed
   cameraTrack: CameraTrack
   overlays: Overlays
   paths: Map<number, StockPath[]> | undefined
@@ -55,7 +55,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
   const reportedRef = useRef(new Set<string>())
   const { onWaitingChange } = options
 
-  // art that arrives after the retries gave up draws the frame again
+  // art that says more of it has arrived draws the frame again
   useEffect(() => {
     if (!art.subscribe) {
       return
@@ -99,7 +99,8 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
 
     onWaitingChange(!isWhole)
 
-    if (isWhole) {
+    // art that says when more of it arrives draws again then, not every frame
+    if (isWhole || art.subscribe) {
       return
     }
 

@@ -607,7 +607,30 @@ describe('the public viewer', () => {
     expect(statusText()).toBe('Reading replay')
   })
 
-  test('a ready replay plays in the art it names, and art that fails to load says so', async () => {
+  test('a fresh copy of the replay it already plays changes nothing', async () => {
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+
+    const answer = (): ReplayAnswer => ({
+      state: 'ready',
+      id: 'a',
+      match: lineupMatch,
+      timeline: viewerTimeline(),
+      art,
+    })
+
+    answerWith((url) => (url === '/replay/a' ? Response.json(answer()) : new Response('', { status: 500 })))
+
+    await show({ src: '/replay/a', onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    // the page renders again with its own, newer copy of the answer
+    await show({ src: '/replay/a', replay: answer(), onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(asked).toEqual(['/replay/a', 'https://art.test/m.json'])
+  })
+
+  test('a ready replay loads the art it names, and art that fails to load can be loaded again', async () => {
     const errors: Error[] = []
 
     answerWith(() => new Response('', { status: 500 }))
@@ -618,9 +641,15 @@ describe('the public viewer', () => {
     await show({ replay, onError: (error) => errors.push(error) })
     await act(() => Bun.sleep(5))
 
-    expect(asked).toContain('https://art.test/m.json')
-    expect(container.querySelector('canvas')).not.toBeNull()
-    expect(statusText()).toBe("Couldn't draw this match.")
+    expect(asked).toEqual(['https://art.test/m.json'])
+    expect(statusText()).toContain("Couldn't draw this match.")
     expect(errors).toHaveLength(1)
+
+    await act(async () => {
+      button('Try again').click()
+      await Bun.sleep(5)
+    })
+
+    expect(asked).toEqual(['https://art.test/m.json', 'https://art.test/m.json'])
   })
 })

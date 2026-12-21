@@ -19,7 +19,7 @@ export type AnimationFrame = AnimationName & {
 
 export type PlayerDrawing = {
   slot: number
-  // the slot's colour: from the viewer's `players` prop, else its own palette
+  // the side's colour the match gives the slot
   color: string
   animation: AnimationFrame
   // the skin, colours and weapon skin, from the timeline's `playerLooks`, when it records them
@@ -65,7 +65,7 @@ export type StageDrawing = {
   // the part of the level on screen, and the level's camera bounds
   view: Rect
   bounds: Rect
-  // the level's platforms and blast zones, once the timeline or the viewer's `stage` prop has them
+  // the level's collision lines and blast zones, from the timeline
   stage: StageGeometry | undefined
   scale: number
   // the canvas in device pixels, the matrix from level units to them and device pixels per CSS pixel, to draw in

@@ -34,10 +34,29 @@ import { ReplayViewer } from '@brawltome/replay-viewer'
 <ReplayViewer src={`/replays/${parseId}`} />
 ```
 
+`getReplay` throws a `BrawltomeApiError` for an unknown id or a spent rate limit. Answer with its status, so the
+viewer says the replay wasn't found, or asks again later:
+
+```ts
+import { BrawltomeApiError } from '@brawltome/api-client'
+
+export async function replay(id: string): Promise<Response> {
+  try {
+    return Response.json(await brawltome.getReplay(id))
+  } catch (error) {
+    if (error instanceof BrawltomeApiError) {
+      return Response.json({ error: error.code }, { status: error.status })
+    }
+
+    throw error
+  }
+}
+```
+
 The viewer asks the route again on its own while the replay is read and drawn, and plays it once it is ready. It asks
 after 3, 8 and 13 seconds, then every 10 seconds for two minutes and every 30 seconds after that, and stops after ten
-minutes with a Try again button. It doesn't ask while the tab is hidden. A route that answers 429, 502, 503 or 504 is
-asked again on the same schedule.
+minutes with a Try again button. It doesn't ask while the tab is hidden. A route that answers 429, 502, 503 or 504,
+or a request that fails once the match is known, is asked again on the same schedule.
 
 A page that has the answer already, from a server render, passes it as `replay`. With `src` too, the viewer asks
 `src` again until the replay is ready:
@@ -53,12 +72,13 @@ The viewer keeps one size in every state, so the page never moves when the repla
 | Answer | Shows |
 | --- | --- |
 | `parsing` | "Reading replay" |
-| `drawing` | who plays, the map and the length, and "Drawing the match. About a minute." |
+| `drawing` | who plays, the map and the length, and "Drawing the match. About a minute.", or "Still drawing. Busy right now." after two minutes |
 | `ready` | the match, once the art for its first seconds has loaded. A player whose art is still on its way holds the clock |
 | `failed` | why, in a line, with who played when that is known |
 
-A route that answers 404 shows "Replay not found." Any other error shows "Couldn't load this replay." with Try again,
-and goes to `onError`.
+After ten minutes it shows "Still drawing. Try again later." with Try again. A route that answers 404 shows "Replay
+not found." Any other error before the match is known shows "Couldn't load this replay." with Try again. Art that
+fails to load shows "Couldn't draw this match." with Try again. Errors go to `onError`.
 
 ## Props
 
@@ -83,10 +103,10 @@ and goes to `onError`.
 Each value with a `default…` prop can be left to the viewer, or owned by the page: pass the value and its `on…Change`,
 and the viewer only moves when the page passes the new value back.
 
-A new replay starts again from its first step, paused. Speed, camera and overlays stay as they were; to start those
-over too, give the viewer a key per match: `<ReplayViewer key={parseId} src={`/replays/${parseId}`} />`.
+A new `src` starts over: the first step, paused, with the default speed, camera and overlays. To keep a viewer's
+speed, camera or overlays from one match to the next, control them with their `on…Change` props.
 
-A ref gives the handle: `play()`, `pause()`, `toggle()`, `seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `getStep()`
+A ref gives the handle once the replay is ready to play, and `null` before: `play()`, `pause()`, `toggle()`, `seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `getStep()`
 and `getCanvas()`.
 
 ```tsx

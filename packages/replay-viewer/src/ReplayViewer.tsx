@@ -1,5 +1,5 @@
 import type { Ref } from 'react'
-import { forwardRef, useEffect, useMemo, useState } from 'react'
+import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import type { ArtProgress } from './brawltome-art/art-options'
 import { brawltomeArt } from './brawltome-art/brawltome-art'
 import { lateErrors } from './late-errors'
@@ -49,7 +49,9 @@ function useReplayArt(art: ReplayArtInput, onError: ((error: Error) => void) | u
   return { adapter, loaded }
 }
 
-function ReadyPlayer(props: ViewOptions & { answer: ReadyAnswer; viewerRef: Ref<ReplayViewerHandle> }) {
+type ReadyPlayerProps = ViewOptions & { answer: ReadyAnswer; viewerRef: Ref<ReplayViewerHandle>; onRetry: () => void }
+
+function ReadyPlayer(props: ReadyPlayerProps) {
   const { answer, viewerRef, ...view } = props
   const { adapter, loaded } = useReplayArt(answer.art, props.onError)
   const players = useMemo(() => playersOf(answer.match), [answer.match])
@@ -69,10 +71,13 @@ function ReadyPlayer(props: ViewOptions & { answer: ReadyAnswer; viewerRef: Ref<
 function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHandle>) {
   const { src, replay, ...view } = props
   const { source, retry } = useReplaySource({ src, replay, onError: props.onError })
+  // a new attempt mounts the player afresh, which loads its art again
+  const [artAttempt, setArtAttempt] = useState(0)
+  const retryArt = useCallback(() => setArtAttempt((count) => count + 1), [])
   const message = frameMessageOf(source)
 
   if (!message && source.status === 'answered' && source.answer.state === 'ready') {
-    return <ReadyPlayer {...view} answer={source.answer} viewerRef={ref} />
+    return <ReadyPlayer key={artAttempt} {...view} answer={source.answer} viewerRef={ref} onRetry={retryArt} />
   }
 
   const match = message?.match ?? null
