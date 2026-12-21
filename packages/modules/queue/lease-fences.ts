@@ -1,7 +1,6 @@
 import type { Queryable } from '@brawltome/foundation'
 import { sql } from 'drizzle-orm'
 import type { Transaction } from './db/transaction'
-import type { LeaderboardOperationKind } from './model'
 
 // each fence runs in the caller's transaction, so a module's write commits only while the worker still holds the lease
 
@@ -13,7 +12,7 @@ export type HeldLease = {
 
 export type HeldLeaderboardLease = HeldLease & {
   operationKey: string
-  operationKind: LeaderboardOperationKind
+  operationKind: string
 }
 
 export type LeaderboardEffectResult = 'applied' | 'already-applied' | 'effect-conflict' | 'lease-lost'

@@ -4,7 +4,7 @@ import {
   maxLeaderboardIntervalMs,
   minLeaderboardDeepCrawlIntervalMs,
   minLeaderboardIntervalMs,
-} from '@brawltome/queue'
+} from './jobs/leaderboard-payloads'
 import { defaultLeaderboardIntervalMs, defaultLeaderboardPageDepth } from './leaderboard'
 import { maxRankingRetentionBatch, maxRankingRetentionHours, minRankingRetentionHours } from './retention'
 

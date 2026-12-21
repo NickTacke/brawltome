@@ -27,7 +27,6 @@ async function materializeLeaderboardOperation(): Promise<string> {
     schedule: {
       scheduleKey: `delete:${randomUUID()}`,
       operationKeyPrefix,
-      kind: 'leaderboard-1v1',
       workClass: 'leaderboard',
       intervalMs,
       firstDueAt: new Date(Date.now() - 1_000).toISOString(),

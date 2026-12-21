@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { CreateClanWeeklySnapshotSchedule } from '@brawltome/clan'
 import type { DiscoveryReconciliationBackoff, PostgresDiscovery } from '@brawltome/discovery'
 import {
   clanDiscoveryProjectionContract,
@@ -9,13 +10,14 @@ import type { PrimaryMonitoringSnapshot } from '@brawltome/player'
 import type {
   AcceptOperationInput,
   AcceptOperationResult,
-  CreateClanWeeklySnapshotSchedule,
-  CreateLeaderboardDeepCrawlSchedule,
-  CreateLeaderboardSchedule,
-  CreateRankingRetentionSchedule,
   PostgresRefreshOperations,
   ReconcileResourceSchedulesResult,
 } from '@brawltome/queue'
+import type {
+  CreateLeaderboardDeepCrawlSchedule,
+  CreateLeaderboardSchedule,
+  CreateRankingRetentionSchedule,
+} from '@brawltome/ranking'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
 import { reconcileInteractiveAdmissions } from './interactive-admissions'

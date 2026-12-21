@@ -3,9 +3,11 @@ import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import type { LeaderboardOperationKind, LeaderboardOperationPayload, Lease } from '@brawltome/queue'
+import type { Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import type {
+  LeaderboardOperationKind,
+  LeaderboardOperationPayload,
   LeaderboardPageSource,
   RankingPublicationAuthorization,
   RegionalLeaderboardScope,

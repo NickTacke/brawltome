@@ -1,11 +1,11 @@
-import type { AttemptOutcome, JobDefinition, LeaderboardOperationKind, QueueWorker } from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, QueueWorker } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import type { LeaderboardCollectionJobDependencies } from '../../jobs/leaderboard-collection-job'
 import { createLeaderboardCollectionJob } from '../../jobs/leaderboard-collection-job'
 import type { LeaderboardDeepCrawlJobDependencies } from '../../jobs/leaderboard-deep-crawl-job'
 import { createLeaderboardDeepCrawlJob, defaultDeepCrawlSlicePages } from '../../jobs/leaderboard-deep-crawl-job'
-import type { RankingPublicationStore } from '../../leaderboard'
+import type { LeaderboardOperationKind, RankingPublicationStore } from '../../leaderboard'
 
 export type LeaderboardJobOverrides = Partial<
   LeaderboardCollectionJobDependencies & LeaderboardDeepCrawlJobDependencies

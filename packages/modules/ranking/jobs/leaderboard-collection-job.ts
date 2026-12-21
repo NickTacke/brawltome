@@ -1,20 +1,13 @@
-import type {
-  AttemptOutcome,
-  JobDefinition,
-  JobTools,
-  LeaderboardOperationKind,
-  LeaderboardOperationPayload,
-  Lease,
-  RetryTimings,
-} from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, RetryTimings } from '@brawltome/queue'
 import { defineJob } from '@brawltome/queue'
 import { leaderboardEffectState } from '../db/leaderboard-effects'
-import type { RankingPublicationAuthorization, RankingPublicationStore } from '../leaderboard'
+import type { LeaderboardOperationKind, RankingPublicationAuthorization, RankingPublicationStore } from '../leaderboard'
 import { collectAndPublishLeaderboardGeneration, leaderboardModeFromOperationKind } from '../leaderboard'
 import type { AdmittedPageFetchDependencies } from './admitted-page-fetch'
 import { createAdmittedPageFetch } from './admitted-page-fetch'
 import { decideLeaderboardFailure } from './leaderboard-failure'
 import { leaderboardCollectionContract } from './leaderboard-job-contracts'
+import type { LeaderboardOperationPayload } from './leaderboard-payloads'
 import type { PlayerPropagationDependencies } from './player-propagation'
 import { withPlayerPropagation } from './player-propagation'
 

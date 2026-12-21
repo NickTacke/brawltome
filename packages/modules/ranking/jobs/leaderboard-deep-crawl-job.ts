@@ -1,12 +1,4 @@
-import type {
-  AttemptOutcome,
-  JobDefinition,
-  JobTools,
-  LeaderboardDeepCrawlMode,
-  LeaderboardDeepCrawlPayload,
-  Lease,
-  RetryTimings,
-} from '@brawltome/queue'
+import type { AttemptOutcome, JobDefinition, JobTools, Lease, RetryTimings } from '@brawltome/queue'
 import { defineJob } from '@brawltome/queue'
 import type { Telemetry } from '@brawltome/telemetry'
 import type { LeaderboardDeepCrawlStanding, LeaderboardDeepCrawlTeam, LeaderboardPageSource } from '../leaderboard'
@@ -16,6 +8,7 @@ import type { AdmittedPageFetchDependencies } from './admitted-page-fetch'
 import { createAdmittedPageFetch } from './admitted-page-fetch'
 import { decideLeaderboardFailure, LeaderboardDeepCrawlYield } from './leaderboard-failure'
 import { leaderboardDeepCrawlContract } from './leaderboard-job-contracts'
+import type { LeaderboardDeepCrawlMode, LeaderboardDeepCrawlPayload } from './leaderboard-payloads'
 import { recordLeaderboardTelemetry } from './leaderboard-telemetry'
 import type {
   LeaderboardPlayerNames,

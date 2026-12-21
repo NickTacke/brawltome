@@ -1,11 +1,8 @@
-import type {
-  JobContract,
-  LeaderboardDeepCrawlPayload,
-  LeaderboardOperationKind,
-  LeaderboardOperationPayload,
-} from '@brawltome/queue'
-import { validateLeaderboardDeepCrawlPayload, validateLeaderboardOperationPayload } from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
 import { readAppliedLeaderboardEffects } from '../db/leaderboard-effects'
+import type { LeaderboardOperationKind } from '../leaderboard'
+import type { LeaderboardDeepCrawlPayload, LeaderboardOperationPayload } from './leaderboard-payloads'
+import { validateLeaderboardDeepCrawlPayload, validateLeaderboardOperationPayload } from './leaderboard-payloads'
 
 export function leaderboardCollectionContract(
   kind: LeaderboardOperationKind,
@@ -20,6 +17,7 @@ export function leaderboardCollectionContract(
   }
 }
 
+// reads every page of one region's V1 leaderboards to keep every ranked player's standing current
 export const leaderboardDeepCrawlContract: JobContract<LeaderboardDeepCrawlPayload> = {
   kind: 'leaderboard-deep-crawl',
   workClasses: ['leaderboard'],

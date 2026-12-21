@@ -128,6 +128,8 @@ export {
 } from './domain/job-errors'
 export {
   hasOnlyFields,
+  isIntegerBetween,
+  isOneOf,
   isPositive32BitInteger,
   isPositiveInteger,
   isSectionList,
