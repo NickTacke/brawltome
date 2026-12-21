@@ -24,7 +24,7 @@
   "replayApi.data": {
     "version": 1,
     "build": "main-394e4ac-pgo",
-    "patch": "11.00",
+    "patch": "11.02",
     "isReliable": false,
     "match": {
       "mapId": 135,

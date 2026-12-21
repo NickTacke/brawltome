@@ -245,14 +245,12 @@ pre.code code { background: none; padding: 0; font-size: inherit; line-height: i
 .code-tabs-bar button { font-family: var(--mono); font-size: var(--mono-small); }
 .code-tabs-bar button[aria-pressed="true"] { color: var(--strong); background: var(--raised); }
 .code-tabs.is-tabbed .code-block { margin: 0; background: none; border: 0; border-radius: 0; }
+.is-tabbed .code-head { position: absolute; top: 0; right: 0; border: 0; }
+.is-tabbed .code-label { display: none; }
 
-/* the answer sits under the request in the sticky column, so it scrolls in place to keep the column on screen */
 .answer-example { margin-top: var(--space-12); }
 .answer-example .code-block { margin: 0; }
 .answer-example .code-label { color: var(--green); }
-.answer-example pre.code { max-height: var(--answer-height); overflow: auto; }
-.is-tabbed .code-head { position: absolute; top: 0; right: 0; border: 0; }
-.is-tabbed .code-label { display: none; }
 
 .table { overflow-x: auto; margin: var(--space-16) 0; }
 table { border-collapse: collapse; font-size: var(--text-small); line-height: var(--leading-small); font-variant-numeric: tabular-nums; width: 100%; }
@@ -377,6 +375,8 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .endpoint-details { grid-area: details; }
   .endpoint-examples { grid-area: examples; position: sticky; top: var(--below-bar); align-self: start; }
   .endpoint-examples .code-tabs { margin: 0; }
+  /* in the sticky column the answer scrolls in place, so the column stays on screen */
+  .answer-example pre.code { max-height: var(--answer-height); overflow: auto; }
 }
 
 @media (max-width: 1539px) {

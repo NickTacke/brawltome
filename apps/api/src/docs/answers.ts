@@ -4,31 +4,39 @@ import replayApiAnswers from './content/answers/replay-api.json'
 // public operation with a JSON answer has one, and that it fits the contract
 export const answerExamples: Record<string, unknown> = { ...replayApiAnswers }
 
-// a list or object that fits on one line stays on one, so a series of [step, value] pairs reads as a row
-const lineWidth = 64
+// characters of 13px mono across the narrower examples column; a list or object that fits stays on one line, so a
+// series of [step, value] pairs reads as a row
+const lineWidth = 52
 
-export function formatAnswer(value: unknown, indent = ''): string {
+export function formatAnswer(value: unknown): string {
+  return formatValue(value, '', 0)
+}
+
+// prefixLength: what comes before the value on its line, the indent and any key; one more is kept for a comma
+function formatValue(value: unknown, indent: string, prefixLength: number): string {
   const flat = JSON.stringify(value)
 
-  if (value === null || typeof value !== 'object' || indent.length + flat.length <= lineWidth) {
+  if (value === null || typeof value !== 'object' || prefixLength + flat.length < lineWidth) {
     return flat
   }
 
   const inner = `${indent}  `
 
   if (Array.isArray(value)) {
-    const items = value.map((item) => formatAnswer(item, inner))
+    const items = value.map((item) => formatValue(item, inner, inner.length))
 
-    return wrap('[', items, ']', indent)
+    return wrap('[', items, ']', indent, inner)
   }
 
-  const entries = Object.entries(value).map(([key, item]) => `${JSON.stringify(key)}: ${formatAnswer(item, inner)}`)
+  const entries = Object.entries(value).map(([key, item]) => {
+    const label = `${JSON.stringify(key)}: `
 
-  return wrap('{', entries, '}', indent)
+    return `${label}${formatValue(item, inner, inner.length + label.length)}`
+  })
+
+  return wrap('{', entries, '}', indent, inner)
 }
 
-function wrap(open: string, entries: string[], close: string, indent: string): string {
-  const inner = `${indent}  `
-
+function wrap(open: string, entries: string[], close: string, indent: string, inner: string): string {
   return `${open}\n${entries.map((entry) => `${inner}${entry}`).join(',\n')}\n${indent}${close}`
 }

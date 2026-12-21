@@ -36,8 +36,8 @@ describe('docs answer examples', () => {
     for (const [operationId, example] of Object.entries(answerExamples)) {
       const schema = answerSchemas[operationId]
 
-      expect(schema).toBeDefined()
-      expect(schema?.safeParse(example).error).toBeUndefined()
+      // the contracts aren't strict, so parsing drops a key they don't know and the comparison catches it
+      expect(schema?.parse(example)).toEqual(example)
     }
   })
 
