@@ -7,7 +7,7 @@ import { z } from './zod'
 
 export const REPLAY_DATA_VERSION = 1
 
-const step = z.number().int().describe('Step of the match; a step lasts `timeline.stepMs` ms')
+const step = z.number().int()
 const slot = z.number().int().min(1)
 
 // a value per step, recorded only when it changes: [step, value] pairs in step order
@@ -17,11 +17,8 @@ function seriesOf<Value extends z.ZodType>(value: Value) {
 
 const replayPlayerSchema = z.object({
   slot,
-  team: z
-    .number()
-    .int()
-    .describe("The game's team number: 1 or 2 in a team match, 0 for every player otherwise. Group by `side`"),
-  side: z.number().int().describe('Group players by this: the team in a team match, the slot otherwise'),
+  team: z.number().int().describe("The game's team number: 1 or 2 in a team match, else 0. Group by `side`"),
+  side: z.number().int().describe('The team in a team match, else the slot. Group players by this'),
   brawlhallaId: z.number().int(),
   name: z.string(),
   legendId: z.number().int(),
@@ -38,8 +35,8 @@ const replayResultSchema = z.object({
     .enum(replayEndings)
     .describe(
       '`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock ' +
-        'match that ended before that, because a player left or the time limit ran out. The winner of a cut-short ' +
-        "match is the side that fell least, which can differ from the game's own result when a player left",
+        'match ended early, because a player left or the time limit ran out; the side that fell least wins, which ' +
+        "can differ from the game's own result when a player left",
     ),
 })
 
@@ -60,9 +57,9 @@ const replayMatchSchema = z.object({
 const replayWeaponStatsSchema = z.object({
   weapon: z.string().describe("The game's own name, like `Fists`, as in `weapons` and the events"),
   displayName: z.string().describe('The name players know, like `Gauntlets`'),
-  timeHeldMs: z.number().int().describe('Time the player held it'),
-  damageDealt: z.number().describe('Damage it dealt to opponents, not teammates'),
-  damageTaken: z.number().describe('Damage the player took while holding it, from anyone, teammates included'),
+  timeHeldMs: z.number().int(),
+  damageDealt: z.number().describe('To opponents, not teammates'),
+  damageTaken: z.number().describe('While holding it, from anyone, teammates included'),
   kos: z.number().int().describe("Opponents it KO'd"),
 })
 
@@ -89,14 +86,14 @@ const replayStatsSchema = z.object({
   weapons: z
     .record(z.string(), z.record(z.string(), z.number()))
     .describe(
-      "Per weapon by the game's own name, the game's own counters: `TimeHeld` (ms) and `DamageTaken` (damage taken " +
-        'while holding it). Game weapons and `Unarmed`, no items. `weaponStats` has these with display names',
+      "The game's own counters per weapon, by its game name: `TimeHeld` (ms) and `DamageTaken` (while holding " +
+        'it). Weapons and `Unarmed`, no items. `weaponStats` has these with display names',
     ),
   weaponStats: z
     .array(replayWeaponStatsSchema)
     .describe(
-      "Per weapon, from the game's own counters, most held first. Game weapons and `Unarmed`. Items like bombs " +
-        'have no row, so what was done with them only counts in the totals above',
+      'Per weapon, most held first. Weapons and `Unarmed`; items like bombs have no row and only count in the ' +
+        'totals above',
     ),
 })
 
@@ -236,26 +233,19 @@ export const replayArtSchema = z
     state: z
       .enum(replayArtStates)
       .describe(
-        'Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and ' +
-          '`manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. ' +
-          '`failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and ' +
-          'sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome ' +
-          'rebuilds its art',
+        '`queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no ' +
+          "BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and " +
+          're-uploading the file starts no new export',
       ),
     manifestUrl: z
       .string()
       .url()
       .nullable()
       .describe(
-        'The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has ' +
-          'finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state ' +
-          'is `none`',
+        'Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and ' +
+          'always for `none`. A `queued` or `failed` export keeps the manifest it had',
       ),
-    baseUrl: z
-      .string()
-      .url()
-      .nullable()
-      .describe('Where the files the manifest names are served. Always null when the state is `none`'),
+    baseUrl: z.string().url().nullable().describe('Where the files in the manifest are served. Always null for `none`'),
   })
   .meta({ id: 'ReplayArt' })
 
@@ -275,9 +265,7 @@ export const replayParseSchema = z
       .enum(replayParseFailures)
       .nullable()
       .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
-    art: replayArtSchema
-      .nullable()
-      .describe('Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done`'),
+    art: replayArtSchema.nullable().describe('What `GET /replay-api/parses/{id}/art` answers. Set when `done`'),
   })
   .meta({ id: 'ReplayParse' })
 

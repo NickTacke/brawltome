@@ -1,12 +1,4 @@
-import {
-  attackEventSchema,
-  dodgeEventSchema,
-  hitEventSchema,
-  jumpEventSchema,
-  koEventSchema,
-  plainEventSchema,
-  weaponEventSchema,
-} from './replay-api'
+import { replayEventSchema } from './replay-api'
 import { z } from './zod'
 
 // everything in bh-native's timeline that describes a match: each step of every player and game object, the
@@ -15,7 +7,7 @@ import { z } from './zod'
 
 export const REPLAY_TIMELINE_VERSION = 1
 
-const step = z.number().int().describe('Step of the match; a step lasts `stepMs` ms')
+const step = z.number().int()
 const slot = z.number().int().min(1)
 const animationIndex = z.number().int().nonnegative()
 
@@ -120,16 +112,8 @@ const objectSchema = z.object({
   alpha: seriesOf(z.number()).describe('Opacity from 0 to 1, 1 when empty'),
 })
 
-// the same events as ReplayData's, each with its step described for this document
-export const replayTimelineEventSchema = z.union([
-  attackEventSchema.extend({ step }),
-  hitEventSchema.extend({ step }),
-  koEventSchema.extend({ step }),
-  dodgeEventSchema.extend({ step }),
-  jumpEventSchema.extend({ step }),
-  plainEventSchema.extend({ step }),
-  weaponEventSchema.extend({ step }),
-])
+// the same events as ReplayData's
+export const replayTimelineEventSchema = replayEventSchema
 
 // the level as bh-native reads it from the game, passed on as it comes. everything is in level units, y down
 const collisionSchema = z.object({
@@ -151,11 +135,7 @@ const blastZonesSchema = z
     top: z.number(),
     right: z.number(),
     bottom: z.number(),
-    extra: z
-      .number()
-      .describe(
-        'How much further out the side lines, and the top line when `softTop`, are for a player not in hitstun',
-      ),
+    extra: z.number().describe('How much further out a line is for a player not in hitstun'),
     hardLeft: z.boolean().describe('The left line has no `extra`'),
     hardRight: z.boolean().describe('The right line has no `extra`'),
     softTop: z.boolean().describe('The top line has `extra` for a player not in hitstun'),
@@ -182,22 +162,22 @@ const stageSchema = z.object({
 })
 
 // a value at every step as bh-native writes it: whole numbers of 1/perUnit, each the change from the last number
-function deltasOf(what: string, perUnit: number, sum: string, nullFor = 'a step the game held no number for') {
+function deltasOf(what: string, perUnit: number, unit: string, nullFor = 'a step the game held no number for') {
   return z
     .array(z.number().int().nullable())
     .describe(
-      `${what}, one per step from \`from\`. Each number is the change since the last step that had a value, the ` +
-        `first from 0; the running sum, divided by ${perUnit}, is ${sum} at that step. Null for ${nullFor}`,
+      `${what}, one per step from \`from\`. Each is the change from the last value, the first from 0; the ` +
+        `running sum divided by ${perUnit} is in ${unit}. Null for ${nullFor}`,
     )
 }
 
 const motionSchema = z.object({
   slot,
   from: step.describe('Step of the first value'),
-  x: deltasOf('Where the player is: the same point as `positions` (the feet)', 10, 'the place in level units'),
-  y: deltasOf('Where the player is: the same point as `positions` (the feet), y down', 10, 'the place in level units'),
-  vx: deltasOf('Velocity', 100, 'the velocity in level units per 1/24 s'),
-  vy: deltasOf('Velocity, y down', 100, 'the velocity in level units per 1/24 s'),
+  x: deltasOf("The feet's x, the point `positions` has", 10, 'level units'),
+  y: deltasOf("The feet's y, down", 10, 'level units'),
+  vx: deltasOf('Velocity along x', 100, 'level units per 1/24 s'),
+  vy: deltasOf('Velocity along y, down', 100, 'level units per 1/24 s'),
   fastFall: seriesOf(z.boolean()).describe(
     'True while the game asks for the fast fall animation (down held in the air). It plays only when no other ' +
       'animation takes over',
@@ -212,16 +192,16 @@ const hitboxPartSchema = z
       'tenth. The game tests the capsule that fits this box, its radius the smaller of the two',
   )
 
-const untested = 'a step the game did not test the player at, not a step without a hurtbox'
+const untested = 'a step the game did not test the player at'
 
 const hurtboxSchema = z.object({
   slot,
   from: step.describe('Step of the first value'),
-  x: deltasOf("One end of the capsule's line", 10, 'its x in level units', untested),
-  y: deltasOf("One end of the capsule's line, y down", 10, 'its y in level units', untested),
-  lineX: deltasOf('From that end to the other end', 10, 'the distance across in level units', untested),
-  lineY: deltasOf('From that end to the other end, y down', 10, 'the distance down in level units', untested),
-  radius: deltasOf('How far around the line the capsule reaches', 10, 'the radius in level units', untested),
+  x: deltasOf("x of one end of the capsule's line", 10, 'level units', untested),
+  y: deltasOf('y of that end, down', 10, 'level units', untested),
+  lineX: deltasOf('x from that end to the other end', 10, 'level units', untested),
+  lineY: deltasOf('y from that end to the other end, down', 10, 'level units', untested),
+  radius: deltasOf('How far around the line the capsule reaches', 10, 'level units', untested),
 })
 
 const launchSchema = z.object({
@@ -233,15 +213,15 @@ const launchSchema = z.object({
   angle: z
     .number()
     .describe(
-      'Direction of the impulse in degrees, to a tenth: 0 to the right, 90 straight up, 180 to the left and ' +
-        "negative downwards. Up is against the level's y, which points down",
+      'Direction of the impulse in degrees, to a tenth: 0 right, 90 up, 180 left, negative down. Up is against ' +
+        "the level's y, which points down",
     ),
   stunMs: z.number().describe('Stun in ms, 16 a step. A few moves take 5 ms off, so it is not always whole steps'),
   di: z
     .string()
     .describe(
-      'Directions the player held when the game turned the impulse by them, such as `up` or `down-left`. Empty ' +
-        'when the game did not turn it, which is most hits',
+      'Directions held when the game turned the impulse by them, such as `up` or `down-left`. Empty when it ' +
+        'did not, which is most hits',
     ),
   angleBeforeDi: z
     .number()
@@ -305,36 +285,35 @@ export const replayTimelineSchema = z
       .array(motionSchema)
       .nullable()
       .describe(
-        "Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level " +
-          'units per 1/24 s (the running sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level ' +
-          'units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. ' +
-          'A player the game stopped listing gets no values after that, so the lists can end before the match does. ' +
-          'Null from older parser versions',
+        "Each player's place and velocity at every step. With `v` the velocity in level units per 1/24 s, a free " +
+          'player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves ' +
+          'them otherwise. The lists end when the game stops listing a player, which can be before the match ' +
+          'does. Null from older parser versions',
       ),
     hitboxes: z
       .array(hitboxRunSchema)
       .nullable()
       .describe(
-        "Where players' moves reach: each use of a move over the steps in a row the game asked where it reaches, " +
-          "in the order they started. Only the players' own moves, not companions'. A part of a kind the game " +
-          'never asks about is left out. Null from older parser versions',
+        "Where players' moves reach: one entry per use of a move, over the steps in a row the game asked where " +
+          "it reaches, in the order they started. Players' own moves only, not companions'. A part of a kind the " +
+          'game never asks about is left out. Null from older parser versions',
       ),
     hurtboxes: z
       .array(hurtboxSchema)
       .nullable()
       .describe(
-        'Where each player can be hit: the capsule the game tests hits against, every point within `radius` of ' +
-          'the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near ' +
-          'the player, mostly a move, so most steps are null. The first test at a step counts. A player the game ' +
-          'stopped listing gets no values after that. Null from older parser versions',
+        'Where each player can be hit: a capsule, every point within `radius` of the line from `x, y` to ' +
+          '`x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a ' +
+          'move, so most steps are null: untested, not without a hurtbox. The first test at a step counts. The ' +
+          'lists end when the game stops listing a player. Null from older parser versions',
       ),
     launches: z
       .array(launchSchema)
       .nullable()
       .describe(
-        'Each hit that knocked a player back, in step order, as the game handed the knockback on. Hits that dealt ' +
-          'no damage are here too, though `events` leaves them out. The drift from holding a direction in ' +
-          'hitstun is in `motion`. Null from older parser versions',
+        'Each hit that knocked a player back, in step order. Hits that dealt no damage are here too, though ' +
+          '`events` leaves them out. Drift from holding a direction in hitstun is in `motion`. Null from older ' +
+          'parser versions',
       ),
   })
   .meta({ id: 'ReplayTimeline' })
