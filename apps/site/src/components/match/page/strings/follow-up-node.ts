@@ -16,7 +16,7 @@ export type FollowUpNode = {
   damageFrom: number
   // the whole damage of every string this move landed in, from its starter to its last hit
   stringDamage: number
-  // strings through here that ended in a KO
+  // the KOs the strings through here took
   kos: number
   // the strings through here, in the order they happened
   runs: StringRun[]

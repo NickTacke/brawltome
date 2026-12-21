@@ -42,7 +42,8 @@ export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
 // a string read from the replay
 export function clipOfRun(story: MatchStory, run: StringRun): Clip {
   const { attacker, startMs, endMs, targets, hits, damage } = run
-  const ko = story.kos.find(({ victim, timeMs }) => victim === run.ko?.victim && timeMs === run.ko.timeMs) ?? null
+  const last = run.kos.at(-1)
+  const ko = story.kos.find(({ victim, timeMs }) => victim === last?.victim && timeMs === last.timeMs) ?? null
 
   return {
     key: `string-${attacker}-${startMs}`,

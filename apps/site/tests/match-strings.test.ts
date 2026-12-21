@@ -327,6 +327,30 @@ describe('readStarters', () => {
     ])
   })
 
+  test('an attack before a thrown item landed is no follow-up to it', () => {
+    const throwing: Match = {
+      casts: [
+        [10, 1, 'ChargeThrow'],
+        [60, 1, 'SwordAirSide'],
+        [100, 1, 'SwordSide'],
+      ],
+      throws: [[20, 1, 'SpikeBall']],
+      hits: [
+        [80, 1, 2, 'SpikeBallThrown', 10, 'SpikeBall'],
+        [105, 1, 2, 'SwordSideHit', 12],
+      ],
+    }
+
+    const starters = startersOf(throwing)
+
+    expect(starters.map((starter) => [starter.code, starter.landed, starter.stringDamage])).toEqual([
+      ['throw', 1, 22],
+      ['sair', 0, 0],
+    ])
+
+    expect(starters[0]?.children.map((child) => child.code)).toEqual(['slight'])
+  })
+
   test('being hit ends the string, also in a trade', () => {
     const afterHitAt = (step: number) =>
       startersOf({
@@ -442,7 +466,25 @@ describe('a KO', () => {
   test('counts long after the last hit, as it does everywhere on the page', () => {
     const [slight] = startersOf({ casts: casts.slice(0, 3), hits, kos: [[400, 2]] })
 
-    expect(slight?.runs).toMatchObject([{ ko: { victim: 2, timeMs: 6400 } }])
+    expect(slight?.runs).toMatchObject([{ kos: [{ victim: 2, timeMs: 6400 }] }])
+  })
+
+  test('counts for each of two enemies one string took out', () => {
+    const [slight] = startersOf({
+      casts: slightCasts,
+      hits: [slightHit, [105, 1, 3, 'SwordSideHit', 12]],
+      kos: [
+        [160, 3],
+        [170, 2],
+      ],
+    })
+
+    expect(slight?.kos).toBe(2)
+
+    expect(slight?.runs[0]?.kos).toEqual([
+      { victim: 3, timeMs: 2560 },
+      { victim: 2, timeMs: 2720 },
+    ])
   })
 
   test('goes to nobody else, whether a teammate took it or the player fell', () => {
@@ -476,7 +518,7 @@ describe('the strings of a real 2v2', () => {
     expect(attacks).toHaveLength(own?.insight.oddities.swings ?? -1)
     expect(attacks.filter((press) => swings.landings.has(press))).toHaveLength(own?.insight.oddities.swingsHit ?? -1)
     expect(runs.reduce((sum, run) => sum + run.damage, 0)).toBeCloseTo(own?.player.damageDealt ?? -1, 0)
-    expect(runs.flatMap((run) => run.ko ?? [])).toHaveLength(kos.length)
+    expect(runs.flatMap((run) => run.kos)).toHaveLength(kos.length)
 
     // every string begins one of the insights' openings
     for (const run of runs) {
@@ -489,8 +531,8 @@ describe('the strings of a real 2v2', () => {
       const clip = clipOfRun(story, run)
 
       expect(clip).toMatchObject({ startMs: run.startMs, damage: run.damage, slots: [2, ...run.targets] })
-      expect(clip.endMs).toBe(run.ko?.timeMs ?? run.endMs)
-      expect(clip.ko?.killer ?? null).toBe(run.ko ? 2 : null)
+      expect(clip.endMs).toBe(run.kos.at(-1)?.timeMs ?? run.endMs)
+      expect(clip.ko?.killer ?? null).toBe(run.kos.length > 0 ? 2 : null)
     }
   })
 })

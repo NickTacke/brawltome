@@ -21,8 +21,8 @@ export type StringRun = {
   targets: number[]
   hits: StoryHit[]
   damage: number
-  // the stock it took, by whose and when
-  ko: { victim: number; timeMs: number } | null
+  // the stocks it took, by whose and when, the first one first
+  kos: Array<{ victim: number; timeMs: number }>
   // the last blow on each enemy, and the last move that landed
   lastBlows: Map<number, Blow>
   lastLanding: Landing
@@ -90,7 +90,7 @@ export function openRun({ timeline }: Swings, press: Press, landing: Landing): S
     targets: landing.blows.map(({ target }) => target),
     hits: [hitOf(startMs, startMs, press, landing, false)],
     damage: landing.damage,
-    ko: null,
+    kos: [],
     lastBlows: new Map(landing.blows.map((blow) => [blow.target, blow])),
     lastLanding: landing,
   }
@@ -121,7 +121,9 @@ export function closeRun(swings: Swings, run: StringRun): void {
     const koStep = koOfBlow(swings, blow)
 
     if (koStep !== null) {
-      run.ko = { victim: blow.target, timeMs: timeAt(swings.timeline, koStep) }
+      run.kos.push({ victim: blow.target, timeMs: timeAt(swings.timeline, koStep) })
     }
   }
+
+  run.kos.sort((left, right) => left.timeMs - right.timeMs)
 }
