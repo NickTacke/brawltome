@@ -77,6 +77,7 @@ const match: MatchDetailContract = {
   insights: null,
   art: { state: 'none', manifestUrl: null, baseUrl: null },
   playbackPath: null,
+  timelinePath: null,
 }
 
 function summary(overrides: Partial<MatchSummaryContract> = {}): MatchSummaryContract {

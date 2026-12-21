@@ -19,6 +19,7 @@ import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
 import { createMapPictures } from '../map-picture'
 import { listPlayerMatches, listRecentMatches, readMatchRecord } from '../match-lists'
+import { readMatchTimeline } from '../match-timeline'
 import { readPlaybackFor } from '../playback'
 import { getMatch, getReplayFile, listMyReplays } from '../reads'
 import { uploadReplays } from '../upload'
@@ -27,14 +28,15 @@ const tags = ['replays']
 
 const buildSchema = z.string().min(1).max(64)
 
-const playbackInputSchema = z.object({
+// a timeline file's address carries the build it was parsed with and the version of its trim
+const timelineFileInputSchema = z.object({
   id: matchIdSchema,
   build: buildSchema,
   version: z.coerce.number().pipe(z.number().int().min(0).max(1000)),
 })
 
-// the site keeps a playback timeline private while replays are closed, and caches it for good once they're open
-const playbackOutputSchema = z.object({
+// the site keeps a timeline private while replays are closed, and caches it for good once they're open
+const timelineFileOutputSchema = z.object({
   headers: z.object({ 'x-replays-open': z.enum(['true', 'false']) }),
   body: z.file(),
 })
@@ -221,8 +223,8 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
       tags,
       outputStructure: 'detailed',
     })
-    .input(playbackInputSchema)
-    .output(playbackOutputSchema)
+    .input(timelineFileInputSchema)
+    .output(timelineFileOutputSchema)
     .handler(async ({ context, input }) => {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
 
@@ -230,6 +232,38 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
         build: input.build,
         version: input.version,
       })
+
+      if (!bytes) {
+        throw new ORPCError('NOT_FOUND')
+      }
+
+      const body = new File([new Uint8Array(bytes)], `${input.build}.json.gz`, { type: 'application/gzip' })
+
+      return { headers: { 'x-replays-open': isOpen ? 'true' : 'false' }, body } as const
+    })
+
+  const timeline = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/matches/{id}/timeline/{build}/{version}',
+      operationId: 'replays.timeline',
+      summary: 'Match timeline',
+      tags,
+      outputStructure: 'detailed',
+    })
+    .input(timelineFileInputSchema)
+    .output(timelineFileOutputSchema)
+    .handler(async ({ context, input }) => {
+      await requireSight(context.visitorSessionToken, 'NOT_FOUND')
+
+      const bytes = await readMatchTimeline(
+        { database: runtime.database, objectStore: objectStore(), logger },
+        input.id,
+        {
+          build: input.build,
+          trim: input.version,
+        },
+      )
 
       if (!bytes) {
         throw new ORPCError('NOT_FOUND')
@@ -261,7 +295,7 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
       return { isOpen, canSee: isVisible, canUpload: isVisible && (await canUpload(sessionToken)) }
     })
 
-  return { access, upload, match, playerMatches, recentMatches, myMatches, replayFile, playback, mine }
+  return { access, upload, match, playerMatches, recentMatches, myMatches, replayFile, playback, timeline, mine }
 }
 
 const emptyRecord = { games: 0, wins: 0, draws: 0, lastParsedAt: null, legends: [] }

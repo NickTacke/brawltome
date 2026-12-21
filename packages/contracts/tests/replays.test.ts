@@ -30,7 +30,7 @@ const player = {
   isWinner: false,
 }
 
-// a match as the api answered before it sent insights, art and playback
+// a match as the api answered before it sent insights, art, playback and the full timeline
 const earlierMatch = {
   id: '6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f',
   patch: '11.00',
@@ -58,25 +58,41 @@ const art = {
 }
 
 describe('match detail', () => {
-  test('every answer carries insights, art and playback', () => {
+  test('every answer carries insights, art, playback and the full timeline', () => {
     expect(matchDetailSchema.safeParse(earlierMatch).success).toBe(false)
+
+    const withoutTimeline = { ...earlierMatch, insights: null, art, playbackPath: null }
+
+    expect(matchDetailSchema.safeParse(withoutTimeline).success).toBe(false)
   })
 
-  test('an answer with insights, art and playback reads', () => {
-    const match = { ...earlierMatch, insights: null, art, playbackPath: `/match/${earlierMatch.id}/playback/dev-1` }
+  test('an answer with insights, art, playback and the full timeline reads', () => {
+    const match = {
+      ...earlierMatch,
+      insights: null,
+      art,
+      playbackPath: `/match/${earlierMatch.id}/playback/dev-1/1`,
+      timelinePath: `/match/${earlierMatch.id}/timeline/dev-1/5`,
+    }
 
     expect(matchDetailSchema.parse(match)).toEqual(match)
   })
 
   test('art without a bucket has no addresses', () => {
     const art = { state: 'none', manifestUrl: null, baseUrl: null }
-    const match = { ...earlierMatch, insights: null, art, playbackPath: null }
+    const match = { ...earlierMatch, insights: null, art, playbackPath: null, timelinePath: null }
 
     expect(matchDetailSchema.safeParse(match).success).toBe(true)
   })
 
   test('an art state the api never sends is refused', () => {
-    const match = { ...earlierMatch, insights: null, art: { ...art, state: 'exporting' }, playbackPath: null }
+    const match = {
+      ...earlierMatch,
+      insights: null,
+      art: { ...art, state: 'exporting' },
+      playbackPath: null,
+      timelinePath: null,
+    }
 
     expect(matchDetailSchema.safeParse(match).success).toBe(false)
   })
