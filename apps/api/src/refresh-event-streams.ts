@@ -1,4 +1,4 @@
-import type { PlayerRefreshSettled } from '@brawltome/queue'
+import type { PlayerRefreshSettled } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
 
 // server-sent events tell a profile page its player refresh settled, so the page refetches at once instead of polling.

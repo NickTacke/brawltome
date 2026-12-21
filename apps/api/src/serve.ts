@@ -11,6 +11,7 @@ import type { Migration, ModuleRuntime } from '@brawltome/foundation'
 import { checkModuleList, createS3ObjectStore, listPublicApiSections } from '@brawltome/foundation'
 import {
   createPlayerRefreshReservations,
+  createPlayerRefreshSettledListener,
   createPostgresCareerPlayers,
   createPostgresLeaderboardRanked,
   createPostgresPlayerReferences,
@@ -94,7 +95,7 @@ const leaderboardStandings = createPostgresLeaderboardRanked(database)
 const playerReferenceQueries = createPostgresPlayerReferences(database)
 
 const refreshOperations = createPostgresRefreshOperations({ database }, { operationKinds })
-const refreshEvents = createRefreshEventStreams({ source: refreshOperations, telemetry })
+const refreshEvents = createRefreshEventStreams({ source: createPlayerRefreshSettledListener(database), telemetry })
 
 const requestAdmission = createPostgresRequestAdmission(database, {
   authenticatedIpLimit: authenticatedRefreshIpLimit,

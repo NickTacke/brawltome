@@ -3,14 +3,7 @@ import type { AppliedEffectFailure } from '../domain/failure-decision'
 import type { SucceededRetention } from '../domain/succeeded-retention'
 import type { ProofEffectStore } from '../jobs/complete-with-proof-effect'
 import type { Lease } from '../jobs/job-definition'
-import type {
-  AdmissionConfig,
-  CreateSchedule,
-  OperationFailure,
-  PlayerRefreshSettled,
-  TransitionResult,
-} from '../model'
-import { parsePlayerRefreshSettled, playerRefreshSettledChannel } from '../model'
+import type { AdmissionConfig, CreateSchedule, OperationFailure, TransitionResult } from '../model'
 import type { AcceptOperationInput } from './accept-operation'
 import { acceptOperation } from './accept-operation'
 import { activateAdmitted } from './activate-operation'
@@ -137,22 +130,6 @@ export function createPostgresRefreshOperations(
 
     listen(onWakeup: (operationId: string) => void) {
       return client.listen(wakeupChannel, onWakeup)
-    },
-
-    // shares the client's single LISTEN connection. onListen runs on the first LISTEN and after every reconnect, when
-    // notifications sent while the connection was down are lost
-    listenPlayerRefreshSettled(onSettled: (event: PlayerRefreshSettled) => void, onListen?: () => void) {
-      return client.listen(
-        playerRefreshSettledChannel,
-        (payload) => {
-          const event = parsePlayerRefreshSettled(payload)
-
-          if (event) {
-            onSettled(event)
-          }
-        },
-        onListen,
-      )
     },
   }
 }
