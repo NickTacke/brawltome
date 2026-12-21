@@ -194,8 +194,6 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 .sidebar-foot a:hover { color: var(--strong); background: var(--raised); text-decoration: none; }
 
 main { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-width: var(--page-width); margin: 0 auto; padding: var(--page-top) var(--page-padding) var(--space-64); }
-/* a one-column page is narrower, and starts on the left edge the wide pages have */
-main.linear { max-width: 1000px; margin-left: max(0px, calc((100% - var(--page-width)) / 2)); }
 
 /* a heading's own bottom margin sets the gap to what follows, whatever that is */
 main h1 { color: var(--strong); font-size: var(--text-title); font-weight: 600; line-height: var(--leading-title); margin: 0 0 var(--space-12); letter-spacing: -0.015em; overflow-wrap: anywhere; }
@@ -397,7 +395,8 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
 
 @media (min-width: 1180px) {
   .row-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--examples-gap); align-items: start; }
-  .row-aside { margin-top: 0; }
+  /* the code stays beside the text it belongs to while a long text scrolls past */
+  .row-aside { margin-top: 0; position: sticky; top: var(--below-bar); }
   .opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--examples-gap); align-items: start; }
   .opening-request { position: sticky; top: var(--below-bar); margin-top: 0; }
 }

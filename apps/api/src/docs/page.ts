@@ -4,4 +4,4 @@ import type { Heading } from './markdown'
 export type PageSection = Heading & { method?: string; path?: string }
 
 // a linear page reads top to bottom in one column, as a README was written
-export type PageContent = { title: string; html: string; sections: PageSection[]; isLinear?: boolean }
+export type PageContent = { title: string; html: string; sections: PageSection[] }

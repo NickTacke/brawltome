@@ -99,7 +99,6 @@ function renderPageGroup(input: LayoutInput): string {
 export function renderLayout(input: LayoutInput): string {
   const { slug, content } = input.page
   const title = slug === '' ? 'BrawlTome API' : `${content.title} · BrawlTome API`
-  const mainClass = content.isLinear ? ' class="linear"' : ''
 
   return `<!doctype html>
 <html lang="en">
@@ -116,7 +115,7 @@ export function renderLayout(input: LayoutInput): string {
 <a class="skip" href="#content">Skip to content</a>
 ${renderTopBar()}
 ${renderNavigation(input)}
-<main id="content"${mainClass}>
+<main id="content">
 ${renderPageGroup(input)}
 ${content.html}
 ${renderPager(input)}

@@ -30,6 +30,41 @@ describe('docs rows', () => {
     expect(headings).toEqual([{ id: 'replay-api', text: 'Replay API' }])
   })
 
+  test('gives a table a row of its own', () => {
+    const { html } = renderRows(['Text', '', '| a | b |', '| - | - |', '| 1 | 2 |', '', 'More'].join('\n'), markdown)
+
+    expect(html).toContain('<div class="row"><md>| a | b |\n| - | - |\n| 1 | 2 |</md></div>')
+    expect(html).toContain('<md>\nMore</md>')
+  })
+
+  test('in sections, keeps a heading with the text after its code and stacks its code', () => {
+    const text = ['## Install', `${fence}sh`, 'npm i', fence, 'No dependencies.', `${fence}ts`, 'a', fence]
+    const { html } = renderRows(text.join('\n'), markdown, {}, 'sections')
+
+    expect(html).toContain('<div class="row-text"><md>## Install</md>\n<md>No dependencies.</md></div>')
+    expect(html).toContain(`<md>${fence}sh\nnpm i\n${fence}</md><md>${fence}ts\na\n${fence}</md>`)
+    expect(html).not.toContain('code-tabs')
+  })
+
+  test('in sections, starts a row at text that follows its own code', () => {
+    const text = [
+      '## Example',
+      'Answer a route:',
+      `${fence}ts`,
+      'a',
+      fence,
+      'and point the viewer at it:',
+      `${fence}tsx`,
+      'b',
+      fence,
+    ]
+
+    const { html } = renderRows(text.join('\n'), markdown, {}, 'sections')
+
+    expect(html.match(/class="row row-split/g)).toHaveLength(2)
+    expect(html).toContain('<div class="row row-split"><div class="row-text"><md>and point the viewer at it:</md>')
+  })
+
   test('refuses an embed that no part answers and a fence that never closes', () => {
     expect(() => renderRows([`${fence}embed missing`, fence].join('\n'), markdown)).toThrow('missing')
     expect(() => renderRows(`${fence}sh\nnpm i`, markdown)).toThrow('never closes')
