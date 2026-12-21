@@ -1,4 +1,4 @@
-import type { Lead, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
+import type { Lead, MatchInsights, PunishCause, SummaryPlayer } from '@brawltome/contracts'
 import { comparePlayers } from '../review/lane-players'
 import { moveCode } from '../review/move-notation'
 
@@ -12,6 +12,7 @@ export type StoryOpening = {
   startMs: number
   endMs: number
   damage: number
+  cause: PunishCause
   isKo: boolean
   // the target's damage before the first hit
   damageFrom: number
@@ -76,6 +77,7 @@ function readOpenings(insights: Insights): StoryOpening[] {
     startMs: punish.startMs,
     endMs: punish.endMs,
     damage: punish.damage,
+    cause: punish.cause,
     isKo: punish.isKo,
     damageFrom: punish.targetDamageFrom,
     hits: punish.hits.map((hit) => ({
