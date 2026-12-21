@@ -12,9 +12,13 @@ const citiesByRegion: Array<[region: RankedRegion, cities: string]> = [
   ['US-W', 'Los_Angeles Vancouver Tijuana Phoenix Denver Boise Edmonton Anchorage Honolulu'],
   [
     'BRZ',
-    'Sao_Paulo Bahia Fortaleza Recife Belem Manaus Cuiaba Campo_Grande Porto_Velho Rio_Branco Maceio Araguaina Buenos_Aires Montevideo Asuncion Santiago La_Paz',
+    'Sao_Paulo Bahia Fortaleza Recife Belem Manaus Cuiaba Campo_Grande Porto_Velho Rio_Branco Maceio Araguaina Buenos_Aires Cordoba Mendoza Salta Tucuman Ushuaia Montevideo Asuncion Santiago Punta_Arenas La_Paz',
   ],
-  ['ME', 'Dubai Riyadh Bahrain Qatar Kuwait Baghdad Tehran Muscat Aden Amman Beirut Damascus'],
+  [
+    'ME',
+    'Dubai Riyadh Bahrain Qatar Kuwait Baghdad Tehran Muscat Aden Amman Beirut Damascus Jerusalem Baku Tbilisi Yerevan',
+  ],
+  ['EU', 'Nicosia Famagusta Yekaterinburg Omsk Novosibirsk Krasnoyarsk'],
   ['JPN', 'Tokyo Seoul'],
   ['SA', 'Johannesburg Maputo Harare Gaborone Windhoek Lusaka Maseru Mbabane'],
 ]

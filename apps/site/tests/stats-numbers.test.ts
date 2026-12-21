@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import { busiestStretch, busyStep, hourText, stretchText, toLocalHours } from '../src/components/stats/busiest-hours'
+import {
+  busiestStretch,
+  busyStep,
+  hourText,
+  localHour,
+  offsetHoursOf,
+  stretchText,
+  toLocalHours,
+} from '../src/components/stats/busiest-hours'
 import {
   ladderBars,
   ladderOf,
@@ -7,6 +15,7 @@ import {
   placeText,
   playersFrom,
   ratingOfPlace,
+  typedRating,
 } from '../src/components/stats/ladder'
 import { likelyRegion } from '../src/components/stats/visitor-region'
 import { laddersOf, ladderWith, regionLadder } from './stats-fixtures'
@@ -14,6 +23,7 @@ import { laddersOf, ladderWith, regionLadder } from './stats-fixtures'
 describe('ladder', () => {
   test.each([
     [0, 20_000, 'Above everyone'],
+    [1, 20_000, 'The top player'],
     [37, 20_000, 'Top 37 players'],
     [100, 200_000, 'Top 100 players'],
     [101, 200_000, 'Top 0.1%'],
@@ -24,6 +34,18 @@ describe('ladder', () => {
     [20_000, 20_000, 'Bottom 0.1%'],
   ])('%p of %p players from a rating up reads as %p', (playersFromHere, total, text) => {
     expect(placeText(playersFromHere, total, 'players')).toBe(text)
+  })
+
+  test.each([
+    ['', '', null],
+    ['1', '1', null],
+    ['17', '17', null],
+    ['199', '199', null],
+    ['200', '200', 200],
+    ['1 7o00', '1700', 1700],
+    ['9999', '3000', 3000],
+  ])('typing %p shows %p and picks %p', (value, draft, rating) => {
+    expect(typedRating(value)).toEqual({ draft, rating })
   })
 
   test('a rating above the last step still finds the players in it', () => {
@@ -72,6 +94,19 @@ describe('busiest hours', () => {
     expect(toLocalHours(byUtcHour, -5)[18]).toBe(99)
   })
 
+  test.each([
+    ['Amsterdam', -60, 1, 0],
+    ['New York', 300, -5, 18],
+    // twenty to five in the morning, in the hour that began at half past four
+    ['Kolkata', -330, 6, 5],
+    ['St John’s', 210, -3, 20],
+  ])('finds the hour of 23:10 utc in %s', (_, minutesBehindUtc, offsetHours, hour) => {
+    expect(offsetHoursOf(minutesBehindUtc)).toBe(offsetHours)
+    expect(localHour(23, offsetHours)).toBe(hour)
+    // and the games of that utc hour sit in the same cell
+    expect(toLocalHours(quietDay.with(23, 99), offsetHours)[hour]).toBe(99)
+  })
+
   test('finds a stretch that runs past midnight', () => {
     const hours = quietDay.with(23, 50).with(0, 60).with(1, 50)
 
@@ -114,6 +149,9 @@ describe('likely region', () => {
     ['America/New_York', 'US-E'],
     ['America/Los_Angeles', 'US-W'],
     ['America/Argentina/Buenos_Aires', 'BRZ'],
+    ['America/Argentina/Cordoba', 'BRZ'],
+    ['Asia/Yekaterinburg', 'EU'],
+    ['Asia/Jerusalem', 'ME'],
     ['Asia/Riyadh', 'ME'],
     ['Asia/Tokyo', 'JPN'],
     ['Asia/Singapore', 'SEA'],

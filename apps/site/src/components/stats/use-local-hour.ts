@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
+import { localHour, offsetHoursOf } from './busiest-hours'
 import type { RankedRegion } from './stats-regions'
 import { likelyRegion } from './visitor-region'
 
-const minutesPerHour = 60
 const clockCheckMs = 60_000
 
 type LocalHour = {
@@ -19,11 +19,11 @@ function subscribeToClock(onChange: () => void): () => void {
 }
 
 function readOffsetHours(): number {
-  return Math.round(-new Date().getTimezoneOffset() / minutesPerHour)
+  return offsetHoursOf(new Date().getTimezoneOffset())
 }
 
 function readCurrentHour(): number | null {
-  return new Date().getHours()
+  return localHour(new Date().getUTCHours(), readOffsetHours())
 }
 
 function readIsTwelveHourClock(): boolean {

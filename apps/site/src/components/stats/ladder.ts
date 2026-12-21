@@ -8,11 +8,12 @@ export type LadderMode = RegionLadder['mode']
 export type Ladder = Pick<RegionLadder, 'players' | 'games' | 'wins'>
 
 export const lowestRating = 200
+const highestTypedRating = 3000
 
-// the few players below count in every share, but would only draw an empty stretch
+// the players below count in every share, but in 1v1 they would only draw an empty stretch
 export const chartStartRating = 700
 
-const ratingStep = 10
+export const ratingStep = 10
 const stepsPerBar = 2
 
 export const ratingPerBar = ratingStep * stepsPerBar
@@ -135,6 +136,10 @@ export function placeText(playersFromHere: number, total: number, noun: 'players
     return 'Above everyone'
   }
 
+  if (playersFromHere === 1) {
+    return `The top ${noun === 'teams' ? 'team' : 'player'}`
+  }
+
   if (shareBehind < finestShare) {
     return `Bottom ${roundedShare(finestShare)}`
   }
@@ -146,4 +151,17 @@ export function placeText(playersFromHere: number, total: number, noun: 'players
   return playersFromHere <= topPlace && hasTopPlace(total)
     ? `Top ${playersFromHere} ${noun}`
     : `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
+}
+
+export function typedRating(value: string): { draft: string; rating: number | null } {
+  const digits = value.replaceAll(/\D/g, '').slice(0, 4)
+
+  if (!digits) {
+    return { draft: '', rating: null }
+  }
+
+  const rating = Math.min(Number(digits), highestTypedRating)
+
+  // a first digit or two is still on its way to a rating
+  return { draft: String(rating), rating: rating >= lowestRating ? rating : null }
 }

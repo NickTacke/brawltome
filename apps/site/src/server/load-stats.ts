@@ -5,8 +5,10 @@ import type {
   SeasonLegendsContract,
 } from '@brawltome/contracts'
 import { dayClimbersSchema, hourlyGamesSchema, rankedLaddersSchema, seasonLegendsSchema } from '@brawltome/contracts'
+import { lowestRating, ratingStep } from '../components/stats/ladder'
 import { readApi } from './api'
 import { cachedRead } from './cached-read'
+import { optionalRead } from './optional-read'
 
 export type StatsPageData = {
   ladders: NonNullable<RankedLaddersContract>
@@ -16,19 +18,38 @@ export type StatsPageData = {
   climbers: DayClimbersContract | null
 }
 
-// the api keeps its answers for longer, so a short copy here only saves the trip
-const cacheTimes = { freshMs: 60_000, retryMs: 10_000 }
+// the api keeps its answers for longer, so a short copy here only saves the trip. the retry counts from the start of a
+// read, so it has to outlast the longest one
+const cacheTimes = { freshMs: 60_000, retryMs: 30_000 }
+
+// the page counts in these steps, and any other would shift every number on it
+async function readLadders(): Promise<RankedLaddersContract> {
+  const ladders = await readApi('/ladders', rankedLaddersSchema, 'load the ladders')
+
+  if (ladders && (ladders.lowestRating !== lowestRating || ladders.ratingStep !== ratingStep)) {
+    throw new Error('load the ladders: other rating steps than the page counts in')
+  }
+
+  return ladders
+}
 
 export function createStatsLoader(): () => Promise<StatsPageData> {
-  const loadLadders = cachedRead(() => readApi('/ladders', rankedLaddersSchema, 'load the ladders'), cacheTimes)
+  const loadLadders = cachedRead(readLadders, cacheTimes)
 
   const loadLegends = cachedRead(
-    () => readApi('/legends/season', seasonLegendsSchema, "load the season's legends"),
+    () => readApi('/legends/season', seasonLegendsSchema, "load the season's legends", optionalRead),
     cacheTimes,
   )
 
-  const loadHours = cachedRead(() => readApi('/hourly-games', hourlyGamesSchema, 'load the hourly games'), cacheTimes)
-  const loadClimbers = cachedRead(() => readApi('/climbers', dayClimbersSchema, 'load the climbers'), cacheTimes)
+  const loadHours = cachedRead(
+    () => readApi('/hourly-games', hourlyGamesSchema, 'load the hourly games', optionalRead),
+    cacheTimes,
+  )
+
+  const loadClimbers = cachedRead(
+    () => readApi('/climbers', dayClimbersSchema, 'load the climbers', optionalRead),
+    cacheTimes,
+  )
 
   return async () => {
     const [ladders, legends, hours, climbers] = await Promise.all([

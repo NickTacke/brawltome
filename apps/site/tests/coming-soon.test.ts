@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { railItems } from '../src/components/AppRail'
 import { comingSoonFeatures } from '../src/components/coming-soon/features'
 import { Route as LearnRoute } from '../src/routes/learn'
 import { Route as MatchesRoute } from '../src/routes/matches'
@@ -12,7 +13,9 @@ function titleOf(head: unknown): string {
 
 describe('coming soon pages', () => {
   test('cover every rail item marked soon', () => {
-    expect(Object.keys(comingSoonFeatures)).toEqual(['matches', 'learn', 'tournaments'])
+    const soonPaths = railItems.filter(({ stage }) => stage === 'soon').map(({ to }) => to)
+
+    expect(Object.keys(comingSoonFeatures).map((slug) => `/${slug}`)).toEqual(soonPaths)
   })
 
   test.each([

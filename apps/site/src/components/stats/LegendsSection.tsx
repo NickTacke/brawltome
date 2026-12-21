@@ -115,15 +115,16 @@ function ChangeView({ season, region }: ViewProps) {
   )
 }
 
-function PickView({ season, region }: ViewProps) {
-  const [weapon, setWeapon] = useState<string | null>(null)
+type PickViewProps = ViewProps & { weapon: string | null; onWeapon: (weapon: string | null) => void }
+
+function PickView({ season, region, weapon, onWeapon }: PickViewProps) {
   const everyone = legendsByShare(season, region)
   // the weapon filter keeps the scale, so bars stay comparable between weapons
   const highest = Math.max(...everyone.map((legend) => legendShare(legend, region)), 0.001)
 
   return (
     <>
-      <WeaponFilter weapons={weaponsOf(season)} weapon={weapon} onWeapon={setWeapon} />
+      <WeaponFilter weapons={weaponsOf(season)} weapon={weapon} onWeapon={onWeapon} />
       <div className="mt-6">
         <LegendTiles
           key={weapon}
@@ -139,10 +140,10 @@ function PickView({ season, region }: ViewProps) {
 
 export function LegendsSection({ season, region }: ViewProps) {
   const [view, setView] = useState<View>('change')
+  const [weapon, setWeapon] = useState<string | null>(null)
   const shown = pickScope(season, region)
   const isComparable = hasLastSeason(season)
   const isChange = isComparable && view === 'change'
-  const ViewShown = isChange ? ChangeView : PickView
 
   if (season.legends.length === 0) {
     return (
@@ -164,7 +165,11 @@ export function LegendsSection({ season, region }: ViewProps) {
         </>
       }
     >
-      <ViewShown key={shown} season={season} region={shown} />
+      {isChange ? (
+        <ChangeView key={shown} season={season} region={shown} />
+      ) : (
+        <PickView key={shown} season={season} region={shown} weapon={weapon} onWeapon={setWeapon} />
+      )}
     </StatsSection>
   )
 }

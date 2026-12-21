@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { createStatsLoader } from '../src/server/load-stats'
 import type { StubAnswer } from './api-stub'
 import { apiUrl, stubFetch, useApiSettings } from './api-stub'
@@ -48,8 +48,27 @@ describe('loadStats', () => {
     expect(await createStatsLoader()()).toEqual({ ladders, legends, hours, climbers, [section]: null })
   })
 
+  test('waits longer for the ladders than for the sections it can do without', async () => {
+    const timeout = spyOn(AbortSignal, 'timeout')
+
+    answerWith()
+    await createStatsLoader()()
+
+    const limits = timeout.mock.calls.map(([timeoutMs]) => timeoutMs).toSorted((a, b) => a - b)
+
+    expect(limits.slice(0, 3)).toEqual([3_000, 3_000, 3_000])
+    expect(limits).toHaveLength(4)
+    expect(limits[3]).toBeGreaterThan(3_000)
+  })
+
   test('has no page without the ladders', async () => {
     answerWith({ '/ladders': { status: 500, body: {} } })
+
+    await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
+  })
+
+  test('has no page on ladders in other steps than it counts in', async () => {
+    answerWith({ '/ladders': { status: 200, body: { ...ladders, ratingStep: 20 } } })
 
     await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
   })

@@ -80,7 +80,7 @@ export function pickRateNote(legend: LegendStats, scope: RegionChoice): string {
     return 'this season'
   }
 
-  return isChangeClear(legend, scope) ? `was ${percent(last)}` : 'same as last season'
+  return isChangeClear(legend, scope) ? `was ${percent(last)}` : `was ${percent(last)}, too close to call`
 }
 
 type WinNumbers = Pick<LegendStats, 'players' | 'winRate' | 'winEdge' | 'winEdgeMargin'>

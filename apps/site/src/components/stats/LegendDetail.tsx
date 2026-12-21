@@ -36,7 +36,7 @@ function RegionShares({ legend }: { legend: LegendStats }) {
 
   return (
     <div className="w-full max-w-80">
-      <div className={`${statLabel} mb-1`}>Pick rate in the biggest regions</div>
+      <div className={`${statLabel} mb-1`}>Pick rate by region</div>
       {regions.map(({ scope, share }) => (
         <div key={scope} className="flex h-6 items-center gap-3 text-sm">
           {regionOption(scope)?.flag}
@@ -73,7 +73,7 @@ export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
       <Figure label="Pick rate" note={pickRateNote(legend, region)}>
         {percent(legendShare(legend, region))}
       </Figure>
-      <Figure label="Win rate" note={winRateNote(legend)}>
+      <Figure label={region === 'all' ? 'Win rate' : 'Global win rate'} note={winRateNote(legend)}>
         <span className={hasEnoughGames(legend) ? '' : 'text-soft'}>{wholePercent(legend.winRate)}</span>
       </Figure>
       <RegionShares legend={legend} />

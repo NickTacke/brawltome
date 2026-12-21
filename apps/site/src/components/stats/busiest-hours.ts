@@ -4,6 +4,16 @@ const windowHours = 3
 // null for an hour we know too little about
 export type HourGames = number | null
 
+// half-hour time zones go to the nearest hour, as the games are counted per whole utc hour
+export function offsetHoursOf(minutesBehindUtc: number): number {
+  return Math.round(-minutesBehindUtc / 60)
+}
+
+// from the same offset as the games, or "now" would sit beside its own hour half of the time
+export function localHour(utcHour: number, offsetHours: number): number {
+  return (utcHour + offsetHours + hoursPerDay) % hoursPerDay
+}
+
 // games by the visitor's own hours, from midnight on
 export function toLocalHours(byUtcHour: readonly HourGames[], offsetHours: number): HourGames[] {
   return byUtcHour.map((_, hour) => byUtcHour[(hour - offsetHours + 2 * hoursPerDay) % hoursPerDay] ?? null)

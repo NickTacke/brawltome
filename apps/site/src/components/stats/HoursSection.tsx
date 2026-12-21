@@ -72,6 +72,24 @@ function HourCell({ time, games, colour, isNow, isAfterGap, isMain }: HourCellPr
   )
 }
 
+type RegionNameProps = { region: RankedRegion; isMain: boolean; hint?: string }
+
+function RegionName({ region, isMain, hint }: RegionNameProps) {
+  return (
+    <span
+      className={`flex items-center gap-2.5 whitespace-nowrap ${isMain ? 'font-bold text-strong' : 'text-sm font-semibold text-text'}`}
+    >
+      {regionOption(region)?.flag}
+      <span>
+        {regionOption(region)?.label}
+        {hint && (
+          <span className="block text-xs leading-tight font-normal text-soft max-sm:ml-2 max-sm:inline">{hint}</span>
+        )}
+      </span>
+    </span>
+  )
+}
+
 type RegionHours = HourlyGamesContract[number]
 type RegionRowProps = { entry: RegionHours; clock: Clock; isMain?: boolean; hint?: string }
 
@@ -83,17 +101,7 @@ function RegionRow({ entry: { region, games: byUtcHour }, clock, isMain = false,
 
   return (
     <li className={`${rowColumns} gap-y-1.5 ${isMain ? 'mb-3' : ''}`}>
-      <span
-        className={`flex items-center gap-2.5 whitespace-nowrap ${isMain ? 'font-bold text-strong' : 'text-sm font-semibold text-text'}`}
-      >
-        {regionOption(region)?.flag}
-        <span>
-          {regionOption(region)?.label}
-          {hint && (
-            <span className="block text-xs leading-tight font-normal text-soft max-sm:ml-2 max-sm:inline">{hint}</span>
-          )}
-        </span>
-      </span>
+      <RegionName region={region} isMain={isMain} hint={hint} />
       <div className={cellColumns} aria-hidden="true">
         {hours.map((entry) => (
           <HourCell
@@ -187,6 +195,9 @@ export function HoursSection({ hours, regions, region }: HoursSectionProps) {
       {/* shown once the visitor's clock is known, so no row or label moves under their eyes */}
       <div className={`transition-opacity duration-200 ease-out ${clock.currentHour === null ? 'opacity-0' : ''}`}>
         <HourAxis clock={clock} />
+        {!main && region !== 'all' && (
+          <p className="mb-3 text-soft">No numbers from {regionOption(region)?.label} yet.</p>
+        )}
         <ul className="flex flex-col gap-1.5 max-sm:gap-3">
           {main && <RegionRow entry={main} clock={clock} isMain hint={region === 'all' ? 'near you' : undefined} />}
           {others.map((entry) => (

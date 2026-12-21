@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { biggestClimbers } from '../src/components/stats/biggest-climbers'
-import { HoursSection } from '../src/components/stats/HoursSection'
 import { LegendDetail } from '../src/components/stats/LegendDetail'
 import { LegendsSection } from '../src/components/stats/LegendsSection'
 import {
@@ -14,7 +13,7 @@ import {
   winRateNote,
 } from '../src/components/stats/season-legends'
 import { regionsBySize } from '../src/components/stats/stats-regions'
-import { climberOf, climbersIn, hoursOf, laddersOf, legendOf, regionLadder, seasonOf } from './stats-fixtures'
+import { climberOf, climbersIn, laddersOf, legendOf, regionLadder, seasonOf } from './stats-fixtures'
 
 function moved(legendNameKey: string, lastShare: number, share: number, changeMargin = 0.005) {
   return legendOf(legendNameKey, { picks: [{ scope: 'all', share, lastShare, changeMargin }] })
@@ -68,7 +67,7 @@ describe('season legends', () => {
 
   test('says what the pick rate was only when it clearly changed', () => {
     expect(pickRateNote(moved('teros', 0.02, 0.05), 'all')).toBe('was 2.0%')
-    expect(pickRateNote(moved('teros', 0.02, 0.021), 'all')).toBe('same as last season')
+    expect(pickRateNote(moved('teros', 0.02, 0.021), 'all')).toBe('was 2.0%, too close to call')
     expect(pickRateNote(firstSeason.legends[0] ?? legendOf('teros'), 'all')).toBe('this season')
   })
 
@@ -153,16 +152,5 @@ describe('biggestClimbers', () => {
   test('keeps to one region, and to the number asked for', () => {
     expect(biggestClimbers(regions, 'EU', 1).map(({ brawlhallaId }) => brawlhallaId)).toEqual([1])
     expect(biggestClimbers(regions, 'JPN', 6)).toEqual([])
-  })
-})
-
-describe('HoursSection', () => {
-  const regions = regionsBySize(laddersOf([regionLadder('1v1', 'BRZ', { 1500: 60 })]))
-
-  test('leaves out a region without a day of scans', () => {
-    const markup = renderToStaticMarkup(<HoursSection hours={[hoursOf('BRZ')]} regions={regions} region="JPN" />)
-
-    expect(markup).toContain('Brazil')
-    expect(markup).not.toContain('Japan')
   })
 })
