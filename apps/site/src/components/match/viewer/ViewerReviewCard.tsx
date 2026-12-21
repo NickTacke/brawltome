@@ -35,22 +35,22 @@ function StopButton({ label, keyName, Icon, isEnabled, onPress }: StopButtonProp
 type ViewerReviewCardProps = { review: ViewerReviewMode; lanes: LanePlayer[] }
 
 // under the viewer's control bar, so it goes fullscreen with the replay. its height stays between stops, so the page
-// below doesn't move
+// below doesn't move. on a phone the buttons go over the card, which needs the full width
 export function ViewerReviewCard({ review, lanes }: ViewerReviewCardProps) {
   const isPhone = usePhoneLayout()
   const count: StopCount = { index: review.index, total: review.stops.length, onReplay: review.replay }
   const moment = review.explained
 
   return (
-    <div className="flex min-h-[8.5rem] items-start gap-3 p-3">
-      <div className="min-w-0 flex-1">
+    <div className="flex min-h-[8.5rem] items-start gap-3 p-3 phone:min-h-0 phone:flex-col-reverse phone:items-stretch phone:gap-1">
+      <div className="min-w-0 flex-1 phone:min-h-[8.5rem]">
         {moment ? (
           <div data-review-card>
             <ReviewCard moment={moment} lanes={lanes} count={count} isWide={!isPhone} />
           </div>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center gap-0.5">
+      <div className="flex shrink-0 items-center gap-0.5 phone:justify-end">
         <StopButton
           label="Previous stop"
           keyName="P"
