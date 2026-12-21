@@ -88,10 +88,21 @@ export function actionOfKey(key: string, isShift: boolean): KeyAction | undefine
 
 const sliderKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
 
-// keys a focused control handles itself: a field all of them, a button or checkbox Space and Enter, a select its
-// arrows, the track its slider keys
 // inputs that take whatever is typed; a checkbox or a range takes only its own keys
-const typedInputs = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number'])
+const typedInputs = new Set([
+  'text',
+  'search',
+  'email',
+  'url',
+  'tel',
+  'password',
+  'number',
+  'date',
+  'time',
+  'datetime-local',
+  'month',
+  'week',
+])
 
 // a field the visitor types into, such as one the page puts inside the viewer, keeps every key
 function isTypedInto(target: HTMLElement): boolean {
@@ -102,6 +113,8 @@ function isTypedInto(target: HTMLElement): boolean {
   return target instanceof HTMLInputElement && typedInputs.has(target.type)
 }
 
+// keys a focused control handles itself: a field all of them, a button or checkbox Space and Enter, a select its
+// arrows, the track or a range its slider keys
 function isOwnKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
@@ -111,7 +124,9 @@ function isOwnKey(target: EventTarget | null, key: string): boolean {
     return true
   }
 
-  if (target.getAttribute('role') === 'slider') {
+  const isRange = target instanceof HTMLInputElement && target.type === 'range'
+
+  if (isRange || target.getAttribute('role') === 'slider') {
     return sliderKeys.has(key)
   }
 

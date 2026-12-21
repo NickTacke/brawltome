@@ -25,6 +25,11 @@ export function useViewerKeys(
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // a widget on the page that handled the key itself keeps it
+      if (event.defaultPrevented) {
+        return
+      }
+
       const root = rootRef.current
       const focused = document.activeElement
       const hasFocus = root !== null && focused !== null && root.contains(focused)

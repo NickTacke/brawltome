@@ -60,11 +60,11 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-canvas { display: block; width: 100%; height: 100%; }
 .btv-canvas[data-clickable='true'] { cursor: pointer; }
-.btv:fullscreen { justify-content: center; border-radius: 0; }
+.btv:fullscreen { justify-content: safe center; border-radius: 0; }
 .btv:fullscreen .btv-stage {
   width: min(100%, calc((100vh - var(--btv-reserved)) * var(--btv-aspect))); margin: 0 auto; border-radius: 0;
 }
-.btv-page { min-width: 0; }
+.btv:fullscreen .btv-page { max-height: 40vh; overflow-y: auto; }
 .btv-state {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 20px; padding: 16px; text-align: center;

@@ -1,10 +1,7 @@
 import type { CSSProperties, ReactNode, Ref } from 'react'
-import { useRef } from 'react'
+import { useState } from 'react'
 import { useElementHeight } from '../hooks/use-element-height'
 import { VIEWER_CSS } from './styles'
-
-// the control bar's height, which the stage leaves room for in fullscreen
-const barHeightPx = 48
 
 type ViewerShellProps = {
   rootRef?: Ref<HTMLDivElement>
@@ -23,12 +20,12 @@ type ShellStyle = CSSProperties & { '--btv-reserved': string }
 // the viewer's frame, the same size in every state, so the page never moves when the replay arrives
 export function ViewerShell(props: ViewerShellProps) {
   const className = props.className ? `btv ${props.className}` : 'btv'
-  const pageRef = useRef<HTMLDivElement>(null)
-  const pageHeightPx = useElementHeight(pageRef)
+  // the bar and the page's content, measured together so a restyled bar or content that comes later still fits
+  const [under, setUnder] = useState<HTMLDivElement | null>(null)
+  const underHeightPx = useElementHeight(under)
 
   // fullscreen fits the stage to the screen's height, less what sits under it
-  const reservedPx = (props.bar ? barHeightPx : 0) + (props.children ? pageHeightPx : 0)
-  const rootStyle: ShellStyle = { ...props.style, '--btv-reserved': `${reservedPx}px` }
+  const rootStyle: ShellStyle = { ...props.style, '--btv-reserved': `${underHeightPx}px` }
 
   // fullscreen reads the shape back to fit the stage to the screen's height
   const stageStyle: CSSProperties & { '--btv-aspect': string } = {
@@ -42,12 +39,10 @@ export function ViewerShell(props: ViewerShellProps) {
       <div ref={props.stageRef} className="btv-stage" style={stageStyle}>
         {props.stage}
       </div>
-      {props.bar}
-      {props.children ? (
-        <div ref={pageRef} className="btv-page">
-          {props.children}
-        </div>
-      ) : null}
+      <div ref={setUnder} className="btv-under">
+        {props.bar}
+        {props.children ? <div className="btv-page">{props.children}</div> : null}
+      </div>
     </div>
   )
 }

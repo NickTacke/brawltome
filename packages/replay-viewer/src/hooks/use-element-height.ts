@@ -1,25 +1,30 @@
-import type { RefObject } from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useIsomorphicLayoutEffect } from './use-latest'
 
 // the element's height in CSS pixels, kept up to date as it resizes; 0 before it is measured or without one
-export function useElementHeight(ref: RefObject<HTMLElement | null>): number {
+export function useElementHeight(element: HTMLElement | null): number {
   const [heightPx, setHeightPx] = useState(0)
 
-  useEffect(() => {
-    const element = ref.current
-
-    if (!element || typeof ResizeObserver === 'undefined') {
+  useIsomorphicLayoutEffect(() => {
+    if (!element) {
       return
     }
 
     const measure = () => setHeightPx(element.getBoundingClientRect().height)
-    const observer = new ResizeObserver(measure)
 
     measure()
+
+    // without a ResizeObserver the first height is all there is
+    if (typeof ResizeObserver === 'undefined') {
+      return
+    }
+
+    const observer = new ResizeObserver(measure)
+
     observer.observe(element)
 
     return () => observer.disconnect()
-  }, [ref])
+  }, [element])
 
   return heightPx
 }
