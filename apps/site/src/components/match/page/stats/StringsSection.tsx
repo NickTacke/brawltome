@@ -3,7 +3,7 @@ import { statLabel } from '../../../player/player-styles'
 import { formatDamage, momentClock } from '../../match-format'
 import type { MatchPlayer } from '../../match-players'
 import type { Clip } from '../clips/clip'
-import { clipOfRun } from '../clips/clip'
+import { clipOfDrop, clipOfRun } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
 import type { MatchStory, StoryHit } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
@@ -84,25 +84,25 @@ function RibbonKey({ slot }: { slot: number }) {
   )
 }
 
-function DroppedList({ dropped, clipsAt }: { dropped: DroppedFollowUp[]; clipsAt: ClipsAt }) {
+function DroppedList({ story, dropped }: { story: MatchStory; dropped: DroppedFollowUp[] }) {
   const mark = useClipMarks()
 
   return (
     <div className="mt-8">
       <h3 className={statLabel}>Dropped</h3>
       <div className="mt-2 -ml-2.5 flex flex-wrap gap-x-2 gap-y-1">
-        {dropped.map(({ after, code, lateSteps, startMs }) => (
+        {dropped.map((drop) => (
           <button
-            key={startMs}
+            key={drop.run.startMs}
             type="button"
             className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm transition-colors hover:bg-white/[0.06]"
-            {...mark(clipsAt([startMs]))}
+            {...mark([clipOfDrop(story, drop)])}
           >
-            <span className="text-soft tabular-nums">{momentClock(startMs)}</span>
+            <span className="text-soft tabular-nums">{momentClock(drop.run.startMs)}</span>
             <span className="font-semibold text-strong">
-              {after} <span className="font-normal text-soft">&gt;</span> {code}
+              {drop.after} <span className="font-normal text-soft">&gt;</span> {drop.code}
             </span>
-            <span className="text-soft">{lateSteps > 0 ? `${lateSteps}f late` : 'missed'}</span>
+            <span className="text-soft">{drop.lateSteps > 0 ? `${drop.lateSteps}f late` : 'missed'}</span>
           </button>
         ))}
       </div>
@@ -121,7 +121,7 @@ function Strings({ story, replay, swings, slot }: StringsProps) {
   const starters = useMemo(() => landedStartersOf(readStarters(swings, slot)), [swings, slot])
 
   const dropped = useMemo(
-    () => readDroppedFollowUps(swings, replay.timeline.hurtboxes).filter((drop) => drop.attacker === slot),
+    () => readDroppedFollowUps({ swings, hurtboxes: replay.timeline.hurtboxes }, slot),
     [swings, replay, slot],
   )
 
@@ -170,7 +170,7 @@ function Strings({ story, replay, swings, slot }: StringsProps) {
           onPress={() => setIsWhole(!isWhole)}
         />
       ) : null}
-      {dropped.length > 0 ? <DroppedList dropped={dropped} clipsAt={clipsAt} /> : null}
+      {dropped.length > 0 ? <DroppedList story={story} dropped={dropped} /> : null}
     </>
   )
 }

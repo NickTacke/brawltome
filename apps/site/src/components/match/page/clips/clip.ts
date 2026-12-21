@@ -1,6 +1,7 @@
 import type { HabitMoment, Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf } from '../match-story'
+import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
 import type { StringRun } from '../strings/string-run'
 
 // a stretch of the match a figure stands for: what the mini player loops and the replay plays on a click
@@ -55,6 +56,13 @@ export function clipOfRun(story: MatchStory, run: StringRun): Clip {
     ko,
     label: null,
   }
+}
+
+// a string on to the attack after it that should have landed
+export function clipOfDrop(story: MatchStory, { run, hitMs }: DroppedFollowUp): Clip {
+  const clip = clipOfRun(story, run)
+
+  return { ...clip, key: `dropped-${clip.key}`, endMs: Math.max(clip.endMs, hitMs) }
 }
 
 // an opening on to the KO that came of it, also one so late that no opening is credited with it

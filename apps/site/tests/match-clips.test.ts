@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
 import {
+  clipOfDrop,
   clipOfHabit,
   clipOfHit,
   clipOfKo,
@@ -62,6 +63,15 @@ describe('a clip', () => {
     const clip = clipOfKo(story, { ...ko, opening: null, killer: null })
 
     expect([clip.startMs, clip.endMs, clip.slots]).toEqual([5900, 7000, [2]])
+  })
+
+  test('of a dropped follow-up runs on to when it should have hit', () => {
+    const run = { attacker: 1, startMs: 3000, endMs: 3100, targets: [2], hits: hits.slice(0, 1), damage: 10, ko: null }
+    const whole = { ...run, lastBlows: new Map(), lastLanding: { step: 187, lastStep: 193, damage: 10, blows: [] } }
+    const drop = { run: whole, after: 'slight', code: 'sair', lateSteps: 2 }
+
+    expect(clipOfDrop(story, { ...drop, hitMs: 3700 })).toMatchObject({ startMs: 3000, endMs: 3700, damage: 10 })
+    expect(clipOfDrop(story, { ...drop, hitMs: 3050 }).endMs).toBe(3100)
   })
 
   test('of a hit on a teammate stays with that move', () => {
