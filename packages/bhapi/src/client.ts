@@ -279,10 +279,6 @@ export class BhApiClient {
     return this.callV1(`/player/stats?brawlhalla_id=${id}${modeQuery}`, opts)
   }
 
-  getPlayerTeamsV1Payload(id: number, opts: CallOptions = {}): Promise<unknown | null> {
-    return this.callV1(`/player/teams?brawlhalla_id=${id}`, opts)
-  }
-
   async getGuildStatsV1(guildId: number, opts: CallOptions = {}): Promise<unknown | null> {
     return this.callV1(`/guild/stats?guild_id=${guildId}`, opts)
   }
