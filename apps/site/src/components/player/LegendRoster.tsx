@@ -38,7 +38,7 @@ function LegendCard({ legend, ranked }: { legend: CareerLegend; ranked: RankedLe
         />
         <div className="min-w-0">
           <div className="truncate font-bold text-strong capitalize">{legendName(legend.legendNameKey)}</div>
-          <div className="font-mono text-xs text-soft">
+          <div className="numeric text-xs text-soft">
             Lvl {legend.level} · {formatCompact(legend.xp)} XP
           </div>
         </div>
@@ -54,7 +54,7 @@ function LegendCard({ legend, ranked }: { legend: CareerLegend; ranked: RankedLe
         <div className="mt-2.5 flex items-center gap-2.5 border-t border-line/50 pt-2.5">
           <img src={rankBanner(ranked.tier)} alt="" className="h-9 w-6 shrink-0 object-contain" />
           <div className="min-w-0 flex-1 truncate text-sm font-semibold text-text">{tierName(ranked.tier)}</div>
-          <div className="font-mono text-sm font-bold text-strong">{formatGrouped(ranked.rating)}</div>
+          <div className="numeric text-sm font-bold text-strong">{formatGrouped(ranked.rating)}</div>
         </div>
       )}
     </>
@@ -77,7 +77,7 @@ function LegendTile({ legend, ranked, value, isSelected }: LegendTileProps) {
         loading="lazy"
         className="block aspect-square w-full rounded-md bg-raised object-cover object-top"
       />
-      <span className="block truncate py-0.5 text-center text-[0.8125rem] leading-tight font-black tracking-tight text-strong tabular-nums">
+      <span className="block truncate py-0.5 text-center text-[0.8125rem] leading-tight font-bold tracking-tight text-strong tabular-nums">
         {value}
       </span>
     </span>
@@ -108,7 +108,7 @@ export function LegendRoster({ legends, rankedLegends }: LegendRosterProps) {
           </h2>
           {maxedCount > 0 && (
             <span className="text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
-              <span className="font-black text-strong">{maxedCount}</span> at level 100
+              <span className="font-bold text-strong">{maxedCount}</span> at level 100
             </span>
           )}
         </div>

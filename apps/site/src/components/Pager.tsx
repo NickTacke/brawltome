@@ -92,7 +92,7 @@ function PageInput({ label, page, pages, onPage }: PageInputProps) {
           submit()
         }
       }}
-      className="h-8 w-10 rounded-control border border-line bg-transparent text-center font-mono text-text"
+      className="h-8 w-10 rounded-control border border-line bg-transparent text-center numeric text-text"
     />
   )
 }
@@ -115,7 +115,7 @@ export function PageControls({ label, navLabel = `${label} pages`, page, pages, 
       <span className="flex items-center gap-2 text-sm text-soft">
         Page
         <PageInput label={label} page={page} pages={pages} onPage={onPage} />
-        of <span className="font-mono">{formatWhole(Math.max(pages, 1))}</span>
+        of <span className="numeric">{formatWhole(Math.max(pages, 1))}</span>
       </span>
       <PagerArrow label="Next page" isDisabled={page >= pages} onPress={() => onPage(page + 1)}>
         <ChevronRight className="size-4" aria-hidden="true" />
@@ -138,7 +138,7 @@ export function Pager({ label, page, pages, pageSize = defaultPageSize, total, o
 
   return (
     <div className="flex items-center justify-between gap-3 border-t border-line/50 pt-4">
-      <span className="font-mono text-sm text-soft">
+      <span className="numeric text-sm text-soft">
         {formatWhole(first)}–{formatWhole(last)} of {formatWhole(total)}
       </span>
       <PageControls label={label} page={page} pages={pages} onPage={onPage} />

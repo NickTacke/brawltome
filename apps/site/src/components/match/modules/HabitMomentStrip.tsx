@@ -33,7 +33,7 @@ export function HabitMomentStrip({ habit, durationMs }: { habit: Habit; duration
           />
         ))}
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[0.6875rem] text-soft/70">
+      <div className="mt-1 flex justify-between numeric text-[0.6875rem] text-soft/70">
         <span>0:00</span>
         <span>{formatClock(durationMs)}</span>
       </div>

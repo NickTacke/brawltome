@@ -12,7 +12,7 @@ const modeOptions: Array<FilterOption<ModeFilter>> = [
   { value: '2v2', label: '2v2' },
 ]
 
-const figure = 'text-2xl leading-none font-black tracking-tight text-strong tabular-nums'
+const figure = 'text-2xl leading-none font-bold tracking-tight text-strong tabular-nums'
 const figureNote = 'text-sm font-semibold text-soft'
 
 export function hasHeadline(esports: EsportsProfile): boolean {

@@ -19,7 +19,7 @@ function UsFlag({ side }: { side: 'E' | 'W' }) {
   return (
     <span className="relative block h-[1.125rem] w-6 shrink-0">
       <img src="/images/flags/us.svg" alt="" className="size-full rounded-[0.125rem] object-cover" />
-      <span className="absolute -right-1.5 -bottom-1.5 flex size-4 items-center justify-center rounded-[0.1875rem] bg-ink text-[0.6875rem] leading-none font-black text-strong ring-1 ring-line">
+      <span className="absolute -right-1.5 -bottom-1.5 flex size-4 items-center justify-center rounded-[0.1875rem] bg-ink text-[0.6875rem] leading-none font-bold text-strong ring-1 ring-line">
         {side}
       </span>
     </span>

@@ -89,7 +89,7 @@ describe('signed in', () => {
     expect(html).toContain('Your account</span>')
     expect(buttonFor(html, 'Unpin Seven')).toBe('')
     expect(buttonFor(html, 'Unpin Eight')).not.toBe('')
-    expect(html).toContain('<span class="font-black text-strong">3</span> pinned')
+    expect(html).toContain('<span class="font-bold text-strong">3</span> pinned')
   })
 
   test('lets a pin move only where it can go', async () => {

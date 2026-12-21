@@ -20,7 +20,7 @@ export function GuildRow({ guild, place, rankWidthStyle }: GuildRowProps) {
           {fixEncoding(guild.clanName)}
         </Link>
       </td>
-      <td className="w-28 pr-3 pl-2 text-right font-mono font-semibold text-strong sm:pr-2">{guildPoints}</td>
+      <td className="w-28 pr-3 pl-2 text-right numeric font-semibold text-strong sm:pr-2">{guildPoints}</td>
       <td className={`w-28 ${statCellStyle}`}>{formatWhole(guild.lifetimeXp)}</td>
       <td className={`w-20 ${statCellStyle} sm:pr-3`}>{formatWhole(guild.memberCount)}</td>
     </tr>

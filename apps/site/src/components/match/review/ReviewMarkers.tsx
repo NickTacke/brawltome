@@ -7,7 +7,7 @@ import type { Pose } from '../stage/pose'
 const ring = 'pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full'
 
 const hitNumber =
-  'pointer-events-none absolute flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-ink/85 font-mono text-[0.6875rem] font-bold text-strong ring-1'
+  'pointer-events-none absolute flex size-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-ink/85 numeric text-[0.6875rem] font-bold text-strong ring-1'
 
 type ReviewMarkersProps = {
   moment: Moment

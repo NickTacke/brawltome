@@ -34,7 +34,7 @@ function FieldHint({ isOpen, isSearching }: { isOpen: boolean; isSearching: bool
   }
 
   return (
-    <kbd className="pointer-events-none absolute top-3 right-3 hidden size-6 items-center justify-center rounded-md border border-line font-mono text-xs text-soft md:flex">
+    <kbd className="pointer-events-none absolute top-3 right-3 hidden size-6 items-center justify-center rounded-md border border-line numeric text-xs text-soft md:flex">
       /
     </kbd>
   )

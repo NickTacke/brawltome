@@ -19,7 +19,7 @@ export function HabitVersusCard({ versus }: { versus: HabitVersus }) {
               <span className={`min-w-0 flex-1 truncate font-semibold ${index === 0 ? 'text-strong' : 'text-text'}`}>
                 {habit.top?.label ?? 'Never came up'}
               </span>
-              <span className="font-black tracking-tight text-strong tabular-nums">
+              <span className="font-bold tracking-tight text-strong tabular-nums">
                 {habit.total > 0 ? formatShare(habit.share) : '–'}
               </span>
             </div>

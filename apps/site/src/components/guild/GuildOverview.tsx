@@ -39,14 +39,14 @@ function RankRow({ label, rank, value }: RankEntry) {
     <div className="min-w-0 text-center xl:flex xl:h-[4.5rem] xl:items-center xl:gap-3 xl:text-left">
       <div className="flex h-16 items-center justify-center gap-1 xl:w-36 xl:shrink-0 xl:justify-start">
         {hasLaurels && <Laurel colour={laurelColour} />}
-        <span className={`text-3xl font-black tracking-tight sm:text-4xl ${placeColour(rank, 'text-strong')}`}>
+        <span className={`text-3xl font-bold tracking-tight sm:text-4xl ${placeColour(rank, 'text-strong')}`}>
           {rankText(rank)}
         </span>
         {hasLaurels && <Laurel colour={laurelColour} flip />}
       </div>
       <div className="xl:min-w-0">
         <div className="mt-1 text-sm font-semibold text-text xl:mt-0">{label}</div>
-        {value && <div className="font-mono text-xs text-soft sm:text-sm">{value}</div>}
+        {value && <div className="numeric text-xs text-soft sm:text-sm">{value}</div>}
       </div>
     </div>
   )
@@ -79,8 +79,8 @@ function PodiumStep({ member, place }: { member: RankedMember; place: number }) 
       >
         {member.displayName}
       </PlayerLink>
-      <div className="flex items-center gap-1.5 font-mono text-xs whitespace-nowrap text-soft sm:text-sm">
-        <span className={`font-sans font-black ${placeColours[place]}`}>{place}</span>
+      <div className="flex items-center gap-1.5 numeric text-xs whitespace-nowrap text-soft sm:text-sm">
+        <span className={`font-sans font-bold ${placeColours[place]}`}>{place}</span>
         {formatWhole(member.guildPoints ?? '0')}
       </div>
     </div>

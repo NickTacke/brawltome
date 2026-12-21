@@ -56,7 +56,7 @@ function Marker({ x, y, colour, label, isBelow = false }: MarkerProps) {
         style={{ backgroundColor: colour }}
       />
       <div
-        className={`absolute w-max font-mono text-xs font-semibold text-strong ${isBelow ? 'top-2.5' : 'bottom-2.5'} ${markerAlignment(x)}`}
+        className={`absolute w-max numeric text-xs font-semibold text-strong ${isBelow ? 'top-2.5' : 'bottom-2.5'} ${markerAlignment(x)}`}
       >
         {label}
       </div>
@@ -116,7 +116,7 @@ function ChartGuides({ yPercent, low, high }: { yPercent: Scale['yPercent']; low
           className="pointer-events-none absolute inset-x-0 border-t border-line/20"
           style={{ top: `${yPercent(tick)}%` }}
         >
-          <span className="absolute -top-1.5 -left-12 w-10 text-right font-mono text-[0.6875rem] leading-none text-soft/60">
+          <span className="absolute -top-1.5 -left-12 w-10 text-right numeric text-[0.6875rem] leading-none text-soft/60">
             {formatGrouped(tick)}
           </span>
         </div>
@@ -188,13 +188,13 @@ function HoverReadout({ hovered, previous, xPercent, yPercent }: HoverReadoutPro
       <div
         className={`absolute top-1 w-max rounded-control bg-ink px-2.5 py-1.5 text-sm ring-1 ring-line ${isTooltipOnLeft ? 'right-3' : 'left-3'}`}
       >
-        <div className="font-mono font-semibold text-strong">
+        <div className="numeric font-semibold text-strong">
           {formatGrouped(hovered.rating)} <ChangeSincePrevious hovered={hovered} previous={previous} />
         </div>
         <div className="text-xs text-soft">
           {tierName(hovered.tier)} · {formatDay(hovered.recordedAt)}
         </div>
-        <div className="font-mono text-xs text-soft">
+        <div className="numeric text-xs text-soft">
           {formatGrouped(hovered.wins)}W {formatGrouped(hovered.games - hovered.wins)}L
         </div>
       </div>
@@ -252,7 +252,7 @@ export function RatingChart({ points, heightClass }: { points: ChartPoint[]; hei
         {hovered && <HoverReadout hovered={hovered} previous={previous} {...scale} />}
       </div>
       <ActivityBars points={points} start={start} end={end} hoveredTime={hovered?.time ?? null} />
-      <div className="mt-1.5 ml-12 flex justify-between font-mono text-xs text-soft">
+      <div className="mt-1.5 ml-12 flex justify-between numeric text-xs text-soft">
         {axisDates(start, end).map((time) => (
           <span key={time}>{formatDayAndMonth(time)}</span>
         ))}

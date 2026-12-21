@@ -9,7 +9,7 @@ type CareerSnapshot = NonNullable<NonNullable<PlayerData['career']>['snapshot']>
 const emptyText = 'No games played yet'
 
 const headlineFigure =
-  'text-[1.75rem] leading-none font-black tracking-tight text-strong min-[400px]:text-[2.25rem] [@media(min-height:960px)]:text-[2.75rem] md:max-lg:text-[1.75rem]! lg:max-xl:text-[2.25rem]!'
+  'text-[1.75rem] leading-none font-bold tracking-tight text-strong min-[400px]:text-[2.25rem] [@media(min-height:960px)]:text-[2.75rem] md:max-lg:text-[1.75rem]! lg:max-xl:text-[2.25rem]!'
 
 function CareerTable({ snapshot: { account, combat } }: { snapshot: CareerSnapshot }) {
   return (

@@ -11,7 +11,7 @@ type Entry = LeaderboardRecentActivityEntry
 function GamesRecord({ entry }: { entry: Entry }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-[3.75rem] shrink-0 font-mono whitespace-nowrap text-text">
+      <span className="w-[3.75rem] shrink-0 numeric whitespace-nowrap text-text">
         {entry.winsDelta}W <span className="text-soft">{entry.lossesDelta}L</span>
       </span>
       <QueueTicks wins={entry.winsDelta} losses={entry.lossesDelta} />
@@ -29,7 +29,7 @@ function PlayerCell({ entry }: { entry: Entry }) {
           <div className="text-base">
             <PlayerNames row={entry} />
           </div>
-          <div className="mt-0.5 font-mono text-xs text-soft sm:hidden">
+          <div className="mt-0.5 numeric text-xs text-soft sm:hidden">
             #{formatWhole(entry.standing)} · {entry.region} · {entry.winsDelta}W {entry.lossesDelta}L
           </div>
         </div>
@@ -44,14 +44,14 @@ function QueueRow({ entry }: { entry: Entry }) {
 
   return (
     <tr className={stripedRowStyle}>
-      <td className="hidden w-[4.75rem] pr-3 pl-3 font-mono text-soft sm:table-cell">#{formatWhole(entry.standing)}</td>
+      <td className="hidden w-[4.75rem] pr-3 pl-3 numeric text-soft sm:table-cell">#{formatWhole(entry.standing)}</td>
       <PlayerCell entry={entry} />
       <td className="hidden w-20 px-3 text-soft sm:table-cell">{entry.region}</td>
-      <td className="w-[6.75rem] pr-3 pl-3 text-right font-mono font-semibold text-strong sm:w-24">
+      <td className="w-[6.75rem] pr-3 pl-3 text-right numeric font-semibold text-strong sm:w-24">
         {formatWhole(entry.rating)}
         <div className={`mt-0.5 text-xs font-normal sm:hidden ${colour}`}>{change}</div>
       </td>
-      <td className={`hidden w-20 px-3 text-right font-mono sm:table-cell ${colour}`}>{change}</td>
+      <td className={`hidden w-20 px-3 text-right numeric sm:table-cell ${colour}`}>{change}</td>
       <td className="hidden w-[11rem] pr-3 pl-3 sm:table-cell">
         <GamesRecord entry={entry} />
       </td>

@@ -14,7 +14,7 @@ function WinRateOf({ wins, games }: { wins: number; games: number }) {
   const percent = winPercent(wins, games)
 
   return (
-    <span className="font-mono text-sm whitespace-nowrap text-soft">
+    <span className="numeric text-sm whitespace-nowrap text-soft">
       <span className={`font-bold ${winRateColour(percent)}`}>{percent.toFixed(1)}%</span> of {formatGrouped(games)}
     </span>
   )
@@ -85,9 +85,9 @@ function bestTeamEntry(teams: FixedTeam[], playerId: number): Entry | null {
 function TeamCounts({ totals }: { totals: CombinedRecord }) {
   return (
     <div className="text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
-      <span className="font-black text-strong">{formatGrouped(totals.teams)}</span>{' '}
+      <span className="font-bold text-strong">{formatGrouped(totals.teams)}</span>{' '}
       {totals.teams === 1 ? 'team' : 'teams'} ·{' '}
-      <span className="font-black text-strong">{formatGrouped(totals.games)}</span> games
+      <span className="font-bold text-strong">{formatGrouped(totals.games)}</span> games
     </div>
   )
 }

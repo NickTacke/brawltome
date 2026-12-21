@@ -26,12 +26,12 @@ export function TeamCard({ team, ownId }: { team: FixedTeam; ownId: number }) {
         <div className="mt-1 flex items-baseline justify-between gap-4 text-sm font-semibold text-soft">
           <span className="min-w-0 truncate">
             {tierName(team.tier)}
-            <span className="font-mono font-normal @max-sm:hidden">
+            <span className="numeric font-normal @max-sm:hidden">
               {' · '}
               {formatGrouped(team.wins)}W {formatGrouped(team.games - team.wins)}L
             </span>
           </span>
-          <span className="font-mono font-normal whitespace-nowrap">
+          <span className="numeric font-normal whitespace-nowrap">
             <span className={`font-bold ${winRateColour(percent)}`}>{percent.toFixed(1)}%</span> of{' '}
             {formatGrouped(team.games)}
           </span>

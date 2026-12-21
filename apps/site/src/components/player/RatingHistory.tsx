@@ -24,10 +24,10 @@ function SeasonLine({ points, isCurrent }: { points: ChartPoint[]; isCurrent: bo
     <div className="flex items-baseline gap-3 text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
       {facts.map(({ label, value }) => (
         <span key={label}>
-          {label} <span className="font-black text-strong">{value}</span>
+          {label} <span className="font-bold text-strong">{value}</span>
         </span>
       ))}
-      <span className={`font-black ${change >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+      <span className={`font-bold ${change >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
         {change >= 0 ? '+' : '−'}
         {formatGrouped(Math.abs(change))}
       </span>

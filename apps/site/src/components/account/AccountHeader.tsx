@@ -46,7 +46,7 @@ export function AccountHeader({ account }: { account: SignedInAccount }) {
         className="size-20 shrink-0 rounded-full bg-raised object-cover object-top"
       />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-4xl font-black tracking-tight text-strong">{account.displayName}</h1>
+        <h1 className="truncate text-4xl font-bold tracking-tight text-strong">{account.displayName}</h1>
         <div className="mt-1 flex items-center gap-1.5 text-sm text-soft [&_svg]:size-4">
           {discordIcon} Connected · Member since {formatDay(account.createdAt)}
         </div>

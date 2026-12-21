@@ -14,7 +14,7 @@ export function MoveLine({ move }: { move: MoveRow }) {
           alt={weaponLabel(move.weapon)}
           className="size-5 shrink-0 object-contain"
         />
-        <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem] text-text" title={move.label}>
+        <span className="min-w-0 flex-1 truncate numeric text-[0.8125rem] text-text" title={move.label}>
           {moveCode(move.label)}
         </span>
         {move.kos > 0 && (
@@ -23,7 +23,7 @@ export function MoveLine({ move }: { move: MoveRow }) {
           </span>
         )}
         <span className="text-xs whitespace-nowrap text-soft tabular-nums">{`${move.usesLanded} of ${move.uses}`}</span>
-        <span className="w-8 text-right font-black tracking-tight text-strong tabular-nums">
+        <span className="w-8 text-right font-bold tracking-tight text-strong tabular-nums">
           {formatDamage(move.damage)}
         </span>
       </div>

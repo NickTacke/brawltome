@@ -55,7 +55,7 @@ export function GuildHeader({ clan, refresh }: { clan: ClanProfileContract; refr
 
   return (
     <div className="min-w-0">
-      <h1 className="min-w-0 pr-11 text-3xl font-black tracking-tight text-strong [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:h-14 sm:truncate sm:text-5xl md:pr-0">
+      <h1 className="min-w-0 pr-11 text-3xl font-bold tracking-tight text-strong [overflow-wrap:anywhere] max-sm:line-clamp-2 sm:h-14 sm:truncate sm:text-5xl md:pr-0">
         {fixEncoding(clan.clanName)}
       </h1>
 

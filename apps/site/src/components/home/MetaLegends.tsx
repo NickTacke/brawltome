@@ -23,7 +23,7 @@ function MetaLegendTile({ legend }: { legend: MetaLegend }) {
         />
       </div>
       <figcaption className="mt-1.5 max-w-full truncate text-center text-xs font-semibold text-text">{name}</figcaption>
-      <span className="font-mono text-xs font-bold text-strong">{sharePercent}%</span>
+      <span className="numeric text-xs font-bold text-strong">{sharePercent}%</span>
     </figure>
   )
 }

@@ -20,7 +20,7 @@ export function MatchView({ match }: { match: MatchDetailContract }) {
     <div className="mx-auto max-w-4xl py-10">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line/50 pb-6">
         <div>
-          <h1 className="text-4xl font-black tracking-tight text-strong">{match.mapName}</h1>
+          <h1 className="text-4xl font-bold tracking-tight text-strong">{match.mapName}</h1>
           <p className="mt-1 text-soft">
             {match.isRanked ? 'Ranked' : match.isCustom ? 'Custom room' : 'Unranked'} {match.modeName} ·{' '}
             {formatDuration(match.durationMs)} · Patch {match.patch} · Read {formatDay(match.parsedAt)}

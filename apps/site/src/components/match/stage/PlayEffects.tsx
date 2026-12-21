@@ -22,7 +22,7 @@ function HitFlash({ hit, bodies, timeMs }: { hit: StageHit; bodies: DrawnBodies;
         style={{ ...ring, borderColor: slotColour(hit.attacker), opacity }}
       />
       <span
-        className={`${flashMark} text-sm font-black text-strong tabular-nums`}
+        className={`${flashMark} text-sm font-bold text-strong tabular-nums`}
         style={{ left: `${hit.x * 100}%`, top: `${hit.y * 100}%`, marginTop: `${-1 - age}rem`, opacity }}
       >
         {formatDamage(hit.damage)}

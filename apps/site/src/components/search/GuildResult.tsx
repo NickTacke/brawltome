@@ -27,7 +27,7 @@ export function GuildResult({ guild, query, isActive, onOpen }: GuildResultProps
         </span>
         <span className="shrink-0 text-sm text-soft">{formatWhole(guild.memberCount)} members</span>
       </span>
-      <span className="shrink-0 font-mono text-soft">{formatWhole(guild.clanXp)} XP</span>
+      <span className="shrink-0 numeric text-soft">{formatWhole(guild.clanXp)} XP</span>
     </Link>
   )
 }

@@ -43,9 +43,7 @@ function SetCell({ set }: { set: EsportsSet }) {
   return (
     <li className="flex min-h-12 min-w-0 items-center gap-2 rounded-md bg-raised/70 py-1.5 pr-1.5 pl-2.5">
       <div className="min-w-0 flex-1">
-        <div
-          className={`font-mono text-[0.9375rem] leading-tight font-black tabular-nums ${set.isWin ? 'text-win' : 'text-red-400'}`}
-        >
+        <div className={`numeric text-[0.9375rem] leading-tight font-bold ${set.isWin ? 'text-win' : 'text-red-400'}`}>
           {set.score}
         </div>
         <div className="truncate text-xs font-semibold text-text">
@@ -78,15 +76,15 @@ export function RunPanel({ result, onClose }: RunPanelProps) {
         )}
         <div className="min-w-0 flex-1">
           <div className="leading-snug font-bold text-strong sm:text-lg">{result.heading}</div>
-          <div className="font-mono text-[0.8125rem] text-soft sm:text-sm">
-            <span className={`font-black ${placementColour(result.placement)}`}>{ordinal(result.placement)}</span> ·{' '}
+          <div className="numeric text-[0.8125rem] text-soft sm:text-sm">
+            <span className={`font-bold ${placementColour(result.placement)}`}>{ordinal(result.placement)}</span> ·{' '}
             {eventFacts(result)}
           </div>
         </div>
         {result.setRecord && (
           <div className="shrink-0 text-right">
             <div className={statLabel}>Sets</div>
-            <div className="font-mono font-bold text-strong">{formatSetRecord(result.setRecord)}</div>
+            <div className="numeric font-bold text-strong">{formatSetRecord(result.setRecord)}</div>
           </div>
         )}
         <button

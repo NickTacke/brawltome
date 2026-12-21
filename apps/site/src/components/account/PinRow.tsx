@@ -48,14 +48,14 @@ function RatingAndRecord({ row }: { row: PinnedPlayerRow }) {
     <>
       <img src={rankBanner(row.tier)} alt="" className="h-11 w-8 shrink-0 object-contain max-sm:hidden" />
       <div className="w-20 shrink-0 text-right">
-        <div className="text-xl leading-none font-black tracking-tight text-strong tabular-nums">
+        <div className="text-xl leading-none font-bold tracking-tight text-strong tabular-nums">
           {row.rating === null ? '—' : formatWhole(row.rating)}
         </div>
         {row.peakRating !== null && (
-          <div className="mt-1 font-mono text-xs text-soft/70">/ {formatWhole(row.peakRating)}</div>
+          <div className="mt-1 numeric text-xs text-soft/70">/ {formatWhole(row.peakRating)}</div>
         )}
       </div>
-      <div className="w-24 shrink-0 text-right font-mono text-sm text-soft max-md:hidden">
+      <div className="w-24 shrink-0 text-right numeric text-sm text-soft max-md:hidden">
         {row.games > 0 && <span className={`font-bold ${winRateColour(percent)}`}>{percent.toFixed(1)}%</span>}
         <div className="text-xs">{row.games > 0 ? `of ${formatWhole(row.games)}` : 'No games'}</div>
       </div>

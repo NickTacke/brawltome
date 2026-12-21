@@ -10,7 +10,7 @@ export function RatingAndPeak({ standing, ratingClass, peakClass, labelClass = '
 
   return (
     <span className="flex shrink-0 items-baseline justify-end gap-x-1.5 whitespace-nowrap">
-      <span className={`leading-none font-black tracking-tight text-strong ${ratingClass}`}>
+      <span className={`leading-none font-bold tracking-tight text-strong ${ratingClass}`}>
         {formatGrouped(standing.rating)}
       </span>
       {!isAtPeak && <span className={`leading-none font-bold text-soft/70 ${peakClass}`}>/ {formatGrouped(peak)}</span>}

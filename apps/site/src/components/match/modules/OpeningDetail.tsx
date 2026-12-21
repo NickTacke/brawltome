@@ -13,7 +13,7 @@ function ExchangeList({ title, moments }: { title: string; moments: Moment[] }) 
       {moments.length === 0 && <p className="mt-1.5 text-sm text-soft">None</p>}
       {moments.map((moment) => (
         <div key={moment.key} className="flex items-center gap-3 border-b border-line/30 py-1.5 last:border-b-0">
-          <span className="w-9 shrink-0 font-mono text-xs text-soft tabular-nums">{formatClock(moment.timeMs)}</span>
+          <span className="w-9 shrink-0 numeric text-xs text-soft">{formatClock(moment.timeMs)}</span>
           <div className="min-w-0 flex-1">
             <HitString moment={moment} />
           </div>

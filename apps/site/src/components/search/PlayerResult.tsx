@@ -56,7 +56,7 @@ export function PlayerResult({ player, query, isActive, onOpen }: PlayerResultPr
       <span title={region?.label} className="shrink-0">
         {region?.flag}
       </span>
-      <span title="1v1 rating" className="w-12 shrink-0 text-right font-mono font-semibold text-strong">
+      <span title="1v1 rating" className="w-12 shrink-0 text-right numeric font-semibold text-strong">
         {rating}
       </span>
     </Link>
