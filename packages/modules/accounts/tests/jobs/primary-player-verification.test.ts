@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
+import type { ProofEffectCommitResult } from '../../db/proof-effects'
+import type { ProofEffects } from '../../jobs/primary-player-verification-job'
 import { createPrimaryPlayerVerificationJob } from '../../jobs/primary-player-verification-job'
 
 const attemptId = '5f689990-dc60-4d70-bd1c-7b49b89786b7'
@@ -26,7 +28,7 @@ function verificationLease(): Lease<unknown> {
 
 const verifyNothing = async () => {}
 
-function createQueueSpy(effectResult: 'applied' | 'effect-conflict' | 'lease-lost' = 'applied') {
+function createSpies(effectResult: ProofEffectCommitResult = 'applied') {
   const steps: string[] = []
   const failures: OperationFailure[] = []
   const leases = [verificationLease()]
@@ -34,11 +36,6 @@ function createQueueSpy(effectResult: 'applied' | 'effect-conflict' | 'lease-los
   const queue = {
     claim: async () => leases.shift() ?? null,
     renew: async () => 'renewed' as const,
-    commitProofEffect: async () => {
-      steps.push('commit effect')
-
-      return effectResult
-    },
     complete: async () => {
       steps.push('complete')
 
@@ -51,10 +48,18 @@ function createQueueSpy(effectResult: 'applied' | 'effect-conflict' | 'lease-los
     },
   } as unknown as QueueWorker
 
-  return { queue, steps, failures }
+  const proofEffects: ProofEffects = {
+    commit: async () => {
+      steps.push('commit effect')
+
+      return effectResult
+    },
+  }
+
+  return { queue, proofEffects, steps, failures }
 }
 
-function createJob(verify: (attemptId: string, resolver: unknown) => Promise<void>) {
+function createJob(verify: (attemptId: string, resolver: unknown) => Promise<void>, proofEffects: ProofEffects) {
   return createPrimaryPlayerVerificationJob({
     accounts: {
       resolvePrimaryPlayerVerification: async (attempt, resolver) => {
@@ -64,12 +69,13 @@ function createJob(verify: (attemptId: string, resolver: unknown) => Promise<voi
       },
     },
     createEvidenceResolver: () => evidenceResolver,
+    proofEffects,
   })
 }
 
 describe('primary player verification job', () => {
   test('runs on the interactive work class and reports the failure code dashboards already read', () => {
-    const job = createJob(verifyNothing)
+    const job = createJob(verifyNothing, createSpies().proofEffects)
 
     expect(job.kind).toBe('primary-player-verification')
     expect(job.workClasses).toEqual(['interactive'])
@@ -78,12 +84,12 @@ describe('primary player verification job', () => {
 
   test('verifies the attempt with the resolver of this lease, then commits its effect and completes', async () => {
     const verified: Array<[string, unknown]> = []
-    const { queue, steps } = createQueueSpy()
+    const { queue, proofEffects, steps } = createSpies()
 
     const job = createJob(async (attempt, resolver) => {
       verified.push([attempt, resolver])
       steps.push('verify')
-    })
+    }, proofEffects)
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
     expect(verified).toEqual([[attemptId, evidenceResolver]])
@@ -91,11 +97,11 @@ describe('primary player verification job', () => {
   })
 
   test('fails with proof_execution_failed when verification throws', async () => {
-    const { queue, failures, steps } = createQueueSpy()
+    const { queue, proofEffects, failures, steps } = createSpies()
 
     const job = createJob(async () => {
       throw new Error('steam lookup failed')
-    })
+    }, proofEffects)
 
     await runJobOnce(queue, job)
 
@@ -104,18 +110,18 @@ describe('primary player verification job', () => {
   })
 
   test('dead-letters without retrying when the operation key belongs to a different effect', async () => {
-    const { queue, failures } = createQueueSpy('effect-conflict')
+    const { queue, proofEffects, failures } = createSpies('effect-conflict')
 
-    expect(await runJobOnce(queue, createJob(verifyNothing))).toBe('dead_letter')
+    expect(await runJobOnce(queue, createJob(verifyNothing, proofEffects))).toBe('dead_letter')
 
-    expect(failures.map(({ code, retryable }) => ({ code, retryable }))).toEqual([
-      { code: 'effect_conflict', retryable: false },
+    expect(failures).toEqual([
+      { code: 'effect_conflict', message: 'Operation key belongs to a different effect', retryable: false },
     ])
   })
 
   test('reports a lost lease when the effect write was fenced', async () => {
-    const { queue } = createQueueSpy('lease-lost')
+    const { queue, proofEffects } = createSpies('lease-lost')
 
-    expect(await runJobOnce(queue, createJob(verifyNothing))).toBe('lease_lost')
+    expect(await runJobOnce(queue, createJob(verifyNothing, proofEffects))).toBe('lease_lost')
   })
 })

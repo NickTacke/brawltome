@@ -2,26 +2,18 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type {
-  DeadLetterHooks,
-  DeadLetterOperations,
-  EffectDescriber,
-  Lease,
-  ProofEffectPayload,
-  ReplayGuard,
-} from '@brawltome/queue'
+import type { DeadLetterHooks, DeadLetterOperations, EffectDescriber, Lease, ReplayGuard } from '@brawltome/queue'
 import {
   activateReserved,
   createPostgresDeadLetterOperations,
   createPostgresRefreshOperations,
   interactiveRefreshMaxAttempts,
-  proofContract,
   queueModule,
   reconcileResourceSchedules,
   reserveForAdmission,
 } from '@brawltome/queue'
-import { createPassthroughJobContract } from '@brawltome/queue/testing'
-import { readTestProofEffects, testProofEffects } from './test-proof-effects'
+import { createPassthroughJobContract, proofTestContract } from '@brawltome/queue/testing'
+import { commitTestProofEffect, readTestProofEffects } from './test-proof-effects'
 import { testWatermark } from './test-watermark'
 
 let database: TestDatabase
@@ -30,7 +22,7 @@ let deadLetters: DeadLetterOperations
 
 // proof effects are real here; the other kinds' modules aren't loaded in a queue-only database
 const queueOnlyJobs = [
-  proofContract,
+  proofTestContract,
   ...[
     'clan-refresh',
     'interactive-player-refresh',
@@ -81,13 +73,10 @@ afterAll(async () => {
 })
 
 async function createDeadLetter(value = 'sensitive-payload') {
-  const operations = createPostgresRefreshOperations(
-    { database },
-    { contracts: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
-  )
+  const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: queueOnlyJobs })
 
   const accepted = await operations.accept({
-    job: proofContract,
+    job: proofTestContract,
     dedupeKey: `dead-letter:${randomUUID()}`,
     operationKey: `effect:${randomUUID()}`,
     workClass: 'maintenance',
@@ -107,7 +96,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
     }
 
     if (candidate.kind === 'proof') {
-      await operations.commitProofEffect(candidate as Lease<ProofEffectPayload>)
+      await commitTestProofEffect(database, candidate)
     }
 
     await operations.complete(candidate)
@@ -212,21 +201,18 @@ describe('dead-letter operations', () => {
         throw new Error('Expected proof replay')
       }
 
-      expect(await operations.commitProofEffect(replay as Lease<ProofEffectPayload>)).toBe('applied')
+      expect(await commitTestProofEffect(database, replay)).toBe('applied')
       expect(await operations.complete(replay)).toBe('transitioned')
     }
   })
 
   test('replay preserves scheduled provenance and stable interactive section effects', async () => {
-    const operations = createPostgresRefreshOperations(
-      { database },
-      { contracts: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
-    )
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: queueOnlyJobs })
 
     const firstDueAt = new Date(Date.now() - 1_000).toISOString()
 
     const schedule = await operations.createSchedule({
-      job: proofContract,
+      job: proofTestContract,
       scheduleKey: `dead-letter-schedule:${randomUUID()}`,
       operationKeyPrefix: `scheduled-effect:${randomUUID()}`,
       workClass: 'projection',
@@ -341,10 +327,7 @@ describe('dead-letter operations', () => {
   })
 
   test('preserves clan, leaderboard, and projection kinds, payloads, and effect identity on replay', async () => {
-    const operations = createPostgresRefreshOperations(
-      { database },
-      { contracts: [], jobs: queueOnlyJobs, proofEffects: testProofEffects },
-    )
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: queueOnlyJobs })
 
     const leaderboard = await operations.accept({
       job: createPassthroughJobContract('leaderboard-1v1'),

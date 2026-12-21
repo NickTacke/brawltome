@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsModule, primaryPlayerVerificationContract } from '@brawltome/accounts'
+import { accountsModule, createPostgresAccounts, primaryPlayerVerificationContract } from '@brawltome/accounts'
+import { readProofEffectRows } from '@brawltome/accounts/testing'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { JobDefinition, WorkClass } from '@brawltome/queue'
-import { acceptOperation, assertValidJobInput, proofContract, queueModule } from '@brawltome/queue'
+import { acceptOperation, assertValidJobInput, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import type { WorkerAccountsDependencies } from '../src/worker/job-list'
 import { createWorkerJobs } from '../src/worker/job-list'
@@ -48,6 +49,7 @@ function createVerificationJobs(verify: Verify) {
     },
     createEvidenceResolver: () => ({ resolve: async () => null }),
     primaryMonitoring: { readSnapshot: async () => ({ observedAt: new Date(0), targets: [] }) },
+    proofEffects: createPostgresAccounts(database).proofEffects,
   }
 
   const jobs = createWorkerJobs({
@@ -77,15 +79,11 @@ function createVerificationJobs(verify: Verify) {
   }
 }
 
-function contractFor(kind: 'proof' | 'primary-player-verification') {
-  return kind === 'proof' ? proofContract : primaryPlayerVerificationContract
-}
-
-function acceptAttempt(kind: 'proof' | 'primary-player-verification', attemptId: string, maxAttempts = 3) {
+function acceptAttempt(attemptId: string, maxAttempts = 3) {
   return acceptOperation(database, {
-    job: contractFor(kind),
-    dedupeKey: `primary-player:${attemptId}:${kind}`,
-    operationKey: `primary-player:${attemptId}:${kind}`,
+    job: primaryPlayerVerificationContract,
+    dedupeKey: `primary-player:${attemptId}`,
+    operationKey: `primary-player:${attemptId}`,
     workClass: 'interactive',
     payload: { value: attemptId },
     provenance: { source: 'steam-openid', requestedBy: 'integration-test' },
@@ -94,46 +92,7 @@ function acceptAttempt(kind: 'proof' | 'primary-player-verification', attemptId:
 }
 
 describe('primary player verification on the real queue', () => {
-  test('replaying a dead-lettered proof row with a primary-player key runs the verification handler', async () => {
-    const attemptId = randomUUID()
-    const verified: string[] = []
-    let shouldFail = true
-
-    const job = createVerificationJobs(async (attempt) => {
-      verified.push(attempt)
-
-      if (shouldFail) {
-        throw new Error('steam lookup failed')
-      }
-    })('proof')
-
-    const accepted = await acceptAttempt('proof', attemptId, 1)
-
-    expect(await runJobOnce(queue, job)).toBe('dead_letter')
-
-    shouldFail = false
-
-    const replayed = await createTestDeadLetters(database).replayDeadLetter({
-      operationId: accepted.operationId,
-      actorId: 'operator:integration',
-      reason: 'steam is back',
-    })
-
-    if (replayed.outcome !== 'replayed') {
-      throw new Error('expected a dead letter replay')
-    }
-
-    expect(await runJobOnce(queue, job)).toBe('succeeded')
-
-    const replay = await queue.inspect(replayed.replayOperationId)
-
-    expect(replay.operation).toMatchObject({ kind: 'proof', status: 'succeeded' })
-    // a replay keeps the original's effect identity, so its effect is stored under the original operation
-    expect((await queue.inspect(accepted.operationId)).effects).toHaveLength(1)
-    expect(verified).toEqual([attemptId, attemptId])
-  })
-
-  test('accepts the new kind, verifies and records one effect', async () => {
+  test('verifies the attempt and records one effect', async () => {
     const attemptId = randomUUID()
     const verified: string[] = []
 
@@ -141,18 +100,18 @@ describe('primary player verification on the real queue', () => {
       verified.push(attempt)
     })('primary-player-verification')
 
-    const accepted = await acceptAttempt('primary-player-verification', attemptId)
+    const accepted = await acceptAttempt(attemptId)
 
     expect(await runJobOnce(queue, job)).toBe('succeeded')
 
     const state = await queue.inspect(accepted.operationId)
 
     expect(state.operation).toMatchObject({ kind: 'primary-player-verification', status: 'succeeded' })
-    expect(state.effects).toHaveLength(1)
+    expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(1)
     expect(verified).toEqual([attemptId])
   })
 
-  test('replays a dead-lettered new-kind row under its own kind', async () => {
+  test('replays a dead-lettered row under its own kind', async () => {
     const attemptId = randomUUID()
     let shouldFail = true
 
@@ -162,7 +121,7 @@ describe('primary player verification on the real queue', () => {
       }
     })('primary-player-verification')
 
-    const accepted = await acceptAttempt('primary-player-verification', attemptId, 1)
+    const accepted = await acceptAttempt(attemptId, 1)
 
     expect(await runJobOnce(queue, job)).toBe('dead_letter')
 
@@ -184,28 +143,32 @@ describe('primary player verification on the real queue', () => {
       kind: 'primary-player-verification',
       status: 'succeeded',
     })
+
+    // a replay keeps the original's effect identity, so its effect is stored under the original operation
+    expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(1)
   })
 
-  test('a proof row and a new-kind row for one attempt write the account once', async () => {
+  test('a second row for one attempt is refused as an effect conflict and writes the account once', async () => {
     const attemptId = randomUUID()
     const operationKey = `primary-player:${attemptId}`
     const resolved = new Set<string>()
     let accountWrites = 0
 
     // like the accounts module, which leaves an attempt that is no longer pending alone
-    const jobFor = createVerificationJobs(async (attempt) => {
+    const job = createVerificationJobs(async (attempt) => {
       if (resolved.has(attempt)) {
         return
       }
 
       resolved.add(attempt)
       accountWrites += 1
-    })
+    })('primary-player-verification')
 
-    const accept = (kind: 'proof' | 'primary-player-verification') =>
+    // the same operation key under another dedupe key, so both rows are accepted
+    const accept = (dedupeKey: string) =>
       queue.accept({
-        job: contractFor(kind),
-        dedupeKey: operationKey,
+        job: primaryPlayerVerificationContract,
+        dedupeKey,
         operationKey,
         workClass: 'interactive',
         payload: { value: attemptId },
@@ -213,28 +176,30 @@ describe('primary player verification on the real queue', () => {
         maxAttempts: 3,
       })
 
-    // a deploy can leave the old row queued while the new route accepts the same attempt again
-    const proofRow = await accept('proof')
-    const newKindRow = await accept('primary-player-verification')
+    const firstRow = await accept(`${operationKey}:first`)
+    const secondRow = await accept(`${operationKey}:second`)
 
-    expect(newKindRow.outcome).toBe('accepted')
+    expect(secondRow.outcome).toBe('accepted')
 
-    expect(await runJobOnce(queue, jobFor('proof'))).toBe('succeeded')
-    expect(await runJobOnce(queue, jobFor('primary-player-verification'))).toBe('dead_letter')
+    expect(await runJobOnce(queue, job)).toBe('succeeded')
+    expect(await runJobOnce(queue, job)).toBe('dead_letter')
 
-    const first = await queue.inspect(proofRow.operationId)
-    const second = await queue.inspect(newKindRow.operationId)
+    const first = await queue.inspect(firstRow.operationId)
+    const second = await queue.inspect(secondRow.operationId)
 
-    expect(first.operation).toMatchObject({ kind: 'proof', status: 'succeeded' })
-    expect(first.effects).toHaveLength(1)
+    expect(first.operation).toMatchObject({ status: 'succeeded' })
+    expect(await readProofEffectRows(database, firstRow.operationId)).toHaveLength(1)
 
     expect(second.operation).toMatchObject({
-      kind: 'primary-player-verification',
       status: 'dead_letter',
-      last_error: { code: 'effect_conflict' },
+      last_error: {
+        code: 'effect_conflict',
+        message: 'Operation key belongs to a different effect',
+        retryable: false,
+      },
     })
 
-    expect(second.effects).toHaveLength(0)
+    expect(await readProofEffectRows(database, secondRow.operationId)).toHaveLength(0)
     expect(accountWrites).toBe(1)
   })
 

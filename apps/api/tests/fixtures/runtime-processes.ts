@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+import { createPostgresAccounts } from '@brawltome/accounts'
 import type { Database } from '@brawltome/foundation'
 import {
   readRankingConfig,
@@ -156,4 +158,24 @@ export async function deferLeaderboardSchedules(database: Database): Promise<voi
   }
 
   await database.sql`UPDATE queue.schedules SET next_due_at = '2100-01-01T00:00:00Z'`
+}
+
+// a primary player verification attempt that already settled, so the worker's job for it only records its proof
+// effect and completes, with no call to Steam or Brawlhalla
+export async function settledVerificationAttempt(database: Database): Promise<string> {
+  const { accounts } = createPostgresAccounts(database)
+  const key = randomUUID()
+  const profile = { providerAccountId: `discord-${key}`, displayName: 'Runtime Test', avatarHash: null }
+
+  const { account } = await accounts.signInWithDiscord(profile)
+
+  const attempt = await accounts.beginPrimaryPlayerVerification({
+    accountId: account.id,
+    steamId: `steam-${key}`,
+    idempotencyKey: key,
+  })
+
+  await accounts.resolvePrimaryPlayerVerification(attempt.id, { resolve: async () => null })
+
+  return attempt.id
 }

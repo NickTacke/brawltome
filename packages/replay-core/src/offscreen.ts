@@ -1,6 +1,6 @@
 // the bubble the game draws at the edge of the screen for a player out of the camera's view, worked out from a replay
-// line. no Node APIs. the README's "Off screen" lists each rule with where it is in the game's code: Entity's `_-Y3P`
-// in 11.00, as `bhnative dump --code` prints it, which runs once a step for each player after they move
+// line. no Node APIs. OFFSCREEN below has each rule with where it is in the game's code: Entity's `_-Y3P` in 11.00,
+// as `bhnative dump --code` prints it, which runs once a step for each player after they move
 //
 // the game doesn't draw a second, smaller view of the player: it moves the player's own sprite to the bubble, at the
 // world's scale, and draws the bubble's art over it (the art's middle is white at 40 %). so a player in a bubble keeps

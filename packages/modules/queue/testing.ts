@@ -26,7 +26,7 @@ const testAdmission: AdmissionConfig = {
   },
 }
 
-type TestJobPayload = { value: string }
+export type TestJobPayload = { value: string }
 
 function parseTestJobPayload(value: unknown): TestJobPayload {
   if (typeof value !== 'object' || value === null || !('value' in value) || typeof value.value !== 'string') {
@@ -45,6 +45,9 @@ export function createTestJobContract(
 }
 
 export const testJobContract = createTestJobContract('test-job')
+
+// the old proof kind, which no module owns any more; tests use it as a scheduled job that writes one fenced effect row
+export const proofTestContract: JobContract<TestJobPayload> = { ...createTestJobContract('proof'), scheduled: true }
 
 // a kind other modules own, for queue tests that can't import those modules and don't care about the payload
 export function createPassthroughJobContract(kind: string): JobContract<unknown> {
