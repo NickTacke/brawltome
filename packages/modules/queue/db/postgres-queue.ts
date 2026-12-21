@@ -1,4 +1,5 @@
 import type { Database } from '@brawltome/foundation'
+import type { AppliedEffectFailure } from '../domain/failure-decision'
 import type { SucceededRetention } from '../domain/succeeded-retention'
 import type { ProofEffectStore } from '../jobs/complete-with-proof-effect'
 import type { Lease } from '../jobs/job-definition'
@@ -20,10 +21,10 @@ import { claimOperation } from './claim-operation'
 import { commitProofEffect } from './commit-proof-effect'
 import { configureAdmission } from './configure-admission'
 import { createSchedule } from './create-schedule'
-import { discoveryLeaseActive } from './discovery-lease-active'
 import { inspectOperation } from './inspect-operation'
 import { inspectSchedule } from './inspect-schedule'
 import { inspectTelemetry } from './inspect-telemetry'
+import { leaseActive } from './lease-active'
 import { listAwaitingInteractiveRefreshes } from './list-awaiting-interactive-refreshes'
 import type { AppliedLeaderboardEffects } from './materialize-due-schedules'
 import { materializeDueSchedules } from './materialize-due-schedules'
@@ -110,10 +111,10 @@ export function createPostgresRefreshOperations(
 
     commitProofEffect: (lease: Lease<{ value: string }>) => commitProofEffect(database, lease, options.proofEffects),
 
-    discoveryLeaseActive: (lease: Lease<unknown>) => discoveryLeaseActive(database, lease),
+    leaseActive: (lease: Lease<unknown>) => leaseActive(database, lease),
 
-    retryAppliedEffect: (lease: Lease<unknown>, retryDelayMs: number) =>
-      retryAppliedEffect(database, lease, retryDelayMs),
+    retryAppliedEffect: (lease: Lease<unknown>, failure: AppliedEffectFailure, retryDelayMs: number) =>
+      retryAppliedEffect(database, lease, failure, retryDelayMs),
 
     defer: (lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) =>
       deferOperation(database, lease, failure, retryDelayMs),

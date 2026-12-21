@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { Lease } from '../jobs/job-definition'
 
-export async function discoveryLeaseActive(database: Database, lease: Lease<unknown>): Promise<boolean> {
+export async function leaseActive(database: Database, lease: Lease<unknown>): Promise<boolean> {
   const client = database.sql
 
   const [result] = await client<Array<{ active: boolean }>>`

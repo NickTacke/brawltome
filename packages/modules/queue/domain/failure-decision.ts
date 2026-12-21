@@ -9,10 +9,13 @@ export type RetryTimings = {
   sourceUnavailableRetryMs: number
 }
 
+// an applied effect is retried until its owner acknowledges it, so its failure has no retryable flag
+export type AppliedEffectFailure = Pick<OperationFailure, 'code' | 'message'>
+
 export type FailureDecision =
   | { action: 'lease-lost' }
   | { action: 'complete' }
-  | { action: 'retry-applied-effect' }
+  | { action: 'retry-applied-effect'; failure: AppliedEffectFailure }
   | {
       action: 'defer'
       failure: OperationFailure

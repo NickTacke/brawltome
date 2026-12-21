@@ -269,18 +269,24 @@ describe('runOneJob', () => {
 
   test('runOneJob retries an applied effect for whichever kind asks, without spending the attempt', async () => {
     const { operations, operationId } = await acceptProofOperation()
+    const failure = { code: 'proof_acknowledgment_pending', message: 'Proof applied; acknowledgment pending' }
 
     const job = testJob({
       run: async () => {
         throw new Error('owner acknowledgment failed')
       },
-      decideFailure: async (): Promise<FailureDecision> => ({ action: 'retry-applied-effect' }),
+      decideFailure: async (): Promise<FailureDecision> => ({ action: 'retry-applied-effect', failure }),
     })
 
     // a long delay parks the row so later tests in this file don't claim it
     await runOneJob(operations, 'worker-applied-effect', createJobRegistry([job]), runOptions({ retryDelayMs: 60_000 }))
 
+    const [stored] = await database.sql<Array<{ last_error: unknown }>>`
+      SELECT last_error FROM queue.operations WHERE id = ${operationId}
+    `
+
     expect(await readOperation(operationId)).toEqual({ status: 'pending', attempt_count: 1 })
+    expect(stored.last_error).toEqual(failure)
   })
 
   test('runOneJob calls watcher.lost and aborts the signal when renewal reports lease-lost', async () => {

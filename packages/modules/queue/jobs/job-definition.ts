@@ -1,5 +1,5 @@
 import type { TransactionSql } from '@brawltome/foundation'
-import type { FailureDecision } from '../domain/failure-decision'
+import type { AppliedEffectFailure, FailureDecision } from '../domain/failure-decision'
 import type { SourceDomain } from '../domain/job-errors'
 import type {
   AdmissionConfig,
@@ -45,7 +45,11 @@ export type LeaseOperations = {
   renewWithAuthority(lease: Lease<unknown>, leaseMs: number): Promise<LeaseAuthorityResult>
   beginInteractiveSection(lease: Lease<unknown>, section: string): Promise<SectionCheckpointResult>
   commitInteractiveSection(lease: Lease<unknown>, section: string): Promise<TransitionResult>
-  retryAppliedEffect(lease: Lease<unknown>, retryDelayMs: number): Promise<TransitionResult>
+  retryAppliedEffect(
+    lease: Lease<unknown>,
+    failure: AppliedEffectFailure,
+    retryDelayMs: number,
+  ): Promise<TransitionResult>
   defer(lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number): Promise<TransitionResult>
   complete(lease: Lease<unknown>): Promise<TransitionResult>
   fail(lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number): Promise<TransitionResult>
