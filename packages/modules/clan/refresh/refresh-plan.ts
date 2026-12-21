@@ -1,6 +1,6 @@
 import type { ClanRefreshSection } from '../domain/refresh-section'
 
-export const clanRefreshTtlMs = 60 * 60 * 1_000
+const clanRefreshTtlMs = 60 * 60 * 1_000
 
 export type ClanRefreshPlan = {
   staleSections: ClanRefreshSection[]
