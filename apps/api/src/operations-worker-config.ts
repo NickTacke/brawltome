@@ -9,34 +9,8 @@ import type {
   LeaderboardDeepCrawlMode,
   WorkClass,
 } from '@brawltome/queue'
-import {
-  leaderboardDeepCrawlRegions,
-  maxLeaderboardDeepCrawlIntervalMs,
-  maxLeaderboardIntervalMs,
-  maxRankingRetentionBatch,
-  maxRankingRetentionHours,
-  minLeaderboardDeepCrawlIntervalMs,
-  minLeaderboardIntervalMs,
-  minRankingRetentionHours,
-  validateAdmissionConfig,
-} from '@brawltome/queue'
-import { defaultLeaderboardIntervalMs, defaultLeaderboardPageDepth } from '@brawltome/ranking'
-
-function strictBoolean(value: string | undefined, fallback: boolean, name: string): boolean {
-  if (value === undefined || value === '') {
-    return fallback
-  }
-
-  if (value === 'true') {
-    return true
-  }
-
-  if (value === 'false') {
-    return false
-  }
-
-  throw new Error(`${name} must be true or false`)
-}
+import { leaderboardDeepCrawlRegions, validateAdmissionConfig } from '@brawltome/queue'
+import type { LeaderboardConfig, LeaderboardDeepCrawlConfig, RankingRetentionConfig } from '@brawltome/ranking'
 
 export function readBrawlhallaV1RequestLimit(value: string | undefined): number {
   return parseBoundedInteger(value, {
@@ -134,7 +108,7 @@ const leaderboardModes = [
   { mode: '3v3', kind: 'leaderboard-3v3' },
 ] as const
 
-export function leaderboardScheduleDefinitions(config: { pageDepth: number; intervalMs: number; firstDueAt: string }) {
+export function leaderboardScheduleDefinitions(config: LeaderboardConfig) {
   const baseDueAt = new Date(config.firstDueAt).getTime()
 
   if (!Number.isFinite(baseDueAt)) {
@@ -153,15 +127,6 @@ export function leaderboardScheduleDefinitions(config: { pageDepth: number; inte
     payload: { pageDepth: config.pageDepth, intervalMs: config.intervalMs },
     provenance: { source: 'rankings-schedule', requestedBy: 'issue-202' },
   }))
-}
-
-export type RankingRetentionConfig = {
-  // false pauses retention: the schedule is disabled and leftover runs complete without deleting anything
-  enabled: boolean
-  retentionHours: number
-  maxGenerations: number
-  intervalMs: number
-  firstDueAt: string
 }
 
 // one maintenance run every 15 minutes, offset from the leaderboard windows, expires at most one bounded batch
@@ -194,20 +159,6 @@ export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshot
     provenance: { source: 'clan-weekly-snapshot-schedule', requestedBy: 'guild-last-week' },
     maxAttempts: 20,
   }
-}
-
-export type LeaderboardDeepCrawlConfig = {
-  // false disables the region schedules; runs already materialized still complete
-  enabled: boolean
-  intervalMs: number
-  firstDueAt: string
-  // pause after each page. pages took ~0.33 s unpaced in production, so 150 ms gives ~2 pages/s: a full 1v1 pass
-  // (~5,600 pages) in ~45 minutes at roughly 600 V1 calls per 5 minutes, well under the 1800 limit
-  pageDelayMs: number
-  // solo 2v2 (~800 pages) and fixed 2v2 teams (~2,600 pages) run less often so an hourly 1v1 pass still fits the hour
-  // on the single leaderboard slot
-  soloIntervalMs: number
-  teamsIntervalMs: number
 }
 
 // one crawl per region per interval, spread evenly so the regions never compete for V1 admission at once
@@ -288,16 +239,6 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
     }),
     jitterRatio: 0.2,
   }
-
-  // the weekly snapshot pauses between guilds as long as the deep crawl does between pages. A V1 call takes about
-  // 0.33 s, so a guild takes about 0.5 s: some 600 calls per 5 minutes, like the deep crawl, and about 40 minutes
-  // for production's 4,509 guilds
-  const deepCrawlPageDelayMs = parseBoundedInteger(env.DEEP_CRAWL_PAGE_DELAY_MS, {
-    name: 'DEEP_CRAWL_PAGE_DELAY_MS',
-    fallback: 150,
-    minimum: 0,
-    maximum: 5_000,
-  })
 
   // after a dead-lettered discovery reconciliation, wait 5 minutes (doubling per consecutive failure, capped at an
   // hour) before enqueueing another one instead of enqueueing again on every scheduler tick
@@ -390,62 +331,6 @@ export function readOperationsWorkerConfig(env: NodeJS.ProcessEnv) {
         maximum: 24 * 60 * 60 * 1000,
       }),
     },
-    leaderboard: {
-      pageDepth: parsePositiveInteger(env.LEADERBOARD_PAGE_DEPTH, {
-        name: 'LEADERBOARD_PAGE_DEPTH',
-        fallback: defaultLeaderboardPageDepth,
-        maximum: 20,
-      }),
-      intervalMs: parseBoundedInteger(env.LEADERBOARD_INTERVAL_MS, {
-        name: 'LEADERBOARD_INTERVAL_MS',
-        fallback: defaultLeaderboardIntervalMs,
-        minimum: minLeaderboardIntervalMs,
-        maximum: maxLeaderboardIntervalMs,
-      }),
-      firstDueAt: '2020-01-01T00:00:00.000Z',
-    },
-    rankingRetention: {
-      enabled: strictBoolean(env.RANKING_RETENTION_ENABLED, true, 'RANKING_RETENTION_ENABLED'),
-      retentionHours: parseBoundedInteger(env.RANKING_RETENTION_HOURS, {
-        name: 'RANKING_RETENTION_HOURS',
-        fallback: 24,
-        minimum: minRankingRetentionHours,
-        maximum: maxRankingRetentionHours,
-      }),
-      maxGenerations: parseBoundedInteger(env.RANKING_RETENTION_BATCH, {
-        name: 'RANKING_RETENTION_BATCH',
-        fallback: 20,
-        minimum: 1,
-        maximum: maxRankingRetentionBatch,
-      }),
-      intervalMs: 15 * 60 * 1000,
-      firstDueAt: '2020-01-01T00:05:00.000Z',
-    } satisfies RankingRetentionConfig,
-    deepCrawl: {
-      enabled: strictBoolean(env.DEEP_CRAWL_ENABLED, true, 'DEEP_CRAWL_ENABLED'),
-      intervalMs: parseBoundedInteger(env.DEEP_CRAWL_INTERVAL_MS, {
-        name: 'DEEP_CRAWL_INTERVAL_MS',
-        fallback: 60 * 60 * 1000,
-        minimum: minLeaderboardDeepCrawlIntervalMs,
-        maximum: maxLeaderboardDeepCrawlIntervalMs,
-      }),
-      // hourly windows start after the first 3-hour pass; regions then stay staggered across the hour
-      firstDueAt: '2026-10-07T19:30:00.000Z',
-      pageDelayMs: deepCrawlPageDelayMs,
-      soloIntervalMs: parseBoundedInteger(env.DEEP_CRAWL_SOLO_INTERVAL_MS, {
-        name: 'DEEP_CRAWL_SOLO_INTERVAL_MS',
-        fallback: 3 * 60 * 60 * 1000,
-        minimum: minLeaderboardDeepCrawlIntervalMs,
-        maximum: maxLeaderboardDeepCrawlIntervalMs,
-      }),
-      teamsIntervalMs: parseBoundedInteger(env.DEEP_CRAWL_TEAMS_INTERVAL_MS, {
-        name: 'DEEP_CRAWL_TEAMS_INTERVAL_MS',
-        fallback: 6 * 60 * 60 * 1000,
-        minimum: minLeaderboardDeepCrawlIntervalMs,
-        maximum: maxLeaderboardDeepCrawlIntervalMs,
-      }),
-    } satisfies LeaderboardDeepCrawlConfig,
-    clanWeeklySnapshot: { guildDelayMs: deepCrawlPageDelayMs },
     admission: validateAdmissionConfig(admission),
   }
 }

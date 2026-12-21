@@ -13,12 +13,13 @@ import {
   disableRankingRetentionSchedule,
   rankingModule,
   rankingRetentionContract,
+  readRankingConfig,
   reconcileRankingRetentionSchedule,
 } from '@brawltome/ranking'
 import { requestAdmissionModule } from '@brawltome/request-admission'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import postgres from 'postgres'
-import { rankingRetentionScheduleDefinition, readOperationsWorkerConfig } from '../src/operations-worker-config'
+import { rankingRetentionScheduleDefinition } from '../src/operations-worker-config'
 import { createTestQueue } from './fixtures/queue'
 
 const baseUrl = process.env.DATABASE_URL
@@ -1141,7 +1142,7 @@ describe('Ranking snapshot retention', () => {
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 30 * minute) })
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 15 * minute) })
 
-      const config = readOperationsWorkerConfig({ RANKING_RETENTION_BATCH: '2' }).rankingRetention
+      const config = readRankingConfig({ RANKING_RETENTION_BATCH: '2' }).retention
       const schedule = await reconcileRankingRetentionSchedule(database, rankingRetentionScheduleDefinition(config))
 
       expect(schedule.outcome).toBe('created')
@@ -1254,7 +1255,7 @@ describe('Ranking snapshot retention', () => {
 
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 30 * minute) })
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 15 * minute) })
-      const definition = rankingRetentionScheduleDefinition(readOperationsWorkerConfig({}).rankingRetention)
+      const definition = rankingRetentionScheduleDefinition(readRankingConfig({}).retention)
 
       expect(await disableRankingRetentionSchedule(database, definition.scheduleKey)).toEqual({ outcome: 'absent' })
       const schedule = await reconcileRankingRetentionSchedule(database, definition)
@@ -1335,7 +1336,7 @@ describe('Ranking snapshot retention', () => {
 
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 30 * minute) })
       await insertGeneration(sql, { mode: '1v1', windowAt: new Date(now.getTime() - 15 * minute) })
-      const config = readOperationsWorkerConfig({ RANKING_RETENTION_BATCH: '2' }).rankingRetention
+      const config = readRankingConfig({ RANKING_RETENTION_BATCH: '2' }).retention
 
       await reconcileRankingRetentionSchedule(database, rankingRetentionScheduleDefinition(config))
       await operations.materializeDueSchedules()
@@ -1470,7 +1471,7 @@ describe('Ranking snapshot retention', () => {
     const { sql, database } = await migratedDatabase()
 
     try {
-      const definition = rankingRetentionScheduleDefinition(readOperationsWorkerConfig({}).rankingRetention)
+      const definition = rankingRetentionScheduleDefinition(readRankingConfig({}).retention)
 
       await expect(
         reconcileRankingRetentionSchedule(database, {

@@ -182,6 +182,10 @@ module's name: clan's `byId` is `clan.byId` at `/rpc/clan/byId`, and `GET /v1/cl
 literal (`'clan' as const`), so `OrpcRouter` (in `router.ts`) keeps every procedure's types for a typed client. Without
 the literal the router type would accept any key.
 
+A module with settings exports a `read<Name>Config(env)`, such as ranking's `readRankingConfig`, which parses its own
+keys with their defaults and bounds. The app calls it once at startup and passes the result on, so a bad value stops
+the process before it serves or runs anything.
+
 A module builds each procedure on one of two bases from `@brawltome/foundation`: `publicProcedure` for what anyone
 may call, or `internalProcedure` for what only the site and the bot may call. The
 API works out `isInternalCaller` once per request from the `x-internal-secret` header, compared in constant time

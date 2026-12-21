@@ -58,6 +58,7 @@ import {
   disableRankingRetentionSchedule,
   fetchLeaderboardPage,
   readAppliedLeaderboardEffects,
+  readRankingConfig,
   reconcileLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardSchedule,
   reconcileRankingRetentionSchedule,
@@ -141,6 +142,7 @@ checkModuleList(workerModules)
 
 const telemetry = createRuntimeTelemetry('operations-worker')
 const workerConfig = readOperationsWorkerConfig(process.env)
+const rankingConfig = readRankingConfig(process.env)
 // three clients by role (main, lease renewals, discovery), sized in database-pools.ts to fit the connection budget
 const databases = createWorkerDatabases(configuredConnectionString, workerConfig)
 const brawlhallaV1RequestLimit = readBrawlhallaV1RequestLimit(process.env.BRAWLHALLA_V1_REQUEST_LIMIT)
@@ -212,14 +214,14 @@ const workerJobs = createWorkerJobs({
     teamModes: leaderboardRanked,
     progress: createLeaderboardDeepCrawlProgress(databases.main),
     slicePages: defaultDeepCrawlSlicePages,
-    pageDelayMs: workerConfig.deepCrawl.pageDelayMs,
+    pageDelayMs: rankingConfig.deepCrawl.pageDelayMs,
     retryTimings: {
       retryDelayMs: workerConfig.retryDelayMs,
       sourceUnavailableRetryMs: workerConfig.sourceUnavailableRetryMs,
     },
     telemetry,
   },
-  isRankingRetentionEnabled: workerConfig.rankingRetention.enabled,
+  isRankingRetentionEnabled: rankingConfig.retention.enabled,
   telemetry,
   discovery: {
     work: discovery,
@@ -234,7 +236,9 @@ const workerJobs = createWorkerJobs({
     weeklySnapshot: {
       snapshots: createPostgresWeeklySnapshots(databases.main),
       sliceGuilds: defaultClanWeeklySnapshotSliceGuilds,
-      guildDelayMs: workerConfig.clanWeeklySnapshot.guildDelayMs,
+      // a V1 call takes about 0.33 s, so pausing as long as the deep crawl does between pages keeps a guild at about
+      // 0.5 s: some 600 calls per 5 minutes, and about 40 minutes for production's 4,509 guilds
+      guildDelayMs: rankingConfig.deepCrawl.pageDelayMs,
       waitBetweenGuilds: waitForRenewal,
       waitBeforeGuildRetry: waitForRenewal,
       retryTimings: {
@@ -429,9 +433,9 @@ const discoveryReconciliationBackoff = createDiscoveryReconciliationBackoff({
   operationStatus: operations.operationStatus,
 })
 
-const leaderboardSchedules = leaderboardScheduleDefinitions(workerConfig.leaderboard)
-const rankingRetentionSchedule = rankingRetentionScheduleDefinition(workerConfig.rankingRetention)
-const deepCrawlSchedules = leaderboardDeepCrawlScheduleDefinitions(workerConfig.deepCrawl)
+const leaderboardSchedules = leaderboardScheduleDefinitions(rankingConfig.leaderboard)
+const rankingRetentionSchedule = rankingRetentionScheduleDefinition(rankingConfig.retention)
+const deepCrawlSchedules = leaderboardDeepCrawlScheduleDefinitions(rankingConfig.deepCrawl)
 
 // the same rolling-window usage request admission enforces and source_quota_used reports
 async function readV0SourceUsage() {
@@ -510,8 +514,8 @@ const planners = createPlanners({
       clanWeeklySnapshot: (schedule) => reconcileClanWeeklySnapshotSchedule(databases.main, schedule),
     },
     leaderboard: leaderboardSchedules,
-    rankingRetention: { config: workerConfig.rankingRetention, definition: rankingRetentionSchedule },
-    deepCrawl: { config: workerConfig.deepCrawl, definitions: deepCrawlSchedules },
+    rankingRetention: { config: rankingConfig.retention, definition: rankingRetentionSchedule },
+    deepCrawl: { config: rankingConfig.deepCrawl, definitions: deepCrawlSchedules },
     clanWeeklySnapshot: clanWeeklySnapshotScheduleDefinition(),
   },
   telemetry,
