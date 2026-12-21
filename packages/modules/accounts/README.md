@@ -15,6 +15,9 @@ The `accounts` schema:
 - `pinned_players`: each account's pins in order. A new pin is refused at 20, not counting the Primary Player
 - `proof_effects`: one row per finished verification job, written only while the job holds its lease
 
+The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_ledger`, `legacy_import_rejections` and
+`legacy_import_audit_events` behind. No code uses them, and a later migration can drop them.
+
 It also owns the `primary-player-verification` queue job.
 
 ## Layout
@@ -42,11 +45,12 @@ They keep one Discord user on one account, one player with one owner, and pins i
 The order matters. Every verification takes the account before the player, so two of them can't deadlock. Pins share
 the account lock with verification, so the Primary Player can't change while a pin is checked against it. A trigger
 on `primary_players` takes the same account lock on every insert, so other code that writes there must hold
-`account:<id>` before `player:<id>` too. Sessions take no advisory lock: each session write is a single statement.
+`account:<id>` before `player:<id>` too. A verification that found no player only locks the attempt's row, and
+sessions take no advisory lock: each session write is a single statement.
 
 ## What it exposes
 
-`index.ts` exports only what something outside the module uses:
+`index.ts` exports:
 
 - `accountsModule`: the module object (name, migrations and the oRPC procedures under `/account`)
 - `createPostgresAccounts`: the account use cases, the monitoring snapshot of verified players, the ids of players
@@ -62,4 +66,5 @@ on `primary_players` takes the same account lock on every insert, so other code 
 - `queue`: the verification job and its lease fence
 - `contracts` and `foundation`: the shared API types and database helpers
 
-The Discord and Steam calls live in the API, which passes the results in.
+The API talks to Discord and to Steam's sign-in and passes in the result. The operations worker passes in the resolver
+that finds the Brawlhalla player for a Steam account, and the verification job calls it.
