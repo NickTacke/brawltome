@@ -1,8 +1,7 @@
 # @brawltome/replay-viewer
 
 A React component that plays a Brawlhalla match back from the [BrawlTome replay API](https://api.brawltome.app/docs),
-in the game's own art: the legends in their skins, the objects and effects, and the level. It plays at game speed with
-the game's camera, scrubbing, frame steps, speeds from 0.25x to 2x, keyboard shortcuts and overlays.
+in the game's own art, with the game's camera, scrubbing, speeds from 0.25x to 2x and overlays.
 
 ## Install
 
@@ -15,30 +14,13 @@ where the API key lives.
 
 ## Example
 
-Answer one route on your server with `getReplay`:
+Answer one route on your server with `getReplay`, passing the status of a `BrawltomeApiError` on:
 
 ```ts
 // server: GET /replays/:id
-import { createClient } from '@brawltome/api-client'
+import { BrawltomeApiError, createClient } from '@brawltome/api-client'
 
 const brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })
-
-export const replay = async (id: string) => Response.json(await brawltome.getReplay(id))
-```
-
-and point the viewer at it:
-
-```tsx
-import { ReplayViewer } from '@brawltome/replay-viewer'
-
-<ReplayViewer src={`/replays/${parseId}`} />
-```
-
-`getReplay` throws a `BrawltomeApiError` for an unknown id or a spent rate limit. Answer with its status, so the
-viewer says the replay wasn't found, or asks again later:
-
-```ts
-import { BrawltomeApiError } from '@brawltome/api-client'
 
 export async function replay(id: string): Promise<Response> {
   try {
@@ -53,13 +35,20 @@ export async function replay(id: string): Promise<Response> {
 }
 ```
 
-The viewer asks the route again on its own while the replay is read and drawn, and plays it once it is ready. It asks
-after 3, 8 and 13 seconds, then every 10 seconds for two minutes and every 30 seconds after that, and stops after ten
-minutes with a Try again button. It doesn't ask while the tab is hidden. A route that answers 429, 502, 503 or 504,
-or a request that fails once the match is known, is asked again on the same schedule.
+and point the viewer at it:
 
-A page that has the answer already, from a server render, passes it as `replay`. With `src` too, the viewer asks
-`src` again until the replay is ready:
+```tsx
+import { ReplayViewer } from '@brawltome/replay-viewer'
+
+<ReplayViewer src={`/replays/${parseId}`} />
+```
+
+Until the replay is ready the viewer asks the route again: after 3, 8 and 13 seconds, then every 10 seconds for two
+minutes and every 30 seconds after that, for ten minutes in all. It doesn't ask while the tab is hidden. A 429, 502,
+503 or 504, or a request that fails once the match is known, is asked again on the same schedule.
+
+A server-rendered page passes the answer it has as `replay`. With `src` too, the viewer asks `src` until the replay
+is ready:
 
 ```tsx
 <ReplayViewer replay={await brawltome.getReplay(parseId)} src={`/replays/${parseId}`} />
@@ -67,18 +56,16 @@ A page that has the answer already, from a server render, passes it as `replay`.
 
 ## What it shows
 
-The viewer keeps one size in every state, so the page never moves when the replay arrives.
+The viewer keeps one size in every state.
 
 | Answer | Shows |
 | --- | --- |
-| `parsing` | "Reading replay" |
-| `drawing` | who plays, the map and the length, and "Drawing the match. About a minute.", or "Still drawing. Busy right now." after two minutes |
-| `ready` | the match, once the art for its first seconds has loaded. A player whose art is still on its way holds the clock |
-| `failed` | why, in a line, with who played when that is known |
-
-After ten minutes it shows "Still drawing. Try again later." with Try again. A route that answers 404 shows "Replay
-not found." Any other error before the match is known shows "Couldn't load this replay." with Try again. Art that
-fails to load shows "Couldn't draw this match." with Try again. Errors go to `onError`.
+| `parsing` | "Reading replay", and Try again after ten minutes |
+| `drawing` | the players, map and length, with "Drawing the match. About a minute.", and Try again after ten minutes |
+| `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading holds the clock |
+| `failed` | why, in a line, with the players when known |
+| a 404 from the route | "Replay not found." |
+| another error before the match is known, or art that fails to load | a line and Try again |
 
 ## Props
 
@@ -86,40 +73,33 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
-| `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown. A step lasts 16 ms; between two steps it's fractional |
+| `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown, 16 ms each; fractional between two |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 2 |
 | `loop` | `boolean` | `false` | start again at the end |
 | `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
-| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see below |
+| `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
-| `markers` | `ReplayMarker[]` | | moments to mark on the track: `{ id, step, color?, label? }`, each with its own `id`. Markers outside the match, and a second one with the same `id`, are left out. N and P move between them instead of the KOs, also with `controls` off |
-| `activeMarker` | `string` | | the id of the marker to draw stronger, such as the moment the page is showing |
-| `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the viewer moved to its step, or asked to through `onStepChange` when the page owns the step |
-| `controls` | `boolean` | `true` | the control bar under the stage, the play button over it and click to play |
-| `keyboard` | `boolean` | `true` | the shortcuts below |
-| `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar adds 48 px below it |
-| `onSeek` | `(step: number) => void` | | a seek the viewer's own controls or keys made: the track, a key, a marker, play at the end starting again. With the step it moved to, or asked for through `onStepChange` when the page owns the step, and before `onMarkerSelect`. Not the clock, nor the handle's calls |
+| `markers` | `ReplayMarker[]` | | `{ id, step, color?, label? }` to mark on the track. A marker outside the match, or with an `id` already used, is left out. N and P move between markers instead of KOs, also with `controls` off |
+| `activeMarker` | `string` | | the marker to draw stronger, by `id` |
+| `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the move to its step |
+| `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
+| `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
+| `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px |
+| `onSeek` | `(step: number) => void` | | a seek from the viewer's own controls or keys, a marker and play restarting at the end included. Before `onMarkerSelect`. Not playback, nor the handle's calls |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
 | `className`, `style` | | | on the outer element |
 
-Each value with a `default…` prop can be left to the viewer, or owned by the page: pass the value and its `on…Change`,
-and the viewer only moves when the page passes the new value back.
+To own a value that has a `default…` prop, pass it with its `on…Change`: the viewer then only moves when the page
+passes the new value back. With `step` owned, `onSeek` and `onMarkerSelect` fire once the viewer has asked through
+`onStepChange`. A new `src` starts over (first step, paused, default speed, camera and overlays) unless the page owns
+them.
 
-A new `src` starts over: the first step, paused, with the default speed, camera and overlays. To keep a viewer's
-speed, camera or overlays from one match to the next, control them with their `on…Change` props.
+## Handle
 
 A ref gives the handle once the replay is ready to play, and `null` before: `play()`, `pause()`, `toggle()`,
 `seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `playTo(step, options)`, `getStep()` and `getCanvas()`.
-
-`playTo` plays a moment and stops on it: from `options.from` (else the step shown) to `step`, where it pauses exactly,
-with the last `options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits
-until it is there. It resolves `'arrived'` on the step, or `'interrupted'` when a seek, a pause, a frame step, another
-`playTo`, a new replay or the viewer going away comes first; so does a `step` or `playing` the page owns and moves by
-itself (the step passed back rounded to a whole step counts as the viewer's). Playing on or changing the speed
-keeps it going. A step behind where it starts is landed on at once. A `NaN` step moves nothing and resolves
-`'interrupted'`, ending a `playTo` already running.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
@@ -129,29 +109,40 @@ const viewer = useRef<ReplayViewerHandle>(null)
 <button onClick={() => viewer.current?.playTo(knockoutStep, { from: knockoutStep - 125, slowMs: 400 })}>Watch the KO</button>
 ```
 
+`playTo` plays from `options.from` (else the step shown) to `step` and pauses exactly on it, with the last
+`options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits until it
+is there. A step behind where it starts is landed on at once.
+
+It resolves `'arrived'` on the step, or `'interrupted'` when one of these comes first:
+
+- a seek, a pause, a frame step, another `playTo`, a new replay or the viewer going away;
+- a `step` or `playing` the page owns and moves by itself. The step passed back rounded to a whole step counts as
+  the viewer's;
+- a `NaN` step, which moves nothing and also ends a `playTo` already running.
+
+Playing on or changing the speed keeps it going.
+
 ## Overlays
 
 | Name | Shows |
 | --- | --- |
-| `hud` | a tag over each player: name, damage in the game's colours, and stocks left in their own colour. Its toggle reads "Damage and stocks" |
-| `inputs` | the buttons each player holds and their move, along the bottom of the stage |
+| `hud` | name, damage and stocks left over each player |
+| `inputs` | the buttons each player holds and their move, along the bottom |
 | `trail` | the last `trailSteps` of each player's path |
-| `path` | each player's path through their current stock, from their latest spawn up to the step shown. Its toggle reads "Stock path" |
-| `stun` | a ring round players in the stun of their last launch, running down as the stun does. For a replay without launches, a dashed ring while a player is in hitstun |
-| `hitboxes` | each attack's hit shapes while they are out, in the attacker's colour |
-| `stage` | the collision lines, soft platforms dashed, and the blast zones: solid where a player in hitstun is knocked out, faint and dashed where one who isn't is. With it on, the whole-stage camera widens to the blast zones. Its toggle reads "Collision and blast zones" |
-| `hurtboxes` | the capsule the game tests hits against, at the steps it tested the player, mostly while a move is near them |
-| `launches` | through the stun, an arrow from where the player was hit, the way the hit sends them, longer the stronger it is, in the player's colour; a faint one for the angle before DI when DI turned it. Its toggle reads "Launch and DI" |
+| `path` | each player's path this stock, up to the step shown |
+| `stun` | a ring round a launched player, running down with the stun. Without launches in the replay, a dashed ring during hitstun |
+| `hitboxes` | each attack's hit shapes, in the attacker's colour |
+| `stage` | collision lines, soft platforms dashed, and blast zones: solid for a player in hitstun, faint and dashed for one who isn't. Widens the whole-stage camera to the blast zones |
+| `hurtboxes` | the capsule hits are tested against, at the steps the game tested the player |
+| `launches` | through the stun, an arrow from the hit along the launch, longer the stronger it is, and a faint one for the angle before DI |
 
-The View menu in the control bar shows a toggle for each overlay the replay has data for, with the camera, and the
-speed when the viewer is narrow.
+The View menu has a toggle for each overlay the replay has data for.
 
 ## Keyboard
 
-The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus. A click on the
-stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out, and
-the page's markers above it; with the track focused, the arrow keys move a second and Page Up and Page Down ten, even
-with `keyboard` off.
+Keys work while focus is inside the viewer, or after a click on it while nothing else has focus. The track marks
+each KO in the colour of the player knocked out. With the track focused, the arrow keys move a second and Page Up and
+Page Down ten, even with `keyboard` off.
 
 | Key | |
 | --- | --- |
@@ -160,15 +151,15 @@ with `keyboard` off.
 | Shift + ← → | one second |
 | J, L | five seconds |
 | Home, End | start, end |
-| N, P | two seconds before the next or previous KO. P again within a second goes one further back. With `markers`, the next or previous marker, the same way |
+| N, P | two seconds before the next or previous KO, or to the next or previous marker with `markers`. P again within a second goes one further back |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
 | F | fullscreen |
 
 ## Styling
 
-The viewer takes the page's font and reads these custom properties. Set them on the viewer (through `className` or
-`style`) or on any parent. Its elements have `btv-` classes for anything more:
+The viewer takes the page's font and reads these custom properties, set on it or on any parent. Its elements have
+`btv-` classes for anything more.
 
 | Property | Default | |
 | --- | --- | --- |
@@ -182,13 +173,6 @@ The viewer takes the page's font and reads these custom properties. Set them on 
 | `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
-
-```css
-.match-page {
-  --btv-background: #000;
-  --btv-text: #fff;
-}
-```
 
 ## License
 
