@@ -8,11 +8,25 @@ const insights = readInsights('duel-a')
 const stop = insights.insights.moments.find((moment) => moment.key === 'punish-2') ?? null
 
 // the victim, slot 1, stands at 100,300 and the attacker, slot 2, at 400,300
+// both in play until step 10, when the attacker is knocked out
 const timeline = {
   positions: { every: 1, 1: { from: 0, x: [100], y: [300] }, 2: { from: 0, x: [400], y: [300] } },
+  state: {
+    1: { status: [[0, 'live']] },
+    2: {
+      status: [
+        [0, 'live'],
+        [10, 'ko'],
+      ],
+    },
+  },
 }
 
-const frame = { step: 0, scale: 2, match: { timeline } } as unknown as OverlayFrame
+function frameAt(step: number, scale: number): OverlayFrame {
+  return { step, scale, match: { timeline } } as unknown as OverlayFrame
+}
+
+let frame = frameAt(0, 2)
 
 type Drawn = {
   arcs: Array<{ x: number; y: number; radius: number; color: string; isDashed: boolean }>
@@ -59,11 +73,42 @@ describe('the marks of a review stop', () => {
     const { arcs, texts } = drawnBy(reviewMarksOf(insights, stop, null))
 
     expect(arcs).toEqual([
-      { x: 100, y: 220, radius: 17, color: slotColour(1), isDashed: false },
-      { x: 400, y: 220, radius: 17, color: slotColour(2), isDashed: true },
+      { x: 100, y: 220, radius: 108, color: slotColour(1), isDashed: false },
+      { x: 400, y: 220, radius: 108, color: slotColour(2), isDashed: true },
     ])
 
     expect(texts).toEqual([])
+  })
+
+  test('rings nobody who is knocked out, and keeps the ring big enough to read when zoomed out', () => {
+    frame = frameAt(12, 0.05)
+
+    const { arcs } = drawnBy(reviewMarksOf(insights, stop, null))
+
+    frame = frameAt(0, 2)
+
+    expect(arcs).toEqual([{ x: 100, y: 220, radius: 16 / 0.05, color: slotColour(1), isDashed: false }])
+  })
+
+  test('leaves out a hit whose spot was clamped to the edge of the box', () => {
+    const moment = insights.insights.moments.find((entry) => entry.key === 'punish-2') ?? null
+    const edgeHit = insights.insights.stage.marks.hits.find((hit) => hit.punishIndex === 2)
+
+    if (!moment || !edgeHit) {
+      throw new Error('no punish-2 in the fixture')
+    }
+
+    const edged = structuredClone(insights)
+
+    for (const hit of edged.insights.stage.marks.hits) {
+      if (hit.punishIndex === 2 && hit.timeMs === edgeHit.timeMs) {
+        hit.x = 1
+      }
+    }
+
+    const { texts } = drawnBy(reviewMarksOf(edged, moment, moment))
+
+    expect(texts).toEqual(['2'])
   })
 
   test('numbers its hits where they landed once stood on', () => {
