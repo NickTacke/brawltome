@@ -126,6 +126,7 @@ describe('oRPC router built from a module list', () => {
       'leaderboardPage',
       'recentActivityPage',
       'recentActivityMovers',
+      'dayClimbers',
     ])
   })
 

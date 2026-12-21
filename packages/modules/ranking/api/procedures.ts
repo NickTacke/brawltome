@@ -1,4 +1,5 @@
 import {
+  dayClimbersSchema,
   leaderboardOutputSchema,
   leaderboardPageInputSchema,
   leaderboardPageSize,
@@ -11,17 +12,26 @@ import {
   playerReferenceByIdInputSchema,
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
-import { internalProcedure } from '@brawltome/foundation'
+import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresPlayerReferences, readPlayerRankedProfile } from '@brawltome/player'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { withOfficialValhallanTier } from '../domain/official-tier'
+import { readNamedDayClimbers } from './read-named-day-climbers'
 import { readNamedLeaderboard } from './read-named-leaderboard'
 import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-recent-activity'
+
+// the boards are scanned this often
+const dayClimbersLifetimeMs = 15 * 60 * 1000
 
 export function createRankingProcedures(runtime: ModuleRuntime) {
   const { queries } = createPostgresRanking(runtime.database)
   const references = createPostgresPlayerReferences(runtime.database)
+
+  const cachedDayClimbers = createReadCache(
+    () => readNamedDayClimbers(runtime.database.sql, references),
+    dayClimbersLifetimeMs,
+  )
 
   const rankedById = internalProcedure
     .route({
@@ -99,5 +109,16 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     .output(leaderboardRecentMoversOutputSchema)
     .handler(({ input }) => readNamedRecentMovers(queries, references, input))
 
-  return { rankedById, boardRanksById, leaderboardPage, recentActivityPage, recentActivityMovers }
+  const dayClimbers = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/climbers',
+      operationId: 'ranking.dayClimbers',
+      summary: "Who gained the most 1v1 rating over the last day on each region's board",
+      tags: ['ranking'],
+    })
+    .output(dayClimbersSchema)
+    .handler(() => cachedDayClimbers())
+
+  return { rankedById, boardRanksById, leaderboardPage, recentActivityPage, recentActivityMovers, dayClimbers }
 }
