@@ -187,8 +187,8 @@ keys with their defaults and bounds. A fact the app owns, such as an API's rate 
 The app calls it once at startup and passes the result on, so a bad value stops the process before it serves or runs
 anything.
 
-Modules with queue jobs are moving to one `create<Name>Jobs(dependencies)` each, such as clan's `createClanJobs`,
-which builds all of the module's jobs from the dependencies it declares. The operations worker's `worker/job-list.ts`
+Each module with queue jobs exports one `create<Name>Jobs(dependencies)`, such as clan's `createClanJobs`, which
+builds all of the module's jobs from the dependencies it declares. The operations worker's `worker/job-list.ts`
 fills them, for example by wrapping the Brawlhalla client so each request passes the running job's source admission,
 and concatenates the lists.
 
