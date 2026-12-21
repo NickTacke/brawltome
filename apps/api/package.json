@@ -28,6 +28,7 @@
     "@brawltome/replay-api": "workspace:*",
     "@brawltome/replays": "workspace:*",
     "@brawltome/request-admission": "workspace:*",
+    "@brawltome/s3": "workspace:*",
     "@brawltome/statistics": "workspace:*",
     "@brawltome/telemetry": "workspace:*",
     "@orpc/contract": "1.16.2",

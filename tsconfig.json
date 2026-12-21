@@ -14,6 +14,7 @@
       "@brawltome/foundation/migrations": ["./packages/foundation/migrations/index.ts"],
       "@brawltome/foundation/testing": ["./packages/foundation/testing.ts"],
       "@brawltome/bhapi": ["./packages/bhapi/src/index.ts"],
+      "@brawltome/s3": ["./packages/s3/index.ts"],
       "@brawltome/telemetry": ["./packages/telemetry/src/index.ts"],
       "@brawltome/telemetry/node": ["./packages/telemetry/src/node.ts"],
       "@brawltome/player": ["./packages/modules/player/index.ts"],

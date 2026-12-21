@@ -1,5 +1,5 @@
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
-import { createS3ObjectStore } from '../object-store'
+import { createS3ObjectStore } from '../index'
 
 type StoredObject = {
   body: Uint8Array<ArrayBuffer>

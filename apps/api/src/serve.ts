@@ -8,7 +8,7 @@ import {
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
 import type { Migration } from '@brawltome/foundation'
-import { checkModuleList, createS3ObjectStore, listPublicApiSections } from '@brawltome/foundation'
+import { checkModuleList, listPublicApiSections } from '@brawltome/foundation'
 import {
   createPlayerRefreshReservations,
   createPlayerRefreshSettledListener,
@@ -22,6 +22,7 @@ import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
 import { createReplayJobs, inspectReplayQueue, readReplaysConfig } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
+import { createS3ObjectStore } from '@brawltome/s3'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'

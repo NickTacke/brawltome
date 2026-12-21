@@ -53,6 +53,7 @@ COPY apps/discord-bot/package.json apps/discord-bot/
 COPY apps/replay-worker/package.json apps/replay-worker/
 COPY apps/site/package.json apps/site/
 COPY packages/bhapi/package.json packages/bhapi/
+COPY packages/s3/package.json packages/s3/
 COPY packages/telemetry/package.json packages/telemetry/
 COPY packages/modules/accounts/package.json packages/modules/accounts/
 COPY packages/modules/analytics/package.json packages/modules/analytics/

@@ -5,7 +5,7 @@ export type { Migration } from './migration'
 export type { BrawltomeModule, PublicApiSection } from './module'
 export { checkModuleList, listPublicApiSections } from './module'
 export type { ModuleLogger, ModuleRuntime } from './module-runtime'
-export { createS3ObjectStore, type ObjectStore, type S3ObjectStoreOptions } from './object-store'
+export type { ObjectStore } from './object-store'
 export {
   apiKeySecuritySchemeName,
   internalProcedure,
