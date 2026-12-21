@@ -32,3 +32,10 @@ export function damageColour(damage: number): string {
 
   return `rgb(${mixed.join(' ')})`
 }
+
+// the game's red goes too dark to read as text on the page
+const mostTextDamage = 160
+
+export function damageTextColour(damage: number): string {
+  return damageColour(Math.min(damage, mostTextDamage))
+}

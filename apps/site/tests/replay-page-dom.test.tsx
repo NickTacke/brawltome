@@ -1,0 +1,183 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import type { MatchDetailContract } from '@brawltome/contracts'
+import type { ReplayTimelineInput } from '@brawltome/replay-core'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { createMemoryHistory, createRouter, RouterContextProvider } from '@tanstack/react-router'
+import { act } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import { MatchByKind } from '../src/components/match/MatchByKind'
+import { LazyReplayPage } from '../src/components/match/page/lazy-replay-page'
+import { routeTree } from '../src/routeTree.gen'
+import { matchDetailOf } from './match-fixtures'
+
+type Art = MatchDetailContract['art']
+
+// a real ranked match as the replay api answers it, the one the viewer's demo plays
+const demoReplay = resolve(import.meta.dir, '../../../packages/replay-viewer/demo/public/duel.replay.json.gz')
+const demo: { timeline: ReplayTimelineInput } = JSON.parse(gunzipSync(readFileSync(demoReplay)).toString('utf8'))
+const readyArt: Art = { state: 'ready', manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test/' }
+const match = matchDetailOf('duel-a', readyArt)
+
+const swappedGlobals = [
+  'fetch',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'IS_REACT_ACT_ENVIRONMENT',
+  'IntersectionObserver',
+] as const
+
+let globalsBefore: Map<string, PropertyDescriptor | undefined>
+let root: Root
+let container: HTMLElement
+let timelineAnswer: () => Response
+let artAnswer: () => Promise<Response>
+
+// the art never arrives, so the viewer waits on its first frame
+const neverAnswers = () => new Promise<Response>(() => {})
+
+beforeEach(() => {
+  artAnswer = neverAnswers
+})
+
+beforeAll(async () => {
+  globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
+
+  GlobalRegistrator.register()
+
+  const answer = async (url: string) => (String(url).includes('/timeline/') ? timelineAnswer() : artAnswer())
+
+  Object.assign(globalThis, {
+    IS_REACT_ACT_ENVIRONMENT: true,
+    fetch: answer,
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => undefined,
+  })
+
+  await LazyReplayPage.preload?.()
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+
+  for (const [name, descriptor] of globalsBefore) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
+  }
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  container.remove()
+})
+
+async function open(shown: MatchDetailContract, timeline: Partial<ReplayTimelineInput> = {}): Promise<void> {
+  const router = createRouter({ routeTree, history: createMemoryHistory() })
+
+  timelineAnswer = () => Response.json({ ...demo.timeline, ...timeline })
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+
+  await act(async () => {
+    root.render(
+      <RouterContextProvider router={router}>
+        <MatchByKind match={shown} isNewPage />
+      </RouterContextProvider>,
+    )
+
+    await Bun.sleep(20)
+  })
+}
+
+const seekLine = () => container.querySelector('[aria-label="Seek"]')
+
+describe('the match page with ?page=new', () => {
+  test('plays the replay with the stocks as its only seek line', async () => {
+    await open(match)
+
+    expect(container.querySelector('.btv canvas')).not.toBeNull()
+    expect(container.querySelectorAll('[role="slider"]')).toHaveLength(1)
+    expect(seekLine()).not.toBeNull()
+  })
+
+  test('plays a replay from before casts, hitboxes and the stage were recorded', async () => {
+    await open(match, { casts: null, hitboxes: null, hurtboxes: null, launches: null, motion: null, stage: null })
+
+    expect(container.querySelector('.btv canvas')).not.toBeNull()
+  })
+
+  test('keeps the page round a replay that cannot be played', async () => {
+    await open({ ...match, timelinePath: null })
+
+    expect(container.textContent).toContain("Custom games can't be played back.")
+    expect(container.textContent).toContain('Player A')
+    expect(seekLine()).not.toBeNull()
+
+    await act(async () => {
+      seekLine()?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 0 }))
+    })
+
+    // only the time: no picture that never comes, and no damage read from nowhere
+    expect(seekLine()?.textContent).toContain('0:00')
+    expect(seekLine()?.querySelector('canvas')).toBeNull()
+  })
+
+  test('leaves no room for pictures while the art fails to load', async () => {
+    const report = spyOn(globalThis, 'reportError').mockImplementation(() => {})
+
+    const hover = () =>
+      act(async () => {
+        seekLine()?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 0 }))
+      })
+
+    artAnswer = async () => new Response('', { status: 404 })
+    await open(match)
+    await hover()
+    report.mockRestore()
+
+    expect(container.textContent).toContain("Couldn't draw this match.")
+    expect(seekLine()?.querySelector('canvas')).toBeNull()
+
+    artAnswer = neverAnswers
+    await act(async () => container.querySelector<HTMLElement>('.btv-retry')?.click())
+    await hover()
+
+    expect(seekLine()?.querySelector('canvas')).not.toBeNull()
+  })
+
+  test('says so while the match is drawn, and when that failed', async () => {
+    await open({ ...match, art: { state: 'queued', manifestUrl: null, baseUrl: null } })
+    expect(container.textContent).toContain('Drawing the match.')
+
+    await act(async () => root.unmount())
+    container.remove()
+
+    await open({ ...match, art: { state: 'failed', manifestUrl: null, baseUrl: null } })
+    expect(container.textContent).toContain("Couldn't draw this match.")
+  })
+
+  test('keeps the page when the replay fails to download', async () => {
+    const report = spyOn(console, 'error').mockImplementation(() => {})
+
+    // not a timeline, so it isn't asked for again
+    await open(match, { stepMs: undefined })
+    report.mockRestore()
+
+    expect(container.querySelector('.btv canvas')).toBeNull()
+    expect(container.textContent).toContain('Player A')
+  })
+
+  test('leaves a match without insights, as a free-for-all, on the plain page', async () => {
+    await open({ ...match, insights: null })
+
+    expect(container.querySelector('.btv')).toBeNull()
+    expect(container.querySelector('h1')?.textContent).toBe(match.mapName)
+  })
+})
