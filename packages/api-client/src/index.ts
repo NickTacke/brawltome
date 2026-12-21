@@ -2,6 +2,7 @@ export type { BrawltomeClient, ClientOptions, FetchFunction, ReplayFile } from '
 export { createClient, DEFAULT_BASE_URL } from './client'
 export type { BrawltomeErrorCode } from './errors'
 export { BrawltomeApiError } from './errors'
+export type { Replay, ReplayArtFiles, ReplayFailureReason, ReplayState } from './replay'
 export type {
   ApiErrorCode,
   ArtState,

@@ -27,7 +27,15 @@ export function createFetchMock(responses: Array<Response | ((init: RequestInit)
 
 export const parseId = '0b7e5c3a-8f1d-4f1e-9a3c-2d6b8e4f1a20'
 
-export function parseBody(status: 'queued' | 'done' | 'failed' | 'expired') {
+export type ArtBody = { state: string; manifestUrl: string | null; baseUrl: string | null }
+
+export const artBaseUrl = 'https://art.brawltome.app'
+
+export function artBody(state: string, manifestUrl: string | null = null): ArtBody {
+  return { state, manifestUrl, baseUrl: state === 'none' ? null : artBaseUrl }
+}
+
+export function parseBody(status: 'queued' | 'done' | 'failed' | 'expired', art: ArtBody | null = null) {
   const isDone = status === 'done'
 
   return {
@@ -37,5 +45,6 @@ export function parseBody(status: 'queued' | 'done' | 'failed' | 'expired') {
     build: isDone ? '1.2.0' : null,
     isReliable: isDone ? true : null,
     failure: status === 'failed' ? 'parse-failed' : null,
+    art: isDone ? art : null,
   }
 }
