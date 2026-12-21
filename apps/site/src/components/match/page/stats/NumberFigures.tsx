@@ -125,7 +125,7 @@ export function BestFigure({ numbers, most }: OwnFigureProps) {
       <span className="block max-lg:flex max-lg:items-center max-lg:gap-3">
         <Big isMost={best.damage === most}>{formatDamage(best.damage)}</Big>
         <span className="mt-2.5 block min-w-0 max-lg:mt-0">
-          <MoveChips hits={best.opening.hits} attacker={slot} />
+          <MoveChips hits={best.hits} attacker={slot} />
         </span>
       </span>
     </Figure>

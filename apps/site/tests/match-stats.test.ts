@@ -44,6 +44,36 @@ describe('the match in numbers', () => {
       { ...opening, target: 4, startMs: 5000, endMs: 6000, damage: 70 },
     ]
 
-    expect(bestStringOf({ ...story, openings }, 1)).toEqual({ opening, targets: [2, 4], damage: 110 })
+    expect(bestStringOf({ ...story, openings }, 1)).toMatchObject({ opening, targets: [2, 4], damage: 110 })
+  })
+
+  test('shows every move behind its damage, and one that hit both enemies once', () => {
+    const [first] = story.openings
+
+    if (!first) {
+      throw new Error('the fixture has no opening')
+    }
+
+    const hitOf = (code: string, damage: number, offsetMs: number) => ({
+      code,
+      weapon: 'Axe',
+      damage,
+      offsetMs,
+      isTrue: false,
+    })
+
+    const both = { ...first, attacker: 1, startMs: 1000 }
+    const onOne = [hitOf('nlight', 10, 0), hitOf('dlight', 12, 900)]
+    const onOther = [hitOf('nlight', 10, 16), hitOf('nsig', 20, 1800)]
+
+    const openings = [
+      { ...both, target: 2, endMs: 1900, damage: 22, hits: onOne },
+      { ...both, target: 4, endMs: 2800, damage: 30, hits: onOther },
+    ]
+
+    const best = bestStringOf({ ...story, openings }, 1)
+
+    expect(best?.hits.map(({ code, damage }) => `${code} ${damage}`)).toEqual(['nlight 20', 'dlight 12', 'nsig 20'])
+    expect(best?.damage).toBe(52)
   })
 })
