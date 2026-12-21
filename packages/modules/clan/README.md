@@ -82,7 +82,8 @@ Discord bot, both in `apps/api/src/orpc`. The refresh runs on the queue as the `
 `jobs/clan-refresh-job.ts`.
 
 1. The API reads the clan and asks `planClanRefresh` for its stale sections. `requestInteractiveClanRefresh` waits on
-   a refresh with the same key, or verifies and charges the caller and reserves and activates a new one..
+   a refresh with the same key, or verifies and charges the caller and reserves and activates a new one. A
+   reservation the caller was charged for but that never got activated is activated then.
 2. The operations worker leases the operation. `prepareRefreshEffect` records the lease in `refresh_effects`.
 3. `processRefreshClanSection` calls the source and publishes the section. If the lease was lost, the publish is
    fenced and writes nothing. If the fetch fails, the stored section stays and only the check is recorded. A

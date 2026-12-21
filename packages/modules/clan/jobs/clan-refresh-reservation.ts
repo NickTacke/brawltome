@@ -6,6 +6,7 @@ import type {
   TransitionResult,
 } from '@brawltome/queue'
 import {
+  activateAdmitted,
   activateReserved,
   findActiveOperation,
   interactiveRefreshMaxAttempts,
@@ -54,6 +55,11 @@ export function activateClanRefresh(
   return activateReserved(database, { operationId, reservationToken, kinds: clanRefreshKinds })
 }
 
+// for a reservation the requester was charged for whose activation never happened
+export function activateAdmittedClanRefresh(database: Database, operationId: string): Promise<TransitionResult> {
+  return activateAdmitted(database, { operationId, kinds: clanRefreshKinds })
+}
+
 export function rejectClanRefresh(
   database: Database,
   operationId: string,
@@ -77,6 +83,8 @@ export function createClanRefreshReservations(database: Database) {
 
     activateClanRefresh: (operationId: string, reservationToken: string) =>
       activateClanRefresh(database, operationId, reservationToken),
+
+    activateAdmittedClanRefresh: (operationId: string) => activateAdmittedClanRefresh(database, operationId),
 
     rejectClanRefresh: (operationId: string, reservationToken: string, reason: string) =>
       rejectClanRefresh(database, operationId, reservationToken, reason),

@@ -33,17 +33,21 @@ function poll(operationId: string): RefreshOutcomeContract {
   return { outcome: 'alreadyRefreshing', operationId, retry: { kind: 'poll', afterSeconds: 2 } }
 }
 
-// false only for an expired reservation nobody was charged for: reserving again expires it and makes a new one
+// false only for an expired reservation nobody was charged for: reserving again expires it and makes a new one.
+// one the requester was charged for but that never got activated, because the request died in between, is
+// activated here so it runs instead of being waited on forever
 async function isStillActive(request: InteractiveClanRefreshRequest, active: ActiveClanRefresh): Promise<boolean> {
   if (!active.awaitingAdmission) {
     return true
   }
 
-  if (!active.reservationExpired) {
+  if (await request.hasAdmission(active.operationId)) {
+    await request.reservations.activateAdmittedClanRefresh(active.operationId)
+
     return true
   }
 
-  return request.hasAdmission(active.operationId)
+  return !active.reservationExpired
 }
 
 async function reserveOwnRefresh(
