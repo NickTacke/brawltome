@@ -178,7 +178,8 @@ replay itself stays where it is. Size the canvas first; the view is cut to its s
 const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y: 0, width: 1600, height: 900 } })
 ```
 
-It returns `false` while some of the art is still loading, so draw it again a little later.
+It returns `false` while some of the art is still loading, so draw it again a little later. It also stays `false` when
+the match's art failed to load or the canvas has no size, so stop trying after a while.
 
 | Option | |
 | --- | --- |
