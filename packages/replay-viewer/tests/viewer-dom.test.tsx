@@ -165,10 +165,11 @@ describe('uncontrolled', () => {
     expect(button('Play')).toBeDefined()
   })
 
-  test('the step buttons move one whole step and pause', () => {
+  test('a frame step moves one whole step and pauses', () => {
     const { handle } = render({ defaultPlaying: true, defaultStep: 100.4 })
 
-    act(() => button('Step forward').click())
+    button('Pause').focus()
+    press('.')
 
     expect(stepOf(handle)).toBe(101)
     expect(button('Play')).toBeDefined()
@@ -180,7 +181,8 @@ describe('controlled', () => {
     const changes: number[] = []
     const { handle, rerender } = render({ step: 100, onStepChange: (step) => changes.push(step) })
 
-    act(() => button('Step forward').click())
+    button('Play').focus()
+    press('.')
 
     expect(changes).toEqual([101])
     expect(stepOf(handle)).toBe(100)
@@ -246,7 +248,7 @@ describe('the keyboard', () => {
   test('acts while focus is inside the viewer', () => {
     const { handle } = render({ defaultStep: 50 })
 
-    button('Step back').focus()
+    button('Play').focus()
     press('.')
     press('.')
     press('l')
@@ -267,7 +269,7 @@ describe('the keyboard', () => {
     expect(stepOf(handle)).toBe(50)
 
     rerender({ defaultStep: 50, keyboard: false })
-    button('Step back').focus()
+    button('Play').focus()
     press('.')
 
     expect(stepOf(handle)).toBe(50)
@@ -356,6 +358,8 @@ test('overlay toggles change what the viewer shows', () => {
 
   expect(container.querySelector('.btv-inputs')).toBeNull()
 
+  act(() => button('View').click())
+
   const inputs = [...container.querySelectorAll('label')].find((label) => label.textContent === 'Inputs')
 
   act(() => inputs?.click())
@@ -372,6 +376,7 @@ test('the inputs sit on the stage, so turning them on never grows the page', () 
 
 test('the hud toggle says what it shows', () => {
   render()
+  act(() => button('View').click())
 
   const labels = [...container.querySelectorAll('label')].map((label) => label.textContent)
 
@@ -506,6 +511,64 @@ test('art that arrives later draws the paused frame again when the adapter asks'
   act(() => redraw())
 
   expect(players.length).toBeGreaterThan(drawsBefore)
+})
+
+describe('the control bar', () => {
+  test('marks each KO on the track in the colour of the player knocked out', () => {
+    render({ players: [{ slot: 1, color: '#e5484d' }] })
+
+    const ticks = [...container.querySelectorAll<HTMLElement>('.btv-track-ko')]
+
+    expect(ticks.map((tick) => tick.style.background)).toEqual(['#e5484d'])
+    expect(ticks[0]?.style.left).toBe(`${(400 / 625) * 100}%`)
+  })
+
+  test('N jumps to two seconds before the next KO, P back', () => {
+    const { handle } = render({ defaultStep: 10 })
+
+    button('Play').focus()
+    press('n')
+
+    expect(stepOf(handle)).toBe(400 - 125)
+
+    press('n')
+
+    expect(stepOf(handle)).toBe(400 - 125)
+
+    act(() => handle.current?.seek(500))
+    press('p')
+
+    expect(stepOf(handle)).toBe(400 - 125)
+  })
+
+  test('the stage plays from a click, and the play button over it goes once it has started', () => {
+    const { handle } = render()
+
+    expect(container.querySelector('.btv-start')).not.toBeNull()
+
+    act(() => container.querySelector('canvas')?.click())
+    runFrames(2)
+
+    expect(stepOf(handle)).toBeGreaterThan(0)
+    expect(container.querySelector('.btv-start')).toBeNull()
+  })
+
+  test('the view menu holds the camera and closes on Escape', () => {
+    const cameras: string[] = []
+
+    render({ onCameraChange: (camera) => cameras.push(camera) })
+    act(() => button('View').click())
+    act(() => button('Whole stage').click())
+
+    expect(cameras).toEqual(['stage'])
+    expect(button('View').getAttribute('aria-expanded')).toBe('true')
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+
+    expect(button('View').getAttribute('aria-expanded')).toBe('false')
+  })
 })
 
 describe('the public viewer', () => {

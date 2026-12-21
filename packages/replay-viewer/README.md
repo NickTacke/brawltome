@@ -96,7 +96,7 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
 | `controls` | `boolean` | `true` | the control bar under the stage |
 | `keyboard` | `boolean` | `true` | the shortcuts below |
-| `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar adds height below it |
+| `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar adds 48 px below it |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
 | `className`, `style` | | | on the outer element |
 
@@ -120,19 +120,21 @@ const viewer = useRef<ReplayViewerHandle>(null)
 
 | Name | Shows |
 | --- | --- |
-| `hud` | each player's name, damage and stocks, over the top of the stage. Its toggle reads "Damage and stocks" |
+| `hud` | a tag over each player: name, damage in the game's colours, and stocks left in their side's colour. Its toggle reads "Damage and stocks" |
 | `inputs` | the buttons each player holds and their move, along the bottom of the stage |
 | `trail` | the last `trailSteps` of each player's path |
-| `path` | each player's path through their current stock, from their latest spawn up to the step shown |
+| `path` | each player's path through their current stock, from their latest spawn up to the step shown. Its toggle reads "Stock path" |
 | `stun` | a ring on players in hitstun |
 | `hitboxes`, `hurtboxes` | attack and body shapes |
 | `launches` | the launch angle, the angle after DI, and the stun left |
 
-The control bar shows a toggle for each overlay the replay has data for. Hurtboxes and launches aren't in replays yet.
+The View menu in the control bar shows a toggle for each overlay the replay has data for, with the camera, and the
+speed when the viewer is narrow. Hurtboxes and launches aren't in replays yet.
 
 ## Keyboard
 
-The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus.
+The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus. A click on the
+stage plays or pauses. The track marks each KO in the colour of the player knocked out.
 
 | Key | |
 | --- | --- |
@@ -141,22 +143,26 @@ The viewer takes keys while focus is inside it, or after it was clicked while no
 | Shift + ← → | one second |
 | J, L | five seconds |
 | Home, End | start, end |
+| N, P | two seconds before the next or previous KO |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
+| F | fullscreen |
 
 ## Styling
 
-The viewer's elements have `btv-` classes and read these custom properties. Set them on the viewer (through
-`className` or `style`) or on any parent:
+The viewer takes the page's font and reads these custom properties. Set them on the viewer (through `className` or
+`style`) or on any parent. Its elements have `btv-` classes for anything more:
 
 | Property | Default | |
 | --- | --- | --- |
 | `--btv-background` | `#0f1012` | behind the stage and controls |
-| `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the HUD and input panels over the stage |
+| `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the play button and input panels over the stage |
 | `--btv-text` | `#e8e9ec` | |
-| `--btv-muted` | `#9a9ea8` | stocks, time, labels |
+| `--btv-muted` | `#9a9ea8` | the total time, labels |
 | `--btv-line` | `#2a2d33` | borders |
-| `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | buttons and selects |
+| `--btv-control`, `--btv-control-hover` | `#1d1f24`, `#272a30` | the View menu, and buttons under the pointer |
+| `--btv-accent` | `#e8e9ec` | the played part of the track, and ticked boxes |
+| `--btv-radius` | `6px` | the viewer's corners |
 | `--btv-held` | `rgba(255, 255, 255, 0.18)` | a held button in the inputs overlay |
 | `--btv-focus` | `#8ab4f8` | the focus outline |
 

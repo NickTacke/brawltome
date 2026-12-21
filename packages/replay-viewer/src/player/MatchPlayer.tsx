@@ -1,4 +1,4 @@
-import type { ReplayTimelineInput } from '@brawltome/replay-core'
+import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf, timeAt } from '@brawltome/replay-core'
 import type { CSSProperties, Ref } from 'react'
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
@@ -8,10 +8,13 @@ import type { KeyAction } from '../hooks/keyboard'
 import { useCanvasSize } from '../hooks/use-canvas-size'
 import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
+import { useFullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import { usePreload } from '../hooks/use-preload'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
+import type { Knockout } from '../knockouts'
+import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
 import type { PlayerInfo } from '../match'
 import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
 import type { Overlays } from '../overlays'
@@ -19,9 +22,9 @@ import { overlaysWith } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import { Controls } from '../ui/Controls'
 import { FrameState } from '../ui/FrameState'
-import { Hud } from '../ui/Hud'
 import { IdleBar } from '../ui/IdleBar'
 import { InputDisplay } from '../ui/InputDisplay'
+import { PlayIcon } from '../ui/icons'
 import { ViewerShell } from '../ui/ViewerShell'
 
 // everything a page sets about how the match plays and what it shows
@@ -92,7 +95,27 @@ const noRetry = () => undefined
 
 export const GAME_ASPECT_RATIO = 16 / 9
 
-function runKeyAction(action: KeyAction, playback: Playback, stepsPerSecond: number, toggleCamera: () => void): void {
+type KeyContext = {
+  playback: Playback
+  timeline: Timeline
+  knockouts: Knockout[]
+  toggleCamera: () => void
+  toggleFullscreen: () => void
+}
+
+function jumpToKnockout(context: KeyContext, direction: -1 | 1): void {
+  const { playback, timeline, knockouts } = context
+  const pick = direction === 1 ? nextKnockoutStep : previousKnockoutStep
+  const step = pick(timeline, knockouts, playback.step)
+
+  if (step !== undefined) {
+    playback.seek(step)
+  }
+}
+
+function runKeyAction(action: KeyAction, context: KeyContext): void {
+  const { playback } = context
+
   switch (action.type) {
     case 'toggle': {
       playback.toggle()
@@ -107,7 +130,7 @@ function runKeyAction(action: KeyAction, playback: Playback, stepsPerSecond: num
     }
 
     case 'second': {
-      playback.stepBy(Math.round(action.seconds * stepsPerSecond))
+      playback.stepBy(Math.round((action.seconds * 1000) / stepMsOf(context.timeline)))
 
       return
     }
@@ -131,7 +154,19 @@ function runKeyAction(action: KeyAction, playback: Playback, stepsPerSecond: num
     }
 
     case 'camera': {
-      toggleCamera()
+      context.toggleCamera()
+
+      return
+    }
+
+    case 'fullscreen': {
+      context.toggleFullscreen()
+
+      return
+    }
+
+    case 'knockout': {
+      jumpToKnockout(context, action.direction)
     }
   }
 }
@@ -205,6 +240,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   })
 
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
+  const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
+  const fullscreen = useFullscreen(rootRef)
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, aspectRatio), [match, playback.speed, aspectRatio])
 
@@ -241,9 +278,13 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   )
 
   useViewerKeys(rootRef, keyboard, (action) => {
-    const stepsPerSecond = 1000 / stepMsOf(match.timeline)
-
-    runKeyAction(action, playback, stepsPerSecond, () => setCamera(camera === 'game' ? 'stage' : 'game'))
+    runKeyAction(action, {
+      playback,
+      timeline: match.timeline,
+      knockouts,
+      toggleCamera: () => setCamera(camera === 'game' ? 'stage' : 'game'),
+      toggleFullscreen: fullscreen.toggle,
+    })
   })
 
   const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1
@@ -252,13 +293,19 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     return <DrawFailed {...props} durationMs={timeAt(match.timeline, match.timeline.endStep)} />
   }
 
+  const hasStarted = playback.playing || playback.step > match.timeline.startStep
+
   const stage = (
     <>
-      <canvas ref={canvasRef} className="btv-canvas" aria-label="Match replay" />
+      <canvas ref={canvasRef} className="btv-canvas" aria-label="Match replay" onClick={playback.toggle} />
       {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
-      {overlays.hud && preload === 'ready' ? <Hud match={match} step={playback.step} /> : null}
+      {hasStarted || preload !== 'ready' ? null : (
+        <button type="button" className="btv-start" aria-label="Play" onClick={playback.toggle}>
+          <PlayIcon />
+        </button>
+      )}
       {/* over the stage's bottom edge, so the page never grows when they are turned on */}
-      {overlays.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
+      {overlays.inputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
     </>
   )
 
@@ -266,6 +313,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     <Controls
       match={match}
       playback={playback}
+      knockouts={knockouts}
+      fullscreen={fullscreen}
       camera={camera}
       onCameraChange={setCamera}
       overlays={overlays}

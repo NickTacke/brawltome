@@ -1,11 +1,15 @@
 import { timeAt } from '@brawltome/replay-core'
+import type { Fullscreen } from '../hooks/use-fullscreen'
 import type { Playback } from '../hooks/use-playback'
 import { speedOptions } from '../hooks/use-playback'
+import type { Knockout } from '../knockouts'
 import type { Match } from '../match'
 import type { OverlayName, Overlays } from '../overlays'
-import { OVERLAY_LABELS, OVERLAY_NAMES } from '../overlays'
-
-import { formatClock } from './format'
+import { OVERLAY_NAMES } from '../overlays'
+import { formatDuration } from './format'
+import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
+import { Track } from './Track'
+import { ViewMenu } from './ViewMenu'
 
 // game: the game's own camera, as a player saw the match. stage: the whole level at once
 export type CameraMode = 'game' | 'stage'
@@ -14,7 +18,7 @@ export type CameraMode = 'game' | 'stage'
 export function availableOverlays(match: Match): OverlayName[] {
   const has: Record<OverlayName, boolean> = {
     hud: true,
-    inputs: true,
+    inputs: match.has.inputs,
     trail: true,
     path: true,
     hitboxes: match.has.hitboxes,
@@ -29,50 +33,30 @@ export function availableOverlays(match: Match): OverlayName[] {
 type ControlsProps = {
   match: Match
   playback: Playback
+  knockouts: Knockout[]
+  fullscreen: Fullscreen
   camera: CameraMode
   onCameraChange: (camera: CameraMode) => void
   overlays: Overlays
   onOverlaysChange: (overlays: Overlays) => void
 }
 
-function Transport({ match, playback }: Pick<ControlsProps, 'match' | 'playback'>) {
-  const { timeline } = match
-  const now = formatClock(timeAt(timeline, playback.step))
-  const total = formatClock(timeAt(timeline, timeline.endStep))
+function Clock({ match, playback }: Pick<ControlsProps, 'match' | 'playback'>) {
+  const now = formatDuration(timeAt(match.timeline, playback.step))
+  const total = formatDuration(timeAt(match.timeline, match.timeline.endStep))
 
   return (
-    <>
-      <button type="button" className="btv-button" onClick={() => playback.stepBy(-1)} aria-label="Step back">
-        −1
-      </button>
-      <button type="button" className="btv-button btv-play" onClick={playback.toggle}>
-        {playback.playing ? 'Pause' : 'Play'}
-      </button>
-      <button type="button" className="btv-button" onClick={() => playback.stepBy(1)} aria-label="Step forward">
-        +1
-      </button>
-      <input
-        className="btv-scrub"
-        type="range"
-        min={timeline.startStep}
-        max={timeline.endStep}
-        step={1}
-        value={playback.step}
-        aria-label="Seek"
-        aria-valuetext={now}
-        onChange={(event) => playback.seek(Number(event.currentTarget.value))}
-      />
-      <span className="btv-time">
-        {now} / {total}
-      </span>
-    </>
+    <span className="btv-time">
+      {now}
+      <span className="btv-time-total"> / {total}</span>
+    </span>
   )
 }
 
 function SpeedSelect({ playback }: Pick<ControlsProps, 'playback'>) {
   return (
     <select
-      className="btv-select"
+      className="btv-select btv-speed"
       value={playback.speed}
       aria-label="Speed"
       onChange={(event) => playback.setSpeed(Number(event.currentTarget.value))}
@@ -86,48 +70,51 @@ function SpeedSelect({ playback }: Pick<ControlsProps, 'playback'>) {
   )
 }
 
-function OverlayToggles({
-  match,
-  overlays,
-  onOverlaysChange,
-}: Omit<ControlsProps, 'playback' | 'camera' | 'onCameraChange'>) {
-  return (
-    <div className="btv-toggles">
-      {availableOverlays(match).map((name) => (
-        <label key={name} className="btv-toggle">
-          <input
-            type="checkbox"
-            checked={overlays[name]}
-            onChange={(event) => onOverlaysChange({ ...overlays, [name]: event.currentTarget.checked })}
-          />
-          {OVERLAY_LABELS[name]}
-        </label>
-      ))}
-    </div>
-  )
-}
+function FullscreenButton({ fullscreen }: Pick<ControlsProps, 'fullscreen'>) {
+  if (!fullscreen.isSupported) {
+    return null
+  }
 
-function CameraSelect({ camera, onCameraChange }: Pick<ControlsProps, 'camera' | 'onCameraChange'>) {
   return (
-    <select
-      className="btv-select"
-      value={camera}
-      aria-label="Camera"
-      onChange={(event) => onCameraChange(event.currentTarget.value === 'stage' ? 'stage' : 'game')}
+    <button
+      type="button"
+      className="btv-button btv-icon-button"
+      aria-label={fullscreen.isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+      onClick={fullscreen.toggle}
     >
-      <option value="game">Game</option>
-      <option value="stage">Whole stage</option>
-    </select>
+      <FullscreenIcon isFullscreen={fullscreen.isFullscreen} />
+    </button>
   )
 }
 
+// one row: play, the time, the track, speed, the view menu and fullscreen
 export function Controls(props: ControlsProps) {
+  const { playback } = props
+
   return (
     <div className="btv-controls">
-      <Transport match={props.match} playback={props.playback} />
-      <SpeedSelect playback={props.playback} />
-      <CameraSelect camera={props.camera} onCameraChange={props.onCameraChange} />
-      <OverlayToggles match={props.match} overlays={props.overlays} onOverlaysChange={props.onOverlaysChange} />
+      <button
+        type="button"
+        className="btv-button btv-icon-button btv-play"
+        aria-label={playback.playing ? 'Pause' : 'Play'}
+        onClick={playback.toggle}
+      >
+        {playback.playing ? <PauseIcon /> : <PlayIcon />}
+      </button>
+      <Clock match={props.match} playback={playback} />
+      <Track match={props.match} playback={playback} knockouts={props.knockouts} />
+      <div className="btv-bar-end">
+        <SpeedSelect playback={playback} />
+        <ViewMenu
+          overlayNames={availableOverlays(props.match)}
+          playback={playback}
+          camera={props.camera}
+          onCameraChange={props.onCameraChange}
+          overlays={props.overlays}
+          onOverlaysChange={props.onOverlaysChange}
+        />
+        <FullscreenButton fullscreen={props.fullscreen} />
+      </div>
     </div>
   )
 }

@@ -20,6 +20,7 @@ import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
 import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
+import { drawTag, tagPointOf, tagSizeFor } from './draw-tags'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
 // scale is screen (CSS) pixels per level unit; levelToCanvas maps level units to the canvas's device pixels
@@ -41,6 +42,8 @@ export type FrameInput = {
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
   // a draw call that threw; the rest of the frame is still drawn
   onError: (error: Error) => void
+  // the page's font, for the damage tags
+  fontFamily?: string
 }
 
 type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
@@ -285,6 +288,27 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
   return isWhole
 }
 
+// over the bubbles, as the game's damage readout is the last thing it draws
+function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
+  const { match, step, ctx, levelToCanvas, pixelRatio } = frame
+  const fontFamily = frame.fontFamily ?? 'system-ui, sans-serif'
+  const size = tagSizeFor(frame.width / pixelRatio)
+
+  for (const [slot, pose] of poses) {
+    const state = playerStateAt(match.timeline, slot, step)
+
+    if (!state?.isInPlay) {
+      continue
+    }
+
+    const point = tagPointOf(pose, bubbles.get(String(slot)), levelToCanvas, pixelRatio)
+    const name = match.names.get(slot) ?? `P${slot}`
+    const color = match.colors.get(slot) ?? '#888888'
+
+    drawTag({ ctx, name, color, state, ...point, pixelRatio, fontFamily, size })
+  }
+}
+
 function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
   const { overlays, match, step, scale } = frame
 
@@ -325,6 +349,11 @@ export function drawFrame(input: FrameInput): boolean {
   drawPlannedOverlays(frame, poses)
 
   const areBubblesWhole = drawBubbles(frame, poses, bubbles)
+
+  if (frame.overlays.hud) {
+    drawTags(frame, poses, bubbles)
+  }
+
   const overlayFrame = { step: frame.step, view: frame.view, scale: frame.scale, levelToCanvas, match: frame.match }
 
   inLevel(frame, 'the overlay', () => input.drawOverlay?.(frame.ctx, overlayFrame))

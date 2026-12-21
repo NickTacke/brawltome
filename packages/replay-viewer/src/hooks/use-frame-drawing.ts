@@ -90,7 +90,8 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     }
 
     try {
-      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay, onError }
+      const { fontFamily } = getComputedStyle(canvas)
+      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay, onError, fontFamily }
 
       isWhole = drawFrame({ ...frame, width: canvas.width, height: canvas.height, pixelRatio: size.pixelRatio })
     } catch (error) {

@@ -1,5 +1,6 @@
 import { playerStateAt } from '@brawltome/replay-core'
 import type { Match } from '../match'
+import { moveNotation } from '../move-notation'
 
 // the buttons in a fixed order, so a key never moves when another is pressed
 const keys: Array<{ button: string; label: string }> = [
@@ -14,11 +15,6 @@ const keys: Array<{ button: string; label: string }> = [
   { button: 'throw', label: 'Throw' },
 ]
 
-// the game names moves like NeutralLight or AirSide; split into words for reading
-export function moveLabel(move: string): string {
-  return move.replaceAll(/([a-z])([A-Z])/g, '$1 $2')
-}
-
 function PlayerInputs({ match, slot, step }: { match: Match; slot: number; step: number }) {
   const state = playerStateAt(match.timeline, slot, step)
   const held = new Set(state?.input)
@@ -29,7 +25,7 @@ function PlayerInputs({ match, slot, step }: { match: Match; slot: number; step:
         <span className="btv-input-name" style={{ color: match.colors.get(slot) }}>
           {match.names.get(slot)}
         </span>
-        <span className="btv-input-move">{moveLabel(state?.move ?? '')}</span>
+        <span className="btv-input-move">{moveNotation(state?.move ?? '')}</span>
       </div>
       <div className="btv-keys">
         {keys.map(({ button, label }) => (
@@ -44,14 +40,6 @@ function PlayerInputs({ match, slot, step }: { match: Match; slot: number; step:
 
 // the buttons each player holds and the move they're in
 export function InputDisplay({ match, step }: { match: Match; step: number }) {
-  if (!match.has.inputs) {
-    return (
-      <div className="btv-inputs">
-        <div className="btv-input-player">This timeline has no inputs</div>
-      </div>
-    )
-  }
-
   return (
     <div className="btv-inputs">
       {match.slots.map((slot) => (

@@ -4,7 +4,7 @@ import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
 import { prepareMatch, stockPaths } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
-import { arcsOf, fakeContext, movesOf, saveDepthOf } from './fake-canvas'
+import { arcsOf, fakeContext, movesOf, saveDepthOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
@@ -203,7 +203,7 @@ describe('drawFrame', () => {
   test('the stun ring follows the launched player while the launch arrows stay where they were hit', () => {
     const launch = { step: 300, attacker: 2, target: 1, x: 0, y: 0, angle: 45, angleAfterDi: 60, knockback: 10 }
     const source = { ...viewerTimeline(), launches: [{ ...launch, stunSteps: 30 }] }
-    const overlays = { ...DEFAULT_OVERLAYS, launches: true, stun: true }
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, launches: true, stun: true }
     const frame = { ...frameAt(310, recordingArt([])), match: prepareMatch(source), overlays }
 
     drawFrame(frame)
@@ -211,5 +211,32 @@ describe('drawFrame', () => {
     // player 1 runs right 20 units every 25 steps: at x 248 by step 310
     expect(arcsOf(frame.ctx).map(([x]) => x)).toEqual([248])
     expect(movesOf(frame.ctx).some(([x]) => x === 0)).toBe(true)
+  })
+})
+
+describe('damage tags', () => {
+  test('each player in play gets their name and damage over their head, in the damage colour', () => {
+    const frame = frameAt(310, recordingArt([]))
+
+    drawFrame(frame)
+
+    const texts = textsOf(frame.ctx).map(({ text, color }) => ({ text, color }))
+
+    expect(texts).toContainEqual({ text: '38', color: 'rgb(255, 233, 155)' })
+    expect(texts.map(({ text }) => text)).toEqual(['38', 'P1', '0', 'P2'])
+  })
+
+  test('a knocked-out player has no tag, and turning the overlay off draws none', () => {
+    const knockedOut = frameAt(420, recordingArt([]))
+
+    drawFrame(knockedOut)
+
+    expect(textsOf(knockedOut.ctx).map(({ text }) => text)).toEqual(['0', 'P2'])
+
+    const off = { ...frameAt(310, recordingArt([])), overlays: { ...DEFAULT_OVERLAYS, hud: false } }
+
+    drawFrame(off)
+
+    expect(textsOf(off.ctx)).toEqual([])
   })
 })

@@ -1,14 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayHitboxRun } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
+import { damageColor, tagSizeFor } from '../src/draw/draw-tags'
 import { actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
+import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../src/knockouts'
 import { lateErrors } from '../src/late-errors'
 import { cameraFor, prepareMatch, runsUntil, withPlayers } from '../src/match'
+import { moveNotation } from '../src/move-notation'
 import { playerColors, slotColor } from '../src/slot-colors'
 import { availableOverlays } from '../src/ui/Controls'
 import { formatClock, formatDuration } from '../src/ui/format'
-import { moveLabel } from '../src/ui/InputDisplay'
 import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
 import { viewerTimeline } from './fixture'
 
@@ -36,6 +38,9 @@ test('the shortcuts', () => {
   expect(actionOfKey('j', false)).toEqual({ type: 'second', seconds: -5 })
   expect(actionOfKey(']', false)).toEqual({ type: 'speed', direction: 1 })
   expect(actionOfKey('c', false)).toEqual({ type: 'camera' })
+  expect(actionOfKey('f', false)).toEqual({ type: 'fullscreen' })
+  expect(actionOfKey('n', false)).toEqual({ type: 'knockout', direction: 1 })
+  expect(actionOfKey('P', false)).toEqual({ type: 'knockout', direction: -1 })
   expect(actionOfKey('x', false)).toBeUndefined()
 })
 
@@ -129,9 +134,15 @@ test('formatDuration gives minutes and seconds', () => {
   expect(formatDuration(9000)).toBe('0:09')
 })
 
-test('moveLabel splits game names into words', () => {
-  expect(moveLabel('NeutralLight')).toBe('Neutral Light')
-  expect(moveLabel('')).toBe('')
+test('moves read as players write them', () => {
+  expect(moveNotation('SwordAirSideCombo')).toBe('sair')
+  expect(moveNotation('SpearSmashDownComboActualGladiator')).toBe('dsig')
+  expect(moveNotation('BaseNeutral')).toBe('nlight')
+  expect(moveNotation('KatarAirUpHeavy')).toBe('rec')
+  expect(moveNotation('ChargeThrow')).toBe('throw')
+  expect(moveNotation('GreatswordSN2Ender')).toBe('nender')
+  expect(moveNotation('GreatswordDStance')).toBe('')
+  expect(moveNotation('')).toBe('')
 })
 
 test('speeds stay between 0.25x and 2x, and step to the listed neighbours of any speed', () => {
@@ -196,7 +207,8 @@ test('the game camera plays at the playback speed, built once per speed', () => 
 
 test('the theme properties are read with their defaults, never declared, so a parent can set them', () => {
   expect(VIEWER_CSS).not.toMatch(/--btv-[a-z-]+\s*:/)
-  expect(VIEWER_CSS).not.toMatch(/var\(--btv-[a-z-]+\)/)
+  // all but the stage's shape, which the viewer sets on the stage itself
+  expect(VIEWER_CSS).not.toMatch(/var\(--btv-(?!aspect\))[a-z-]+\)/)
   expect(VIEWER_CSS).toContain(`background: var(--btv-background, ${THEME_DEFAULTS.background})`)
 })
 
@@ -215,5 +227,52 @@ describe('late errors', () => {
 
     expect(first).toEqual([])
     expect(second.map((error) => error.message)).toEqual(['art failed'])
+  })
+})
+
+describe('knockouts', () => {
+  const timeline = timelineFromReplay(viewerTimeline())
+
+  test('lists each KO of a player in play, and not the pass through ko while the game spawns everyone', () => {
+    const spawning = viewerTimeline()
+    const first = spawning.state[0]
+
+    if (first) {
+      first.status = [
+        [0, 'spawning'],
+        [16, 'ko'],
+        [30, 'live'],
+        [400, 'ko'],
+        [450, 'respawning'],
+        [460, 'live'],
+      ]
+    }
+
+    expect(knockoutsOf(timelineFromReplay(spawning), [1, 2])).toEqual([{ step: 400, slot: 1 }])
+  })
+
+  test('next and previous land two seconds before a KO', () => {
+    const knockouts = knockoutsOf(timeline, [1, 2])
+    const leadIn = 2000 / 16
+
+    expect(nextKnockoutStep(timeline, knockouts, 0)).toBe(400 - leadIn)
+    expect(nextKnockoutStep(timeline, knockouts, 400 - leadIn)).toBeUndefined()
+    expect(previousKnockoutStep(timeline, knockouts, 500)).toBe(400 - leadIn)
+    expect(previousKnockoutStep(timeline, knockouts, 400 - leadIn)).toBeUndefined()
+  })
+})
+
+describe('damage tags', () => {
+  test('damage runs from white through orange to dark red, as in the game', () => {
+    expect(damageColor(0)).toBe('rgb(255, 255, 255)')
+    expect(damageColor(100)).toBe('rgb(255, 157, 58)')
+    expect(damageColor(125)).toBe('rgb(248, 115, 57)')
+    expect(damageColor(400)).toBe('rgb(178, 24, 42)')
+  })
+
+  test('shrink on a small stage, down to three quarters', () => {
+    expect(tagSizeFor(1920)).toBe(1)
+    expect(tagSizeFor(960)).toBe(0.75)
+    expect(tagSizeFor(1120)).toBe(0.875)
   })
 })

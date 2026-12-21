@@ -1,0 +1,128 @@
+// the damage tag over each player: their name, damage in the game's colours and stocks left as pips in their side's
+// colour, the one place that colour shows, so it never clashes with the damage. drawn in screen pixels so it keeps
+// its size however far the camera zooms out
+import type { Bubble, Matrix, PlayerPose, PlayerState } from '@brawltome/replay-core'
+
+export type TagInput = {
+  ctx: CanvasRenderingContext2D
+  name: string
+  color: string
+  state: PlayerState
+  // the point the tag sits over, in canvas device pixels
+  x: number
+  y: number
+  pixelRatio: number
+  fontFamily: string
+  // 1 on a stage 1280 px wide or more, down to 0.75 on a phone, so tags never crowd a small stage
+  size: number
+}
+
+// how tall a legend stands, in level units, so the tag clears their head
+// tags at full size from a stage this wide, in CSS pixels
+const fullSizeWidthPx = 1280
+const smallestSize = 0.75
+const legendHeight = 175
+const gapPx = 10
+const nameSizePx = 13
+const damageSizePx = 18
+const pipSizePx = 6
+const pipGapPx = 3
+const nameColor = 'rgba(255, 255, 255, 0.9)'
+const outline = 'rgba(8, 9, 11, 0.9)'
+
+// the game's damage colours: white, through yellow and orange, to a dark red past 200
+const damageStops: Array<[number, [number, number, number]]> = [
+  [0, [255, 255, 255]],
+  [50, [255, 226, 122]],
+  [100, [255, 157, 58]],
+  [150, [240, 72, 56]],
+  [200, [178, 24, 42]],
+]
+
+export function tagSizeFor(stageWidthPx: number): number {
+  return Math.min(1, Math.max(smallestSize, stageWidthPx / fullSizeWidthPx))
+}
+
+export function damageColor(damage: number): string {
+  const upper = damageStops.findIndex(([at]) => damage < at)
+
+  if (upper === -1) {
+    return rgb(damageStops.at(-1)?.[1] ?? [255, 255, 255])
+  }
+
+  const [toAt, to] = damageStops[upper] ?? damageStops[0]
+  const [fromAt, from] = damageStops[upper - 1] ?? damageStops[0]
+  const progress = toAt === fromAt ? 1 : (damage - fromAt) / (toAt - fromAt)
+  const mixed = from.map((channel, index) => Math.round(channel + ((to[index] ?? channel) - channel) * progress))
+
+  return rgb([mixed[0] ?? 255, mixed[1] ?? 255, mixed[2] ?? 255])
+}
+
+function rgb([red, green, blue]: [number, number, number]): string {
+  return `rgb(${red}, ${green}, ${blue})`
+}
+
+type Text = { text: string; x: number; y: number; color: string; outlinePx: number }
+
+function outlinedText(ctx: CanvasRenderingContext2D, { text, x, y, color, outlinePx }: Text): void {
+  ctx.lineWidth = outlinePx
+  ctx.strokeText(text, x, y)
+  ctx.fillStyle = color
+  ctx.fillText(text, x, y)
+}
+
+function drawPips(ctx: CanvasRenderingContext2D, stocks: number, left: number, middle: number, color: string): void {
+  const radius = pipSizePx / 2
+
+  for (let index = 0; index < stocks; index++) {
+    const x = left + radius + index * (pipSizePx + pipGapPx)
+
+    ctx.beginPath()
+    ctx.arc(x, middle, radius + 1, 0, Math.PI * 2)
+    ctx.fillStyle = outline
+    ctx.fill()
+    ctx.beginPath()
+    ctx.arc(x, middle, radius, 0, Math.PI * 2)
+    ctx.fillStyle = color
+    ctx.fill()
+  }
+}
+
+// drawTag draws one tag, centred over its point, with its bottom line there
+export function drawTag(input: TagInput): void {
+  const { ctx, state, color } = input
+  const damage = String(Math.round(state.damage))
+  const pipsWidth = state.stocks > 0 ? state.stocks * (pipSizePx + pipGapPx) + 2 : 0
+
+  const x = input.x / input.pixelRatio / input.size
+  const bottom = input.y / input.pixelRatio / input.size
+
+  ctx.save()
+  ctx.setTransform(input.pixelRatio * input.size, 0, 0, input.pixelRatio * input.size, 0, 0)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = outline
+
+  ctx.font = `700 ${damageSizePx}px ${input.fontFamily}`
+
+  const damageWidth = ctx.measureText(damage).width
+  const damageLeft = x - (damageWidth + pipsWidth) / 2
+
+  outlinedText(ctx, { text: damage, x: damageLeft, y: bottom, color: damageColor(state.damage), outlinePx: 3 })
+  drawPips(ctx, state.stocks, damageLeft + damageWidth + 4, bottom - damageSizePx * 0.35, color)
+
+  ctx.font = `600 ${nameSizePx}px ${input.fontFamily}`
+  ctx.textAlign = 'center'
+  outlinedText(ctx, { text: input.name, x, y: bottom - damageSizePx - 1, color: nameColor, outlinePx: 2 })
+  ctx.restore()
+}
+
+// where a player's tag sits, in device pixels: over their head, or over their bubble when they're off screen
+export function tagPointOf(pose: PlayerPose, bubble: Bubble | undefined, levelToCanvas: Matrix, pixelRatio: number) {
+  const [scaleX, , , scaleY, offsetX, offsetY] = levelToCanvas
+  const levelX = bubble ? bubble.x : pose.x
+  const levelTop = bubble ? bubble.y - bubble.radius : pose.y - legendHeight
+
+  return { x: levelX * scaleX + offsetX, y: levelTop * scaleY + offsetY - gapPx * pixelRatio }
+}

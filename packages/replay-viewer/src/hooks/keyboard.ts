@@ -6,6 +6,8 @@ export type KeyAction =
   | { type: 'end' }
   | { type: 'speed'; direction: -1 | 1 }
   | { type: 'camera' }
+  | { type: 'fullscreen' }
+  | { type: 'knockout'; direction: -1 | 1 }
 
 // the shortcuts, as the README lists them
 export function actionOfKey(key: string, isShift: boolean): KeyAction | undefined {
@@ -63,14 +65,28 @@ export function actionOfKey(key: string, isShift: boolean): KeyAction | undefine
       return { type: 'camera' }
     }
 
+    case 'f':
+    case 'F': {
+      return { type: 'fullscreen' }
+    }
+
+    case 'n':
+    case 'N': {
+      return { type: 'knockout', direction: 1 }
+    }
+
+    case 'p':
+    case 'P': {
+      return { type: 'knockout', direction: -1 }
+    }
+
     default: {
       return undefined
     }
   }
 }
 
-// keys a focused control handles itself: a button or checkbox takes Space and Enter, the scrubber its arrows, Home
-// and End
+// keys a focused control handles itself: a button or checkbox takes Space and Enter, a select its arrows
 function isOwnKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
@@ -83,7 +99,7 @@ function isOwnKey(target: EventTarget | null, key: string): boolean {
   }
 
   if (target instanceof HTMLInputElement) {
-    return target.type === 'range' ? key.startsWith('Arrow') || key === 'Home' || key === 'End' : isPress
+    return isPress
   }
 
   return false
