@@ -221,6 +221,9 @@ function showAllLabel(pre) {
   return `Show all ${pre.textContent.trimEnd().split('\n').length} lines`
 }
 
+// matches the media query that caps an answer's height in styles.ts
+const wideLayout = window.matchMedia('(min-width: 1280px)')
+
 // in the wide layout a long answer is cut to the panel's height; the foot says so and opens it
 function addAnswerFoot(example) {
   const pre = example.querySelector('pre.code')
@@ -229,11 +232,13 @@ function addAnswerFoot(example) {
   foot.type = 'button'
   foot.className = 'answer-foot'
   foot.textContent = showAllLabel(pre)
+  foot.ariaExpanded = 'false'
 
   foot.addEventListener('click', () => {
     const isOpen = example.classList.toggle('is-open')
 
     foot.textContent = isOpen ? 'Show less' : showAllLabel(pre)
+    foot.ariaExpanded = String(isOpen)
 
     if (!isOpen) {
       example.scrollIntoView({ block: 'nearest' })
@@ -241,10 +246,13 @@ function addAnswerFoot(example) {
   })
 
   const showFootWhenCut = () => {
-    foot.hidden = !example.classList.contains('is-open') && pre.scrollHeight <= pre.clientHeight
+    const isCut = pre.scrollHeight > pre.clientHeight
+
+    foot.hidden = !wideLayout.matches || (!example.classList.contains('is-open') && !isCut)
   }
 
   new ResizeObserver(showFootWhenCut).observe(pre)
+  wideLayout.addEventListener('change', showFootWhenCut)
   example.querySelector('.code-block').append(foot)
 }
 
