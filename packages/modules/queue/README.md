@@ -43,7 +43,7 @@ Everything other packages may import is exported from `index.ts`:
 
 - `queueModule`: the module object (name and migrations)
 - `createPostgresRefreshOperations`: the queue bound to a database, for the API and the worker. It takes the app's
-  job contracts, and its telemetry reports a dead-letter series for each kind
+  job contracts. Its telemetry reports a dead-letter series for each kind, and schedules follow each kind's contract
 - `createPostgresDeadLetterOperations` and `authenticateDeadLetterOperator`: for the dead-letter CLI, with the
   `DeadLetterHooks` types the owners fill in
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
@@ -116,4 +116,8 @@ If the job saves results of its own, those tables go in the owner's migrations.
    `schedule:<id>:<activeScheduleKey>`. Live rows hold that key, so never change it once shipped. If a run on the
    same resource can stand in for a due window, list the sections it must have committed in `satisfiedBySections`:
    when a run on the schedule's resource succeeded and committed all of them since the window came due, the window
-   starts no run and its occurrence points at that run.
+   starts no run and its occurrence points at that run. If a new window should replace a run that is still queued
+   or running, set `readAppliedEffects` to a function that returns which of the given effect operation ids have a
+   saved result. When a window comes due, the schedule's queued and running runs without a saved result are
+   dead-lettered with the code `superseded_scheduled_operation`. The function runs after those rows are locked, so
+   the job has to lock its operation row before it saves the result, as `rankings.record_leaderboard_effect` does.

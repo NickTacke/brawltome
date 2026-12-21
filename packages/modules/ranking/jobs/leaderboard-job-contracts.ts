@@ -5,6 +5,7 @@ import type {
   LeaderboardOperationPayload,
 } from '@brawltome/queue'
 import { validateLeaderboardDeepCrawlPayload, validateLeaderboardOperationPayload } from '@brawltome/queue'
+import { readAppliedLeaderboardEffects } from '../db/leaderboard-effects'
 
 export function leaderboardCollectionContract(
   kind: LeaderboardOperationKind,
@@ -15,6 +16,7 @@ export function leaderboardCollectionContract(
     parsePayload: validateLeaderboardOperationPayload,
     keepSucceededDays: 7,
     scheduled: true,
+    readAppliedEffects: readAppliedLeaderboardEffects,
   }
 }
 

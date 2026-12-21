@@ -19,7 +19,6 @@ import { inspectSchedule } from './inspect-schedule'
 import { inspectTelemetry } from './inspect-telemetry'
 import { leaseActive } from './lease-active'
 import { listAwaitingInteractiveRefreshes } from './list-awaiting-interactive-refreshes'
-import type { AppliedLeaderboardEffects } from './materialize-due-schedules'
 import { materializeDueSchedules } from './materialize-due-schedules'
 import { pruneSucceededOperations } from './prune-succeeded-operations'
 import { readOperationStatus } from './read-operation-status'
@@ -44,7 +43,6 @@ export function createPostgresRefreshOperations(
     // an unknown kind has no dead-letter metric series, so this is the only signal one was settled
     onInvalidRow?: (row: InvalidRow) => void
     proofEffects?: ProofEffectStore
-    readAppliedLeaderboardEffects?: AppliedLeaderboardEffects
   },
 ) {
   const client = database.sql
@@ -65,12 +63,7 @@ export function createPostgresRefreshOperations(
 
     createSchedule: (input: CreateSchedule) => createSchedule(database, input),
 
-    materializeDueSchedules: (limit = 100) =>
-      materializeDueSchedules(database, {
-        limit,
-        readAppliedLeaderboardEffects: options.readAppliedLeaderboardEffects,
-        contractsByKind,
-      }),
+    materializeDueSchedules: (limit = 100) => materializeDueSchedules(database, { limit, contractsByKind }),
 
     async claim(
       workerId: string,

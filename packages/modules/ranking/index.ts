@@ -25,7 +25,6 @@ export {
   type RankingRetentionConfig,
   readRankingConfig,
 } from './config'
-export { readAppliedLeaderboardEffects } from './db/leaderboard-effects'
 export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
 export { createLeaderboardDeepCrawlProgress } from './jobs/deep-crawl-progress'
 export { createLeaderboardCollectionJob } from './jobs/leaderboard-collection-job'

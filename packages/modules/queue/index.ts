@@ -75,7 +75,6 @@ export {
   findActiveOperationDetails,
   listAwaitingBinding,
 } from './db/find-operations'
-export type { AppliedLeaderboardEffects } from './db/materialize-due-schedules'
 export { createPostgresDeadLetterOperations } from './db/postgres-dead-letters'
 export {
   createPostgresRefreshOperations,

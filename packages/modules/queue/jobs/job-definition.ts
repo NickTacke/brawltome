@@ -1,4 +1,5 @@
 import type { TransactionSql } from '@brawltome/foundation'
+import type { Transaction } from '../db/transaction'
 import type { AppliedEffectFailure, FailureDecision } from '../domain/failure-decision'
 import type { SourceDomain } from '../domain/job-errors'
 import type {
@@ -83,6 +84,12 @@ export type JobTools = {
   watchLease(watcher: LeaseWatcher): () => void
 }
 
+// returns the effect operation ids among these whose effect is applied; the job's owner keeps the effect table
+export type AppliedEffectsReader = (
+  transaction: Transaction,
+  effectOperationIds: readonly string[],
+) => Promise<ReadonlySet<string>>
+
 // what writers and claim need to know about a job, free of the collaborators only the worker has
 export type JobContract<Payload> = {
   kind: string
@@ -102,6 +109,9 @@ export type JobContract<Payload> = {
   // a due window of a schedule of this kind starts no run when a succeeded run on the same resource committed all
   // these sections since the window came due; the occurrence points at that run instead
   satisfiedBySections?: readonly string[]
+  // a due window of a schedule of this kind supersedes the schedule's queued or running runs that have no applied
+  // effect; runs inside the materialize transaction, after those runs' rows are locked
+  readAppliedEffects?: AppliedEffectsReader
 }
 
 export type JobDefinition<Payload> = JobContract<Payload> & {

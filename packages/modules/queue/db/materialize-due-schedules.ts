@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
 import { and, asc, eq, lte, sql } from 'drizzle-orm'
-import { isLeaderboardKind } from '../domain/operation-kinds'
 import type { DueWindows } from '../domain/schedule-windows'
 import { describeDueWindows, scheduledDedupeKey } from '../domain/schedule-windows'
-import type { JobContract } from '../jobs/job-definition'
+import type { AppliedEffectsReader, JobContract } from '../jobs/job-definition'
 import type { MaterializeSchedulesResult } from '../model'
 import { operations, scheduleOccurrences, schedules } from './tables'
 import type { Transaction } from './transaction'
@@ -14,13 +13,7 @@ type Occurrence = MaterializeSchedulesResult['occurrences'][number]
 
 type DueSchedule = Awaited<ReturnType<typeof lockDueSchedules>>[number]
 
-type ScheduleContract = Pick<JobContract<unknown>, 'activeScheduleKey' | 'satisfiedBySections'>
-
-// ranking owns the effect table; run inside the materialize transaction, after the operation rows are locked
-export type AppliedLeaderboardEffects = (
-  transaction: Transaction,
-  effectOperationIds: readonly string[],
-) => Promise<ReadonlySet<string>>
+type ScheduleContract = Pick<JobContract<unknown>, 'activeScheduleKey' | 'satisfiedBySections' | 'readAppliedEffects'>
 
 const maximumLimit = 1_000
 
@@ -75,23 +68,17 @@ async function expireStaleReservations(
     )
 }
 
-type LeaderboardTarget = { id: string; effect_operation_id: string }
+type LockedOperation = { id: string; effect_operation_id: string }
 
-// a leaderboard window still queued or running without an effect is discarded when the next window arrives
-async function supersedeLeaderboardOperations(
+// a window still queued or running without an applied effect is discarded when the next window arrives
+async function supersedeUnappliedOperations(
   transaction: Transaction,
   scheduleId: string,
   materializedAt: Date,
-  readAppliedEffects: AppliedLeaderboardEffects | undefined,
+  readAppliedEffects: AppliedEffectsReader,
 ): Promise<void> {
-  if (!readAppliedEffects) {
-    throw new Error(
-      `supersede leaderboard operations for schedule ${scheduleId}: no applied effect reader was configured`,
-    )
-  }
-
   // locked first: a worker recording its effect locks this row before it inserts, so the check below can't go stale
-  const lockedOperations = await transaction.execute<LeaderboardTarget>(sql`
+  const lockedOperations = await transaction.execute<LockedOperation>(sql`
     SELECT operation.id, operation.effect_operation_id
     FROM queue.operations operation
     JOIN queue.schedule_occurrences occurrence
@@ -114,7 +101,7 @@ async function supersedeLeaderboardOperations(
 
   const failure = {
     code: 'superseded_scheduled_operation',
-    message: 'A newer scheduled leaderboard window is available',
+    message: 'A newer scheduled window is available',
     retryable: false,
   }
 
@@ -149,7 +136,7 @@ async function supersedeLeaderboardOperations(
     INSERT INTO queue.dead_letter_actions
       (id, target_operation_id, disposition, actor_id, reason)
     SELECT gen_random_uuid(), id, 'discarded', 'schedule-materializer',
-           'Superseded by a newer scheduled leaderboard window'
+           'Superseded by a newer scheduled window'
     FROM superseded
     ON CONFLICT (target_operation_id) DO NOTHING
   `)
@@ -273,7 +260,6 @@ async function materializeSchedule(
   transaction: Transaction,
   schedule: DueSchedule,
   materializedAt: Date,
-  readAppliedEffects: AppliedLeaderboardEffects | undefined,
   contract: ScheduleContract | undefined,
 ): Promise<Occurrence | null> {
   const windows = describeDueWindows({
@@ -290,8 +276,8 @@ async function materializeSchedule(
     await expireStaleReservations(transaction, schedule.resourceKey, materializedAt)
   }
 
-  if (isLeaderboardKind(schedule.kind)) {
-    await supersedeLeaderboardOperations(transaction, schedule.id, materializedAt, readAppliedEffects)
+  if (contract?.readAppliedEffects) {
+    await supersedeUnappliedOperations(transaction, schedule.id, materializedAt, contract.readAppliedEffects)
   }
 
   const satisfyingOperationId = await findSatisfyingOperation(
@@ -342,12 +328,10 @@ export async function materializeDueSchedules(
   database: Database,
   {
     limit,
-    readAppliedLeaderboardEffects,
     contractsByKind,
   }: {
     limit: number
-    readAppliedLeaderboardEffects?: AppliedLeaderboardEffects
-    // a kind missing here gets one dedupe key per window and is never satisfied by another run
+    // a kind missing here gets one dedupe key per window, is never satisfied by another run and supersedes nothing
     contractsByKind: ReadonlyMap<string, ScheduleContract>
   },
 ): Promise<MaterializeSchedulesResult> {
@@ -368,7 +352,6 @@ export async function materializeDueSchedules(
         transaction,
         schedule,
         clock.materialized_at,
-        readAppliedLeaderboardEffects,
         contractsByKind.get(schedule.kind),
       )
 
