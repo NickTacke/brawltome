@@ -1,8 +1,9 @@
 import { parseArtPath } from './art-paths'
 
 // a patch's set index (sets/<sha256>.json) comes from the replay worker's predraw job and names every pre-drawn set of
-// the patch: by skin id, by weapon skin id, and by player class and animation (SetIndex in the brawlhalla-anims
-// export's src/format.ts). it is kept as the patch's index only when every set it names is in the art bucket
+// the patch: by skin id, by weapon skin id, and by player class and animation, and the merged class groups a match's
+// manifest names in place of their class sets (SetIndex in the brawlhalla-anims export's src/format.ts). it is kept as
+// the patch's index only when every set and merged group it names is in the art bucket
 
 // the index's words for a row that needs no set of its own
 const NOT_A_SET = new Set(['nothing to draw', 'draw per look'])
@@ -42,9 +43,39 @@ export function readSetIndex(index: unknown): SetIndex | { reason: string } {
   }
 
   const setNames = names.filter((name) => typeof name === 'string')
-  const sets = setNames.filter((name) => !NOT_A_SET.has(name))
+  const merges = mergedGroups(index.merges, new Set(classNames))
+
+  if ('reason' in merges) {
+    return merges
+  }
+
+  const sets = [...setNames.filter((name) => !NOT_A_SET.has(name)), ...merges.paths]
 
   return { patch: index.patch, format: index.format, sets: [...new Set(sets)] }
+}
+
+// each merged group's path, checked to be { group: [class set, ...] } over the index's own class sets. an index named
+// before merged groups has none
+function mergedGroups(merges: unknown, classSets: Set<unknown>): { paths: string[] } | { reason: string } {
+  if (merges === undefined) {
+    return { paths: [] }
+  }
+
+  if (!isRecord(merges)) {
+    return { reason: "the set index's merges are not merged groups by path" }
+  }
+
+  for (const [group, members] of Object.entries(merges)) {
+    if (parseArtPath(group)?.kind !== 'art') {
+      return { reason: `the set index merges into ${group.slice(0, 100)}, not a set` }
+    }
+
+    if (!Array.isArray(members) || members.length === 0 || !members.every((member) => classSets.has(member))) {
+      return { reason: `the set index merges ${group} from something other than its class sets` }
+    }
+  }
+
+  return { paths: Object.keys(merges) }
 }
 
 // a format fits the smallint it is kept in, as the worker's reported formats do
