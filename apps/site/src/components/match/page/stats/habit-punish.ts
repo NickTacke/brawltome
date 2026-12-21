@@ -1,17 +1,17 @@
 import type { HabitMoment } from '@brawltome/contracts'
 import type { MatchStory, StoryOpening } from '../match-story'
 
-// a punish begins this soon after the habit it punished, or is already going on, a moment's rounding included
+// a hit on the very moment of the habit is one after it
 const roundingMs = 100
-const latestMs = 3000
 
 // what a habit was punished with, and when its first hit landed after the habit
 type HabitPunish = { opening: StoryOpening | null; hitMs: number }
 
-export function punishOf({ timeMs }: HabitMoment, story: MatchStory, slot: number): HabitPunish {
-  const opening = story.openings.find(
-    ({ target, startMs, endMs }) => target === slot && endMs >= timeMs - roundingMs && startMs <= timeMs + latestMs,
-  )
+// the insights name the punish a habit led to by its first hit. two enemies can begin one on the same step, and its
+// damage tells those apart
+export function punishOf({ timeMs, costStep, costDamage }: HabitMoment, story: MatchStory, slot: number): HabitPunish {
+  const named = story.openings.filter(({ target, startStep }) => target === slot && startStep === costStep)
+  const opening = named.find(({ damage }) => damage === costDamage) ?? named[0]
 
   if (!opening) {
     return { opening: null, hitMs: timeMs }

@@ -66,6 +66,13 @@ export function clipOfString(story: MatchStory, attacker: number, startMs: numbe
   return opening ? clipFrom(story, opening, startMs) : null
 }
 
+// an opening on to the KO that came of it, also one so late that no opening is credited with it
+export function clipToKo(story: MatchStory, opening: StoryOpening, ko: StoryKo | null): Clip {
+  const clip = clipOfOpening(story, opening)
+
+  return ko ? { ...clip, ko, endMs: ko.timeMs } : clip
+}
+
 // a KO from the opening that led to it, or from the hit alone when none is credited
 export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
   if (ko.opening) {

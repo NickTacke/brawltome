@@ -28,12 +28,23 @@ type MatchStageProps = {
   replay: MatchReplay | null
   drive: MomentDrive
   time: TimeStore
+  onArtStateChange: ReplayViewerProps['onArtStateChange']
   // the seek line. keep it the same between renders
   children: ReactNode
 }
 
 // the replay with the match's hits and KOs drawn over it
-export function MatchStage({ ref, answer, playerColors, clock, replay, drive, time, children }: MatchStageProps) {
+export function MatchStage({
+  ref,
+  answer,
+  playerColors,
+  clock,
+  replay,
+  drive,
+  time,
+  onArtStateChange,
+  children,
+}: MatchStageProps) {
   // the viewer keeps one set of callbacks, so the page drawing again never draws it again
   const driveRef = useLatest(drive)
 
@@ -41,7 +52,7 @@ export function MatchStage({ ref, answer, playerColors, clock, replay, drive, ti
     (step: number) => {
       if (clock) {
         time.set(timeOfStep(clock, step))
-        driveRef.current.onTime(time.get())
+        driveRef.current.onStep(step)
       }
     },
     [clock, time, driveRef],
@@ -64,6 +75,7 @@ export function MatchStage({ ref, answer, playerColors, clock, replay, drive, ti
       track={false}
       drawOverlay={drawOverlay}
       onStepChange={followStep}
+      onArtStateChange={onArtStateChange}
       onPlayingChange={onPlayingChange}
       onSeek={onSeek}
       className={stageLook}

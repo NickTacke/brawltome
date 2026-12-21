@@ -1,0 +1,164 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { act, useRef } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import type { Clip } from '../src/components/match/page/clips/clip'
+import { ClipMarksContext, useClipMarks } from '../src/components/match/page/clips/clip-marks'
+import { OPEN_AFTER_MS } from '../src/components/match/page/clips/mini-control'
+import { useClipPlayback } from '../src/components/match/page/clips/use-clip-playback'
+
+const calls: string[] = []
+const viewer = { pause: () => calls.push('pause') } as unknown as ReplayViewerHandle
+const clip = { key: 'nair' } as Clip
+
+let root: Root
+let box: HTMLElement
+let show: (seen: number) => void = () => {}
+
+function playClip({ key }: Clip): void {
+  calls.push(`play ${key}`)
+}
+
+function Mark() {
+  const mark = useClipMarks()
+
+  return (
+    <button type="button" id="mark" {...mark([clip])}>
+      mark
+    </button>
+  )
+}
+
+function Page() {
+  const stageRef = useRef<HTMLDivElement>(null)
+  const { wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip })
+
+  return (
+    <ClipMarksContext value={mini.marks}>
+      <div ref={stageRef}>
+        <button type="button" className="btv-play">
+          play
+        </button>
+      </div>
+      {wayBack.title === null ? null : (
+        <button type="button" id="back" onClick={wayBack.goBack}>
+          {wayBack.title}
+        </button>
+      )}
+      <section data-title="Stocks">
+        <Mark />
+      </section>
+    </ClipMarksContext>
+  )
+}
+
+function press(id: string, detail = 1): void {
+  act(() => {
+    box.querySelector(id)?.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
+  })
+}
+
+beforeAll(() => {
+  GlobalRegistrator.register()
+
+  Object.assign(globalThis, {
+    IS_REACT_ACT_ENVIRONMENT: true,
+    IntersectionObserver: class {
+      constructor(onChange: IntersectionObserverCallback) {
+        show = (seen) => {
+          const entry = {
+            intersectionRect: { height: seen * 500 },
+            boundingClientRect: { height: 500 },
+            rootBounds: { height: 1000 },
+          } as IntersectionObserverEntry
+
+          act(() => onChange([entry], this as unknown as IntersectionObserver))
+        }
+      }
+
+      observe(): void {}
+
+      disconnect(): void {}
+    },
+  })
+
+  window.scrollTo = ((to: ScrollToOptions) => calls.push(`scroll to ${to.top}`)) as typeof window.scrollTo
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+  Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
+  Reflect.deleteProperty(globalThis, 'IntersectionObserver')
+})
+
+beforeEach(() => {
+  box = document.createElement('div')
+  document.body.append(box)
+  root = createRoot(box)
+  act(() => root.render(<Page />))
+  Object.defineProperty(window, 'scrollY', { configurable: true, value: 1400 })
+  show(0)
+  calls.length = 0
+})
+
+afterEach(() => {
+  act(() => root.unmount())
+  box.remove()
+})
+
+describe('a pressed mark', () => {
+  test('takes the page to the replay, which plays its clip once it is there', () => {
+    press('#mark')
+    expect(calls).toEqual(['scroll to 0'])
+
+    show(1)
+    expect(calls).toEqual(['scroll to 0', 'play nair'])
+    expect(box.querySelector('#back')?.textContent).toBe('Stocks')
+  })
+
+  test('is come back to, and by key gets the focus again', () => {
+    press('#mark', 0)
+    expect(document.activeElement?.className).toBe('btv-play')
+
+    press('#back')
+    expect(calls.at(-1)).toBe('scroll to 1400')
+    expect(document.activeElement?.id).toBe('mark')
+    expect(box.querySelector('#back')).toBeNull()
+  })
+
+  test('is over with the way back, also when the replay was never reached', () => {
+    press('#mark')
+    press('#back')
+    calls.length = 0
+
+    show(1)
+    expect(calls).toEqual([])
+  })
+
+  test('offers no way back once the reader has scrolled off by hand', () => {
+    press('#mark')
+    show(1)
+    show(0)
+
+    expect(calls.at(-1)).toBe('pause')
+    expect(box.querySelector('#back')).toBeNull()
+  })
+})
+
+describe('the mini player', () => {
+  test('stops the replay when it opens, so one of them plays', async () => {
+    show(0.3)
+
+    await act(async () => {
+      box
+        .querySelector('#mark')
+        ?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+
+      await Bun.sleep(OPEN_AFTER_MS + 40)
+    })
+
+    expect(calls).toEqual(['pause'])
+  })
+})

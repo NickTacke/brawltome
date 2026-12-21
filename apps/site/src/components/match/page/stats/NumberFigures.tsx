@@ -136,8 +136,17 @@ export function AccuracyFigure({ numbers, most }: OwnFigureProps) {
   )
 }
 
-function clipOfBest(story: MatchStory, { opening, targets, damage }: BestString): Clip {
-  return { ...clipOfOpening(story, opening), slots: [opening.attacker, ...targets], damage }
+export function clipOfBest(story: MatchStory, { opening, targets, hits, damage }: BestString): Clip {
+  const clip = clipOfOpening(story, opening)
+  const lastHitMs = opening.startMs + (hits.at(-1)?.offsetMs ?? 0)
+
+  return {
+    ...clip,
+    endMs: Math.max(clip.endMs, lastHitMs),
+    slots: [opening.attacker, ...targets],
+    hits,
+    damage,
+  }
 }
 
 export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
@@ -162,7 +171,7 @@ export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
       >
         <Big isMost={best.damage === most}>{formatDamage(best.damage)}</Big>
         <span className="mt-2.5 block min-w-0 transition-[filter] duration-100 group-hover:brightness-125 max-lg:mt-0">
-          <MoveChips hits={best.opening.hits} attacker={slot} />
+          <MoveChips hits={best.hits} attacker={slot} />
         </span>
       </button>
     </Figure>
