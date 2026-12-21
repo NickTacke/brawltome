@@ -57,7 +57,7 @@ function renderNavigation(input: LayoutInput): string {
 function renderTopBar(): string {
   return `<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-label="Menu" aria-controls="navigation">
 <header class="top-bar">
-<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome" width="21" height="24"><span>API</span></a>
+<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome" width="28" height="32"><span>API</span></a>
 <div class="top-bar-tools">
 <button class="search-open" type="button" hidden>Search <kbd>/</kbd></button>
 <label class="menu-label" for="menu-toggle">Menu</label>

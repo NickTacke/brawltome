@@ -41,6 +41,13 @@ so it works without script. The logo is the site's own, scaled down in `assets/`
 An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
 lists the same endpoints as rows under each area. Both come from `renderEndpointIndex` in `areas.ts`.
 
+Sizes come from two scales at the top of `styles.ts`, and a rule uses those instead of a pixel value of its own.
+Type: `--text-title` 28, `--text-heading` 20, `--text-subheading` 16, `--text-body` 15, `--text-small` 14,
+`--text-meta` 13, and for code `--mono-code` 13, `--mono-small` 12, `--mono-micro` 11, each on a line height of 36,
+28, 24 or 20. Space: `--space-4` to `--space-64` (4, 8, 12, 16, 24, 32, 48, 64). A heading has more room above it
+than below, and its bottom margin alone sets the gap to what follows. The page title, the panel next to it and the
+end of the sidebar's header row share one top edge (`--page-top`), and every page starts on the same left edge.
+
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
 the search. The pages read and navigate the same without it.
 
