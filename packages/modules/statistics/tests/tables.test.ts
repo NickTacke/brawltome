@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, expectTablesMatchDatabase } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import {
   statisticsCollectionEffects,
@@ -15,7 +16,7 @@ let database: TestDatabase
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_tables',
-    modules: [queueModule, statisticsModule],
+    modules: [queueModule, playerModule, statisticsModule],
   })
 }, 20_000)
 

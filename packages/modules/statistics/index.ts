@@ -1,4 +1,5 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
+import { createStatisticsProcedures } from './api/procedures'
 import type {
   CohortCandidateSnapshot,
   LaunchCohortBracket,
@@ -367,7 +368,9 @@ const migrations = [
 
 // statistics tables reference queue.operations, and its writes are fenced by lease functions
 export const statisticsModule = {
-  name: 'statistics',
-  dependsOn: ['queue'],
+  // a literal, so the API router can serve the procedures under this name with their types
+  name: 'statistics' as const,
+  dependsOn: ['queue', 'player'],
   migrations,
+  routes: createStatisticsProcedures,
 } satisfies BrawltomeModule
