@@ -12,7 +12,7 @@ import {
   rankedPlayerPulseContract,
 } from '@brawltome/player'
 import type { JobContract, WorkClass } from '@brawltome/queue'
-import { assertValidJobInput, proofContract } from '@brawltome/queue'
+import { assertValidJobInput } from '@brawltome/queue'
 import {
   leaderboardCollectionContract,
   leaderboardDeepCrawlContract,
@@ -31,19 +31,13 @@ const uuid = '5f8b2c1a-3f4e-4a6b-8c9d-0e1f2a3b4c5d'
 // the shapes the database's own checks accepted and refused before these contracts replaced them
 const cases: Array<{ job: JobContract<unknown>; accepted: Sample[]; rejected: Sample[] }> = [
   {
-    job: proofContract,
-    accepted: [{ name: 'any work class', workClass: 'projection', payload: { value: 'x' } }],
-    rejected: [
-      { name: 'number', workClass: 'interactive', payload: { value: 1 } },
-      { name: 'not an object', workClass: 'interactive', payload: 'x' },
-    ],
-  },
-  {
     job: primaryPlayerVerificationContract,
     accepted: [{ name: 'string value', workClass: 'interactive', payload: { value: 'attempt' } }],
     rejected: [
       { name: 'other work class', workClass: 'maintenance', payload: { value: 'attempt' } },
       { name: 'missing value', workClass: 'interactive', payload: {} },
+      { name: 'number', workClass: 'interactive', payload: { value: 1 } },
+      { name: 'not an object', workClass: 'interactive', payload: 'x' },
     ],
   },
   {

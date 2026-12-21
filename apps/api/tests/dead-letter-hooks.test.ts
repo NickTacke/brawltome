@@ -51,7 +51,6 @@ describe('dead letter hooks', () => {
       'leaderboard-3v3',
       'leaderboard-solo-2v2',
       'primary-player-verification',
-      'proof',
       'statistics-legend-meta-publication',
       'statistics-lifetime-collection',
       'statistics-publication',
