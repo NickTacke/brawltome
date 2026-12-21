@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { OperationFailure, OperationLease } from '@brawltome/queue'
+import type { LeaderboardOperationPayload, Lease, OperationFailure } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
 import type { LeaderboardPlayerStanding } from '../../jobs/player-propagation'
 import { LeaderboardSourceError } from '../../v1-leaderboard-source'
@@ -7,7 +7,7 @@ import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtur
 
 const collectionKinds = ['leaderboard-1v1', 'leaderboard-2v2', 'leaderboard-solo-2v2', 'leaderboard-3v3'] as const
 
-function collectionLeaseOfKind(kind: (typeof collectionKinds)[number]): OperationLease {
+function collectionLeaseOfKind(kind: (typeof collectionKinds)[number]): Lease<LeaderboardOperationPayload> {
   return {
     operationId: crypto.randomUUID(),
     effectOperationId: crypto.randomUUID(),
@@ -27,7 +27,7 @@ function collectionLeaseOfKind(kind: (typeof collectionKinds)[number]): Operatio
 
 describe('leaderboard collection job', () => {
   test('records leaderboard source calls without correlation IDs in labels', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<LeaderboardOperationPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -70,7 +70,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('waits for leaderboard source admission and resumes without refetching collected pages', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<LeaderboardOperationPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -142,7 +142,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('retries a transient leaderboard page failure in place through fresh source admission', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<LeaderboardOperationPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -235,7 +235,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('leaves leaderboard rate limits to durable backoff instead of retrying in place', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<LeaderboardOperationPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -257,7 +257,7 @@ describe('leaderboard collection job', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      defer: async (_lease: OperationLease, failure: OperationFailure) => {
+      defer: async (_lease: Lease<unknown>, failure: OperationFailure) => {
         deferred = failure
 
         return 'transitioned' as const
@@ -286,7 +286,7 @@ describe('leaderboard collection job', () => {
   test('defers retryable leaderboard source outages without consuming the final attempt', async () => {
     const telemetry = createTelemetry({ service: 'worker', operationKinds: ['leaderboard-3v3'], drainIntervalMs: 0 })
 
-    const lease: OperationLease = {
+    const lease: Lease<LeaderboardOperationPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -309,7 +309,7 @@ describe('leaderboard collection job', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      defer: async (_lease: OperationLease, _failure: OperationFailure, retryDelayMs: number) => {
+      defer: async (_lease: Lease<unknown>, _failure: OperationFailure, retryDelayMs: number) => {
         deferredMs = retryDelayMs
 
         return 'transitioned' as const
@@ -349,7 +349,7 @@ describe('leaderboard collection job', () => {
   test('defers inconsistent leaderboard identity without consuming the final attempt', async () => {
     const telemetry = createTelemetry({ service: 'worker', operationKinds: ['leaderboard-2v2'], drainIntervalMs: 0 })
 
-    const lease: OperationLease = {
+    const lease: Lease<LeaderboardOperationPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -370,7 +370,7 @@ describe('leaderboard collection job', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      defer: async (_lease: OperationLease, failure: OperationFailure, retryDelayMs: number) => {
+      defer: async (_lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) => {
         deferred = { failure, retryDelayMs }
 
         return 'transitioned' as const
@@ -410,7 +410,7 @@ describe('leaderboard collection job', () => {
   })
 
   test('propagates published leaderboard player names without failing the publication', async () => {
-    const leaseFor = (kind: 'leaderboard-1v1' | 'leaderboard-2v2'): OperationLease => ({
+    const leaseFor = (kind: 'leaderboard-1v1' | 'leaderboard-2v2'): Lease<LeaderboardOperationPayload> => ({
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -427,7 +427,7 @@ describe('leaderboard collection job', () => {
     })
 
     const run = async (
-      lease: OperationLease,
+      lease: Lease<LeaderboardOperationPayload>,
       published: 'published' | 'already-published' | 'effect-conflict',
       applyLeaderboardNames: (input: {
         observedAt: Date
@@ -538,7 +538,7 @@ describe('leaderboard collection job', () => {
 
     const noNames = async () => ({ changed: 0 })
 
-    const lease = (kind: 'leaderboard-1v1' | 'leaderboard-2v2'): OperationLease => ({
+    const lease = (kind: 'leaderboard-1v1' | 'leaderboard-2v2'): Lease<LeaderboardOperationPayload> => ({
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -557,7 +557,7 @@ describe('leaderboard collection job', () => {
     const regionIndex = new Map(['US-E', 'US-W', 'EU', 'SEA', 'AUS', 'BRZ', 'JPN', 'ME', 'SA'].map((r, i) => [r, i]))
 
     const run = (
-      operationLease: OperationLease,
+      operationLease: Lease<LeaderboardOperationPayload>,
       applyLeaderboardRanked: typeof recordStandings | (() => Promise<never>),
     ) => {
       let completed = false
@@ -646,7 +646,7 @@ describe('leaderboard collection job', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      fail: async (_lease: OperationLease, failure: OperationFailure) => {
+      fail: async (_lease: Lease<unknown>, failure: OperationFailure) => {
         failures.push(failure)
 
         return 'transitioned' as const
@@ -671,7 +671,7 @@ describe('leaderboard collection job', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      defer: async (_lease: OperationLease, _failure: OperationFailure, retryDelayMs: number) => {
+      defer: async (_lease: Lease<unknown>, _failure: OperationFailure, retryDelayMs: number) => {
         deferredMs = retryDelayMs
 
         return 'transitioned' as const

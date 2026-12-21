@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { AdmissionConfig, DeadLetterOperations, OperationLease } from '@brawltome/queue'
+import type { AdmissionConfig, DeadLetterOperations, Lease } from '@brawltome/queue'
 import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import {
   statisticsCollectionContract,
@@ -36,7 +36,7 @@ const admission: AdmissionConfig = {
   },
 }
 
-function requireLease(lease: OperationLease | null): OperationLease {
+function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
   if (!lease) {
     throw new Error('Expected an operation lease')
   }

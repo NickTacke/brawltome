@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { AdmissionConfig, OperationFailure, OperationLease } from '@brawltome/queue'
+import type { AdmissionConfig, Lease, OperationFailure } from '@brawltome/queue'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
 
@@ -59,7 +59,7 @@ function createQueue() {
   return createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [testJobContract] })
 }
 
-async function claimNewOperation(): Promise<OperationLease> {
+async function claimNewOperation(): Promise<Lease<unknown>> {
   const id = randomUUID()
 
   await database.sql`

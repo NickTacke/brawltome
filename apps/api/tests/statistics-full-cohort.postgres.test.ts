@@ -2,9 +2,18 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
-import type { AdmissionConfig } from '@brawltome/queue'
+import type {
+  AdmissionConfig,
+  Lease,
+  StatisticsLegendMetaPublicationPayload,
+  StatisticsPublicationPayload,
+} from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
-import type { CohortCandidateSnapshot } from '@brawltome/statistics'
+import type {
+  CohortCandidateSnapshot,
+  StatisticsLegendMetaPublicationKind,
+  StatisticsPublicationKind,
+} from '@brawltome/statistics'
 import {
   createPostgresStatistics,
   createStatisticsReservations,
@@ -220,12 +229,13 @@ async function insertAcceptedPublicationFixture(input: {
   }
 }
 
-function legendMetaAuthorization(
-  lease: Extract<
-    Awaited<ReturnType<ReturnType<typeof createTestQueue>['claim']>>,
-    { kind: 'statistics-legend-meta-publication' }
-  >,
-) {
+type PublicationLease = Lease<StatisticsPublicationPayload> & { kind: StatisticsPublicationKind }
+
+type LegendMetaPublicationLease = Lease<StatisticsLegendMetaPublicationPayload> & {
+  kind: StatisticsLegendMetaPublicationKind
+}
+
+function legendMetaAuthorization(lease: LegendMetaPublicationLease) {
   return {
     operationId: lease.operationId,
     effectOperationId: lease.effectOperationId,
@@ -237,9 +247,7 @@ function legendMetaAuthorization(
   }
 }
 
-function publicationAuthorization(
-  lease: Extract<Awaited<ReturnType<ReturnType<typeof createTestQueue>['claim']>>, { kind: 'statistics-publication' }>,
-) {
+function publicationAuthorization(lease: PublicationLease) {
   return {
     operationId: lease.operationId,
     effectOperationId: lease.effectOperationId,
@@ -458,14 +466,25 @@ describe('Statistics full launch cohort publication', () => {
       }),
     ).rejects.toThrow('sealed by publication validation')
 
-    const expired = await operations.claim('expired-publication', 20, admission, 'statistics-publication')
+    const expired = (await operations.claim(
+      'expired-publication',
+      20,
+      admission,
+      'statistics-publication',
+    )) as PublicationLease | null
 
     if (expired?.kind !== 'statistics-publication') {
       throw new Error('publication lease missing')
     }
 
     await Bun.sleep(35)
-    const replacement = await operations.claim('replacement-publication', 10_000, admission, 'statistics-publication')
+
+    const replacement = (await operations.claim(
+      'replacement-publication',
+      10_000,
+      admission,
+      'statistics-publication',
+    )) as PublicationLease | null
 
     if (replacement?.kind !== 'statistics-publication') {
       throw new Error('replacement lease missing')
@@ -503,7 +522,12 @@ describe('Statistics full launch cohort publication', () => {
 
     await operations.complete(replacement)
 
-    const careerLease = await operations.claim('career-publication-worker', 10_000, admission, 'statistics-publication')
+    const careerLease = (await operations.claim(
+      'career-publication-worker',
+      10_000,
+      admission,
+      'statistics-publication',
+    )) as PublicationLease | null
 
     if (careerLease?.kind !== 'statistics-publication') {
       throw new Error('Career publication lease missing')
@@ -535,12 +559,12 @@ describe('Statistics full launch cohort publication', () => {
 
     const legendMetaOperationId = await bindLegendMetaPublication(statistics, first.generationId, 2)
 
-    const expiredLegendMeta = await operations.claim(
+    const expiredLegendMeta = (await operations.claim(
       'expired-legend-meta',
       20,
       admission,
       'statistics-legend-meta-publication',
-    )
+    )) as LegendMetaPublicationLease | null
 
     if (expiredLegendMeta?.kind !== 'statistics-legend-meta-publication') {
       throw new Error('Legend Meta publication lease missing')
@@ -548,12 +572,12 @@ describe('Statistics full launch cohort publication', () => {
 
     await Bun.sleep(35)
 
-    const replacementLegendMeta = await operations.claim(
+    const replacementLegendMeta = (await operations.claim(
       'replacement-legend-meta',
       10_000,
       admission,
       'statistics-legend-meta-publication',
-    )
+    )) as LegendMetaPublicationLease | null
 
     if (replacementLegendMeta?.kind !== 'statistics-legend-meta-publication') {
       throw new Error('replacement Legend Meta publication lease missing')
@@ -798,12 +822,12 @@ describe('Statistics full launch cohort publication', () => {
 
     await bindLegendMetaPublication(statistics, third.generationId)
 
-    const acceptedThirdLegendMeta = await operations.claim(
+    const acceptedThirdLegendMeta = (await operations.claim(
       'accepted-third-legend-meta',
       10_000,
       admission,
       'statistics-legend-meta-publication',
-    )
+    )) as LegendMetaPublicationLease | null
 
     if (acceptedThirdLegendMeta?.kind !== 'statistics-legend-meta-publication') {
       throw new Error('third Legend Meta publication lease missing')
@@ -818,12 +842,12 @@ describe('Statistics full launch cohort publication', () => {
 
     await bindLegendMetaPublication(statistics, second.generationId)
 
-    const rejectedLegendMeta = await operations.claim(
+    const rejectedLegendMeta = (await operations.claim(
       'rejected-legend-meta',
       10_000,
       admission,
       'statistics-legend-meta-publication',
-    )
+    )) as LegendMetaPublicationLease | null
 
     if (rejectedLegendMeta?.kind !== 'statistics-legend-meta-publication') {
       throw new Error('rejected Legend Meta publication lease missing')

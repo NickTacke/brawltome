@@ -3,10 +3,10 @@ import type { FailureDecision } from '../domain/failure-decision'
 import type { SourceDomain } from '../domain/job-errors'
 import type {
   AdmissionConfig,
+  FencedResult,
   LeaseAuthorityResult,
   OperationFailure,
   OperationProvenance,
-  RefreshOperationWorker,
   RenewResult,
   SectionCheckpointResult,
   TransitionResult,
@@ -39,7 +39,8 @@ export type LeaseWatcher = {
 }
 
 // jobs hold a Lease of their own payload; the queue only reads the lease's identity and fence
-export type LeaseOperations = Pick<RefreshOperationWorker, 'commitProofEffect'> & {
+export type LeaseOperations = {
+  commitProofEffect(lease: Lease<{ value: string }>): Promise<FencedResult>
   renew(lease: Lease<unknown>, leaseMs: number): Promise<RenewResult>
   renewWithAuthority(lease: Lease<unknown>, leaseMs: number): Promise<LeaseAuthorityResult>
   beginInteractiveSection(lease: Lease<unknown>, section: string): Promise<SectionCheckpointResult>

@@ -6,7 +6,8 @@ import type {
   DeadLetterHooks,
   DeadLetterOperations,
   EffectDescriber,
-  OperationLease,
+  Lease,
+  ProofEffectPayload,
   ReplayGuard,
 } from '@brawltome/queue'
 import {
@@ -61,7 +62,7 @@ const admission = {
   },
 } as const
 
-function requireLease(lease: OperationLease | null): OperationLease {
+function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
   if (!lease) {
     throw new Error('Expected an operation lease')
   }
@@ -95,7 +96,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
     maxAttempts: 1,
   })
 
-  let lease: OperationLease
+  let lease: Lease<unknown>
 
   for (;;) {
     const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, admission))
@@ -106,7 +107,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
     }
 
     if (candidate.kind === 'proof') {
-      await operations.commitProofEffect(candidate)
+      await operations.commitProofEffect(candidate as Lease<ProofEffectPayload>)
     }
 
     await operations.complete(candidate)
@@ -211,7 +212,7 @@ describe('dead-letter operations', () => {
         throw new Error('Expected proof replay')
       }
 
-      expect(await operations.commitProofEffect(replay)).toBe('applied')
+      expect(await operations.commitProofEffect(replay as Lease<ProofEffectPayload>)).toBe('applied')
       expect(await operations.complete(replay)).toBe('transitioned')
     }
   })

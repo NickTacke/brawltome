@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
-import type { AdmissionConfig, OperationLease } from '@brawltome/queue'
+import type { AdmissionConfig, Lease, StatisticsPublicationPayload } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
-import type { CohortCandidateSnapshot, CohortCollectionIntent } from '@brawltome/statistics'
+import type { CohortCandidateSnapshot, CohortCollectionIntent, StatisticsCollectionLease } from '@brawltome/statistics'
 import {
   createPostgresStatistics,
   createStatisticsReservations,
@@ -129,9 +129,7 @@ const lifetimeEvidence = (brawlhallaId: number) => ({
   legends: [],
 })
 
-function authorization(
-  lease: Extract<OperationLease, { kind: 'statistics-ranked-collection' | 'statistics-lifetime-collection' }>,
-) {
+function authorization(lease: StatisticsCollectionLease) {
   return {
     operationId: lease.operationId,
     effectOperationId: lease.effectOperationId,
@@ -175,7 +173,13 @@ describe('Statistics EU Diamond+ production tracer', () => {
 
     expect(await statistics.recordPublicationOperation(intent, reserved.operationId)).toBe('recorded')
     expect(await reservations().activateStatisticsPublication(reserved.operationId)).toBe('transitioned')
-    const publication = await operations.claim('insufficient-publication', 1_000, admission, 'statistics-publication')
+
+    const publication = (await operations.claim(
+      'insufficient-publication',
+      1_000,
+      admission,
+      'statistics-publication',
+    )) as Lease<StatisticsPublicationPayload> | null
 
     if (publication?.kind !== 'statistics-publication') {
       throw new Error('publication lease missing')
@@ -297,7 +301,13 @@ describe('Statistics EU Diamond+ production tracer', () => {
 
     await statistics.reconcileCohort(snapshot(20, 1))
     await Promise.all((await statistics.collectionIntents()).map((intent) => enqueue(statistics, intent)))
-    const ranked = await operations.claim('ranked-worker', 1_000, admission, 'statistics-ranked-collection')
+
+    const ranked = (await operations.claim(
+      'ranked-worker',
+      1_000,
+      admission,
+      'statistics-ranked-collection',
+    )) as StatisticsCollectionLease | null
 
     expect(ranked?.kind).toBe('statistics-ranked-collection')
     if (ranked?.kind !== 'statistics-ranked-collection') {
@@ -399,7 +409,12 @@ describe('Statistics EU Diamond+ production tracer', () => {
     ).toBe('transitioned')
 
     for (let attemptNumber = 1; attemptNumber <= 3; attemptNumber++) {
-      const lease = await operations.claim('source-worker', 1_000, admission, 'statistics-ranked-collection')
+      const lease = (await operations.claim(
+        'source-worker',
+        1_000,
+        admission,
+        'statistics-ranked-collection',
+      )) as StatisticsCollectionLease | null
 
       if (lease?.kind !== 'statistics-ranked-collection') {
         throw new Error('source lease missing')
@@ -435,7 +450,12 @@ describe('Statistics EU Diamond+ production tracer', () => {
       throw new Error('Statistics replay missing')
     }
 
-    const replayLease = await operations.claim('replay-worker', 1_000, admission, 'statistics-ranked-collection')
+    const replayLease = (await operations.claim(
+      'replay-worker',
+      1_000,
+      admission,
+      'statistics-ranked-collection',
+    )) as StatisticsCollectionLease | null
 
     if (replayLease?.kind !== 'statistics-ranked-collection') {
       throw new Error('replay lease missing')
@@ -469,7 +489,13 @@ describe('Statistics EU Diamond+ production tracer', () => {
 
     await statistics.reconcileCohort(snapshot(25, 1))
     await Promise.all((await statistics.collectionIntents()).map((intent) => enqueue(statistics, intent)))
-    const lease = await operations.claim('replay-worker', 1_000, admission, 'statistics-ranked-collection')
+
+    const lease = (await operations.claim(
+      'replay-worker',
+      1_000,
+      admission,
+      'statistics-ranked-collection',
+    )) as StatisticsCollectionLease | null
 
     if (lease?.kind !== 'statistics-ranked-collection') {
       throw new Error('ranked lease missing')
@@ -522,14 +548,26 @@ describe('Statistics EU Diamond+ production tracer', () => {
 
     await statistics.reconcileCohort(snapshot(30, 1))
     await Promise.all((await statistics.collectionIntents()).map((intent) => enqueue(statistics, intent)))
-    const expired = await first.claim('expired-worker', 20, admission, 'statistics-lifetime-collection')
+
+    const expired = (await first.claim(
+      'expired-worker',
+      20,
+      admission,
+      'statistics-lifetime-collection',
+    )) as StatisticsCollectionLease | null
 
     if (expired?.kind !== 'statistics-lifetime-collection') {
       throw new Error('expiring lease missing')
     }
 
     await Bun.sleep(35)
-    const replacement = await second.claim('replacement-worker', 1_000, admission, 'statistics-lifetime-collection')
+
+    const replacement = (await second.claim(
+      'replacement-worker',
+      1_000,
+      admission,
+      'statistics-lifetime-collection',
+    )) as StatisticsCollectionLease | null
 
     if (replacement?.kind !== 'statistics-lifetime-collection') {
       throw new Error('replacement lease missing')
@@ -584,7 +622,13 @@ describe('Statistics EU Diamond+ production tracer', () => {
     `
 
     await setup.end()
-    const lease = await operations.claim('crashing-worker', 5_000, admission, 'statistics-ranked-collection')
+
+    const lease = (await operations.claim(
+      'crashing-worker',
+      5_000,
+      admission,
+      'statistics-ranked-collection',
+    )) as StatisticsCollectionLease | null
 
     if (lease?.kind !== 'statistics-ranked-collection') {
       throw new Error('crash lease missing')

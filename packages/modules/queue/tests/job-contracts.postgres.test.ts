@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import type { DeadLetterHooks, InvalidRow, JobContract, OperationLease } from '@brawltome/queue'
+import type { DeadLetterHooks, InvalidRow, JobContract, Lease } from '@brawltome/queue'
 import {
   acceptOperation,
   createPostgresDeadLetterOperations,
@@ -102,7 +102,7 @@ async function drainDueOperations(): Promise<void> {
     lease_expires_at = NULL, completed_at = clock_timestamp() WHERE status IN ('pending', 'leased')`
 }
 
-function requireLease(lease: OperationLease | null): OperationLease {
+function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
   if (!lease) {
     throw new Error('Expected an operation lease')
   }
@@ -266,7 +266,7 @@ describe('claim on a row its release cannot run', () => {
 
     expect(lease.operationId).toBe(replay.replayOperationId)
     expect(lease.effectOperationId).toBe(accepted.operationId)
-    expect(lease.kind as string).toBe(job.kind)
+    expect(lease.kind).toBe(job.kind)
   })
 
   test('an invalid_payload dead letter stays out of the series the gauge keeps', async () => {

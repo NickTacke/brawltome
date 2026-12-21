@@ -11,7 +11,7 @@ import {
   refreshCanonicalCareerPlayer,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
-import type { OperationLease, PostgresRefreshOperations } from '@brawltome/queue'
+import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestQueue } from './fixtures/queue'
@@ -99,7 +99,7 @@ async function claimCareerOperation(
   return lease
 }
 
-function effectFor(lease: Extract<OperationLease, { kind: 'interactive-player-refresh' }>) {
+function effectFor(lease: Lease<unknown>) {
   return {
     operationId: lease.operationId,
     effectOperationId: lease.effectOperationId,

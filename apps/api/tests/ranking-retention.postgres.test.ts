@@ -4,6 +4,7 @@ import type { Queryable } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, ensureServerRoles } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
+import type { Lease, RankingRetentionPayload } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import type { LeaderboardMode, LeaderboardScope } from '@brawltome/ranking'
@@ -1162,7 +1163,12 @@ describe('Ranking snapshot retention', () => {
       ])
 
       // a stale lease can't expire anything: the delete commits only with the lease row locked and current
-      const lease = await operations.claim('retention-worker', 30_000, admission, 'ranking-retention')
+      const lease = (await operations.claim(
+        'retention-worker',
+        30_000,
+        admission,
+        'ranking-retention',
+      )) as Lease<RankingRetentionPayload> | null
 
       if (lease?.kind !== 'ranking-retention') {
         throw new Error('Expected a ranking retention lease')

@@ -13,8 +13,8 @@ import type {
   CreateLeaderboardDeepCrawlSchedule,
   CreateLeaderboardSchedule,
   CreateRankingRetentionSchedule,
+  PostgresRefreshOperations,
   ReconcileResourceSchedulesResult,
-  RefreshOperationWorker,
 } from '@brawltome/queue'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
@@ -38,7 +38,7 @@ export type ScheduleStore = {
 
 export type PlannerDependencies = {
   operations: Pick<
-    RefreshOperationWorker,
+    PostgresRefreshOperations,
     'listAwaitingInteractiveRefreshes' | 'activateAdmittedInteractiveRefresh'
   > & {
     accept(input: AcceptOperationInput<unknown>): Promise<AcceptOperationResult>

@@ -11,7 +11,7 @@ import { migratePostgres, orderMigrations } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createPostgresPlayerDiscoverySource, playerModule } from '@brawltome/player'
-import type { AdmissionConfig } from '@brawltome/queue'
+import type { AdmissionConfig, Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
@@ -292,12 +292,12 @@ describe('Players to Discovery projection delivery', () => {
         maxAttempts: 1,
       })
 
-      const lease = await operations.claim(
+      const lease = (await operations.claim(
         'crashing-projection-worker',
         10_000,
         admission,
         'player-discovery-projection',
-      )
+      )) as Lease<{ batchSize: number }> | null
 
       if (lease?.kind !== 'player-discovery-projection') {
         throw new Error('Expected a projection lease')
