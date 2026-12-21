@@ -20,12 +20,12 @@ const PUBLIC_BASE_URL = 'https://api.brawltome.app/v1'
 const introduction = [
   '## Base URL',
   '',
-  `\`${PUBLIC_BASE_URL}\`. JSON over HTTPS, server to server.`,
+  `\`${PUBLIC_BASE_URL}\``,
   '',
   '## Authentication',
   '',
-  '`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site and invite only. Keep yours on your server,',
-  'and say so if it leaks: it is replaced and the old one stops working.',
+  '`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site and invite only. If yours leaks, say so:',
+  'it is replaced and the old one stops working.',
   '',
   '## Errors',
   '',
@@ -43,8 +43,8 @@ const introduction = [
   '',
   '## Limits',
   '',
-  'Requests are limited per key. A call over the limit answers `RATE_LIMITED` with status 429, and',
-  '`data.retryAfterSeconds` says when to try again. An area lists its own limits.',
+  'Per key. A call over the limit answers 429 `RATE_LIMITED`; `data.retryAfterSeconds` says when to try again.',
+  'Each area lists its own limits.',
 ].join('\n')
 
 function hasPublicTag(tags: readonly string[] | undefined, sectionNames: ReadonlySet<string>): boolean {

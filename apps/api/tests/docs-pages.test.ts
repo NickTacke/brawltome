@@ -150,6 +150,29 @@ describe('docs pages', () => {
     expect(sidebarOf(area.html)).toContain(`${areaPath}#upload-a-replay`)
   })
 
+  test('puts the menu checkbox before the bar and the menu it opens', async () => {
+    const { html } = await fetchPage(areaPath)
+    const checkbox = html.indexOf('id="menu-toggle"')
+    const bar = html.indexOf('<header class="top-bar">')
+    const menu = html.indexOf('<nav id="navigation"')
+
+    expect(checkbox).toBeGreaterThan(-1)
+    expect(bar).toBeGreaterThan(checkbox)
+    expect(menu).toBeGreaterThan(bar)
+    expect(html.slice(bar, menu)).toContain('class="search-open"')
+  })
+
+  test('opens an area with a list of its endpoints by title and route', async () => {
+    const { html } = await fetchPage(areaPath)
+    const list = html.slice(html.indexOf('class="area-endpoints"'), html.indexOf('class="area-text"'))
+
+    for (const endpoint of listEndpoints(await fetchDocument())) {
+      expect(list).toContain(`href="${areaPath}#${endpoint.id}"`)
+      expect(list).toContain(`<span class="endpoint-title">${endpoint.title}</span>`)
+      expect(list).toContain(endpoint.path)
+    }
+  })
+
   test('has an api-client example for every public operation', async () => {
     const operationIds = listEndpoints(await fetchDocument()).map((endpoint) => endpoint.operation.operationId)
 

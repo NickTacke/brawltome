@@ -49,19 +49,19 @@ function renderNavigation(input: LayoutInput): string {
     return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
   })
 
-  return `<nav id="navigation" aria-label="Docs">${groups.join('')}<p class="sidebar-foot"><a href="/docs/openapi.json">OpenAPI document</a></p></nav>`
+  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}<p class="sidebar-foot"><a href="/docs/openapi.json">OpenAPI document</a></p></nav>`
 }
 
-// the checkbox opens the menu on a phone without script; the search button shows once the script runs
-function renderSidebar(input: LayoutInput): string {
-  return `<header class="sidebar">
-<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-label="Menu" aria-controls="navigation">
-<div class="sidebar-bar">
-<a class="brand" href="/docs">BrawlTome API</a>
+// the checkbox opens the menu on a phone without script, so it sits before the bar and the menu it styles;
+// the search button shows once the script runs
+function renderTopBar(): string {
+  return `<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-label="Menu" aria-controls="navigation">
+<header class="top-bar">
+<a class="brand" href="/docs">BrawlTome <span>API</span></a>
+<div class="top-bar-tools">
 <button class="search-open" type="button" hidden>Search <kbd>/</kbd></button>
 <label class="menu-label" for="menu-toggle">Menu</label>
 </div>
-${renderNavigation(input)}
 </header>`
 }
 
@@ -100,7 +100,8 @@ export function renderLayout(input: LayoutInput): string {
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
-${renderSidebar(input)}
+${renderTopBar()}
+${renderNavigation(input)}
 <main id="content"${mainClass}>
 ${content.html}
 ${renderPager(input)}

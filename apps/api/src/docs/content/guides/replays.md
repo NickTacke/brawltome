@@ -1,9 +1,8 @@
 # Show replays on your site
 
-Take a Brawlhalla `.replay` file, send it to BrawlTome from your server, and play the match back on your page in the
-game's own art.
+Upload a Brawlhalla `.replay` file from your server and play the match back on your page, in the game's own art.
 
-You need a key. Keep it on your server: anyone with it can upload on your daily limit.
+You need a key. Keep it on your server.
 
 ## Install the packages
 
@@ -16,9 +15,7 @@ npm i @brawltome/api-client @brawltome/replay-viewer
 
 ## Add two routes to your server
 
-One takes the file, one answers the viewer.
-
-`uploadReplay` answers with the parse. Keep its `id` with the match on your side.
+One takes the file, one answers the viewer. Store the `id` of the parse `uploadReplay` returns.
 
 ```ts server.ts
 import { createClient } from '@brawltome/api-client'
@@ -42,9 +39,8 @@ export const replay = async (id: string) => {
 
 ## Put the viewer on the page
 
-Point it at the second route, with the `id` you kept.
-
-That's it. The viewer asks the route again on its own until the match is ready, then plays it.
+Point it at the second route, with the `id` you stored. The viewer asks the route again until the match is ready,
+then plays it.
 
 ```tsx page.tsx
 import { ReplayViewer } from '@brawltome/replay-viewer'
@@ -55,7 +51,7 @@ import { ReplayViewer } from '@brawltome/replay-viewer'
 ## Pass errors on
 
 An unknown id or a spent rate limit throws a `BrawltomeApiError`. Answer with its `status`, so the viewer can say
-the replay wasn't found or ask again later. This `replay` takes the place of the one above.
+the replay wasn't found or ask again later. This `replay` replaces the one above.
 
 The [replay-viewer page](/docs/replay-viewer) lists what the viewer shows for each answer.
 
@@ -79,8 +75,7 @@ export const replay = async (id: string) => {
 
 ## While the replay is read and drawn
 
-`getReplay` answers with a `state` the whole time, and the viewer shows each one. A replay goes from `parsing` to
-`drawing` to `ready`, or ends as `failed`.
+`getReplay` always answers with a `state`, and the viewer shows each one.
 
 | `state` | Lasts | Answer has | Means |
 | --- | --- | --- | --- |
@@ -94,7 +89,7 @@ export const replay = async (id: string) => {
 
 ## Without the packages
 
-The same in plain HTTP: the base URL is `https://api.brawltome.app/v1` and the key goes in as a bearer token.
+The same calls in plain HTTP.
 
 `/data` has the match and each player's stats, `/timeline` every step for your own replay player, and `/art` where
 the match art is served. The [Replay API reference](/docs/reference/replay-api) lists every field.

@@ -32,7 +32,13 @@ headings, endpoint lists and search), a status code by its class, and in a field
 
 A field list (`schema.ts`) is one row per field: name, type, then `required`, `optional` or `nullable`. A request
 marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
-field. The sidebar lists sections only for the page you are on.
+field.
+
+A bar across the top holds the name and the search. The sidebar under it lists the pages, and sections only for the
+page you are on. On a phone the sidebar is a menu the bar opens, with a checkbox, so it works without script.
+
+An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
+lists the same endpoints as rows under each area. Both come from `renderEndpointIndex` in `areas.ts`.
 
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
 the search. The pages read and navigate the same without it.

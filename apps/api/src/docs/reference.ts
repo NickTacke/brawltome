@@ -167,7 +167,7 @@ export function renderArea(
   const html = [
     '<section class="area-introduction">',
     `<h1>${escapeHtml(area.title)}</h1>`,
-    `<div class="area-endpoints"><p class="aside-title">Endpoints</p>${renderEndpointIndex(area)}</div>`,
+    `<nav class="area-endpoints" aria-label="Endpoints"><p class="area-endpoints-title">Endpoints</p>${renderEndpointIndex(area)}</nav>`,
     `<div class="area-text">${text.html}</div>`,
     '</section>',
     ...area.endpoints.map((endpoint) => renderEndpoint(endpoint, baseUrl, markdown, inline)),

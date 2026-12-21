@@ -20,10 +20,12 @@ export function listAreas(document: OpenApiDocument): Area[] {
   }))
 }
 
+// the title leads and the route sits under it; the overview lays the same two out side by side
 function renderEndpointLink(area: Area, endpoint: Endpoint): string {
   const href = `${pathOf(area.slug)}#${endpoint.id}`
+  const route = `${renderMethod(endpoint.method)} <span class="endpoint-path">${escapeHtml(endpoint.path)}</span>`
 
-  return `<li><a href="${href}">${renderMethod(endpoint.method)}<span class="endpoint-path">${escapeHtml(endpoint.path)}</span><span class="endpoint-summary">${escapeHtml(endpoint.title)}</span></a></li>`
+  return `<li><a href="${href}"><span class="endpoint-title">${escapeHtml(endpoint.title)}</span><span class="endpoint-route">${route}</span></a></li>`
 }
 
 export function renderEndpointIndex(area: Area): string {
