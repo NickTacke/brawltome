@@ -29,7 +29,8 @@ function RegionShares({ legend }: { legend: LegendStats }) {
 
   const highest = Math.max(...regions.map(({ share }) => share), 0.001)
 
-  if (regions.length === 0) {
+  // one region alone has nothing to compare with
+  if (regions.length < 2) {
     return null
   }
 

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { biggestClimbers } from '../src/components/stats/biggest-climbers'
 import { HoursSection } from '../src/components/stats/HoursSection'
+import { LegendDetail } from '../src/components/stats/LegendDetail'
 import { LegendsSection } from '../src/components/stats/LegendsSection'
 import {
   hasEnoughGames,
@@ -95,6 +96,21 @@ describe('season legends', () => {
     const markup = renderToStaticMarkup(<LegendsSection season={seasonOf([])} region="all" />)
 
     expect(markup).toContain('Too few Diamond players this season yet.')
+  })
+})
+
+describe('LegendDetail', () => {
+  const picksIn = (scope: 'all' | 'EU' | 'US-E') => ({ scope, share: 0.05, lastShare: 0.05, changeMargin: 0.01 })
+
+  function detailOf(picks: Array<ReturnType<typeof picksIn>>): string {
+    return renderToStaticMarkup(
+      <LegendDetail legend={legendOf('teros', { picks })} region="all" onClose={() => undefined} />,
+    )
+  }
+
+  test('compares regions once there are two to compare', () => {
+    expect(detailOf([picksIn('all'), picksIn('US-E')])).not.toContain('US East')
+    expect(detailOf([picksIn('all'), picksIn('US-E'), picksIn('EU')])).toContain('US East')
   })
 })
 
