@@ -20,7 +20,7 @@ import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
 import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
-import { drawTag, tagPointOf, tagSizeFor } from './draw-tags'
+import { drawTag, stackTags, tagHeightOf, tagPointOf, tagSizeFor, tagWidthOf } from './draw-tags'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
 // scale is screen (CSS) pixels per level unit; levelToCanvas maps level units to the canvas's device pixels
@@ -291,21 +291,43 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
 // over the bubbles, as the game's damage readout is the last thing it draws
 function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
   const { match, step, ctx, levelToCanvas, pixelRatio } = frame
-  const fontFamily = frame.fontFamily ?? 'system-ui, sans-serif'
+  const fontFamily = frame.fontFamily || 'system-ui, sans-serif'
   const size = tagSizeFor(frame.width / pixelRatio)
 
-  for (const [slot, pose] of poses) {
+  const tags = [...poses].flatMap(([slot, pose]) => {
     const state = playerStateAt(match.timeline, slot, step)
 
     if (!state?.isInPlay) {
-      continue
+      return []
     }
 
-    const point = tagPointOf(pose, bubbles.get(String(slot)), levelToCanvas, pixelRatio)
     const name = match.names.get(slot) ?? `P${slot}`
     const color = match.colors.get(slot) ?? '#888888'
+    const point = tagPointOf(pose, bubbles.get(String(slot)), { levelToCanvas, pixelRatio, size })
+    const width = tagWidthOf({ ctx, name, state, pixelRatio, fontFamily, size })
 
-    drawTag({ ctx, name, color, state, ...point, pixelRatio, fontFamily, size })
+    return [{ name, color, state, box: { ...point, width } }]
+  })
+
+  const boxes = stackTags(
+    tags.map((tag) => tag.box),
+    tagHeightOf(pixelRatio, size),
+  )
+
+  for (const [index, tag] of tags.entries()) {
+    const box = boxes[index] ?? tag.box
+
+    drawTag({
+      ctx,
+      name: tag.name,
+      color: tag.color,
+      state: tag.state,
+      x: box.x,
+      y: box.y,
+      pixelRatio,
+      fontFamily,
+      size,
+    })
   }
 }
 

@@ -20,31 +20,37 @@ const cameras: Array<{ mode: CameraMode; label: string }> = [
   { mode: 'stage', label: 'Whole stage' },
 ]
 
-// closes on a click outside it or on Escape, as a menu does
+// closes on a click outside it, or on Escape inside it, which hands focus back to the View button
 function useDismiss(isOpen: boolean, menuRef: RefObject<HTMLElement | null>, close: () => void): void {
   useEffect(() => {
-    if (!isOpen) {
+    const menu = menuRef.current
+
+    if (!isOpen || !menu) {
       return
     }
 
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) {
+      if (event.target instanceof Node && !menu.contains(event.target)) {
         close()
       }
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        close()
+      if (event.key !== 'Escape') {
+        return
       }
+
+      event.stopPropagation()
+      close()
+      menu.querySelector<HTMLButtonElement>('.btv-view-button')?.focus()
     }
 
     window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown)
+    menu.addEventListener('keydown', onKeyDown)
 
     return () => {
       window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown)
+      menu.removeEventListener('keydown', onKeyDown)
     }
   }, [isOpen, menuRef, close])
 }
@@ -57,53 +63,54 @@ function Choice(props: { label: string; isChosen: boolean; onChoose: () => void 
   )
 }
 
-function ViewPanel(props: ViewMenuProps & { id: string }) {
-  const { playback, overlays, onOverlaysChange } = props
-
+function CameraGroup({ camera, onCameraChange }: Pick<ViewMenuProps, 'camera' | 'onCameraChange'>) {
   return (
-    <div id={props.id} className="btv-view-panel" role="group" aria-label="View">
-      <fieldset className="btv-view-group">
-        <legend>Camera</legend>
-        <div className="btv-choices">
-          {cameras.map(({ mode, label }) => (
-            <Choice
-              key={mode}
-              label={label}
-              isChosen={props.camera === mode}
-              onChoose={() => props.onCameraChange(mode)}
+    <fieldset className="btv-view-group">
+      <legend>Camera</legend>
+      <div className="btv-choices">
+        {cameras.map(({ mode, label }) => (
+          <Choice key={mode} label={label} isChosen={camera === mode} onChoose={() => onCameraChange(mode)} />
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function SpeedGroup({ playback }: Pick<ViewMenuProps, 'playback'>) {
+  return (
+    <fieldset className="btv-view-group btv-view-speed">
+      <legend>Speed</legend>
+      <div className="btv-choices">
+        {speedOptions(playback.speed).map((speed) => (
+          <Choice
+            key={speed}
+            label={`${speed}x`}
+            isChosen={playback.speed === speed}
+            onChoose={() => playback.setSpeed(speed)}
+          />
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
+function ShowGroup({ overlayNames, overlays, onOverlaysChange }: ViewMenuProps) {
+  return (
+    <fieldset className="btv-view-group">
+      <legend>Show</legend>
+      <div className="btv-view-toggles">
+        {overlayNames.map((name) => (
+          <label key={name} className="btv-toggle">
+            <input
+              type="checkbox"
+              checked={overlays[name]}
+              onChange={(event) => onOverlaysChange({ ...overlays, [name]: event.currentTarget.checked })}
             />
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="btv-view-group btv-view-speed">
-        <legend>Speed</legend>
-        <div className="btv-choices">
-          {speedOptions(playback.speed).map((speed) => (
-            <Choice
-              key={speed}
-              label={`${speed}x`}
-              isChosen={playback.speed === speed}
-              onChoose={() => playback.setSpeed(speed)}
-            />
-          ))}
-        </div>
-      </fieldset>
-      <fieldset className="btv-view-group">
-        <legend>Show</legend>
-        <div className="btv-view-toggles">
-          {props.overlayNames.map((name) => (
-            <label key={name} className="btv-toggle">
-              <input
-                type="checkbox"
-                checked={overlays[name]}
-                onChange={(event) => onOverlaysChange({ ...overlays, [name]: event.currentTarget.checked })}
-              />
-              {OVERLAY_LABELS[name]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-    </div>
+            {OVERLAY_LABELS[name]}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   )
 }
 
@@ -121,14 +128,20 @@ export function ViewMenu(props: ViewMenuProps) {
     <div ref={menuRef} className="btv-view">
       <button
         type="button"
-        className="btv-button"
+        className="btv-button btv-view-button"
         aria-expanded={isOpen}
-        aria-controls={panelId}
+        aria-controls={isOpen ? panelId : undefined}
         onClick={() => setOpen(!isOpen)}
       >
         View
       </button>
-      {isOpen ? <ViewPanel {...props} id={panelId} /> : null}
+      {isOpen ? (
+        <div id={panelId} className="btv-view-panel" role="group" aria-label="View">
+          <CameraGroup camera={props.camera} onCameraChange={props.onCameraChange} />
+          <SpeedGroup playback={props.playback} />
+          <ShowGroup {...props} />
+        </div>
+      ) : null}
     </div>
   )
 }

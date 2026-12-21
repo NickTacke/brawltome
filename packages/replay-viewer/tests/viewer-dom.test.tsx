@@ -365,7 +365,10 @@ test('overlay toggles change what the viewer shows', () => {
   act(() => inputs?.click())
 
   expect(changes.at(-1)).toContain('inputs')
-  expect(container.textContent).toContain('Jump')
+
+  const shownKeys = [...container.querySelectorAll('.btv-key')].map((key) => key.textContent)
+
+  expect(shownKeys).toEqual(['→'])
 })
 
 test('the inputs sit on the stage, so turning them on never grows the page', () => {
@@ -563,11 +566,54 @@ describe('the control bar', () => {
     expect(cameras).toEqual(['stage'])
     expect(button('View').getAttribute('aria-expanded')).toBe('true')
 
+    const toggle = container.querySelector<HTMLInputElement>('.btv-toggle input')
+
+    toggle?.focus()
+
     act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      toggle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     })
 
     expect(button('View').getAttribute('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(button('View'))
+  })
+
+  test('the track takes slider keys, even with the viewer keys off', () => {
+    const { handle } = render({ keyboard: false })
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    track?.focus()
+
+    act(() => {
+      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+    })
+
+    expect(stepOf(handle)).toBe(timeline.endStep)
+
+    act(() => {
+      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }))
+    })
+
+    expect(stepOf(handle)).toBe(timeline.endStep - 10_000 / 16)
+  })
+
+  test('starting from the play button over the stage hands focus to the bar', () => {
+    render()
+
+    act(() => button('Play match').click())
+
+    expect(document.activeElement).toBe(container.querySelector('.btv-play'))
+  })
+
+  test('with controls off the stage shows no play button and ignores clicks', () => {
+    const { handle } = render({ controls: false })
+
+    expect(container.querySelector('.btv-start')).toBeNull()
+
+    act(() => container.querySelector('canvas')?.click())
+    runFrames(2)
+
+    expect(stepOf(handle)).toBe(0)
   })
 })
 

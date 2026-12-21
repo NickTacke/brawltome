@@ -58,3 +58,12 @@ export function frameMessageOf(source: ReplaySource): FrameMessage | null {
       return { copy: "Couldn't load this replay.", match: null, canRetry: true }
   }
 }
+
+// whether the replay is still on its way, so the bar can show how long it will run; a failed one never plays
+export function isOnItsWay(source: ReplaySource): boolean {
+  if (source.status === 'loading') {
+    return true
+  }
+
+  return source.status === 'answered' && source.answer.state !== 'failed'
+}

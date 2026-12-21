@@ -17,6 +17,8 @@ const moveShapes: Array<[RegExp, string]> = [
   [/^Side/, 'slight'],
   [/^Down/, 'dlight'],
   [/^Throw/, 'throw'],
+  [/Thrown|Explode/, 'throw'],
+  [/^Light$/, 'clash'],
 ]
 
 // a greatsword string after its opener, as in `SNBridge` or `NN2Ender`: the last direction is the hit's own
@@ -28,10 +30,10 @@ const directionCodes: Record<string, string> = { N: 'n', S: 's', D: 'd' }
 export function moveNotation(move: string): string {
   // the first word is the weapon, or Base when unarmed, or Charge for a thrown weapon
   const rest = move.replace(/^[A-Z][a-z]+/, '')
-  const string = greatswordString.exec(rest)
+  const greatswordMatch = greatswordString.exec(rest)
 
-  if (string) {
-    return `${directionCodes[string[1] ?? ''] ?? ''}${string[2]?.toLowerCase() ?? ''}`
+  if (greatswordMatch) {
+    return `${directionCodes[greatswordMatch[1] ?? ''] ?? ''}${greatswordMatch[2]?.toLowerCase() ?? ''}`
   }
 
   const shape = moveShapes.find(([pattern]) => pattern.test(rest))

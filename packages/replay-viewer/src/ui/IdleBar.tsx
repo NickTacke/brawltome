@@ -1,8 +1,9 @@
 import { formatDuration } from './format'
 import { PlayIcon } from './icons'
 
-// the control bar before the match can play: the same row as the real one, its controls not yet live
-export function IdleBar({ durationMs }: { durationMs: number | null }) {
+// the control bar before the match can play: the same row as the real one, nothing in it live yet. the time shows
+// only while the replay is on its way, as one that failed has no length to wait for
+export function IdleBar({ durationMs, isOnItsWay }: { durationMs: number | null; isOnItsWay: boolean }) {
   const total = durationMs === null ? '–:––' : formatDuration(durationMs)
 
   return (
@@ -10,16 +11,13 @@ export function IdleBar({ durationMs }: { durationMs: number | null }) {
       <button type="button" className="btv-button btv-icon-button btv-play" aria-label="Play" disabled>
         <PlayIcon />
       </button>
-      <span className="btv-time">
-        0:00<span className="btv-time-total"> / {total}</span>
-      </span>
+      {isOnItsWay ? (
+        <span className="btv-time">
+          0:00<span className="btv-time-total"> / {total}</span>
+        </span>
+      ) : null}
       <div className="btv-track btv-track-idle">
         <div className="btv-track-rail" />
-      </div>
-      <div className="btv-bar-end">
-        <button type="button" className="btv-button" disabled>
-          View
-        </button>
       </div>
     </div>
   )

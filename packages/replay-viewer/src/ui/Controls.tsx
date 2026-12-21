@@ -87,7 +87,6 @@ function FullscreenButton({ fullscreen }: Pick<ControlsProps, 'fullscreen'>) {
   )
 }
 
-// one row: play, the time, the track, speed, the view menu and fullscreen
 export function Controls(props: ControlsProps) {
   const { playback } = props
 

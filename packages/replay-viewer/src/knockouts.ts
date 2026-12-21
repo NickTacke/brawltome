@@ -6,8 +6,13 @@ export type Knockout = { step: number; slot: number }
 // how far before a KO the next and previous keys land, so the hit that caused it plays first
 const leadInMs = 2000
 
-// knockoutsOf lists every KO in the match in order: each step a player in play is knocked out. the game also passes
-// through ko while it spawns everyone at the start, which is no KO
+// within this much after a KO's lead-in, previous counts the KO as the one being watched and goes to the one before
+const watchingMs = 1000
+
+const knockedOut = new Set(['ko', 'eliminated'])
+
+// knockoutsOf lists every KO in the match in order: each step a player in play is knocked out. a last stock goes
+// straight to eliminated, and the game passes through ko while it spawns everyone at the start, which is no KO
 export function knockoutsOf(timeline: Timeline, slots: number[]): Knockout[] {
   const knockouts: Knockout[] = []
 
@@ -15,7 +20,7 @@ export function knockoutsOf(timeline: Timeline, slots: number[]): Knockout[] {
     let previous: string | undefined
 
     for (const [step, status] of timeline.state[String(slot)]?.status ?? []) {
-      if (status === 'ko' && (previous === 'live' || previous === 'held')) {
+      if (knockedOut.has(status) && (previous === 'live' || previous === 'held')) {
         knockouts.push({ step, slot })
       }
 
@@ -26,22 +31,25 @@ export function knockoutsOf(timeline: Timeline, slots: number[]): Knockout[] {
   return knockouts.sort((left, right) => left.step - right.step)
 }
 
-function leadInSteps(timeline: Timeline): number {
-  return Math.round(leadInMs / stepMsOf(timeline))
+function stepsIn(timeline: Timeline, durationMs: number): number {
+  return Math.round(durationMs / stepMsOf(timeline))
+}
+
+function landingOf(timeline: Timeline, knockout: Knockout): number {
+  return Math.max(timeline.startStep, knockout.step - stepsIn(timeline, leadInMs))
 }
 
 // the step to jump to for the next KO after the shown step, or undefined when none is left
 export function nextKnockoutStep(timeline: Timeline, knockouts: Knockout[], step: number): number | undefined {
-  const leadIn = leadInSteps(timeline)
-  const next = knockouts.find((knockout) => knockout.step - leadIn > step + 0.5)
+  const next = knockouts.find((knockout) => landingOf(timeline, knockout) > step + 0.5)
 
-  return next === undefined ? undefined : Math.max(timeline.startStep, next.step - leadIn)
+  return next === undefined ? undefined : landingOf(timeline, next)
 }
 
-// the step to jump to for the KO before the shown step; from just after a KO's lead-in it goes to the one before
+// the step to jump to for the KO before the one being watched, so pressing it while playing keeps going back
 export function previousKnockoutStep(timeline: Timeline, knockouts: Knockout[], step: number): number | undefined {
-  const leadIn = leadInSteps(timeline)
-  const previous = [...knockouts].reverse().find((knockout) => knockout.step - leadIn < step - 0.5)
+  const watching = stepsIn(timeline, watchingMs)
+  const previous = [...knockouts].reverse().find((knockout) => landingOf(timeline, knockout) + watching < step)
 
-  return previous === undefined ? undefined : Math.max(timeline.startStep, previous.step - leadIn)
+  return previous === undefined ? undefined : landingOf(timeline, previous)
 }

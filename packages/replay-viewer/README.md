@@ -94,7 +94,7 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see below |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
-| `controls` | `boolean` | `true` | the control bar under the stage |
+| `controls` | `boolean` | `true` | the control bar under the stage, the play button over it and click to play |
 | `keyboard` | `boolean` | `true` | the shortcuts below |
 | `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar adds 48 px below it |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
@@ -120,7 +120,7 @@ const viewer = useRef<ReplayViewerHandle>(null)
 
 | Name | Shows |
 | --- | --- |
-| `hud` | a tag over each player: name, damage in the game's colours, and stocks left in their side's colour. Its toggle reads "Damage and stocks" |
+| `hud` | a tag over each player: name, damage in the game's colours, and stocks left in their own colour. Its toggle reads "Damage and stocks" |
 | `inputs` | the buttons each player holds and their move, along the bottom of the stage |
 | `trail` | the last `trailSteps` of each player's path |
 | `path` | each player's path through their current stock, from their latest spawn up to the step shown. Its toggle reads "Stock path" |
@@ -134,7 +134,8 @@ speed when the viewer is narrow. Hurtboxes and launches aren't in replays yet.
 ## Keyboard
 
 The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus. A click on the
-stage plays or pauses. The track marks each KO in the colour of the player knocked out.
+stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out;
+with the track focused, the arrow keys move a second, Page Up and Page Down ten.
 
 | Key | |
 | --- | --- |

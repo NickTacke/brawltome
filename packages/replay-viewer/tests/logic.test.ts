@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { ReplayHitboxRun } from '@brawltome/replay-core'
+import type { Matrix, ReplayHitboxRun } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
-import { damageColor, tagSizeFor } from '../src/draw/draw-tags'
-import { actionOfKey } from '../src/hooks/keyboard'
+import { damageColor, stackTags, tagPointOf, tagSizeFor } from '../src/draw/draw-tags'
+import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../src/knockouts'
 import { lateErrors } from '../src/late-errors'
@@ -12,6 +12,7 @@ import { playerColors, slotColor } from '../src/slot-colors'
 import { availableOverlays } from '../src/ui/Controls'
 import { formatClock, formatDuration } from '../src/ui/format'
 import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
+import { trackKeyStep } from '../src/ui/Track'
 import { viewerTimeline } from './fixture'
 
 const timeline = timelineFromReplay(viewerTimeline())
@@ -143,6 +144,13 @@ test('moves read as players write them', () => {
   expect(moveNotation('GreatswordSN2Ender')).toBe('nender')
   expect(moveNotation('GreatswordDStance')).toBe('')
   expect(moveNotation('')).toBe('')
+  expect(moveNotation('AxeSmashUp')).toBe('nsig')
+  expect(moveNotation('HammerGroundPound')).toBe('gp')
+  expect(moveNotation('BowAirDown')).toBe('dair')
+  expect(moveNotation('BaseSide')).toBe('slight')
+  expect(moveNotation('BaseDown')).toBe('dlight')
+  expect(moveNotation('SwordThrownHit')).toBe('throw')
+  expect(moveNotation('BaseLight')).toBe('clash')
 })
 
 test('speeds stay between 0.25x and 2x, and step to the listed neighbours of any speed', () => {
@@ -260,6 +268,47 @@ describe('knockouts', () => {
     expect(previousKnockoutStep(timeline, knockouts, 500)).toBe(400 - leadIn)
     expect(previousKnockoutStep(timeline, knockouts, 400 - leadIn)).toBeUndefined()
   })
+
+  test('counts a last stock, which goes straight to eliminated', () => {
+    const lastStock = viewerTimeline()
+    const first = lastStock.state[0]
+
+    if (first) {
+      first.status = [
+        [0, 'live'],
+        [400, 'ko'],
+        [450, 'respawning'],
+        [460, 'live'],
+        [900, 'eliminated'],
+      ]
+    }
+
+    const steps = knockoutsOf(timelineFromReplay(lastStock), [1, 2]).map((knockout) => knockout.step)
+
+    expect(steps).toEqual([400, 900])
+  })
+
+  test('previous keeps going back while the match plays on from a KO', () => {
+    const leadIn = 2000 / 16
+
+    const knockouts = [
+      { step: 300, slot: 1 },
+      { step: 600, slot: 2 },
+    ]
+
+    const watching = 600 - leadIn + 10
+
+    expect(previousKnockoutStep(timeline, knockouts, watching)).toBe(300 - leadIn)
+  })
+
+  test('next skips a KO whose lead-in is already playing', () => {
+    const knockouts = [
+      { step: timeline.startStep + 50, slot: 1 },
+      { step: timeline.startStep + 600, slot: 2 },
+    ]
+
+    expect(nextKnockoutStep(timeline, knockouts, timeline.startStep)).toBe(timeline.startStep + 600 - 2000 / 16)
+  })
 })
 
 describe('damage tags', () => {
@@ -274,5 +323,63 @@ describe('damage tags', () => {
     expect(tagSizeFor(1920)).toBe(1)
     expect(tagSizeFor(960)).toBe(0.75)
     expect(tagSizeFor(1120)).toBe(0.875)
+  })
+
+  const pose = { animationIndex: 0, frame: 0, facingRight: true, x: 100, y: 1000, weapon: 'Unarmed' }
+  const identity: Matrix = [1, 0, 0, 1, 0, 0]
+  const place = { levelToCanvas: identity, pixelRatio: 2, size: 1 }
+
+  const bubbleAt = (y: number) => ({
+    slot: '1',
+    x: 100,
+    y,
+    radius: 50,
+    angle: 0,
+    alpha: 1,
+    player: { x: 100, y },
+    zoom: 1,
+  })
+
+  test('sit over the head, clear of a raised weapon', () => {
+    expect(tagPointOf(pose, undefined, place)).toEqual({
+      x: 100,
+      y: 1000 - 215 - 20,
+    })
+  })
+
+  test('go under a bubble at the top edge, and never run off the top', () => {
+    const tagHeight = (13 + 18 + 2) * 2
+
+    expect(tagPointOf(pose, bubbleAt(60), place)).toEqual({ x: 100, y: 110 + 20 + tagHeight })
+    expect(tagPointOf({ ...pose, y: 230 }, undefined, place)).toEqual({ x: 100, y: tagHeight })
+  })
+})
+
+test('tags of players standing together stack, the lower one staying put', () => {
+  const together = [
+    { x: 100, y: 300, width: 80 },
+    { x: 130, y: 310, width: 80 },
+    { x: 400, y: 300, width: 80 },
+  ]
+
+  expect(stackTags(together, 40).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
+})
+
+describe('keys', () => {
+  test('a held key repeats a seek but never flips a toggle back', () => {
+    const held = (key: string) => actionOfHeldKey(key, false, true)
+
+    expect(held('l')).toEqual({ type: 'second', seconds: 5 })
+    expect(held(' ')).toBeUndefined()
+    expect(held('f')).toBeUndefined()
+  })
+
+  test('the track moves a second on an arrow and ten on a page key', () => {
+    const timeline = timelineFromReplay(viewerTimeline())
+
+    expect(trackKeyStep(timeline, 'ArrowRight', 100)).toBe(100 + 1000 / 16)
+    expect(trackKeyStep(timeline, 'PageDown', 700)).toBe(700 - 10_000 / 16)
+    expect(trackKeyStep(timeline, 'Home', 300)).toBe(timeline.startStep)
+    expect(trackKeyStep(timeline, 'x', 300)).toBeUndefined()
   })
 })

@@ -58,11 +58,13 @@ export const VIEWER_CSS = withFallbacks(`
   position: relative; width: 100%; overflow: hidden;
   border-radius: var(--btv-radius) var(--btv-radius) 0 0;
 }
-.btv-canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.btv-canvas { display: block; width: 100%; height: 100%; }
+.btv-canvas[data-clickable='true'] { cursor: pointer; }
 .btv:fullscreen { justify-content: center; border-radius: 0; }
 .btv:fullscreen .btv-stage {
   width: min(100%, calc((100vh - 48px) * var(--btv-aspect))); margin: 0 auto; border-radius: 0;
 }
+.btv:fullscreen .btv-stage:last-child { width: min(100%, calc(100vh * var(--btv-aspect))); }
 .btv-state {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 20px; padding: 16px; text-align: center;
@@ -88,21 +90,15 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-start .btv-icon { width: 22px; height: 22px; margin-left: 3px; }
 .btv-start:focus-visible { outline: 2px solid var(--btv-focus); outline-offset: 2px; }
 .btv-inputs {
-  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
-  pointer-events: none;
+  position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 6px; padding: 8px; pointer-events: none;
 }
-.btv-input-player { background: var(--btv-surface); border-radius: 4px; padding: 4px 6px; width: max-content; }
-/* the head adds no width, so each panel is as wide as its keys and never changes size mid-playback */
-.btv-input-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 3px; width: 0; min-width: 100%; }
-.btv-input-name, .btv-input-move { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.btv-input-name { flex: 1 1 auto; min-width: 0; }
-.btv-input-move { color: var(--btv-muted); font-size: 12px; flex: 0 1 9em; }
-.btv-keys { display: flex; gap: 3px; white-space: nowrap; }
-.btv-key {
-  min-width: 18px; padding: 1px 4px; border-radius: 3px; text-align: center; font-size: 11px;
-  color: var(--btv-muted); opacity: 0.45;
-}
-.btv-key[data-held='true'] { background: var(--btv-held); color: var(--btv-text); opacity: 1; }
+.btv-input-player { background: var(--btv-surface); border-radius: 4px; padding: 4px 8px; min-width: 0; }
+.btv-input-head { display: flex; gap: 8px; align-items: baseline; white-space: nowrap; overflow: hidden; }
+.btv-input-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; font-weight: 600; }
+.btv-input-move { color: var(--btv-text); flex: none; }
+/* one line tall when nothing is held, so the panel never changes height */
+.btv-keys { display: flex; gap: 3px; height: 18px; margin-top: 3px; overflow: hidden; }
+.btv-key { padding: 1px 5px; border-radius: 3px; font-size: 11px; line-height: 16px; background: var(--btv-held); }
 .btv-controls { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; box-sizing: border-box; }
 .btv-bar-end { display: flex; align-items: center; gap: 4px; margin-left: 4px; }
 .btv-button, .btv-select {
@@ -110,7 +106,7 @@ export const VIEWER_CSS = withFallbacks(`
   font: inherit; border-radius: 4px; padding: 0 10px; cursor: pointer;
 }
 .btv-button:hover, .btv-select:hover { background: var(--btv-control-hover); }
-.btv-button:disabled { cursor: default; color: var(--btv-muted); }
+.btv-button:disabled { cursor: default; color: var(--btv-muted); opacity: 0.5; }
 .btv-button:disabled:hover { background: transparent; }
 .btv-button:focus-visible, .btv-select:focus-visible, .btv-track:focus-visible, .btv-choice:focus-visible,
 .btv-toggle input:focus-visible {
@@ -173,6 +169,9 @@ export const VIEWER_CSS = withFallbacks(`
   .btv-time-total, .btv-speed { display: none; }
   .btv-bar-end { margin-left: 0; }
   .btv-view-speed { display: flex; }
+  .btv-inputs { gap: 4px; padding: 4px; font-size: 11px; }
+  .btv-input-player { padding: 3px 5px; }
+  .btv-input-head { gap: 5px; }
   /* inside the frame, over the stage, so a host page that clips the viewer still shows all of it */
   .btv-view { position: static; }
   .btv-view-panel {
