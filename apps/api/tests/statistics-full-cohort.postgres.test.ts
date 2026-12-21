@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import type { AdmissionConfig, Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import type {
@@ -53,7 +54,7 @@ const admission: AdmissionConfig = {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_full_cohort',
-    modules: [queueModule, statisticsModule],
+    modules: [queueModule, playerModule, statisticsModule],
   })
 
   connectionString = database.connectionString
