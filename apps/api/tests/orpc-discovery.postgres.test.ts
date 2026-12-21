@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { DiscoveryRuntime } from '@brawltome/discovery'
 import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
@@ -40,7 +41,8 @@ beforeAll(async () => {
     ],
   })
 
-  const router = createOrpcRouter([discoveryModule], { database, logger: silentLogger }, {})
+  const runtime: DiscoveryRuntime = { database, logger: silentLogger, discovery: { metrics: null } }
+  const router = createOrpcRouter([discoveryModule], runtime, {})
   const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 
   app = new Hono()

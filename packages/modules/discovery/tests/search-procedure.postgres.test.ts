@@ -53,7 +53,7 @@ afterAll(async () => {
 
 describe('discovery.search', () => {
   test('returns the players and guilds the search panel shows, current names first', async () => {
-    const { search } = createDiscoveryProcedures({ database, logger: silentLogger })
+    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, discovery: { metrics: null } })
 
     expect(await call(search, { query: 'comet' }, internalCaller)).toEqual({
       players: [
@@ -82,7 +82,12 @@ describe('discovery.search', () => {
 
   test('counts each search as a hit or a miss', async () => {
     const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
-    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, metrics: telemetry.metrics })
+
+    const { search } = createDiscoveryProcedures({
+      database,
+      logger: silentLogger,
+      discovery: { metrics: telemetry.metrics },
+    })
 
     await call(search, { query: 'nobody' }, internalCaller)
     await call(search, { query: 'comet' }, internalCaller)
@@ -101,7 +106,7 @@ describe('discovery.search', () => {
       },
     }
 
-    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, metrics })
+    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, discovery: { metrics } })
 
     expect(await call(search, { query: 'comet guild' }, internalCaller)).toMatchObject({
       clans: [{ clanId: 401 }],
@@ -109,13 +114,16 @@ describe('discovery.search', () => {
   })
 
   test('rejects callers from outside', async () => {
-    const { search } = createDiscoveryProcedures({ database, logger: silentLogger })
+    const { search } = createDiscoveryProcedures({ database, logger: silentLogger, discovery: { metrics: null } })
 
     await expect(call(search, { query: 'comet' }, outsideCaller)).rejects.toThrow()
   })
 
   test('is served under the discovery module', () => {
     expect(discoveryModule.name).toBe('discovery')
-    expect(Object.keys(discoveryModule.routes({ database, logger: silentLogger }))).toEqual(['search'])
+
+    expect(
+      Object.keys(discoveryModule.routes({ database, logger: silentLogger, discovery: { metrics: null } })),
+    ).toEqual(['search'])
   })
 })

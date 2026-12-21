@@ -14,6 +14,7 @@ const database = createDatabase('postgres://localhost/public-openapi', {
 const runtime: ApiRuntime = {
   database,
   logger: { error: () => undefined },
+  discovery: { metrics: null },
   replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
   replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
 }

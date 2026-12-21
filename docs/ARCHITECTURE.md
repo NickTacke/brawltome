@@ -182,11 +182,11 @@ export const clanModule = {
 } satisfies BrawltomeModule
 ```
 
-`routes(runtime)` gets a `ModuleRuntime` (the shared `database` and the process's `logger` and `metrics`; modules
-don't see the process env) and returns the module's oRPC procedures, keyed by name. Its
-type is an oRPC router over foundation's `RequestContext`, so `satisfies BrawltomeModule` catches a procedure that
-expects more from the request than the API gives modules. The procedures live in the module's `api/` folder and take
-their input and output schemas from `@brawltome/contracts`.
+`routes(runtime)` gets a `ModuleRuntime` (the shared `database` and the process's `logger`; modules don't see the
+process env) and returns the module's oRPC procedures, keyed by name. Its type is an oRPC router over foundation's
+`RequestContext`, so `satisfies BrawltomeModule` catches a procedure that expects more from the request than the API
+gives modules. The procedures live in the module's `api/` folder and take their input and output schemas from
+`@brawltome/contracts`.
 `serve.ts` calls `createOrpcRouter(apiModules, runtime, apiProcedures)` once at startup, which puts each module's procedures under the
 module's name: clan's `byId` is `clan.byId` at `/rpc/clan/byId`, and `GET /v1/clans/{id}` through the path in its
 `.route()`. A module left out of `apiModules` is not served at all. `apiModules` is a const tuple and the name is a
@@ -197,7 +197,8 @@ A module that needs more from the process than `ModuleRuntime` has, such as a co
 in, exports a runtime type of its own: `ModuleRuntime` plus one field named after the module. replays'
 `ReplaysRuntime` adds `replays`: its file and art buckets (null where the process has none), the operator accounts,
 and whether replays are open. Its procedures take that type, and its module object says so with
-`satisfies BrawltomeModule<ReplaysRuntime>`. replay-api reads replays' buckets too, so its `ReplayApiRuntime` is
+`satisfies BrawltomeModule<ReplaysRuntime>`. discovery's `DiscoveryRuntime` adds `discovery.metrics`, where it counts
+searches, null where nothing reads the counts. replay-api reads replays' buckets too, so its `ReplayApiRuntime` is
 `ReplaysRuntime` plus `replayApi.admitApiClient`. `createOrpcRouter` takes the runtime type that its modules ask for,
 so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
 as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses

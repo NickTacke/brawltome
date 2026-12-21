@@ -1,20 +1,20 @@
 import { discoverySearchInputSchema, discoverySearchOutputSchema } from '@brawltome/contracts'
-import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
 import type { DiscoverySearchResult } from '../model'
 import { createPostgresDiscovery } from '../postgres'
+import type { DiscoveryRuntime } from './runtime'
 
-function countSearch(runtime: ModuleRuntime, result: DiscoverySearchResult): void {
+function countSearch(runtime: DiscoveryRuntime, result: DiscoverySearchResult): void {
   const outcome = result.players.length + result.clans.length > 0 ? 'hit' : 'miss'
 
   try {
-    runtime.metrics?.add('search_requests_total', 1, { outcome })
+    runtime.discovery.metrics?.add('search_requests_total', 1, { outcome })
   } catch {
     // a count must never fail a search
   }
 }
 
-export function createDiscoveryProcedures(runtime: ModuleRuntime) {
+export function createDiscoveryProcedures(runtime: DiscoveryRuntime) {
   const discovery = createPostgresDiscovery(runtime.database)
 
   const search = internalProcedure
