@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { gzipSync } from 'node:zlib'
 import { replayTimelineSchema } from '@brawltome/contracts'
 import { trimReplayTimeline } from '../replay-timeline'
+import { lineHurtboxes, lineLaunches } from './fixtures/hurtboxes-launches'
 import type { InsightFixtureName } from './fixtures/insight-lines'
 import { insightFixtureNames, insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
@@ -19,6 +20,8 @@ type RawLine = {
     stage?: unknown
     motion?: unknown
     hitboxes?: unknown
+    hurtboxes?: unknown
+    launches?: unknown
   }
 }
 
@@ -317,6 +320,54 @@ describe('replay timeline', () => {
     expect(dropped).toEqual(['motion'])
   })
 
+  test("lists each player's hurtboxes with its slot, the numbers and untested steps as the line has them", () => {
+    const line = readFixtureLine()
+
+    line.timeline.hurtboxes = { ...lineHurtboxes(), '0': lineHurtboxes()['2'] }
+
+    const hurtboxes = trimmed(line).hurtboxes ?? []
+
+    expect(hurtboxes.map((player) => player.slot)).toEqual([1, 2])
+    expect(hurtboxes[0]).toEqual({ slot: 1, ...lineHurtboxes()['1'] } as never)
+    expect(hurtboxes[1]?.radius).toEqual([300, null, 50])
+  })
+
+  test('passes the launches on as the line has them', () => {
+    const line = readFixtureLine()
+
+    line.timeline.launches = lineLaunches()
+
+    expect(trimmed(line).launches).toEqual(lineLaunches() as never)
+  })
+
+  test('leaves out only a launch whose strength, angle or stun the parser wrote as null', () => {
+    const line = readFixtureLine()
+    const launches = lineLaunches()
+
+    launches[1] = { ...launches[1], angle: null } as never
+    line.timeline.launches = launches
+
+    expect(trimmed(line).launches?.map((launch) => launch.step)).toEqual([40, 648])
+  })
+
+  test('drops hurtboxes or launches that do not fit on their own, tells of it, and keeps the rest', () => {
+    const line = readFixtureLine()
+    const dropped: string[] = []
+    const hurtboxes = lineHurtboxes()
+
+    hurtboxes['1'].radius = [725, 'NaN', null, 0] as never
+    line.timeline.hurtboxes = hurtboxes
+    line.timeline.launches = [{ ...lineLaunches()[0], victim: 'two' }]
+    line.timeline.motion = lineMotion()
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (field) => dropped.push(field))
+
+    expect(timeline?.hurtboxes).toBeNull()
+    expect(timeline?.launches).toBeNull()
+    expect(timeline?.motion?.length).toBe(2)
+    expect(dropped).toEqual(['hurtboxes', 'launches'])
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
@@ -325,6 +376,8 @@ describe('replay timeline', () => {
       stage: null,
       motion: null,
       hitboxes: null,
+      hurtboxes: null,
+      launches: null,
       animations: [],
       playerLooks: [],
       objects: [],

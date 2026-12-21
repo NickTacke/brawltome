@@ -88,10 +88,13 @@ const timelineSchema = z.object({
   objects: z.array(objectSchema).default([]),
   objectAnimations: animationNamesSchema,
   objectLooks: z.array(lookSchema).default([]),
-  // these leave as bh-native writes them (motion keyed by slot), so the contract reads them, each on its own
+  // these leave as bh-native writes them (motion and hurtboxes keyed by slot), so the contract reads them, each on
+  // its own
   stage: z.unknown().optional(),
   motion: z.unknown().optional(),
   hitboxes: z.unknown().optional(),
+  hurtboxes: z.unknown().optional(),
+  launches: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -104,7 +107,7 @@ export type ReadReplayTimeline =
   // a custom room, which bh-native records no timeline for
   | { status: 'no-timeline' }
 
-export type OwnField = 'stage' | 'motion' | 'hitboxes'
+export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches'
 
 // null for a custom room; throws for a line of a replay that didn't play. onDropped hears of a field the line has that
 // doesn't fit the contract, which goes out as null
@@ -153,8 +156,10 @@ function ownFieldsOf(timeline: Timeline, onDropped: (field: OwnField) => void): 
 
   return {
     stage: readField('stage', timeline.stage),
-    motion: readField('motion', motionBySlot(timeline.motion)),
+    motion: readField('motion', listedBySlot(timeline.motion)),
     hitboxes: readField('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes)),
+    hurtboxes: readField('hurtboxes', listedBySlot(timeline.hurtboxes)),
+    launches: readField('launches', launchesWithoutBadNumbers(timeline.launches)),
   }
 }
 
@@ -204,14 +209,28 @@ function hitboxesWithoutBadParts(hitboxes: unknown): unknown {
   })
 }
 
-const motionLineSchema = z.record(z.string(), z.record(z.string(), z.unknown()))
+const launchesLineSchema = z.array(z.record(z.string(), z.unknown()))
 
-// the line keys motion by player slot like positions; the contract lists it with the slot in each entry
-function motionBySlot(motion: unknown): unknown {
-  const read = motionLineSchema.safeParse(motion)
+// one launch whose strength, angle or stun bh-native wrote as null drops out on its own, not every launch
+function launchesWithoutBadNumbers(launches: unknown): unknown {
+  const read = launchesLineSchema.safeParse(launches)
 
   if (!read.success) {
-    return motion
+    return launches
+  }
+
+  return read.data.filter((launch) => [launch.strength, launch.angle, launch.stunMs].every(isFiniteNumber))
+}
+
+const bySlotLineSchema = z.record(z.string(), z.record(z.string(), z.unknown()))
+
+// the line keys motion and hurtboxes by player slot like positions; the contract lists them with the slot in each
+// entry
+function listedBySlot(bySlot: unknown): unknown {
+  const read = bySlotLineSchema.safeParse(bySlot)
+
+  if (!read.success) {
+    return bySlot
   }
 
   return Object.entries(read.data)

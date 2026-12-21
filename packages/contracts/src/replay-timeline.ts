@@ -182,13 +182,12 @@ const stageSchema = z.object({
 })
 
 // a value at every step as bh-native writes it: whole numbers of 1/perUnit, each the change from the last number
-function deltasOf(what: string, perUnit: number, sum: string) {
+function deltasOf(what: string, perUnit: number, sum: string, nullFor = 'a step the game held no number for') {
   return z
     .array(z.number().int().nullable())
     .describe(
       `${what}, one per step from \`from\`. Each number is the change since the last step that had a value, the ` +
-        `first from 0; the running sum, divided by ${perUnit}, is ${sum} at that step. Null for a step the game held ` +
-        'no number for',
+        `first from 0; the running sum, divided by ${perUnit}, is ${sum} at that step. Null for ${nullFor}`,
     )
 }
 
@@ -212,6 +211,46 @@ const hitboxPartSchema = z
       'power data, the centre `x`, `y` in level units (y down), and half the width and half the height, to a ' +
       'tenth. The game tests the capsule that fits this box, its radius the smaller of the two',
   )
+
+const untested = 'a step the game did not test the player at, not a step without a hurtbox'
+
+const hurtboxSchema = z.object({
+  slot,
+  from: step.describe('Step of the first value'),
+  x: deltasOf("One end of the capsule's line", 10, 'its x in level units', untested),
+  y: deltasOf("One end of the capsule's line, y down", 10, 'its y in level units', untested),
+  lineX: deltasOf('From that end to the other end', 10, 'the distance across in level units', untested),
+  lineY: deltasOf('From that end to the other end, y down', 10, 'the distance down in level units', untested),
+  radius: deltasOf('How far around the line the capsule reaches', 10, 'the radius in level units', untested),
+})
+
+const launchSchema = z.object({
+  step: step.describe('Step of the hit'),
+  attacker: z.number().int().nonnegative().describe('Player who hit, 0 when no player did'),
+  victim: slot.describe('Player knocked back'),
+  move: z.string().describe('The power in the game data that hit, such as `AxeAir`'),
+  strength: z.number().describe('Length of the impulse the game hands on, to a tenth'),
+  angle: z
+    .number()
+    .describe(
+      'Direction of the impulse in degrees, to a tenth: 0 to the right, 90 straight up, 180 to the left and ' +
+        "negative downwards. Up is against the level's y, which points down",
+    ),
+  stunMs: z.number().describe('Stun in ms, 16 a step. A few moves take 5 ms off, so it is not always whole steps'),
+  di: z
+    .string()
+    .describe(
+      'Directions the player held when the game turned the impulse by them, such as `up` or `down-left`. Empty ' +
+        'when the game did not turn it, which is most hits',
+    ),
+  angleBeforeDi: z
+    .number()
+    .nullable()
+    .describe(
+      '`angle` before that turn, null without one. The game may still change the impulse after the turn (it ' +
+        'scales a downward one by the move), so the difference is not always the turn alone',
+    ),
+})
 
 const hitboxRunSchema = z.object({
   player: slot.describe('Player whose move it is'),
@@ -279,6 +318,23 @@ export const replayTimelineSchema = z
         "Where players' moves reach: each use of a move over the steps in a row the game asked where it reaches, " +
           "in the order they started. Only the players' own moves, not companions'. A part of a kind the game " +
           'never asks about is left out. Null from older parser versions',
+      ),
+    hurtboxes: z
+      .array(hurtboxSchema)
+      .nullable()
+      .describe(
+        'Where each player can be hit: the capsule the game tests hits against, every point within `radius` of ' +
+          'the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near ' +
+          'the player, mostly a move, so most steps are null. The first test at a step counts. A player the game ' +
+          'stopped listing gets no values after that. Null from older parser versions',
+      ),
+    launches: z
+      .array(launchSchema)
+      .nullable()
+      .describe(
+        'Each hit that knocked a player back, in step order, as the game handed the knockback on. Hits that dealt ' +
+          'no damage are here too, though `events` leaves them out. The drift from holding a direction in ' +
+          'hitstun is in `motion`. Null from older parser versions',
       ),
   })
   .meta({ id: 'ReplayTimeline' })

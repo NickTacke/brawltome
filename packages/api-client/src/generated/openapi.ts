@@ -70,7 +70,7 @@ export interface paths {
         };
         /**
          * Get the full timeline
-         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 170 KB for a 2.5-minute 1v1 and 340 KB for a 2v2, about five times that without. Version 1 only adds fields, so ignore fields you don't know.
+         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1 and 400 KB for a 2v2 as long, six to seven times that without. Version 1 only adds fields, so ignore fields you don't know.
          */
         get: operations["replayApi.timeline"];
         put?: never;
@@ -1279,6 +1279,43 @@ export interface operations {
                                 number,
                                 number
                             ][][];
+                        }[] | null;
+                        /** @description Where each player can be hit: the capsule the game tests hits against, every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a move, so most steps are null. The first test at a step counts. A player the game stopped listing gets no values after that. Null from older parser versions */
+                        hurtboxes: {
+                            slot: number;
+                            /** @description Step of the first value */
+                            from: number;
+                            /** @description One end of the capsule's line, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its x in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            x: (number | null)[];
+                            /** @description One end of the capsule's line, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its y in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            y: (number | null)[];
+                            /** @description From that end to the other end, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance across in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            lineX: (number | null)[];
+                            /** @description From that end to the other end, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance down in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            lineY: (number | null)[];
+                            /** @description How far around the line the capsule reaches, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the radius in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            radius: (number | null)[];
+                        }[] | null;
+                        /** @description Each hit that knocked a player back, in step order, as the game handed the knockback on. Hits that dealt no damage are here too, though `events` leaves them out. The drift from holding a direction in hitstun is in `motion`. Null from older parser versions */
+                        launches: {
+                            /** @description Step of the hit */
+                            step: number;
+                            /** @description Player who hit, 0 when no player did */
+                            attacker: number;
+                            /** @description Player knocked back */
+                            victim: number;
+                            /** @description The power in the game data that hit, such as `AxeAir` */
+                            move: string;
+                            /** @description Length of the impulse the game hands on, to a tenth */
+                            strength: number;
+                            /** @description Direction of the impulse in degrees, to a tenth: 0 to the right, 90 straight up, 180 to the left and negative downwards. Up is against the level's y, which points down */
+                            angle: number;
+                            /** @description Stun in ms, 16 a step. A few moves take 5 ms off, so it is not always whole steps */
+                            stunMs: number;
+                            /** @description Directions the player held when the game turned the impulse by them, such as `up` or `down-left`. Empty when the game did not turn it, which is most hits */
+                            di: string;
+                            /** @description `angle` before that turn, null without one. The game may still change the impulse after the turn (it scales a downward one by the move), so the difference is not always the turn alone */
+                            angleBeforeDi: number | null;
                         }[] | null;
                     };
                 };

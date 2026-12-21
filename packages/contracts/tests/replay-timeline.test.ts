@@ -112,6 +112,41 @@ const timeline: ReplayTimelineContract = {
     },
   ],
   hitboxes: [{ player: 1, move: 'SwordNLight', from: 102, steps: [[[0, 160, 60.5, 45, 33]], [[0, 161, 60, 45, 33]]] }],
+  hurtboxes: [
+    {
+      slot: 2,
+      from: 7,
+      x: [1005, null, 5],
+      y: [-300, null, -50],
+      lineX: [0, null, 0],
+      lineY: [-400, null, 200],
+      radius: [300, null, 50],
+    },
+  ],
+  launches: [
+    {
+      step: 40,
+      attacker: 1,
+      victim: 2,
+      move: 'BowSAir',
+      strength: 40,
+      angle: 18,
+      stunMs: 235,
+      di: 'up',
+      angleBeforeDi: 0.5,
+    },
+    {
+      step: 50,
+      attacker: 0,
+      victim: 1,
+      move: 'SwordNLight',
+      strength: 50.5,
+      angle: -12.3,
+      stunMs: 320,
+      di: '',
+      angleBeforeDi: null,
+    },
+  ],
 }
 
 describe('replay timeline contract', () => {
@@ -119,8 +154,8 @@ describe('replay timeline contract', () => {
     expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
   })
 
-  test('reads a timeline from an older parser, without the stage, motion or hitboxes', () => {
-    const older = { ...timeline, stage: null, motion: null, hitboxes: null }
+  test('reads a timeline from an older parser, without the stage, motion, hitboxes, hurtboxes or launches', () => {
+    const older = { ...timeline, stage: null, motion: null, hitboxes: null, hurtboxes: null, launches: null }
 
     expect(replayTimelineSchema.parse(older)).toEqual(older)
   })
@@ -133,7 +168,7 @@ describe('replay timeline contract', () => {
 
   // a site checking our answers with this schema keeps working when a later release adds a field
   test('takes a timeline with a field it does not know yet', () => {
-    expect(replayTimelineSchema.safeParse({ ...timeline, hurtboxes: [] }).success).toBe(true)
+    expect(replayTimelineSchema.safeParse({ ...timeline, ledges: [] }).success).toBe(true)
   })
 
   test('refuses a timeline of another version', () => {
