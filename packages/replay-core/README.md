@@ -1,10 +1,11 @@
 # @brawltome/replay-core
 
-Plays back a Brawlhalla match from a [BrawlTome replay API](https://api.brawltome.app/docs) timeline, without any
-art: each player's animation frame, position, facing, weapon and tint at a step, the game objects drawn then, and the
-game's own camera. Use it to draw a match your own way;
-[`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer) is the ready React player built
-on it.
+Reads a Brawlhalla match at any step: where everyone is, what they're doing and what the game's camera shows.
+[Try it in the docs](https://api.brawltome.app/docs/replay-core).
+
+It takes a timeline from the [BrawlTome replay API](https://api.brawltome.app/docs) and has no art of its own, so you
+draw the match your own way. [`@brawltome/replay-viewer`](https://www.npmjs.com/package/@brawltome/replay-viewer) is
+the ready React player built on it.
 
 ## Install
 
@@ -16,23 +17,35 @@ No dependencies, no DOM, no Node APIs: it runs in a browser, a worker, Node, Bun
 
 ## Example
 
+`match.ts` reads the match, once:
+
 ```ts
 import {
   cameraBoundsOf,
   cameraTrack,
-  objectsAt,
-  poseAt,
-  slotsOf,
-  stepAt,
+  collisionBoundsOf,
   timelineFromReplay,
-  viewToCanvas,
 } from '@brawltome/replay-core'
 
-// replayTimeline: what @brawltome/api-client's getTimeline returns
-const timeline = timelineFromReplay(replayTimeline)
-const camera = cameraTrack(timeline, cameraBoundsOf(timeline), { fps: 60 })
+// from getTimeline of @brawltome/api-client
+export const timeline = timelineFromReplay(replayTimeline)
 
-function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
+const { stage } = timeline
+const bounds = cameraBoundsOf(timeline)
+
+export const camera = cameraTrack(timeline, bounds, {
+  fps: 60,
+  floor: stage && collisionBoundsOf(stage),
+})
+```
+
+`draw.ts` draws it at a time:
+
+```ts
+import { objectsAt, poseAt, slotsOf, stepAt, viewToCanvas } from '@brawltome/replay-core'
+import { camera, timeline } from './match'
+
+export function draw(ctx: CanvasRenderingContext2D, timeMs: number) {
   const step = stepAt(timeline, timeMs)
   const view = camera.at(step)
 
@@ -65,7 +78,7 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | Call | Gives |
 | --- | --- |
 | `timelineFromReplay(replayTimeline)` | the `Timeline` the calls below read. It takes a `ReplayTimelineInput`, which the client's `ReplayTimeline` fits |
-| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined while nothing is shown (before the spawn, after a KO). `frameCount(animationIndex)` holds the frame on the animation's last |
+| `poseAt(timeline, slot, step, frameCount?)` | a player's animation index and frame, position, facing, weapon, look and tint, or undefined at a step the replay records no animation or position for. `frameCount(animationIndex)` holds the frame on the animation's last |
 | `objectsAt(timeline, step, frameCount?)` | the objects drawn: animation index and frame, look, `matrix`, alpha, `behind` (drawn under the players), owner |
 | `positionAt(timeline, slot, step)` | a player's feet, eased between the samples taken every `positions.every` steps |
 | `playerStateAt(timeline, slot, step)` | status, damage, stocks, weapon, move, buttons held, facing, in air, on a wall, in hitstun, dodging |

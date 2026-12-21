@@ -1,8 +1,3 @@
-// the V1 endpoint returns 'JPS' for Japan, the rest of the codebase uses 'JPN'
-export function normalizeRegion(region: string): string {
-  return region === 'JPS' ? 'JPN' : region
-}
-
 export type TierFallbackKind = 'none' | 'diamond' | 'unexpected_null'
 
 function ratingBucket(rating: number): string {

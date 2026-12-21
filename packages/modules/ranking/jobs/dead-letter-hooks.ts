@@ -1,6 +1,6 @@
 import type { DeadLetterHooks, EffectDescriber } from '@brawltome/queue'
 import { readLeaderboardEffects } from '../db/leaderboard-effects'
-import { leaderboardOperationKinds } from '../leaderboard'
+import { leaderboardOperationKinds } from '../domain/leaderboard-operation'
 
 const describeLeaderboardEffects: EffectDescriber = async (transaction, effectOperationId) => ({
   leaderboardEffects: await readLeaderboardEffects(transaction, effectOperationId),

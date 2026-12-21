@@ -1,11 +1,11 @@
-import type { ReplayPlayerInput } from '@brawltome/replay-viewer'
+import type { ReplayMatchInput, ReplayTimelineInput } from '@brawltome/replay-viewer'
 
 // the match the viewer's demo and the stills show, read as a file like the package READMEs
 const demoReplay = new URL('../../../../../packages/replay-viewer/demo/public/duel.replay.json.gz', import.meta.url)
 
 const standInNames = ['Player A', 'Player B']
 
-type ExampleReplay = { id: string; match: { players: ReplayPlayerInput[] } }
+type ExampleReplay = { id: string; match: ReplayMatchInput & { isCustom: boolean }; timeline: ReplayTimelineInput }
 
 function isReplay(value: unknown): value is ExampleReplay {
   return typeof value === 'object' && value !== null && 'state' in value && value.state === 'ready'
@@ -22,7 +22,7 @@ function withStandInNames(replay: ExampleReplay): ExampleReplay {
   return { ...replay, id: 'example', match: { ...replay.match, players } }
 }
 
-async function readExampleReplay(): Promise<Uint8Array<ArrayBuffer>> {
+async function readDemoReplay(): Promise<ExampleReplay> {
   const packed = await Bun.file(demoReplay).bytes()
   const replay: unknown = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(packed)))
 
@@ -30,14 +30,22 @@ async function readExampleReplay(): Promise<Uint8Array<ArrayBuffer>> {
     throw new Error(`read the docs player's match: ${demoReplay.pathname} is not a ready replay`)
   }
 
-  return Bun.gzipSync(JSON.stringify(withStandInNames(replay)))
+  return replay
+}
+
+export async function readExampleReplay(): Promise<ExampleReplay> {
+  return withStandInNames(await readDemoReplay())
+}
+
+async function packExampleReplay(): Promise<Uint8Array<ArrayBuffer>> {
+  return Bun.gzipSync(JSON.stringify(await readExampleReplay()))
 }
 
 let exampleReplay: Promise<Uint8Array<ArrayBuffer>> | undefined
 
 // gzipped JSON, read once, when a reader first plays it
 export function loadExampleReplay(): Promise<Uint8Array<ArrayBuffer>> {
-  exampleReplay ??= readExampleReplay().catch((error: unknown) => {
+  exampleReplay ??= packExampleReplay().catch((error: unknown) => {
     exampleReplay = undefined
     throw error
   })

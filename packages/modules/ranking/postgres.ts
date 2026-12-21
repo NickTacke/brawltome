@@ -13,22 +13,24 @@ import { readLatestRegionalBoards } from './db/regional-boards'
 import { rowsByRating } from './db/rows-by-rating'
 import type { StoredIdentityRow } from './db/stored-identity'
 import { publishedIdentity } from './db/stored-identity'
-import type { LeaderboardMode, RegionalLeaderboardScope } from './domain/leaderboard-source'
-import { leaderboardModes, regionalLeaderboardScopes } from './domain/leaderboard-source'
+import { leaderboardModeFromOperationKind } from './domain/leaderboard-operation'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardScope,
+  PublicationResult,
+  RankingPublicationAuthorization,
+} from './domain/leaderboard-publication'
+import type { LeaderboardMode, RegionalLeaderboardScope } from './domain/leaderboard-source'
+import { leaderboardModes, regionalLeaderboardScopes } from './domain/leaderboard-source'
+import type {
   LeaderboardView,
   PlayerValhallanEvidence,
   PlayerValhallanQueries,
-  PublicationResult,
-  RankingPublicationAuthorization,
   RankingQueries,
   RecentActivityView,
   RecentMoversQueries,
   RecentMoversView,
-} from './leaderboard'
-import { leaderboardModeFromOperationKind } from './leaderboard'
+} from './domain/leaderboard-views'
 import type { RankingRetentionAuthorization, RankingRetentionInput, RankingRetentionResult } from './retention'
 import { validateRankingRetentionInput } from './retention'
 
