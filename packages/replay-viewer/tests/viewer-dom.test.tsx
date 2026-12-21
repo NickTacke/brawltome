@@ -5,13 +5,14 @@ import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
+import type { StillOptions } from '../src/draw/draw-still'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
 import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
 import { ReplayViewer } from '../src/ReplayViewer'
 import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
-import { fakeContext } from './fake-canvas'
+import { fakeContext, imagesOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 const timeline = viewerTimeline()
@@ -273,6 +274,47 @@ describe('the handle', () => {
 
     expect(shown.size).toBe(1)
     expect(viewer?.getStep()).toBeGreaterThan(0)
+  })
+})
+
+describe('drawStill', () => {
+  function stillCanvas() {
+    const canvas = document.createElement('canvas')
+
+    canvas.width = 320
+    canvas.height = 180
+
+    const context = fakeContext(canvas)
+
+    canvas.getContext = (() => context) as unknown as HTMLCanvasElement['getContext']
+
+    return { canvas, context }
+  }
+
+  test('draws another step and leaves the replay where it is', () => {
+    const { art, players } = recordingArt()
+    const { handle } = render({ art, defaultStep: 100 })
+    const { canvas } = stillCanvas()
+
+    players.length = 0
+
+    expect(handle.current?.drawStill(canvas, { step: 150 })).toBe(true)
+    expect(players).toHaveLength(2)
+    expect(stepOf(handle)).toBe(100)
+  })
+
+  test('lays a faint player over the picture as one image', () => {
+    const { handle } = render()
+    const { canvas, context } = stillCanvas()
+
+    const drawOverlay: StillOptions['drawOverlay'] = (_, frame) => {
+      frame.drawPlayer(1, 150, { opacity: 0.4 })
+    }
+
+    handle.current?.drawStill(canvas, { step: 150, showPlayers: false, drawOverlay })
+
+    expect(imagesOf(context)).toHaveLength(1)
+    expect(imagesOf(context)[0]).toMatchObject({ box: [0, 0], transform: [1, 0, 0, 1, 0, 0] })
   })
 })
 

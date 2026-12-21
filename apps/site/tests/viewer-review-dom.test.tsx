@@ -36,6 +36,7 @@ const viewer: ReplayViewerHandle = {
     }),
   getStep: () => shownStep,
   getCanvas: () => null,
+  drawStill: () => false,
 }
 
 function keepReview(next: ViewerReviewMode): void {

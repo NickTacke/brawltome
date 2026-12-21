@@ -1,0 +1,58 @@
+import type { Rect } from '@brawltome/replay-core'
+import { overlaysWith } from '../overlays'
+import type { FrameInput } from './draw-frame'
+import { drawFrame } from './draw-frame'
+
+// a picture of the match on a canvas of the page's own, which the page has sized
+export type StillOptions = {
+  step: number
+  // the part of the level shown, cut to the canvas's shape around its middle; what the game's camera showed otherwise
+  view?: Rect
+  // false shows the stage alone, for a drawOverlay that fills it
+  showPlayers?: boolean
+  // false leaves out the bubbles at the edge for players out of view
+  showBubbles?: boolean
+  drawOverlay?: FrameInput['drawOverlay']
+}
+
+type StillSource = Pick<FrameInput, 'match' | 'art' | 'onError'> & { cameraView: Rect }
+
+const noOverlays = overlaysWith({ hud: false })
+
+// the largest part of a view with the given shape, around the view's middle
+export function cropTo(view: Rect, aspectRatio: number): Rect {
+  const width = Math.min(view.width, view.height * aspectRatio)
+  const height = width / aspectRatio
+
+  return { x: view.x + (view.width - width) / 2, y: view.y + (view.height - height) / 2, width, height }
+}
+
+// false while some of the art it shows is on its way, so the page draws it again a little later
+export function drawStill(canvas: HTMLCanvasElement, source: StillSource, options: StillOptions): boolean {
+  const ctx = canvas.getContext('2d')
+  const { width, height } = canvas
+
+  if (!ctx || width === 0 || height === 0) {
+    return false
+  }
+
+  const { match, art, onError, cameraView } = source
+
+  return drawFrame({
+    match,
+    art,
+    onError,
+    ctx,
+    width,
+    height,
+    step: options.step,
+    view: cropTo(options.view ?? cameraView, width / height),
+    pixelRatio: canvas.clientWidth > 0 ? width / canvas.clientWidth : 1,
+    overlays: noOverlays,
+    hasPlayers: options.showPlayers,
+    hasBubbles: options.showBubbles,
+    trailSteps: 0,
+    paths: undefined,
+    drawOverlay: options.drawOverlay,
+  })
+}

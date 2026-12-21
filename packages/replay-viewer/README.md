@@ -108,7 +108,7 @@ them.
 | `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
-| `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
+| `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units. `frame.drawPlayer(slot, step, { opacity, hasTint })` draws a player as they were at any step |
 | `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
 | `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
 
@@ -144,6 +144,7 @@ given `null`, so a page can keep it in state.
 | `playTo(step, options)` | play up to a step and pause on it |
 | `getStep()` | the step shown |
 | `getCanvas()` | the canvas the match is drawn on |
+| `drawStill(canvas, options)` | [draw a moment](#pictures-of-a-moment) on a canvas of the page's own |
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
@@ -167,6 +168,25 @@ It resolves `'arrived'` on the step, or `'interrupted'` when one of these comes 
 - a `NaN` step, which moves nothing and also ends a `playTo` already running.
 
 Playing on or changing the speed keeps it going.
+
+### Pictures of a moment
+
+`drawStill` draws a step of the match on another canvas, for a list of moments or a preview under the pointer. The
+replay itself stays where it is. Size the canvas first; the view is cut to its shape.
+
+```ts
+const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y: 0, width: 1600, height: 900 } })
+```
+
+It returns `false` while some of the art is still loading, so draw it again a little later.
+
+| Option | |
+| --- | --- |
+| `step` | the step to draw |
+| `view` | the part of the level to show, in level units. Without it, what the game's camera showed |
+| `showPlayers: false` | the stage alone, for a `drawOverlay` that places the players itself |
+| `showBubbles: false` | no bubble at the edge for a player out of view |
+| `drawOverlay` | as on the viewer, for this picture |
 
 ## Overlays
 

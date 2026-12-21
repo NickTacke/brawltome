@@ -4,6 +4,9 @@ import type { CSSProperties, ReactNode, Ref, RefObject } from 'react'
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
+import type { StillOptions } from '../draw/draw-still'
+import { drawStill } from '../draw/draw-still'
+import { reportError } from '../errors'
 import type { KeyAction } from '../hooks/keyboard'
 import type { PlayToOptions, PlayToResult } from '../hooks/play-to'
 import { useCanvasSize } from '../hooks/use-canvas-size'
@@ -109,6 +112,9 @@ export type ReplayViewerHandle = {
   playTo(step: number, options?: PlayToOptions): Promise<PlayToResult>
   getStep(): number
   getCanvas(): HTMLCanvasElement | null
+  // draws any moment of the match on another canvas, in the match's own art, without moving the replay. false while
+  // some of that art is still on its way
+  drawStill(canvas: HTMLCanvasElement, options: StillOptions): boolean
 }
 
 const defaultTrailSteps = 60
@@ -372,6 +378,13 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const playbackRef = useLatest(playback)
   const timelineRef = useLatest(match.timeline)
 
+  const stillRef = useLatest((canvas: HTMLCanvasElement, options: StillOptions) => {
+    const cameraView = cameraTrack.at(options.step) ?? match.bounds
+    const onError = (error: Error) => reportError(props.onError, error)
+
+    return preload === 'ready' && drawStill(canvas, { match, art, cameraView, onError }, options)
+  })
+
   useImperativeHandle(
     ref,
     () => ({
@@ -384,8 +397,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       playTo: (step, options) => playbackRef.current.playTo(step, options),
       getStep: () => playbackRef.current.step,
       getCanvas: () => canvasRef.current,
+      drawStill: (canvas, options) => stillRef.current(canvas, options),
     }),
-    [playbackRef, timelineRef],
+    [playbackRef, timelineRef, stillRef],
   )
 
   useViewerKeys(rootRef, keyboard, (action) => {
