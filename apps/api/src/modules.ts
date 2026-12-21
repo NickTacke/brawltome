@@ -1,6 +1,7 @@
 import { accountsModule } from '@brawltome/accounts'
 import { analyticsModule } from '@brawltome/analytics'
 import { clanModule } from '@brawltome/clan'
+import type { DiscoveryRuntime } from '@brawltome/discovery'
 import { discoveryModule } from '@brawltome/discovery'
 import { esportsModule } from '@brawltome/esports'
 import type { BrawltomeModule } from '@brawltome/foundation'
@@ -31,4 +32,4 @@ export const apiModules = [
 ] as const satisfies readonly BrawltomeModule[]
 
 // the runtime the served modules ask for; a module with its own part adds it here
-export type ApiRuntime = ReplaysRuntime & ReplayApiRuntime
+export type ApiRuntime = DiscoveryRuntime & ReplaysRuntime & ReplayApiRuntime

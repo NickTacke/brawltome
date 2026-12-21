@@ -121,7 +121,7 @@ const moduleLogger = createModuleLogger(telemetry.logger)
 const moduleRuntime: ApiRuntime = {
   database,
   logger: moduleLogger,
-  metrics: telemetry.metrics,
+  discovery: { metrics: telemetry.metrics },
   replays: {
     files: replayFiles,
     art: replayArt,

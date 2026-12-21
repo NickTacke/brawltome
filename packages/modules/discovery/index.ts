@@ -1,11 +1,13 @@
 import type { BrawltomeModule } from '@brawltome/foundation'
 import { createDiscoveryProcedures } from './api/procedures'
+import type { DiscoveryRuntime } from './api/runtime'
 import { initializeDiscovery } from './migrations/0001-initialize-discovery'
 import { generalizeDiscovery } from './migrations/0002-generalize-discovery'
 import { addSemanticMigrationEvidence } from './migrations/0003-add-semantic-migration-evidence'
 import { addWordTerms } from './migrations/0004-add-word-terms'
 import { validateWordTerms } from './migrations/0005-validate-word-terms'
 
+export type { DiscoveryRuntime } from './api/runtime'
 export { type DiscoveryConfig, readDiscoveryConfig } from './config'
 export { createClanDiscoveryProjectionJob } from './jobs/clan-discovery-projection-job'
 export { createDiscoveryJobs, type DiscoveryJobDependencies, discoveryJobContracts } from './jobs/discovery-jobs'
@@ -33,4 +35,4 @@ export const discoveryModule = {
   dependsOn: ['queue'],
   migrations,
   routes: createDiscoveryProcedures,
-} satisfies BrawltomeModule
+} satisfies BrawltomeModule<DiscoveryRuntime>
