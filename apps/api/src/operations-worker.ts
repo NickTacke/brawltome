@@ -63,7 +63,11 @@ import {
   reconcileRankingRetentionSchedule,
 } from '@brawltome/ranking'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
-import { createPostgresStatistics, createStatisticsReservations } from '@brawltome/statistics'
+import {
+  createPostgresStatistics,
+  createStatisticsReservations,
+  reconcileStatisticsCohort,
+} from '@brawltome/statistics'
 import { instrumentHttpHandler, renderPrometheus } from '@brawltome/telemetry'
 import { serve } from 'bun'
 import { Hono } from 'hono'
@@ -85,7 +89,6 @@ import { runOperationsWorker } from './operations-worker-runtime'
 import { createPostgresReadiness } from './postgres-readiness'
 import { readAuthenticatedRefreshIpLimit, readPort, readRuntimeConfig } from './runtime-config'
 import { createRuntimeLifecycle } from './runtime-lifecycle'
-import { reconcileStatisticsCohort } from './statistics-cohort-reconciliation'
 import { createStatisticsCollection } from './statistics-collection-source'
 import { createRuntimeTelemetry } from './telemetry'
 import { createWorkerJobs } from './worker/job-list'

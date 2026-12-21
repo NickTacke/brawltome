@@ -8,9 +8,9 @@ import {
   createPostgresStatistics,
   createStatisticsReservations,
   launchCohortRegions,
+  reconcileStatisticsCohort,
   statisticsModule,
 } from '@brawltome/statistics'
-import { reconcileStatisticsCohort } from '../src/statistics-cohort-reconciliation'
 import { createStatisticsTestJobs, createTestQueue, runOneWithJobs } from './fixtures/queue'
 import { legendMetaSlice, readPublishedLegendMeta, seedTerminalProduct } from './fixtures/statistics-cohort'
 
