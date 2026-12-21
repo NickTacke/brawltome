@@ -7,7 +7,6 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { JobDefinition, WorkClass } from '@brawltome/queue'
 import { acceptOperation, assertValidJobInput, proofContract, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import { createTelemetry } from '@brawltome/telemetry'
 import type { WorkerAccountsDependencies } from '../src/worker/job-list'
 import { createWorkerJobs } from '../src/worker/job-list'
 import {
@@ -53,7 +52,6 @@ function createVerificationJobs(verify: Verify) {
 
   const jobs = createWorkerJobs({
     ranking: idleRankingDependencies,
-    telemetry: createTelemetry({ service: 'worker', drainIntervalMs: 0 }),
     discovery: {
       work: {} as DiscoveryJobDependencies['work'],
       checks: { projectionEffectState: async () => 'none', reconciliationEffectApplied: async () => false },

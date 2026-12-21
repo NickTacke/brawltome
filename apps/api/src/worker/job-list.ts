@@ -5,13 +5,8 @@ import type { ClanJobDependencies, ClanSource } from '@brawltome/clan'
 import { createClanJobs } from '@brawltome/clan'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import { createDiscoveryJobs } from '@brawltome/discovery'
-import {
-  createBrawltoolsClient,
-  createEsportsRefreshJob,
-  createEsportsSetsBackfillJob,
-  enqueueEsportsSetsBackfill,
-} from '@brawltome/esports'
-import type { Database } from '@brawltome/foundation'
+import type { EsportsJobDependencies } from '@brawltome/esports'
+import { createEsportsJobs } from '@brawltome/esports'
 import type {
   CareerLegendResolver,
   PlayerNameVerificationJobDependencies,
@@ -30,8 +25,6 @@ import type { RankingJobDependencies } from '@brawltome/ranking'
 import { createRankingJobs } from '@brawltome/ranking'
 import type { StatisticsJobDependencies } from '@brawltome/statistics'
 import { createStatisticsJobs } from '@brawltome/statistics'
-import type { Telemetry } from '@brawltome/telemetry'
-import { telemetryFetch } from '@brawltome/telemetry'
 
 type BrawlhallaClientFactory<Client> = (beforeRequest: BhApiClientOptions['beforeRequest']) => Client
 
@@ -63,19 +56,14 @@ export type WorkerPlayerDependencies = {
   verifyName: PlayerNameVerificationJobDependencies['verifyName']
 }
 
-export type WorkerEsportsDependencies = {
-  database: Database
-}
-
 export type WorkerJobDependencies = {
   ranking: RankingJobDependencies
-  telemetry: Telemetry
   discovery: DiscoveryJobDependencies
   clan: WorkerClanDependencies
   accounts: WorkerAccountsDependencies
   player: WorkerPlayerDependencies
   statistics: StatisticsJobDependencies
-  esports: WorkerEsportsDependencies
+  esports: EsportsJobDependencies
 }
 
 function createClanWorkerJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {
@@ -128,21 +116,6 @@ function createPlayerJobs(
   return [interactiveRefresh, rankedPulse, nameVerification]
 }
 
-function createEsportsJobs(esports: WorkerEsportsDependencies, telemetry: Telemetry): Array<JobDefinition<unknown>> {
-  const { database } = esports
-
-  // through telemetry, so source_calls_total counts every brawltools call
-  const countedFetch = (input: string, init: RequestInit) => telemetryFetch(telemetry, 'brawltools', fetch, input, init)
-  const createClient = (admit: () => Promise<void>) => createBrawltoolsClient({ admit, fetch: countedFetch })
-
-  const enqueueBackfill = (brawlhallaId: number) => enqueueEsportsSetsBackfill(database, brawlhallaId)
-  const { logger } = telemetry
-  const refresh = createEsportsRefreshJob({ database, logger, createClient, enqueueBackfill })
-  const backfill = createEsportsSetsBackfillJob({ database, logger, createClient })
-
-  return [refresh, backfill]
-}
-
 // a proof row with a primary-player key is a verification written before the kind existed, or a replay of one
 function createProofJob(
   primaryPlayerVerification: JobDefinition<ProofEffectPayload>,
@@ -170,7 +143,7 @@ export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<Job
     ...createClanWorkerJobs(dependencies.clan),
     ...createPlayerJobs(dependencies.player, dependencies.accounts.primaryMonitoring),
     ...createStatisticsJobs(dependencies.statistics),
-    ...createEsportsJobs(dependencies.esports, dependencies.telemetry),
+    ...createEsportsJobs(dependencies.esports),
     primaryPlayerVerification,
     createProofJob(primaryPlayerVerification),
   ]
