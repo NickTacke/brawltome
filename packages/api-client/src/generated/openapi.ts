@@ -30,7 +30,7 @@ export interface paths {
         };
         /**
          * Get a parse
-         * @description `expired`: the data is deleted; upload the file again to parse it again. A `done` parse carries `art`, so one call says whether the match can be drawn yet.
+         * @description Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file again. A `done` parse has `art`.
          */
         get: operations["replayApi.parse"];
         put?: never;
@@ -50,7 +50,7 @@ export interface paths {
         };
         /**
          * Get the parsed replay
-         * @description Gzipped when the request has `Accept-Encoding: gzip`: about 50 KB for a 1v1 and 100 KB for a 2v2. Version 1 only adds fields, so ignore fields you don't know.
+         * @description The match, its result and each player's stats. Gzipped with `Accept-Encoding: gzip`: about 50 KB for a 1v1, 100 KB for a 2v2. Version 1 only adds fields; ignore ones you don't know.
          */
         get: operations["replayApi.data"];
         put?: never;
@@ -70,7 +70,7 @@ export interface paths {
         };
         /**
          * Get the full timeline
-         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped when the request has `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1 and 400 KB for a 2v2 as long, six to seven times that without. Version 1 only adds fields, so ignore fields you don't know.
+         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped with `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
          */
         get: operations["replayApi.timeline"];
         put?: never;
@@ -90,7 +90,7 @@ export interface paths {
         };
         /**
          * Get the art of a parse
-         * @description Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. The same as `art` on the parse. A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers `none`. The export starts when the parse is done, so poll while the state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the file again starts no new export.
+         * @description Where the legend and map art of this match is served; the same as `art` on a done parse. Poll while `state` is `queued`.
          */
         get: operations["replayApi.art"];
         put?: never;
@@ -151,16 +151,16 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done` */
+                        /** @description What `GET /replay-api/parses/{id}/art` answers. Set when `done` */
                         art: {
                             /**
-                             * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
+                             * @description `queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export
                              * @enum {string}
                              */
                             state: "none" | "queued" | "ready" | "failed";
-                            /** @description The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none` */
+                            /** @description Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had */
                             manifestUrl: string | null;
-                            /** @description Where the files the manifest names are served. Always null when the state is `none` */
+                            /** @description Where the files in the manifest are served. Always null for `none` */
                             baseUrl: string | null;
                         } | null;
                     };
@@ -336,16 +336,16 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done` */
+                        /** @description What `GET /replay-api/parses/{id}/art` answers. Set when `done` */
                         art: {
                             /**
-                             * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
+                             * @description `queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export
                              * @enum {string}
                              */
                             state: "none" | "queued" | "ready" | "failed";
-                            /** @description The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none` */
+                            /** @description Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had */
                             manifestUrl: string | null;
-                            /** @description Where the files the manifest names are served. Always null when the state is `none` */
+                            /** @description Where the files in the manifest are served. Always null for `none` */
                             baseUrl: string | null;
                         } | null;
                     };
@@ -510,9 +510,9 @@ export interface operations {
                             durationMs: number;
                             players: {
                                 slot: number;
-                                /** @description The game's team number: 1 or 2 in a team match, 0 for every player otherwise. Group by `side` */
+                                /** @description The game's team number: 1 or 2 in a team match, else 0. Group by `side` */
                                 team: number;
-                                /** @description Group players by this: the team in a team match, the slot otherwise */
+                                /** @description The team in a team match, else the slot. Group players by this */
                                 side: number;
                                 brawlhallaId: number;
                                 name: string;
@@ -528,7 +528,7 @@ export interface operations {
                                 /** @description The players on the winning side. Empty on a draw */
                                 winningSlots: number[];
                                 /**
-                                 * @description `stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match that ended before that, because a player left or the time limit ran out. The winner of a cut-short match is the side that fell least, which can differ from the game's own result when a player left
+                                 * @description `stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match ended early, because a player left or the time limit ran out; the side that fell least wins, which can differ from the game's own result when a player left
                                  * @enum {string}
                                  */
                                 endedBy: "stocks" | "time" | "cut-short";
@@ -554,23 +554,22 @@ export interface operations {
                             timeOnWallMs: number;
                             /** @description Null for a stock match */
                             score: number | null;
-                            /** @description Per weapon by the game's own name, the game's own counters: `TimeHeld` (ms) and `DamageTaken` (damage taken while holding it). Game weapons and `Unarmed`, no items. `weaponStats` has these with display names */
+                            /** @description The game's own counters per weapon, by its game name: `TimeHeld` (ms) and `DamageTaken` (while holding it). Weapons and `Unarmed`, no items. `weaponStats` has these with display names */
                             weapons: {
                                 [key: string]: {
                                     [key: string]: number;
                                 };
                             };
-                            /** @description Per weapon, from the game's own counters, most held first. Game weapons and `Unarmed`. Items like bombs have no row, so what was done with them only counts in the totals above */
+                            /** @description Per weapon, most held first. Weapons and `Unarmed`; items like bombs have no row and only count in the totals above */
                             weaponStats: {
                                 /** @description The game's own name, like `Fists`, as in `weapons` and the events */
                                 weapon: string;
                                 /** @description The name players know, like `Gauntlets` */
                                 displayName: string;
-                                /** @description Time the player held it */
                                 timeHeldMs: number;
-                                /** @description Damage it dealt to opponents, not teammates */
+                                /** @description To opponents, not teammates */
                                 damageDealt: number;
-                                /** @description Damage the player took while holding it, from anyone, teammates included */
+                                /** @description While holding it, from anyone, teammates included */
                                 damageTaken: number;
                                 /** @description Opponents it KO'd */
                                 kos: number;
@@ -580,12 +579,9 @@ export interface operations {
                         timeline: {
                             /** @description Length of a step in ms. Times in the timeline are in steps */
                             stepMs: number;
-                            /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                             startStep: number;
-                            /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                             endStep: number;
                             events: ({
-                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "attack";
@@ -595,7 +591,6 @@ export interface operations {
                                 signature: boolean;
                                 air: boolean;
                             } | {
-                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "hit";
@@ -611,7 +606,6 @@ export interface operations {
                                 /** @description A hit on a teammate */
                                 teamDamage: boolean;
                             } | {
-                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "ko";
@@ -623,7 +617,6 @@ export interface operations {
                                 /** @description KO'd by a teammate */
                                 teamKo: boolean;
                             } | {
-                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "dodge";
@@ -635,7 +628,6 @@ export interface operations {
                                 /** @description A dodge in the air */
                                 air: boolean;
                             } | {
-                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @constant */
                                 type: "jump";
@@ -643,13 +635,11 @@ export interface operations {
                                 /** @description An air jump */
                                 air: boolean;
                             } | {
-                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @enum {string} */
                                 type: "dash" | "respawn";
                                 player: number;
                             } | {
-                                /** @description Step of the match; a step lasts `timeline.stepMs` ms */
                                 step: number;
                                 /** @enum {string} */
                                 type: "pickup" | "throw" | "drop";
@@ -909,7 +899,6 @@ export interface operations {
                         /** @description Game clock at step 0 in ms, which times the respawn blink. Null from older parser versions */
                         stepZeroTime: number | null;
                         events: ({
-                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "attack";
@@ -919,7 +908,6 @@ export interface operations {
                             signature: boolean;
                             air: boolean;
                         } | {
-                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "hit";
@@ -935,7 +923,6 @@ export interface operations {
                             /** @description A hit on a teammate */
                             teamDamage: boolean;
                         } | {
-                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "ko";
@@ -947,7 +934,6 @@ export interface operations {
                             /** @description KO'd by a teammate */
                             teamKo: boolean;
                         } | {
-                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "dodge";
@@ -959,7 +945,6 @@ export interface operations {
                             /** @description A dodge in the air */
                             air: boolean;
                         } | {
-                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @constant */
                             type: "jump";
@@ -967,13 +952,11 @@ export interface operations {
                             /** @description An air jump */
                             air: boolean;
                         } | {
-                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @enum {string} */
                             type: "dash" | "respawn";
                             player: number;
                         } | {
-                            /** @description Step of the match; a step lasts `stepMs` ms */
                             step: number;
                             /** @enum {string} */
                             type: "pickup" | "throw" | "drop";
@@ -1234,7 +1217,7 @@ export interface operations {
                                 top: number;
                                 right: number;
                                 bottom: number;
-                                /** @description How much further out the side lines, and the top line when `softTop`, are for a player not in hitstun */
+                                /** @description How much further out a line is for a player not in hitstun */
                                 extra: number;
                                 /** @description The left line has no `extra` */
                                 hardLeft: boolean;
@@ -1244,18 +1227,18 @@ export interface operations {
                                 softTop: boolean;
                             };
                         } | null;
-                        /** @description Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level units per 1/24 s (the running sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. A player the game stopped listing gets no values after that, so the lists can end before the match does. Null from older parser versions */
+                        /** @description Each player's place and velocity at every step. With `v` the velocity in level units per 1/24 s, a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. The lists end when the game stops listing a player, which can be before the match does. Null from older parser versions */
                         motion: {
                             slot: number;
                             /** @description Step of the first value */
                             from: number;
-                            /** @description Where the player is: the same point as `positions` (the feet), one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for */
+                            /** @description The feet's x, the point `positions` has, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game held no number for */
                             x: (number | null)[];
-                            /** @description Where the player is: the same point as `positions` (the feet), y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for */
+                            /** @description The feet's y, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game held no number for */
                             y: (number | null)[];
-                            /** @description Velocity, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for */
+                            /** @description Velocity along x, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 100 is in level units per 1/24 s. Null for a step the game held no number for */
                             vx: (number | null)[];
-                            /** @description Velocity, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for */
+                            /** @description Velocity along y, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 100 is in level units per 1/24 s. Null for a step the game held no number for */
                             vy: (number | null)[];
                             /** @description True while the game asks for the fast fall animation (down held in the air). It plays only when no other animation takes over */
                             fastFall: [
@@ -1263,7 +1246,7 @@ export interface operations {
                                 boolean
                             ][];
                         }[] | null;
-                        /** @description Where players' moves reach: each use of a move over the steps in a row the game asked where it reaches, in the order they started. Only the players' own moves, not companions'. A part of a kind the game never asks about is left out. Null from older parser versions */
+                        /** @description Where players' moves reach: one entry per use of a move, over the steps in a row the game asked where it reaches, in the order they started. Players' own moves only, not companions'. A part of a kind the game never asks about is left out. Null from older parser versions */
                         hitboxes: {
                             /** @description Player whose move it is */
                             player: number;
@@ -1280,23 +1263,23 @@ export interface operations {
                                 number
                             ][][];
                         }[] | null;
-                        /** @description Where each player can be hit: the capsule the game tests hits against, every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a move, so most steps are null. The first test at a step counts. A player the game stopped listing gets no values after that. Null from older parser versions */
+                        /** @description Where each player can be hit: a capsule, every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a move, so most steps are null: untested, not without a hurtbox. The first test at a step counts. The lists end when the game stops listing a player. Null from older parser versions */
                         hurtboxes: {
                             slot: number;
                             /** @description Step of the first value */
                             from: number;
-                            /** @description One end of the capsule's line, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its x in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            /** @description x of one end of the capsule's line, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             x: (number | null)[];
-                            /** @description One end of the capsule's line, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is its y in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            /** @description y of that end, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             y: (number | null)[];
-                            /** @description From that end to the other end, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance across in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            /** @description x from that end to the other end, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             lineX: (number | null)[];
-                            /** @description From that end to the other end, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the distance down in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            /** @description y from that end to the other end, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             lineY: (number | null)[];
-                            /** @description How far around the line the capsule reaches, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the radius in level units at that step. Null for a step the game did not test the player at, not a step without a hurtbox */
+                            /** @description How far around the line the capsule reaches, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             radius: (number | null)[];
                         }[] | null;
-                        /** @description Each hit that knocked a player back, in step order, as the game handed the knockback on. Hits that dealt no damage are here too, though `events` leaves them out. The drift from holding a direction in hitstun is in `motion`. Null from older parser versions */
+                        /** @description Each hit that knocked a player back, in step order. Hits that dealt no damage are here too, though `events` leaves them out. Drift from holding a direction in hitstun is in `motion`. Null from older parser versions */
                         launches: {
                             /** @description Step of the hit */
                             step: number;
@@ -1308,11 +1291,11 @@ export interface operations {
                             move: string;
                             /** @description Length of the impulse the game hands on, to a tenth */
                             strength: number;
-                            /** @description Direction of the impulse in degrees, to a tenth: 0 to the right, 90 straight up, 180 to the left and negative downwards. Up is against the level's y, which points down */
+                            /** @description Direction of the impulse in degrees, to a tenth: 0 right, 90 up, 180 left, negative down. Up is against the level's y, which points down */
                             angle: number;
                             /** @description Stun in ms, 16 a step. A few moves take 5 ms off, so it is not always whole steps */
                             stunMs: number;
-                            /** @description Directions the player held when the game turned the impulse by them, such as `up` or `down-left`. Empty when the game did not turn it, which is most hits */
+                            /** @description Directions held when the game turned the impulse by them, such as `up` or `down-left`. Empty when it did not, which is most hits */
                             di: string;
                             /** @description `angle` before that turn, null without one. The game may still change the impulse after the turn (it scales a downward one by the move), so the difference is not always the turn alone */
                             angleBeforeDi: number | null;
@@ -1493,13 +1476,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         /**
-                         * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
+                         * @description `queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export
                          * @enum {string}
                          */
                         state: "none" | "queued" | "ready" | "failed";
-                        /** @description The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none` */
+                        /** @description Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had */
                         manifestUrl: string | null;
-                        /** @description Where the files the manifest names are served. Always null when the state is `none` */
+                        /** @description Where the files in the manifest are served. Always null for `none` */
                         baseUrl: string | null;
                     };
                 };
