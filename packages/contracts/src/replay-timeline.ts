@@ -151,14 +151,19 @@ const blastZonesSchema = z
     top: z.number(),
     right: z.number(),
     bottom: z.number(),
-    extra: z.number().describe('How much further out the lines are for a player not in hitstun'),
+    extra: z
+      .number()
+      .describe(
+        'How much further out the side lines, and the top line when `softTop`, are for a player not in hitstun',
+      ),
     hardLeft: z.boolean().describe('The left line has no `extra`'),
     hardRight: z.boolean().describe('The right line has no `extra`'),
-    softTop: z.boolean().describe('The top line has `extra`'),
+    softTop: z.boolean().describe('The top line has `extra` for a player not in hitstun'),
   })
   .describe(
     'Where a player in hitstun is knocked out. For a player not in hitstun, add `extra` past each side that is ' +
-      'not hard, and past the top when `softTop`. Left out when the parser could not read them',
+      'not hard, and past the top only when `softTop`. Without `softTop`, when the top counts for such a player ' +
+      'depends on a state the timeline does not record. Left out when the parser could not read them',
   )
 
 const stageSchema = z.object({

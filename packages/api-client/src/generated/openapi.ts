@@ -1204,19 +1204,19 @@ export interface operations {
                                 number,
                                 number
                             ];
-                            /** @description Where a player in hitstun is knocked out. For a player not in hitstun, add `extra` past each side that is not hard, and past the top when `softTop`. Left out when the parser could not read them */
+                            /** @description Where a player in hitstun is knocked out. For a player not in hitstun, add `extra` past each side that is not hard, and past the top only when `softTop`. Without `softTop`, when the top counts for such a player depends on a state the timeline does not record. Left out when the parser could not read them */
                             blastZones?: {
                                 left: number;
                                 top: number;
                                 right: number;
                                 bottom: number;
-                                /** @description How much further out the lines are for a player not in hitstun */
+                                /** @description How much further out the side lines, and the top line when `softTop`, are for a player not in hitstun */
                                 extra: number;
                                 /** @description The left line has no `extra` */
                                 hardLeft: boolean;
                                 /** @description The right line has no `extra` */
                                 hardRight: boolean;
-                                /** @description The top line has `extra` */
+                                /** @description The top line has `extra` for a player not in hitstun */
                                 softTop: boolean;
                             };
                         } | null;
