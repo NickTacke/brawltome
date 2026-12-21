@@ -199,7 +199,7 @@ describe('docs pages', () => {
     const icon = Object.fromEntries(links.map(([, path, svg]) => [path, svg]))
 
     expect(icon).toEqual({
-      '/docs': renderIcon('home'),
+      '/docs': renderIcon('compass'),
       '/docs/guides/replays': renderIcon('book'),
       [areaPath]: renderIcon('filePlay'),
       '/docs/api-client': renderIcon('box'),
@@ -222,7 +222,7 @@ describe('docs pages', () => {
     const markOf = (href: string) =>
       search.split(`<a href="${href}"><span class="search-mark">`)[1]?.split('</span>')[0]
 
-    expect(markOf('/docs')).toBe(renderIcon('home'))
+    expect(markOf('/docs')).toBe(renderIcon('compass'))
     expect(markOf(areaPath)).toBe(renderIcon('filePlay'))
     expect(markOf('/docs#limits')).toBe(renderIcon('hashtag'))
     expect(markOf(`${areaPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')

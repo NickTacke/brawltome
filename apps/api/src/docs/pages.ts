@@ -60,7 +60,7 @@ function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: Naviga
   const packages = (['api-client', 'replay-viewer', 'replay-core'] as const).map((slug) => page(slug, 'box'))
 
   return [
-    { title: 'Get started', pages: [page('', 'home')] },
+    { title: 'Get started', pages: [page('', 'compass')] },
     { title: 'Guides', pages: [page('guides/replays', 'book')] },
     { title: 'API reference', pages: areaPages },
     { title: 'Packages', pages: packages, isAtEnd: true },
