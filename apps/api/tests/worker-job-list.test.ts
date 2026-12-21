@@ -34,7 +34,6 @@ const idlePlayerDependencies: WorkerPlayerDependencies = {
   rankedPlayers: {} as WorkerPlayerDependencies['rankedPlayers'],
   careerPlayers: {} as WorkerPlayerDependencies['careerPlayers'],
   createBrawlhallaClient: () => ({}) as ReturnType<WorkerPlayerDependencies['createBrawlhallaClient']>,
-  resolveLegendReference: () => null,
   verifyName: async () => undefined,
 }
 

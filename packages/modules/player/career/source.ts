@@ -1,18 +1,11 @@
+import { resolveCareerLegend } from './legend-reference'
+
 const INT32_MAX = 2_147_483_647
 const DECIMAL_PATTERN = /^(0|[1-9]\d*)$/
 const UTF8_AS_LATIN1_SEQUENCE = /[\u00c2-\u00f4][\u0080-\u00bf]/u
 const UTF8_DECODER = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
 
 type RecordValue = Record<string, unknown>
-
-export type CareerLegendReference = {
-  legendId: number
-  legendNameKey: string
-  weaponOne: string
-  weaponTwo: string
-}
-
-export type CareerLegendResolver = (legendId: number, legendNameKey: string) => CareerLegendReference | null
 
 export type CareerLegendSnapshot = {
   legendId: number
@@ -146,11 +139,7 @@ function checkedSum(values: number[], path: string): number {
   return result
 }
 
-export function decodeV0CareerSnapshot(
-  payload: unknown,
-  requestedBrawlhallaId: number,
-  resolveLegend: CareerLegendResolver,
-): V0CareerSnapshot {
+export function decodeV0CareerSnapshot(payload: unknown, requestedBrawlhallaId: number): V0CareerSnapshot {
   const source = record(payload, 'career')
   const brawlhallaId = integer(source.brawlhalla_id, 'career.brawlhalla_id', 1)
 
@@ -222,11 +211,9 @@ export function decodeV0CareerSnapshot(
       },
     }
 
-    const reference = resolveLegend(legendId, legendNameKey)
+    const reference = resolveCareerLegend(legendId, legendNameKey)
 
-    return !reference || reference.legendId !== legendId || reference.legendNameKey !== legendNameKey
-      ? []
-      : [{ reference, legend: snapshot }]
+    return reference ? [{ reference, legend: snapshot }] : []
   })
 
   const legends = legendEntries.map(({ legend }) => legend)
