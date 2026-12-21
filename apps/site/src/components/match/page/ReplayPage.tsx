@@ -1,32 +1,25 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import type { OverlayFrame, ReplayViewerHandle } from '@brawltome/replay-viewer'
-import { ReplayViewer } from '@brawltome/replay-viewer'
-import type { CSSProperties } from 'react'
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useMatchArt } from '../stage/use-match-art'
 import { createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
-import { timeOfStep } from '../viewer/use-viewer-review'
-import { viewerTheme } from '../viewer/viewer-theme'
 import { ClipMarksContext } from './clips/clip-marks'
 import { MiniPlayer } from './clips/MiniPlayer'
 import { useClipPlayback } from './clips/use-clip-playback'
 import { WayBackButton } from './clips/WayBackButton'
 import { MatchHeader } from './header/MatchHeader'
+import { MatchStage } from './MatchStage'
 import { readMatchStory } from './match-story'
 import { MomentsPanel } from './moments/MomentsPanel'
 import { useMomentDrive } from './moments/use-moment-drive'
 import { useStepKeys } from './moments/use-step-keys'
-import { drawLive } from './replay/live-drawing'
 import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
 import { MatchStats } from './stats/MatchStats'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
-
-// the clock moves every frame, and what follows it reads the time store, so the viewer isn't drawn again for it
-const Viewer = memo(ReplayViewer)
 
 // out of the site's content column to the window's edges, beside the rail
 const fullBleed =
@@ -36,12 +29,6 @@ const fullBleed =
 // the rest, up to what a list can use
 const heroColumns =
   'mx-auto lg:grid lg:max-w-[calc((100dvh-12.5rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4'
-
-const gameShape = 16 / 9
-// the stage runs to its column's edges, so it has no corners of its own
-const stageTheme = { ...viewerTheme, '--btv-radius': '0' } as CSSProperties
-// the timeline shows a picture over itself, which the viewer's own scrolling would cut off in fullscreen
-const stageLook = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
 
 type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
@@ -69,27 +56,9 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
 
   useStepKeys(drive, isSeen)
 
-  // the viewer keeps one set of callbacks, so the page drawing again never draws it again
+  // the seek line stays the same between renders, so the viewer isn't drawn again with the page
   const driveRef = useLatest(drive)
-
-  const followStep = useCallback(
-    (step: number) => {
-      if (clock) {
-        time.set(timeOfStep(clock, step))
-        driveRef.current.onTime(time.get())
-      }
-    },
-    [clock, time, driveRef],
-  )
-
-  const onPlayingChange = useCallback((isPlaying: boolean) => driveRef.current.onPlaying(isPlaying), [driveRef])
-  const onSeek = useCallback(() => driveRef.current.onSeek(), [driveRef])
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
-
-  const drawOverlay = useMemo(
-    () => (replay ? (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => drawLive(ctx, frame, replay) : undefined),
-    [replay],
-  )
 
   const timeline = useMemo(
     () => <MatchTimeline insights={insights} story={story} replay={replay} time={time} onSeek={seekTo} />,
@@ -111,21 +80,17 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                 }
               />
               <div ref={stageRef}>
-                <Viewer
+                <MatchStage
                   ref={setViewer}
-                  replay={answer}
+                  answer={answer}
                   playerColors={playerColors}
-                  aspectRatio={gameShape}
-                  track={false}
-                  drawOverlay={drawOverlay}
-                  onStepChange={followStep}
-                  onPlayingChange={onPlayingChange}
-                  onSeek={onSeek}
-                  className={stageLook}
-                  style={stageTheme}
+                  clock={clock}
+                  replay={replay}
+                  drive={drive}
+                  time={time}
                 >
                   {timeline}
-                </Viewer>
+                </MatchStage>
               </div>
             </div>
             {/* the list is as tall as the replay beside it, however many openings it holds */}
