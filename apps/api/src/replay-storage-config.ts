@@ -1,4 +1,4 @@
-import type { S3ObjectStoreOptions } from '@brawltome/foundation'
+import type { S3ObjectStoreOptions } from '@brawltome/s3'
 
 export type ReplayConfig = {
   workerToken: string

@@ -31,6 +31,7 @@
         "@brawltome/replay-api": "workspace:*",
         "@brawltome/replays": "workspace:*",
         "@brawltome/request-admission": "workspace:*",
+        "@brawltome/s3": "workspace:*",
         "@brawltome/statistics": "workspace:*",
         "@brawltome/telemetry": "workspace:*",
         "@orpc/contract": "1.16.2",
@@ -396,6 +397,15 @@
         "react": "^18.2.0 || ^19.0.0",
       },
     },
+    "packages/s3": {
+      "name": "@brawltome/s3",
+      "dependencies": {
+        "@brawltome/foundation": "workspace:*",
+      },
+      "devDependencies": {
+        "typescript": "^5.7.0",
+      },
+    },
     "packages/telemetry": {
       "name": "@brawltome/telemetry",
       "dependencies": {
@@ -585,6 +595,8 @@
     "@brawltome/replays": ["@brawltome/replays@workspace:packages/modules/replays"],
 
     "@brawltome/request-admission": ["@brawltome/request-admission@workspace:packages/modules/request-admission"],
+
+    "@brawltome/s3": ["@brawltome/s3@workspace:packages/s3"],
 
     "@brawltome/site": ["@brawltome/site@workspace:apps/site"],
 
