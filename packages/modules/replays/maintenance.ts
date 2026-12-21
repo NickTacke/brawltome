@@ -59,14 +59,25 @@ async function noteArtFormat(sql: Sql, format: number): Promise<void> {
   })
 }
 
+// one transaction, so a build is only recorded once its re-parses are queued
 async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean }> {
-  const inserted = await sql`INSERT INTO replays.builds (build) VALUES (${build}) ON CONFLICT DO NOTHING`
+  return sql.begin(async (transaction) => {
+    const inserted = await transaction`
+      INSERT INTO replays.builds (build) VALUES (${build}) ON CONFLICT DO NOTHING
+    `
 
-  if (inserted.count === 0) {
-    return { isNewBuild: false }
-  }
+    if (inserted.count === 0) {
+      return { isNewBuild: false }
+    }
 
-  await sql`
+    await queueReparses(transaction, build)
+
+    return { isNewBuild: true }
+  })
+}
+
+async function queueReparses(transaction: TransactionSql, build: string): Promise<void> {
+  await transaction`
     INSERT INTO replays.jobs (digest, kind)
     SELECT match.digest, 'reparse'
     FROM replays.matches AS match
@@ -74,8 +85,6 @@ async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean
     WHERE file.deleted_at IS NULL AND match.merged_into IS NULL AND match.build <> ${build}
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
-
-  return { isNewBuild: true }
 }
 
 // at most once a day; claims call this

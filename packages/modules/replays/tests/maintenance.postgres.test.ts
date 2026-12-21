@@ -98,6 +98,27 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
     expect(await reparseJobs()).toBe(1)
   })
 
+  test('a build whose re-parses could not be queued is new again on the next report', async () => {
+    await storedReplay({ patch: '11.00', build: 'dev-1' })
+
+    const report = { build: 'dev-2', patches: ['11.00'], artFormat: null }
+
+    await database.sql.unsafe(`
+      CREATE FUNCTION replays.refuse_job() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'the job could not be queued'; END $$;
+      CREATE TRIGGER refuse_job BEFORE INSERT ON replays.jobs FOR EACH ROW EXECUTE FUNCTION replays.refuse_job();
+    `)
+
+    try {
+      await expect(noteWorkerReport(deps, report)).rejects.toThrow('the job could not be queued')
+    } finally {
+      await database.sql.unsafe('DROP FUNCTION replays.refuse_job() CASCADE')
+    }
+
+    expect((await noteWorkerReport(deps, report)).isNewBuild).toBe(true)
+    expect(await reparseJobs()).toBe(1)
+  })
+
   test('the same build reported twice queues nothing more', async () => {
     await storedReplay({ patch: '11.00', build: 'dev-1' })
     await noteWorkerReport(deps, { build: 'dev-1', patches: ['11.00'], artFormat: null })
