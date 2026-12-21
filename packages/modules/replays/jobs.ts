@@ -39,6 +39,8 @@ export type JobFailureCode =
   | 'not-your-match'
   | 'worker-error'
 
+type JobFailure = { code: JobFailureCode; message: string }
+
 export type CompleteOutcome = 'completed' | 'failed' | 'lease-lost' | 'not-found'
 
 type LiveJob = { id: string; digest: string; kind: JobKind; build: string; attempts: number }
@@ -76,12 +78,11 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
 
     // the file is gone (expired with its patch), so this job can never run. marked deleted, so the next request
     // with the same bytes stores them again instead of queueing another job without a file
-    await finishWithFailure(
+    await failJobAndUploads(
       deps.database.sql,
       { id: job.jobId, digest: job.digest, leaseToken: job.leaseToken },
-      'unreadable',
-      'the replay file is no longer stored',
-      true,
+      { code: 'unreadable', message: 'the replay file is no longer stored' },
+      { isLeaseLive: true },
     )
 
     await deps.database.sql`
@@ -91,15 +92,15 @@ export async function claimJob(deps: ReplaysDeps, report: WorkerReport): Promise
 }
 
 async function failExhaustedJobs(sql: Sql): Promise<void> {
-  const exhausted = await sql<Array<{ digest: string }>>`
-    UPDATE replays.jobs SET status = 'failed', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp(),
-      failure = ${JSON.stringify({ code: 'worker-error', message: `no answer after ${MAX_ATTEMPTS} attempts` })}::text::jsonb
+  const failure: JobFailure = { code: 'worker-error', message: `no answer after ${MAX_ATTEMPTS} attempts` }
+
+  const exhausted = await sql<FailingJob[]>`
+    SELECT id, digest, lease_token AS "leaseToken" FROM replays.jobs
     WHERE status = 'processing' AND lease_expires_at <= clock_timestamp() AND attempts >= ${MAX_ATTEMPTS}
-    RETURNING digest
   `
 
-  for (const { digest } of exhausted) {
-    await rejectWaitingUploads(sql, digest, 'worker-error')
+  for (const job of exhausted) {
+    await failJobAndUploads(sql, job, failure, { isLeaseLive: false })
   }
 }
 
@@ -137,12 +138,11 @@ export async function completeJob(
   const parsed = readLine(input.line)
 
   if ('failure' in parsed) {
-    const isRecorded = await finishWithFailure(
+    const isRecorded = await failJobAndUploads(
       deps.database.sql,
       { ...job, leaseToken: input.leaseToken },
       parsed.failure,
-      parsed.message,
-      true,
+      { isLeaseLive: true },
     )
 
     return isRecorded ? 'failed' : 'lease-lost'
@@ -151,7 +151,7 @@ export async function completeJob(
   return storeLine(deps, { ...job, leaseToken: input.leaseToken }, parsed.line, input.line)
 }
 
-function readLine(text: string): { line: PlayedLine } | { failure: JobFailureCode; message: string } {
+function readLine(text: string): { line: PlayedLine } | { failure: JobFailure } {
   try {
     const line = parseReplayLine(text)
 
@@ -159,11 +159,11 @@ function readLine(text: string): { line: PlayedLine } | { failure: JobFailureCod
       return { line }
     }
 
-    return { failure: exitFailures[line.exit] ?? 'game-error', message: `bh-native exit ${line.exit}` }
+    return { failure: { code: exitFailures[line.exit] ?? 'game-error', message: `bh-native exit ${line.exit}` } }
   } catch (error) {
     const message = error instanceof UnknownFormatError ? error.message : `the line doesn't parse: ${String(error)}`
 
-    return { failure: 'unknown-format', message: message.slice(0, 500) }
+    return { failure: { code: 'unknown-format', message: message.slice(0, 500) } }
   }
 }
 
@@ -261,7 +261,13 @@ async function keepLine(
     return 'extract'
   }
 
-  await finishWithFailure(transaction, job, 'not-your-match', 'no uploader played in this match', true)
+  await endWithFailure(
+    transaction,
+    job,
+    { code: 'not-your-match', message: 'no uploader played in this match' },
+    { isLeaseLive: true },
+  )
+
   await transaction`UPDATE replays.replay_files SET deleted_at = clock_timestamp() WHERE digest = ${job.digest}`
 
   // last, still under the row's lock above: a request reviving this file waits for the commit and puts the bytes back
@@ -389,48 +395,65 @@ export async function failJob(
     return false
   }
 
+  const leased = { ...job, leaseToken: input.leaseToken }
   const isFinal = input.code !== 'worker-error' || job.attempts >= MAX_ATTEMPTS
 
-  return finishWithFailure(
-    deps.database.sql,
-    { ...job, leaseToken: input.leaseToken },
-    input.code,
-    input.message.slice(0, 500),
-    isFinal,
-  )
+  if (!isFinal) {
+    return giveBack(deps.database.sql, leased)
+  }
+
+  const failure = { code: input.code, message: input.message.slice(0, 500) }
+
+  return failJobAndUploads(deps.database.sql, leased, failure, { isLeaseLive: true })
 }
+
+type FailingJob = Pick<LeasedJob, 'id' | 'digest' | 'leaseToken'>
+
+// whether the lease must still run, or must have run out (a job out of attempts)
+type LeaseFence = { isLeaseLive: boolean }
 
 // the lease is checked in the update itself: a check before it could pass just before another claim took the job
 // over, and the old attempt would then end the new one. returns whether this attempt still held the job
-async function finishWithFailure(
-  sql: Sql | TransactionSql,
-  job: Pick<LiveJob, 'id' | 'digest'> & { leaseToken: string },
-  code: JobFailureCode,
-  message: string,
-  isFinal: boolean,
-): Promise<boolean> {
-  if (!isFinal) {
-    const retried = await sql`
-      UPDATE replays.jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp()
-      WHERE id = ${job.id} AND status = 'processing' AND lease_token = ${job.leaseToken}
-        AND lease_expires_at > clock_timestamp()
-    `
-
-    return retried.count === 1
-  }
-
-  const failed = await sql`
-    UPDATE replays.jobs SET status = 'failed', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp(),
-      failure = ${JSON.stringify({ code, message })}::text::jsonb
+async function giveBack(sql: Sql, job: FailingJob): Promise<boolean> {
+  const retried = await sql`
+    UPDATE replays.jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp()
     WHERE id = ${job.id} AND status = 'processing' AND lease_token = ${job.leaseToken}
       AND lease_expires_at > clock_timestamp()
+  `
+
+  return retried.count === 1
+}
+
+// one transaction, so an upload never waits on a job that has failed. locks the job and then its file, the order
+// keepLine takes them in: an upload of the same file arriving now is either rejected here or queues a new job
+async function failJobAndUploads(sql: Sql, job: FailingJob, failure: JobFailure, fence: LeaseFence): Promise<boolean> {
+  return sql.begin(async (transaction) => {
+    await transaction`SELECT 1 FROM replays.jobs WHERE id = ${job.id} FOR UPDATE`
+    await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${job.digest} FOR UPDATE`
+
+    return endWithFailure(transaction, job, failure, fence)
+  })
+}
+
+// inside the transaction of a caller that holds the job's and the file's row. fenced by the lease like giveBack
+async function endWithFailure(
+  transaction: TransactionSql,
+  job: FailingJob,
+  failure: JobFailure,
+  fence: LeaseFence,
+): Promise<boolean> {
+  const failed = await transaction`
+    UPDATE replays.jobs SET status = 'failed', lease_token = NULL, lease_expires_at = NULL, updated_at = clock_timestamp(),
+      failure = ${JSON.stringify(failure)}::text::jsonb
+    WHERE id = ${job.id} AND status = 'processing' AND lease_token = ${job.leaseToken}
+      AND (lease_expires_at > clock_timestamp()) = ${fence.isLeaseLive}
   `
 
   if (failed.count !== 1) {
     return false
   }
 
-  await rejectWaitingUploads(sql, job.digest, code)
+  await rejectWaitingUploads(transaction, job.digest, failure.code)
 
   return true
 }

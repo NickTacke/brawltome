@@ -420,6 +420,108 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect((await uploadStatus(upload?.uploadId ?? null))?.status).not.toBe('rejected')
   })
 
+  // a crash between failing the job and rejecting its uploads would leave them queued with no job to settle them
+  async function whileRejectingUploadsFails(run: () => Promise<unknown>): Promise<void> {
+    await database.sql.unsafe(`
+      CREATE FUNCTION replays.refuse_rejection() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'the upload could not be rejected'; END $$;
+      CREATE TRIGGER refuse_rejection BEFORE UPDATE ON replays.uploads
+        FOR EACH ROW EXECUTE FUNCTION replays.refuse_rejection();
+    `)
+
+    try {
+      await run()
+    } finally {
+      await database.sql.unsafe('DROP FUNCTION replays.refuse_rejection() CASCADE')
+    }
+  }
+
+  test('a job whose uploads could not be rejected has not failed either', async () => {
+    const upload = await uploadAs(await playerAccount(1001))
+    const claimed = await claimJob(deps, report)
+
+    const failure = {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code: 'game-error',
+      message: 'bh-native exit 1',
+    } as const
+
+    await whileRejectingUploadsFails(async () => {
+      await expect(failJob(deps, failure)).rejects.toThrow('the upload could not be rejected')
+    })
+
+    expect(await failJob(deps, failure)).toBe(true)
+    expect(await uploadStatus(upload?.uploadId ?? null)).toEqual({ status: 'rejected', code: 'game-error' })
+  })
+
+  test('a job out of attempts is failed again when its uploads could not be rejected', async () => {
+    const upload = await uploadAs(await playerAccount(1001))
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const claimed = await claimJob(deps, report)
+
+      await expireLease(claimed?.jobId as string)
+    }
+
+    await whileRejectingUploadsFails(async () => {
+      await expect(claimJob(deps, report)).rejects.toThrow('the upload could not be rejected')
+    })
+
+    expect(await claimJob(deps, report)).toBeNull()
+    expect(await uploadStatus(upload?.uploadId ?? null)).toEqual({ status: 'rejected', code: 'worker-error' })
+  })
+
+  test('an upload of the same file being recorded while its job fails is rejected too', async () => {
+    const replay = fakeReplay()
+
+    await uploadAs(await playerAccount(1001), replay.bytes)
+
+    const claimed = await claimJob(deps, report)
+    const teammate = await playerAccount(1002)
+
+    let letUploadFinish = () => {}
+
+    const uploadMayFinish = new Promise<void>((resolve) => {
+      letUploadFinish = resolve
+    })
+
+    let markFileLocked = () => {}
+
+    const fileLocked = new Promise<void>((resolve) => {
+      markFileLocked = resolve
+    })
+
+    // what recording an upload does: it holds the file's row, and finds the running job so it queues none
+    const recording = database.sql.begin(async (transaction) => {
+      await transaction`SELECT 1 FROM replays.replay_files WHERE digest = ${replay.digest} FOR UPDATE`
+      await transaction`INSERT INTO replays.uploads (account_id, digest, byte_size) VALUES (${teammate}, ${replay.digest}, 64)`
+      markFileLocked()
+      await uploadMayFinish
+    })
+
+    await fileLocked
+
+    const failure = failJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      code: 'game-error',
+      message: 'bh-native exit 1',
+    })
+
+    await Promise.race([waitForLockWait(), failure])
+    letUploadFinish()
+    await recording
+
+    expect(await failure).toBe(true)
+
+    const uploads = await database.sql<Array<{ status: string }>>`
+      SELECT status FROM replays.uploads WHERE digest = ${replay.digest}
+    `
+
+    expect(uploads.map((upload) => upload.status)).toEqual(['rejected', 'rejected'])
+  })
+
   // resolves once a query in this test database waits for a row lock
   async function waitForLockWait(): Promise<void> {
     for (let attempt = 0; attempt < 200; attempt++) {
