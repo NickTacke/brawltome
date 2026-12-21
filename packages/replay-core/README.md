@@ -79,7 +79,7 @@ their feet.
 | `offscreenPlayersAt(timeline, step)`, `bubblesAt(view, players)`, `bubbleMatrix(bubble)` | the bubbles at the screen's edge for players out of view, see [Off screen](#off-screen) |
 | `stepAt`, `timeAt`, `durationMsOf`, `clampStep`, `stepMsOf` | between steps and milliseconds from the match's first step |
 | `stageFromReplay`, `segmentAt`, `collisionBoundsOf` | the level, see [The stage](#the-stage) |
-| `hitboxesAt`, `hurtboxesAt`, `launchesAt` | the planned fields at a step, see below; empty until `timelineFromReplay` fills them |
+| `hurtboxesAt(timeline, step)`, `launchesAt(timeline, step)`, `launchDirection(angle)` | hurtboxes and launches, see [Hurtboxes and launches](#hurtboxes-and-launches) |
 
 ### The stage
 
@@ -95,25 +95,21 @@ the camera bounds, the collision lines as `StageSegment`s and the blast zones. F
 | `segmentAt(segment, step)` | where a collision line is at a step, or undefined while it isn't there |
 | `collisionBoundsOf(stage)` | the box around the collision lines, the camera's `floor` option |
 
-### Motion, boxes and launches
+### Hurtboxes and launches
 
-Newer timelines also carry:
+Timelines from newer parser versions carry `hurtboxes` (`ReplayHurtbox`) and `launches` (`ReplayLaunch`), null for
+replays parsed before the parser recorded them. `timelineFromReplay` reads both into the `Timeline`:
 
-- `motion` (`ReplayMotion`): each player's place and velocity at every step, each number the change since the last
-  step that had a value;
-- `hitboxes` (`ReplayHitboxRun`): each use of a move, with the parts the game asked about at each step;
-- `hurtboxes` (`ReplayHurtbox`): each player's capsule at the steps the game tested them, in the same deltas as
-  `motion`;
-- `launches` (`ReplayLaunch`): each hit that knocked a player back, with its strength, angle, stun and DI.
+| Call | Gives |
+| --- | --- |
+| `hurtboxesAt(timeline, step)` | the capsule of each player the game tested at the step: `slot`, the ends of its line (`fromX`, `fromY`, `toX`, `toY`) and `radius`, in level units. The game works one out only when an area comes near the player, mostly a move, so most steps have none |
+| `launchesAt(timeline, step)` | each player still in the stun of their last launch, with the launch and `progress`, 0 at the hit and 1 when the stun ends. A new hit starts the stun over |
+| `launchDirection(angle)` | the unit vector a launch's `angle` (or `angleBeforeDi`) sends a player along, in level units. The API counts the angle up from the right, against the level's y |
+| `hurtboxTracksOf(hurtboxes)` | the API's hurtboxes as a capsule per step, keyed by slot: what `timelineFromReplay` puts in `timeline.hurtboxes` |
 
-Each is null for replays parsed before the parser recorded it. `timelineFromReplay` doesn't read them yet, so
-`hitboxesAt`, `hurtboxesAt` and `launchesAt` still find none.
-
-### Planned fields
-
-`Timeline` has room for hit boxes, hurtboxes and launches in the shapes `hitboxesAt`, `hurtboxesAt` and `launchesAt`
-read, exported as types (`BoxFrame`, `BoxShape`, `Launch`), so code can be written for them now. Nothing fills them
-yet. They are a plan and may change when `timelineFromReplay` starts reading the API's fields into them.
+The timeline's `motion` (each player's place and velocity at every step) and `hitboxes` (each use of a move, with the
+parts the game asked about at each step) are null for older replays too. `timelineFromReplay` leaves them out; read
+them from the API's timeline as they are.
 
 ## Tints
 
