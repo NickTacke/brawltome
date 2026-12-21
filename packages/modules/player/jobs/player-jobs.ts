@@ -7,7 +7,7 @@ import type { RankedPlayerPulseJobDependencies } from './ranked-player-pulse-job
 import { createRankedPlayerPulseJob } from './ranked-player-pulse-job'
 
 export type PlayerJobDependencies = InteractivePlayerRefreshJobDependencies &
-  Pick<RankedPlayerPulseJobDependencies, 'createAdmittedPulseSource'> &
+  RankedPlayerPulseJobDependencies &
   PlayerNameVerificationJobDependencies
 
 export function createPlayerJobs(dependencies: PlayerJobDependencies): Array<JobDefinition<unknown>> {
