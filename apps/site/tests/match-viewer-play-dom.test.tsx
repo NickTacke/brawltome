@@ -77,7 +77,7 @@ describe('the match page playing a loaded replay in the viewer', () => {
     container.remove()
   })
 
-  test('Esc that closes the View menu keeps the review on', async () => {
+  test('Esc that closes the View menu keeps the review on, with focus in it', async () => {
     const container = document.createElement('div')
     const root: Root = createRoot(container)
 
@@ -97,6 +97,37 @@ describe('the match page playing a loaded replay in the viewer', () => {
 
     await act(async () => {
       choice?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+
+    expect(view?.getAttribute('aria-expanded')).toBe('false')
+    expect(buttonNamed(container, 'Review')?.getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => root.unmount())
+    container.remove()
+  })
+
+  test('Esc that closes the View menu keeps the review on, with nothing focused', async () => {
+    const container = document.createElement('div')
+    const root: Root = createRoot(container)
+
+    document.body.append(container)
+
+    await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
+    await settleFor(20)
+    await act(async () => buttonNamed(container, 'Review')?.click())
+
+    // a click doesn't focus a button on Safari, so focus stays on the page
+    const view = container.querySelector<HTMLButtonElement>('.btv-view-button')
+
+    await act(async () => {
+      view?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      view?.click()
+    })
+
+    ;(document.activeElement as HTMLElement | null)?.blur()
+
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
     })
 
     expect(view?.getAttribute('aria-expanded')).toBe('false')

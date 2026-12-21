@@ -32,8 +32,8 @@ function isReplayKey(frame: HTMLElement, wasClickedLast: boolean): boolean {
 }
 
 // during a review N and P step between the stops, R plays the stop again and Esc leaves. they are taken before the
-// viewer sees them, as its N and P count from the clock rather than the stop. Esc waits for the bubble, so an open
-// View menu that keeps its Escape closes without leaving the review
+// viewer sees them, as its N and P count from the clock rather than the stop. an Esc that closes a menu in the replay
+// only closes it: the menu is seen open before its own listener runs, and the review acts on the bubble
 export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review: ViewerReviewMode) {
   const reviewRef = useRef(review)
 
@@ -61,14 +61,20 @@ export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review
       action()
     }
 
+    const closingEscapes = new WeakSet<KeyboardEvent>()
+
     const onKeyDownCapture = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') {
-        take(event)
+        return take(event)
+      }
+
+      if (frameRef.current?.querySelector('[aria-expanded="true"]')) {
+        closingEscapes.add(event)
       }
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !closingEscapes.has(event)) {
         take(event)
       }
     }
