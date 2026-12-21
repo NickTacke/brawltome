@@ -1,7 +1,9 @@
 // reads a player's pose at a step from a replay line's timeline: what a drawing needs (replay-art's src/draw.ts,
 // a viewer's art adapter). no Node APIs
 
-import type { BoxFrame, Launch, StageGeometry } from './planned.ts'
+import type { HurtboxTrack } from './hurtboxes.ts'
+import type { ReplayLaunch } from './replay-timeline.ts'
+import type { StageGeometry } from './stage.ts'
 import { lastAt, valueAt } from './steps.ts'
 import type { Tint } from './tint.ts'
 import { tintAt } from './tint.ts'
@@ -48,9 +50,10 @@ export type Timeline = {
   objects?: LineObject[]
   // the level, from the timeline's stage (src/stage.ts)
   stage?: StageGeometry
-  hitboxes?: BoxFrame[]
-  hurtboxes?: BoxFrame[]
-  launches?: Launch[]
+  // each player's capsule by step, keyed by slot, from the timeline's hurtboxes (src/hurtboxes.ts)
+  hurtboxes?: Record<string, HurtboxTrack>
+  // in step order, from the timeline's launches (src/launches.ts)
+  launches?: ReplayLaunch[]
 }
 
 export type LineObject = {

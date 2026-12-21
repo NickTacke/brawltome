@@ -3,7 +3,6 @@ import type { ReplayTimelineInput } from '../src/index.ts'
 import {
   cameraBoundsOf,
   cameraTrack,
-  hitboxesAt,
   hurtboxesAt,
   launchesAt,
   objectsAt,
@@ -79,23 +78,27 @@ describe('timelineFromReplay', () => {
     expect('stage' in timelineFromReplay(replayTimeline())).toBe(false)
   })
 
-  test("leaves the api's hurtboxes and launches out of the timeline, so hurtboxesAt and launchesAt find none", () => {
+  test("reads the api's hurtboxes and launches, so hurtboxesAt and launchesAt find them", () => {
     const timeline = timelineFromReplay({
       ...replayTimeline(),
       hurtboxes: replayHurtboxes(),
       launches: replayLaunches(),
     })
 
-    expect('hurtboxes' in timeline || 'launches' in timeline).toBe(false)
-    expect(hurtboxesAt(timeline, 20)).toEqual([])
-    expect(launchesAt(timeline, 31)).toEqual([])
+    expect(hurtboxesAt(timeline, 20)).toEqual([{ slot: 1, fromX: 50, fromY: -30, toX: 50, toY: -70, radius: 25 }])
+    expect(launchesAt(timeline, 31).map(({ launch }) => launch.move)).toEqual(['SwordNLight'])
   })
 
-  test("leaves the api's motion and hitboxes out of the timeline, so hitboxesAt finds none", () => {
+  test('leaves hurtboxes and launches out when the timeline carries none', () => {
+    const timeline = timelineFromReplay({ ...replayTimeline(), hurtboxes: [], launches: null })
+
+    expect('hurtboxes' in timeline || 'launches' in timeline).toBe(false)
+  })
+
+  test("leaves the api's motion and hitboxes out of the timeline", () => {
     const timeline = timelineFromReplay({ ...replayTimeline(), motion: replayMotion(), hitboxes: replayHitboxes() })
 
     expect('motion' in timeline || 'hitboxes' in timeline).toBe(false)
-    expect(hitboxesAt(timeline, 20)).toEqual([])
   })
 
   test("reads the api's stage, so the camera stays inside the level's own bounds", () => {

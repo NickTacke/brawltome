@@ -1,6 +1,7 @@
 // the replay api's timeline (GET /v1/replay-api/parses/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
+import { hurtboxTracksOf } from './hurtboxes.ts'
 import { stageFromReplay } from './stage.ts'
 import type { LineObject, Timeline } from './timeline.ts'
 
@@ -152,8 +153,8 @@ export type ReplayTimelineInput = {
   objectLooks?: ReplayLook[]
   // null from older parser versions, whose camera bounds cameraBoundsOf guesses from the players
   stage?: ReplayStage | null
-  // null from older parser versions. none is read into the Timeline yet: its hitboxes, hurtboxes and launches are the
-  // planned shapes, and 0.2.0 read hitboxes (0.4.0 hurtboxes and launches) as those
+  // null from older parser versions. hurtboxes and launches are read into the Timeline; motion and hitboxes are read
+  // from here as they are
   motion?: ReplayMotion[] | null
   hitboxes?: ReplayHitboxRun[] | null
   hurtboxes?: ReplayHurtbox[] | null
@@ -224,6 +225,14 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
 
   if (replay.stage) {
     timeline.stage = stageFromReplay(replay.stage)
+  }
+
+  if (replay.hurtboxes && replay.hurtboxes.length > 0) {
+    timeline.hurtboxes = hurtboxTracksOf(replay.hurtboxes)
+  }
+
+  if (replay.launches && replay.launches.length > 0) {
+    timeline.launches = replay.launches
   }
 
   // tints are worked out only when the clock is known at all (src/tint.ts)

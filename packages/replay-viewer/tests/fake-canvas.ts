@@ -11,6 +11,7 @@ export type Outlined = { kind: 'roundRect' | 'strokeRect'; box: number[]; color:
 type Counter = {
   depth: number
   moves: Array<[number, number]>
+  lines: Array<[number, number]>
   arcs: Array<[number, number]>
   transform: Matrix
   stack: Matrix[]
@@ -31,12 +32,14 @@ function composed(current: Matrix, then: Matrix): Matrix {
   return [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f]
 }
 
-// a 2d context that draws nothing: it counts save() against restore(), keeps where each line and arc started, and
-// carries the transform the way a real canvas does, so a test can read back where a drawing landed
+// a 2d context that draws nothing: it counts save() against restore(), keeps where each line started and went and
+// each arc's middle, and carries the transform the way a real canvas does, so a test can read back where a drawing
+// landed
 export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const counter: Counter = {
     depth: 0,
     moves: [],
+    lines: [],
     arcs: [],
     transform: IDENTITY,
     stack: [],
@@ -57,6 +60,9 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     moveTo: (x: number, y: number) => {
       counter.moves.push([x, y])
+    },
+    lineTo: (x: number, y: number) => {
+      counter.lines.push([x, y])
     },
     arc: (x: number, y: number) => {
       counter.arcs.push([x, y])
@@ -124,6 +130,11 @@ export function saveDepthOf(ctx: CanvasRenderingContext2D): number {
 // the points moveTo() was called with, in order
 export function movesOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
   return counters.get(ctx)?.moves ?? []
+}
+
+// the points lineTo() was called with, in order
+export function linesOf(ctx: CanvasRenderingContext2D): Array<[number, number]> {
+  return counters.get(ctx)?.lines ?? []
 }
 
 // the middles arc() was called with, in order

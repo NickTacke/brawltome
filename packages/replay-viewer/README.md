@@ -124,14 +124,14 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `inputs` | the buttons each player holds and their move, along the bottom of the stage |
 | `trail` | the last `trailSteps` of each player's path |
 | `path` | each player's path through their current stock, from their latest spawn up to the step shown. Its toggle reads "Stock path" |
-| `stun` | a ring on players in hitstun |
+| `stun` | a ring round players in the stun of their last launch, running down as the stun does. For a replay without launches, a dashed ring while a player is in hitstun |
 | `hitboxes` | each attack's hit shapes while they are out, in the attacker's colour |
 | `stage` | the collision lines, soft platforms dashed, and the blast zones: solid where a player in hitstun is knocked out, faint and dashed where one who isn't is. With it on, the whole-stage camera widens to the blast zones. Its toggle reads "Collision and blast zones" |
-| `hurtboxes` | body shapes |
-| `launches` | the launch angle, the angle after DI, and the stun left |
+| `hurtboxes` | the capsule the game tests hits against, at the steps it tested the player, mostly while a move is near them |
+| `launches` | through the stun, an arrow from where the player was hit, the way the hit sends them, longer the stronger it is, in the player's colour; a faint one for the angle before DI when DI turned it. Its toggle reads "Launch and DI" |
 
 The View menu in the control bar shows a toggle for each overlay the replay has data for, with the camera, and the
-speed when the viewer is narrow. Replays carry hurtboxes and launches, but the viewer doesn't draw them yet.
+speed when the viewer is narrow.
 
 ## Keyboard
 
