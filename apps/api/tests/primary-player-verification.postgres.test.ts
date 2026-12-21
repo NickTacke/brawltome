@@ -14,8 +14,8 @@ import {
   createTestDeadLetters,
   createTestQueue,
   idleEsportsDependencies,
-  idleLeaderboardDependencies,
   idlePlayerDependencies,
+  idleRankingDependencies,
   idleStatisticsDependencies,
 } from './fixtures/queue'
 
@@ -52,9 +52,7 @@ function createVerificationJobs(verify: Verify) {
   }
 
   const jobs = createWorkerJobs({
-    ranking: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
-    leaderboards: idleLeaderboardDependencies,
-    isRankingRetentionEnabled: true,
+    ranking: idleRankingDependencies,
     telemetry: createTelemetry({ service: 'worker', drainIntervalMs: 0 }),
     discovery: {
       work: {} as DiscoveryJobDependencies['work'],

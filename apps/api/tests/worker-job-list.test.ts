@@ -14,7 +14,7 @@ import { createStatisticsJobs, createWorkerJobs } from '../src/worker/job-list'
 import {
   idleClanWeeklySnapshotDependencies,
   idleEsportsDependencies,
-  idleLeaderboardDependencies,
+  idleRankingDependencies,
   idleStatisticsDependencies,
 } from './fixtures/queue'
 
@@ -47,9 +47,7 @@ function buildWorkerJobs(
   telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 }),
 ) {
   const jobs = createWorkerJobs({
-    ranking: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
-    leaderboards: idleLeaderboardDependencies,
-    isRankingRetentionEnabled: true,
+    ranking: idleRankingDependencies,
     telemetry,
     discovery: {
       work: {} as DiscoveryJobDependencies['work'],
