@@ -30,7 +30,7 @@ export interface paths {
         };
         /**
          * Get a parse
-         * @description `expired`: the data is deleted; upload the file again to parse it again.
+         * @description `expired`: the data is deleted; upload the file again to parse it again. A `done` parse carries `art`, so one call says whether the match can be drawn yet.
          */
         get: operations["replayApi.parse"];
         put?: never;
@@ -90,7 +90,7 @@ export interface paths {
         };
         /**
          * Get the art of a parse
-         * @description Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers `none`. The first call for a match nothing has drawn yet starts the export, so poll while the state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the file again starts no new export.
+         * @description Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. The same as `art` on the parse. A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers `none`. The export starts when the parse is done, so poll while the state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the file again starts no new export.
          */
         get: operations["replayApi.art"];
         put?: never;
@@ -151,6 +151,18 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
+                        /** @description Where the art of this match is served, as `GET /parses/{id}/art` answers. Set when `done` */
+                        art: {
+                            /**
+                             * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
+                             * @enum {string}
+                             */
+                            state: "none" | "queued" | "ready" | "failed";
+                            /** @description The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none` */
+                            manifestUrl: string | null;
+                            /** @description Where the files the manifest names are served. Always null when the state is `none` */
+                            baseUrl: string | null;
+                        } | null;
                     };
                 };
             };
@@ -324,6 +336,18 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
+                        /** @description Where the art of this match is served, as `GET /parses/{id}/art` answers. Set when `done` */
+                        art: {
+                            /**
+                             * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
+                             * @enum {string}
+                             */
+                            state: "none" | "queued" | "ready" | "failed";
+                            /** @description The manifest naming the art files of this match, as paths under `baseUrl`. Null until an export has finished once; a `queued` or `failed` export keeps the manifest it had. Always null when the state is `none` */
+                            manifestUrl: string | null;
+                            /** @description Where the files the manifest names are served. Always null when the state is `none` */
+                            baseUrl: string | null;
+                        } | null;
                     };
                 };
             };
@@ -1432,7 +1456,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /**
-                         * @description Poll while this is `queued`: the art is being drawn, so ask again in a minute. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
+                         * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
                          * @enum {string}
                          */
                         state: "none" | "queued" | "ready" | "failed";

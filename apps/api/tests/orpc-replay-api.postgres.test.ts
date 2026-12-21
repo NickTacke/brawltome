@@ -21,8 +21,16 @@ const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
 const modules = [...accountsTestModules, replaysModule, replayApiModule]
 const artBaseUrl = 'https://art.brawltome.app'
 
-type Parse = { id: string; status: string; patch: string | null; build: string | null; failure: string | null }
 type Art = { state: string; manifestUrl: string | null; baseUrl: string | null }
+type Parse = {
+  id: string
+  status: string
+  patch: string | null
+  build: string | null
+  failure: string | null
+  art: Art | null
+}
+
 type ErrorBody = { code: string; message: string; defined: boolean; data?: { retryAfterSeconds: number } }
 
 describe.skipIf(!connectionString)('replay-api over /v1', () => {
@@ -40,7 +48,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     jobs = createReplayJobs({
       database,
       objectStore,
-      artStore: null,
+      artStore,
       accounts: createPostgresAccounts(database).accounts,
       logger: silentLogger,
     })
@@ -203,7 +211,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
-    expect(parse).toMatchObject({ status: 'queued', patch: null, build: null, failure: null })
+    expect(parse).toMatchObject({ status: 'queued', patch: null, build: null, failure: null, art: null })
     expect((await read(key, `${parse.id}/data`)).status).toBe(409)
 
     await finishNext({ line: realLine() })
@@ -346,21 +354,43 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(await clientWithKey(), `${parse.id}/timeline`)).status).toBe(404)
   })
 
-  test('the first ask for the art of a ranked parse queues it, and asking again keeps it queued', async () => {
+  test('a ranked parse queues its art when it is done, and the parse and the art read both say so', async () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
     await finishNext({ line: realLine() })
 
-    const first = (await (await read(key, `${parse.id}/art`)).json()) as Art
-    const second = (await (await read(key, `${parse.id}/art`)).json()) as Art
+    const [jobs] = await database.sql<Array<{ count: number }>>`
+      SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
+    `
+
+    const done = (await (await read(key, parse.id)).json()) as Parse
+    const art = (await (await read(key, `${parse.id}/art`)).json()) as Art
+
+    expect(jobs?.count).toBe(1)
+    expect(art).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
+    expect(done.art).toEqual(art)
+  })
+
+  test('reading a parse queues the art of a match nobody asked art of yet, once', async () => {
+    const key = await clientWithKey()
+    const parse = await sent(key)
+
+    await finishNext({ line: realLine() })
+
+    // as a match the replay api brought in before its art was drawn at parse time
+    await database.sql`DELETE FROM replays.art_jobs`
+    await database.sql`UPDATE replays.matches SET art_state = 'none'`
+
+    const first = (await (await read(key, parse.id)).json()) as Parse
+    const second = (await (await read(key, parse.id)).json()) as Parse
 
     const [jobs] = await database.sql<Array<{ count: number }>>`
       SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
     `
 
-    expect(first).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
-    expect(second).toEqual(first)
+    expect(first.art).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
+    expect(second.art).toEqual(first.art)
     expect(jobs?.count).toBe(1)
   })
 
@@ -377,11 +407,10 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       UPDATE replays.matches SET art_state = 'ready', art_manifest_key = ${manifestKey}
     `
 
-    expect(await (await read(key, `${parse.id}/art`)).json()).toEqual({
-      state: 'ready',
-      manifestUrl: `${artBaseUrl}/${manifestKey}`,
-      baseUrl: artBaseUrl,
-    })
+    const ready = { state: 'ready', manifestUrl: `${artBaseUrl}/${manifestKey}`, baseUrl: artBaseUrl }
+
+    expect(await (await read(key, `${parse.id}/art`)).json()).toEqual(ready)
+    expect(((await (await read(key, parse.id)).json()) as Parse).art).toEqual(ready)
   })
 
   test('a parse that stayed private has no art and no addresses', async () => {
@@ -390,11 +419,10 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
     await finishNext({ line: customRoomLine() })
 
-    expect(await (await read(key, `${parse.id}/art`)).json()).toEqual({
-      state: 'none',
-      manifestUrl: null,
-      baseUrl: null,
-    })
+    const none = { state: 'none', manifestUrl: null, baseUrl: null }
+
+    expect(await (await read(key, `${parse.id}/art`)).json()).toEqual(none)
+    expect(((await (await read(key, parse.id)).json()) as Parse).art).toEqual(none)
   })
 
   test('the art of a parse that is not done yet is refused, and another client gets no art at all', async () => {

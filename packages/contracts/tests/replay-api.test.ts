@@ -58,6 +58,7 @@ describe('replay parse contract', () => {
     build: null,
     isReliable: null,
     failure: null,
+    art: null,
   }
 
   test('reads a queued parse and a failed one', () => {
@@ -66,6 +67,20 @@ describe('replay parse contract', () => {
     const failed: ReplayParseContract = { ...queued, status: 'failed', failure: 'patch-not-supported' }
 
     expect(replayParseSchema.parse(failed)).toEqual(failed)
+  })
+
+  test('reads a done parse with the art of its match', () => {
+    const art = { state: 'queued', manifestUrl: null, baseUrl: 'https://art.brawltome.app' } as const
+    const done: ReplayParseContract = {
+      ...queued,
+      status: 'done',
+      patch: '11.00',
+      build: 'dev-1',
+      isReliable: true,
+      art,
+    }
+
+    expect(replayParseSchema.parse(done)).toEqual(done)
   })
 
   test('refuses a failure code it does not list', () => {

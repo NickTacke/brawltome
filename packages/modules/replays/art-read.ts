@@ -18,8 +18,9 @@ function artOf(row: StoredMatchRow, state: ArtState, artBaseUrl: string | null):
   return { state, manifestUrl, baseUrl: artBaseUrl }
 }
 
-// nothing drew the art of a match the replay api brought in, so whoever reaches it first asks for it: the visitor
-// opening the page, or the first art read of its parse. the legends show once the worker is through
+// a match nobody asked art of yet, such as one the replay api brought in before its art was drawn at parse time, is
+// queued by whoever reaches it first: the visitor opening the page, or the first read of its parse. the legends show
+// once the worker is through
 export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
   if (!deps.artStore || row.artState !== 'none' || !row.hasTimeline) {
     return artOf(row, row.artState, deps.artBaseUrl)
