@@ -17,7 +17,9 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws. A patch's set index names its
   pre-drawn sets, and its match jobs are drawn from them only while an operator has switched it on
-  (`switchSets`). It starts off; switched off again, new art is drawn per match as before, and stored art stays.
+  (`switchSets`). It starts off, and a predraw in a new set format switches it off again; a redraw in the same
+  format keeps it. Switched off, new art is drawn per match as before, jobs already running finish as they started,
+  and stored art stays.
 
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits

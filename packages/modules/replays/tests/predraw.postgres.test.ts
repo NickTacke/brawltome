@@ -412,6 +412,22 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     expect(await database.sql`SELECT 1 FROM replays.set_indexes WHERE patch = '11.01'`).toHaveLength(0)
   })
 
+  test('a later predraw in another set format switches the patch off', async () => {
+    await predraw(await claimedPredrawJob())
+    await switchSetIndex(deps, '11.00', true)
+    await queuePredrawJob(deps, '11.00')
+
+    const claimed = (await claimArtJob(deps, { ...report, setFormat: 5 })) as ClaimedArtJob
+
+    await predraw(claimed, fakeSetsExport('11.00', 'two', 5))
+
+    const [index] = await database.sql<Array<{ format: number; isUsed: boolean }>>`
+      SELECT format, is_used AS "isUsed" FROM replays.set_indexes WHERE patch = '11.00'
+    `
+
+    expect(index).toEqual({ format: 5, isUsed: false })
+  })
+
   test('a match job of a patch without an index carries none', async () => {
     await predraw(await claimedPredrawJob('11.01'))
     await parsedMatch()
