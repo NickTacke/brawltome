@@ -15,6 +15,8 @@ import { usePreload } from '../hooks/use-preload'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
+import type { ReplayMarker } from '../markers'
+import { nextMarker, previousMarker, sortMarkers } from '../markers'
 import type { Match, PlayerInfo } from '../match'
 import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
 import type { Overlays } from '../overlays'
@@ -57,6 +59,12 @@ export type ViewOptions = {
   controls?: boolean
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
+  // moments the page marks on the track. N and P move between them instead of the KOs
+  markers?: ReplayMarker[]
+  // the marker drawn stronger, such as the moment the page is showing
+  activeMarker?: string
+  // a marker picked on the track or with N and P; the viewer has already moved to its step
+  onMarkerSelect?: (id: string) => void
   // the stage's width over its height
   aspectRatio?: number
   // the replay failing to load, the art failing, or a draw call throwing
@@ -92,6 +100,7 @@ export type ReplayViewerHandle = {
 
 const defaultTrailSteps = 60
 const noRetry = () => undefined
+const noMarkers: ReplayMarker[] = []
 
 export const GAME_ASPECT_RATIO = 16 / 9
 
@@ -99,8 +108,20 @@ type KeyContext = {
   playback: Playback
   timeline: Timeline
   knockouts: Knockout[]
+  markers: ReplayMarker[]
+  onMarkerSelect: ((id: string) => void) | undefined
   toggleCamera: () => void
   toggleFullscreen: () => void
+}
+
+function jumpToMarker(context: KeyContext, direction: -1 | 1): void {
+  const { playback, markers } = context
+  const marker = direction === 1 ? nextMarker(markers, playback.step) : previousMarker(markers, playback.step)
+
+  if (marker) {
+    playback.seek(marker.step)
+    context.onMarkerSelect?.(marker.id)
+  }
 }
 
 function jumpToKnockout(context: KeyContext, direction: -1 | 1): void {
@@ -165,8 +186,11 @@ function runKeyAction(action: KeyAction, context: KeyContext): void {
       return
     }
 
+    // the page's markers when it gives any, else the KOs
     case 'knockout': {
-      jumpToKnockout(context, action.direction)
+      const jump = context.markers.length > 0 ? jumpToMarker : jumpToKnockout
+
+      jump(context, action.direction)
     }
   }
 }
@@ -301,6 +325,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
+  const markers = useMemo(() => sortMarkers(props.markers ?? noMarkers), [props.markers])
   const fullscreen = useFullscreen(rootRef)
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, aspectRatio), [match, playback.speed, aspectRatio])
@@ -342,6 +367,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       playback,
       timeline: match.timeline,
       knockouts,
+      markers,
+      onMarkerSelect: props.onMarkerSelect,
       toggleCamera: () => setCamera(camera === 'game' ? 'stage' : 'game'),
       toggleFullscreen: fullscreen.toggle,
     })
@@ -369,6 +396,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       match={match}
       playback={playback}
       knockouts={knockouts}
+      marked={{ markers, activeMarker: props.activeMarker, onMarkerSelect: props.onMarkerSelect }}
       fullscreen={fullscreen}
       camera={camera}
       onCameraChange={setCamera}

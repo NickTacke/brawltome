@@ -544,6 +544,72 @@ describe('the control bar', () => {
     expect(stepOf(handle)).toBe(400 - 125)
   })
 
+  test('draws the markers the page gives, the active one stronger', () => {
+    render({
+      markers: [
+        { id: 'late', step: 500, color: '#3e8ed0', label: 'Late' },
+        { id: 'early', step: 125 },
+      ],
+      activeMarker: 'late',
+    })
+
+    const ticks = [...container.querySelectorAll<HTMLElement>('.btv-track-marker')]
+
+    expect(ticks.map((tick) => tick.style.left)).toEqual([`${(125 / 625) * 100}%`, `${(500 / 625) * 100}%`])
+    expect(ticks.map((tick) => tick.dataset.active)).toEqual(['false', 'true'])
+    expect(ticks[1]?.style.background).toBe('#3e8ed0')
+  })
+
+  test('a press on a marker lands on it and tells the page, a press elsewhere only seeks', () => {
+    const picked: string[] = []
+    const { handle } = render({ markers: [{ id: 'one', step: 125 }], onMarkerSelect: (id) => picked.push(id) })
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    if (!track) {
+      throw new Error('no track')
+    }
+
+    track.setPointerCapture = () => undefined
+
+    // the track is 640 px wide, so step 125 sits at 128 px
+    act(() => {
+      track.dispatchEvent(new PointerEvent('pointerdown', { clientX: 132, button: 0, bubbles: true }))
+    })
+
+    expect(stepOf(handle)).toBe(125)
+    expect(picked).toEqual(['one'])
+
+    act(() => {
+      track.dispatchEvent(new PointerEvent('pointerdown', { clientX: 320, button: 0, bubbles: true }))
+    })
+
+    expect(stepOf(handle)).toBe(313)
+    expect(picked).toEqual(['one'])
+  })
+
+  test('with markers, N and P move between them instead of the KOs', () => {
+    const picked: string[] = []
+
+    const { handle } = render({
+      markers: [
+        { id: 'one', step: 100 },
+        { id: 'two', step: 450 },
+      ],
+      onMarkerSelect: (id) => picked.push(id),
+    })
+
+    button('Play').focus()
+    press('n')
+    press('n')
+
+    expect(stepOf(handle)).toBe(450)
+
+    press('p')
+
+    expect(stepOf(handle)).toBe(100)
+    expect(picked).toEqual(['one', 'two', 'one'])
+  })
+
   test('the stage plays from a click, and the play button over it goes once it has started', () => {
     const { handle } = render()
 

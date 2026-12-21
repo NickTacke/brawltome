@@ -130,6 +130,12 @@ export const VIEWER_CSS = withFallbacks(`
   position: absolute; top: 50%; width: 2px; height: 12px; margin: -6px 0 0 -1px;
   box-shadow: 0 0 0 1px var(--btv-background); pointer-events: none;
 }
+/* above the rail, clear of the KO ticks; the active one reaches down through the rail */
+.btv-track-marker {
+  position: absolute; top: 0; width: 4px; height: 6px; margin-left: -2px; border-radius: 1px;
+  background: var(--btv-accent); opacity: 0.6; pointer-events: none;
+}
+.btv-track-marker[data-active='true'] { height: 14px; opacity: 1; box-shadow: 0 0 0 1px var(--btv-background); }
 .btv-track-thumb {
   position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
   background: var(--btv-accent); pointer-events: none;

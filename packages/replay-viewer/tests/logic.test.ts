@@ -7,6 +7,7 @@ import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../src/knockouts'
 import { lateErrors } from '../src/late-errors'
+import { markerAt, nextMarker, previousMarker, sortMarkers } from '../src/markers'
 import { cameraFor, prepareMatch, runsUntil, wholeStageView, withPlayers } from '../src/match'
 import { moveNotation } from '../src/move-notation'
 import { playerColors, slotColor } from '../src/slot-colors'
@@ -459,5 +460,34 @@ describe('keys', () => {
     expect(trackKeyStep(timeline, 'PageDown', 700)).toBe(700 - 10_000 / 16)
     expect(trackKeyStep(timeline, 'Home', 300)).toBe(timeline.startStep)
     expect(trackKeyStep(timeline, 'x', 300)).toBeUndefined()
+  })
+})
+
+describe('markers', () => {
+  const markers = sortMarkers([
+    { id: 'b', step: 300 },
+    { id: 'a', step: 100 },
+    { id: 'c', step: 500 },
+  ])
+
+  test('run in match order', () => {
+    expect(markers.map((marker) => marker.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  test('next is the first after the shown step, previous the last before it', () => {
+    expect(nextMarker(markers, 0)?.id).toBe('a')
+    expect(nextMarker(markers, 100)?.id).toBe('b')
+    expect(nextMarker(markers, 500)).toBeUndefined()
+    expect(previousMarker(markers, 300)?.id).toBe('a')
+    expect(previousMarker(markers, 320)?.id).toBe('b')
+    expect(previousMarker(markers, 100)).toBeUndefined()
+  })
+
+  test('a press picks the nearest marker within six pixels', () => {
+    const pxOf = (marker: { step: number }) => marker.step / 10
+
+    expect(markerAt(markers, 34, pxOf)?.id).toBe('b')
+    expect(markerAt(markers, 37, pxOf)).toBeUndefined()
+    expect(markerAt([...markers, { id: 'd', step: 340 }], 33, pxOf)?.id).toBe('d')
   })
 })

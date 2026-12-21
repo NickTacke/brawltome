@@ -8,6 +8,7 @@ import type { OverlayName, Overlays } from '../overlays'
 import { OVERLAY_NAMES } from '../overlays'
 import { formatDuration } from './format'
 import { FullscreenIcon, PauseIcon, PlayIcon } from './icons'
+import type { TrackMarkers } from './Track'
 import { Track } from './Track'
 import { ViewMenu } from './ViewMenu'
 
@@ -35,6 +36,7 @@ type ControlsProps = {
   match: Match
   playback: Playback
   knockouts: Knockout[]
+  marked: TrackMarkers
   fullscreen: Fullscreen
   camera: CameraMode
   onCameraChange: (camera: CameraMode) => void
@@ -102,7 +104,7 @@ export function Controls(props: ControlsProps) {
         {playback.playing ? <PauseIcon /> : <PlayIcon />}
       </button>
       <Clock match={props.match} playback={playback} />
-      <Track match={props.match} playback={playback} knockouts={props.knockouts} />
+      <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
       <div className="btv-bar-end">
         <SpeedSelect playback={playback} />
         <ViewMenu

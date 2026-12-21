@@ -94,6 +94,9 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see below |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
+| `markers` | `ReplayMarker[]` | | moments to mark on the track: `{ id, step, color?, label? }`. N and P move between them instead of the KOs |
+| `activeMarker` | `string` | | the id of the marker to draw stronger, such as the moment the page is showing |
+| `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P. The viewer has already moved to its step |
 | `controls` | `boolean` | `true` | the control bar under the stage, the play button over it and click to play |
 | `keyboard` | `boolean` | `true` | the shortcuts below |
 | `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar adds 48 px below it |
@@ -136,7 +139,7 @@ speed when the viewer is narrow.
 ## Keyboard
 
 The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus. A click on the
-stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out;
+stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out, and the page's markers above it;
 with the track focused, the arrow keys move a second and Page Up and Page Down ten, even with `keyboard` off.
 
 | Key | |
@@ -146,7 +149,7 @@ with the track focused, the arrow keys move a second and Page Up and Page Down t
 | Shift + ← → | one second |
 | J, L | five seconds |
 | Home, End | start, end |
-| N, P | two seconds before the next or previous KO. P again within a second goes one further back |
+| N, P | two seconds before the next or previous KO. P again within a second goes one further back. With `markers`, the next or previous marker |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
 | F | fullscreen |
