@@ -97,11 +97,11 @@ If the job saves results of its own, those tables go in the owner's migrations.
    `createWorkerJobs` in `apps/api/src/worker/job-list.ts` and the contracts into `apps/api/src/job-contracts.ts`.
    The worker refuses to start when its jobs and the contracts differ. If the owner doesn't use the queue yet, add
    `queue` to its `dependsOn` and to `capabilityDependencies` in `tooling/architecture/src/current-policy.ts`.
-4. Add the kind to `OperationLease` in `model.ts` and to `operationKind` in `packages/telemetry/src/index.ts`. A test
-   in `apps/api/tests/refresh-operations.postgres.test.ts` fails when a contract's kind is missing from that last
-   list. `operation_dead_letters` is at 148 of its 256 series (22 kinds across 6 work classes, 12 admission series,
-   and 4 for the player refresh cohorts) and a kind adds 6. Dropped series break the dead-letter alert, so check the
-   limit in `createTelemetry` first.
+4. Add the kind to `OperationLease` in `model.ts`. `operation_dead_letters` is at 148 of its 256 series (22 kinds
+   across 6 work classes, 12 admission series, and 4 for the player refresh cohorts) and a kind adds 6. Dropped series
+   break the dead-letter alert, so check the limit in `createTelemetry` first. A test in
+   `apps/api/tests/refresh-operations.postgres.test.ts` fails when the API and worker telemetry drops a contract's
+   series.
 5. Test it with `runJobOnce` from `@brawltome/queue/testing`.
 6. Ship that. A new kind's job has to ship one release before anything writes that kind. During a deploy the old worker
    is still claiming, and it dead-letters a kind it doesn't know.

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { createTelemetry } from '@brawltome/telemetry'
+import { operationKinds } from '../src/job-contracts'
 import { createOperationsTelemetryObserver } from '../src/operations-worker-runtime'
 
 const snapshot = {
@@ -50,7 +51,7 @@ describe('operations worker telemetry observer', () => {
   test('retains last-good measurements after a later failure', async () => {
     let now = 0
     let calls = 0
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds, drainIntervalMs: 0 })
 
     const observer = createOperationsTelemetryObserver({
       operations: {

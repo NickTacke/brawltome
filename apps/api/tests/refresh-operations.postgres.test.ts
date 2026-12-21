@@ -27,6 +27,7 @@ import { apiModules } from '../src/modules'
 import { createOperationsTelemetryObserver } from '../src/operations-worker-runtime'
 import { createPostgresReadiness } from '../src/postgres-readiness'
 import { createRefreshEventStreams } from '../src/refresh-event-streams'
+import { createRuntimeTelemetry } from '../src/telemetry'
 import { createProofJob, createTestDeadLetters, createTestQueue, runOneWithJobs } from './fixtures/queue'
 
 let database: TestDatabase
@@ -286,9 +287,9 @@ describe('durable Refresh Operations', () => {
     }
   })
 
-  test('reports a dead letter series for every job kind, and the metric keeps every one', async () => {
+  test('reports a dead letter series for every job kind, and the runtime metric keeps every one', async () => {
     const snapshot = await createTestQueue({ database }).inspectTelemetry()
-    const telemetry = createTelemetry({ service: 'operations-worker', drainIntervalMs: 0 })
+    const telemetry = createRuntimeTelemetry('operations-worker')
 
     const observer = createOperationsTelemetryObserver({
       operations: { inspectTelemetry: async () => snapshot },

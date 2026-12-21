@@ -110,7 +110,12 @@ describe('statistics collection job', () => {
   })
 
   test('consumes an attempt for an upstream Statistics 429 after recording its immutable fence', async () => {
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({
+      service: 'worker',
+      operationKinds: ['statistics-ranked-collection'],
+      drainIntervalMs: 0,
+    })
+
     const spy = createQueueSpy(rankedLease())
 
     const job = createStatisticsRankedCollectionJob(
@@ -140,7 +145,12 @@ describe('statistics collection job', () => {
   })
 
   test('spends an attempt on a v1 outage and reports it as source unavailable', async () => {
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({
+      service: 'worker',
+      operationKinds: ['statistics-ranked-collection'],
+      drainIntervalMs: 0,
+    })
+
     const spy = createQueueSpy(rankedLease())
 
     const job = createStatisticsRankedCollectionJob(

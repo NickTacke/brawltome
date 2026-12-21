@@ -134,7 +134,7 @@ function admittingSource(admitSource: Parameters<ClanRefreshJobDependencies['cre
 
 describe('clan refresh job', () => {
   test('defers clan source admission without consuming its execution attempt', async () => {
-    const telemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds: ['clan-refresh'], drainIntervalMs: 0 })
     const { queue, deferred, failed } = createQueueSpy(clanLease(77, ['profile'], 3))
     const { clans } = createClanStore()
     const job = createClanRefreshJob({ clans, createAdmittedSource: admittingSource })
