@@ -1,0 +1,86 @@
+{
+  "viewer": {
+    "width": 1856,
+    "height": 1140
+  },
+  "viewer-air": {
+    "width": 1856,
+    "height": 1140
+  },
+  "hud": {
+    "width": 882,
+    "height": 495
+  },
+  "inputs": {
+    "width": 1458,
+    "height": 819
+  },
+  "trail": {
+    "width": 1074,
+    "height": 603
+  },
+  "path": {
+    "width": 1458,
+    "height": 819
+  },
+  "hitboxes": {
+    "width": 804,
+    "height": 453
+  },
+  "hurtboxes": {
+    "width": 804,
+    "height": 453
+  },
+  "launches": {
+    "width": 804,
+    "height": 453
+  },
+  "stun": {
+    "width": 804,
+    "height": 453
+  },
+  "stage": {
+    "width": 1280,
+    "height": 720
+  },
+  "camera-game": {
+    "width": 1280,
+    "height": 720
+  },
+  "camera-stage": {
+    "width": 1280,
+    "height": 720
+  },
+  "off-screen": {
+    "width": 1305,
+    "height": 732
+  },
+  "tint-respawn": {
+    "width": 612,
+    "height": 345
+  },
+  "tint-dodge": {
+    "width": 612,
+    "height": 345
+  },
+  "tint-hit": {
+    "width": 612,
+    "height": 345
+  },
+  "tint-jumps": {
+    "width": 612,
+    "height": 345
+  },
+  "parsing": {
+    "width": 1152,
+    "height": 732
+  },
+  "drawing": {
+    "width": 1152,
+    "height": 732
+  },
+  "failed": {
+    "width": 1152,
+    "height": 732
+  }
+}

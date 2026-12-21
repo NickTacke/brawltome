@@ -3,6 +3,7 @@ export type Chunk =
   | { kind: 'code'; text: string; language: string }
   | { kind: 'embed'; name: string }
   | { kind: 'table'; text: string }
+  | { kind: 'image'; text: string }
 
 const fence = '```'
 
@@ -36,7 +37,9 @@ function findTableEnd(lines: string[], start: number): number {
   return end === -1 ? lines.length : end
 }
 
-// a page is cut at its code fences, its tables and each "## " and "### " heading, so a section's text can sit next
+const isPicture = (line: string) => /^!\[[^\]]*\]\([^)]+\)$/.test(line.trimEnd())
+
+// a page is cut at its code fences, its tables, pictures on a line of their own and each "## " and "### " heading, so a section's text can sit next
 // to its code and tables. a fence named embed stands for a part made in code, such as the list of areas
 export function listChunks(markdown: string): Chunk[] {
   const lines = markdown.split('\n')
@@ -72,6 +75,13 @@ export function listChunks(markdown: string): Chunk[] {
       closeProse()
       chunks.push({ kind: 'table', text: lines.slice(index, end).join('\n') })
       index = end
+      continue
+    }
+
+    if (isPicture(line)) {
+      closeProse()
+      chunks.push({ kind: 'image', text: line })
+      index += 1
       continue
     }
 

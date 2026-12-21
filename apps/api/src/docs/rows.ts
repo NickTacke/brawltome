@@ -5,9 +5,9 @@ import type { Heading, MarkdownRenderer, RenderedMarkdown } from './markdown'
 // a part made in code, with the headings it brings to the page
 export type Embeds = Record<string, RenderedMarkdown>
 
-// pairs: each text with the code right after it, the code in tabs when there are several forms of one call.
+// pairs: each text with the picture or code right after it, the code in tabs when there are several forms of one call.
 // sections: a package readme is mostly text and tables, so each heading's text sits in a narrow column and its
-// tables and code in a wide one; text after a table or code starts the next row
+// tables, pictures and code in a wide one; text after one of those starts the next row
 export type RowLayout = 'pairs' | 'sections'
 
 type Row = { leads: Chunk[]; asides: Chunk[] }
@@ -18,22 +18,28 @@ const startsSection = (chunk: Chunk | undefined) => chunk?.kind === 'prose' && c
 
 const startsSubsection = (chunk: Chunk | undefined) => chunk?.kind === 'prose' && chunk.text.startsWith('### ')
 
+// what goes beside a text when rows are pairs; in sections a table does too
+const isExample = (chunk: Chunk) => chunk.kind === 'code' || chunk.kind === 'image'
+
 const isAnswer = (chunk: Chunk) => chunk.kind === 'code' && chunk.language === 'json'
 
 const isBareHeading = (chunk: Chunk) => chunk.kind === 'prose' && /^#+ [^\n]*$/.test(chunk.text.trim())
 
-// text after a table or code begins a new row, unless the row so far holds only its heading
+// three or more pictures side by side
+const isPictureRow = (chunk: Chunk) => chunk.kind === 'table' && /^\|( !\[[^|]*\|){3,}/m.test(chunk.text)
+
+// text after a table, picture or code begins a new row, unless the row so far holds only its heading
 const startsSubRow = (row: Row, chunk: Chunk) =>
   chunk.kind === 'prose' && row.asides.length > 0 && !row.leads.every(isBareHeading)
 
-// text starts a row and the code after it joins that row; an embed or a table is a row of its own
+// text starts a row and the pictures and code after it join that row; an embed or a table is a row of its own
 function listPairRows(chunks: Chunk[]): Row[] {
   const rows: Row[] = []
 
   for (const chunk of chunks) {
     const last = rows.at(-1)
 
-    if (chunk.kind !== 'code') {
+    if (!isExample(chunk)) {
       rows.push({ leads: [chunk], asides: [] })
       continue
     }
@@ -49,7 +55,7 @@ function listPairRows(chunks: Chunk[]): Row[] {
   return rows
 }
 
-// a heading starts a row; its tables and code go to the wide column
+// a heading starts a row; its tables, pictures and code go to the wide column
 function listSectionRows(chunks: Chunk[]): Row[] {
   const rows: Row[] = []
   let row: Row | undefined
@@ -62,19 +68,22 @@ function listSectionRows(chunks: Chunk[]): Row[] {
       rows.push(row)
     }
 
-    if (chunk.kind === 'code' || chunk.kind === 'table') {
+    if (isExample(chunk) || chunk.kind === 'table') {
       row.asides.push(chunk)
     } else {
       row.leads.push(chunk)
     }
   }
 
-  return rows.map(spanBareHeading).map(moveTextAside)
+  return rows.map(spanWideRow).map(moveTextAside)
 }
 
-// a heading with nothing to say beside its table or code puts them under it, across the page
-function spanBareHeading(row: Row): Row {
-  if (row.asides.length === 0 || !row.leads.every(isBareHeading)) {
+// a heading with nothing to say beside its table, picture or code puts them under it, across the page. pictures in
+// a row need that width too
+function spanWideRow(row: Row): Row {
+  const needsPage = row.leads.every(isBareHeading) || row.asides.some(isPictureRow)
+
+  if (row.asides.length === 0 || !needsPage) {
     return row
   }
 
@@ -85,8 +94,9 @@ function spanBareHeading(row: Row): Row {
 function moveTextAside(row: Row): Row {
   const [first, ...rest] = row.leads
   const isHeadingRow = startsSection(first) || startsSubsection(first)
+  const isSpread = row.asides.length > 0 || rest.some(standsAlone)
 
-  if (row.asides.length > 0 || first?.kind !== 'prose' || !isHeadingRow || isBareHeading(first)) {
+  if (isSpread || first?.kind !== 'prose' || !isHeadingRow || isBareHeading(first)) {
     return row
   }
 
@@ -120,11 +130,12 @@ function renderAsides(asides: Chunk[], context: RenderContext): string {
     return asides.map(render).join('')
   }
 
-  const forms = asides.filter((chunk) => !isAnswer(chunk)).map(render)
+  const pictures = asides.filter((chunk) => chunk.kind === 'image').map(render)
+  const forms = asides.filter((chunk) => chunk.kind === 'code' && !isAnswer(chunk)).map(render)
   const answers = asides.filter(isAnswer).map(render)
   const tabs = forms.length > 1 ? `<div class="code-tabs">${forms.join('')}</div>` : forms.join('')
 
-  return `${tabs}${answers.join('')}`
+  return `${pictures.join('')}${tabs}${answers.join('')}`
 }
 
 function rowClass(row: Row): string {

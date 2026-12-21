@@ -3,12 +3,14 @@ import { isOpenApiDocument } from './openapi'
 import type { DocsPages } from './pages'
 import { renderDocsPages } from './pages'
 import { fontPaths, logoPath, referenceIndexPath } from './paths'
+import { stills } from './stills'
 
-// the site's own logo, scaled down, and its typeface, served here so the pages load nothing from another host
+// the site's own logo, scaled down, its typeface and the viewer's stills, served here so the pages load nothing from another host
 const assets = [
   { path: logoPath, file: 'logo.png', type: 'image/png' },
   { path: fontPaths.latin, file: 'golos-text-latin.woff2', type: 'font/woff2' },
   { path: fontPaths.latinExtended, file: 'golos-text-latin-ext.woff2', type: 'font/woff2' },
+  ...stills.map(({ name, path }) => ({ path, file: `stills/${name}.webp`, type: 'image/webp' })),
 ]
 
 // the pages follow from the code, so they're rendered once, on first use; a failure isn't kept

@@ -26,7 +26,7 @@ replay endpoints use. An endpoint with query parameters, a JSON body or another 
 `reference.ts` to learn it first.
 
 The guide and the lower part of the overview put text and code side by side (`rows.ts`): text starts a row, and the
-code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays its own block
+pictures and code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays its own block
 under them. A fence can name its label after the language: ` ```ts server.ts `. A fence named ` ```embed areas `
 stands for a part made in code, here the list of areas. A table ends the row and takes one of its own, wider than
 the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
@@ -35,8 +35,16 @@ first `---` line are numbered steps.
 A package page is mostly text and tables, so it uses section rows (`readme` in the styles): each `##` and `###`
 heading starts a row, with its text in a narrow column and its tables and code stacked in a wide one. Text that
 follows a table or code starts the next row. A heading with no text puts its table or code under it, across the page;
-a section with only text puts that text in the wide column. On a wide screen the text stays in view instead of the
+a section with only text puts that text in the wide column. A table with three or more pictures in a row takes the
+page's width too, under the section's text. On a wide screen the text stays in view instead of the
 code; below 1440px the row is one column.
+
+Pictures are stills of the replay viewer, in `assets/stills/` with their sizes in `stills.json`, served under
+`/docs/stills/`. `packages/replay-viewer/demo/scripts/take-stills.ts` takes them; that package's `CONTRIBUTING.md`
+says how. A page names one by its full address, `https://api.brawltome.app/docs/stills/<name>.webp`, so a README
+shows it on npm too; here it loads from this host (`stills.ts`), and a name without a still fails the render. A
+picture on a line of its own sits beside the text before it. Several go in a table: names in the head, pictures in the
+first row, what they show under them.
 
 Colour says what a thing is, and nothing else is coloured: the HTTP method (`method.ts`, the same in the sidebar,
 headings, endpoint lists and search), a status code by its class, and in a field list a literal value and `required`.

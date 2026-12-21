@@ -99,4 +99,20 @@ describe('docs rows', () => {
     expect(() => renderRows([`${fence}embed missing`, fence].join('\n'), markdown)).toThrow('missing')
     expect(() => renderRows(`${fence}sh\nnpm i`, markdown)).toThrow('never closes')
   })
+
+  test('puts a picture beside the text before it, over the code tabs', () => {
+    const text = ['Text', '', '![A match](a.webp)', '', `${fence}sh`, 'a', fence, `${fence}ts`, 'b', fence]
+    const { html } = renderRows(text.join('\n'), markdown)
+
+    expect(html).toContain('<div class="row-aside"><md>![A match](a.webp)</md><div class="code-tabs">')
+  })
+
+  test('in sections, gives three pictures in a row the page under the text, and two the wide column', () => {
+    const rowOf = (count: number) => ['| a |', '| - |', `|${' ![x](x.webp) |'.repeat(count)}`].join('\n')
+    const wide = renderRows(['## Overlays', 'Text', '', rowOf(3)].join('\n'), markdown, {}, 'sections')
+    const narrow = renderRows(['## Overlays', 'Text', '', rowOf(2)].join('\n'), markdown, {}, 'sections')
+
+    expect(wide.html).toContain('<div class="row row-section"><md>## Overlays\nText\n</md>')
+    expect(narrow.html).toContain('class="row row-split row-section"')
+  })
 })

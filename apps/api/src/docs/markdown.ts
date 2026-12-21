@@ -3,6 +3,7 @@ import { Marked, Renderer } from 'marked'
 import type { HighlighterCore } from 'shiki/core'
 import { createCssVariablesTheme, createHighlighterCore } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
+import { stillAt } from './stills'
 
 export type Heading = { id: string; text: string }
 
@@ -80,6 +81,13 @@ export function renderHeading(depth: number, id: string, html: string): string {
   return `<h${depth} id="${id}">${html} ${anchor}</h${depth}>\n`
 }
 
+// the size keeps the picture's place on the page while it loads
+function renderStill(address: string, description: string): string {
+  const { path, width, height } = stillAt(address)
+
+  return `<img src="${path}" alt="${escapeHtml(description)}" width="${width}" height="${height}" loading="lazy" decoding="async">`
+}
+
 // links in the package READMEs point at npm and at these docs; on this site they point at its own pages
 function createMarked(highlighter: HighlighterCore, linkTargets: Record<string, string>, headings: Heading[]): Marked {
   const renderer = {
@@ -102,7 +110,13 @@ function createMarked(highlighter: HighlighterCore, linkTargets: Record<string, 
       return renderHeading(depth, id, html)
     },
     table(this: Renderer, token: Tokens.Table) {
-      return `<div class="table">${Renderer.prototype.table.call(this, token)}</div>`
+      const html = String(Renderer.prototype.table.call(this, token))
+      const pictureClass = html.includes('<img ') ? ' table-pictures' : ''
+
+      return `<div class="table${pictureClass}">${html}</div>`
+    },
+    image({ href, text }: Tokens.Image) {
+      return renderStill(href, text)
     },
     link(this: Renderer, { href, tokens }: Tokens.Link) {
       const target = linkTargets[href] ?? href

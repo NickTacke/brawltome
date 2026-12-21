@@ -279,6 +279,17 @@ td { padding: var(--space-8) var(--space-24) var(--space-8) 0; }
 td:first-child code { white-space: nowrap; }
 th:last-child, td:last-child { padding-right: 0; }
 
+main img { display: block; width: 100%; height: auto; border-radius: var(--radius-control); }
+main p:has(> img) { max-width: none; }
+
+/* pictures side by side, each under its name and over what it shows. every column keeps its gap, so they stay one
+   size, and the table is wider by the last one */
+.table-pictures { overflow-x: clip; }
+.table-pictures table { width: calc(100% + var(--space-24)); table-layout: fixed; }
+.table-pictures :is(th, td) { padding: 0 var(--space-24) var(--space-8) 0; border: 0; }
+.table-pictures tr:last-child td { padding-bottom: 0; }
+.row:has(img) + .row:not(.row-section, .row-subsection) { margin-top: var(--space-24); }
+
 .method { font-family: var(--mono); font-weight: 600; color: var(--soft); }
 .method-get { color: var(--green); }
 .method-post { color: var(--blue); }
@@ -441,6 +452,8 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   body { display: block; }
   /* a narrow table scrolls sideways rather than squeezing a column to a word per line */
   .table table { min-width: 560px; }
+  .table-pictures { overflow-x: auto; }
+  .table-pictures table { min-width: 760px; }
   .top-bar { justify-content: space-between; padding: 0 var(--space-8) 0 var(--space-16); border-right: 0; border-bottom: 1px solid var(--line); }
   .top-bar::after { display: none; }
   .search-open { flex: none; height: auto; border: 0; }
