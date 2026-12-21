@@ -76,10 +76,10 @@ function MemberRow({ member }: { member: RankedMember }) {
       <td className="hidden w-32 px-3 sm:table-cell">
         <Role member={member} />
       </td>
-      <td className="hidden w-24 px-3 text-right font-mono text-soft md:table-cell">
+      <td className="hidden w-24 px-3 text-right numeric text-soft md:table-cell">
         {member.elo === null ? '—' : formatWhole(member.elo)}
       </td>
-      <td className="w-[8.75rem] pr-3 pl-3 text-right font-mono font-semibold text-strong sm:w-32">
+      <td className="w-[8.75rem] pr-3 pl-3 text-right numeric font-semibold text-strong sm:w-32">
         {formatWhole(member.xp)}
         {member.elo !== null && (
           <div className="mt-0.5 text-xs font-normal text-soft md:hidden">{formatWhole(member.elo)} 1v1 Elo</div>

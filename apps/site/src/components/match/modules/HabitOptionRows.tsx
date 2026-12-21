@@ -31,12 +31,12 @@ export function HabitOptionRows({ habit }: { habit: Habit }) {
           >
             {option.label}
           </span>
-          <span className="text-right font-mono text-soft">{option.count}</span>
+          <span className="text-right numeric text-soft">{option.count}</span>
           <span className="text-right font-black tracking-tight text-strong tabular-nums">
             {formatShare(option.count / habit.total)}
           </span>
-          <span className="text-right font-mono text-soft">{option.punished}</span>
-          <span className="text-right font-mono text-soft">{damages.get(option.key)}</span>
+          <span className="text-right numeric text-soft">{option.punished}</span>
+          <span className="text-right numeric text-soft">{damages.get(option.key)}</span>
         </div>
       ))}
     </div>

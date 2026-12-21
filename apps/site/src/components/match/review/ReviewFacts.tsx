@@ -43,7 +43,7 @@ export function HitString({ moment }: { moment: Moment }) {
   }
 
   return (
-    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[0.8125rem]">
+    <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 numeric text-[0.8125rem]">
       {moment.hits.map((hit, index) => (
         <span
           // the hits of a moment never change order

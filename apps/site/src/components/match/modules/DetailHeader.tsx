@@ -8,7 +8,7 @@ export function DetailHeader({ title, note, onClose }: DetailHeaderProps) {
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
         <div className="truncate text-lg font-bold text-strong">{title}</div>
-        {note && <div className="font-mono text-sm text-soft sm:truncate">{note}</div>}
+        {note && <div className="numeric text-sm text-soft sm:truncate">{note}</div>}
       </div>
       {onClose && (
         <button

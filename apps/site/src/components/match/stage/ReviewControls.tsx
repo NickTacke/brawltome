@@ -83,7 +83,7 @@ type ReplayClockProps = {
 
 function ReplayClock({ playback, hasLength }: ReplayClockProps) {
   return (
-    <span className="shrink-0 font-mono text-xs text-soft tabular-nums">
+    <span className="shrink-0 numeric text-xs text-soft">
       <span className="text-strong">{formatClock(playback.timeMs)}</span>
       {hasLength ? <span> / {formatClock(playback.durationMs)}</span> : null}
     </span>
@@ -100,7 +100,7 @@ export function SpeedButton({ playback }: { playback: Playback }) {
       type="button"
       aria-label={`Speed ${speed}×, switch to ${next}×`}
       onClick={() => setSpeed(next)}
-      className={`${barButton} w-auto min-w-7 px-1 font-mono text-xs font-semibold text-strong`}
+      className={`${barButton} w-auto min-w-7 px-1 numeric text-xs font-semibold text-strong`}
     >
       {speed}×
     </button>

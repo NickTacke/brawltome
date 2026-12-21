@@ -24,7 +24,7 @@ function WeaponCard({ weapon }: { weapon: WeaponStats }) {
         <img src={`/images/weapons/${weapon.weapon}.svg`} alt="" className="size-10 shrink-0 object-contain" />
         <div className="min-w-0">
           <div className="truncate font-bold text-strong">{weapon.weapon}</div>
-          <div className="font-mono text-xs text-soft">{(weapon.share * 100).toFixed(1)}% of time held</div>
+          <div className="numeric text-xs text-soft">{(weapon.share * 100).toFixed(1)}% of time held</div>
         </div>
       </div>
       <div className="mt-2.5 grid grid-cols-3 gap-2">

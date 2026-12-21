@@ -61,7 +61,7 @@ function SeasonTile({ season, isSelected, onSelect }: { season: Season; isSelect
         <span className="block text-xl leading-tight font-black tracking-tight text-strong">
           {formatGrouped(totals.peak)}
         </span>
-        <span className="block font-mono text-xs whitespace-nowrap text-soft">
+        <span className="block numeric text-xs whitespace-nowrap text-soft">
           <span className={`font-bold ${winRateColour(percent)}`}>{percent.toFixed(0)}%</span> of{' '}
           {formatGrouped(totals.games)}
         </span>

@@ -13,7 +13,7 @@ function ColourField({ label, value, onChange }: { label: string; value: string;
   return (
     <label className="flex h-10 cursor-pointer items-center justify-between gap-4 text-sm font-medium text-text">
       {label}
-      <span className="flex items-center gap-2.5 font-mono text-xs text-soft uppercase">
+      <span className="flex items-center gap-2.5 numeric text-xs text-soft uppercase">
         {value}
         <input
           type="color"

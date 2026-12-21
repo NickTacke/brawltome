@@ -9,7 +9,7 @@ import { legendDisplayName } from './legend-display-name'
 import { nameLinkStyle, Place, statCellStyle } from './RankedTable'
 
 function WinRate({ entry }: { entry: LeaderboardEntry }) {
-  const cellStyle = 'hidden w-20 px-2 text-right font-mono font-bold sm:table-cell'
+  const cellStyle = 'hidden w-20 px-2 text-right numeric font-bold sm:table-cell'
 
   if (entry.games === 0) {
     return <td className={`${cellStyle} text-soft`}>—</td>
@@ -82,7 +82,7 @@ export function TopPlayerRow({ entry, rankWidthStyle }: TopPlayerRowProps) {
           <NameAndTier entry={entry} />
         </div>
       </td>
-      <td className="w-20 pr-3 pl-2 text-right font-mono font-semibold text-strong sm:pr-2">
+      <td className="w-20 pr-3 pl-2 text-right numeric font-semibold text-strong sm:pr-2">
         {formatWhole(entry.rating)}
       </td>
       <td className={`w-16 ${statCellStyle}`}>{peakRating}</td>

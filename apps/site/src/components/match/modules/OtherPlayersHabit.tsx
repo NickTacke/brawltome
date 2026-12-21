@@ -24,7 +24,7 @@ export function OtherPlayersHabit({ habitKey, players, selectedSlot }: OtherPlay
             <div className="min-w-0 flex-1">
               <div className="flex items-baseline justify-between gap-3 text-xs text-soft">
                 <span className="truncate font-semibold">{player.name}</span>
-                <span className="shrink-0 font-mono">{sampleText(habit)}</span>
+                <span className="shrink-0 numeric">{sampleText(habit)}</span>
               </div>
               <div className="flex items-baseline justify-between gap-3 text-sm text-strong">
                 <span className="truncate font-semibold">{habit.top?.label ?? 'Never came up'}</span>

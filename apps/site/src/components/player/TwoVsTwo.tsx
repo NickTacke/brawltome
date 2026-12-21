@@ -14,7 +14,7 @@ function WinRateOf({ wins, games }: { wins: number; games: number }) {
   const percent = winPercent(wins, games)
 
   return (
-    <span className="font-mono text-sm whitespace-nowrap text-soft">
+    <span className="numeric text-sm whitespace-nowrap text-soft">
       <span className={`font-bold ${winRateColour(percent)}`}>{percent.toFixed(1)}%</span> of {formatGrouped(games)}
     </span>
   )

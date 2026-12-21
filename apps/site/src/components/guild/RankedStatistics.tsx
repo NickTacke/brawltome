@@ -119,12 +119,12 @@ function RatingChart({ bands, average, onBandEnter, onChartLeave }: RatingChartP
           className="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-strong ring-2 ring-ink"
           style={{ left: `${percentOf(average)}%` }}
         >
-          <span className="absolute bottom-full left-1/2 mb-0.5 -translate-x-1/2 font-mono text-[0.6875rem] leading-none whitespace-nowrap text-strong">
+          <span className="absolute bottom-full left-1/2 mb-0.5 -translate-x-1/2 numeric text-[0.6875rem] leading-none whitespace-nowrap text-strong">
             avg
           </span>
         </div>
       </div>
-      <div className="relative mt-1.5 h-4 font-mono text-xs text-soft">
+      <div className="relative mt-1.5 h-4 numeric text-xs text-soft">
         {axisTicks(start, end).map((tick) => (
           <span
             key={tick}
@@ -153,7 +153,7 @@ function LeaderboardRow({ member, place }: { member: RatedMember; place: number 
     <li
       className={`group relative flex h-[2.625rem] items-center gap-3 border-b border-line/25 text-sm last:border-b-0 ${heightRule}`}
     >
-      <span className={`w-3 shrink-0 font-mono ${placeColours[place] ?? 'text-soft'}`}>{place}</span>
+      <span className={`w-3 shrink-0 numeric ${placeColours[place] ?? 'text-soft'}`}>{place}</span>
       <LegendAvatar legend={member.mainLegend} />
       <PlayerLink
         playerId={member.brawlhallaId}
@@ -161,7 +161,7 @@ function LeaderboardRow({ member, place }: { member: RatedMember; place: number 
       >
         {member.displayName}
       </PlayerLink>
-      <span className="shrink-0 font-mono font-semibold text-strong">{formatWhole(member.elo)}</span>
+      <span className="shrink-0 numeric font-semibold text-strong">{formatWhole(member.elo)}</span>
     </li>
   )
 }

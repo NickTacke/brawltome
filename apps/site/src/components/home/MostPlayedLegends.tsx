@@ -19,7 +19,7 @@ function LegendShare({ legend }: { legend: MostPlayedLegend }) {
         />
       </div>
       <figcaption className="mt-1.5 max-w-full truncate text-center text-xs font-semibold text-text">{name}</figcaption>
-      <span className="font-mono text-xs text-soft">{sharePercent}%</span>
+      <span className="numeric text-xs text-soft">{sharePercent}%</span>
     </figure>
   )
 }

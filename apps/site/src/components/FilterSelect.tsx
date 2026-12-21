@@ -63,7 +63,7 @@ function OptionButton({ option, isSelected, isIconOnly, onSelect, onKeyDown }: O
     >
       {option.flag}
       <span className="flex-1">{option.label}</span>
-      {option.detail && <span className="font-mono text-xs text-soft">{option.detail}</span>}
+      {option.detail && <span className="numeric text-xs text-soft">{option.detail}</span>}
     </button>
   )
 }

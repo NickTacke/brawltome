@@ -13,7 +13,7 @@ export function SplitRecord({ standing, emptyText = 'No ranked games this season
   return (
     <div>
       <WinBar wins={standing.wins} games={standing.games} />
-      <div className="mt-1.5 grid grid-cols-[1fr_auto_1fr] gap-x-2 font-mono text-sm whitespace-nowrap text-soft">
+      <div className="mt-1.5 grid grid-cols-[1fr_auto_1fr] gap-x-2 numeric text-sm whitespace-nowrap text-soft">
         <span>{formatGrouped(standing.wins)}W</span>
         <span className={`text-center font-bold ${winRateColour(percent)}`}>
           <WinRateLabel /> {percent.toFixed(1)}%

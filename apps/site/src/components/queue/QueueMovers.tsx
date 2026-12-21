@@ -35,10 +35,10 @@ function MoverList({ title, entries, value }: MoverListProps) {
             <div className="min-w-0 flex-1">
               <PlayerNames row={entry} />
             </div>
-            <span className="shrink-0 font-mono text-soft">
+            <span className="shrink-0 numeric text-soft">
               {entry.winsDelta}W {entry.lossesDelta}L
             </span>
-            <span className="w-10 shrink-0 text-right font-mono">{value(entry)}</span>
+            <span className="w-10 shrink-0 text-right numeric">{value(entry)}</span>
           </li>
         ))}
       </ul>

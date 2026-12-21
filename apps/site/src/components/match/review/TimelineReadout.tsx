@@ -28,10 +28,7 @@ function PlayerNow({ lane, pose, timeMs }: PlayerNowProps) {
     <span className="flex items-center gap-1.5 whitespace-nowrap" data-player={lane.player.name}>
       <LegendMark player={lane.player} slot={lane.player.slot} className="size-5 rounded-sm" />
       {icon ? <img src={`/images/weapons/${icon}.svg`} alt="" className="size-4" /> : null}
-      <span
-        className="min-w-6 font-mono font-bold tabular-nums"
-        style={{ color: damage === null ? undefined : damageColour(damage) }}
-      >
+      <span className="min-w-6 numeric font-bold" style={{ color: damage === null ? undefined : damageColour(damage) }}>
         {damageText(lane.stocks, timeMs)}
       </span>
     </span>
@@ -63,7 +60,7 @@ export function TimelineReadout({ timeMs, lanes, poses, moment, knockout }: Time
       className="rounded-control border border-line bg-ink px-2.5 py-1.5 text-sm whitespace-nowrap shadow-xl phone:whitespace-normal"
     >
       <div className="flex items-center gap-3.5 phone:flex-wrap phone:gap-y-1">
-        <span className="font-mono text-xs text-soft tabular-nums">{formatClock(timeMs)}</span>
+        <span className="numeric text-xs text-soft">{formatClock(timeMs)}</span>
         {lanes.map((lane) => (
           <PlayerNow
             key={lane.player.slot}

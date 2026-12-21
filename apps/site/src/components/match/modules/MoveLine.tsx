@@ -14,7 +14,7 @@ export function MoveLine({ move }: { move: MoveRow }) {
           alt={weaponLabel(move.weapon)}
           className="size-5 shrink-0 object-contain"
         />
-        <span className="min-w-0 flex-1 truncate font-mono text-[0.8125rem] text-text" title={move.label}>
+        <span className="min-w-0 flex-1 truncate numeric text-[0.8125rem] text-text" title={move.label}>
           {moveCode(move.label)}
         </span>
         {move.kos > 0 && (

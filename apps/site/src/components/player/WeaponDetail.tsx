@@ -24,7 +24,7 @@ function BestLegend({ label, legendKey, value }: { label: string; legendKey: str
         <div className="text-xs font-semibold text-soft">{label}</div>
         <div className="truncate text-sm font-semibold text-strong">
           <span className="capitalize">{legendName(legendKey)}</span>{' '}
-          <span className="font-mono font-normal text-soft">{value}</span>
+          <span className="numeric font-normal text-soft">{value}</span>
         </div>
       </div>
     </div>

@@ -28,7 +28,7 @@ function RecordLine({ wins, games }: { wins: number; games: number }) {
   return (
     <div>
       <WinBar wins={wins} games={games} />
-      <div className="mt-1.5 flex justify-between font-mono text-sm text-soft">
+      <div className="mt-1.5 flex justify-between numeric text-sm text-soft">
         <span>
           {formatGrouped(wins)}W {formatGrouped(games - wins)}L
         </span>
@@ -74,7 +74,7 @@ function RankedSummary({ ranked }: { ranked: RankedLegend }) {
               {formatGrouped(ranked.rating)}
             </span>
             {ranked.games > 0 && (
-              <span className="font-mono text-sm text-soft">
+              <span className="numeric text-sm text-soft">
                 {ranked.rating >= peak ? 'At peak' : `/ ${formatGrouped(peak)}`}
               </span>
             )}
@@ -98,7 +98,7 @@ function WeaponUsage({ name, heldTime, kos, damage }: WeaponUsageProps) {
       <img src={`/images/weapons/${name}.svg`} alt="" loading="lazy" className="size-9 object-contain" />
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-strong">{name}</div>
-        <div className="font-mono text-xs text-soft">
+        <div className="numeric text-xs text-soft">
           {heldTime === null ? '' : `${formatHours(heldTime)} · `}
           {formatGrouped(kos)} KOs · {formatCompact(Number(damage))}
         </div>
@@ -146,7 +146,7 @@ export function LegendExpanded({ legend, ranked, onClose }: LegendExpandedProps)
         />
         <div className="min-w-0 flex-1">
           <div className="truncate text-lg font-bold text-strong capitalize">{legendName(legend.legendNameKey)}</div>
-          <div className="font-mono text-sm text-soft">
+          <div className="numeric text-sm text-soft">
             Lvl {legend.level} · {formatGrouped(legend.xp)} XP · {formatHours(legend.matchTime)}
           </div>
         </div>
