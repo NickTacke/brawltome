@@ -36,7 +36,7 @@ const highestTypedRating = 3000
 const modeOptions = [
   { value: '1v1', label: '1v1' },
   { value: '2v2', label: '2v2' },
-  { value: 'solo', label: 'Solo queue' },
+  { value: 'solo', label: 'Solo 2v2' },
 ] as const
 
 type RatingProps = { rating: number; onPick: (rating: number) => void }

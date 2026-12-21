@@ -11,6 +11,9 @@ import { useLocalHour } from './use-local-hour'
 
 const hoursPerLabel = 3
 const hoursPerPhoneLabel = 6
+// hours that "now" and "yesterday" cover on the axis
+const wordRoom = { before: 1, after: 3 }
+const phoneWordRoom = { before: 2, after: 5 }
 const stepColours = ['bg-primary/10', 'bg-primary/35', 'bg-primary/65', 'bg-primary'] as const
 
 const rowColumns = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_7.5rem]'
@@ -99,14 +102,25 @@ function axisLabel(hour: number, { currentHour, isTwelveHourClock }: Clock): str
     return 'Now'
   }
 
-  // the word needs the room of its neighbours
-  const isNextToNow = currentHour !== null && Math.abs(hour - currentHour) < hoursPerLabel - 1
+  // later hours have not come yet today, so theirs are from the day before
+  if (currentHour !== null && hour === currentHour + 1) {
+    return 'Yesterday'
+  }
 
-  return hour % hoursPerLabel === 0 && !isNextToNow ? hourText(hour, isTwelveHourClock) : ''
+  return hour % hoursPerLabel === 0 && !isCrowded(hour, currentHour, wordRoom) ? hourText(hour, isTwelveHourClock) : ''
+}
+
+// both words need the room of their neighbours
+function isCrowded(hour: number, currentHour: number | null, room: { before: number; after: number }): boolean {
+  return currentHour !== null && hour >= currentHour - room.before && hour <= currentHour + room.after
 }
 
 function isOnPhoneAxis(hour: number, { currentHour }: Clock): boolean {
-  return hour === currentHour || hour % hoursPerPhoneLabel === 0
+  if (currentHour !== null && hour === currentHour + 1) {
+    return hour <= hoursPerDay - phoneWordRoom.after
+  }
+
+  return hour === currentHour || (hour % hoursPerPhoneLabel === 0 && !isCrowded(hour, currentHour, phoneWordRoom))
 }
 
 function HourAxis({ clock }: { clock: Clock }) {
@@ -119,7 +133,7 @@ function HourAxis({ clock }: { clock: Clock }) {
         {hours.map((hour) => (
           <span
             key={hour}
-            className={`numeric flex justify-center text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
+            className={`numeric flex text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${hour - 1 === clock.currentHour ? 'justify-start pl-1.5' : 'justify-center'} ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
           >
             <span className={isOnPhoneAxis(hour, clock) ? '' : 'max-sm:hidden'}>{axisLabel(hour, clock)}</span>
           </span>

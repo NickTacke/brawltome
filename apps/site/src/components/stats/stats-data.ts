@@ -107,9 +107,13 @@ export function fromTo(legend: LegendStats, region: RegionChoice): string {
   return `${(legend.lastSeason[region].last * 100).toFixed(1)} → ${percent(legendShare(legend, region))}`
 }
 
+export function hasEnoughGames({ winEdgeMargin }: Pick<LegendStats, 'winEdgeMargin'>): boolean {
+  return winEdgeMargin < widestTrustedEdgeMargin
+}
+
 // a legend's win rate says as much about who plays it, so it is only read against the same players' own
 export function winRateNote({ winRate, winEdge, winEdgeMargin }: LegendStats): string {
-  if (winEdgeMargin >= widestTrustedEdgeMargin) {
+  if (!hasEnoughGames({ winEdgeMargin })) {
     return 'too few games to compare yet'
   }
 

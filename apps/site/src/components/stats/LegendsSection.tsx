@@ -166,7 +166,7 @@ export function LegendsSection({ region }: { region: RegionChoice }) {
     <StatsSection
       id="legends"
       title="Legends"
-      note={`${isChange ? 'Pick rate vs last season' : 'Pick rate this season'} · ${sampleNote(region, shown)}`}
+      note={`${isChange ? '1v1 pick rate vs last season' : '1v1 pick rate this season'} · ${sampleNote(region, shown)}`}
       controls={<Choices label="Show" value={view} options={viewOptions} onChange={setView} />}
     >
       <ViewShown key={shown} region={shown} />

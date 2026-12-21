@@ -25,13 +25,16 @@ export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
         )
       })}
       {weapon !== null && (
-        <button
-          type="button"
-          onClick={() => onWeapon(null)}
-          className="ml-2 h-8 text-sm font-semibold text-soft transition-colors hover:text-strong"
-        >
-          All weapons
-        </button>
+        <>
+          <span className="ml-2 text-sm font-semibold text-strong">{weapon}</span>
+          <button
+            type="button"
+            onClick={() => onWeapon(null)}
+            className="ml-2 h-8 text-sm font-semibold text-soft transition-colors hover:text-strong"
+          >
+            All weapons
+          </button>
+        </>
       )}
     </fieldset>
   )

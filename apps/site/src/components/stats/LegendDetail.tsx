@@ -5,7 +5,7 @@ import { statLabel } from '../player/player-styles'
 import { regionOption } from '../regions'
 import { hasOneTrickShare, oneTrickShare } from './legend-metrics'
 import type { LegendStats, RegionChoice } from './stats-data'
-import { coveredRegions, isChangeClear, legendShare, percent, winRateNote } from './stats-data'
+import { coveredRegions, hasEnoughGames, isChangeClear, legendShare, percent, winRateNote } from './stats-data'
 
 function wholePercent(share: number): string {
   return `${Math.round(share * 100)}%`
@@ -66,7 +66,7 @@ export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
         {percent(legendShare(legend, region))}
       </Figure>
       <Figure label="Win rate" note={winRateNote(legend)}>
-        {wholePercent(legend.winRate)}
+        <span className={hasEnoughGames(legend) ? '' : 'text-soft'}>{wholePercent(legend.winRate)}</span>
       </Figure>
       {hasOneTrickShare(legend) && (
         <Figure label="One-tricks" note={`of ${legend.mains} mains`}>
