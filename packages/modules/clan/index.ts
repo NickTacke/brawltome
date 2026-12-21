@@ -30,6 +30,14 @@ export {
 } from './jobs/clan-weekly-snapshot-job'
 export { reconcileClanWeeklySnapshotSchedule } from './jobs/clan-weekly-snapshot-schedule'
 export type { ClanSource } from './jobs/refresh-clan'
+export {
+  type ClanRequester,
+  type ClanRequesterAdmission,
+  type ClanRequesterResolution,
+  type InteractiveClanRefreshRequest,
+  requestInteractiveClanRefresh,
+} from './refresh/interactive-refresh'
+export { type ClanRefreshPlan, planClanRefresh } from './refresh/refresh-plan'
 
 const migrations = [
   initializeClans,

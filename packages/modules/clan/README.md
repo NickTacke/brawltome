@@ -37,6 +37,9 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
   `clan-weekly-snapshot-job.ts` is the weekly snapshot job, and `clan-weekly-snapshot-schedule.ts` keeps its schedule.
   `weekly-snapshot-fetch.ts` fetches one guild with its retries, and `weekly-snapshot-failure.ts` decides what a failed
   attempt does.
+- `refresh/`: `refresh-plan.ts` decides which sections are stale (older than an hour) and builds the dedupe key.
+  `interactive-refresh.ts` decides what a refresh request does: wait on the refresh with the same key, or reserve,
+  admit and activate a new one.
 - `tests/`: domain, table, refresh, discovery source and read-during-refresh tests.
 
 ## Public surface
@@ -51,6 +54,8 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `createClanWeeklySnapshotJob`, `createPostgresWeeklySnapshots` and `reconcileClanWeeklySnapshotSchedule`, for the
   operations worker, and `clanWeeklySnapshotContract`, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
+- `planClanRefresh` and `requestInteractiveClanRefresh`, for the API's clan refresh. The API passes in how to verify
+  and charge the requester, since this module doesn't use request admission
 - the `ClanProvenance` type, for the API's test fixtures
 
 ## oRPC procedures
@@ -76,7 +81,8 @@ The API serves the clan refresh, not this module: `refresh.clan` for site visito
 Discord bot, both in `apps/api/src/orpc`. The refresh runs on the queue as the `clan-refresh` job from
 `jobs/clan-refresh-job.ts`.
 
-1. The API sees a stale section, reserves a refresh operation and admits the caller.
+1. The API reads the clan and asks `planClanRefresh` for its stale sections. `requestInteractiveClanRefresh` waits on
+   a refresh with the same key, or verifies and charges the caller and reserves and activates a new one..
 2. The operations worker leases the operation. `prepareRefreshEffect` records the lease in `refresh_effects`.
 3. `processRefreshClanSection` calls the source and publishes the section. If the lease was lost, the publish is
    fenced and writes nothing. If the fetch fails, the stored section stays and only the check is recorded. A
