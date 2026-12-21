@@ -35,6 +35,7 @@ function FollowingLanes({ insights, timeline, selectedSlot, time, review, onSeek
       stopIndex={review.index}
       onGoTo={review.goTo}
       opensBelow={false}
+      hasSliderKeys
     />
   )
 }

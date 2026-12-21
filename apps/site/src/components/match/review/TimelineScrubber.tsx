@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { useRef } from 'react'
 
 type TimelineScrubberProps = {
@@ -9,6 +9,25 @@ type TimelineScrubberProps = {
   // the match runs from top to bottom
   isUpright?: boolean
   title?: string
+  // moves with the arrow keys, Page Up and Page Down, Home and End once clicked, where no other keys move the replay
+  hasKeys?: boolean
+}
+
+const keySteps: Record<string, number> = { ArrowLeft: -1000, ArrowDown: -1000, ArrowRight: 1000, ArrowUp: 1000 }
+const pageSteps: Record<string, number> = { PageDown: -10_000, PageUp: 10_000 }
+
+function keyTarget(key: string, timeMs: number, durationMs: number): number | undefined {
+  if (key === 'Home') {
+    return 0
+  }
+
+  if (key === 'End') {
+    return durationMs
+  }
+
+  const step = keySteps[key] ?? pageSteps[key]
+
+  return step === undefined ? undefined : Math.min(Math.max(timeMs + step, 0), durationMs)
 }
 
 type Point = { x: number; y: number }
@@ -29,6 +48,7 @@ export function TimelineScrubber({
   onSeek,
   isUpright = false,
   title,
+  hasKeys = false,
 }: TimelineScrubberProps) {
   // null once the finger scrubs
   const fingerStart = useRef<Point | null>(null)
@@ -81,6 +101,17 @@ export function TimelineScrubber({
     fingerStart.current = null
   }
 
+  function move(event: KeyboardEvent<HTMLDivElement>) {
+    const target = hasKeys ? keyTarget(event.key, timeMs, durationMs) : undefined
+
+    if (target === undefined) {
+      return
+    }
+
+    event.preventDefault()
+    onSeek(target)
+  }
+
   // the browser took the press over as a page scroll
   function cancel() {
     fingerStart.current = null
@@ -100,6 +131,7 @@ export function TimelineScrubber({
       onPointerMove={scrub}
       onPointerUp={lift}
       onPointerCancel={cancel}
+      onKeyDown={move}
       className={`absolute inset-0 select-none ${isUpright ? 'cursor-row-resize touch-pan-x' : 'cursor-col-resize touch-pan-y'}`}
     />
   )
