@@ -187,7 +187,7 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 .sidebar ul ul a:hover { background: none; }
 .sidebar li:not(.is-endpoint) + .is-endpoint { margin-top: var(--space-8); }
 :is(.sidebar, .search) .method { flex: none; width: var(--method-width); font-size: var(--mono-micro); line-height: var(--space-16); letter-spacing: 0.02em; }
-/* the packages and the document stay at the bottom, so the list above can grow */
+/* at the bottom while the sidebar has room, else after the list */
 .sidebar-end { margin-top: auto; }
 .sidebar-foot { margin: var(--space-16) 0 0; padding-top: var(--space-12); border-top: 1px solid var(--hairline); }
 .sidebar-foot a { display: flex; align-items: center; gap: var(--icon-gap); padding: var(--space-4) var(--space-8); border-radius: var(--radius-control); color: var(--soft); font-size: var(--text-meta); line-height: var(--leading-body); }
@@ -477,7 +477,7 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .menu-toggle:checked ~ .top-bar .menu-label { color: var(--strong); background: var(--raised); }
   .sidebar { display: none; position: fixed; top: var(--bar-height); left: 0; right: 0; z-index: 9; height: auto; max-height: calc(100dvh - var(--bar-height)); padding: var(--space-8) var(--space-16) var(--space-24); border-right: 0; border-bottom: 1px solid var(--line); }
   .menu-toggle:checked ~ .sidebar { display: flex; }
-  .sidebar li a { padding: var(--space-8); font-size: var(--text-body); }
+  .sidebar :is(li, .sidebar-foot) a { padding: var(--space-8); font-size: var(--text-body); }
   .sidebar ul ul a { padding: var(--space-8) var(--space-8) var(--space-8) calc(var(--space-8) + var(--space-16) + var(--icon-gap)); font-size: var(--text-small); }
   .row-section { margin-top: var(--space-32); }
   main h2 { margin-top: var(--space-32); }
@@ -486,6 +486,5 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .area-index .endpoint-index a { display: block; }
   .area-index .endpoint-title { font-weight: 500; color: var(--strong); }
   .area-index .endpoint-route { font-size: var(--mono-small); color: var(--soft); }
-  .pager { margin-top: var(--space-48); }
 }
 `

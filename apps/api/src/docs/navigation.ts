@@ -6,7 +6,7 @@ import type { SearchEntry } from './search'
 
 export type NavigationPage = { slug: PageSlug; icon: IconName; content: PageContent }
 
-// a group at the end sits at the bottom of the sidebar, apart from the list that grows
+// a group at the end sits at the bottom of the sidebar, apart from the areas
 export type NavigationGroup = { title: string; pages: NavigationPage[]; isAtEnd?: boolean }
 
 function listPageEntries(group: NavigationGroup, page: NavigationPage): SearchEntry[] {

@@ -195,11 +195,24 @@ describe('docs pages', () => {
   test('gives every page an icon in the sidebar, and puts the packages last', async () => {
     const { html } = await fetchPage(areaPath)
     const sidebar = html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
-    const iconLinks = [...sidebar.matchAll(/<a href="(\/docs[^"#]*)"[^>]*><svg class="icon"/g)].map(([, path]) => path)
+    const links = [...sidebar.matchAll(/<a href="(\/docs[^"#]*)"[^>]*>(<svg class="icon".*?<\/svg>)/g)]
+    const icon = Object.fromEntries(links.map(([, path, svg]) => [path, svg]))
 
-    expect(iconLinks.toSorted()).toEqual([...(await listPagePaths()), '/docs/openapi.json'].toSorted())
-    expect(sidebar.indexOf('sidebar-end')).toBeLessThan(sidebar.indexOf('<h2>Packages</h2>'))
-    expect(sidebar.indexOf('sidebar-end')).toBeGreaterThan(sidebar.indexOf('<h2>API reference</h2>'))
+    expect(icon).toEqual({
+      '/docs': renderIcon('home'),
+      '/docs/guides/replays': renderIcon('book'),
+      [areaPath]: renderIcon('filePlay'),
+      '/docs/api-client': renderIcon('box'),
+      '/docs/replay-viewer': renderIcon('box'),
+      '/docs/replay-core': renderIcon('box'),
+      '/docs/openapi.json': renderIcon('documentText'),
+    })
+
+    const order = ['<h2>API reference</h2>', 'sidebar-end', '<h2>Packages</h2>', 'sidebar-foot']
+    const positions = order.map((part) => sidebar.indexOf(part))
+
+    expect(positions).not.toContain(-1)
+    expect(positions).toEqual(positions.toSorted((a, b) => a - b))
   })
 
   test('marks a search entry by its method, its page or a hash', async () => {
