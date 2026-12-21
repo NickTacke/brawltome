@@ -11,6 +11,11 @@ type LegendColumnProps = {
   isSelected: boolean
 }
 
+// a pair of legends goes by the first one's name, the details have both
+function shortName(name: string): string {
+  return name.split(' & ')[0] ?? name
+}
+
 export function LegendColumn({ legend, text, barRem, kind, isSelected }: LegendColumnProps) {
   return (
     <span className="flex h-full flex-col items-center">
@@ -32,7 +37,9 @@ export function LegendColumn({ legend, text, barRem, kind, isSelected }: LegendC
         loading="lazy"
         className={`block aspect-square w-full rounded-md bg-raised object-cover object-top transition-[filter] group-hover:brightness-115 ${isSelected ? 'ring-2 ring-primary' : ''}`}
       />
-      <span className="mt-1 block w-full truncate text-center text-xs font-semibold text-text">{legend.name}</span>
+      <span className="mt-1 block w-full truncate text-center text-xs font-semibold text-text xl:max-2xl:text-[0.6875rem]">
+        {shortName(legend.name)}
+      </span>
     </span>
   )
 }

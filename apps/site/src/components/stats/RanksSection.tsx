@@ -147,6 +147,8 @@ function Spread({ bars, rating, playersFromHere, total, topRating, onPick, onPre
   const isCounted = (bar: LadderBar) =>
     countsFromTop(playersFromHere / total) ? bar.rating >= rating : bar.rating < rating
 
+  const ownBar = bars.findLast((bar) => bar.rating <= rating) ?? bars[0]
+
   const positionOf = (elo: number) => Math.min(Math.max((elo - chartStartRating) / (bars.length * ratingPerBar), 0), 1)
 
   return (
@@ -175,7 +177,7 @@ function Spread({ bars, rating, playersFromHere, total, topRating, onPick, onPre
             className="flex h-full min-w-0 flex-1 items-end"
           >
             <span
-              className={`w-full rounded-t-[0.125rem] transition-[height,opacity] duration-200 ease-out ${isCounted(bar) ? '' : 'opacity-45'}`}
+              className={`w-full rounded-t-[0.125rem] transition-[height,opacity] duration-200 ease-out ${isCounted(bar) || bar === ownBar ? '' : 'opacity-45'}`}
               style={{ height: `${Math.max(1, (bar.players / highest) * 100)}%`, backgroundColor: bar.colour }}
             />
           </button>

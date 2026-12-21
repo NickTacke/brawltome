@@ -48,7 +48,7 @@ function HourCell({ time, games, colour, isNow, isMain }: HourCellProps) {
     >
       {isHovered && (
         <div className="numeric pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 rounded-control border border-line bg-ink px-2 py-1 text-xs whitespace-nowrap text-soft">
-          <span className="font-bold text-strong">{time}</span> {formatGrouped(games)} games
+          <span className="font-bold text-strong">{time}</span> {formatGrouped(games)} games by the top 1,000
         </div>
       )}
     </div>

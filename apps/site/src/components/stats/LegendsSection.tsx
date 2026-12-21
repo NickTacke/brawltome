@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { formatGrouped } from '../player/player-format'
 import { TileGrid } from '../player/TileGrid'
 import { regionOption } from '../regions'
@@ -8,16 +7,7 @@ import { LegendDetail } from './LegendDetail'
 import { movedLegends, risesAndFalls } from './legend-metrics'
 import { Choices, StatsSection } from './StatsSection'
 import type { LegendStats, RegionChoice } from './stats-data'
-import {
-  fromTo,
-  isChangeClear,
-  legendShare,
-  legendsByShare,
-  percent,
-  pickRegion,
-  shareChange,
-  stats,
-} from './stats-data'
+import { fromTo, legendShare, legendsByShare, percent, pickRegion, shareChange, stats } from './stats-data'
 import { WeaponFilter } from './WeaponFilter'
 
 type View = 'change' | 'picks'
@@ -39,24 +29,6 @@ function sampleNote(region: RegionChoice, shown: RegionChoice): string {
   const players = shown === 'all' ? stats.players : stats.regionPlayers[shown]
 
   return `${formatGrouped(players)} Plat and Diamond players`
-}
-
-function LegendCard({ legend, region }: { legend: LegendStats; region: RegionChoice }) {
-  const last = percent(legend.lastSeason[region].last)
-
-  return (
-    <div className="flex items-center gap-3">
-      <img src={legendAvatarUrl(legend.key)} alt="" className="size-12 rounded-md bg-raised object-cover" />
-      <div>
-        <div className="font-bold text-strong">{legend.name}</div>
-        <div className="text-xs text-soft">{legend.weapons.join(' and ')}</div>
-        <div className="numeric mt-0.5 text-xs text-soft">
-          <span className="font-bold text-strong">{percent(legendShare(legend, region))}</span> of games,{' '}
-          {isChangeClear(legend, region) ? `was ${last}` : 'same as last season'}
-        </div>
-      </div>
-    </div>
-  )
 }
 
 type LegendTilesProps = {
@@ -87,8 +59,6 @@ function LegendTiles({ legends, region, kind, sizeOf }: LegendTilesProps) {
           isSelected={isSelected}
         />
       )}
-      isCardHintShown={false}
-      renderCard={(legend) => <LegendCard legend={legend} region={region} />}
       renderDetail={(legend, close) => <LegendDetail legend={legend} region={region} onClose={close} />}
     />
   )

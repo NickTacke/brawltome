@@ -22,12 +22,13 @@ function Figure({ label, note, children }: { label: string; note: string; childr
 }
 
 function RegionShares({ legend }: { legend: LegendStats }) {
-  const highest = Math.max(...coveredRegions.map((key) => legend.regionShare[key]), 0.001)
+  const regions = coveredRegions.toSorted((left, right) => legend.regionShare[right] - legend.regionShare[left])
+  const highest = Math.max(...regions.map((key) => legend.regionShare[key]), 0.001)
 
   return (
     <div className="w-full max-w-80">
-      <div className={`${statLabel} mb-1`}>Pick rate, biggest regions</div>
-      {coveredRegions.map((key) => (
+      <div className={`${statLabel} mb-1`}>Pick rate in the biggest regions</div>
+      {regions.map((key) => (
         <div key={key} className="flex h-6 items-center gap-3 text-sm">
           {regionOption(key)?.flag}
           <span className="w-20 font-semibold text-text">{regionOption(key)?.label}</span>
