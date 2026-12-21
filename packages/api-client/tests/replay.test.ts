@@ -36,7 +36,7 @@ describe('getReplay', () => {
   test('is parsing while the parse is queued, with one request', async () => {
     const { client, requests } = clientFor([jsonResponse(parseBody('queued'))])
 
-    expect(await client.getReplay(parseId)).toEqual({ state: 'parsing', id: parseId })
+    expect<unknown>(await client.getReplay(parseId)).toEqual({ state: 'parsing', id: parseId })
     expect(requests).toHaveLength(1)
   })
 
@@ -47,8 +47,8 @@ describe('getReplay', () => {
       jsonResponse(parseBody('done', artBody('queued'))),
     ])
 
-    expect(await client.getReplay(parseId)).toEqual({ state: 'drawing', id: parseId, match })
-    expect(await client.getReplay(parseId)).toEqual({ state: 'drawing', id: parseId, match })
+    expect<unknown>(await client.getReplay(parseId)).toEqual({ state: 'drawing', id: parseId, match })
+    expect<unknown>(await client.getReplay(parseId)).toEqual({ state: 'drawing', id: parseId, match })
 
     expect(requests.map((request) => new URL(request.url).pathname)).toEqual([
       `/v1/replay-api/parses/${parseId}`,
@@ -64,7 +64,7 @@ describe('getReplay', () => {
       jsonResponse(timeline),
     ])
 
-    expect(await client.getReplay(parseId)).toEqual({
+    expect<unknown>(await client.getReplay(parseId)).toEqual({
       state: 'ready',
       id: parseId,
       match,
@@ -122,9 +122,29 @@ describe('getReplay', () => {
     expect(first).toEqual(second)
     expect(requests).toHaveLength(1)
   })
+
+  test('a failed read is not kept, so the next ask reads again', async () => {
+    const { client, requests } = clientFor([jsonResponse({}, 500), jsonResponse(parseBody('queued'))])
+
+    await expect(client.getReplay(parseId)).rejects.toThrow()
+    expect((await client.getReplay(parseId)).state).toBe('parsing')
+    expect(requests).toHaveLength(2)
+  })
 })
 
 describe('waitForReplay', () => {
+  test('stops waiting on a read that hangs once the signal aborts', async () => {
+    const mock = createFetchMock([() => new Response(new ReadableStream())])
+    const client = createClient({ key, fetch: mock.fetch })
+    const controller = new AbortController()
+    const waiting = client.waitForReplay(parseId, { signal: controller.signal })
+
+    await settle()
+    controller.abort(new Error('left the page'))
+
+    await expect(waiting).rejects.toThrow('left the page')
+  })
+
   test('polls until the replay is ready', async () => {
     jest.useFakeTimers()
 

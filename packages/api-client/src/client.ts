@@ -42,6 +42,15 @@ function isFinished(parse: ReplayParse): boolean {
   return finishedStatuses.has(parse.status)
 }
 
+// a read shared with other callers carries on for them, so a wait that is cancelled stops waiting on it instead
+function untilAborted<T>(read: Promise<T>, signal: AbortSignal): Promise<T> {
+  const aborted = new Promise<never>((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+  })
+
+  return Promise.race([read, aborted])
+}
+
 function isSettled(replay: Replay): boolean {
   return replay.state === 'ready' || replay.state === 'failed'
 }
@@ -107,6 +116,7 @@ export function createClient(options: ClientOptions): BrawltomeClient {
     getTimeline,
     getArt,
     getReplay,
-    waitForReplay: (id, waitOptions = {}) => waitUntilFinished(() => getReplay(id), isSettled, waitOptions),
+    waitForReplay: (id, waitOptions = {}) =>
+      waitUntilFinished((signal) => untilAborted(getReplay(id), signal), isSettled, waitOptions),
   }
 }

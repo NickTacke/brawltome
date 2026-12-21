@@ -52,7 +52,7 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 | --- | --- | --- |
 | `parsing` | `id` | the file is being read, about 10 s |
 | `drawing` | `match` | BrawlTome is drawing the legends and the map, about a minute |
-| `ready` | `match`, `timeline`, `art` | everything to play it back. It doesn't change, so it can be cached |
+| `ready` | `match`, `timeline`, `art` | everything to play it back |
 | `failed` | `reason`, `match` when it was read | it can't be played back |
 
 | `reason` | Means |
@@ -64,9 +64,14 @@ export const replay = async (id: string) => Response.json(await brawltome.getRep
 | `no-art` | BrawlTome draws only ranked games |
 | `art-failed` | drawing the match failed |
 
-A poll while the art is drawn costs one request: the client keeps the match of the last 200 replays it read, and
-two asks for one replay at once share one read. `waitForReplay(id, options?)` polls until the replay is `ready` or
-`failed`, for scripts.
+Within one running process, a poll while the art is drawn costs one request: the client keeps the match of the 200
+replays it read last, and two asks for one replay at once share one read. A fresh process, such as a new serverless
+instance, reads the match once more. `waitForReplay(id, options?)` polls until the replay is `ready` or `failed`, for
+scripts.
+
+The match and timeline of a `ready` replay don't change, but its art moves when BrawlTome redraws it, so keep the
+answer for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeApiError`; answer with its
+`status` so the viewer can say what happened.
 
 ## API
 

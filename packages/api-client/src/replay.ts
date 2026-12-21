@@ -41,7 +41,11 @@ export function createReplayReader(reads: ReplayReads): (id: string) => Promise<
   async function matchOf(id: string): Promise<ReplayMatch> {
     const kept = matches.get(id)
 
+    // read again, so the replay read longest ago is the first to go
     if (kept) {
+      matches.delete(id)
+      matches.set(id, kept)
+
       return kept
     }
 
@@ -49,12 +53,10 @@ export function createReplayReader(reads: ReplayReads): (id: string) => Promise<
 
     matches.set(id, data.match)
 
-    if (matches.size > keptMatches) {
-      const oldest = matches.keys().next().value
+    const oldest = matches.keys().next().value
 
-      if (oldest !== undefined) {
-        matches.delete(oldest)
-      }
+    if (matches.size > keptMatches && oldest !== undefined) {
+      matches.delete(oldest)
     }
 
     return data.match
