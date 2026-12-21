@@ -33,7 +33,8 @@ function poll(operationId: string): RefreshOutcomeContract {
   return { outcome: 'alreadyRefreshing', operationId, retry: { kind: 'poll', afterSeconds: 2 } }
 }
 
-// false only for an expired reservation nobody was charged for: reserving again expires it and makes a new one
+// false only for an expired reservation nobody was charged for: reserving again expires it and makes a new one. an
+// expired one the requester was charged for is activated by the worker's interactive-admissions planner
 async function isStillActive(request: InteractiveClanRefreshRequest, active: ActiveClanRefresh): Promise<boolean> {
   if (!active.awaitingAdmission) {
     return true

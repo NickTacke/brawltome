@@ -102,6 +102,35 @@ describe('requestInteractiveClanRefresh', () => {
     expect(charges).toEqual([])
   })
 
+  test('waits on a live reservation, and on an expired one the requester was charged for, without changing it', async () => {
+    for (const [clanId, reservationTtlSeconds, isCharged] of [
+      [2008, 30, false],
+      [2009, 30, true],
+      [2010, 0, true],
+    ] as const) {
+      const reserved = await reserveUnactivated(clanId, reservationTtlSeconds)
+
+      if (reserved.outcome !== 'reserved') {
+        throw new Error('expected the reservation')
+      }
+
+      let asked = false
+
+      const outcome = await clanRefresh(clanId, {
+        hasAdmission: async () => isCharged,
+        resolveRequester: () => {
+          asked = true
+
+          return { refusal: verificationRequired }
+        },
+      })
+
+      expect(outcome).toMatchObject({ outcome: 'alreadyRefreshing', operationId: reserved.operationId })
+      expect(asked).toBe(false)
+      expect(await readOperation(reserved.operationId)).toMatchObject({ status: 'awaiting_admission' })
+    }
+  })
+
   test('replaces an expired reservation nobody was charged for', async () => {
     const expired = await reserveUnactivated(2004, 0)
     const expiredId = expired.outcome === 'reserved' ? expired.operationId : ''
