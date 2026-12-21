@@ -7,7 +7,7 @@ import {
 } from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import { createClanRefreshReservations, createPostgresClans } from '@brawltome/clan'
-import type { Migration, ModuleRuntime } from '@brawltome/foundation'
+import type { Migration } from '@brawltome/foundation'
 import { checkModuleList, createS3ObjectStore, listPublicApiSections } from '@brawltome/foundation'
 import {
   createPlayerRefreshReservations,
@@ -36,6 +36,7 @@ import { createDesktopRefresher } from './desktop/request-refresh'
 import { createHealthRoutes } from './health-routes'
 import { jobContracts } from './job-contracts'
 import { createModuleLogger } from './module-logger'
+import type { ApiRuntime } from './modules'
 import { apiModules } from './modules'
 import { createDiscordBotProcedures } from './orpc/discord-bot'
 import { createOrpcRoutes } from './orpc/mount'
@@ -115,7 +116,7 @@ const replayArt = replayConfig.art
 
 const moduleLogger = createModuleLogger(telemetry.logger)
 
-const moduleRuntime: ModuleRuntime = {
+const moduleRuntime: ApiRuntime = {
   database,
   logger: moduleLogger,
   metrics: telemetry.metrics,
@@ -123,8 +124,10 @@ const moduleRuntime: ModuleRuntime = {
   replayOperatorAccountIds: replayConfig.operatorAccountIds,
   replaysOpen: replayConfig.isOpen,
   replayArt,
-  admitApiClient: ({ clientId, requestLimitPerWindow }) =>
-    requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),
+  replayApi: {
+    admitApiClient: ({ clientId, requestLimitPerWindow }) =>
+      requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),
+  },
 }
 
 const postgresReadiness = createPostgresReadiness(

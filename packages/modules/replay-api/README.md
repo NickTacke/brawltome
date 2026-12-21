@@ -39,7 +39,7 @@ site a new key, revoke the old one and create again.
 ## Procedures
 
 All five take the key as a bearer token, and each counts against the request budget on the client's row
-(`admitApiClient`). The four that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
+(`replayApi.admitApiClient`). The four that take a parse id answer `INVALID_ID` (400) for one that isn't a UUID, after the
 key is checked.
 
 - `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
@@ -64,9 +64,9 @@ key is checked.
 - `replayArt` on the module runtime, when the process has an art bucket. Without one every parse reads as having
   no art.
 - The API reads the bearer token into the request context (`apiKey`).
-- `admitApiClient` on the module runtime: request-admission's `api-client` actor, which counts the request against
-  the client's `request_limit_per_window`. The window is request-admission's, 15 minutes, and is the same for every
-  client.
+- `replayApi.admitApiClient` on its runtime (`ReplayApiRuntime`): request-admission's `api-client` actor, which counts
+  the request against the client's `request_limit_per_window`. The window is request-admission's, 15 minutes, and is
+  the same for every client.
 
 ## Layout
 
@@ -76,6 +76,7 @@ key is checked.
 - `accept-encoding.ts`: whether the caller's `Accept-Encoding` takes a gzipped body
 - `parse-state.ts`: a parse as its client sees it
 - `api/procedures.ts`: the five procedures
+- `api/runtime.ts`: `ReplayApiRuntime`, what the API process hands the procedures
 - `api/reference.ts`: the module's section of the public API reference
 - `cli.ts` and `scripts/client.ts`: the `replay-api-client` command
 - `migrations/`, `db/tables.ts`, `tests/`

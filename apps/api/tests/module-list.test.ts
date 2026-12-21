@@ -9,6 +9,7 @@ import { replayApiModule } from '@brawltome/replay-api'
 import { replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
+import type { ApiRuntime } from '../src/modules'
 import { apiModules } from '../src/modules'
 import { createOrpcRoutes } from '../src/orpc/mount'
 import type { OrpcRouter } from '../src/orpc/router'
@@ -19,15 +20,15 @@ import type { VisitorViewDependencies } from '../src/orpc/visitor-views'
 import { createVisitorViewProcedures } from '../src/orpc/visitor-views'
 import { workerModules } from '../src/worker-modules'
 
-function without(modules: readonly BrawltomeModule[], left: BrawltomeModule): BrawltomeModule[] {
+function without<TModule extends BrawltomeModule>(modules: readonly TModule[], left: BrawltomeModule): TModule[] {
   return modules.filter((module) => module !== left)
 }
 
 // building the procedures only hands the database to them; nothing here calls a handler that would read it
-const runtime: ModuleRuntime = {
+const runtime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
-  admitApiClient: async () => ({ outcome: 'admitted' }),
+  replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
 }
 
 // the same goes for the api's own procedures and what they are handed
@@ -135,7 +136,7 @@ describe('oRPC router built from a module list', () => {
   })
 
   test("refuses a module named like one of the api's own groups", () => {
-    const refreshModule: BrawltomeModule = { name: 'refresh', dependsOn: [], migrations: [] }
+    const refreshModule = { name: 'refresh', dependsOn: [], migrations: [] } satisfies BrawltomeModule
 
     expect(() => createOrpcRouter([...apiModules, refreshModule], runtime, { refresh })).toThrow(
       "module refresh has the name of one of the api's own procedure groups",
@@ -149,6 +150,17 @@ describe('oRPC router built from a module list', () => {
     const unservedKey: keyof OrpcRouter = 'nothing'
 
     expect(servedKeys).not.toContain(unservedKey)
+  })
+
+  test('needs the runtime part each listed module asks for', () => {
+    const sharedRuntime: ModuleRuntime = { database: {} as Database, logger: silentLogger }
+
+    // @ts-expect-error replay-api's procedures need runtime.replayApi
+    createOrpcRouter(apiModules, sharedRuntime, {})
+
+    const router = createOrpcRouter([clanModule], sharedRuntime, {})
+
+    expect(Object.keys(router).sort()).toEqual(['clan', 'status'])
   })
 
   test('has no clan key without the clan module, and still answers /v1/status', async () => {

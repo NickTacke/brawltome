@@ -6,7 +6,7 @@ import {
   replayParseSchema,
   replayTimelineSchema,
 } from '@brawltome/contracts'
-import type { ModuleRuntime, ObjectStore } from '@brawltome/foundation'
+import type { ObjectStore } from '@brawltome/foundation'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import { readExtract, readParseArt, readReplayData, readReplayTimeline } from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
@@ -21,6 +21,7 @@ import { describeParse } from '../parse-state'
 import { findParseDigest } from '../parses'
 import type { SubmitRefusal } from '../submit'
 import { submitParse } from '../submit'
+import type { ReplayApiRuntime } from './runtime'
 
 const tags = ['replay-api']
 const keySecurity = [{ [apiKeySecuritySchemeName]: [] }]
@@ -90,12 +91,8 @@ const gzippedJsonOutput = z.object({
 })
 
 // what the sites we invite call with their key, server to server
-export function createReplayApiProcedures(runtime: ModuleRuntime) {
-  const { database, admitApiClient } = runtime
-
-  if (!admitApiClient) {
-    throw new Error('replay-api needs admitApiClient on the module runtime')
-  }
+export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
+  const { database, replayApi } = runtime
 
   function objectStore(): ObjectStore {
     if (!runtime.objectStore) {
@@ -136,7 +133,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       }
 
       const { id, requestLimitPerWindow } = authentication.client
-      const admission = await admitApiClient({ clientId: id, requestLimitPerWindow })
+      const admission = await replayApi.admitApiClient({ clientId: id, requestLimitPerWindow })
 
       if (admission.outcome === 'rate-limited') {
         throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })

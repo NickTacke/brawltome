@@ -1,7 +1,7 @@
 import type { BrawltomeModule, ModuleRuntime } from '@brawltome/foundation'
 import type { AnyContractRouter } from '@orpc/contract'
 import type { Router } from '@orpc/server'
-import type { apiModules } from '../modules'
+import type { ApiRuntime, apiModules } from '../modules'
 import type { OrpcContext } from './context'
 import type { createDiscordBotProcedures } from './discord-bot'
 import type { createSiteVisitProcedures } from './site-visits'
@@ -9,7 +9,9 @@ import { status } from './status'
 import type { createVisitorRefreshProcedures } from './visitor-refresh'
 import type { createVisitorViewProcedures } from './visitor-views'
 
-type ModuleWithRoutes = BrawltomeModule & { routes: NonNullable<BrawltomeModule['routes']> }
+type ModuleWithRoutes<TRuntime extends ModuleRuntime = never> = BrawltomeModule<TRuntime> & {
+  routes: NonNullable<BrawltomeModule<TRuntime>['routes']>
+}
 
 // read from the list's own type, so a client of the router sees each module's procedures with their real types
 type ModuleProcedures<TModules extends readonly BrawltomeModule[]> = {
@@ -26,7 +28,9 @@ export type ServedApiProcedures = {
   visits: ReturnType<typeof createSiteVisitProcedures>
 }
 
-function hasRoutes(module: BrawltomeModule): module is ModuleWithRoutes {
+function hasRoutes<TRuntime extends ModuleRuntime>(
+  module: BrawltomeModule<TRuntime>,
+): module is ModuleWithRoutes<TRuntime> {
   return module.routes !== undefined
 }
 
@@ -39,12 +43,13 @@ function checkNoNameClash(modules: readonly BrawltomeModule[], apiProcedures: Ap
   }
 }
 
-// every listed module's procedures go under that module's name
-export function createOrpcRouter<TModules extends readonly BrawltomeModule[], TApiProcedures extends ApiProcedures>(
-  modules: TModules,
-  runtime: ModuleRuntime,
-  apiProcedures: TApiProcedures,
-) {
+// every listed module's procedures go under that module's name. the runtime has to carry the part each listed module
+// asks for, so leaving one out fails the build
+export function createOrpcRouter<
+  TRuntime extends ModuleRuntime,
+  TModules extends ReadonlyArray<BrawltomeModule<TRuntime>>,
+  TApiProcedures extends ApiProcedures,
+>(modules: TModules, runtime: TRuntime, apiProcedures: TApiProcedures) {
   checkNoNameClash(modules, apiProcedures)
 
   const moduleEntries = modules.filter(hasRoutes).map((module) => [module.name, module.routes(runtime)])
@@ -53,4 +58,4 @@ export function createOrpcRouter<TModules extends readonly BrawltomeModule[], TA
   return { status, ...apiProcedures, ...moduleProcedures }
 }
 
-export type OrpcRouter = ReturnType<typeof createOrpcRouter<typeof apiModules, ServedApiProcedures>>
+export type OrpcRouter = ReturnType<typeof createOrpcRouter<ApiRuntime, typeof apiModules, ServedApiProcedures>>

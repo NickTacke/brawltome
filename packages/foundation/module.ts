@@ -11,12 +11,14 @@ export type PublicApiSection = {
   description: string
 }
 
-export type BrawltomeModule = {
+// routes gets the shared runtime, plus a part of the module's own when it needs more. the default, never, takes every
+// module, so a list that never calls routes names no runtime
+export type BrawltomeModule<TRuntime extends ModuleRuntime = never> = {
   name: string
   dependsOn: readonly string[]
   migrations: readonly Migration[]
   // runs once at startup; the API serves the procedures it returns under the module's name
-  routes?: (runtime: ModuleRuntime) => ModuleRouter
+  routes?: (runtime: TRuntime) => ModuleRouter
   publicApi?: PublicApiSection
 }
 
