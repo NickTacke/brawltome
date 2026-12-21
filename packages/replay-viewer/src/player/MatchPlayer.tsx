@@ -368,7 +368,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
-  const isIdle = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
+  const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
   useFrameDrawing({
     canvasRef,
@@ -470,6 +470,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       stage={stage}
       bar={bar}
       isIdle={isIdle}
+      isWaking={isWaking}
     >
       {props.children}
     </ViewerShell>
