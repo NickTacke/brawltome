@@ -103,6 +103,7 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar adds 48 px below it |
 | `onSeek` | `(step: number) => void` | | a seek the viewer's own controls or keys made: the track, a key, a marker, play at the end starting again. With the step it moved to, or asked for through `onStepChange` when the page owns the step, and before `onMarkerSelect`. Not the clock, nor the handle's calls |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
+| `children` | `ReactNode` | | the page's own content, under the control bar inside the viewer, so it goes fullscreen with it. In fullscreen the stage shrinks to leave room for it |
 | `className`, `style` | | | on the outer element |
 
 Each value with a `default…` prop can be left to the viewer, or owned by the page: pass the value and its `on…Change`,
@@ -149,10 +150,10 @@ speed when the viewer is narrow.
 
 ## Keyboard
 
-The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus. A click on the
-stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out, and
-the page's markers above it; with the track focused, the arrow keys move a second and Page Up and Page Down ten, even
-with `keyboard` off.
+The viewer takes keys while focus is inside it, except while typing into a field, or after it was clicked while nothing
+else has focus. A click on the stage plays or pauses, unless `controls` is off. The track marks each KO in the colour
+of the player knocked out, and the page's markers above it; with the track focused, the arrow keys move a second and
+Page Up and Page Down ten, even with `keyboard` off.
 
 | Key | |
 | --- | --- |

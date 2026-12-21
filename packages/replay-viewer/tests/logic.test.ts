@@ -267,8 +267,8 @@ test('the game camera plays at the playback speed, built once per speed', () => 
 
 test('the theme properties are read with their defaults, never declared, so a parent can set them', () => {
   expect(VIEWER_CSS).not.toMatch(/--btv-[a-z-]+\s*:/)
-  // all but the stage's shape, which the viewer sets on the stage itself
-  expect(VIEWER_CSS).not.toMatch(/var\(--btv-(?!aspect\))[a-z-]+\)/)
+  // all but the stage's shape and the room under it, which the viewer sets on its own elements
+  expect(VIEWER_CSS).not.toMatch(/var\(--btv-(?!(aspect|reserved)\))[a-z-]+\)/)
   expect(VIEWER_CSS).toContain(`background: var(--btv-background, ${THEME_DEFAULTS.background})`)
 })
 

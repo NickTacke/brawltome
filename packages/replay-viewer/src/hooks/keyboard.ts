@@ -88,11 +88,27 @@ export function actionOfKey(key: string, isShift: boolean): KeyAction | undefine
 
 const sliderKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
 
-// keys a focused control handles itself: a button or checkbox takes Space and Enter, a select its arrows, the track
-// its slider keys
+// keys a focused control handles itself: a field all of them, a button or checkbox Space and Enter, a select its
+// arrows, the track its slider keys
+// inputs that take whatever is typed; a checkbox or a range takes only its own keys
+const typedInputs = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number'])
+
+// a field the visitor types into, such as one the page puts inside the viewer, keeps every key
+function isTypedInto(target: HTMLElement): boolean {
+  if (target instanceof HTMLTextAreaElement || target.isContentEditable) {
+    return true
+  }
+
+  return target instanceof HTMLInputElement && typedInputs.has(target.type)
+}
+
 function isOwnKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
+  }
+
+  if (isTypedInto(target)) {
+    return true
   }
 
   if (target.getAttribute('role') === 'slider') {

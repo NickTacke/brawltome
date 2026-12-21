@@ -1098,6 +1098,48 @@ describe('the control bar', () => {
   })
 })
 
+describe('the page inside the frame', () => {
+  test('sits under the bar, and the stage leaves room for both in fullscreen', () => {
+    render({ children: <p className="page-card">Big punish</p> })
+
+    const root = container.querySelector<HTMLElement>('.btv')
+    const page = root?.lastElementChild
+
+    expect(page?.className).toBe('btv-page')
+    expect(page?.textContent).toBe('Big punish')
+    expect(page?.previousElementSibling?.className).toBe('btv-controls')
+
+    // happy-dom gives every element a height of 360
+    expect(root?.style.getPropertyValue('--btv-reserved')).toBe(`${48 + 360}px`)
+  })
+
+  test('without it, the stage leaves room for the bar alone, or nothing with the controls off', () => {
+    const { rerender } = render()
+
+    expect(container.querySelector<HTMLElement>('.btv')?.style.getPropertyValue('--btv-reserved')).toBe('48px')
+
+    rerender({ controls: false })
+
+    expect(container.querySelector<HTMLElement>('.btv')?.style.getPropertyValue('--btv-reserved')).toBe('0px')
+  })
+
+  test('a field inside it keeps the keys typed into it', () => {
+    const { handle } = render({ children: <input aria-label="Note" /> })
+    const field = container.querySelector('input[aria-label="Note"]')
+
+    if (!(field instanceof HTMLInputElement)) {
+      throw new Error('no field')
+    }
+
+    field.focus()
+    press('k')
+    press('l')
+
+    expect(stepOf(handle)).toBe(0)
+    expect(button('Play')).toBeDefined()
+  })
+})
+
 describe('the public viewer', () => {
   const lineupMatch: ReplayMatchInput = {
     mapName: 'Shadowscar Landing',

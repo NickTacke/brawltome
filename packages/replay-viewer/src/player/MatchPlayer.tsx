@@ -1,6 +1,6 @@
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
 import { stepAt, stepMsOf } from '@brawltome/replay-core'
-import type { CSSProperties, Ref, RefObject } from 'react'
+import type { CSSProperties, ReactNode, Ref, RefObject } from 'react'
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
@@ -78,6 +78,8 @@ export type ViewOptions = {
   onError?: (error: Error) => void
   className?: string
   style?: CSSProperties
+  // the page's own content, under the control bar inside the viewer, so it goes fullscreen with it
+  children?: ReactNode
 }
 
 export type MatchPlayerProps = ViewOptions & {
@@ -255,7 +257,9 @@ function DrawFailed(props: MatchPlayerProps) {
       aspectRatio={props.aspectRatio ?? GAME_ASPECT_RATIO}
       stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} />}
       bar={bar}
-    />
+    >
+      {props.children}
+    </ViewerShell>
   )
 }
 
@@ -429,7 +433,9 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       aspectRatio={aspectRatio}
       stage={stage}
       bar={bar}
-    />
+    >
+      {props.children}
+    </ViewerShell>
   )
 }
 
