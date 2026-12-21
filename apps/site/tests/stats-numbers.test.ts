@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { busiestStretch, busyStep, hourText, stretchText, toLocalHours } from '../src/components/stats/busiest-hours'
-import { gamesGroups } from '../src/components/stats/games-played'
 import {
   ladderBars,
   ladderTiers,
@@ -114,23 +113,5 @@ describe('likely region', () => {
     ['UTC', 'EU'],
   ] as const)('%s plays on %s', (timeZone, region) => {
     expect(likelyRegion(timeZone)).toBe(region)
-  })
-})
-
-describe('games played', () => {
-  const playersByGames = Array.from({ length: 302 }, () => 0)
-    .with(10, 50)
-    .with(14, 10)
-    .with(15, 30)
-    .with(301, 10)
-
-  test('groups players by their games and keeps the busiest ones in the last group', () => {
-    expect(gamesGroups(playersByGames)).toEqual([
-      { label: '10–19', share: 0.9 },
-      { label: '20–49', share: 0 },
-      { label: '50–99', share: 0 },
-      { label: '100–199', share: 0 },
-      { label: '200+', share: 0.1 },
-    ])
   })
 })

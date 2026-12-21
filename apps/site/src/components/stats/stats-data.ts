@@ -35,9 +35,6 @@ type Stats = {
   legends: LegendStats[]
   weapons: string[]
   modes: Record<LadderMode, Record<RankedRegion, Ladder>>
-  // ranked 1v1 players by their number of games, the last one holds everyone above
-  playersByGames: Record<RankedRegion, number[]>
-  alsoIn2v2: Record<RankedRegion, number>
   // ranked 1v1 games by utc hour over the last day, among the top 1,000
   hours: Record<RankedRegion, number[]>
 }
@@ -71,10 +68,6 @@ export function ladderOf(mode: LadderMode, region: RegionChoice): Ladder {
     games: addUp(ladders.map(({ games }) => games)),
     wins: addUp(ladders.map(({ wins }) => wins)),
   }
-}
-
-export function playersByGames(region: RegionChoice): number[] {
-  return addUp(regionsIn(region).map((key) => stats.playersByGames[key]))
 }
 
 export const regionsBySize = regionOptions
