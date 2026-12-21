@@ -78,6 +78,7 @@ describe('oRPC router built from a module list', () => {
       'ranking',
       'replay-api',
       'replays',
+      'statistics',
       'status',
     ])
 
@@ -117,6 +118,7 @@ describe('oRPC router built from a module list', () => {
       'seasonStarts',
       'mostPlayedLegends',
       'metaLegends',
+      'rankedLadders',
     ])
 
     expect(Object.keys(router.ranking)).toEqual([
@@ -125,7 +127,11 @@ describe('oRPC router built from a module list', () => {
       'leaderboardPage',
       'recentActivityPage',
       'recentActivityMovers',
+      'dayClimbers',
+      'hourlyGames',
     ])
+
+    expect(Object.keys(router.statistics)).toEqual(['seasonLegends'])
   })
 
   test("puts the api's own procedures beside the modules", () => {
@@ -187,6 +193,7 @@ describe('oRPC router built from a module list', () => {
       'ranking',
       'replay-api',
       'replays',
+      'statistics',
       'status',
     ])
 
