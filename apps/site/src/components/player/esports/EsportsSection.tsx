@@ -30,7 +30,7 @@ function Place({ placement, sizeClass }: { placement: number; sizeClass: string 
 
   return (
     <span
-      className={`flex items-baseline leading-none font-black tracking-tight tabular-nums ${placementColour(placement)}`}
+      className={`flex items-baseline leading-none font-bold tracking-tight tabular-nums ${placementColour(placement)}`}
     >
       <span className={sizeClass}>{place.slice(0, -2)}</span>
       <span className="text-xs">{place.slice(-2)}</span>

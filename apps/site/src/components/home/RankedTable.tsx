@@ -2,9 +2,9 @@ import type { ReactNode } from 'react'
 import { stripedTableStyle } from '../table-styles'
 
 const placeColours: Record<number, string> = {
-  1: 'font-black text-gold',
-  2: 'font-black text-silver',
-  3: 'font-black text-bronze',
+  1: 'font-bold text-gold',
+  2: 'font-bold text-silver',
+  3: 'font-bold text-bronze',
 }
 
 const columnLabelBase =

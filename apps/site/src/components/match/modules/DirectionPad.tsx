@@ -15,7 +15,7 @@ export function DirectionPad({ habit, accent }: { habit: Habit; accent: string }
       <span
         key={option.key}
         title={`${option.label}: ${option.count}`}
-        className="flex aspect-square items-center justify-center rounded-md text-xs font-black text-ink tabular-nums"
+        className="flex aspect-square items-center justify-center rounded-md text-xs font-bold text-ink tabular-nums"
         style={{ backgroundColor: `color-mix(in srgb, ${colour} ${Math.round(strength * 100)}%, transparent)` }}
       >
         {option.count > 0 ? option.count : ''}

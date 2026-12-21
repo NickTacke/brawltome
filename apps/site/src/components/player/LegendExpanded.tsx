@@ -70,7 +70,7 @@ function RankedSummary({ ranked }: { ranked: RankedLegend }) {
         <div className="min-w-0">
           <div className="truncate font-bold text-text">{tierName(ranked.tier)}</div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-2xl leading-none font-black tracking-tight text-strong">
+            <span className="text-2xl leading-none font-bold tracking-tight text-strong">
               {formatGrouped(ranked.rating)}
             </span>
             {ranked.games > 0 && (

@@ -63,7 +63,7 @@ function EveryonesMatches({ recent, now, action }: EveryonesMatchesProps) {
   return (
     <div className="mx-auto max-w-5xl py-8">
       <div className="mb-6 flex items-baseline justify-between gap-4">
-        <h1 className="text-4xl leading-[1.15] font-black tracking-tight text-strong">Matches</h1>
+        <h1 className="text-4xl leading-[1.15] font-bold tracking-tight text-strong">Matches</h1>
         {action}
       </div>
       <MatchList title="Recent matches" list="recent" page={recent} yourId={null} now={now} empty={<NoMatchesYet />} />
@@ -167,7 +167,7 @@ function DropZone({ upload, children }: { upload: ReplayUpload; children: ReactN
       {children}
       {isDragging && (
         <div className="pointer-events-none fixed inset-4 z-50 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-ink/80">
-          <span className="text-2xl font-black text-strong">Drop to upload</span>
+          <span className="text-2xl font-bold text-strong">Drop to upload</span>
         </div>
       )}
     </section>

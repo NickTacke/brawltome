@@ -48,7 +48,7 @@ function RatingAndRecord({ row }: { row: PinnedPlayerRow }) {
     <>
       <img src={rankBanner(row.tier)} alt="" className="h-11 w-8 shrink-0 object-contain max-sm:hidden" />
       <div className="w-20 shrink-0 text-right">
-        <div className="text-xl leading-none font-black tracking-tight text-strong tabular-nums">
+        <div className="text-xl leading-none font-bold tracking-tight text-strong tabular-nums">
           {row.rating === null ? '—' : formatWhole(row.rating)}
         </div>
         {row.peakRating !== null && (

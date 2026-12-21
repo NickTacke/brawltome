@@ -19,7 +19,7 @@ function Line({ line, isOwn, ownPick }: LineProps) {
     <span className="block min-w-0">
       <span className="flex items-center gap-2">
         <LegendMark player={matchPlayer.player} slot={matchPlayer.slot} className="size-5 rounded-sm" />
-        <span className={`w-11 shrink-0 text-base leading-none font-black tracking-tight tabular-nums ${accent.text}`}>
+        <span className={`w-11 shrink-0 text-base leading-none font-bold tracking-tight tabular-nums ${accent.text}`}>
           {habit.total > 0 ? formatShare(habit.share) : '–'}
         </span>
         <span className={`min-w-0 truncate text-sm font-bold ${pickStyle}`}>{habit.top?.label ?? 'Never came up'}</span>

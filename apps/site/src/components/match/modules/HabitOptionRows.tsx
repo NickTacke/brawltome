@@ -32,7 +32,7 @@ export function HabitOptionRows({ habit }: { habit: Habit }) {
             {option.label}
           </span>
           <span className="text-right numeric text-soft">{option.count}</span>
-          <span className="text-right font-black tracking-tight text-strong tabular-nums">
+          <span className="text-right font-bold tracking-tight text-strong tabular-nums">
             {formatShare(option.count / habit.total)}
           </span>
           <span className="text-right numeric text-soft">{option.punished}</span>

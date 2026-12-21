@@ -45,7 +45,7 @@ export function OpeningKindList({ way, records, selected, onSelect }: OpeningKin
       <div className="flex items-baseline justify-between gap-3 px-3">
         <h3 className="font-bold text-text">{title}</h3>
         <span className="text-[0.8125rem] text-soft tabular-nums">
-          <span className="font-black text-strong">{total}</span> {total === 1 ? 'time' : 'times'}
+          <span className="font-bold text-strong">{total}</span> {total === 1 ? 'time' : 'times'}
         </span>
       </div>
       <div className="mt-1.5">
@@ -61,7 +61,7 @@ export function OpeningKindList({ way, records, selected, onSelect }: OpeningKin
             <span className="flex items-baseline gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate font-semibold text-text">{record.label}</span>
               <span className="text-xs text-soft tabular-nums">{timesText(count(record))}</span>
-              <span className="w-9 text-right font-black tracking-tight text-strong tabular-nums">
+              <span className="w-9 text-right font-bold tracking-tight text-strong tabular-nums">
                 {formatDamage(damage(record))}
               </span>
             </span>

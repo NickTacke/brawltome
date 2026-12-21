@@ -22,7 +22,7 @@ export function MatchIdentity({ insights, mapImage }: { insights: MatchInsights;
     <div className="flex items-center gap-4">
       {hasPicture ? <MapPicture image={mapImage} /> : null}
       <div className="min-w-0">
-        <h1 className={`leading-[1.15] font-black tracking-tight text-strong ${hasPicture ? 'text-2xl' : 'text-4xl'}`}>
+        <h1 className={`leading-[1.15] font-bold tracking-tight text-strong ${hasPicture ? 'text-2xl' : 'text-4xl'}`}>
           {summary.mapName}
         </h1>
         <div className="mt-1 text-sm leading-snug font-semibold text-text">{queueName(insights)}</div>

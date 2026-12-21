@@ -77,7 +77,7 @@ function QueuePage() {
   return (
     <div className={pageStyle}>
       <div className={`flex items-end justify-between gap-6 ${columnStyle}`}>
-        <h1 className="text-3xl font-black tracking-tight text-strong sm:text-5xl">Queue</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-strong sm:text-5xl">Queue</h1>
         {available && <Updated view={available} className="hidden pb-1 text-soft sm:block" />}
       </div>
 

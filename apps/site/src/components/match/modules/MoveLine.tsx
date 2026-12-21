@@ -23,7 +23,7 @@ export function MoveLine({ move }: { move: MoveRow }) {
           </span>
         )}
         <span className="text-xs whitespace-nowrap text-soft tabular-nums">{`${move.usesLanded} of ${move.uses}`}</span>
-        <span className="w-8 text-right font-black tracking-tight text-strong tabular-nums">
+        <span className="w-8 text-right font-bold tracking-tight text-strong tabular-nums">
           {formatDamage(move.damage)}
         </span>
       </div>

@@ -118,7 +118,7 @@ export function Identity({ player, loadedAt, refresh }: IdentityProps) {
       />
       <div className="min-w-0 flex-1">
         <h1
-          className={`min-w-0 pr-11 leading-[1.15] font-black tracking-tight text-strong [overflow-wrap:anywhere] md:pr-0 ${nameSizeStyle(name)}`}
+          className={`min-w-0 pr-11 leading-[1.15] font-bold tracking-tight text-strong [overflow-wrap:anywhere] md:pr-0 ${nameSizeStyle(name)}`}
         >
           {name}
         </h1>

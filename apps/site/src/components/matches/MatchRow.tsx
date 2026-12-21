@@ -123,7 +123,7 @@ function Side({ players, yourId, align }: { players: RowPlayer[]; yourId: number
 
 function Score({ first, second }: { first: number; second: number }) {
   return (
-    <div className="text-center text-xl font-black tracking-tight whitespace-nowrap tabular-nums">
+    <div className="text-center text-xl font-bold tracking-tight whitespace-nowrap tabular-nums">
       <span className={first >= second ? 'text-strong' : 'text-soft'}>{first}</span>
       <span className="px-0.5 text-soft/50">–</span>
       <span className={second >= first ? 'text-strong' : 'text-soft'}>{second}</span>

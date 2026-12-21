@@ -5,7 +5,7 @@ import type { Placed, Standing } from './side-summary'
 import { noStanding } from './side-summary'
 
 const bigRating =
-  'text-[2.25rem] leading-none font-black tracking-tight text-strong min-[400px]:text-[2.75rem] [@media(min-height:960px)]:text-[3.25rem] md:max-lg:text-[2.25rem]! lg:max-xl:text-[2.75rem]!'
+  'text-[2.25rem] leading-none font-bold tracking-tight text-strong min-[400px]:text-[2.75rem] [@media(min-height:960px)]:text-[3.25rem] md:max-lg:text-[2.25rem]! lg:max-xl:text-[2.75rem]!'
 
 const banner =
   'h-28 w-20 shrink-0 object-contain sm:h-36 sm:w-[6.5rem] md:max-lg:h-24! md:max-lg:w-[4.25rem]! lg:max-xl:h-32! lg:max-xl:w-24! xl:[@media(max-height:880px)]:h-28! xl:[@media(max-height:880px)]:w-20! [@media(min-height:960px)]:h-40 [@media(min-height:960px)]:w-[7.25rem]'
@@ -32,8 +32,8 @@ function PeakNote({ standing }: { standing: Standing }) {
 function GamesAndReset({ standing }: { standing: Standing }) {
   return (
     <div className="text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
-      <span className="font-black text-strong">{formatGrouped(standing.games)}</span> games ·{' '}
-      <span className="font-black text-strong">{formatGrouped(eloReset(standing.rating))}</span> after reset
+      <span className="font-bold text-strong">{formatGrouped(standing.games)}</span> games ·{' '}
+      <span className="font-bold text-strong">{formatGrouped(eloReset(standing.rating))}</span> after reset
     </div>
   )
 }
@@ -49,12 +49,12 @@ function Placement({ standing }: { standing: Placed }) {
     <div className="flex shrink-0 items-baseline gap-2.5 text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
       {regionRank && region && (
         <span>
-          <span className="font-black text-strong">#{formatGrouped(regionRank)}</span> {region}
+          <span className="font-bold text-strong">#{formatGrouped(regionRank)}</span> {region}
         </span>
       )}
       {globalRank && (
         <span>
-          <span className="font-black text-strong">#{formatGrouped(globalRank)}</span> Global
+          <span className="font-bold text-strong">#{formatGrouped(globalRank)}</span> Global
         </span>
       )}
     </div>

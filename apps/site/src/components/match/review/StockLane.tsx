@@ -26,7 +26,7 @@ function damageGradient(stock: Stock): string {
 function KoDamage({ stock }: { stock: Stock }) {
   return (
     <span
-      className="pointer-events-none absolute top-0 right-0.5 hidden text-[0.6875rem] leading-3 font-black tabular-nums @[1.75rem]:block"
+      className="pointer-events-none absolute top-0 right-0.5 hidden text-[0.6875rem] leading-3 font-bold tabular-nums @[1.75rem]:block"
       style={{ color: damageColour(Math.min(stock.damageTaken, brightestTextDamage)) }}
     >
       {formatDamage(stock.damageTaken)}

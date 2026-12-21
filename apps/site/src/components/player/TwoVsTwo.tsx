@@ -85,9 +85,9 @@ function bestTeamEntry(teams: FixedTeam[], playerId: number): Entry | null {
 function TeamCounts({ totals }: { totals: CombinedRecord }) {
   return (
     <div className="text-[0.8125rem] whitespace-nowrap text-soft tabular-nums">
-      <span className="font-black text-strong">{formatGrouped(totals.teams)}</span>{' '}
+      <span className="font-bold text-strong">{formatGrouped(totals.teams)}</span>{' '}
       {totals.teams === 1 ? 'team' : 'teams'} ·{' '}
-      <span className="font-black text-strong">{formatGrouped(totals.games)}</span> games
+      <span className="font-bold text-strong">{formatGrouped(totals.games)}</span> games
     </div>
   )
 }

@@ -58,7 +58,7 @@ function SeasonTile({ season, isSelected, onSelect }: { season: Season; isSelect
         >
           Season {season.id}
         </span>
-        <span className="block text-xl leading-tight font-black tracking-tight text-strong">
+        <span className="block text-xl leading-tight font-bold tracking-tight text-strong">
           {formatGrouped(totals.peak)}
         </span>
         <span className="block numeric text-xs whitespace-nowrap text-soft">

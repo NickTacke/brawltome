@@ -7,7 +7,7 @@ type LegalPageProps = { title: string; updated: string; intro: ReactNode; sectio
 export function LegalPage({ title, updated, intro, sections }: LegalPageProps) {
   return (
     <article className="mx-auto max-w-2xl">
-      <h1 className="text-4xl font-black tracking-tight text-strong">{title}</h1>
+      <h1 className="text-4xl font-bold tracking-tight text-strong">{title}</h1>
       <p className="mt-2 text-sm text-soft">Last updated {updated}</p>
       <div className="mt-6 text-body leading-relaxed text-text">{intro}</div>
       <div className="mt-8 divide-y divide-line/50">

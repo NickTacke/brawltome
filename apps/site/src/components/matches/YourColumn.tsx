@@ -44,7 +44,7 @@ function Identity({ player, record, upload, now }: IdentityProps) {
         className="size-24 shrink-0 rounded-xl bg-raised object-cover object-top 2xl:size-28"
       />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-4xl leading-[1.15] font-black tracking-tight text-strong">
+        <h1 className="truncate text-4xl leading-[1.15] font-bold tracking-tight text-strong">
           {player?.name ? (
             <Link to="/player/$id" params={{ id: String(player.brawlhallaId) }} className="hover:text-primary">
               {player.name}
