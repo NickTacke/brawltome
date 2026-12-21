@@ -29,6 +29,8 @@ type MatchTimelineProps = {
   onGoTo: (position: number) => void
   // true when the timeline lies along the stage's top edge
   opensBelow: boolean
+  // the scrubber moves with keys of its own, as nothing else does where it sits
+  hasSliderKeys?: boolean
 }
 
 export function MatchTimeline(props: MatchTimelineProps) {
@@ -75,7 +77,13 @@ export function MatchTimeline(props: MatchTimelineProps) {
             onGoTo={props.onGoTo}
           />
         ))}
-        <TimelineScrubber label="Match time" timeMs={timeMs} durationMs={durationMs} onSeek={props.onSeek} />
+        <TimelineScrubber
+          label="Match time"
+          timeMs={timeMs}
+          durationMs={durationMs}
+          onSeek={props.onSeek}
+          hasKeys={props.hasSliderKeys}
+        />
         {hover ? (
           <span className="pointer-events-none absolute inset-y-0 w-px bg-strong/40" style={{ left: hover.leftPx }} />
         ) : null}

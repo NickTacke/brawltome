@@ -119,6 +119,14 @@ describe('the match page with ?player=viewer', () => {
     await unmount()
   })
 
+  test('shows the damage lanes inside the viewer, under its control bar', async () => {
+    await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />)
+
+    expect(container.querySelector('.btv .btv-page [aria-label="Match time"]')).not.toBeNull()
+
+    await unmount()
+  })
+
   test('a review puts its stop buttons inside the viewer, under its control bar', async () => {
     await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />)
 
