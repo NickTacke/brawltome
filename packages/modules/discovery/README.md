@@ -53,7 +53,8 @@ It also owns the `player-discovery-projection`, `clan-discovery-projection` and 
    old one and compares again. If they still differ, everything rolls back.
 4. It saves the run with both hashes and the first 1,000 differences.
 
-If the index is already newer than the snapshot, the job reads a new one, up to three times in all.
+If the index is already newer than the snapshot, or the owner's facts changed before a repair could start, the job
+reads a new one, up to three times in all.
 
 ## Locks
 
