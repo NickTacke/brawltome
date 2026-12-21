@@ -135,13 +135,6 @@ export {
 } from './domain/payload-fields'
 export { type SucceededRetention, succeededRetention } from './domain/succeeded-retention'
 export {
-  completeWithProofEffect,
-  type ProofEffectPayload,
-  type ProofEffectStore,
-  type ProofEffectWrite,
-  type ProofEffectWriteResult,
-} from './jobs/complete-with-proof-effect'
-export {
   type AttemptOutcome,
   defineJob,
   type EffectState,
@@ -158,7 +151,6 @@ export {
 export { assertValidJobInput } from './jobs/job-input'
 export { createJobRegistry, type JobRegistry } from './jobs/job-registry'
 export { waitForRenewal } from './jobs/lease-renewal'
-export { parseProofEffectPayload, proofContract } from './jobs/proof-contract'
 export { type RetryBackoff, type RunOneJobOptions, runOneJob } from './jobs/run-one-job'
 export { type RunSectionsOptions, runSections, type SectionRun } from './jobs/run-sections'
 export {

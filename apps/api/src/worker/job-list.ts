@@ -100,7 +100,7 @@ function createPlayerWorkerJobs(
 }
 
 export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<JobDefinition<unknown>> {
-  const { accounts, createEvidenceResolver, primaryMonitoring } = dependencies.accounts
+  const { primaryMonitoring, ...accountsJobDependencies } = dependencies.accounts
 
   return [
     ...createRankingJobs(dependencies.ranking),
@@ -109,6 +109,6 @@ export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<Job
     ...createPlayerWorkerJobs(dependencies.player, primaryMonitoring),
     ...createStatisticsJobs(dependencies.statistics),
     ...createEsportsJobs(dependencies.esports),
-    ...createAccountsJobs({ accounts, createEvidenceResolver }),
+    ...createAccountsJobs(accountsJobDependencies),
   ]
 }

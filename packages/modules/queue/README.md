@@ -50,7 +50,7 @@ Everything other packages may import is exported from `index.ts`:
   prints them, so a new field name also goes into the layout in `apps/api/src/dead-letter-hooks.ts`
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
 - `createJobRegistry` and `runOneJob`: for the worker's dispatch
-- `runSections`, `waitForRenewal`, `completeWithProofEffect`: pieces a job can use to run
+- `runSections` and `waitForRenewal`: pieces a job can use to run
 - `decideSourceFailure`, `decideExecutionFailure`, `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what
   happens when a job fails
 - `readPayloadObject`, `isIntegerBetween`, `isOneOf` and the other payload helpers: for a job's `parsePayload`
@@ -105,7 +105,7 @@ failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If 
    `createWorkerJobs` in `apps/api/src/worker/job-list.ts` and the contracts into `apps/api/src/job-contracts.ts`.
    The worker refuses to start when its jobs and the contracts differ. If the owner doesn't use the queue yet, add
    `queue` to its `dependsOn` and to `capabilityDependencies` in `tooling/architecture/src/current-policy.ts`.
-4. Make sure the kind fits in the dead-letter metric. `operation_dead_letters` is at 148 of its 256 series (22 kinds
+4. Make sure the kind fits in the dead-letter metric. `operation_dead_letters` is at 142 of its 256 series (21 kinds
    across 6 work classes, 12 admission series, and 4 for the player refresh cohorts). A kind adds 6, plus one for each
    of its `cohorts` in each of its work classes. Dropped series break the dead-letter alert, so check the limit in
    `createTelemetry` first. A test in `apps/api/tests/refresh-operations.postgres.test.ts` fails when the API and

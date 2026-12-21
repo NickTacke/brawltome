@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { primaryPlayerVerificationContract } from '@brawltome/accounts'
+import { createPostgresAccounts, primaryPlayerVerificationContract } from '@brawltome/accounts'
+import { readProofEffectRows } from '@brawltome/accounts/testing'
 import { createClanRefreshReservations, reserveClanRefresh } from '@brawltome/clan'
 import {
   clanDiscoveryProjectionContract,
@@ -18,13 +19,20 @@ import {
   rankedPlayerPulseContract,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
-import type { Lease, ProofEffectPayload } from '@brawltome/queue'
-import { acceptOperation, proofContract, queueModule, SourceAdmissionLimitedError } from '@brawltome/queue'
+import type { Lease } from '@brawltome/queue'
+import {
+  acceptOperation,
+  createPostgresRefreshOperations,
+  queueModule,
+  SourceAdmissionLimitedError,
+} from '@brawltome/queue'
+import type { TestJobPayload } from '@brawltome/queue/testing'
+import { proofTestContract } from '@brawltome/queue/testing'
 import { leaderboardCollectionContract, reconcileLeaderboardSchedule } from '@brawltome/ranking'
 import { createStatisticsReservations } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
 import postgres from 'postgres'
-import { operationKinds } from '../src/job-contracts'
+import { jobContracts, operationKinds } from '../src/job-contracts'
 import { apiModules } from '../src/modules'
 import { createOperationsTelemetryObserver } from '../src/operations-worker-runtime'
 import { createPostgresReadiness } from '../src/postgres-readiness'
@@ -37,6 +45,7 @@ let connectionString = ''
 
 const playerRefreshes = (client: Database = database) => createPlayerRefreshReservations(client)
 const statisticsReservations = () => createStatisticsReservations(database)
+const proofEffects = () => createPostgresAccounts(database).proofEffects
 
 const testAdmission = {
   totalConcurrency: 8,
@@ -156,12 +165,17 @@ describe('durable Refresh Operations', () => {
   })
 
   test('reports bounded authoritative oldest-job, schedule-lateness, and dead-letter gauges', async () => {
-    const operations = createTestQueue({ database })
+    // the proof kind isn't one of the app's, so its series only show up with its contract added
+    const operations = createPostgresRefreshOperations(
+      { database },
+      { contracts: [...jobContracts, proofTestContract] },
+    )
+
     const control = postgres(connectionString, { max: 1 })
 
     try {
       const pending = await operations.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `telemetry-pending:${randomUUID()}`,
         operationKey: `telemetry-pending:${randomUUID()}`,
         workClass: 'maintenance',
@@ -170,7 +184,7 @@ describe('durable Refresh Operations', () => {
       })
 
       const dead = await operations.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `telemetry-dead:${randomUUID()}`,
         operationKey: `telemetry-dead:${randomUUID()}`,
         workClass: 'projection',
@@ -187,7 +201,7 @@ describe('durable Refresh Operations', () => {
       `
 
       const rejected = await operations.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `telemetry-rejected:${randomUUID()}`,
         operationKey: `telemetry-rejected:${randomUUID()}`,
         workClass: 'projection',
@@ -203,7 +217,7 @@ describe('durable Refresh Operations', () => {
       `
 
       await operations.createSchedule({
-        job: proofContract,
+        job: proofTestContract,
         scheduleKey: `telemetry-schedule:${randomUUID()}`,
         operationKeyPrefix: `telemetry-schedule:${randomUUID()}`,
         workClass: 'maintenance',
@@ -283,7 +297,7 @@ describe('durable Refresh Operations', () => {
 
     try {
       yielded = await operations.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `telemetry-yielded:${randomUUID()}`,
         operationKey: `telemetry-yielded:${randomUUID()}`,
         workClass: 'leaderboard',
@@ -388,7 +402,7 @@ describe('durable Refresh Operations', () => {
     const operations = createTestQueue({ database })
 
     const accepted = await operations.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `renew:${randomUUID()}`,
       operationKey: `renew-effect:${randomUUID()}`,
       workClass: 'interactive',
@@ -402,10 +416,12 @@ describe('durable Refresh Operations', () => {
       retryDelayMs: 1,
       admission: testAdmission,
       jobs: [
-        createProofJob(async (lease) => {
-          await Bun.sleep(1_200)
+        createProofJob({
+          commit: async (lease) => {
+            await Bun.sleep(1_200)
 
-          return operations.commitProofEffect(lease)
+            return proofEffects().commit(lease)
+          },
         }),
       ],
     })
@@ -413,7 +429,7 @@ describe('durable Refresh Operations', () => {
     const state = await operations.inspect(accepted.operationId)
 
     expect(state.operation.status).toBe('succeeded')
-    expect(state.effects).toHaveLength(1)
+    expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(1)
     expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['succeeded'])
   })
 
@@ -432,7 +448,7 @@ describe('durable Refresh Operations', () => {
     })
 
     const input = {
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `proof:${randomUUID()}`,
       operationKey: `effect:${randomUUID()}`,
       workClass: 'interactive' as const,
@@ -450,17 +466,17 @@ describe('durable Refresh Operations', () => {
     await listener.unlisten()
 
     const worker = createTestQueue({ database })
-    const lease = requireLease<ProofEffectPayload>(await worker.claim('worker-a', 1_000, testAdmission), 'proof')
+    const lease = requireLease<TestJobPayload>(await worker.claim('worker-a', 1_000, testAdmission), 'proof')
 
-    expect(await worker.commitProofEffect(lease)).toBe('applied')
+    expect(await proofEffects().commit(lease)).toBe('applied')
     await expire(lease.operationId)
-    expect(await worker.commitProofEffect(lease)).toBe('lease-lost')
+    expect(await proofEffects().commit(lease)).toBe('lease-lost')
     expect(await worker.claim('worker-b', 1_000, testAdmission)).toBeNull()
 
     const state = await worker.inspect(lease.operationId)
 
     expect(state.operation.status).toBe('succeeded')
-    expect(state.effects).toHaveLength(1)
+    expect(await readProofEffectRows(database, lease.operationId)).toHaveLength(1)
     expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['succeeded'])
     const afterTerminal = await worker.accept({ ...input, operationKey: `effect:${randomUUID()}` })
 
@@ -472,7 +488,7 @@ describe('durable Refresh Operations', () => {
         leaseMs: 1_000,
         retryDelayMs: 1,
         admission: testAdmission,
-        jobs: [createProofJob()],
+        jobs: [createProofJob(proofEffects())],
       }),
     ).toBe(true)
   })
@@ -481,7 +497,7 @@ describe('durable Refresh Operations', () => {
     const operations = createTestQueue({ database })
 
     const accepted = await operations.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `fence:${randomUUID()}`,
       operationKey: `shared-effect:${randomUUID()}`,
       workClass: 'interactive',
@@ -489,19 +505,19 @@ describe('durable Refresh Operations', () => {
       provenance: { source: 'integration-test' },
     })
 
-    const stale = requireLease<ProofEffectPayload>(await operations.claim('worker-a', 1_000, testAdmission), 'proof')
+    const stale = requireLease<TestJobPayload>(await operations.claim('worker-a', 1_000, testAdmission), 'proof')
 
     await expire(stale.operationId)
-    expect(await operations.commitProofEffect(stale)).toBe('lease-lost')
-    const current = requireLease<ProofEffectPayload>(await operations.claim('worker-b', 1_000, testAdmission), 'proof')
+    expect(await proofEffects().commit(stale)).toBe('lease-lost')
+    const current = requireLease<TestJobPayload>(await operations.claim('worker-b', 1_000, testAdmission), 'proof')
 
     expect(current.leaseToken).toBeGreaterThan(stale.leaseToken)
     expect(await operations.complete(stale)).toBe('lease-lost')
-    expect(await operations.commitProofEffect(current)).toBe('applied')
+    expect(await proofEffects().commit(current)).toBe('applied')
     expect(await operations.complete(current)).toBe('transitioned')
 
     const conflicting = await operations.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `conflict:${randomUUID()}`,
       operationKey: current.operationKey,
       workClass: 'interactive',
@@ -514,7 +530,7 @@ describe('durable Refresh Operations', () => {
         leaseMs: 1_000,
         retryDelayMs: 1,
         admission: testAdmission,
-        jobs: [createProofJob()],
+        jobs: [createProofJob(proofEffects())],
       }),
     ).toBe(true)
 
@@ -525,8 +541,8 @@ describe('durable Refresh Operations', () => {
       last_error: { code: 'effect_conflict', retryable: false },
     })
 
-    expect(conflictState.effects).toHaveLength(0)
-    expect((await operations.inspect(accepted.operationId)).effects).toHaveLength(1)
+    expect(await readProofEffectRows(database, conflicting.operationId)).toHaveLength(0)
+    expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(1)
   })
 
   test('gives interactive player and clan refreshes four attempts to ride out brief source failures', async () => {
@@ -805,7 +821,7 @@ describe('durable Refresh Operations', () => {
     await settleWithin(
       'accept proof',
       operations.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `cross-kind-proof:${randomUUID()}`,
         operationKey: `cross-kind-proof:${randomUUID()}`,
         workClass: 'interactive',
@@ -1000,7 +1016,7 @@ describe('durable Refresh Operations', () => {
     const producer = createTestQueue({ database })
 
     const accepted = await producer.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `route:${randomUUID()}`,
       operationKey: `route-effect:${randomUUID()}`,
       workClass: 'interactive',
@@ -1015,14 +1031,14 @@ describe('durable Refresh Operations', () => {
         leaseMs: 1_000,
         retryDelayMs: 1,
         admission: testAdmission,
-        jobs: [createProofJob()],
+        jobs: [createProofJob(proofEffects())],
       }),
     ).toBe(true)
 
     expect((await worker.inspect(accepted.operationId)).operation.status).toBe('succeeded')
 
     const poison = await worker.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `poison:${randomUUID()}`,
       operationKey: `poison-effect:${randomUUID()}`,
       workClass: 'interactive',
@@ -1039,7 +1055,7 @@ describe('durable Refresh Operations', () => {
       leaseMs: 1_000,
       retryDelayMs: 0,
       admission: testAdmission,
-      jobs: [createProofJob(failEffect)],
+      jobs: [createProofJob({ commit: failEffect })],
     }
 
     expect(await runOneWithJobs(worker, 'worker-a', options)).toBe(true)
@@ -1061,14 +1077,14 @@ describe('durable Refresh Operations', () => {
 
     expect(state.attempts).toHaveLength(2)
     expect(state.attempts.every(({ outcome, error }) => outcome && error?.code === 'proof_execution_failed')).toBe(true)
-    expect(state.effects).toHaveLength(0)
+    expect(await readProofEffectRows(database, poison.operationId)).toHaveLength(0)
   })
 
   test('defers retry-aware source failures without consuming the durable attempt budget', async () => {
     const operations = createTestQueue({ database })
 
     const deferred = await operations.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `source-deferral:${randomUUID()}`,
       operationKey: `source-deferral:${randomUUID()}`,
       workClass: 'maintenance',
@@ -1086,8 +1102,10 @@ describe('durable Refresh Operations', () => {
           retryDelayMs: 1,
           admission: testAdmission,
           jobs: [
-            createProofJob(async () => {
-              throw new SourceAdmissionLimitedError(37)
+            createProofJob({
+              commit: async () => {
+                throw new SourceAdmissionLimitedError(37)
+              },
             }),
           ],
         }),
@@ -1254,7 +1272,7 @@ describe('durable Refresh Operations', () => {
 
     await expect(
       schedulers[0].createSchedule({
-        job: proofContract,
+        job: proofTestContract,
         scheduleKey: `invalid-offset:${randomUUID()}`,
         operationKeyPrefix: 'invalid-offset',
         workClass: 'projection',
@@ -1267,7 +1285,7 @@ describe('durable Refresh Operations', () => {
 
     await expect(
       schedulers[0].createSchedule({
-        job: proofContract,
+        job: proofTestContract,
         scheduleKey: `invalid-date:${randomUUID()}`,
         operationKeyPrefix: 'invalid-date',
         workClass: 'projection',
@@ -1279,7 +1297,7 @@ describe('durable Refresh Operations', () => {
     ).rejects.toThrow('valid timestamp')
 
     const scheduleDefinition = {
-      job: proofContract,
+      job: proofTestContract,
       scheduleKey: `catch-up:${randomUUID()}`,
       operationKeyPrefix: `catch-up-effect:${randomUUID()}`,
       workClass: 'projection' as const,
@@ -1711,7 +1729,7 @@ describe('durable Refresh Operations', () => {
 
     for (let index = 0; index < 2; index += 1) {
       await operations.createSchedule({
-        job: proofContract,
+        job: proofTestContract,
         scheduleKey: `shared-prefix:${index}:${randomUUID()}`,
         operationKeyPrefix: sharedPrefix,
         workClass: 'projection',
@@ -1725,13 +1743,13 @@ describe('durable Refresh Operations', () => {
     expect(await operations.materializeDueSchedules()).toMatchObject({ occurrencesCreated: 2 })
 
     const leases = [
-      requireLease<ProofEffectPayload>(await operations.claim('shared-prefix-1', 10_000, testAdmission), 'proof'),
-      requireLease<ProofEffectPayload>(await operations.claim('shared-prefix-2', 10_000, testAdmission), 'proof'),
+      requireLease<TestJobPayload>(await operations.claim('shared-prefix-1', 10_000, testAdmission), 'proof'),
+      requireLease<TestJobPayload>(await operations.claim('shared-prefix-2', 10_000, testAdmission), 'proof'),
     ]
 
     expect(new Set(leases.map(({ operationKey }) => operationKey)).size).toBe(2)
     for (const lease of leases) {
-      expect(await operations.commitProofEffect(lease)).toBe('applied')
+      expect(await proofEffects().commit(lease)).toBe('applied')
       expect(await operations.complete(lease)).toBe('transitioned')
     }
   })
@@ -1753,7 +1771,7 @@ describe('durable Refresh Operations', () => {
     await operations.configureAdmission(admission)
     for (let index = 0; index < 4; index += 1) {
       await operations.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `reserved-capacity:${randomUUID()}`,
         operationKey: `reserved-capacity-effect:${randomUUID()}`,
         workClass: 'maintenance',
@@ -1774,7 +1792,7 @@ describe('durable Refresh Operations', () => {
     expect(backgroundLeases.every(({ workClass }) => workClass === 'maintenance')).toBe(true)
 
     await operations.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `interactive:${randomUUID()}`,
       operationKey: `interactive-effect:${randomUUID()}`,
       workClass: 'interactive',
@@ -1896,7 +1914,7 @@ describe('durable Refresh Operations', () => {
 
     for (let index = 0; index < 2; index += 1) {
       await producer.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `bounded:${randomUUID()}`,
         operationKey: `bounded-effect:${randomUUID()}`,
         workClass: 'maintenance',
@@ -1924,7 +1942,7 @@ describe('durable Refresh Operations', () => {
     for (const workClass of ['primary-monitoring', 'leaderboard'] as const) {
       for (let index = 0; index < 16; index += 1) {
         await producer.accept({
-          job: proofContract,
+          job: proofTestContract,
           dedupeKey: `weighted:${workClass}:${randomUUID()}`,
           operationKey: `weighted-effect:${workClass}:${randomUUID()}`,
           workClass,
@@ -1981,7 +1999,6 @@ type EffectFixture = {
 }
 
 const allKindsWithEffects = [
-  'proof',
   'primary-player-verification',
   'leaderboard-1v1',
   'statistics-ranked-collection',
@@ -2016,7 +2033,7 @@ function uniqueKey(prefix: string): string {
 
 async function acceptProof(operations: Operations, maxAttempts?: number): Promise<string> {
   const accepted = await operations.accept({
-    job: proofContract,
+    job: proofTestContract,
     dedupeKey: uniqueKey('claim-proof'),
     operationKey: uniqueKey('claim-proof-effect'),
     workClass: 'maintenance',
@@ -2218,10 +2235,6 @@ async function acceptPrimaryPlayerVerification(): Promise<string> {
 }
 
 const effectFixtures: Record<KindWithEffects, EffectFixture> = {
-  proof: {
-    create: (operations) => acceptProof(operations),
-    recordEffect: recordProofEffect,
-  },
   'primary-player-verification': {
     create: acceptPrimaryPlayerVerification,
     recordEffect: recordProofEffect,
