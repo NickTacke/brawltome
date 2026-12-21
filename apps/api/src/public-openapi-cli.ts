@@ -1,5 +1,5 @@
 import { createDatabase, listPublicApiSections } from '@brawltome/foundation'
-import type { ReplayApiRuntime } from '@brawltome/replay-api'
+import type { ApiRuntime } from './modules'
 import { apiModules } from './modules'
 import { REST_PREFIX } from './orpc/mount'
 import { generatePublicDocument } from './orpc/reference'
@@ -11,7 +11,7 @@ const database = createDatabase('postgres://localhost/public-openapi', {
   applicationName: 'public-openapi',
 })
 
-const runtime: ReplayApiRuntime = {
+const runtime: ApiRuntime = {
   database,
   logger: { error: () => undefined },
   replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },

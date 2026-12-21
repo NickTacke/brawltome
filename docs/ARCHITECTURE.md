@@ -176,7 +176,7 @@ fields named below; modules don't see the process env) and returns the module's 
 type is an oRPC router over foundation's `RequestContext`, so `satisfies BrawltomeModule` catches a procedure that
 expects more from the request than the API gives modules. The procedures live in the module's `api/` folder and take
 their input and output schemas from `@brawltome/contracts`.
-`serve.ts` calls `createOrpcRouter(apiModules, runtime)` once at startup, which puts each module's procedures under the
+`serve.ts` calls `createOrpcRouter(apiModules, runtime, apiProcedures)` once at startup, which puts each module's procedures under the
 module's name: clan's `byId` is `clan.byId` at `/rpc/clan/byId`, and `GET /v1/clans/{id}` through the path in its
 `.route()`. A module left out of `apiModules` is not served at all. `apiModules` is a const tuple and the name is a
 literal (`'clan' as const`), so `OrpcRouter` (in `router.ts`) keeps every procedure's types for a typed client. Without
@@ -186,8 +186,10 @@ A module that needs more from the process than `ModuleRuntime` has, such as a co
 in, exports a runtime type of its own: `ModuleRuntime` plus one field named after the module. replay-api's
 `ReplayApiRuntime` adds `replayApi.admitApiClient`. Its procedures take that type, and its module object says so with
 `satisfies BrawltomeModule<ReplayApiRuntime>`. `createOrpcRouter` takes the runtime type that its modules ask for, so a
-runtime without one of their parts fails the build. A list that never calls `routes`, such as `workerModules`, uses
-`BrawltomeModule` without a type argument, which takes any module. Four replay fields are older than this and still sit
+runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`. A list
+that never calls `routes`, such as `workerModules`, uses `BrawltomeModule` without a type argument, which takes any
+module. A served list keeps its own type with `as const satisfies`; annotating it as `BrawltomeModule[]` widens it,
+and `createOrpcRouter` then rejects it. Four replay fields are older than this and still sit
 on `ModuleRuntime`: `objectStore`, `replayOperatorAccountIds`, `replaysOpen` and `replayArt`.
 
 A module with settings exports a `read<Name>Config(env)`, such as ranking's `readRankingConfig`, which parses its own

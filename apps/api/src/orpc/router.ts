@@ -1,8 +1,7 @@
 import type { BrawltomeModule, ModuleRuntime } from '@brawltome/foundation'
-import type { ReplayApiRuntime } from '@brawltome/replay-api'
 import type { AnyContractRouter } from '@orpc/contract'
 import type { Router } from '@orpc/server'
-import type { apiModules } from '../modules'
+import type { ApiRuntime, apiModules } from '../modules'
 import type { OrpcContext } from './context'
 import type { createDiscordBotProcedures } from './discord-bot'
 import type { createSiteVisitProcedures } from './site-visits'
@@ -59,4 +58,4 @@ export function createOrpcRouter<
   return { status, ...apiProcedures, ...moduleProcedures }
 }
 
-export type OrpcRouter = ReturnType<typeof createOrpcRouter<ReplayApiRuntime, typeof apiModules, ServedApiProcedures>>
+export type OrpcRouter = ReturnType<typeof createOrpcRouter<ApiRuntime, typeof apiModules, ServedApiProcedures>>

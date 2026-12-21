@@ -20,7 +20,6 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
-import type { ReplayApiRuntime } from '@brawltome/replay-api'
 import { createReplayJobs, inspectReplayQueue } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
@@ -37,6 +36,7 @@ import { createDesktopRefresher } from './desktop/request-refresh'
 import { createHealthRoutes } from './health-routes'
 import { jobContracts } from './job-contracts'
 import { createModuleLogger } from './module-logger'
+import type { ApiRuntime } from './modules'
 import { apiModules } from './modules'
 import { createDiscordBotProcedures } from './orpc/discord-bot'
 import { createOrpcRoutes } from './orpc/mount'
@@ -116,7 +116,7 @@ const replayArt = replayConfig.art
 
 const moduleLogger = createModuleLogger(telemetry.logger)
 
-const moduleRuntime: ReplayApiRuntime = {
+const moduleRuntime: ApiRuntime = {
   database,
   logger: moduleLogger,
   metrics: telemetry.metrics,

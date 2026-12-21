@@ -5,11 +5,11 @@ import type { BrawltomeModule, Database, ModuleRuntime } from '@brawltome/founda
 import { checkModuleList } from '@brawltome/foundation'
 import { silentLogger } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import type { ReplayApiRuntime } from '@brawltome/replay-api'
 import { replayApiModule } from '@brawltome/replay-api'
 import { replaysModule } from '@brawltome/replays'
 import { createTelemetry } from '@brawltome/telemetry'
 import { Hono } from 'hono'
+import type { ApiRuntime } from '../src/modules'
 import { apiModules } from '../src/modules'
 import { createOrpcRoutes } from '../src/orpc/mount'
 import type { OrpcRouter } from '../src/orpc/router'
@@ -25,7 +25,7 @@ function without<TModule extends BrawltomeModule>(modules: readonly TModule[], l
 }
 
 // building the procedures only hands the database to them; nothing here calls a handler that would read it
-const runtime: ReplayApiRuntime = {
+const runtime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
   replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
