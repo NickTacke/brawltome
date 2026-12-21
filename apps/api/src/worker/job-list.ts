@@ -31,10 +31,7 @@ export type WorkerAccountsDependencies = AccountsJobDependencies & {
   primaryMonitoring: { readSnapshot(): Promise<PrimaryMonitoringSnapshot> }
 }
 
-type PlayerBrawlhallaClient = Pick<
-  BhApiClient,
-  'getPlayerRanked' | 'getPlayerStats' | 'getPlayerStatsV1Payload' | 'getPlayerTeamsV1Payload'
->
+type PlayerBrawlhallaClient = Pick<BhApiClient, 'getPlayerRanked' | 'getPlayerStats'>
 
 export type WorkerPlayerDependencies = Pick<
   PlayerJobDependencies,
@@ -60,18 +57,11 @@ function createClanWorkerJobs(clan: WorkerClanDependencies): Array<JobDefinition
   return createClanJobs({ clans, createAdmittedSource: admitEachRequest(createBrawlhallaClient), weeklySnapshot })
 }
 
-// the refresh and the pulse name the client's calls after what they read
+// the refresh names the client's calls after what they read
 function toRefreshSource(client: PlayerBrawlhallaClient): ReturnType<PlayerJobDependencies['createAdmittedSource']> {
   return {
     getRanked: (brawlhallaId, options) => client.getPlayerRanked(brawlhallaId, options),
     getStats: (brawlhallaId, options) => client.getPlayerStats(brawlhallaId, options),
-  }
-}
-
-function toPulseSource(client: PlayerBrawlhallaClient): ReturnType<PlayerJobDependencies['createAdmittedPulseSource']> {
-  return {
-    getOneVsOne: (brawlhallaId, options) => client.getPlayerStatsV1Payload(brawlhallaId, 'ranked_1v1', options),
-    getFixedTeams: (brawlhallaId, options) => client.getPlayerTeamsV1Payload(brawlhallaId, options),
   }
 }
 
@@ -95,7 +85,6 @@ function createPlayerWorkerJobs(
       )
     },
     createAdmittedSource: (admitSource) => toRefreshSource(createAdmittedClient(admitSource)),
-    createAdmittedPulseSource: (admitSource) => toPulseSource(createAdmittedClient(admitSource)),
   })
 }
 

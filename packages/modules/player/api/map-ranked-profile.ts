@@ -11,12 +11,8 @@ export function mapPlayerRankedProfile(profile: RankedPlayerProfile | null): Pla
     ...profile,
     checkedAt: profile.checkedAt.toISOString(),
     lastSuccessAt: profile.lastSuccessAt?.toISOString() ?? null,
-    sparsePulse: profile.sparsePulse
-      ? {
-          checkedAt: profile.sparsePulse.checkedAt.toISOString(),
-          lastSuccessAt: profile.sparsePulse.lastSuccessAt?.toISOString() ?? null,
-        }
-      : null,
+    // the site and the bot reject an answer without this field
+    sparsePulse: null,
     snapshot: profile.snapshot
       ? {
           ...profile.snapshot,

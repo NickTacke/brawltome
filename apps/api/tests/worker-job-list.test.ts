@@ -98,7 +98,6 @@ describe('worker job list', () => {
       'interactive-player-refresh',
       'clan-refresh',
       'clan-weekly-snapshot',
-      'ranked-player-pulse',
       'player-name-verification',
       'leaderboard-1v1',
       'leaderboard-2v2',
@@ -255,49 +254,5 @@ describe('worker job list', () => {
     expect(admittedDomains).toEqual(['brawlhalla-v0'])
     expect(rankedCallers).toEqual(['background'])
     expect(checkedSnapshots.length).toBeGreaterThanOrEqual(2)
-  })
-
-  test('the ranked pulse reaches the V1 endpoints through the admitted client', async () => {
-    const calls: string[] = []
-
-    const player: WorkerPlayerDependencies = {
-      ...idlePlayerDependencies,
-      rankedPlayers: {
-        recordPulseChecked: async () => 'no-op',
-      } as unknown as WorkerPlayerDependencies['rankedPlayers'],
-      createBrawlhallaClient: (beforeRequest) =>
-        ({
-          getPlayerStatsV1Payload: async (_id: number, mode: string) => {
-            await beforeRequest?.({ domain: 'brawlhalla-v1', path: '/player/42' })
-            calls.push(mode)
-
-            return null
-          },
-          getPlayerTeamsV1Payload: async () => {
-            calls.push('teams')
-
-            return null
-          },
-        }) as unknown as ReturnType<WorkerPlayerDependencies['createBrawlhallaClient']>,
-    }
-
-    const { jobs } = buildWorkerJobs(idleClanDependencies, idleAccountsDependencies, player)
-    const admittedSections: string[] = []
-
-    const tools = {
-      queue: { complete: async () => 'transitioned' },
-      leaseMs: 1_000,
-      signal: new AbortController().signal,
-      createSourceAdmitter: (section: string) => async () => {
-        admittedSections.push(section)
-      },
-      watchLease: () => () => {},
-    }
-
-    const lease = leaseWithPayload('ranked-player-pulse', { brawlhallaId: 42 })
-
-    expect(await jobOfKind(jobs, 'ranked-player-pulse').run(lease, tools as never)).toBe('succeeded')
-    expect(calls).toEqual(['ranked_1v1', 'teams'])
-    expect(admittedSections).toEqual(['ranked-pulse'])
   })
 })

@@ -15,8 +15,8 @@ import type { PlayerRefreshSettled } from '@brawltome/player'
 import {
   createPlayerRefreshReservations,
   createPlayerRefreshSettledListener,
+  interactivePlayerRefreshContract,
   playerNameVerificationContract,
-  rankedPlayerPulseContract,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
 import type { Lease } from '@brawltome/queue'
@@ -831,13 +831,13 @@ describe('durable Refresh Operations', () => {
     )
 
     await settleWithin(
-      'accept ranked player pulse',
+      'accept primary monitoring refresh',
       operations.accept({
-        job: rankedPlayerPulseContract,
-        dedupeKey: `cross-kind-ranked-pulse:${randomUUID()}`,
-        operationKey: `cross-kind-ranked-pulse:${randomUUID()}`,
+        job: interactivePlayerRefreshContract,
+        dedupeKey: `cross-kind-monitoring:${randomUUID()}`,
+        operationKey: `cross-kind-monitoring:${randomUUID()}`,
         workClass: 'primary-monitoring',
-        payload: { brawlhallaId: 41 },
+        payload: { cohort: 'ranked-coverage', brawlhallaId: 41, staleSections: ['ranked'] },
         provenance: { source: 'integration-test' },
       }),
     )
@@ -938,8 +938,8 @@ describe('durable Refresh Operations', () => {
       ),
       requireLease(
         await settleWithin(
-          'ranked pulse claim',
-          operations.claim('cross-kind-ranked-pulse', 10_000, admission, 'ranked-player-pulse'),
+          'primary monitoring claim',
+          operations.claim('cross-kind-monitoring', 10_000, admission, 'interactive-player-refresh'),
         ),
       ),
       requireLease(
@@ -975,7 +975,6 @@ describe('durable Refresh Operations', () => {
       new Set([
         'proof',
         'interactive-player-refresh',
-        'ranked-player-pulse',
         'leaderboard-1v1',
         'clan-refresh',
         'player-discovery-projection',
@@ -983,6 +982,9 @@ describe('durable Refresh Operations', () => {
         'discovery-reconciliation',
       ]),
     )
+
+    // the kind runs in two classes here, so the kinds alone don't show the background refresh was admitted
+    expect(leases.map(({ workClass }) => workClass)).toContain('primary-monitoring')
 
     expect(await operations.claim('cross-kind-blocked', 10_000, admission)).toBeNull()
 
@@ -2006,7 +2008,6 @@ const allKindsWithEffects = [
   'statistics-legend-meta-publication',
   'interactive-player-refresh',
   'clan-refresh',
-  'ranked-player-pulse',
   'player-name-verification',
   'player-discovery-projection',
   'discovery-reconciliation',
@@ -2052,19 +2053,6 @@ async function acceptLeaderboard(operations: Operations): Promise<string> {
     operationKey: uniqueKey('claim-leaderboard-effect'),
     workClass: 'leaderboard',
     payload: { pageDepth: 1, intervalMs: 60_000 },
-    provenance: claimTestProvenance,
-  })
-
-  return accepted.operationId
-}
-
-async function acceptRankedPulse(operations: Operations): Promise<string> {
-  const accepted = await operations.accept({
-    job: rankedPlayerPulseContract,
-    dedupeKey: uniqueKey('claim-pulse'),
-    operationKey: uniqueKey('claim-pulse-effect'),
-    workClass: 'primary-monitoring',
-    payload: { brawlhallaId: 987_003 },
     provenance: claimTestProvenance,
   })
 
@@ -2283,10 +2271,6 @@ const effectFixtures: Record<KindWithEffects, EffectFixture> = {
   'clan-refresh': {
     create: reserveInteractiveClan,
     recordEffect: (control, lease) => recordInteractiveSection(control, lease, 'profile'),
-  },
-  'ranked-player-pulse': {
-    create: acceptRankedPulse,
-    recordEffect: (control, lease) => recordInteractiveSection(control, lease, 'ranked'),
   },
   'player-name-verification': {
     create: acceptNameVerification,

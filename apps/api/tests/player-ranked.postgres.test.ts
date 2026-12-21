@@ -7,16 +7,14 @@ import { createTestDatabase, openTestClient } from '@brawltome/foundation/testin
 import {
   createPlayerRefreshReservations,
   createPostgresRankedPlayers,
-  createRankedPlayerPulseJob,
   playerModule,
-  rankedPlayerPulseContract,
+  playerNameVerificationContract,
   refreshCanonicalRankedPlayer,
-  refreshRankedPlayerPulse,
 } from '@brawltome/player'
 import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
-import { createTestQueue, runOneWithJobs } from './fixtures/queue'
+import { createTestQueue } from './fixtures/queue'
 
 let database: TestDatabase
 let connectionString = ''
@@ -104,20 +102,21 @@ async function claimRankedOperation(operations: PostgresRefreshOperations, brawl
   return lease
 }
 
-async function claimPulseOperation(operations: PostgresRefreshOperations, brawlhallaId: number) {
+// a name verification writes the same ranked snapshot, and unlike a second refresh it may run beside one
+async function claimNameVerification(operations: PostgresRefreshOperations, brawlhallaId: number) {
   const accepted = await operations.accept({
-    job: rankedPlayerPulseContract,
-    dedupeKey: `ranked-pulse:${randomUUID()}`,
-    operationKey: `ranked-pulse:${randomUUID()}`,
-    workClass: 'primary-monitoring',
-    payload: { brawlhallaId },
+    job: playerNameVerificationContract,
+    dedupeKey: `name-verification:${randomUUID()}`,
+    operationKey: `name-verification:${randomUUID()}`,
+    workClass: 'maintenance',
+    payload: { brawlhallaId, playerName: 'Canonical Player' },
     provenance: { source: 'integration-test' },
   })
 
-  const lease = await operations.claim(`ranked-pulse-worker:${randomUUID()}`, 10_000, admission, 'ranked-player-pulse')
+  const lease = await operations.claim('name-test-worker', 10_000, admission, 'player-name-verification')
 
-  if (lease?.kind !== 'ranked-player-pulse' || lease.operationId !== accepted.operationId) {
-    throw new Error('Expected a ranked pulse lease')
+  if (lease?.operationId !== accepted.operationId) {
+    throw new Error('Expected the name verification lease')
   }
 
   return lease
@@ -153,19 +152,6 @@ const source = (payload: unknown) => ({
     options.onAttempt()
 
     return payload
-  },
-})
-
-const pulseSource = (oneVsOne: unknown, fixedTeams: unknown = null) => ({
-  getOneVsOne: async (_id: number, options: { onAttempt(): void }) => {
-    options.onAttempt()
-
-    return oneVsOne
-  },
-  getFixedTeams: async (_id: number, options: { onAttempt(): void }) => {
-    options.onAttempt()
-
-    return fixedTeams
   },
 })
 
@@ -441,67 +427,7 @@ describe('Players-owned canonical ranked state', () => {
     })
   })
 
-  test('runs a durable Primary-monitoring pulse through the worker and Players read seam', async () => {
-    const brawlhallaId = 91913848
-    const players = createPostgresRankedPlayers(database)
-    const operations = createTestQueue({ database })
-    const canonicalLease = await claimRankedOperation(operations, brawlhallaId)
-
-    await refreshCanonicalRankedPlayer(
-      players,
-      source({ ...snapshot, brawlhalla_id: brawlhallaId, rating: 1500, games: 10, '2v2': [] }),
-      brawlhallaId,
-      { caller: 'on-demand' },
-      effectFor(canonicalLease),
-    )
-
-    await operations.commitInteractiveSection(canonicalLease, 'ranked')
-    await operations.complete(canonicalLease)
-
-    const accepted = await operations.accept({
-      job: rankedPlayerPulseContract,
-      dedupeKey: `ranked-pulse:${brawlhallaId}`,
-      operationKey: `ranked-pulse:${brawlhallaId}:${randomUUID()}`,
-      workClass: 'primary-monitoring',
-      payload: { brawlhallaId },
-      provenance: { source: 'integration-test' },
-    })
-
-    expect(
-      await runOneWithJobs(operations, 'ranked-pulse-worker', {
-        leaseMs: 10_000,
-        retryDelayMs: 1,
-        admission,
-        sourceAdmission: {
-          admitSource: async () => ({ outcome: 'admitted', deduplicated: false }),
-          pauseSource: async () => {},
-        },
-        jobs: [
-          createRankedPlayerPulseJob({
-            rankedPlayers: players,
-            createAdmittedPulseSource: () => pulseSource({ brawlhalla_id: brawlhallaId, rating: 1750, games: 14 }),
-          }),
-        ],
-      }),
-    ).toBe(true)
-
-    expect((await operations.inspect(accepted.operationId)).operation.status).toBe('succeeded')
-
-    expect(await players.byId(brawlhallaId)).toMatchObject({
-      lastSuccessAt: expect.any(Date),
-      sparsePulse: {
-        checkedAt: expect.any(Date),
-        lastSuccessAt: expect.any(Date),
-      },
-      snapshot: {
-        oneVsOne: { rating: 1750, games: 14 },
-        ratingHistory: [{ rating: 1500, games: 10 }],
-        observedRatingDirection: null,
-      },
-    })
-  })
-
-  test('applies sparse V1 overlays without changing canonical fields, composition, Solo Queue, or V0 history', async () => {
+  test('reads back every canonical ranked field, and a newer V0 refresh replaces them', async () => {
     const brawlhallaId = 91913843
     const partnerId = 42
     const players = createPostgresRankedPlayers(database)
@@ -513,7 +439,7 @@ describe('Players-owned canonical ranked state', () => {
       source({
         ...snapshot,
         brawlhalla_id: brawlhallaId,
-        name: 'Pulse Player',
+        name: 'Ranked Player',
         rating: 1600,
         peak_rating: 1650,
         tier: 'Gold 4',
@@ -572,79 +498,12 @@ describe('Players-owned canonical ranked state', () => {
     await operations.complete(canonicalLease)
     const canonical = await players.byId(brawlhallaId)
 
-    if (!canonical?.lastSuccessAt) {
-      throw new Error('Expected canonical ranked state')
-    }
-
-    const pulseLease = await claimPulseOperation(operations, brawlhallaId)
-
-    expect(
-      await refreshRankedPlayerPulse(
-        players,
-        pulseSource(
-          {
-            brawlhalla_id: brawlhallaId,
-            rating: 1700,
-            peak_rating: 1725,
-            wins: 8,
-            games: 14,
-            tier: 'Diamond',
-            region: 'EU',
-            global_rank: 1,
-            region_rank: 1,
-            losses: 6,
-            avatar: 99,
-            legends: [],
-          },
-          {
-            brawlhalla_id: brawlhallaId,
-            teams: {
-              ranked_2v2: [
-                {
-                  brawlhalla_id_one: partnerId,
-                  brawlhalla_id_two: brawlhallaId,
-                  rating: 1555,
-                  peak_rating: 1580,
-                  wins: 7,
-                  games: 13,
-                  tier: 'Diamond',
-                  region: 'EU',
-                  username_one: 'Changed',
-                  username_two: 'Composition',
-                  losses: 6,
-                },
-                {
-                  brawlhalla_id_one: brawlhallaId,
-                  brawlhalla_id_two: 777,
-                  rating: 2000,
-                },
-                {
-                  brawlhalla_id_one: brawlhallaId,
-                  brawlhalla_id_two: 0,
-                  rating: 2000,
-                },
-              ],
-            },
-          },
-        ),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(pulseLease),
-      ),
-    ).toBe('applied')
-
-    await operations.complete(pulseLease)
-
-    const updated = await players.byId(brawlhallaId)
-
-    expect(updated?.lastSuccessAt).toEqual(canonical.lastSuccessAt)
-
-    expect(updated?.snapshot).toMatchObject({
+    expect(canonical?.snapshot).toMatchObject({
       oneVsOne: {
-        rating: 1700,
-        peakRating: 1725,
-        wins: 8,
-        games: 14,
+        rating: 1600,
+        peakRating: 1650,
+        wins: 5,
+        games: 10,
         tier: 'Gold 4',
         region: 'US-E',
         globalRank: 900,
@@ -656,10 +515,10 @@ describe('Players-owned canonical ranked state', () => {
           brawlhallaIdOne: brawlhallaId,
           brawlhallaIdTwo: partnerId,
           teamName: 'Canonical Team',
-          rating: 1555,
-          peakRating: 1580,
-          wins: 7,
-          games: 13,
+          rating: 1500,
+          peakRating: 1510,
+          wins: 4,
+          games: 9,
           tier: 'Gold 1',
           region: 'US-E',
           globalRank: 77,
@@ -681,16 +540,6 @@ describe('Players-owned canonical ranked state', () => {
       ratingHistory: [{ rating: 1600, games: 10, tier: 'Gold 4' }],
     })
 
-    const pulseStatus = await players.pulseStatusById(brawlhallaId)
-
-    expect(pulseStatus).toMatchObject({
-      checkedAt: expect.any(Date),
-      lastSuccessAt: expect.any(Date),
-    })
-
-    const stalePulseLease = await claimPulseOperation(operations, brawlhallaId)
-
-    await Bun.sleep(2)
     const newerCanonicalLease = await claimRankedOperation(operations, brawlhallaId)
 
     await refreshCanonicalRankedPlayer(
@@ -698,7 +547,7 @@ describe('Players-owned canonical ranked state', () => {
       source({
         ...snapshot,
         brawlhalla_id: brawlhallaId,
-        name: 'Pulse Player',
+        name: 'Ranked Player',
         rating: 1800,
         peak_rating: 1820,
         tier: 'Platinum 1',
@@ -738,371 +587,16 @@ describe('Players-owned canonical ranked state', () => {
         ],
       },
     })
-
-    expect(await players.pulseStatusById(brawlhallaId)).toEqual(pulseStatus)
-
-    expect(
-      await refreshRankedPlayerPulse(
-        players,
-        pulseSource({ brawlhalla_id: brawlhallaId, rating: 999, games: 99 }),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(stalePulseLease),
-      ),
-    ).toBe('stale')
-
-    expect(await players.pulseStatusById(brawlhallaId)).toEqual(pulseStatus)
-    await operations.complete(stalePulseLease)
-
-    await Bun.sleep(2)
-    const sparsePulseLease = await claimPulseOperation(operations, brawlhallaId)
-
-    expect(
-      await refreshRankedPlayerPulse(
-        players,
-        pulseSource(
-          { brawlhalla_id: brawlhallaId, rating: 1850 },
-          {
-            brawlhalla_id: brawlhallaId,
-            teams: {
-              ranked_2v2: [{ brawlhalla_id_one: brawlhallaId, brawlhalla_id_two: partnerId, rating: 1650 }],
-            },
-          },
-        ),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(sparsePulseLease),
-      ),
-    ).toBe('applied')
-
-    expect(await players.byId(brawlhallaId)).toMatchObject({
-      snapshot: {
-        oneVsOne: { rating: 1850, peakRating: 1820, wins: 9, games: 15 },
-        fixedTeams: [{ rating: 1650, peakRating: 1610, wins: 8, games: 14 }],
-      },
-    })
-
-    await operations.complete(sparsePulseLease)
   })
 
-  test('keeps empty and failed V1 attempts as no-ops without advancing pulse last-success', async () => {
-    const brawlhallaId = 91913844
-    const players = createPostgresRankedPlayers(database)
-    const operations = createTestQueue({ database })
-    const canonicalLease = await claimRankedOperation(operations, brawlhallaId)
-
-    await refreshCanonicalRankedPlayer(
-      players,
-      source({ ...snapshot, brawlhalla_id: brawlhallaId, '2v2': [] }),
-      brawlhallaId,
-      { caller: 'on-demand' },
-      effectFor(canonicalLease),
-    )
-
-    await operations.commitInteractiveSection(canonicalLease, 'ranked')
-    await operations.complete(canonicalLease)
-    const canonical = await players.byId(brawlhallaId)
-
-    const attempts: Array<unknown | Error> = [
-      null,
-      new Error('timeout'),
-      new Error('429'),
-      { brawlhalla_id: brawlhallaId, tier: 'Gold' },
-      { brawlhalla_id: brawlhallaId, rating: 'malformed' },
-    ]
-
-    for (const attempt of attempts) {
-      const lease = await claimPulseOperation(operations, brawlhallaId)
-
-      const run = refreshRankedPlayerPulse(
-        players,
-        attempt instanceof Error
-          ? {
-              getOneVsOne: async (_id: number, options: { onAttempt(): void }) => {
-                options.onAttempt()
-                throw attempt
-              },
-              getFixedTeams: async () => null,
-            }
-          : pulseSource(attempt),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(lease),
-      )
-
-      expect(await run).toBe('no-op')
-      await operations.complete(lease)
-    }
-
-    const admissionLease = await claimPulseOperation(operations, brawlhallaId)
-
-    await expect(
-      refreshRankedPlayerPulse(
-        players,
-        {
-          getOneVsOne: async () => {
-            throw new Error('source admission blocked')
-          },
-          getFixedTeams: async () => null,
-        },
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(admissionLease),
-      ),
-    ).rejects.toThrow('source admission blocked')
-
-    await operations.fail(
-      admissionLease,
-      { code: 'expected_admission_failure', message: 'expected', retryable: false },
-      0,
-    )
-
-    const crashLease = await claimPulseOperation(operations, brawlhallaId)
-
-    expect(
-      await refreshRankedPlayerPulse(
-        players,
-        pulseSource(null),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(crashLease),
-      ),
-    ).toBe('no-op')
-
-    await expireLease(crashLease.operationId)
-    expect(await operations.claim('ranked-noop-recovery', 10_000, admission)).toBeNull()
-    expect((await operations.inspect(crashLease.operationId)).operation.status).toBe('succeeded')
-
-    expect(await players.byId(brawlhallaId)).toMatchObject({
-      ...canonical,
-      sparsePulse: { checkedAt: expect.any(Date), lastSuccessAt: null },
-    })
-
-    expect(await players.pulseStatusById(brawlhallaId)).toMatchObject({
-      checkedAt: expect.any(Date),
-      lastSuccessAt: null,
-    })
-  })
-
-  test('applies delayed team evidence independently when a newer pulse omitted that canonical team', async () => {
-    const brawlhallaId = 91913846
-    const players = createPostgresRankedPlayers(database)
-    const operations = createTestQueue({ database })
-    const canonicalLease = await claimRankedOperation(operations, brawlhallaId)
-
-    const canonicalTeams = [
-      {
-        brawlhalla_id_one: brawlhallaId,
-        brawlhalla_id_two: 42,
-        rating: 1400,
-        peak_rating: 1450,
-        tier: 'Silver 4',
-        wins: 3,
-        games: 8,
-        teamname: 'Team A',
-        region: 2,
-        global_rank: 0,
-      },
-      {
-        brawlhalla_id_one: brawlhallaId,
-        brawlhalla_id_two: 43,
-        rating: 1410,
-        peak_rating: 1460,
-        tier: 'Silver 4',
-        wins: 4,
-        games: 9,
-        teamname: 'Team B',
-        region: 2,
-        global_rank: 0,
-      },
-    ]
-
-    await refreshCanonicalRankedPlayer(
-      players,
-      source({ ...snapshot, brawlhalla_id: brawlhallaId, rating: 1500, games: 10, '2v2': canonicalTeams }),
-      brawlhallaId,
-      { caller: 'on-demand' },
-      effectFor(canonicalLease),
-    )
-
-    await operations.commitInteractiveSection(canonicalLease, 'ranked')
-    await operations.complete(canonicalLease)
-
-    const older = await claimPulseOperation(operations, brawlhallaId)
-
-    await Bun.sleep(2)
-    const newer = await claimPulseOperation(operations, brawlhallaId)
-    let releaseOlder!: () => void
-    let markOlderStarted!: () => void
-
-    const olderStarted = new Promise<void>((resolve) => {
-      markOlderStarted = resolve
-    })
-
-    const olderBlocked = new Promise<void>((resolve) => {
-      releaseOlder = resolve
-    })
-
-    const olderRun = refreshRankedPlayerPulse(
-      players,
-      {
-        getOneVsOne: async (_id: number, options: { onAttempt(): void }) => {
-          options.onAttempt()
-
-          return null
-        },
-        getFixedTeams: async (_id: number, options: { onAttempt(): void }) => {
-          options.onAttempt()
-          markOlderStarted()
-          await olderBlocked
-
-          return {
-            brawlhalla_id: brawlhallaId,
-            teams: { ranked_2v2: [{ brawlhalla_id_one: brawlhallaId, brawlhalla_id_two: 43, rating: 1510 }] },
-          }
-        },
-      },
-      brawlhallaId,
-      { caller: 'background' },
-      effectFor(older),
-    )
-
-    await olderStarted
-
-    expect(
-      await refreshRankedPlayerPulse(
-        players,
-        pulseSource(
-          { brawlhalla_id: brawlhallaId, rating: 1700 },
-          {
-            brawlhalla_id: brawlhallaId,
-            teams: { ranked_2v2: [{ brawlhalla_id_one: brawlhallaId, brawlhalla_id_two: 42, rating: 1500 }] },
-          },
-        ),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(newer),
-      ),
-    ).toBe('applied')
-
-    releaseOlder()
-    expect(await olderRun).toBe('applied')
-
-    expect(await players.byId(brawlhallaId)).toMatchObject({
-      snapshot: {
-        oneVsOne: { rating: 1700 },
-        fixedTeams: [
-          { brawlhallaIdTwo: 42, rating: 1500 },
-          { brawlhallaIdTwo: 43, rating: 1510 },
-        ],
-      },
-    })
-
-    for (const lease of [older, newer]) {
-      await operations.complete(lease)
-    }
-  })
-
-  test('rejects stale pulse completion and preserves ordering across replay and repository restart', async () => {
-    const brawlhallaId = 91913845
-    // the repository restarts below, so it gets a client of its own to close and reopen
-    let playersClient = openTestClient(database.connectionString)
-    let players = createPostgresRankedPlayers(playersClient)
-    const operations = createTestQueue({ database })
-    const canonicalLease = await claimRankedOperation(operations, brawlhallaId)
-
-    await refreshCanonicalRankedPlayer(
-      players,
-      source({ ...snapshot, brawlhalla_id: brawlhallaId, rating: 1500, games: 10, '2v2': [] }),
-      brawlhallaId,
-      { caller: 'on-demand' },
-      effectFor(canonicalLease),
-    )
-
-    await operations.commitInteractiveSection(canonicalLease, 'ranked')
-    await operations.complete(canonicalLease)
-
-    const older = await claimPulseOperation(operations, brawlhallaId)
-
-    await Bun.sleep(2)
-    const newer = await claimPulseOperation(operations, brawlhallaId)
-
-    let releaseOlder!: () => void
-    let markOlderStarted!: () => void
-
-    const olderStarted = new Promise<void>((resolve) => {
-      markOlderStarted = resolve
-    })
-
-    const olderBlocked = new Promise<void>((resolve) => {
-      releaseOlder = resolve
-    })
-
-    const olderRun = refreshRankedPlayerPulse(
-      players,
-      {
-        getOneVsOne: async (_id: number, options: { onAttempt(): void }) => {
-          options.onAttempt()
-          markOlderStarted()
-          await olderBlocked
-
-          return { brawlhalla_id: brawlhallaId, rating: 1600, games: 11 }
-        },
-        getFixedTeams: async () => null,
-      },
-      brawlhallaId,
-      { caller: 'background' },
-      effectFor(older),
-    )
-
-    await olderStarted
-
-    expect(
-      await refreshRankedPlayerPulse(
-        players,
-        pulseSource({ brawlhalla_id: brawlhallaId, rating: 1700, games: 12 }),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(newer),
-      ),
-    ).toBe('applied')
-
-    releaseOlder()
-    expect(await olderRun).toBe('stale')
-
-    expect(
-      await refreshRankedPlayerPulse(
-        players,
-        pulseSource({ brawlhalla_id: brawlhallaId, rating: 999, games: 99 }),
-        brawlhallaId,
-        { caller: 'background' },
-        effectFor(newer),
-      ),
-    ).toBe('already-applied')
-
-    await operations.complete(older)
-    await operations.complete(newer)
-
-    await playersClient.close()
-    playersClient = openTestClient(database.connectionString)
-    players = createPostgresRankedPlayers(playersClient)
-    const afterRestart = await players.byId(brawlhallaId)
-
-    await playersClient.close()
-
-    expect(afterRestart).toMatchObject({
-      snapshot: { oneVsOne: { rating: 1700, games: 12 }, ratingHistory: [{ rating: 1500, games: 10 }] },
-    })
-  })
-
-  test('rejects delayed older V0 completion without rewriting canonical state or history', async () => {
+  test('rejects a delayed older V0 completion and a replay without rewriting canonical state or history', async () => {
     const brawlhallaId = 91913847
     const players = createPostgresRankedPlayers(database)
     const operations = createTestQueue({ database })
-    const older = await claimPulseOperation(operations, brawlhallaId)
+    const older = await claimNameVerification(operations, brawlhallaId)
 
     await Bun.sleep(2)
-    const newer = await claimPulseOperation(operations, brawlhallaId)
+    const newer = await claimRankedOperation(operations, brawlhallaId)
     let releaseOlder!: () => void
     let markOlderStarted!: () => void
 
@@ -1159,9 +653,27 @@ describe('Players-owned canonical ranked state', () => {
     releaseOlder()
     expect(await olderRun).toBe('stale')
 
-    expect(await players.byId(brawlhallaId)).toMatchObject({
-      snapshot: { oneVsOne: { rating: 1700, games: 12 }, ratingHistory: [{ rating: 1700, games: 12 }] },
-    })
+    // a restarted worker replays the newer refresh through a client of its own
+    const restartedClient = openTestClient(connectionString)
+    const restartedPlayers = createPostgresRankedPlayers(restartedClient)
+
+    try {
+      expect(
+        await refreshCanonicalRankedPlayer(
+          restartedPlayers,
+          source({ ...snapshot, brawlhalla_id: brawlhallaId, rating: 999, games: 99, '2v2': [] }),
+          brawlhallaId,
+          { caller: 'on-demand' },
+          effectFor(newer),
+        ),
+      ).toBe('already-applied')
+
+      expect(await restartedPlayers.byId(brawlhallaId)).toMatchObject({
+        snapshot: { oneVsOne: { rating: 1700, games: 12 }, ratingHistory: [{ rating: 1700, games: 12 }] },
+      })
+    } finally {
+      await restartedClient.close()
+    }
 
     for (const lease of [older, newer]) {
       await operations.complete(lease)
@@ -1201,16 +713,6 @@ describe('Players-owned canonical ranked state', () => {
         source({ ...snapshot, brawlhalla_id: brawlhallaId, '2v2': [] }),
         brawlhallaId,
         { caller: 'on-demand' },
-        effectFor(lease),
-      ),
-    ).rejects.toThrow('lease lost')
-
-    await expect(
-      refreshRankedPlayerPulse(
-        players,
-        pulseSource({ brawlhalla_id: brawlhallaId, rating: 1700 }),
-        brawlhallaId,
-        { caller: 'background' },
         effectFor(lease),
       ),
     ).rejects.toThrow('lease lost')
