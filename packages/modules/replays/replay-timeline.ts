@@ -88,6 +88,8 @@ const timelineSchema = z.object({
   objects: z.array(objectSchema).default([]),
   objectAnimations: animationNamesSchema,
   objectLooks: z.array(lookSchema).default([]),
+  // the stage leaves as bh-native writes it, so the contract reads it (stageOf)
+  stage: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -130,10 +132,19 @@ export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineC
     objects: timeline.objects.map(objectOf),
     objectAnimations: timeline.objectAnimations.map(animationNameOf),
     objectLooks: timeline.objectLooks.map(lookOf),
+    stage: stageOf(timeline.stage),
   }
 
   // the contract is what leaves BrawlTome, so it says what the timeline is, not the shapes above
   return replayTimelineSchema.parse(trimmed)
+}
+
+// bh-native writes NaN as null, so one unreadable value can break the stage's shape. only the stage drops out then,
+// not the whole timeline
+function stageOf(stage: unknown): ReplayTimelineContract['stage'] {
+  const read = replayTimelineSchema.shape.stage.safeParse(stage ?? null)
+
+  return read.success ? read.data : null
 }
 
 function positionsOf(positions: Timeline['positions']): ReplayTimelineContract['positions'] {

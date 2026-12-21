@@ -74,6 +74,29 @@ const timeline: ReplayTimelineContract = {
   ],
   objectAnimations: [{ class: 'a_DashForward', name: 'Ready' }],
   objectLooks: [look],
+  stage: {
+    step: 2,
+    collisionTypes: [
+      [1, 'HardCollision'],
+      [2, 'SoftCollision'],
+    ],
+    collisions: [
+      { type: 1, line: [0, 400, 1000, 400.5] },
+      { type: 2, line: [5, 6, 7, 8], from: 50, to: 90, moves: [[50, 5, 6, 7, 8]] },
+    ],
+    respawns: [[100, -20.5, true]],
+    cameraBounds: [-1280, -546.35, 4800, 2700],
+    blastZones: {
+      left: -2000,
+      top: -1046.35,
+      right: 4240,
+      bottom: 2653.65,
+      extra: 200,
+      hardLeft: true,
+      hardRight: false,
+      softTop: true,
+    },
+  },
 }
 
 describe('replay timeline contract', () => {
@@ -81,9 +104,13 @@ describe('replay timeline contract', () => {
     expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
   })
 
+  test('reads a timeline from an older parser, without the stage', () => {
+    expect(replayTimelineSchema.parse({ ...timeline, stage: null })).toEqual({ ...timeline, stage: null })
+  })
+
   // a site checking our answers with this schema keeps working when a later release adds a field
   test('takes a timeline with a field it does not know yet', () => {
-    expect(replayTimelineSchema.safeParse({ ...timeline, stage: {} }).success).toBe(true)
+    expect(replayTimelineSchema.safeParse({ ...timeline, hitboxes: [] }).success).toBe(true)
   })
 
   test('refuses a timeline of another version', () => {

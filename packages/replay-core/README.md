@@ -74,21 +74,26 @@ their feet.
 | `stocksOf(timeline, slot)`, `stockAt(stocks, step)` | a player's lives as spans of steps, from each spawn to the next, and the one a step falls in |
 | `tintAt(timeline, slot, step)` | the colour the game draws a player in, see [Tints](#tints) |
 | `cameraTrack(timeline, bounds, options)`, `cameraAt(track, step)` | the game's camera, see [The camera](#the-camera) |
-| `cameraBoundsOf(timeline)` | the level's camera bounds: from the timeline once it carries the level, until then from where the players went |
+| `cameraBoundsOf(timeline)` | the level's camera bounds: from `timeline.stage` when it is set, else from where the players went |
 | `viewToCanvas(rect, width, height)` | the matrix that shows a rectangle of the level on a canvas, fitted and centred |
 | `offscreenPlayersAt(timeline, step)`, `bubblesAt(view, players)`, `bubbleMatrix(bubble)` | the bubbles at the screen's edge for players out of view, see [Off screen](#off-screen) |
 | `stepAt`, `timeAt`, `durationMsOf`, `clampStep`, `stepMsOf` | between steps and milliseconds from the match's first step |
 | `hitboxesAt`, `hurtboxesAt`, `launchesAt` | the planned fields at a step, see below; empty until a timeline carries them |
 
+### The stage
+
+Timelines from newer parser versions carry `stage`, typed `ReplayStage`: the level as the game uses it, with its
+collision lines (moving ones with their keys), respawns, camera bounds and blast zones, in level units. It is null for
+replays parsed before the parser recorded it. `timelineFromReplay` doesn't read it yet, so `cameraBoundsOf` still works
+the bounds out from where the players went.
+
 ### Planned fields
 
-Timelines will carry more than they do now: the stage (camera bounds, blast zones, platforms and other collision
-lines), hit and hurt boxes, and launches with their knockback, stun and DI, each as a new timeline field, and positions
-every step. Their shapes are exported as types (`StageGeometry`, `StageSegment`, `BoxFrame`, `BoxShape`, `Launch`) and
-`Timeline` has room for them, so code can be written for them now. They are a plan and may change before the API
-carries them.
-
-There is no stage in any timeline yet.
+Timelines will carry more than they do now: hit and hurt boxes, and launches with their knockback, stun and DI, each
+as a new timeline field, and positions every step. Their shapes are exported as types (`BoxFrame`, `BoxShape`,
+`Launch`) and `Timeline` has room for them, so code can be written for them now. They are a plan and may change before
+the API carries them. `StageGeometry` and `StageSegment` are the shape `Timeline.stage` reads, which the viewer's
+`stage` prop fills.
 
 ## Tints
 

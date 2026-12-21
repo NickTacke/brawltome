@@ -46,7 +46,7 @@ export type Timeline = {
     colorSwaps: Array<[number, number, number]>
   }>
   objects?: LineObject[]
-  // what bh-native will record later (src/planned.ts), once a timeline carries it
+  // the level from a viewer's stage prop, and what bh-native will record later (src/planned.ts)
   stage?: StageGeometry
   hitboxes?: BoxFrame[]
   hurtboxes?: BoxFrame[]

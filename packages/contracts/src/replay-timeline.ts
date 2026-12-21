@@ -131,6 +131,56 @@ export const replayTimelineEventSchema = z.union([
   weaponEventSchema.extend({ step }),
 ])
 
+// the level as bh-native reads it from the game, passed on as it comes. everything is in level units, y down
+const collisionSchema = z.object({
+  type: z.number().int().describe('Kind of line, named in `stage.collisionTypes`'),
+  line: z
+    .tuple([z.number(), z.number(), z.number(), z.number()])
+    .describe('`[x1, y1, x2, y2]`, its ends when it appeared'),
+  from: step.optional().describe('Step it appeared. Left out when it was there from `stage.step`'),
+  to: step.optional().describe('Step it went. Left out when it stayed to the end'),
+  moves: z
+    .array(z.tuple([step, z.number(), z.number(), z.number(), z.number()]))
+    .optional()
+    .describe('`[step, x1, y1, x2, y2]` keys of a moving line, straight between them, held at the last'),
+})
+
+const blastZonesSchema = z
+  .object({
+    left: z.number(),
+    top: z.number(),
+    right: z.number(),
+    bottom: z.number(),
+    extra: z
+      .number()
+      .describe(
+        'How much further out the side lines, and the top line when `softTop`, are for a player not in hitstun',
+      ),
+    hardLeft: z.boolean().describe('The left line has no `extra`'),
+    hardRight: z.boolean().describe('The right line has no `extra`'),
+    softTop: z.boolean().describe('The top line has `extra` for a player not in hitstun'),
+  })
+  .describe(
+    'Where a player in hitstun is knocked out. For a player not in hitstun, add `extra` past each side that is ' +
+      'not hard, and past the top only when `softTop`. Without `softTop`, when the top counts for such a player ' +
+      'depends on a state the timeline does not record. Left out when the parser could not read them',
+  )
+
+const stageSchema = z.object({
+  step: step.describe('Step the stage was read'),
+  collisionTypes: z
+    .array(z.tuple([z.number().int(), z.string()]))
+    .describe('`[type, name]` from the game, such as `[1, "HardCollision"]` and `[2, "SoftCollision"]`'),
+  collisions: z.array(collisionSchema).describe('Every collision line of the level'),
+  respawns: z
+    .array(z.tuple([z.number(), z.number(), z.boolean()]))
+    .describe('`[x, y, initial]`, `initial` for where the match starts'),
+  cameraBounds: z
+    .tuple([z.number(), z.number(), z.number(), z.number()])
+    .describe('`[x, y, width, height]` the camera stays inside'),
+  blastZones: blastZonesSchema.optional(),
+})
+
 const trackSchema = z.object({
   slot,
   from: step.describe('Step of the first sample'),
@@ -167,6 +217,7 @@ export const replayTimelineSchema = z
       .describe('Projectiles, thrown weapons, items, pets and effects, in the order they appeared'),
     objectAnimations: z.array(animationNameSchema).describe('Object animations, by the index `objects.animation` uses'),
     objectLooks: z.array(lookSchema).describe('By the index `objects.look` uses'),
+    stage: stageSchema.nullable().describe('The level as the game uses it. Null from older parser versions'),
   })
   .meta({ id: 'ReplayTimeline' })
 

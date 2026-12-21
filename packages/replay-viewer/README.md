@@ -7,8 +7,8 @@ on a canvas, drawn with your own art. It plays at game speed with a follow camer
 It comes with plain art (slot-coloured figures that show facing and the held weapon), so it works before you write
 any art of your own, and with `brawltomeArt` for the real game art of a match BrawlTome has drawn.
 
-There is no stage yet: timelines don't carry the platforms, walls or blast zones, so the plain art draws the players
-over a grid. The stage will come as a new timeline field. The plain art draws it then with no change on your side; your
+The viewer doesn't read the timeline's stage yet (the platforms, walls and blast zones newer timelines carry), so the
+plain art draws the players over a grid. Once it does, the plain art draws the stage with no change on your side; your
 own art gets it in `drawStage`. `brawltomeArt` draws the level from the art store already.
 
 ## Install
@@ -224,7 +224,7 @@ To change the plain art's colours, pass options: `plainArt({ background: '#000',
 | `timeline` | `ReplayTimelineInput` | required | what `getTimeline` returns |
 | `art` | `ArtAdapter` | `plainArt()` | |
 | `players` | `{ slot, name?, color? }[]` | | names for the HUD and inputs, colours for the art |
-| `stage` | `StageGeometry` | | the level's camera bounds, platforms and blast zones, if you have them. Timelines don't carry the stage yet |
+| `stage` | `StageGeometry` | | the level's camera bounds, platforms and blast zones, if you have them. The timeline's own stage isn't read yet |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown. A step lasts `timeline.stepMs` ms; between two steps it's fractional |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 2 |
