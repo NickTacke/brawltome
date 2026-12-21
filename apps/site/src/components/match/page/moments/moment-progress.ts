@@ -39,10 +39,13 @@ function clipStartOf({ hits, startMs, ko }: StoryMoment): number {
   return hits.length > 0 ? startMs : (ko?.flightFromMs ?? 0)
 }
 
-// a mark's clip is one of the list's moments when they begin together
-export function momentOf(moments: StoryMoment[], { attacker, startMs }: Clip): StoryMoment | null {
+// a mark's clip is one of the list's moments when they begin together, on the same player
+export function momentOf(moments: StoryMoment[], { attacker, startMs, slots }: Clip): StoryMoment | null {
   const found = moments.find(
-    (moment) => moment.attacker === attacker && Math.abs(clipStartOf(moment) - startMs) < sameStartMs,
+    (moment) =>
+      moment.attacker === attacker &&
+      slots.includes(moment.victim) &&
+      Math.abs(clipStartOf(moment) - startMs) < sameStartMs,
   )
 
   return found ?? null
