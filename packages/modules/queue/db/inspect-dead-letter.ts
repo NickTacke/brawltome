@@ -79,8 +79,8 @@ async function readAuditActions(
   }))
 }
 
-// an inspection always has these fields, in this order; a kind with no describer leaves them empty
-const noEffects: DeadLetterEffects & Pick<DeadLetterInspection, 'interactiveEffects'> = {
+// an inspection always has these fields, in this order; a field no one fills stays empty
+const noEffects: Pick<DeadLetterInspection, keyof DeadLetterEffects | 'interactiveEffects'> = {
   proofEffects: [],
   interactiveEffects: [],
   leaderboardEffects: [],
@@ -137,8 +137,8 @@ export async function inspectDeadLetter(
       },
       attempts: attemptRows,
       ...noEffects,
-      interactiveEffects,
       ...describedEffects,
+      interactiveEffects,
       schedule,
       auditActions,
     }
