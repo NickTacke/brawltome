@@ -21,6 +21,13 @@ export const Route = createRootRoute({
     ],
     links: [
       { rel: 'stylesheet', href: appStyles },
+      {
+        rel: 'preload',
+        href: '/fonts/golos-text-latin.woff2',
+        as: 'font',
+        type: 'font/woff2',
+        crossOrigin: 'anonymous',
+      },
       { rel: 'icon', href: '/favicon.png' },
     ],
   }),
