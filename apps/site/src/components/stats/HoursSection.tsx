@@ -35,14 +35,21 @@ function BusyKey() {
   )
 }
 
-type HourCellProps = { time: string; games: number; colour: string; isNow: boolean; isMain: boolean }
+type HourCellProps = {
+  time: string
+  games: number
+  colour: string
+  isNow: boolean
+  isAfterGap: boolean
+  isMain: boolean
+}
 
-function HourCell({ time, games, colour, isNow, isMain }: HourCellProps) {
+function HourCell({ time, games, colour, isNow, isAfterGap, isMain }: HourCellProps) {
   const [isHovered, setIsHovered] = useState(false)
 
   return (
     <div
-      className={`relative rounded-[0.1875rem] ${colour} ${isMain ? 'h-9 max-sm:h-7' : 'h-5 max-sm:h-4'} ${isNow ? 'ring-1 ring-strong/70' : ''}`}
+      className={`relative rounded-[0.1875rem] ${colour} ${isMain ? 'h-9 max-sm:h-7' : 'h-5 max-sm:h-4'} ${isNow ? 'ring-1 ring-strong/70' : ''} ${isAfterGap ? 'ml-1.5 max-sm:ml-1' : ''}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -83,6 +90,7 @@ function RegionRow({ region, clock, isMain = false, hint }: RegionRowProps) {
             games={entry.games}
             colour={stepColours[busyStep(entry.games, most)]}
             isNow={entry.hour === clock.currentHour}
+            isAfterGap={isFirstOfYesterday(entry.hour, clock.currentHour)}
             isMain={isMain}
           />
         ))}
@@ -97,9 +105,18 @@ function RegionRow({ region, clock, isMain = false, hint }: RegionRowProps) {
   )
 }
 
+// later hours have not come yet today, so theirs are from the day before
+function isFirstOfYesterday(hour: number, currentHour: number | null): boolean {
+  return currentHour !== null && hour === currentHour + 1
+}
+
 function axisLabel(hour: number, { currentHour, isTwelveHourClock }: Clock): string {
   if (hour === currentHour) {
     return 'Now'
+  }
+
+  if (isFirstOfYesterday(hour, currentHour)) {
+    return 'Yesterday'
   }
 
   return hour % hoursPerLabel === 0 && !isCrowded(hour, currentHour, wordRoom) ? hourText(hour, isTwelveHourClock) : ''
@@ -111,22 +128,11 @@ function isCrowded(hour: number, currentHour: number | null, room: { before: num
 }
 
 function isOnPhoneAxis(hour: number, { currentHour }: Clock): boolean {
-  return (
-    hour === currentHour ||
-    hour - 1 === currentHour ||
-    (hour % hoursPerPhoneLabel === 0 && !isCrowded(hour, currentHour, phoneWordRoom))
-  )
-}
+  if (isFirstOfYesterday(hour, currentHour)) {
+    return hour <= hoursPerDay - phoneWordRoom.after
+  }
 
-function Yesterday({ hour }: { hour: number }) {
-  const isShortOnPhone = hoursPerDay - hour < phoneWordRoom.after
-
-  return (
-    <>
-      <span className={isShortOnPhone ? 'max-sm:hidden' : ''}>Yesterday</span>
-      {isShortOnPhone && <span className="sm:hidden">Yest.</span>}
-    </>
-  )
+  return hour === currentHour || (hour % hoursPerPhoneLabel === 0 && !isCrowded(hour, currentHour, phoneWordRoom))
 }
 
 function HourAxis({ clock }: { clock: Clock }) {
@@ -139,12 +145,9 @@ function HourAxis({ clock }: { clock: Clock }) {
         {hours.map((hour) => (
           <span
             key={hour}
-            className={`numeric flex text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${hour - 1 === clock.currentHour ? 'justify-start pl-1.5 sm:border-l sm:border-line' : 'justify-center'} ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
+            className={`numeric flex text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${isFirstOfYesterday(hour, clock.currentHour) ? 'justify-start pl-1.5' : 'justify-center'} ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
           >
-            <span className={isOnPhoneAxis(hour, clock) ? '' : 'max-sm:hidden'}>
-              {/* later hours have not come yet today, so theirs are from the day before */}
-              {hour - 1 === clock.currentHour ? <Yesterday hour={hour} /> : axisLabel(hour, clock)}
-            </span>
+            <span className={isOnPhoneAxis(hour, clock) ? '' : 'max-sm:hidden'}>{axisLabel(hour, clock)}</span>
           </span>
         ))}
       </div>

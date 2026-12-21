@@ -135,13 +135,15 @@ function TopPlaceMarker({ position, bars, highest, ratingPosition }: TopPlaceMar
 
 type SpreadProps = RatingProps & {
   bars: LadderBar[]
+  // stays marked while another rating is previewed
+  ownRating: number
   place: string
   isFromTop: boolean
   topRating: number | null
   onPreview: (rating: number | null) => void
 }
 
-function Spread({ bars, rating, place, isFromTop, topRating, onPick, onPreview }: SpreadProps) {
+function Spread({ bars, rating, ownRating, place, isFromTop, topRating, onPick, onPreview }: SpreadProps) {
   const highest = Math.max(...bars.map(({ players }) => players), 1)
 
   // the bright bars are the players the headline counts
@@ -156,6 +158,13 @@ function Spread({ bars, rating, place, isFromTop, topRating, onPick, onPreview }
       className="relative pt-16 [--chart-height:11rem] max-sm:[--chart-height:10rem]"
       onMouseLeave={() => onPreview(null)}
     >
+      {ownRating !== rating && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-16 bottom-0 z-10 w-px bg-strong/35"
+          style={{ left: `${positionOf(ownRating) * 100}%` }}
+        />
+      )}
       <RatingMarker position={positionOf(rating)} rating={rating} place={place} />
       {topRating !== null && (
         <TopPlaceMarker
@@ -256,6 +265,7 @@ export function RanksSection({ region }: { region: RegionChoice }) {
       <Spread
         bars={ladderBars(ladder)}
         rating={marked}
+        ownRating={picked}
         place={placeAt(marked)}
         isFromTop={countsFromTop(playersFrom(ladder, marked) / total)}
         topRating={hasTopPlace(total) ? ratingOfPlace(ladder, topPlace) : null}

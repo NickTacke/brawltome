@@ -64,12 +64,12 @@ function LegendTiles({ legends, region, kind, sizeOf }: LegendTilesProps) {
   )
 }
 
-function Half({ title, order, ...tiles }: LegendTilesProps & { title: string; order: string }) {
+function Half({ title, measure, ...tiles }: LegendTilesProps & { title: string; measure: string }) {
   return (
     <div className="min-w-0">
       <div className="mb-3 flex items-baseline gap-2.5 text-sm">
         <h3 className="font-semibold text-text">{title}</h3>
-        <span className="text-soft">{order}</span>
+        <span className="text-soft">{measure}</span>
       </div>
       {tiles.legends.length > 0 ? <LegendTiles {...tiles} /> : <p className="py-6 text-soft">No one yet.</p>}
     </div>
@@ -86,7 +86,7 @@ function ChangeView({ region }: { region: RegionChoice }) {
     <div className="grid gap-x-14 gap-y-6 xl:grid-cols-2">
       <Half
         title="Played more"
-        order="biggest rise first"
+        measure="by size of the rise"
         legends={rises}
         region={region}
         kind="rise"
@@ -94,7 +94,7 @@ function ChangeView({ region }: { region: RegionChoice }) {
       />
       <Half
         title="Played less"
-        order="biggest drop first"
+        measure="by size of the drop"
         legends={falls}
         region={region}
         kind="fall"
