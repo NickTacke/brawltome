@@ -72,20 +72,17 @@ else reads the step before. Level units are the game's, y down; a player's posit
 | `slotsOf(timeline)` | the players' slots in order |
 | `pathBetween(timeline, slot, from, to)` | where a player went, as runs of points, cut while they're out of play |
 | `stocksOf(timeline, slot)`, `stockAt(stocks, step)` | a player's stocks as spans of steps, from each spawn to the next, and the one a step falls in |
-| `tintAt(timeline, slot, step)` | see [Tints](#tints) |
-| `cameraTrack(timeline, bounds, options)`, `cameraAt(track, step)` | see [The camera](#the-camera) |
 | `cameraBoundsOf(timeline)` | the camera bounds from `timeline.stage`, else from where the players went |
 | `viewToCanvas(rect, width, height)` | the matrix that shows a rectangle of the level on a canvas, fitted and centred |
-| `offscreenPlayersAt(timeline, step)`, `bubblesAt(view, players)`, `bubbleMatrix(bubble)` | see [Off screen](#off-screen) |
 | `stepAt`, `timeAt`, `durationMsOf`, `clampStep`, `stepMsOf` | between steps and milliseconds from the match's first step |
-| `stageFromReplay`, `segmentAt`, `collisionBoundsOf` | see [The stage](#the-stage) |
-| `hurtboxesAt`, `launchesAt`, `launchDirection` | see [Hurtboxes and launches](#hurtboxes-and-launches) |
 
 ### The stage
 
 `timelineFromReplay` reads the API's `stage` (`ReplayStage`) into `timeline.stage` (`StageGeometry`): the camera
 bounds, the collision lines as `StageSegment`s and the blast zones, in level units. It is missing for replays parsed
 before the parser recorded it.
+
+![The whole stage, with its collision lines in white and its blast zones in red](https://api.brawltome.app/docs/stills/stage.webp)
 
 | Call | Gives |
 | --- | --- |
@@ -97,6 +94,11 @@ before the parser recorded it.
 
 `timelineFromReplay` reads the API's `hurtboxes` and `launches` too. Both are null for replays parsed before the
 parser recorded them.
+
+| Hurtbox | Launch |
+| --- | --- |
+| ![A capsule around the player who is hit](https://api.brawltome.app/docs/stills/hurtboxes.webp) | ![An arrow from the hit through the launched player](https://api.brawltome.app/docs/stills/launches.webp) |
+| the capsule the game tested when the axe hit | the way the hit sends the player, through the stun |
 
 | Call | Gives |
 | --- | --- |
@@ -111,12 +113,10 @@ parser recorded them.
 `tintAt(timeline, slot, step)` is the colour transform the game draws a player in, and `poseAt` puts it in the pose
 as `tint`: each channel (0 to 1) times `multiply`, plus `add / 255`, alpha kept. Undefined for no tint.
 
-| Tint | When |
-| --- | --- |
-| a blink, lighter for 100 ms of every 300 | after a respawn, until a move or 2.5 s |
-| lighter | the player can't be hit, as in a dodge |
-| the damage's colour | for 175 ms after a hit |
-| darker | both air jumps used |
+| A blink | Lighter | The damage's colour | Darker |
+| --- | --- | --- | --- |
+| ![Volkov drawn lighter after a respawn](https://api.brawltome.app/docs/stills/tint-respawn.webp) | ![Teros nearly white in a dodge](https://api.brawltome.app/docs/stills/tint-dodge.webp) | ![Volkov drawn yellow by a hit](https://api.brawltome.app/docs/stills/tint-hit.webp) | ![Volkov drawn darker in the air](https://api.brawltome.app/docs/stills/tint-jumps.webp) |
+| lighter for 100 ms of every 300 after a respawn, until a move or 2.5 s | the player can't be hit, as in a dodge | for 175 ms after a hit | both air jumps used |
 
 The first that matches wins. A timeline without `stepZeroTime` has no tints.
 
@@ -126,6 +126,11 @@ The first that matches wins. A timeline without `stepZeroTime` has no tints.
 `track.at(step)` is the rectangle of the level it shows, eased in time between the frames the game drew. Against the
 camera recorded from the game over whole matches, the view's middle is off by a median 0.3 to 0.4 % of its width, and
 its width by a median 0 to 0.2 %.
+
+| The game's camera | The whole stage |
+| --- | --- |
+| ![The camera close on both players](https://api.brawltome.app/docs/stills/camera-game.webp) | ![The same moment with the whole stage in view](https://api.brawltome.app/docs/stills/camera-stage.webp) |
+| what `cameraTrack` gives at a step | the same step, with `viewToCanvas` on a rectangle of your own |
 
 The game updates its camera once per drawn frame, and a replay's speed changes how many steps a frame runs, so the
 camera moves differently at each frame rate and speed. A track is for one of each:
@@ -147,6 +152,8 @@ camera moves differently at each frame rate and speed. A track is for one of eac
 `bubblesAt(view, offscreenPlayersAt(timeline, step))` gives the bubble the game draws at the edge of the view for
 each player whose feet are past it: while they are in play (status `live`), and for 146 ms after a KO while it fades
 out.
+
+![Teros past the right edge, drawn inside a grey bubble](https://api.brawltome.app/docs/stills/off-screen.webp)
 
 - Draw the player at `bubble.player` instead of their own position: the game moves the sprite into the bubble, at
   the world's scale, with their weapon and tint. Objects stay where they are.
