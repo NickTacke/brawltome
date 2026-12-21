@@ -17,9 +17,10 @@ export type TagInput = {
   size: number
 }
 
-// tags at full size from a stage this wide, in CSS pixels
+// tags at full size from a stage this wide, in CSS pixels, and in proportion to the stage down to a tablet's
 const fullSizeWidthPx = 1280
-// the smallest size, from a stage this wide down: the name about 8 px and the damage 11 px, still legible
+const tabletWidthPx = 960
+// 0.62 on a stage 360 px wide or less: the name about 8 px and the damage 11 px, still legible
 const smallestSize = 0.62
 const smallestSizeWidthPx = 360
 // how tall a legend stands mid-attack, in level units, so the tag clears their head and weapon
@@ -44,11 +45,16 @@ const damageStops: Array<[number, [number, number, number]]> = [
   [200, [178, 24, 42]],
 ]
 
+// below a tablet's width the tags shrink faster than the stage, so a phone keeps room around the legends
 export function tagSizeFor(stageWidthPx: number): number {
-  const along = (stageWidthPx - smallestSizeWidthPx) / (fullSizeWidthPx - smallestSizeWidthPx)
-  const clamped = Math.min(1, Math.max(0, along))
+  if (stageWidthPx >= tabletWidthPx) {
+    return Math.min(1, stageWidthPx / fullSizeWidthPx)
+  }
 
-  return smallestSize + (1 - smallestSize) * clamped
+  const tabletSize = tabletWidthPx / fullSizeWidthPx
+  const along = Math.max(0, (stageWidthPx - smallestSizeWidthPx) / (tabletWidthPx - smallestSizeWidthPx))
+
+  return smallestSize + (tabletSize - smallestSize) * along
 }
 
 export function damageColor(damage: number): string {
