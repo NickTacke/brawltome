@@ -10,6 +10,7 @@ import { useCanvasSize } from '../hooks/use-canvas-size'
 import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
+import { useHandPlayback } from '../hooks/use-hand-playback'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import { usePreload } from '../hooks/use-preload'
@@ -70,6 +71,9 @@ export type ViewOptions = {
   onMarkerSelect?: (id: string) => void
   // the stage's width over its height
   aspectRatio?: number
+  // a seek the viewer's own controls or keys made, with the step it moved to (or asked for, when the page owns step):
+  // the track, a key, a marker, play at the end starting again. before onMarkerSelect. not the clock, nor the handle
+  onSeek?: (step: number) => void
   // the replay failing to load, the art failing, or a draw call throwing
   onError?: (error: Error) => void
   className?: string
@@ -332,6 +336,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     isLoading: preload === 'loading',
   })
 
+  const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
@@ -374,7 +379,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   useViewerKeys(rootRef, keyboard, (action) => {
     runKeyAction(action, {
-      playback,
+      playback: byHand,
       timeline: match.timeline,
       knockouts,
       markers,
@@ -392,7 +397,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     <PlayerStage
       canvasRef={canvasRef}
       rootRef={rootRef}
-      playback={playback}
+      playback={byHand}
       match={match}
       hasControls={controls}
       isReady={preload === 'ready'}
@@ -404,7 +409,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const bar = controls ? (
     <Controls
       match={match}
-      playback={playback}
+      playback={byHand}
       knockouts={knockouts}
       marked={{ markers, activeMarker: props.activeMarker, onMarkerSelect: props.onMarkerSelect }}
       fullscreen={fullscreen}

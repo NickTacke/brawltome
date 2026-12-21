@@ -61,10 +61,12 @@ export type Playback = {
   step: number
   playing: boolean
   speed: number
-  seek: (step: number) => void
-  stepBy: (steps: number) => void
+  // seek and stepBy give back the step they moved to
+  seek: (step: number) => number
+  stepBy: (steps: number) => number
   setPlaying: (playing: boolean) => void
-  toggle: () => void
+  // gives back the first step when play at the end started the match again
+  toggle: () => number | undefined
   setSpeed: (speed: number) => void
   // plays to a step and stops on it; any seek, pause or other playTo interrupts it
   playTo: (step: number, options?: PlayToOptions) => Promise<PlayToResult>
@@ -233,8 +235,12 @@ export function usePlayback(options: PlaybackOptions): Playback {
 
   const seek = useCallback(
     (target: number) => {
+      const landed = clampStep(timeline, target)
+
       settle('interrupted')
-      moveTo(clampStep(timeline, target))
+      moveTo(landed)
+
+      return landed
     },
     [timeline, moveTo, settle],
   )
@@ -254,18 +260,19 @@ export function usePlayback(options: PlaybackOptions): Playback {
   const stepBy = useCallback(
     (steps: number) => {
       setPlaying(false)
-      seek(Math.round(stepRef.current) + steps)
+
+      return seek(Math.round(stepRef.current) + steps)
     },
     [seek, setPlaying],
   )
 
   const toggle = useCallback(() => {
     // play at the end starts the match again
-    if (!playing && stepRef.current >= timeline.endStep) {
-      seek(timeline.startStep)
-    }
+    const restarted = !playing && stepRef.current >= timeline.endStep ? seek(timeline.startStep) : undefined
 
     setPlaying(!playing)
+
+    return restarted
   }, [playing, timeline, seek, setPlaying])
 
   const playTo = useCallback(

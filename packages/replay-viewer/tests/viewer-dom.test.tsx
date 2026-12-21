@@ -450,6 +450,100 @@ describe('playTo', () => {
   })
 })
 
+describe('onSeek', () => {
+  test('reports seeks made with the keys and the track, where they landed', () => {
+    const seeks: number[] = []
+    const { handle } = render({ defaultStep: 100, onSeek: (step) => seeks.push(step) })
+
+    button('Play').focus()
+    press('.')
+    press('l')
+    press('End')
+    press('Home')
+
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    track?.focus()
+
+    act(() => {
+      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    })
+
+    expect(seeks).toEqual([101, 414, 625, 0, 62.5])
+    expect(stepOf(handle)).toBe(62.5)
+  })
+
+  test('reports a press and a drag on the track, and play at the end starting again', () => {
+    const seeks: number[] = []
+    const { handle } = render({ onSeek: (step) => seeks.push(step) })
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    if (!track) {
+      throw new Error('no track')
+    }
+
+    track.setPointerCapture = () => undefined
+    track.hasPointerCapture = () => true
+
+    act(() => {
+      track.dispatchEvent(new PointerEvent('pointerdown', { clientX: 320, button: 0, bubbles: true }))
+      track.dispatchEvent(new PointerEvent('pointermove', { clientX: 640, bubbles: true }))
+    })
+
+    expect(seeks).toEqual([313, 625])
+
+    act(() => button('Play').click())
+
+    expect(seeks).toEqual([313, 625, 0])
+    expect(stepOf(handle)).toBe(0)
+  })
+
+  test('the handle playing at the end starts again without a report', () => {
+    const seeks: number[] = []
+    const { handle } = render({ defaultStep: 625, onSeek: (step) => seeks.push(step) })
+
+    act(() => handle.current?.toggle())
+
+    expect(stepOf(handle)).toBe(0)
+    expect(seeks).toEqual([])
+  })
+
+  test('says nothing for the clock or the handle', async () => {
+    const seeks: number[] = []
+    const { handle } = render({ defaultPlaying: true, onSeek: (step) => seeks.push(step) })
+
+    runFrames(5)
+    act(() => handle.current?.seek(300))
+    act(() => handle.current?.stepBy(2))
+
+    let arrival: Promise<PlayToResult> = Promise.resolve('interrupted')
+
+    act(() => {
+      arrival = handle.current?.playTo(320) ?? arrival
+    })
+
+    runFrames(30)
+
+    expect(await arrival).toBe('arrived')
+    expect(seeks).toEqual([])
+  })
+
+  test('a marker picked with N is reported as a seek first', () => {
+    const events: string[] = []
+
+    render({
+      markers: [{ id: 'one', step: 200 }],
+      onSeek: (step) => events.push(`seek ${step}`),
+      onMarkerSelect: (id) => events.push(`marker ${id}`),
+    })
+
+    button('Play').focus()
+    press('n')
+
+    expect(events).toEqual(['seek 200', 'marker one'])
+  })
+})
+
 describe('the keyboard', () => {
   test('acts while focus is inside the viewer', () => {
     const { handle } = render({ defaultStep: 50 })
