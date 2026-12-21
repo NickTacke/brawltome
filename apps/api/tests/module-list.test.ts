@@ -159,6 +159,9 @@ describe('oRPC router built from a module list', () => {
     // @ts-expect-error replay-api's procedures need runtime.replayApi
     createOrpcRouter(apiModules, { ...sharedRuntime, replays: runtime.replays }, {})
 
+    // @ts-expect-error replays' procedures need runtime.replays
+    expect(() => createOrpcRouter([replaysModule], sharedRuntime, {})).toThrow()
+
     const router = createOrpcRouter([clanModule], sharedRuntime, {})
 
     expect(Object.keys(router).sort()).toEqual(['clan', 'status'])
