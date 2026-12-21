@@ -1,9 +1,12 @@
 import type { Database } from '@brawltome/foundation'
-import { reconcileLeaderboardDeepCrawlSchedule, reconcileLeaderboardSchedule } from '@brawltome/ranking'
+import {
+  readRankingConfig,
+  reconcileLeaderboardDeepCrawlSchedule,
+  reconcileLeaderboardSchedule,
+} from '@brawltome/ranking'
 import {
   leaderboardDeepCrawlScheduleDefinitions,
   leaderboardScheduleDefinitions,
-  readOperationsWorkerConfig,
 } from '../../src/operations-worker-config'
 
 const repositoryRoot = import.meta.dir.replace('/apps/api/tests/fixtures', '')
@@ -142,7 +145,7 @@ export async function migrateDatabase(connectionString: string): Promise<void> {
 
 // the worker reconciles these at startup; deferring them keeps it from crawling the real V1 leaderboard
 export async function deferLeaderboardSchedules(database: Database): Promise<void> {
-  const config = readOperationsWorkerConfig({})
+  const config = readRankingConfig({})
 
   for (const definition of leaderboardScheduleDefinitions(config.leaderboard)) {
     await reconcileLeaderboardSchedule(database, definition)

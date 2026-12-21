@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { readRankingConfig } from '@brawltome/ranking'
 import {
   clanWeeklySnapshotScheduleDefinition,
   leaderboardDeepCrawlScheduleDefinitions,
@@ -19,7 +20,7 @@ import {
 
 describe('operations worker configuration', () => {
   test('schedules one staggered deep crawl per region and bounds its interval', () => {
-    const config = readOperationsWorkerConfig({ DEEP_CRAWL_INTERVAL_MS: String(2 * 60 * 60 * 1000) }).deepCrawl
+    const config = readRankingConfig({ DEEP_CRAWL_INTERVAL_MS: String(2 * 60 * 60 * 1000) }).deepCrawl
     const all = leaderboardDeepCrawlScheduleDefinitions(config)
 
     expect(all).toHaveLength(27)
@@ -72,19 +73,6 @@ describe('operations worker configuration', () => {
     expect(Date.parse(schedules[1].firstDueAt) - Date.parse(schedules[0].firstDueAt)).toBe(
       Math.floor((2 * 60 * 60 * 1000) / 9),
     )
-
-    expect(readOperationsWorkerConfig({ DEEP_CRAWL_ENABLED: 'false' }).deepCrawl.enabled).toBe(false)
-    expect(() => readOperationsWorkerConfig({ DEEP_CRAWL_INTERVAL_MS: '60000' })).toThrow('DEEP_CRAWL_INTERVAL_MS')
-    expect(readOperationsWorkerConfig({ DEEP_CRAWL_PAGE_DELAY_MS: '0' }).deepCrawl.pageDelayMs).toBe(0)
-    expect(() => readOperationsWorkerConfig({ DEEP_CRAWL_PAGE_DELAY_MS: '5001' })).toThrow('DEEP_CRAWL_PAGE_DELAY_MS')
-
-    expect(() => readOperationsWorkerConfig({ DEEP_CRAWL_SOLO_INTERVAL_MS: '60000' })).toThrow(
-      'DEEP_CRAWL_SOLO_INTERVAL_MS',
-    )
-
-    expect(() => readOperationsWorkerConfig({ DEEP_CRAWL_TEAMS_INTERVAL_MS: '60000' })).toThrow(
-      'DEEP_CRAWL_TEAMS_INTERVAL_MS',
-    )
   })
 
   test('uses conservative runtime defaults and rejects unsafe values', () => {
@@ -108,27 +96,6 @@ describe('operations worker configuration', () => {
         reconciliationFailureBackoffMs: 5 * 60 * 1000,
         reconciliationMaxFailureBackoffMs: 60 * 60 * 1000,
       },
-      leaderboard: {
-        pageDepth: 20,
-        intervalMs: 15 * 60 * 1000,
-        firstDueAt: '2020-01-01T00:00:00.000Z',
-      },
-      rankingRetention: {
-        enabled: true,
-        retentionHours: 24,
-        maxGenerations: 20,
-        intervalMs: 15 * 60 * 1000,
-        firstDueAt: '2020-01-01T00:05:00.000Z',
-      },
-      deepCrawl: {
-        enabled: true,
-        intervalMs: 60 * 60 * 1000,
-        firstDueAt: '2026-10-07T19:30:00.000Z',
-        pageDelayMs: 150,
-        soloIntervalMs: 3 * 60 * 60 * 1000,
-        teamsIntervalMs: 6 * 60 * 60 * 1000,
-      },
-      clanWeeklySnapshot: { guildDelayMs: 150 },
       admission: {
         totalConcurrency: 8,
         interactiveReservation: 2,
@@ -153,8 +120,6 @@ describe('operations worker configuration', () => {
     for (const value of ['0', '-1', 'NaN', '1.5', '999999999']) {
       expect(() => readOperationsWorkerConfig({ OPERATIONS_LEASE_MS: value })).toThrow('OPERATIONS_LEASE_MS')
     }
-
-    expect(() => readOperationsWorkerConfig({ LEADERBOARD_PAGE_DEPTH: '21' })).toThrow('LEADERBOARD_PAGE_DEPTH')
 
     expect(() => readOperationsWorkerConfig({ SOURCE_UNAVAILABLE_RETRY_MS: '999' })).toThrow(
       'SOURCE_UNAVAILABLE_RETRY_MS',
@@ -194,10 +159,6 @@ describe('operations worker configuration', () => {
         DISCOVERY_RECONCILIATION_MAX_FAILURE_BACKOFF_MS: '599999',
       }),
     ).toThrow('DISCOVERY_RECONCILIATION_MAX_FAILURE_BACKOFF_MS')
-
-    for (const value of ['0', '59999', '60000.5', '86400001']) {
-      expect(() => readOperationsWorkerConfig({ LEADERBOARD_INTERVAL_MS: value })).toThrow('LEADERBOARD_INTERVAL_MS')
-    }
   })
 
   test('bounds worker database sessions without overriding explicit connection parameters', () => {
@@ -247,7 +208,7 @@ describe('operations worker configuration', () => {
   })
 
   test('defines four deterministic staggered schedules in the existing leaderboard work class', () => {
-    const definitions = leaderboardScheduleDefinitions(readOperationsWorkerConfig({}).leaderboard)
+    const definitions = leaderboardScheduleDefinitions(readRankingConfig({}).leaderboard)
 
     expect(definitions.map(({ mode, kind, workClass }) => ({ mode, kind, workClass }))).toEqual([
       { mode: '1v1', kind: 'leaderboard-1v1', workClass: 'leaderboard' },
@@ -264,42 +225,8 @@ describe('operations worker configuration', () => {
     ])
   })
 
-  test('reads a bounded ranking retention window and batch', () => {
-    expect(
-      readOperationsWorkerConfig({ RANKING_RETENTION_HOURS: '48', RANKING_RETENTION_BATCH: '25' }).rankingRetention,
-    ).toEqual({
-      enabled: true,
-      retentionHours: 48,
-      maxGenerations: 25,
-      intervalMs: 15 * 60 * 1000,
-      firstDueAt: '2020-01-01T00:05:00.000Z',
-    })
-
-    // 24 hours is the decided policy floor; the database function enforces the same floor
-    expect(readOperationsWorkerConfig({ RANKING_RETENTION_HOURS: '24' }).rankingRetention.retentionHours).toBe(24)
-    expect(readOperationsWorkerConfig({ RANKING_RETENTION_BATCH: '200' }).rankingRetention.maxGenerations).toBe(200)
-    for (const value of ['23', '2', '1', '0', '-24', '24.5', 'NaN', '8761']) {
-      expect(() => readOperationsWorkerConfig({ RANKING_RETENTION_HOURS: value })).toThrow('RANKING_RETENTION_HOURS')
-    }
-
-    for (const value of ['0', '201', '1001', '1.5']) {
-      expect(() => readOperationsWorkerConfig({ RANKING_RETENTION_BATCH: value })).toThrow('RANKING_RETENTION_BATCH')
-    }
-  })
-
-  test('reads the ranking retention kill switch strictly', () => {
-    expect(readOperationsWorkerConfig({}).rankingRetention.enabled).toBe(true)
-    expect(readOperationsWorkerConfig({ RANKING_RETENTION_ENABLED: 'true' }).rankingRetention.enabled).toBe(true)
-    expect(readOperationsWorkerConfig({ RANKING_RETENTION_ENABLED: 'false' }).rankingRetention.enabled).toBe(false)
-    for (const value of ['0', 'no', 'off', 'FALSE ', 'yes']) {
-      expect(() => readOperationsWorkerConfig({ RANKING_RETENTION_ENABLED: value })).toThrow(
-        'RANKING_RETENTION_ENABLED',
-      )
-    }
-  })
-
   test('defines one 15-minute ranking retention schedule in the maintenance work class', () => {
-    expect(rankingRetentionScheduleDefinition(readOperationsWorkerConfig({}).rankingRetention)).toEqual({
+    expect(rankingRetentionScheduleDefinition(readRankingConfig({}).retention)).toEqual({
       kind: 'ranking-retention',
       scheduleKey: 'rankings:retention:v1',
       operationKeyPrefix: 'rankings:retention',
@@ -327,12 +254,6 @@ describe('operations worker configuration', () => {
     })
 
     expect(new Date(definition.firstDueAt).getUTCDay()).toBe(4)
-  })
-
-  test('pauses between weekly snapshot guilds as long as the deep crawl pauses between pages', () => {
-    const config = readOperationsWorkerConfig({ DEEP_CRAWL_PAGE_DELAY_MS: '400' })
-
-    expect(config.clanWeeklySnapshot.guildDelayMs).toBe(400)
   })
 
   test('validates reservation, class limits, and weights as one policy', () => {
