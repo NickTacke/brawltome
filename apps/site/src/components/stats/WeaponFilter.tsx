@@ -5,7 +5,7 @@ type WeaponFilterProps = { weapon: string | null; onWeapon: (weapon: string | nu
 
 export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
   const [pointed, setPointed] = useState<string | null>(null)
-  const named = pointed ?? weapon
+  const named = weapon ?? pointed
 
   return (
     <fieldset aria-label="Weapon" className="flex flex-wrap items-center gap-x-2 gap-y-2">
@@ -20,6 +20,7 @@ export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
             type="button"
             aria-pressed={isSelected}
             aria-label={name}
+            title={name}
             onMouseEnter={() => setPointed(name)}
             onMouseLeave={() => setPointed(null)}
             onFocus={() => setPointed(name)}
