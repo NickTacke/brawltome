@@ -126,6 +126,7 @@ them.
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
+| `track` | `boolean` | `true` | the seek line in the control bar; `false` for a page with a timeline of its own in `children` |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `children` | `ReactNode` | | the page's own content, under the control bar. In [fullscreen](#fullscreen) it lies over the stage with the bar, and scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className` | `string` | | on the outer element |

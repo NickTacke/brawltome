@@ -1209,6 +1209,13 @@ describe('the control bar', () => {
     expect(stepOf(handle)).toBe(0)
   })
 
+  test('without its seek line the bar keeps the other controls', () => {
+    render({ track: false })
+
+    expect(container.querySelector('.btv-play')).not.toBeNull()
+    expect(container.querySelector('[role="slider"]')).toBeNull()
+  })
+
   test('with controls off the stage shows no play button and ignores clicks', () => {
     const { handle } = render({ controls: false })
 
@@ -1723,6 +1730,28 @@ describe('the public viewer', () => {
     expect(container.textContent).toContain('Wu Shang')
     expect(container.textContent).toContain('Ranked 1v1 · Shadowscar Landing · 0:10')
     expect(asked).toEqual([])
+  })
+
+  test('a page without the seek line has none while the match is drawn either', async () => {
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, track: false })
+
+    expect(container.querySelector('.btv-controls')).not.toBeNull()
+    expect(container.querySelector('.btv-track')).toBeNull()
+  })
+
+  test('nor when its art failed to load', async () => {
+    answerWith(() => new Response('', { status: 500 }))
+
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+
+    const replay: ReplayAnswer = { state: 'ready', id: 'a', match: lineupMatch, timeline, art }
+
+    await show({ replay, track: false, onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(statusText()).toContain("Couldn't draw this match.")
+    expect(container.querySelector('.btv-controls')).not.toBeNull()
+    expect(container.querySelector('.btv-track')).toBeNull()
   })
 
   test('names show in the colours the page gives, the viewer colours for the rest', async () => {

@@ -65,6 +65,8 @@ export type ViewOptions = {
   drawOverlay?: (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void
   // the control bar under the stage
   controls?: boolean
+  // false leaves the seek line out of the control bar, for a page with a timeline of its own under it
+  track?: boolean
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
   // moments the page marks on the track, each with its own id; ones outside the match, and a second with one id, are
@@ -269,7 +271,9 @@ function useArtStateReport(state: PreloadState, onChange: ViewOptions['onArtStat
 // art that failed to load: the same frame, with a way to load it again
 function DrawFailed(props: MatchPlayerProps) {
   const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
-  const bar = props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} />
+
+  const bar =
+    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} hasTrack={props.track ?? true} />
 
   return (
     <ViewerShell
@@ -467,6 +471,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       onCameraChange={setCamera}
       overlays={overlays}
       onOverlaysChange={setOverlays}
+      hasTrack={props.track ?? true}
     />
   ) : null
 

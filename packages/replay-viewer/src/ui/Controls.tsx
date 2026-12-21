@@ -42,6 +42,7 @@ type ControlsProps = {
   onCameraChange: (camera: CameraMode) => void
   overlays: Overlays
   onOverlaysChange: (overlays: Overlays) => void
+  hasTrack: boolean
 }
 
 function Clock({ match, playback }: Pick<ControlsProps, 'match' | 'playback'>) {
@@ -104,7 +105,11 @@ export function Controls(props: ControlsProps) {
         {playback.playing ? <PauseIcon /> : <PlayIcon />}
       </button>
       <Clock match={props.match} playback={playback} />
-      <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
+      {props.hasTrack ? (
+        <Track match={props.match} playback={playback} knockouts={props.knockouts} marked={props.marked} />
+      ) : (
+        <span className="btv-track-room" />
+      )}
       <div className="btv-bar-end">
         <SpeedSelect playback={playback} />
         <ViewMenu
