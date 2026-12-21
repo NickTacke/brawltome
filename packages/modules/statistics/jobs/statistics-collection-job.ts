@@ -6,13 +6,12 @@ import type {
   Lease,
   LeaseOperations,
   SourceAdmissionPort,
-  StatisticsCollectionKind,
-  StatisticsCollectionPayload,
 } from '@brawltome/queue'
 import { defineJob, failureDetails, SourceAdmissionLimitedError } from '@brawltome/queue'
 import { statisticsCollectionEffectState } from '../db/effects'
 import type { CollectionAttemptAuthorization, LifetimeEvidence, RankedEvidence, StatisticsTracer } from '../index'
 import { completeAttempt, deadLetterAttempt } from './job-outcomes'
+import type { StatisticsCollectionKind, StatisticsCollectionPayload } from './statistics-job-contracts'
 import { statisticsCollectionContract } from './statistics-job-contracts'
 
 export type StatisticsCollectionLease = Lease<StatisticsCollectionPayload> & { kind: StatisticsCollectionKind }

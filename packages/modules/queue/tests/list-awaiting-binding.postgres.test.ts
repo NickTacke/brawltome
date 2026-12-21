@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { captureStatements, createTestDatabase, genericPlanNodes } from '@brawltome/foundation/testing'
-import { listAwaitingBinding, queueModule, statisticsCollectionKinds } from '@brawltome/queue'
+import { listAwaitingBinding, queueModule } from '@brawltome/queue'
 
 let database: TestDatabase
 
@@ -26,7 +26,10 @@ describe('listAwaitingBinding', () => {
     await database.sql`ANALYZE queue.operations`
 
     const [statement] = await captureStatements(database.connectionString, (capturing) =>
-      listAwaitingBinding(capturing, { kinds: statisticsCollectionKinds, limit: 500 }),
+      listAwaitingBinding(capturing, {
+        kinds: ['statistics-ranked-collection', 'statistics-lifetime-collection'],
+        limit: 500,
+      }),
     )
 
     const nodes = await genericPlanNodes(database.sql, statement)

@@ -1,23 +1,15 @@
 import type { Database } from '@brawltome/foundation'
+import type { AcceptOperationResult, OperationProvenance, TransitionResult } from '@brawltome/queue'
+import { activateBound, countActive, listAwaitingBinding, reserveForBinding } from '@brawltome/queue'
 import type {
-  AcceptOperationResult,
-  OperationProvenance,
   StatisticsCollectionKind,
   StatisticsCollectionPayload,
   StatisticsLegendMetaPublicationPayload,
   StatisticsPublicationPayload,
-  TransitionResult,
-} from '@brawltome/queue'
-import {
-  activateBound,
-  countActive,
-  listAwaitingBinding,
-  reserveForBinding,
-  statisticsCollectionKinds,
-} from '@brawltome/queue'
-
+} from './statistics-job-contracts'
 import {
   statisticsCollectionContract,
+  statisticsCollectionKinds,
   statisticsLegendMetaPublicationContract,
   statisticsPublicationContract,
   uuidPattern,

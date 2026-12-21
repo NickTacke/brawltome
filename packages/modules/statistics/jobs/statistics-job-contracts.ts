@@ -1,11 +1,11 @@
-import type {
-  JobContract,
-  StatisticsCollectionKind,
-  StatisticsCollectionPayload,
-  StatisticsLegendMetaPublicationPayload,
-  StatisticsPublicationPayload,
-} from '@brawltome/queue'
+import type { JobContract } from '@brawltome/queue'
 import { hasOnlyFields, isPositiveInteger, readPayloadObject } from '@brawltome/queue'
+
+export const statisticsCollectionKinds = ['statistics-ranked-collection', 'statistics-lifetime-collection'] as const
+export type StatisticsCollectionKind = (typeof statisticsCollectionKinds)[number]
+export type StatisticsCollectionPayload = { cohortId: string; brawlhallaId: number }
+export type StatisticsPublicationPayload = { generationId: string; product: 'ranked' | 'lifetime' }
+export type StatisticsLegendMetaPublicationPayload = { generationId: string }
 
 export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
