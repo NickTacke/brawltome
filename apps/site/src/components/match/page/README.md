@@ -1,0 +1,12 @@
+# page
+
+The match page with its replay first, shown for `/match/<id>?page=new` while it is being built. Without the parameter
+the route shows the page it always has.
+
+- Owns: the match read for this page (`match-story.ts`), the result line (`header/`), the pictures of single moments
+  (`replay/`), and the stocks as the replay's seek line (`timeline/`).
+- Exposes: `LazyReplayPage`, which downloads the page only where it is shown.
+- Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
+  wiring (`viewer/`), art (`stage/use-match-art.ts`), names and colours.
+
+It is for matches with insights, so stock 1v1s and 2v2s; every other match keeps the plain page.

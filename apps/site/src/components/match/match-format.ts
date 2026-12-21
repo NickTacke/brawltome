@@ -6,6 +6,11 @@ export function formatClock(timeMs: number): string {
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
+// a moment of the match, as the replay's own clock shows it: the second it is in
+export function momentClock(timeMs: number): string {
+  return formatClock(Math.floor(timeMs / 1000) * 1000)
+}
+
 export function formatDamage(damage: number): string {
   return String(Math.round(damage))
 }
