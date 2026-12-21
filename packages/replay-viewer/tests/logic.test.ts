@@ -377,10 +377,11 @@ describe('damage tags', () => {
     expect(damageColor(400)).toBe('rgb(178, 24, 42)')
   })
 
-  test('shrink on a small stage, down to three quarters', () => {
+  test('shrink with the stage, down to 0.62 on a phone', () => {
     expect(tagSizeFor(1920)).toBe(1)
-    expect(tagSizeFor(960)).toBe(0.75)
-    expect(tagSizeFor(1120)).toBe(0.875)
+    expect(tagSizeFor(1280)).toBe(1)
+    expect(tagSizeFor(820)).toBeCloseTo(0.81)
+    expect(tagSizeFor(358)).toBe(0.62)
   })
 
   const pose = { animationIndex: 0, frame: 0, facingRight: true, x: 100, y: 1000, weapon: 'Unarmed' }
