@@ -1,0 +1,71 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { gunzipSync } from 'node:zlib'
+import type { MatchDetailContract } from '@brawltome/contracts'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import { act } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import { MatchByKind } from '../src/components/match/MatchByKind'
+import { matchDetailOf } from './match-fixtures'
+
+type Art = MatchDetailContract['art']
+
+// a real ranked match as the replay api answers it, the one the viewer's demo plays
+const demoReplay = resolve(import.meta.dir, '../../../packages/replay-viewer/demo/public/duel.replay.json.gz')
+const replay: { timeline: unknown } = JSON.parse(gunzipSync(readFileSync(demoReplay)).toString('utf8'))
+const readyArt: Art = { state: 'ready', manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test/' }
+const swappedGlobals = ['fetch', 'requestAnimationFrame', 'cancelAnimationFrame', 'IS_REACT_ACT_ENVIRONMENT'] as const
+
+let globalsBefore: Map<string, PropertyDescriptor | undefined>
+
+beforeAll(() => {
+  globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
+
+  GlobalRegistrator.register()
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+  // the timeline arrives; the art never does, so the viewer waits on its first frame
+  globalThis.fetch = (async (url: string) =>
+    String(url).includes('/timeline/')
+      ? Response.json(replay.timeline)
+      : new Promise<Response>(() => {})) as unknown as typeof fetch
+
+  globalThis.requestAnimationFrame = () => 0
+  globalThis.cancelAnimationFrame = () => undefined
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+
+  for (const [name, descriptor] of globalsBefore) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
+  }
+})
+
+describe('the match page playing a loaded replay in the viewer', () => {
+  test('mounts the player once the timeline is in, without rendering again and again', async () => {
+    const container = document.createElement('div')
+    const root: Root = createRoot(container)
+
+    document.body.append(container)
+
+    await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
+
+    await act(async () => {
+      await new Promise((settle) => {
+        setTimeout(settle, 20)
+      })
+    })
+
+    expect(container.querySelector('.btv canvas')).not.toBeNull()
+
+    await act(async () => root.unmount())
+    container.remove()
+  })
+})
