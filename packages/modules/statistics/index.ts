@@ -5,7 +5,11 @@ import type {
   LaunchCohortCapacityEnvelope,
   LaunchCohortRegion,
 } from './cohort'
-import type { StatisticsCollectionKind } from './jobs/statistics-job-contracts'
+import type {
+  StatisticsCollectionKind,
+  StatisticsLegendMetaPublicationKind,
+  StatisticsPublicationKind,
+} from './jobs/statistics-job-contracts'
 import { initializeStatisticsCohortTracer } from './migrations/0001-initialize-cohort-tracer'
 import { addFullLaunchCohort } from './migrations/0002-full-launch-cohort'
 import { addLegendMetaPublications } from './migrations/0003-add-legend-meta-publications'
@@ -51,7 +55,9 @@ export { MAX_QUEUED_STATISTICS_COLLECTIONS, reconcileStatisticsCohort } from './
 export { type StatisticsCollectionLease, StatisticsSourceOutageError } from './jobs/statistics-collection-job'
 export {
   type StatisticsCollectionKind,
+  type StatisticsLegendMetaPublicationKind,
   type StatisticsLegendMetaPublicationPayload,
+  type StatisticsPublicationKind,
   type StatisticsPublicationPayload,
   statisticsCollectionContract,
   statisticsLegendMetaPublicationContract,
@@ -100,8 +106,6 @@ export {
 } from './weapon-usage'
 
 export type CollectionProduct = PublicationProduct
-export type StatisticsPublicationKind = 'statistics-publication'
-export type StatisticsLegendMetaPublicationKind = 'statistics-legend-meta-publication'
 
 export type CollectionAuthorization = {
   operationId: string
