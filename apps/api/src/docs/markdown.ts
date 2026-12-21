@@ -3,7 +3,6 @@ import { Marked, Renderer } from 'marked'
 import type { HighlighterCore } from 'shiki/core'
 import { createCssVariablesTheme, createHighlighterCore } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
-import { isEntryTable, renderEntryTable } from './entry-table'
 import { escapeHtml } from './html'
 import { stillAt } from './stills'
 
@@ -108,10 +107,6 @@ function createMarked(highlighter: HighlighterCore, linkTargets: Record<string, 
       return renderHeading(depth, id, html)
     },
     table(this: Renderer, token: Tokens.Table) {
-      if (isEntryTable(token)) {
-        return renderEntryTable(token, (tokens) => this.parser.parseInline(tokens))
-      }
-
       const html = String(Renderer.prototype.table.call(this, token))
       const pictureClass = html.includes('<img ') ? ' table-pictures' : ''
 
