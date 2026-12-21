@@ -272,7 +272,7 @@ describe('PostgreSQL interactive refresh admission', () => {
       brawlhallaId: 42,
       staleSections: ['ranked'],
       provenance: { source: 'integration-test' },
-      reservationTtlSeconds: 1,
+      reservationTtlSeconds: 0,
     })
 
     if (reserved.outcome !== 'reserved') {
@@ -286,6 +286,37 @@ describe('PostgreSQL interactive refresh admission', () => {
     expect(await reconcileInteractiveAdmissions(operations, admission)).toBe(1)
     expect((await operations.inspect(reserved.operationId)).operation.status).toBe('pending')
     expect((await admission.inspectUsage()).actorUnits).toBe(1)
+  })
+
+  test('leaves actor-admitted work with a live reservation to its request', async () => {
+    const operations = createTestQueue({ database })
+
+    const admission = createPostgresRequestAdmission(database, {
+      authenticatedIpLimit: 120,
+      sourceLimits: { 'brawlhalla-v0': 180 },
+    })
+
+    const key = `activation-live:${randomUUID()}`
+
+    const reserved = await playerRefreshes().reserveInteractivePlayerRefresh({
+      dedupeKey: key,
+      operationKey: key,
+      brawlhallaId: 43,
+      staleSections: ['ranked'],
+      provenance: { source: 'integration-test' },
+      reservationTtlSeconds: 30,
+    })
+
+    if (reserved.outcome !== 'reserved') {
+      throw new Error('Expected interactive reservation')
+    }
+
+    expect(
+      await admission.admitActor({ kind: 'verified-anonymous', ip: '203.0.113.90' }, reserved.operationId),
+    ).toEqual({ outcome: 'admitted' })
+
+    expect(await reconcileInteractiveAdmissions(operations, admission)).toBe(0)
+    expect((await operations.inspect(reserved.operationId)).operation.status).toBe('awaiting_admission')
   })
 
   test('deduplicates actor charging by stable operation reservation', async () => {
