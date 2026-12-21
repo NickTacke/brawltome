@@ -27,17 +27,24 @@ function showCopyState(button, state, label) {
   button.title = label
 }
 
+// a second click restarts the wait, so the tick doesn't flip back early
+const copyResets = new WeakMap()
+
 async function copyCode(block, button) {
   try {
     await navigator.clipboard.writeText(block.querySelector('pre').textContent)
     showCopyState(button, 'copied', 'Copied')
   } catch {
-    button.title = 'Copy failed'
+    showCopyState(button, 'failed', 'Copy failed')
   }
 
-  setTimeout(() => {
+  clearTimeout(copyResets.get(button))
+
+  const reset = setTimeout(() => {
     showCopyState(button, 'copy', 'Copy')
   }, copiedLabelMs)
+
+  copyResets.set(button, reset)
 }
 
 function addCopyButton(block) {

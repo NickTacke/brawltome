@@ -234,6 +234,7 @@ main a code { color: var(--primary); }
 .copy { display: flex; align-items: center; justify-content: center; width: var(--space-32); height: var(--space-32); color: var(--soft); border-radius: var(--radius-control); }
 .copy:hover, .code-tabs-bar button:hover { color: var(--strong); background: var(--raised); }
 .copy[data-state="copied"] { color: var(--green); }
+.copy[data-state="failed"] { color: var(--red); }
 pre.code { margin: 0; padding: 0 var(--space-16) var(--space-16); overflow-x: auto; font: var(--mono-code) / var(--leading-small) var(--mono); font-variant-ligatures: none; tab-size: 2; }
 pre.code:focus-visible { outline-offset: -2px; }
 pre.code code { background: none; padding: 0; font-size: inherit; line-height: inherit; color: inherit; }

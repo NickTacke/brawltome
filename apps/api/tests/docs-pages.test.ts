@@ -159,16 +159,17 @@ describe('docs pages', () => {
     expect(iconLinks).toEqual([`<a href="${areaPath}" aria-current="page"><svg class="icon"`])
   })
 
-  test('marks every search entry with a method or an icon', async () => {
+  test('marks a search entry by its method, its area, a document or a hash', async () => {
     const { html } = await fetchPage(areaPath)
     const search = html.slice(html.indexOf('<dialog class="search"'), html.indexOf('</dialog>'))
-    const entries = search.match(/<li>.*?<\/li>/g) ?? []
 
-    expect(entries.length).toBeGreaterThan(0)
+    const markOf = (href: string) =>
+      search.split(`<a href="${href}"><span class="search-mark">`)[1]?.split('</span>')[0]
 
-    for (const entry of entries) {
-      expect(entry).toMatch(/<span class="search-mark">(<svg class="icon"|<span class="method)/)
-    }
+    expect(markOf('/docs')).toBe(renderIcon('documentText'))
+    expect(markOf(areaPath)).toBe(renderIcon('filePlay'))
+    expect(markOf('/docs#limits')).toBe(renderIcon('hashtag'))
+    expect(markOf(`${areaPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')
   })
 
   test('points the pager arrows the way each link goes', async () => {
@@ -181,11 +182,12 @@ describe('docs pages', () => {
     expect(next).toContain(`</span>${renderIcon('arrowRight')}</span>`)
   })
 
-  test('ships the copy and copied icons for the script to swap in', async () => {
+  test('ships the copy, copied and failed icons for the script to swap in', async () => {
     const { html } = await fetchPage('/docs')
 
     expect(html).toContain(`<template id="icon-copy">${renderIcon('copy')}</template>`)
     expect(html).toContain(`<template id="icon-copied">${renderIcon('check')}</template>`)
+    expect(html).toContain(`<template id="icon-failed">${renderIcon('danger')}</template>`)
   })
 
   test('puts the menu checkbox before the bar and the menu it opens', async () => {

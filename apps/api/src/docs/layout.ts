@@ -117,6 +117,7 @@ ${renderPager(input)}
 ${renderSearch(input.searchEntries)}
 <template id="icon-copy">${renderIcon('copy')}</template>
 <template id="icon-copied">${renderIcon('check')}</template>
+<template id="icon-failed">${renderIcon('danger')}</template>
 <script type="module">${script}</script>
 </body>
 </html>

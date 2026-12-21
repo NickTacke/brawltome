@@ -14,7 +14,7 @@ export type SearchEntry = {
 }
 
 function renderEntry(entry: SearchEntry): string {
-  const mark = entry.method ? renderMethod(entry.method) : renderIcon(entry.icon)
+  const mark = entry.method ? renderMethod(entry.method, 'short') : renderIcon(entry.icon)
   const detail = entry.detail ? `<span class="search-detail">${escapeHtml(entry.detail)}</span>` : ''
 
   return `<li><a href="${entry.href}"><span class="search-mark">${mark}</span><span class="search-title">${escapeHtml(entry.title)}</span>${detail}<span class="search-context">${escapeHtml(entry.context)}</span></a></li>`
