@@ -1,7 +1,7 @@
 import { playerStyles } from './player/styles'
 
-// only the viewer's page carries these
-export const viewerStyles = `${playerStyles}
+// only the package pages with a player carry these
+export const packageStyles = `${playerStyles}
 .part { margin-top: var(--space-48); padding-top: var(--space-48); border-top: 1px solid var(--line); }
 .part h2 { margin-top: 0; }
 

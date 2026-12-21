@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 
-type TokenKind = 'constant' | 'string' | 'keyword' | 'punctuation'
+type TokenKind = 'comment' | 'constant' | 'string' | 'keyword' | 'punctuation'
 
-// enough of the language for the few lines code.ts writes, in the colours of the other code on the page
+// enough of the language for what code.ts and format-value.ts write, in the colours of the other code on the page
 const tokens =
-  /(?<string>`[^`]*`|"[^"]*")|(?<constant>\b\d[\d.]*\b|ReplayViewer)|(?<keyword>\b(?:true|false)\b)|(?<punctuation><|\/>|[{}(),?.])/g
+  /(?<comment>\/\*.*?\*\/)|(?<string>`[^`]*`|"[^"]*"|'[^']*')|(?<constant>-?\b\d[\d.]*\b|ReplayViewer)|(?<keyword>\b(?:true|false|null|undefined)\b)|(?<punctuation><|\/>|[{}()[\],?.])/g
 
-const kinds: readonly TokenKind[] = ['string', 'constant', 'keyword', 'punctuation']
+const kinds: readonly TokenKind[] = ['comment', 'string', 'constant', 'keyword', 'punctuation']
 
 function highlight(code: string): ReactNode[] {
   const parts: ReactNode[] = []
@@ -28,13 +28,18 @@ function highlight(code: string): ReactNode[] {
   return [...parts, code.slice(end)]
 }
 
-// the page script puts the copy button in the head, so the head is markup React leaves alone
-const head = { __html: '<span class="code-label">page.tsx</span>' }
+type CodePanelProps = { label: 'Console' | 'page.tsx'; code: string }
 
-export function CodePanel({ code }: { code: string }) {
+// the page script puts the copy button in the head, so the head is markup React leaves alone
+const heads = {
+  Console: { __html: '<span class="code-label">Console</span>' },
+  'page.tsx': { __html: '<span class="code-label">page.tsx</span>' },
+}
+
+export function CodePanel({ label, code }: CodePanelProps) {
   return (
     <div className="code-block">
-      <div className="code-head" dangerouslySetInnerHTML={head} />
+      <div className="code-head" dangerouslySetInnerHTML={heads[label]} />
       <pre className="code">
         <code>{highlight(code)}</code>
       </pre>

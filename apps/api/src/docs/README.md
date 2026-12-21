@@ -8,15 +8,15 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/guides/replays`: `content/guides/replays.md`.
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
     `/docs/reference` goes to the only area, or to the list on the overview once there are more.
-  - `/docs/api-client`, `/docs/replay-core`: `packages/*/README.md` as they are in this repository.
-  - `/docs/replay-viewer`: a player you can try, how to set it up, `content/viewer/tasks.md` and
-    `content/viewer/options.md`.
+  - `/docs/api-client`: `packages/api-client/README.md` as it is in this repository.
+  - `/docs/replay-viewer`, `/docs/replay-core`: a match you can try the package on, how to set it up, and the
+    `tasks.md` and `options.md` in `content/<package>/`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
   The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
-  The pages load nothing from another host, but for the match on the viewer's page: its art comes from
+  The pages load nothing from another host, but for the match on those two package pages: its art comes from
   `art.brawltome.app` once a reader plays it.
-- Depends, for that page only, on `@brawltome/replay-viewer` and React.
+- Depends, for those two pages only, on `@brawltome/replay-viewer`, `@brawltome/replay-core` and React.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
 overview with no change here. A new area needs an icon in `areaIcons` in `icons.ts`, or the render fails. A new
@@ -35,26 +35,28 @@ its own block under them. A fence can name its label after the language: ` ```ts
 the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
 first `---` line are numbered steps.
 
-The viewer's page (`viewer-page.ts`) has four parts, split by lines. The title, the lead under it and the code under
+The viewer's and the core's page (`viewer-page.ts`, `core-page.ts`) have four parts, split by lines, which
+`package-page.ts` puts together. The title, the lead under it and the code under
 "Set it up" are cut from the package's README (`readme-sections.ts`), so a new code block in its Install or Example
 needs a label there, or the render fails.
 
-"What do you want to do?" (`viewer-tasks.ts`) is a list of tasks: a sentence, then code with a picture of the result
+"What do you want to do?" (`tasks.ts`) is a list of tasks: a sentence, then code with a picture of the result
 or whatever else shows it best. The script shows one at a time; without it they stand under each other. The search
 finds a task, and a link to one picks it.
 
-"Every option" (`viewer-options.ts`) is one line of code and a few words for each prop, call and colour. In
+"Every option", or "Every call" on the core's page (`options.ts`), is one line of code and a few words for each prop, call and colour. In
 `options.md` the words follow `//` on the code's own line; a line without them only completes the code and isn't
 shown. The `---` line starts the second column. The search finds a group by its name and by the options in it. Types,
 defaults and exceptions stay in the README, which the page links to. A test fails when the README has a prop, call or
 colour the page doesn't show.
 
-The player on it (`player/`) is a React component drawn on the server over a still. The browser gets the same
-component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first
+The match on them (`player/`) is a React component drawn on the server over a still: `Player.tsx` for the viewer,
+`Inspector.tsx` for the core. The browser gets the same component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first
 rendered, so the image needs no build step. The match, about 13 MB with its art, loads on the first click. It is the
 viewer demo's 1v1 with stand-in names, and `firstStep` in `settings.ts` has to be the step of the `viewer` still. A
-new match also needs new steps in `moments`. The code beside it says what a page would write to get the viewer as it
-is set, with only what differs from the defaults.
+new match also needs new steps in `moments`, and a new `slot`, `platform` and `step` in `calls.ts`. The code beside the viewer says what a page would write to get it as it
+is set, with only what differs from the defaults. The code beside the core is one of its calls and what it answers at
+the step on screen (`calls.ts`); the answers shown before the match loads are worked out on the server.
 
 A table with Call over its first column is a list of things to look up (`entry-table.ts`): the call on the left, what
 it does on the right.

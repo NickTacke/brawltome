@@ -1,4 +1,3 @@
-import tasksText from './content/viewer/tasks.md' with { type: 'text' }
 import type { Markdown } from './markdown'
 import { renderHeading, slugify } from './markdown'
 import type { PageSection } from './page'
@@ -18,7 +17,7 @@ function renderTask(task: ReadmeSection, markdown: Markdown): string {
 }
 
 // every task is on the page; the script shows one at a time, picked from the list
-export function renderTasks(markdown: Markdown): { html: string; sections: PageSection[] } {
+export function renderTasks(tasksText: string, markdown: Markdown): { html: string; sections: PageSection[] } {
   const tasks = readReadme(tasksText).sections
   const sections = tasks.map(({ heading }) => ({ id: slugify(heading), text: heading }))
   const links = sections.map(({ id, text }) => `<li><a href="#${id}">${text}</a></li>`)
