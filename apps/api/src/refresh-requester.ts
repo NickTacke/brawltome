@@ -1,5 +1,6 @@
-import type { AdmittableRequester } from '@brawltome/player'
-import type { ActorAdmission, AdmissionActor } from '@brawltome/request-admission'
+import type { ActorAdmission, ActorAdmissionResult, AdmissionActor } from '@brawltome/request-admission'
+
+export type AdmittableRequester = { admit(reservationKey: string): Promise<ActorAdmissionResult> }
 
 // the actor a refresh charges, bound to request admission
 export function admittableRequester(

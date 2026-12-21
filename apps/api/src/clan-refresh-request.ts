@@ -1,4 +1,4 @@
-import type { ClanQueries, ClanRefreshReservations } from '@brawltome/clan'
+import type { ClanQueries, ClanRefreshReservations, ClanRequesterResolution } from '@brawltome/clan'
 import { planClanRefresh, requestInteractiveClanRefresh, toClanProfileContract } from '@brawltome/clan'
 import type { ClanRefreshInputContract, ClanRefreshResponseContract } from '@brawltome/contracts'
 import type { PlayerRefreshContext } from './player-refresh-request'
@@ -43,7 +43,11 @@ export async function requestClanRefresh(
   return response
 }
 
-async function resolveRequester(ctx: ClanRefreshContext, input: ClanRefreshInputContract, discordUserId?: string) {
+async function resolveRequester(
+  ctx: ClanRefreshContext,
+  input: ClanRefreshInputContract,
+  discordUserId?: string,
+): Promise<ClanRequesterResolution> {
   if (discordUserId) {
     return admittableRequester(ctx.requestAdmission, { kind: 'discord', discordUserId })
   }
