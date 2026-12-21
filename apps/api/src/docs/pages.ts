@@ -1,6 +1,8 @@
 import type { Area } from './areas'
 import { listAreas } from './areas'
+import { renderClientPage } from './client-page'
 import replaysGuide from './content/guides/replays.md' with { type: 'text' }
+import { renderCorePage } from './core-page'
 import { renderGuide } from './guide'
 import type { IconName } from './icons'
 import { areaIconOf } from './icons'
@@ -16,7 +18,6 @@ import type { PageContent } from './page'
 import type { FixedPageSlug } from './paths'
 import { pathOf } from './paths'
 import { renderArea } from './reference'
-import { renderRows } from './rows'
 import { renderViewerPage } from './viewer-page'
 
 const linkTargets: Record<string, string> = {
@@ -32,13 +33,6 @@ function withoutLicense(readme: string): string {
   return readme.replace(/\n## License\n[\s\S]*$/, '\n')
 }
 
-function renderReadme(markdown: Markdown, readme: string): PageContent {
-  const rendered = renderRows(withoutLicense(readme), markdown.block, {}, 'sections')
-  const title = /^# @brawltome\/(.+)$/m.exec(readme)?.[1] ?? ''
-
-  return { title, html: rendered.html, sections: rendered.headings }
-}
-
 async function renderFixedPages(
   markdown: Markdown,
   document: OpenApiDocument,
@@ -49,9 +43,9 @@ async function renderFixedPages(
   return {
     '': renderOverview(document.info.description ?? '', areas, markdown),
     'guides/replays': renderGuide(replaysGuide, markdown),
-    'api-client': renderReadme(markdown, readmes['api-client']),
+    'api-client': await renderClientPage(withoutLicense(readmes['api-client']), markdown),
     'replay-viewer': await renderViewerPage(withoutLicense(readmes['replay-viewer']), markdown),
-    'replay-core': renderReadme(markdown, readmes['replay-core']),
+    'replay-core': await renderCorePage(withoutLicense(readmes['replay-core']), markdown),
   }
 }
 

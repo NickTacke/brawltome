@@ -1,4 +1,4 @@
-import type { PublishedLeaderboardIdentity } from '../leaderboard'
+import type { PublishedLeaderboardIdentity } from '../domain/leaderboard-publication'
 
 export type StoredIdentityRow = {
   identity_kind: PublishedLeaderboardIdentity['type']

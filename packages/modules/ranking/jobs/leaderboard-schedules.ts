@@ -1,7 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { FixedSchedule } from '@brawltome/queue'
 import { disableFixedSchedule, reconcileFixedSchedule } from '@brawltome/queue'
-import type { LeaderboardOperationKind } from '../leaderboard'
+import type { LeaderboardOperationKind } from '../domain/leaderboard-operation'
 import { leaderboardCollectionContract, leaderboardDeepCrawlContract } from './leaderboard-job-contracts'
 import type { LeaderboardDeepCrawlPayload, LeaderboardOperationPayload } from './leaderboard-payloads'
 

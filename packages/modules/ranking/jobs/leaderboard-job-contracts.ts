@@ -1,6 +1,6 @@
 import type { JobContract } from '@brawltome/queue'
 import { readAppliedLeaderboardEffects } from '../db/leaderboard-effects'
-import type { LeaderboardOperationKind } from '../leaderboard'
+import type { LeaderboardOperationKind } from '../domain/leaderboard-operation'
 import type { LeaderboardDeepCrawlPayload, LeaderboardOperationPayload } from './leaderboard-payloads'
 import { validateLeaderboardDeepCrawlPayload, validateLeaderboardOperationPayload } from './leaderboard-payloads'
 

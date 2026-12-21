@@ -1,7 +1,7 @@
 import { playerStyles } from './player/styles'
 
-// only the viewer's page carries these
-export const viewerStyles = `${playerStyles}
+// only the package pages with a player carry these
+export const packageStyles = `${playerStyles}
 .part { margin-top: var(--space-48); padding-top: var(--space-48); border-top: 1px solid var(--line); }
 .part h2 { margin-top: 0; }
 
@@ -24,6 +24,7 @@ main .task-list li:first-child { border-top: 1px solid var(--hairline); }
 main .task h3 { margin: 0 0 var(--space-4); font-size: var(--text-heading); line-height: var(--leading-heading); }
 main .task p { margin: 0; max-width: none; font-size: var(--text-subheading); }
 .task .code-block { margin: var(--space-16) 0 0; }
+.task .task-result .code-block { margin: 0; }
 .task .table { margin: var(--space-24) 0 0; }
 main .task-text > ul { display: grid; gap: 0 var(--space-32); margin: var(--space-16) 0 0; padding: 0; list-style: none; }
 main .task-text > ul > li { display: flex; gap: var(--space-4); max-width: none; margin: 0; padding: var(--space-12) 0; border-bottom: 1px solid var(--hairline); }
@@ -57,7 +58,7 @@ main .option-group li > code { padding: 0; font-size: var(--mono-code); line-hei
 }
 
 @media (min-width: 1440px) {
-  .task:has(.task-picture) { grid-template-columns: minmax(420px, 5fr) minmax(0, 6fr); }
+  .task:has(.task-result) { grid-template-columns: minmax(420px, 5fr) minmax(0, 6fr); }
   .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .options > div:first-child { padding-right: var(--space-32); }
   .options > div:last-child { padding-left: var(--space-32); border-left: 1px solid var(--hairline); }

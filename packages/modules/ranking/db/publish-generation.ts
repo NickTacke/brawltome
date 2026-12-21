@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Queryable } from '@brawltome/foundation'
 import { lockActiveLeaderboardLease } from '@brawltome/queue'
-import type { LeaderboardMode } from '../domain/leaderboard-source'
-import { regionalLeaderboardScopes } from '../domain/leaderboard-source'
+import { leaderboardModeFromOperationKind } from '../domain/leaderboard-operation'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardScope,
@@ -10,8 +9,10 @@ import type {
   PublishedLeaderboardIdentity,
   PublishedLeaderboardRow,
   RankingPublicationAuthorization,
-} from '../leaderboard'
-import { leaderboardModeFromOperationKind, regionPublicationKey } from '../leaderboard'
+} from '../domain/leaderboard-publication'
+import { regionPublicationKey } from '../domain/leaderboard-publication'
+import type { LeaderboardMode } from '../domain/leaderboard-source'
+import { regionalLeaderboardScopes } from '../domain/leaderboard-source'
 import { recordLeaderboardEffect } from './leaderboard-effects'
 
 const rowBatchSize = 500

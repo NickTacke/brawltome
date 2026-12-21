@@ -1,5 +1,5 @@
 import type { Telemetry } from '@brawltome/telemetry'
-import type { LeaderboardGenerationCandidate, RankingPublicationStore } from '../leaderboard'
+import type { LeaderboardGenerationCandidate, RankingPublicationStore } from '../domain/leaderboard-publication'
 import { recordLeaderboardTelemetry } from './leaderboard-telemetry'
 
 export type LeaderboardPlayerStanding = {

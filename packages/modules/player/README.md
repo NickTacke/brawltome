@@ -13,6 +13,11 @@ player discovery facts. The migrations in `migrations/` own it.
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
 reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
 
+## Career legends
+
+`career/legend-reference.ts` matches each legend in career data to our game data. The id and the name key both have to
+match, otherwise the legend and its weapons are left out of the stored career until the game data has it.
+
 ## Refresh cohorts
 
 A background player refresh names its cohort in the payload: `recently-viewed` from the freshness planner, or

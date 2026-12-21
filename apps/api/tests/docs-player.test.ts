@@ -47,8 +47,8 @@ describe('the docs player', () => {
     })
   })
 
-  test('only loads its script and styles on its own page', async () => {
-    const html = await (await fetchPath('/docs/replay-core')).text()
+  test('only loads its script and styles on the pages that play a match', async () => {
+    const html = await (await fetchPath('/docs/guides/replays')).text()
 
     expect(html).not.toContain('/docs/player/')
     expect(html).not.toContain('.player-poster')

@@ -516,7 +516,7 @@
     "packages/modules/queue/tests/succeeded-retention.test.ts": 0,
     "packages/modules/ranking/tests/config.test.ts": 0,
     "packages/modules/ranking/tests/official-tier.test.ts": 0,
-    "packages/modules/ranking/tests/sweep-helpers.test.ts": 0,
+    "packages/modules/ranking/tests/resolve-tier.test.ts": 0,
     "packages/modules/replay-api/tests/accept-encoding.test.ts": 0,
     "packages/modules/replay-api/tests/limits.test.ts": 0,
     "packages/modules/replay-api/tests/migrations.test.ts": 0,

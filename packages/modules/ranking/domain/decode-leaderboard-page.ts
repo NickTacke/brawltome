@@ -1,4 +1,3 @@
-import { normalizeRegion } from '../commands/sweep-helpers'
 import type {
   LeaderboardMode,
   RegionalLeaderboardScope,
@@ -14,6 +13,11 @@ import {
   leaderboardSourcePageSize,
   regionalLeaderboardScopes,
 } from './leaderboard-source'
+
+// the V1 endpoint returns 'JPS' for Japan, the rest of the codebase uses 'JPN'
+export function normalizeRegion(region: string): string {
+  return region === 'JPS' ? 'JPN' : region
+}
 
 function invalid(message: string, reason?: SourceErrorReason): never {
   throw new LeaderboardSourceError('source_contract_invalid', message, false, { reason })

@@ -1,7 +1,7 @@
 import type { LeaderboardOutput } from '@brawltome/contracts'
 import { parseLeaderboardOutput } from '@brawltome/contracts'
 import type { PlayerReferenceQueries } from '@brawltome/player'
-import type { RankingQueries } from '../leaderboard'
+import type { RankingQueries } from '../domain/leaderboard-views'
 import { enrichLeaderboardEntries } from './enrich-leaderboard-entries'
 
 export async function readNamedLeaderboard(
