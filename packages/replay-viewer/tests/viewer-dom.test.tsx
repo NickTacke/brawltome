@@ -13,6 +13,7 @@ import { MatchPlayer } from '../src/player/MatchPlayer'
 import { ReplayViewer } from '../src/ReplayViewer'
 import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
+import { VIEWER_CSS } from '../src/ui/styles'
 import { fakeContext, imagesOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
@@ -1224,7 +1225,7 @@ describe('the page inside the frame', () => {
   // happy-dom lays nothing out and never calls a ResizeObserver, so the area under the stage is as tall as the test
   // says and resizes when the test says
   let underHeightPx = 0
-  let observing: Array<() => void> = []
+  let observing: Array<{ callback: () => void; isWithPadding: boolean }> = []
   let rectBefore: HTMLElement['getBoundingClientRect']
   let observerBefore: typeof ResizeObserver
 
@@ -1243,14 +1244,14 @@ describe('the page inside the frame', () => {
     globalThis.ResizeObserver = class {
       constructor(private readonly callback: () => void) {}
 
-      observe() {
-        observing.push(this.callback)
+      observe(_: Element, options?: ResizeObserverOptions) {
+        observing.push({ callback: this.callback, isWithPadding: options?.box === 'border-box' })
       }
 
       unobserve() {}
 
       disconnect() {
-        observing = observing.filter((callback) => callback !== this.callback)
+        observing = observing.filter(({ callback }) => callback !== this.callback)
       }
     } as unknown as typeof ResizeObserver
   })
@@ -1262,12 +1263,15 @@ describe('the page inside the frame', () => {
 
   const reserved = () => container.querySelector<HTMLElement>('.btv')?.style.getPropertyValue('--btv-reserved')
 
-  function resizeUnder(heightPx: number): void {
+  // the browser tells of a padding that changed only to who asked for it
+  function resizeUnder(heightPx: number, { isPadding = false } = {}): void {
     underHeightPx = heightPx
 
     act(() => {
-      for (const callback of observing) {
-        callback()
+      for (const { callback, isWithPadding } of observing) {
+        if (isWithPadding || !isPadding) {
+          callback()
+        }
       }
     })
   }
@@ -1304,9 +1308,20 @@ describe('the page inside the frame', () => {
     expect(reserved()).toBe('48px')
   })
 
+  test('padding that comes with fullscreen is measured too', () => {
+    underHeightPx = 48
+    render()
+    resizeUnder(104, { isPadding: true })
+
+    expect(reserved()).toBe('104px')
+  })
+
   test('with the controls off and no content, nothing is left under the stage', () => {
     render({ controls: false })
 
+    const under = container.querySelector('.btv-under')
+
+    expect(under && getComputedStyle(under).display).toBe('none')
     expect(reserved()).toBe('0px')
     expect(container.querySelector('.btv-under')?.childElementCount).toBe(0)
   })
@@ -1555,19 +1570,91 @@ describe('fullscreen', () => {
     expect(isIdle()).toBe(false)
   })
 
-  test('a finger on a stage without its controls brings them back and plays on', () => {
-    openPlaying()
-    wait(IDLE_MS)
+  // the viewer's styles without the :fullscreen that happy-dom can't match
+  function styleFullscreen(): void {
+    const styles = document.createElement('style')
 
+    styles.textContent = VIEWER_CSS.replaceAll('.btv:fullscreen', '.btv')
+    container.append(styles)
+  }
+
+  // what a finger on a button reaches: the button, or the canvas behind it while the bar takes nothing
+  function under(control: HTMLElement): HTMLElement {
+    const bar = control.closest('.btv-controls')
     const canvas = container.querySelector('canvas')
 
-    act(() => {
-      canvas?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
-      canvas?.click()
-    })
+    if (!bar || !canvas) {
+      throw new Error('no bar over a stage')
+    }
+
+    return getComputedStyle(bar).pointerEvents === 'none' ? canvas : control
+  }
+
+  // each event goes to what lies there by then, as the browser does it
+  function tap(control: HTMLElement, events = ['pointerdown', 'pointerup', 'click']): void {
+    for (const type of events) {
+      act(() => {
+        under(control).dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'touch' }))
+      })
+    }
+  }
+
+  test('a finger where a button was brings the controls back and presses nothing', () => {
+    openPlaying()
+    styleFullscreen()
+    wait(IDLE_MS)
+    tap(button('Pause'))
 
     expect(isIdle()).toBe(false)
     expect(button('Pause')).toBeDefined()
+
+    tap(button('Pause'))
+    expect(button('Play')).toBeDefined()
+  })
+
+  test('the controls work again after a press that ends without a click', () => {
+    openPlaying()
+    styleFullscreen()
+    wait(IDLE_MS)
+    tap(button('Pause'), ['pointerdown', 'pointercancel'])
+    expect(under(button('Pause'))).toBe(button('Pause'))
+
+    wait(IDLE_MS)
+    tap(button('Pause'), ['pointerdown', 'pointerup'])
+    wait(500)
+    expect(under(button('Pause'))).toBe(button('Pause'))
+  })
+
+  test('the View menu may be as tall as the screen above the bar', () => {
+    openPlaying()
+    styleFullscreen()
+    act(() => button('View').click())
+
+    const panel = container.querySelector('.btv-view-panel')
+
+    expect(panel && getComputedStyle(panel).maxHeight).toContain(`${window.innerHeight}px`)
+  })
+
+  test('the bar over the stage takes its colours from the page', () => {
+    const barRule = /:fullscreen \.btv-under \{[^}]*\}/.exec(VIEWER_CSS)?.[0]
+
+    expect(barRule).toContain('--btv-background')
+    expect(barRule).not.toContain('rgb(0 0 0')
+  })
+
+  test('scrolling the page content keeps the controls', () => {
+    openPlaying()
+
+    for (const type of ['wheel', 'touchmove']) {
+      wait(IDLE_MS)
+      expect(isIdle()).toBe(true)
+
+      act(() => {
+        container.querySelector('.btv')?.dispatchEvent(new Event(type, { bubbles: true }))
+      })
+
+      expect(isIdle()).toBe(false)
+    }
   })
 })
 

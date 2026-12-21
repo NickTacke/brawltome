@@ -233,9 +233,9 @@ itself.
 ## Fullscreen
 
 The stage fills the screen, whatever its shape: a wider or taller screen shows more of the level. The control bar and
-the page's `children` lie over its bottom edge. While the match plays they go after 2.5 seconds without a movement, a
-press or a key, and the pointer goes with them. On a touch screen the first tap brings them back and the next one
-pauses.
+the page's `children` lie over its bottom edge, which fades into `--btv-background`. While the match plays they go after
+2.5 seconds without a movement, a press, a scroll or a key, and the pointer goes with them. On a touch screen the first
+tap only brings them back.
 
 ## Styling
 

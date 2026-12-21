@@ -65,17 +65,29 @@ export const VIEWER_CSS = withFallbacks(`
 .btv:fullscreen .btv-stage { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
 .btv:fullscreen .btv-under {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 16px 8px; box-sizing: border-box;
-  background: linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.68) 55%, transparent);
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--btv-background) 88%, transparent),
+    color-mix(in srgb, var(--btv-background) 68%, transparent) 55%,
+    transparent
+  );
   pointer-events: none; transition: opacity 180ms ease-out;
 }
+.btv-under:empty { display: none; }
 .btv:fullscreen .btv-under > * { pointer-events: auto; }
 .btv:fullscreen .btv-page { max-height: 40vh; overflow-y: auto; }
-.btv:fullscreen .btv-button:hover, .btv:fullscreen .btv-select:hover { background: rgb(255 255 255 / 0.14); }
+.btv:fullscreen .btv-button:hover, .btv:fullscreen .btv-select:hover {
+  background: color-mix(in srgb, var(--btv-text) 14%, transparent);
+}
+/* the muted colour is made for the plain background, not for a stage that shows through it */
+.btv:fullscreen .btv-time-total { color: color-mix(in srgb, var(--btv-text), var(--btv-muted)); }
 .btv:fullscreen .btv-inputs { bottom: calc(var(--btv-reserved) - 40px); transition: bottom 180ms ease-out; }
 .btv:fullscreen[data-idle='true'] { cursor: none; }
 .btv:fullscreen[data-idle='true'] .btv-canvas { cursor: none; }
 .btv:fullscreen[data-idle='true'] .btv-under { opacity: 0; }
-.btv:fullscreen[data-idle='true'] .btv-under > * { pointer-events: none; }
+.btv:fullscreen[data-idle='true'] .btv-under > *, .btv:fullscreen[data-waking='true'] .btv-under > * {
+  pointer-events: none;
+}
 .btv:fullscreen[data-idle='true'] .btv-inputs { bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .btv:fullscreen .btv-under, .btv:fullscreen .btv-inputs { transition: none; }
@@ -166,6 +178,10 @@ export const VIEWER_CSS = withFallbacks(`
   display: flex; flex-direction: column; gap: 12px; background: var(--btv-control); border: 1px solid var(--btv-line);
   border-radius: var(--btv-radius);
 }
+/* up to the top of the screen, from the bar's top edge */
+.btv:fullscreen .btv-view-panel {
+  max-height: calc(100vh - var(--btv-reserved) + 40px); overflow-y: auto; box-sizing: border-box;
+}
 .btv-view-group { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .btv-view-group legend { padding: 0; margin-bottom: 6px; color: var(--btv-muted); font-size: 12px; }
 .btv-view-speed { display: none; }
@@ -199,6 +215,7 @@ export const VIEWER_CSS = withFallbacks(`
     left: 8px; right: 8px; bottom: 56px; max-height: calc(100% - 64px); overflow-y: auto; gap: 8px;
     box-sizing: border-box;
   }
+  .btv:fullscreen .btv-view-panel { bottom: calc(100% - 48px); }
   .btv-view-group { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 4px 12px; }
   .btv-view-group legend { float: left; margin: 0 8px 0 0; }
   .btv-view-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; width: 100%; }
