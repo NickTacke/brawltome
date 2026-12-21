@@ -2,6 +2,7 @@ export type Chunk =
   | { kind: 'prose'; text: string }
   | { kind: 'code'; text: string; language: string }
   | { kind: 'embed'; name: string }
+  | { kind: 'table'; text: string }
 
 const fence = '```'
 
@@ -25,8 +26,18 @@ function findFenceEnd(lines: string[], start: number): number {
   return end
 }
 
-// a page is cut at its code fences and at each "## " heading, so a section's text can sit next to its code.
-// a fence named embed stands for a part made in code, such as the list of areas
+// a table is a "|" line with a "| --- |" line under it; a lone "|" line is text
+const startsTable = (lines: string[], index: number) =>
+  lines[index].startsWith('|') && /^\|[\s:|-]+\|?\s*$/.test(lines[index + 1] ?? '')
+
+function findTableEnd(lines: string[], start: number): number {
+  const end = lines.findIndex((line, index) => index > start && !line.startsWith('|'))
+
+  return end === -1 ? lines.length : end
+}
+
+// a page is cut at its code fences, its tables and each "## " heading, so a section's text can sit next to its code
+// and a table can take the page's width. a fence named embed stands for a part made in code, such as the list of areas
 export function listChunks(markdown: string): Chunk[] {
   const lines = markdown.split('\n')
   const chunks: Chunk[] = []
@@ -52,6 +63,15 @@ export function listChunks(markdown: string): Chunk[] {
       closeProse()
       chunks.push(fenceChunk(lines.slice(index, end + 1)))
       index = end + 1
+      continue
+    }
+
+    if (startsTable(lines, index)) {
+      const end = findTableEnd(lines, index)
+
+      closeProse()
+      chunks.push({ kind: 'table', text: lines.slice(index, end).join('\n') })
+      index = end
       continue
     }
 

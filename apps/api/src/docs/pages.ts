@@ -15,6 +15,7 @@ import type { PageContent } from './page'
 import type { FixedPageSlug } from './paths'
 import { pathOf } from './paths'
 import { renderArea } from './reference'
+import { renderRows } from './rows'
 
 const linkTargets: Record<string, string> = {
   'https://api.brawltome.app/docs': '/docs',
@@ -30,10 +31,10 @@ function withoutLicense(readme: string): string {
 }
 
 function renderReadme(markdown: Markdown, readme: string): PageContent {
-  const rendered = markdown.block(withoutLicense(readme))
+  const rendered = renderRows(withoutLicense(readme), markdown.block, {}, 'sections')
   const title = /^# @brawltome\/(.+)$/m.exec(readme)?.[1] ?? ''
 
-  return { title, html: rendered.html, sections: rendered.headings, isLinear: true }
+  return { title, html: rendered.html, sections: rendered.headings }
 }
 
 async function renderFixedPages(

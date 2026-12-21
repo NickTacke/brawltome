@@ -28,8 +28,12 @@ replay endpoints use. An endpoint with query parameters, a JSON body or another 
 The guide and the lower part of the overview put text and code side by side (`rows.ts`): text starts a row, and the
 code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays its own block
 under them. A fence can name its label after the language: ` ```ts server.ts `. A fence named ` ```embed areas `
-stands for a part made in code, here the list of areas. In a guide, the sections before the first `---` line are
-numbered steps.
+stands for a part made in code, here the list of areas. A table ends the row and takes one of its own, wider than
+the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
+first `---` line are numbered steps.
+
+A package page writes code before or after its text, so it uses section rows: a heading keeps its text and its code
+in one row, the code stacked on the right, and text that follows code starts the next row.
 
 Colour says what a thing is, and nothing else is coloured: the HTTP method (`method.ts`, the same in the sidebar,
 headings, endpoint lists and search), a status code by its class, and in a field list a literal value and `required`.

@@ -5,28 +5,70 @@ import type { Heading, MarkdownRenderer, RenderedMarkdown } from './markdown'
 // a part made in code, with the headings it brings to the page
 export type Embeds = Record<string, RenderedMarkdown>
 
+// pairs: each text with the code right after it, the code in tabs when there are several forms of one call.
+// sections: a package readme puts a heading's code before or after its text, so a heading never stands alone and
+// text after code starts the next row
+export type RowLayout = 'pairs' | 'sections'
+
 type CodeChunk = Extract<Chunk, { kind: 'code' }>
 
-type Row = { lead: Chunk | undefined; asides: CodeChunk[] }
+type Row = { leads: Chunk[]; asides: CodeChunk[] }
 
-// text starts a row and the code after it joins that row; an embed is a row of its own
-function listRows(chunks: Chunk[]): Row[] {
+const standsAlone = (chunk: Chunk) => chunk.kind === 'embed' || chunk.kind === 'table'
+
+const startsSection = (chunk: Chunk | undefined) => chunk?.kind === 'prose' && chunk.text.startsWith('## ')
+
+const isBareHeading = (chunk: Chunk) => chunk.kind === 'prose' && /^#+ [^\n]*$/.test(chunk.text.trim())
+
+// text after code begins a new row, unless the row so far holds only its heading
+const startsSubRow = (row: Row, chunk: Chunk) =>
+  chunk.kind === 'prose' && row.asides.length > 0 && !row.leads.every(isBareHeading)
+
+// text starts a row and the code after it joins that row; an embed or a table is a row of its own
+function listPairRows(chunks: Chunk[]): Row[] {
   const rows: Row[] = []
 
   for (const chunk of chunks) {
     const last = rows.at(-1)
 
     if (chunk.kind !== 'code') {
-      rows.push({ lead: chunk, asides: [] })
+      rows.push({ leads: [chunk], asides: [] })
       continue
     }
 
-    if (!last || last.lead?.kind === 'embed') {
-      rows.push({ lead: undefined, asides: [chunk] })
+    if (!last || last.leads.some(standsAlone)) {
+      rows.push({ leads: [], asides: [chunk] })
       continue
     }
 
     last.asides.push(chunk)
+  }
+
+  return rows
+}
+
+// a heading starts a row and its code joins it; a table is a row of its own
+function listSectionRows(chunks: Chunk[]): Row[] {
+  const rows: Row[] = []
+  let row: Row | undefined
+
+  for (const chunk of chunks) {
+    if (standsAlone(chunk)) {
+      rows.push({ leads: [chunk], asides: [] })
+      row = undefined
+      continue
+    }
+
+    if (!row || startsSection(chunk) || startsSubRow(row, chunk)) {
+      row = { leads: [], asides: [] }
+      rows.push(row)
+    }
+
+    if (chunk.kind === 'code') {
+      row.asides.push(chunk)
+    } else {
+      row.leads.push(chunk)
+    }
   }
 
   return rows
@@ -46,8 +88,13 @@ function renderChunk(chunk: Chunk, markdown: MarkdownRenderer, embeds: Embeds, h
 
 // several code blocks next to one text say the same in different forms, so the page script makes them tabs.
 // JSON is what comes back, and stays a block of its own under them
-function renderAsides(asides: CodeChunk[], markdown: MarkdownRenderer): string {
+function renderAsides(asides: CodeChunk[], markdown: MarkdownRenderer, layout: RowLayout): string {
   const render = (chunk: CodeChunk) => markdown(chunk.text).html
+
+  if (layout === 'sections') {
+    return asides.map(render).join('')
+  }
+
   const forms = asides.filter((chunk) => chunk.language !== 'json').map(render)
   const answers = asides.filter((chunk) => chunk.language === 'json').map(render)
   const tabs = forms.length > 1 ? `<div class="code-tabs">${forms.join('')}</div>` : forms.join('')
@@ -55,11 +102,13 @@ function renderAsides(asides: CodeChunk[], markdown: MarkdownRenderer): string {
   return `${tabs}${answers.join('')}`
 }
 
-function renderRow(row: Row, markdown: MarkdownRenderer, embeds: Embeds, headings: Heading[]): string {
-  const lead = row.lead ? renderChunk(row.lead, markdown, embeds, headings) : ''
-  const asides = renderAsides(row.asides, markdown)
-  const startsSection = row.lead?.kind === 'prose' && row.lead.text.startsWith('## ')
-  const sectionClass = startsSection ? ' row-section' : ''
+type RenderContext = { markdown: MarkdownRenderer; embeds: Embeds; layout: RowLayout; headings: Heading[] }
+
+function renderRow(row: Row, context: RenderContext): string {
+  const { markdown, embeds, layout, headings } = context
+  const lead = row.leads.map((chunk) => renderChunk(chunk, markdown, embeds, headings)).join('\n')
+  const asides = renderAsides(row.asides, markdown, layout)
+  const sectionClass = startsSection(row.leads[0]) ? ' row-section' : ''
 
   if (lead === '' || asides === '') {
     return `<div class="row${sectionClass}">${lead}${asides}</div>`
@@ -68,9 +117,16 @@ function renderRow(row: Row, markdown: MarkdownRenderer, embeds: Embeds, heading
   return `<div class="row row-split${sectionClass}"><div class="row-text">${lead}</div><div class="row-aside">${asides}</div></div>`
 }
 
-export function renderRows(text: string, markdown: MarkdownRenderer, embeds: Embeds = {}): RenderedMarkdown {
-  const headings: Heading[] = []
-  const rows = listRows(listChunks(text)).map((row) => renderRow(row, markdown, embeds, headings))
+export function renderRows(
+  text: string,
+  markdown: MarkdownRenderer,
+  embeds: Embeds = {},
+  layout: RowLayout = 'pairs',
+): RenderedMarkdown {
+  const context: RenderContext = { markdown, embeds, layout, headings: [] }
+  const chunks = listChunks(text)
+  const rows = layout === 'sections' ? listSectionRows(chunks) : listPairRows(chunks)
+  const html = rows.map((row) => renderRow(row, context)).join('\n')
 
-  return { html: rows.join('\n'), headings }
+  return { html, headings: context.headings }
 }
