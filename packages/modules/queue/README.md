@@ -113,4 +113,7 @@ If the job saves results of its own, those tables go in the owner's migrations.
    `apps/api/src/worker/planners.ts` if it runs on a schedule. A scheduled job's contract also sets
    `scheduled: true`, or `schedule_lateness_ms` never reports it. If a window must not start a second run while one is
    still active, set `activeScheduleKey`: every window of a schedule then shares the dedupe key
-   `schedule:<id>:<activeScheduleKey>`. Live rows hold that key, so never change it once shipped.
+   `schedule:<id>:<activeScheduleKey>`. Live rows hold that key, so never change it once shipped. If a run on the
+   same resource can stand in for a due window, list the sections it must have committed in `satisfiedBySections`:
+   when a run on the schedule's resource succeeded and committed all of them since the window came due, the window
+   starts no run and its occurrence points at that run.

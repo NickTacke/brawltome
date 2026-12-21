@@ -110,6 +110,35 @@ async function expire(operationId: string) {
   }
 }
 
+// the scheduler reads due watermarks as millisecond-precision JS Dates, so the watermark must be a whole millisecond
+// strictly after the checkpoint, or a fast database can place both in one millisecond and the truncated watermark
+// would count the checkpoint as post-watermark
+async function moveDueWatermarkPastCheckpoint(
+  control: postgres.Sql,
+  checkpoint: { effectOperationId: string; section: string; brawlhallaId: number },
+): Promise<void> {
+  let watermarked = 0
+
+  for (let attempt = 0; watermarked === 0 && attempt < 1_000; attempt += 1) {
+    const updated = await control`
+      UPDATE queue.schedules schedule
+      SET first_due_at = clock.watermark, next_due_at = clock.watermark
+      FROM queue.interactive_refresh_effects effect,
+           (SELECT date_trunc('milliseconds', clock_timestamp()) AS watermark) clock
+      WHERE effect.operation_id = ${checkpoint.effectOperationId} AND effect.section = ${checkpoint.section}
+        AND clock.watermark > effect.completed_at
+        AND schedule.resource_key = ${`player:${checkpoint.brawlhallaId}`} AND schedule.enabled
+    `
+
+    watermarked = updated.count
+    if (watermarked === 0) {
+      await Bun.sleep(1)
+    }
+  }
+
+  expect(watermarked).toBe(1)
+}
+
 describe('durable Refresh Operations', () => {
   test('loads every migration that the loaded migrations build on', () => {
     const migrations = apiModules.flatMap((module): readonly Migration[] => module.migrations)
@@ -1594,29 +1623,13 @@ describe('durable Refresh Operations', () => {
     )
 
     expect(await operations.commitInteractiveSection(splitLease, 'ranked')).toBe('transitioned')
-    // the scheduler reads due watermarks as millisecond-precision JS Dates, so the watermark must be a whole
-    // millisecond strictly after the ranked checkpoint, or a fast database can place both in one millisecond and the
-    // truncated watermark would count the ranked checkpoint as post-watermark
-    let watermarked = 0
 
-    for (let attempt = 0; watermarked === 0 && attempt < 1_000; attempt += 1) {
-      const updated = await control`
-        UPDATE queue.schedules schedule
-        SET first_due_at = clock.watermark, next_due_at = clock.watermark
-        FROM queue.interactive_refresh_effects ranked,
-             (SELECT date_trunc('milliseconds', clock_timestamp()) AS watermark) clock
-        WHERE ranked.operation_id = ${splitLease.effectOperationId} AND ranked.section = 'ranked'
-          AND clock.watermark > ranked.completed_at
-          AND schedule.resource_key = ${`player:${splitTarget.brawlhallaId}`} AND schedule.enabled
-      `
+    await moveDueWatermarkPastCheckpoint(control, {
+      effectOperationId: splitLease.effectOperationId,
+      section: 'ranked',
+      brawlhallaId: splitTarget.brawlhallaId,
+    })
 
-      watermarked = updated.count
-      if (watermarked === 0) {
-        await Bun.sleep(1)
-      }
-    }
-
-    expect(watermarked).toBe(1)
     expect(await operations.commitInteractiveSection(splitLease, 'stats')).toBe('transitioned')
     expect(await operations.complete(splitLease)).toBe('transitioned')
 
@@ -1633,6 +1646,61 @@ describe('durable Refresh Operations', () => {
     })
 
     expect(await operations.complete(afterSplit)).toBe('transitioned')
+    await control.end()
+  })
+
+  test('starts a monitoring run when both full-refresh checkpoints precede the due watermark', async () => {
+    const operations = createTestQueue({ database })
+    const control = postgres(connectionString, { max: 1 })
+    const earlyTarget = { assignmentId: randomUUID(), brawlhallaId: 4747, verifiedAt: new Date() }
+
+    await reconcilePrimaryMonitoring(database, { observedAt: new Date(), targets: [earlyTarget] })
+
+    const early = await playerRefreshes().reserveInteractivePlayerRefresh({
+      dedupeKey: `early:${randomUUID()}`,
+      operationKey: `early:${randomUUID()}`,
+      brawlhallaId: earlyTarget.brawlhallaId,
+      staleSections: ['ranked', 'stats'],
+      provenance: { source: 'integration-test' },
+      reservationTtlSeconds: 30,
+    })
+
+    if (early.outcome !== 'reserved') {
+      throw new Error('Expected early reservation')
+    }
+
+    expect(await playerRefreshes().activateInteractivePlayerRefresh(early.operationId, early.reservationToken)).toBe(
+      'transitioned',
+    )
+
+    const earlyLease = requireLease(
+      await operations.claim('early-worker', 10_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
+    )
+
+    expect(await operations.commitInteractiveSection(earlyLease, 'ranked')).toBe('transitioned')
+    expect(await operations.commitInteractiveSection(earlyLease, 'stats')).toBe('transitioned')
+
+    await moveDueWatermarkPastCheckpoint(control, {
+      effectOperationId: earlyLease.effectOperationId,
+      section: 'stats',
+      brawlhallaId: earlyTarget.brawlhallaId,
+    })
+
+    expect(await operations.complete(earlyLease)).toBe('transitioned')
+    expect(await operations.materializeDueSchedules()).toMatchObject({ occurrencesCreated: 1 })
+
+    const afterEarly = requireLease(
+      await operations.claim('after-early', 10_000, testAdmission, 'interactive-player-refresh'),
+      'interactive-player-refresh',
+    )
+
+    expect(afterEarly).toMatchObject({
+      workClass: 'primary-monitoring',
+      payload: { brawlhallaId: earlyTarget.brawlhallaId },
+    })
+
+    expect(await operations.complete(afterEarly)).toBe('transitioned')
     await control.end()
   })
 

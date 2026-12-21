@@ -99,6 +99,9 @@ export type JobContract<Payload> = {
   // a schedule of this kind keeps one active run, deduped as schedule:<id>:<key>; live rows hold the key, so never
   // change it
   activeScheduleKey?: string
+  // a due window of a schedule of this kind starts no run when a succeeded run on the same resource committed all
+  // these sections since the window came due; the occurrence points at that run instead
+  satisfiedBySections?: readonly string[]
 }
 
 export type JobDefinition<Payload> = JobContract<Payload> & {
