@@ -20,9 +20,9 @@ export const DEFAULT_OVERLAYS: Overlays = {
   inputs: false,
   trail: false,
   path: false,
-  hitboxes: true,
+  hitboxes: false,
   hurtboxes: false,
-  launches: true,
+  launches: false,
   stun: false,
 }
 

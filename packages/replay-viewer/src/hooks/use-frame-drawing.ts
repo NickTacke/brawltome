@@ -10,7 +10,6 @@ import type { Overlays } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import type { CanvasSize } from './use-canvas-size'
 import { useIsomorphicLayoutEffect, useLatest } from './use-latest'
-import { longestHoldMs } from './use-playback'
 
 export type FrameDrawingOptions = {
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -19,7 +18,7 @@ export type FrameDrawingOptions = {
   art: ArtAdapter
   step: number
   camera: CameraMode
-  // the follow camera at the playback speed
+  // the game's camera at the playback speed
   cameraTrack: CameraTrack
   overlays: Overlays
   paths: Map<number, StockPath[]> | undefined
@@ -47,33 +46,26 @@ function fitCanvas(canvas: HTMLCanvasElement, size: CanvasSize): boolean {
   return true
 }
 
-// draws the frame on every change, and again each animation frame while the art says it isn't loaded, for at most
-// as long as the clock waits for it
+// draws the frame on every change, and again each animation frame while the art says some of it is still on its way
 export function useFrameDrawing(options: FrameDrawingOptions): void {
   const [retry, setRetry] = useState(0)
-  const waitingSinceRef = useRef<number | null>(null)
   const { canvasRef, size, match, art, step, camera, cameraTrack, overlays, paths, trailSteps, drawOverlay } = options
   const { isReady } = options
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
   const { onWaitingChange } = options
 
-  // art that arrives after the retries gave up draws the frame again
+  // art that says more of it has arrived draws the frame again
   useEffect(() => {
     if (!art.subscribe) {
       return
     }
 
-    return art.subscribe(() => {
-      waitingSinceRef.current = null
-      setRetry((count) => count + 1)
-    })
+    return art.subscribe(() => setRetry((count) => count + 1))
   }, [art])
 
-  // a new match or art gets its own retries, and a broken draw call that throws again every frame is reported once
-  // per match and art
+  // a broken draw call that throws again every frame is reported once per match and art
   useIsomorphicLayoutEffect(() => {
-    waitingSinceRef.current = null
     reportedRef.current = new Set()
   }, [match, art])
 
@@ -85,7 +77,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
       return
     }
 
-    const view = camera === 'follow' ? (cameraTrack.at(step) ?? match.bounds) : match.bounds
+    const view = camera === 'game' ? (cameraTrack.at(step) ?? match.bounds) : match.bounds
     let isWhole = true
 
     const onError = (error: Error) => {
@@ -107,15 +99,8 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
 
     onWaitingChange(!isWhole)
 
-    if (isWhole) {
-      waitingSinceRef.current = null
-
-      return
-    }
-
-    waitingSinceRef.current ??= performance.now()
-
-    if (performance.now() - waitingSinceRef.current > longestHoldMs) {
+    // art that says when more of it arrives draws again then, not every frame
+    if (isWhole || art.subscribe) {
       return
     }
 

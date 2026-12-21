@@ -41,13 +41,38 @@ export const VIEWER_CSS = withFallbacks(`
   font: 13px/1.3 system-ui, -apple-system, 'Segoe UI', sans-serif;
   border-radius: 6px;
   overflow: hidden;
+  container-type: inline-size;
 }
 .btv:focus-visible { outline: 2px solid var(--btv-focus); outline-offset: 2px; }
 .btv-stage { position: relative; width: 100%; }
 .btv-canvas { display: block; width: 100%; height: 100%; }
-.btv-status {
-  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  color: var(--btv-muted); pointer-events: none;
+.btv-state {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; padding: 16px; text-align: center;
+}
+.btv-state-line {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; color: var(--btv-muted);
+}
+.btv-lineup { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 100%; }
+.btv-lineup-about { margin: 0; color: var(--btv-muted); }
+.btv-lineup-sides { display: grid; gap: 12px 56px; max-width: 100%; }
+.btv-lineup-sides[data-columns='2'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.btv-lineup-sides[data-columns='2'] > .btv-lineup-side:first-child { text-align: right; }
+.btv-lineup-side { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.btv-lineup-player { display: flex; flex-direction: column; min-width: 0; }
+.btv-lineup-name {
+  font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.btv-lineup-legend { color: var(--btv-muted); }
+@container (max-width: 560px) {
+  .btv-state { gap: 10px; padding: 8px; }
+  .btv-lineup { gap: 8px; }
+  .btv-lineup-sides { gap: 6px 24px; }
+  .btv-lineup-side { gap: 4px; }
+  .btv-lineup-name { font-size: 14px; }
+}
+.btv-progress {
+  position: absolute; left: 0; bottom: 0; height: 2px; background: var(--btv-muted); pointer-events: none;
 }
 .btv-hud {
   position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px;
@@ -58,8 +83,11 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-hud-damage { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .btv-hud-stocks { color: var(--btv-muted); font-variant-numeric: tabular-nums; }
 .btv-hud-out { opacity: 0.5; }
-.btv-inputs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-top: 1px solid var(--btv-line); }
-.btv-input-player { background: var(--btv-control); border-radius: 4px; padding: 4px 6px; width: max-content; }
+.btv-inputs {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
+  pointer-events: none;
+}
+.btv-input-player { background: var(--btv-surface); border-radius: 4px; padding: 4px 6px; width: max-content; }
 /* the head adds no width, so each panel is as wide as its keys and never changes size mid-playback */
 .btv-input-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 3px; width: 0; min-width: 100%; }
 .btv-input-name, .btv-input-move { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -86,6 +114,9 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-button[aria-pressed='true'] { background: var(--btv-control-hover); border-color: var(--btv-muted); }
 .btv-play { min-width: 4.5em; }
 .btv-scrub { flex: 1 1 160px; min-width: 120px; accent-color: var(--btv-text); margin: 0; }
+.btv-scrub-idle { height: 4px; border-radius: 2px; background: var(--btv-line); }
+.btv-button:disabled { cursor: default; color: var(--btv-muted); }
+.btv-button:disabled:hover { background: var(--btv-control); }
 .btv-time { font-variant-numeric: tabular-nums; color: var(--btv-muted); white-space: nowrap; }
 .btv-toggles { display: flex; flex-wrap: wrap; gap: 4px 10px; width: 100%; }
 .btv-toggle { display: inline-flex; align-items: center; gap: 4px; color: var(--btv-muted); cursor: pointer; }

@@ -4,8 +4,11 @@ import { act, createRef } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
-import type { ReplayViewerHandle, ReplayViewerProps } from '../src/ReplayViewer'
+import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
+import { MatchPlayer } from '../src/player/MatchPlayer'
+import type { ReplayViewerProps } from '../src/ReplayViewer'
 import { ReplayViewer } from '../src/ReplayViewer'
+import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
 import { fakeContext } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
@@ -85,15 +88,15 @@ afterAll(async () => {
   }
 })
 
-function render(props: Partial<ReplayViewerProps> = {}) {
+function render(props: Partial<MatchPlayerProps> = {}) {
   const handle = createRef<ReplayViewerHandle>()
 
   container = document.createElement('div')
   document.body.append(container)
   root ??= createRoot(container)
 
-  const show = (next: Partial<ReplayViewerProps>) => {
-    act(() => root?.render(<ReplayViewer ref={handle} timeline={timeline} {...next} />))
+  const show = (next: Partial<MatchPlayerProps>) => {
+    act(() => root?.render(<MatchPlayer ref={handle} timeline={timeline} art={defaultArt} players={[]} {...next} />))
   }
 
   show(props)
@@ -137,6 +140,8 @@ function recordingArt(options: { isReady?: () => boolean; preload?: ArtAdapter['
 
   return { art, players }
 }
+
+const defaultArt = recordingArt().art
 
 describe('uncontrolled', () => {
   test('plays from the first step at game speed', () => {
@@ -270,7 +275,7 @@ describe('the keyboard', () => {
 })
 
 describe('the art adapter', () => {
-  test('gets each player with the name colour from the players prop', () => {
+  test('gets each player with the colour from the players prop', () => {
     const { art, players } = recordingArt()
 
     render({ art, defaultStep: 310, players: [{ slot: 1, color: '#ffffff' }] })
@@ -297,16 +302,14 @@ describe('the art adapter', () => {
 
     render({ art })
 
-    expect(container.textContent).toContain('Loading art')
     expect(players).toEqual([])
 
     await act(async () => finishPreload())
 
-    expect(container.textContent).not.toContain('Loading art')
     expect(players.length).toBeGreaterThan(0)
   })
 
-  test('a failed preload is reported and the viewer plays on', async () => {
+  test('a failed preload is reported, and the viewer says it could not draw the match', async () => {
     const errors: Error[] = []
     const { art, players } = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })
 
@@ -314,10 +317,11 @@ describe('the art adapter', () => {
     await act(async () => {})
 
     expect(errors.map((error) => error.message)).toEqual(['art server down'])
-    expect(players.length).toBeGreaterThan(0)
+    expect(players).toEqual([])
+    expect(container.textContent).toContain("Couldn't draw this match.")
   })
 
-  test('the clock holds while the art says it is not loaded, for up to 3 seconds', () => {
+  test('the clock holds while the art says it is not loaded', () => {
     let isReady = false
     const { art } = recordingArt({ isReady: () => isReady })
     const { handle } = render({ art, defaultPlaying: true })
@@ -332,18 +336,13 @@ describe('the art adapter', () => {
     expect(stepOf(handle)).toBeGreaterThan(0)
   })
 
-  test('art that never loads holds the clock for 3 seconds, then plays at game speed', () => {
+  test('art still on its way holds the clock however long it takes, never drawing the player another way', () => {
     const { art } = recordingArt({ isReady: () => false })
     const { handle } = render({ art, defaultPlaying: true })
 
-    // 3 s held, then half a second played: 31.25 steps
-    runFrames(36, 100)
+    runFrames(100, 100)
 
-    expect(stepOf(handle)).toBeCloseTo(31.25)
-
-    runFrames(20, 100)
-
-    expect(stepOf(handle)).toBeCloseTo(156.25)
+    expect(stepOf(handle)).toBe(0)
   })
 })
 
@@ -365,17 +364,10 @@ test('overlay toggles change what the viewer shows', () => {
   expect(container.textContent).toContain('Jump')
 })
 
-test('the inputs sit under the controls, not over the stage', () => {
+test('the inputs sit on the stage, so turning them on never grows the page', () => {
   render({ defaultOverlays: { inputs: true } })
 
-  expect(container.querySelector('.btv-stage .btv-inputs')).toBeNull()
-  expect(container.querySelector('.btv-controls + .btv-inputs')).not.toBeNull()
-})
-
-test('the inputs sit under the stage when the controls are off', () => {
-  render({ controls: false, defaultOverlays: { inputs: true } })
-
-  expect(container.querySelector('.btv-stage + .btv-inputs')).not.toBeNull()
+  expect(container.querySelector('.btv-stage .btv-inputs')).not.toBeNull()
 })
 
 test('the hud toggle says what it shows', () => {
@@ -516,30 +508,148 @@ test('art that arrives later draws the paused frame again when the adapter asks'
   expect(players.length).toBeGreaterThan(drawsBefore)
 })
 
-test('a new match gets its own 3 seconds of retries for art that is still loading', () => {
-  const realNow = performance.now.bind(performance)
-  let nowMs = 0
-
-  performance.now = () => nowMs
-
-  try {
-    const first = recordingArt({ isReady: () => false })
-    const { rerender } = render({ art: first.art })
-
-    runFrames(2)
-    nowMs += 4000
-    runFrames(2)
-
-    let isReady = false
-    const second = recordingArt({ isReady: () => isReady })
-
-    rerender({ art: second.art, timeline: viewerTimeline() })
-    isReady = true
-    runFrames(1)
-
-    expect(second.players.at(-1)?.step).toBe(0)
-    expect(second.players.length).toBeGreaterThan(2)
-  } finally {
-    performance.now = realNow
+describe('the public viewer', () => {
+  const lineupMatch: ReplayMatchInput = {
+    mapName: 'Shadowscar Landing',
+    queue: 'ranked',
+    isRanked: true,
+    hasTeams: false,
+    durationMs: 10_000,
+    players: [
+      { slot: 1, side: 1, name: 'Silk', legendDisplayName: 'Jaeyun' },
+      { slot: 2, side: 2, name: 'Bread', legendDisplayName: 'Wu Shang' },
+    ],
   }
+
+  const fetchBefore = globalThis.fetch
+  let asked: string[] = []
+
+  function answerWith(respond: (url: string) => Response | Promise<Response>): void {
+    asked = []
+
+    globalThis.fetch = Object.assign(
+      async (input: RequestInfo | URL) => {
+        const url = String(input)
+
+        asked.push(url)
+
+        return respond(url)
+      },
+      { preconnect: fetchBefore.preconnect },
+    )
+  }
+
+  afterEach(() => {
+    globalThis.fetch = fetchBefore
+  })
+
+  async function show(props: ReplayViewerProps): Promise<void> {
+    container = document.createElement('div')
+    document.body.append(container)
+    root ??= createRoot(container)
+
+    await act(async () => {
+      root?.render(<ReplayViewer {...props} />)
+      await Bun.sleep(0)
+    })
+  }
+
+  const statusText = () => container.querySelector('[role="status"]')?.textContent ?? ''
+  const stageStyle = () => container.querySelector<HTMLElement>('.btv-stage')?.style.aspectRatio
+
+  test('a replay still drawing shows who plays and asks nothing without src', async () => {
+    answerWith(() => Response.json({}))
+
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch } })
+
+    expect(statusText()).toBe('Drawing the match. About a minute.')
+    expect(container.textContent).toContain('Silk')
+    expect(container.textContent).toContain('Wu Shang')
+    expect(container.textContent).toContain('Ranked 1v1 · Shadowscar Landing · 0:10')
+    expect(asked).toEqual([])
+  })
+
+  test('a failed replay says why, in the same frame', async () => {
+    await show({ replay: { state: 'failed', id: 'a', reason: 'no-timeline', match: lineupMatch } })
+
+    expect(statusText()).toBe("Custom games can't be played back.")
+    expect(stageStyle()).toStartWith(String(16 / 9))
+    expect(container.querySelector('.btv-retry')).toBeNull()
+  })
+
+  test('src that is not found says so', async () => {
+    answerWith(() => new Response('', { status: 404 }))
+
+    await show({ src: '/replay/a' })
+
+    expect(asked).toEqual(['/replay/a'])
+    expect(statusText()).toBe('Replay not found.')
+  })
+
+  test('src that breaks is reported, and try again asks again', async () => {
+    const errors: Error[] = []
+
+    answerWith(() => new Response('', { status: 500 }))
+
+    await show({ src: '/replay/a', onError: (error) => errors.push(error) })
+
+    expect(statusText()).toContain("Couldn't load this replay.")
+    expect(errors.map((error) => error.message)).toEqual(['load the replay at /replay/a: HTTP 500'])
+
+    answerWith(() => Response.json({ state: 'parsing', id: 'a' } satisfies ReplayAnswer))
+
+    await act(async () => {
+      button('Try again').click()
+      await Bun.sleep(0)
+    })
+
+    expect(asked).toEqual(['/replay/a'])
+    expect(statusText()).toBe('Reading replay')
+  })
+
+  test('a fresh copy of the replay it already plays changes nothing', async () => {
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+
+    const answer = (): ReplayAnswer => ({
+      state: 'ready',
+      id: 'a',
+      match: lineupMatch,
+      timeline: viewerTimeline(),
+      art,
+    })
+
+    answerWith((url) => (url === '/replay/a' ? Response.json(answer()) : new Response('', { status: 500 })))
+
+    await show({ src: '/replay/a', onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    // the page renders again with its own, newer copy of the answer
+    await show({ src: '/replay/a', replay: answer(), onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(asked).toEqual(['/replay/a', 'https://art.test/m.json'])
+  })
+
+  test('a ready replay loads the art it names, and art that fails to load can be loaded again', async () => {
+    const errors: Error[] = []
+
+    answerWith(() => new Response('', { status: 500 }))
+
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+    const replay: ReplayAnswer = { state: 'ready', id: 'a', match: lineupMatch, timeline, art }
+
+    await show({ replay, onError: (error) => errors.push(error) })
+    await act(() => Bun.sleep(5))
+
+    expect(asked).toEqual(['https://art.test/m.json'])
+    expect(statusText()).toContain("Couldn't draw this match.")
+    expect(errors).toHaveLength(1)
+
+    await act(async () => {
+      button('Try again').click()
+      await Bun.sleep(5)
+    })
+
+    expect(asked).toEqual(['https://art.test/m.json', 'https://art.test/m.json'])
+  })
 })

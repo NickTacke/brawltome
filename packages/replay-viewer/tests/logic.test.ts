@@ -3,11 +3,11 @@ import type { ReplayHitboxRun } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
 import { actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
+import { lateErrors } from '../src/late-errors'
 import { cameraFor, prepareMatch, runsUntil, withPlayers } from '../src/match'
-import { tinted } from '../src/plain-art/plain-art'
-import { weaponOfObject } from '../src/plain-art/weapons'
-import { slotColor } from '../src/slot-colors'
-import { availableOverlays, formatClock } from '../src/ui/Controls'
+import { playerColors, slotColor } from '../src/slot-colors'
+import { availableOverlays } from '../src/ui/Controls'
+import { formatClock, formatDuration } from '../src/ui/format'
 import { moveLabel } from '../src/ui/InputDisplay'
 import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
 import { viewerTimeline } from './fixture'
@@ -46,7 +46,7 @@ test('formatClock gives minutes, seconds and hundredths', () => {
 })
 
 describe('prepareMatch', () => {
-  const match = prepareMatch(viewerTimeline(), undefined)
+  const match = prepareMatch(viewerTimeline())
 
   test('names and colours each slot, from the players prop first', () => {
     expect([...match.names]).toEqual([
@@ -65,25 +65,34 @@ describe('prepareMatch', () => {
     expect(match.has).toEqual({ inputs: true, hitboxes: false, hurtboxes: false, launches: false, stun: true })
     expect(availableOverlays(match)).toEqual(['hud', 'inputs', 'trail', 'path', 'stun'])
 
-    const withBoxes = prepareMatch(
-      { ...viewerTimeline(), hurtboxes: [{ step: 1, slot: 1, shapes: [{ shape: 'circle', x: 0, y: 0, radius: 5 }] }] },
-      undefined,
-    )
+    const withBoxes = prepareMatch({
+      ...viewerTimeline(),
+      hurtboxes: [{ step: 1, slot: 1, shapes: [{ shape: 'circle', x: 0, y: 0, radius: 5 }] }],
+    })
 
     expect(availableOverlays(withBoxes)).toContain('hurtboxes')
   })
 
   test("offers no hitbox overlay for the api's hitboxes, which it doesn't draw yet", () => {
     const hitboxes: ReplayHitboxRun[] = [{ player: 1, move: 'BaseNeutral', from: 1, steps: [[[0, 160, 60.5, 45, 33]]] }]
-    const withHitboxes = prepareMatch({ ...viewerTimeline(), hitboxes }, undefined)
+    const withHitboxes = prepareMatch({ ...viewerTimeline(), hitboxes })
 
     expect(availableOverlays(withHitboxes)).not.toContain('hitboxes')
   })
 
-  test("takes the stage prop's camera bounds until the timeline has its own", () => {
-    const cameraBounds = { x: -1000, y: -800, width: 3000, height: 1600 }
+  test("takes the timeline's own camera bounds, and the box around its collision lines as the camera's floor", () => {
+    const stage = {
+      step: 0,
+      collisionTypes: [[1, 'HardCollision']] as Array<[number, string]>,
+      collisions: [{ type: 1, line: [0, 400, 1000, 400] as [number, number, number, number] }],
+      respawns: [],
+      cameraBounds: [-1000, -800, 3000, 1600] as [number, number, number, number],
+    }
 
-    expect(prepareMatch(viewerTimeline(), { cameraBounds }).bounds).toBe(cameraBounds)
+    const withStage = prepareMatch({ ...viewerTimeline(), stage })
+
+    expect(withStage.bounds).toEqual({ x: -1000, y: -800, width: 3000, height: 1600 })
+    expect(withStage.floor).toEqual({ x: 0, y: 400, width: 1000, height: 0 })
   })
 })
 
@@ -92,16 +101,32 @@ test('slotColor cycles through the palette', () => {
   expect(slotColor(9)).toBe(slotColor(1))
 })
 
-test("tinted applies the game's multiplier and offset to a colour", () => {
-  expect(tinted('#808080', undefined)).toBe('#808080')
-  expect(tinted('#808080', { multiply: [1, 1, 1], add: [0x33, 0x33, 0x33] })).toBe('rgb(179, 179, 179)')
-  expect(tinted('#ffffff', { multiply: [0.5, 0.5, 0.5], add: [200, 0, 0] })).toBe('rgb(255, 128, 128)')
+test('a team match colours each side warm or cool, and anything else by slot', () => {
+  const doubles = [
+    { slot: 1, side: 1 },
+    { slot: 2, side: 2 },
+    { slot: 3, side: 1 },
+    { slot: 4, side: 2 },
+  ]
+
+  expect([...playerColors(doubles, true)]).toEqual([
+    [1, '#e5484d'],
+    [3, '#e2a336'],
+    [2, '#3e8ed0'],
+    [4, '#30a46c'],
+  ])
+
+  const duel = [
+    { slot: 1, side: 1 },
+    { slot: 2, side: 2 },
+  ]
+
+  expect(playerColors(duel, false).get(2)).toBe(slotColor(2))
 })
 
-test('weapons lying around are read from their object class', () => {
-  expect(weaponOfObject('a__AnimationWeaponHammer')).toBe('Hammer')
-  expect(weaponOfObject('a__AnimationWeaponCrate')).toBe('Crate')
-  expect(weaponOfObject('a_DashDust01')).toBeUndefined()
+test('formatDuration gives minutes and seconds', () => {
+  expect(formatDuration(153_216)).toBe('2:33')
+  expect(formatDuration(9000)).toBe('0:09')
 })
 
 test('moveLabel splits game names into words', () => {
@@ -122,17 +147,26 @@ test('speeds stay between 0.25x and 2x, and step to the listed neighbours of any
   expect(speedOptions(1)).toEqual([0.25, 0.5, 1, 1.5, 2])
 })
 
-test('the follow camera keeps the tracks of the four speeds used last', () => {
-  const match = prepareMatch(viewerTimeline(), undefined)
-  const atHalf = cameraFor(match, 0.5)
-  const atOne = cameraFor(match, 1)
+test('the game camera fits its view to the frame shape', () => {
+  const match = prepareMatch(viewerTimeline())
+  const wide = cameraFor(match, 1, 21 / 9).at(300)
+  const square = cameraFor(match, 1, 1).at(300)
+
+  expect((wide?.width ?? 0) / (wide?.height ?? 1)).toBeCloseTo(21 / 9, 1)
+  expect((square?.width ?? 0) / (square?.height ?? 1)).toBeCloseTo(1, 1)
+})
+
+test('the game camera keeps the tracks of the four speeds used last', () => {
+  const match = prepareMatch(viewerTimeline())
+  const atHalf = cameraFor(match, 0.5, 16 / 9)
+  const atOne = cameraFor(match, 1, 16 / 9)
 
   for (const speed of [0.75, 1.25, 1.5]) {
-    cameraFor(match, speed)
+    cameraFor(match, speed, 16 / 9)
   }
 
-  expect(cameraFor(match, 1)).toBe(atOne)
-  expect(cameraFor(match, 0.5)).not.toBe(atHalf)
+  expect(cameraFor(match, 1, 16 / 9)).toBe(atOne)
+  expect(cameraFor(match, 0.5, 16 / 9)).not.toBe(atHalf)
 })
 
 test('runsUntil keeps the part of a path up to a step', () => {
@@ -142,14 +176,18 @@ test('runsUntil keeps the part of a path up to a step', () => {
   expect(runsUntil([run], 5)).toEqual([])
 })
 
-test('the follow camera plays at the playback speed, built once per speed', () => {
-  const match = prepareMatch(viewerTimeline(), undefined)
-  const atDouble = cameraFor(match, 2)
+test('the game camera plays at the playback speed, built once per speed', () => {
+  const match = prepareMatch(viewerTimeline())
+  const atDouble = cameraFor(match, 2, 16 / 9)
 
-  expect(cameraFor(match, 2)).toBe(atDouble)
-  expect(cameraFor(match, 1)).not.toBe(atDouble)
+  expect(cameraFor(match, 2, 16 / 9)).toBe(atDouble)
+  expect(cameraFor(match, 1, 16 / 9)).not.toBe(atDouble)
 
-  const expected = cameraTrack(match.timeline, match.bounds, { fps: 60, speed: 2 })
+  const expected = cameraTrack(match.timeline, match.bounds, {
+    fps: 60,
+    speed: 2,
+    screen: { width: 1920, height: 1080 },
+  })
 
   for (const step of [0, 100, 300, 500]) {
     expect(atDouble.at(step)).toEqual(expected.at(step))
@@ -160,4 +198,22 @@ test('the theme properties are read with their defaults, never declared, so a pa
   expect(VIEWER_CSS).not.toMatch(/--btv-[a-z-]+\s*:/)
   expect(VIEWER_CSS).not.toMatch(/var\(--btv-[a-z-]+\)/)
   expect(VIEWER_CSS).toContain(`background: var(--btv-background, ${THEME_DEFAULTS.background})`)
+})
+
+describe('late errors', () => {
+  test('reach the onError the page passes at the time, and none after it stops listening', () => {
+    const errors = lateErrors()
+    const first: Error[] = []
+    const second: Error[] = []
+
+    errors.listen((error) => first.push(error))
+
+    const stop = errors.listen((error) => second.push(error))
+
+    errors.report(new Error('art failed'))
+    stop()
+
+    expect(first).toEqual([])
+    expect(second.map((error) => error.message)).toEqual(['art failed'])
+  })
 })

@@ -1,143 +1,109 @@
 import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { ArtAdapter, OverlayName, PlayerInfo, ReplayTimelineInput } from '../src'
-import { brawltomeArt, OVERLAY_NAMES, plainArt, ReplayViewer } from '../src'
+import type { OverlayName, ReplayAnswer, ReplayFailureReason } from '../src'
+import { OVERLAY_NAMES, ReplayViewer } from '../src'
+import { readReplayAnswer } from '../src/source/replay-answer'
 
-// ?timeline=<url> plays another timeline (json, or gzipped json ending in .gz); ?overlays=trail,path,inputs turns
-// overlays on; ?step=<n> starts there; ?play starts playing. ?art draws the match with BrawlTome's art instead of the
-// plain figures: on its own it plays the 2v2 below, or ?art=<manifest url> pairs another match's art with ?timeline
+// ?match=duel plays the 1v1 instead of the 2v2. ?wait=<seconds> has the route answer drawing that long first.
+// ?state=parsing|drawing|failed|missing|broken shows a replay that can't play; ?reason=<failure reason> picks the
+// failure. ?overlays=trail,path,inputs turns overlays on, ?step=<n> starts there and ?play starts playing
 const params = new URLSearchParams(window.location.search)
-const startStep = params.has('step') ? Number(params.get('step')) : undefined
+const name = params.get('match') === 'duel' ? 'duel' : 'doubles'
+const state = params.get('state')
 
-const duel = {
-  timeline: '/duel.timeline.json.gz',
-  about:
-    "A ranked 1v1 on Demon Island, drawn with the built-in plain art. Add ?art for a ranked 2v2 in BrawlTome's own art.",
+const abouts = {
+  doubles: 'A ranked 2v2 on Shadowscar Landing. Add ?match=duel for a 1v1.',
+  duel: 'A ranked 1v1 on Shadowscar Landing. Drop ?match=duel for a 2v2.',
 }
 
-// a real public ranked 2v2 on Shadowscar Landing, four legends in non-default skins
-const doubles = {
-  match: 'a4a6a94b-036f-4375-92ec-dfde0645b839',
-  timeline: '/doubles.timeline.json.gz',
-  about:
-    "A ranked 2v2 on Shadowscar Landing, drawn with BrawlTome's own art. Drop ?art for a ranked 1v1 in the built-in plain art.",
-}
-
-// the dev server proxies both, because the art store and the site answer brawltome.app alone
-const store = '/art'
-const site = '/site'
-
-const wantsArt = params.has('art')
-const timelineUrl = params.get('timeline') ?? (wantsArt ? doubles.timeline : duel.timeline)
-
-function isOverlayName(name: string): name is OverlayName {
-  return OVERLAY_NAMES.some((overlay) => overlay === name)
+function isOverlayName(value: string): value is OverlayName {
+  return OVERLAY_NAMES.some((overlay) => overlay === value)
 }
 
 const overlays = Object.fromEntries(
   (params.get('overlays') ?? '')
     .split(',')
     .filter(isOverlayName)
-    .map((name) => [name, true]),
+    .map((overlay) => [overlay, true]),
 )
 
-// where the art store keeps a match's manifest, as the match page links to it
-const manifestInPage = /https:\/\/art\.brawltome\.app(\/matches\/[\w-]+\/[\w-]+\/manifest\.json)/
+const failureReasons: readonly ReplayFailureReason[] = [
+  'patch-not-supported',
+  'parse-failed',
+  'expired',
+  'no-timeline',
+  'no-art',
+  'art-failed',
+]
 
-// read off the match page rather than written down here, so the demo keeps up with the match's latest export
-async function manifestPathOf(matchId: string): Promise<string> {
-  const response = await fetch(`${site}/match/${matchId}`)
-
-  if (!response.ok) {
-    throw new Error(`load the page of match ${matchId}: HTTP ${response.status}`)
-  }
-
-  const found = manifestInPage.exec(await response.text())
-
-  if (!found) {
-    throw new Error(`the page of match ${matchId} links to no art`)
-  }
-
-  return found[1]
+function failureReasonOf(value: string | null): ReplayFailureReason {
+  return failureReasons.find((reason) => reason === value) ?? 'art-failed'
 }
 
-async function artFor(): Promise<ArtAdapter> {
-  if (!wantsArt) {
-    return plainArt()
+function srcOf(): string {
+  if (state === 'missing') {
+    return '/replay/missing'
   }
 
-  const given = params.get('art')
-  const path = given ? new URL(given, window.location.origin).pathname : await manifestPathOf(doubles.match)
-
-  return brawltomeArt({ manifestUrl: `${store}${path}`, baseUrl: store })
-}
-
-async function loadTimeline(url: string): Promise<ReplayTimelineInput> {
-  const response = await fetch(url)
-
-  if (!response.ok || !response.body) {
-    throw new Error(`load timeline ${url}: HTTP ${response.status}`)
+  if (state === 'broken') {
+    return '/replay/broken'
   }
 
-  const isGzip = url.endsWith('.gz') && response.headers.get('content-encoding') !== 'gzip'
-  const body = isGzip ? response.body.pipeThrough(new DecompressionStream('gzip')) : response.body
-  const parsed: unknown = await new Response(body).json()
+  const waitSec = Number(params.get('wait') ?? 0)
 
-  if (!isTimeline(parsed)) {
-    throw new Error(`load timeline ${url}: not a replay api timeline`)
+  return waitSec > 0 ? `/replay/${name}?readyAt=${Date.now() + waitSec * 1000}` : `/replay/${name}`
+}
+
+// a replay that stays in one state, built from the fixture's match
+async function stuckAnswer(wanted: string): Promise<ReplayAnswer> {
+  const response = await fetch(`/replay/${name}`)
+  const ready = readReplayAnswer(await response.json())
+
+  if (ready?.state !== 'ready') {
+    throw new Error(`the ${name} fixture is not a ready replay`)
   }
 
-  return parsed
+  const reason = failureReasonOf(params.get('reason'))
+
+  if (wanted === 'parsing') {
+    return { state: 'parsing', id: ready.id }
+  }
+
+  if (wanted === 'failed') {
+    return { state: 'failed', id: ready.id, reason, match: ready.match }
+  }
+
+  return { state: 'drawing', id: ready.id, match: ready.match }
 }
 
-// only the outer shape is checked, as the page trusts the file it was pointed at
-function isTimeline(value: unknown): value is ReplayTimelineInput {
-  return typeof value === 'object' && value !== null && 'state' in value && 'positions' in value && 'stepMs' in value
-}
-
-const playersOf = (timeline: ReplayTimelineInput): PlayerInfo[] =>
-  timeline.state.map(({ slot }) => ({ slot, name: `Player ${slot}` }))
-
-type Match = { timeline: ReplayTimelineInput; art: ArtAdapter }
-
-async function loadMatch(): Promise<Match> {
-  const [timeline, art] = await Promise.all([loadTimeline(timelineUrl), artFor()])
-
-  return { timeline, art }
-}
+const isStuck = state === 'parsing' || state === 'drawing' || state === 'failed'
 
 function Demo() {
-  const [match, setMatch] = useState<Match | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [stuck, setStuck] = useState<ReplayAnswer | null>(null)
 
   useEffect(() => {
-    loadMatch().then(setMatch, (error_: unknown) => setError(String(error_)))
+    if (state && isStuck) {
+      void stuckAnswer(state).then(setStuck)
+    }
   }, [])
 
-  if (error) {
-    return <p>{error}</p>
+  const view = {
+    defaultStep: params.has('step') ? Number(params.get('step')) : undefined,
+    defaultPlaying: params.has('play'),
+    defaultOverlays: overlays,
   }
 
-  if (!match) {
-    return <p>Loading the match</p>
+  if (isStuck) {
+    return stuck ? <ReplayViewer replay={stuck} {...view} /> : null
   }
 
-  return (
-    <ReplayViewer
-      timeline={match.timeline}
-      art={match.art}
-      players={playersOf(match.timeline)}
-      defaultStep={startStep}
-      defaultPlaying={params.has('play')}
-      defaultOverlays={overlays}
-    />
-  )
+  return <ReplayViewer src={srcOf()} {...view} />
 }
 
 const about = document.getElementById('about')
 
 if (about) {
-  about.textContent = wantsArt ? doubles.about : duel.about
+  about.textContent = abouts[name]
 }
 
 const root = document.getElementById('root')

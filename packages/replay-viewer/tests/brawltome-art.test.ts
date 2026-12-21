@@ -288,11 +288,16 @@ describe('preload', () => {
     await expect(art.preload?.(timeline, controller.signal)).rejects.toThrow()
   })
 
-  test('fails but still draws the players when only the map file is gone', async () => {
+  test('plays without the level when only the map file is gone, and says so through onError', async () => {
     const fetcher = fetchOf(() => new Response('', { status: 404 }))
-    const art = brawltomeArt({ ...options, fetch: fetcher.get })
+    const failures: Error[] = []
+    const art = brawltomeArt({ ...options, fetch: fetcher.get, onError: (error) => failures.push(error) })
 
-    await expect(art.preload?.(timeline, new AbortController().signal)).rejects.toThrow('HTTP 404')
+    await art.preload?.(timeline, new AbortController().signal)
+
+    expect(failures.map((failure) => (failure.cause instanceof Error ? failure.cause.message : ''))).toEqual([
+      expect.stringContaining('HTTP 404'),
+    ])
 
     art.drawPlayer(contextAt([1, 0, 0, 1, 0, 0]), playerDrawing())
 
@@ -312,7 +317,6 @@ describe('preload', () => {
     art.drawPlayer(ctx, playerDrawing())
 
     expect(drawnPlayers).toHaveLength(0)
-    expect(arcsOf(ctx).length).toBeGreaterThan(0)
   })
 })
 
@@ -351,34 +355,34 @@ describe('drawPlayer', () => {
     expect(drawnPlayers[0].pose.animationIndex).toBe(0)
   })
 
-  test('falls back to a plain figure for a slot the match has no art for', async () => {
+  test('leaves out a slot the match has no art for, without holding the clock', async () => {
     const art = await loadedArt()
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 
     const drawn = art.drawPlayer(ctx, playerDrawing({ slot: 7 }))
 
     expect(drawnPlayers).toHaveLength(0)
-    expect(arcsOf(ctx).length).toBeGreaterThan(0)
-    expect(drawn).not.toBe(false)
+    expect(arcsOf(ctx)).toHaveLength(0)
+    expect(drawn).toBe(true)
   })
 
-  test('falls back for a player whose art failed, rather than holding the clock', async () => {
+  test('leaves out a player whose art failed, rather than holding the clock', async () => {
     const art = await loadedArt()
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 
     const drawn = art.drawPlayer(ctx, playerDrawing({ slot: 2 }))
 
     expect(drawnPlayers).toHaveLength(0)
-    expect(arcsOf(ctx).length).toBeGreaterThan(0)
-    expect(drawn).not.toBe(false)
+    expect(arcsOf(ctx)).toHaveLength(0)
+    expect(drawn).toBe(true)
   })
 
-  test('falls back while the art is still loading', () => {
+  test('holds the clock and draws nothing while the art is still loading', () => {
     const art = brawltomeArt(options)
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 
-    expect(art.drawPlayer(ctx, playerDrawing())).not.toBe(false)
-    expect(arcsOf(ctx).length).toBeGreaterThan(0)
+    expect(art.drawPlayer(ctx, playerDrawing())).toBe(false)
+    expect(arcsOf(ctx)).toHaveLength(0)
   })
 })
 
@@ -393,7 +397,7 @@ describe('art that never arrives', () => {
     expect(art.drawPlayer(contextAt([1, 0, 0, 1, 0, 0]), playerDrawing())).toBe(false)
   })
 
-  test('draws the plain figure for good once the rest of the art is in', async () => {
+  test('plays on without the player once the rest of the art is in', async () => {
     const art = await loadedArt()
 
     isPlayerDrawn = false
@@ -402,10 +406,10 @@ describe('art that never arrives', () => {
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 
     expect(art.drawPlayer(ctx, playerDrawing())).toBe(true)
-    expect(arcsOf(ctx).length).toBeGreaterThan(0)
+    expect(arcsOf(ctx)).toHaveLength(0)
   })
 
-  test('draws the plain figure for good once the rest of the art has failed', async () => {
+  test('plays on without the player once the rest of the art has failed', async () => {
     const failures: Error[] = []
     const fetcher = fetchOf(okMapFile)
     const art = brawltomeArt({ ...options, fetch: fetcher.get, onError: (error) => failures.push(error) })
@@ -418,7 +422,7 @@ describe('art that never arrives', () => {
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 
     expect(art.drawPlayer(ctx, playerDrawing())).toBe(true)
-    expect(arcsOf(ctx).length).toBeGreaterThan(0)
+    expect(arcsOf(ctx)).toHaveLength(0)
     expect(failures.map((error) => error.message)).toEqual([`load the rest of the art at ${options.manifestUrl}`])
     expect(failures[0].cause).toBeInstanceOf(Error)
   })
@@ -492,7 +496,7 @@ describe('drawObject', () => {
     expect(drawnObjects[0].pose.look).toBe('3')
   })
 
-  test('falls back to the plain weapons when the match has no object art', async () => {
+  test('leaves out objects when the match has no object art', async () => {
     replay = fakeReplay()
     replay.objects = undefined
 
@@ -520,7 +524,7 @@ describe('the bubble', () => {
     expect(new Set(readyLooks)).toEqual(new Set([drawnObjects[0].pose.look]))
   })
 
-  test('draws the plain ring under the player when the export has no bubble art', async () => {
+  test('draws a ring under the player when the export has no bubble art', async () => {
     replay = fakeReplay()
     replay.manifest.offscreenBubble = undefined
 
@@ -534,7 +538,7 @@ describe('the bubble', () => {
     expect(arcsOf(ctx)).toEqual([[10, 20]])
   })
 
-  test('draws the plain ring under the player while the bubble’s own art has not arrived', async () => {
+  test('draws a ring under the player while the bubble’s own art has not arrived', async () => {
     const art = await loadedArt()
     const ctx = contextAt([1, 0, 0, 1, 0, 0])
 

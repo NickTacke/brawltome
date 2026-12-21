@@ -36,7 +36,7 @@ function frameAt(step: number, art: ArtAdapter, view = { x: -1000, y: -700, widt
 
   return {
     ctx: fakeContext(canvas),
-    match: prepareMatch(viewerTimeline(), undefined),
+    match: prepareMatch(viewerTimeline()),
     art,
     step,
     view,
@@ -160,7 +160,7 @@ describe('drawFrame', () => {
   })
 
   test("the path overlay draws each player's current stock only", () => {
-    const match = prepareMatch(viewerTimeline(), undefined)
+    const match = prepareMatch(viewerTimeline())
     const overlays = { ...DEFAULT_OVERLAYS, path: true }
 
     const pathStarts = (step: number) => {
@@ -187,7 +187,7 @@ describe('drawFrame', () => {
 
     const art = { ...recordingArt(calls), frameCount: () => 10 }
 
-    drawFrame({ ...frameAt(10, art), match: prepareMatch(broken, undefined) })
+    drawFrame({ ...frameAt(10, art), match: prepareMatch(broken) })
 
     expect(calls.find((call) => call.kind === 'player')?.drawing?.animation).toMatchObject({ index: 99, name: '' })
   })
@@ -204,7 +204,7 @@ describe('drawFrame', () => {
     const launch = { step: 300, attacker: 2, target: 1, x: 0, y: 0, angle: 45, angleAfterDi: 60, knockback: 10 }
     const source = { ...viewerTimeline(), launches: [{ ...launch, stunSteps: 30 }] }
     const overlays = { ...DEFAULT_OVERLAYS, launches: true, stun: true }
-    const frame = { ...frameAt(310, recordingArt([])), match: prepareMatch(source, undefined), overlays }
+    const frame = { ...frameAt(310, recordingArt([])), match: prepareMatch(source), overlays }
 
     drawFrame(frame)
 
