@@ -27,8 +27,9 @@ the sets' format with each claim, and the api hands it two more things:
   rest. The api keeps the index as the patch's once the job ends.
 - A match job of a patch with an index in the worker's set format, switched on for that patch, carries the index's
   path. The worker downloads it and runs `plan --sets` and `render --sets`, which name the players' sets instead of
-  drawing them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Without an index the
-  match is drawn as before.
+  drawing them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Otherwise the worker
+  downloads the sets' files, not their sheets, which the render reads to cut each set down to what the match draws.
+  Without an index the match is drawn as before.
 - The export refuses an index of another set format, or one named from another `BrawlhallaAir.swf` than the game
   folder's, and that would fail the match for good. So the worker checks both first, and on a mismatch logs why and
   draws the match as without an index.

@@ -185,13 +185,20 @@ function setsOf(indexFile: string, gameFolder: string): string[] {
   return fakeMatchSets
 }
 
-// writes what --have lacks, as the export does, and reads what it has, so a store missing one of those fails
+// writes what --have lacks, as the export does, and reads what it has and the sets it names, so a store missing one
+// of those fails
 function render(store: string, haveFile: string, manifestPath: string, sets: string[] | null): void {
   const have = readHave(haveFile)
 
   for (const path of have) {
     if (!existsSync(join(store, path))) {
       fail(`the store lacks ${path}, which --have lists`)
+    }
+  }
+
+  for (const path of sets ?? []) {
+    if (!existsSync(join(store, path))) {
+      fail(`set ${path} isn't in the store`)
     }
   }
 

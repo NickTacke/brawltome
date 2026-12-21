@@ -42,6 +42,8 @@ type Received = {
   exports: string[][]
   claims: unknown[]
   puts: string[]
+  // the paths of each missing request
+  asked: string[][]
   results: Array<{ manifest: unknown; maps: unknown[]; artFormat: number; setIndex?: string }>
   failures: Array<{ code: string; message: string }>
   renewals: number
@@ -108,6 +110,7 @@ describe('the art runner', () => {
       exports: [],
       claims: [],
       puts: [],
+      asked: [],
       results: [],
       failures: [],
       renewals: 0,
@@ -207,6 +210,7 @@ describe('the art runner', () => {
 
   function missing(body: { paths: string[] }): Response {
     received.calls.push('missing')
+    received.asked.push(body.paths)
 
     return Response.json({ missing: [...body.paths.filter((path) => !bucket.has(path)), ...extraMissing] })
   }
@@ -690,7 +694,7 @@ describe('the art runner', () => {
       bucket.set(index.path, new TextEncoder().encode(index.text))
     })
 
-    test('is drawn from its sets: the index comes down, the plan and render name the sets, the manifest is format 4', async () => {
+    test('is drawn from its sets: the index and sets come down, the plan and render name them, the manifest is format 4', async () => {
       for (const path of fakeMatchSets) {
         storedJson(path, { format: 4, sheets: [] })
       }
@@ -705,6 +709,7 @@ describe('the art runner', () => {
         'plan',
         'missing',
         'missing',
+        ...fakeMatchSets.map((path) => `get ${path}`),
         'limit 1',
         'render',
         'unlimit',
@@ -716,9 +721,11 @@ describe('the art runner', () => {
       expect(argsOf('plan').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
       expect(argsOf('render').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
 
-      // the sets are named, not drawn or downloaded
-      expect(received.puts.filter((path) => fakeMatchSets.includes(path))).toEqual([])
-      expect(received.calls.filter((call) => fakeMatchSets.some((path) => call.endsWith(path)))).toEqual([])
+      // the render reads the sets' files to cut them down, but they aren't offered for upload
+      const offered = received.asked.at(-1) ?? []
+
+      expect(offered.length).toBeGreaterThan(0)
+      expect(offered.filter((path) => fakeMatchSets.includes(path))).toEqual([])
 
       expect(received.results).toEqual([
         {
