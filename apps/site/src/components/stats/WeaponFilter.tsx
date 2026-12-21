@@ -1,8 +1,12 @@
+import { useState } from 'react'
 import { stats } from './stats-data'
 
 type WeaponFilterProps = { weapon: string | null; onWeapon: (weapon: string | null) => void }
 
 export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
+  const [pointed, setPointed] = useState<string | null>(null)
+  const named = pointed ?? weapon
+
   return (
     <fieldset aria-label="Weapon" className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <span className="mr-2 text-sm text-soft max-sm:w-full">Weapon:</span>
@@ -16,7 +20,10 @@ export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
             type="button"
             aria-pressed={isSelected}
             aria-label={name}
-            title={name}
+            onMouseEnter={() => setPointed(name)}
+            onMouseLeave={() => setPointed(null)}
+            onFocus={() => setPointed(name)}
+            onBlur={() => setPointed(null)}
             onClick={() => onWeapon(isSelected ? null : name)}
             className={`rounded-md transition-opacity ${isShown ? 'hover:brightness-125' : 'opacity-40 hover:opacity-100'} ${isSelected ? 'ring-2 ring-primary' : ''}`}
           >
@@ -24,17 +31,15 @@ export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
           </button>
         )
       })}
+      {named !== null && <span className="ml-2 text-sm font-semibold text-strong">{named}</span>}
       {weapon !== null && (
-        <>
-          <span className="ml-2 text-sm font-semibold text-strong">{weapon}</span>
-          <button
-            type="button"
-            onClick={() => onWeapon(null)}
-            className="ml-2 h-8 text-sm font-semibold text-soft transition-colors hover:text-strong"
-          >
-            All weapons
-          </button>
-        </>
+        <button
+          type="button"
+          onClick={() => onWeapon(null)}
+          className="ml-2 h-8 text-sm font-semibold text-soft transition-colors hover:text-strong"
+        >
+          All weapons
+        </button>
       )}
     </fieldset>
   )

@@ -72,6 +72,7 @@ function RatingInput({ rating, onPick }: RatingProps) {
         inputMode="numeric"
         autoComplete="off"
         value={draft ?? rating}
+        placeholder={String(rating)}
         onFocus={(event) => event.target.select()}
         onChange={(event) => type(event.target.value)}
         onBlur={finish}
@@ -134,18 +135,17 @@ function TopPlaceMarker({ position, bars, highest, ratingPosition }: TopPlaceMar
 
 type SpreadProps = RatingProps & {
   bars: LadderBar[]
-  playersFromHere: number
-  total: number
+  place: string
+  isFromTop: boolean
   topRating: number | null
   onPreview: (rating: number | null) => void
 }
 
-function Spread({ bars, rating, playersFromHere, total, topRating, onPick, onPreview }: SpreadProps) {
+function Spread({ bars, rating, place, isFromTop, topRating, onPick, onPreview }: SpreadProps) {
   const highest = Math.max(...bars.map(({ players }) => players), 1)
 
   // the bright bars are the players the headline counts
-  const isCounted = (bar: LadderBar) =>
-    countsFromTop(playersFromHere / total) ? bar.rating >= rating : bar.rating < rating
+  const isCounted = (bar: LadderBar) => (isFromTop ? bar.rating >= rating : bar.rating < rating)
 
   const ownBar = bars.findLast((bar) => bar.rating <= rating) ?? bars[0]
 
@@ -156,7 +156,7 @@ function Spread({ bars, rating, playersFromHere, total, topRating, onPick, onPre
       className="relative pt-16 [--chart-height:11rem] max-sm:[--chart-height:10rem]"
       onMouseLeave={() => onPreview(null)}
     >
-      <RatingMarker position={positionOf(rating)} rating={rating} place={placeText(playersFromHere, total)} />
+      <RatingMarker position={positionOf(rating)} rating={rating} place={place} />
       {topRating !== null && (
         <TopPlaceMarker
           position={positionOf(topRating)}
@@ -206,6 +206,9 @@ function Tiers({ tiers, total }: { tiers: LadderTier[]; total: number }) {
           <div className="min-w-0 leading-snug">
             <div className="font-bold" style={{ color: tier.colour }}>
               {tier.name}
+              {tier.from > lowestRating && (
+                <span className="ml-1.5 font-normal text-soft max-sm:hidden">{tier.from}+</span>
+              )}
             </div>
             <div className="text-lg leading-tight font-bold text-strong">{roundedShare(tier.players / total)}</div>
             <div className="min-h-[1lh] whitespace-nowrap">
@@ -225,6 +228,8 @@ export function RanksSection({ region }: { region: RegionChoice }) {
   const ladder = ladderOf(mode, region)
   const total = sum(ladder.players)
   const marked = previewed ?? picked
+  const noun = mode === '2v2' ? 'teams' : 'players'
+  const placeAt = (rating: number) => placeText(playersFrom(ladder, rating), total, noun)
 
   const controls = (
     <>
@@ -233,7 +238,7 @@ export function RanksSection({ region }: { region: RegionChoice }) {
     </>
   )
 
-  const note = `${formatGrouped(total)} ${mode === '2v2' ? 'teams' : 'players'} with ${fewestGames}+ games`
+  const note = `${formatGrouped(total)} ${noun} with ${fewestGames}+ games`
 
   if (total < fewestForChart) {
     return (
@@ -246,13 +251,13 @@ export function RanksSection({ region }: { region: RegionChoice }) {
   return (
     <StatsSection id="ranks" title="Ranks" note={note} controls={controls}>
       <output className="sr-only">
-        {placeText(playersFrom(ladder, picked), total)} at {picked} Elo, {tierAt(picked).name}
+        {placeAt(picked)} at {picked} Elo, {tierAt(picked).name}
       </output>
       <Spread
         bars={ladderBars(ladder)}
         rating={marked}
-        playersFromHere={playersFrom(ladder, marked)}
-        total={total}
+        place={placeAt(marked)}
+        isFromTop={countsFromTop(playersFrom(ladder, marked) / total)}
         topRating={hasTopPlace(total) ? ratingOfPlace(ladder, topPlace) : null}
         onPick={setPicked}
         onPreview={setPreviewed}

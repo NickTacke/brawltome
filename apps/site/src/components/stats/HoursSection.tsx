@@ -139,7 +139,7 @@ function HourAxis({ clock }: { clock: Clock }) {
         {hours.map((hour) => (
           <span
             key={hour}
-            className={`numeric flex text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${hour - 1 === clock.currentHour ? 'justify-start pl-1.5' : 'justify-center'} ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
+            className={`numeric flex text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${hour - 1 === clock.currentHour ? 'justify-start pl-1.5 sm:border-l sm:border-line' : 'justify-center'} ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
           >
             <span className={isOnPhoneAxis(hour, clock) ? '' : 'max-sm:hidden'}>
               {/* later hours have not come yet today, so theirs are from the day before */}

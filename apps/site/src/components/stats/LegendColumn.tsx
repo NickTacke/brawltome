@@ -23,7 +23,7 @@ export function LegendColumn({ legend, text, barRem, kind, isSelected }: LegendC
       <span
         className={`mt-auto flex w-full flex-col items-center justify-end ${kind === 'pick' ? '' : 'sm:h-[6.125rem]'}`}
       >
-        <span className="numeric text-xs leading-4 font-bold whitespace-nowrap xl:max-2xl:text-[0.6875rem] xl:max-2xl:[word-spacing:-0.08em] text-soft group-hover:text-strong">
+        <span className="numeric text-xs leading-4 font-bold whitespace-nowrap xl:max-2xl:[word-spacing:-0.08em] xl:max-[89rem]:text-[0.6875rem] text-soft group-hover:text-strong">
           {text}
         </span>
         <span

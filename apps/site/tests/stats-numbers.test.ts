@@ -26,8 +26,8 @@ function ladderWith(playersByRating: Record<number, number>) {
 describe('ladder', () => {
   test.each([
     [0, 20_000, 'Above everyone'],
-    [37, 20_000, 'Top 37'],
-    [100, 200_000, 'Top 100'],
+    [37, 20_000, 'Top 37 players'],
+    [100, 200_000, 'Top 100 players'],
     [101, 200_000, 'Top 0.1%'],
     [37, 500, 'Top 7.4%'],
     [4_800, 20_000, 'Top 24%'],
@@ -35,7 +35,7 @@ describe('ladder', () => {
     [17_200, 20_000, 'Better than 14%'],
     [20_000, 20_000, 'Bottom 0.1%'],
   ])('%p of %p players from a rating up reads as %p', (playersFromHere, total, text) => {
-    expect(placeText(playersFromHere, total)).toBe(text)
+    expect(placeText(playersFromHere, total, 'players')).toBe(text)
   })
 
   test('a rating above the last step still finds the players in it', () => {

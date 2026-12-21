@@ -107,7 +107,7 @@ export function hasTopPlace(total: number): boolean {
 }
 
 // "top 86%" would sound like praise, so the lower half counts who is behind instead
-export function placeText(playersFromHere: number, total: number): string {
+export function placeText(playersFromHere: number, total: number, noun: 'players' | 'teams'): string {
   const shareFromHere = playersFromHere / total
   const shareBehind = 1 - shareFromHere
 
@@ -124,6 +124,6 @@ export function placeText(playersFromHere: number, total: number): string {
   }
 
   return playersFromHere <= topPlace && hasTopPlace(total)
-    ? `Top ${playersFromHere}`
+    ? `Top ${playersFromHere} ${noun}`
     : `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
 }
