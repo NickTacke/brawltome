@@ -578,6 +578,30 @@ describe('the control bar', () => {
     expect(document.activeElement).toBe(button('View'))
   })
 
+  test('Escape closes the view menu with focus outside it', () => {
+    render()
+    act(() => button('View').click())
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+
+    expect(button('View').getAttribute('aria-expanded')).toBe('false')
+  })
+
+  test('an arrow on the focused track moves exactly a second, with the viewer keys on', () => {
+    const { handle } = render()
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    track?.focus()
+
+    act(() => {
+      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    })
+
+    expect(stepOf(handle)).toBe(1000 / 16)
+  })
+
   test('the track takes slider keys, even with the viewer keys off', () => {
     const { handle } = render({ keyboard: false })
     const track = container.querySelector<HTMLElement>('[role="slider"]')
@@ -603,6 +627,23 @@ describe('the control bar', () => {
     act(() => button('Play match').click())
 
     expect(document.activeElement).toBe(container.querySelector('.btv-play'))
+  })
+
+  test('a click on the stage that closes the View menu leaves playback alone', () => {
+    const { handle } = render()
+    const canvas = container.querySelector('canvas')
+
+    act(() => button('View').click())
+
+    act(() => {
+      canvas?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+      canvas?.click()
+    })
+
+    runFrames(2)
+
+    expect(button('View').getAttribute('aria-expanded')).toBe('false')
+    expect(stepOf(handle)).toBe(0)
   })
 
   test('with controls off the stage shows no play button and ignores clicks', () => {

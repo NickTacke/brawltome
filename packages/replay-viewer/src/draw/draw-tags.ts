@@ -94,8 +94,6 @@ function drawPips(ctx: CanvasRenderingContext2D, stocks: number, left: number, m
 // a tag's box in device pixels: centred on x, its bottom line at y
 export type TagBox = { x: number; y: number; width: number }
 
-const stackGapPx = 2
-
 export function tagHeightOf(pixelRatio: number, size: number): number {
   return tagHeightPx * pixelRatio * size
 }
@@ -126,20 +124,32 @@ function overlaps(left: TagBox, right: TagBox, height: number): boolean {
   return !isApartSideways && !isApartUpright
 }
 
-// stackTags moves a tag that would cover another above it, the lower one staying put, so players standing together
-// still read. the tags come back in the order given
-export function stackTags(boxes: TagBox[], height: number): TagBox[] {
+// where a tag that would cover another goes: above it, or below it when above runs off the top
+function clearOf(box: TagBox, covered: TagBox, height: number, gap: number): number {
+  const above = covered.y - height - gap
+
+  return above - height >= 0 ? above : Math.max(box.y, covered.y + height + gap)
+}
+
+// stackTags moves a tag that would cover another out of its way, the lower one staying put, so players standing
+// together still read. the tags come back in the order given
+export function stackTags(boxes: TagBox[], height: number, gap: number): TagBox[] {
   const lowestFirst = [...boxes.entries()].sort(([, left], [, right]) => right.y - left.y)
   const placed: TagBox[] = []
   const result = [...boxes]
 
   for (const [index, original] of lowestFirst) {
     const box = { ...original }
-    let covered = placed.find((other) => overlaps(box, other, height))
 
-    while (covered) {
-      box.y = covered.y - height - stackGapPx
-      covered = placed.find((other) => overlaps(box, other, height))
+    // bounded, so tags with no room left stop where they are instead of moving forever
+    for (let moves = 0; moves <= placed.length; moves++) {
+      const covered = placed.find((other) => overlaps(box, other, height))
+
+      if (!covered) {
+        break
+      }
+
+      box.y = clearOf(box, covered, height, gap)
     }
 
     placed.push(box)
