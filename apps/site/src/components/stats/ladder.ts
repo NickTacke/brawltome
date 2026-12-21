@@ -137,7 +137,7 @@ export function placeText(playersFromHere: number, total: number, noun: 'players
   }
 
   if (playersFromHere === 1) {
-    return `The top ${noun === 'teams' ? 'team' : 'player'}`
+    return 'Top 1'
   }
 
   if (shareBehind < finestShare) {

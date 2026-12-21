@@ -75,7 +75,11 @@ function Bars({ bars, highest, isBright, onPick, onPreview }: BarsProps) {
           tabIndex={-1}
           data-rating={bar.rating}
           onMouseEnter={() => onPreview(bar.rating)}
-          onClick={() => onPick(bar.rating)}
+          onClick={(event) => {
+            // focus has no place among bars that are hidden from screen readers
+            event.currentTarget.blur()
+            onPick(bar.rating)
+          }}
           className="flex h-full min-w-0 flex-1 items-end"
         >
           <span

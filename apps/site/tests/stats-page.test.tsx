@@ -65,7 +65,7 @@ describe('season legends', () => {
     expect(legendsByShare(season, 'EU')[0]?.legendNameKey).toBe('teros')
   })
 
-  test('says what the pick rate was only when it clearly changed', () => {
+  test('says what the pick rate was, and when the change is too close to call', () => {
     expect(pickRateNote(moved('teros', 0.02, 0.05), 'all')).toBe('was 2.0%')
     expect(pickRateNote(moved('teros', 0.02, 0.021), 'all')).toBe('was 2.0%, too close to call')
     expect(pickRateNote(firstSeason.legends[0] ?? legendOf('teros'), 'all')).toBe('this season')

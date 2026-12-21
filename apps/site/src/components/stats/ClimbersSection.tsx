@@ -54,7 +54,7 @@ export function ClimbersSection({ climbers: regions, region }: ClimbersSectionPr
   const climbers = biggestClimbers(regions, region, shownClimbers)
 
   return (
-    <StatsSection id="climbers" title="Biggest climbers" note="Top 1,000 per region, last 24 hours">
+    <StatsSection id="climbers" title="Biggest climbers" note="Top 1,000, last 24 hours">
       {climbers.length > 0 ? (
         <ol>
           {climbers.map((climber) => (

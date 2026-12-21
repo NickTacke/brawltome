@@ -18,7 +18,9 @@ export function StatsPage({ ladders, legends, hours, climbers }: StatsPageData) 
   const [region, setRegion] = useState<RegionChoice>('all')
   const regions = useMemo(() => regionsBySize(ladders), [ladders])
   const hasHours = hours !== null && hours.length > 0
-  const dayStyle = hasHours && climbers ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-x-14' : ''
+  const regionsWithClimbers = climbers?.filter((ranked) => ranked.climbers.length > 0) ?? []
+  const hasClimbers = regionsWithClimbers.length > 0
+  const dayStyle = hasHours && hasClimbers ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-x-14' : ''
 
   return (
     <div className={widePage}>
@@ -34,7 +36,7 @@ export function StatsPage({ ladders, legends, hours, climbers }: StatsPageData) 
       {legends && <LegendsSection season={legends} region={region} />}
       <div className={`grid ${dayStyle}`}>
         {hasHours && <HoursSection hours={hours} regions={regions} region={region} />}
-        {climbers && <ClimbersSection climbers={climbers} region={region} />}
+        {hasClimbers && <ClimbersSection climbers={regionsWithClimbers} region={region} />}
       </div>
     </div>
   )

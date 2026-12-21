@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { createStatsLoader } from '../src/server/load-stats'
 import type { StubAnswer } from './api-stub'
 import { apiUrl, stubFetch, useApiSettings } from './api-stub'
@@ -46,6 +46,29 @@ describe('loadStats', () => {
     answerWith({ [path]: { status: 500, body: {} } })
 
     expect(await createStatsLoader()()).toEqual({ ladders, legends, hours, climbers, [section]: null })
+  })
+
+  test('leaves a failing section alone for half a minute', async () => {
+    const urls = answerWith({ '/climbers': { status: 500, body: {} } })
+    const load = createStatsLoader()
+    const climberReads = () => urls.filter((url) => url === '/climbers').length
+
+    try {
+      setSystemTime(new Date('2026-12-21T12:00:00.000Z'))
+      await load()
+
+      setSystemTime(new Date('2026-12-21T12:00:29.000Z'))
+      await load()
+
+      expect(climberReads()).toBe(1)
+
+      setSystemTime(new Date('2026-12-21T12:00:30.000Z'))
+      await load()
+
+      expect(climberReads()).toBe(2)
+    } finally {
+      setSystemTime()
+    }
   })
 
   test('waits longer for the ladders than for the sections it can do without', async () => {

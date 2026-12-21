@@ -23,7 +23,7 @@ import { laddersOf, ladderWith, regionLadder } from './stats-fixtures'
 describe('ladder', () => {
   test.each([
     [0, 20_000, 'Above everyone'],
-    [1, 20_000, 'The top player'],
+    [1, 20_000, 'Top 1'],
     [37, 20_000, 'Top 37 players'],
     [100, 200_000, 'Top 100 players'],
     [101, 200_000, 'Top 0.1%'],

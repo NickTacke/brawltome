@@ -129,8 +129,8 @@ beforeAll(() => {
 })
 
 beforeEach(() => {
-  // ten past eleven in the evening in utc, ten past midnight for this visitor
-  setSystemTime(new Date('2026-12-21T23:10:00.000Z'))
+  // ten past six in the evening in utc, an hour later for this visitor
+  setSystemTime(new Date('2026-12-21T18:10:00.000Z'))
   spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-60)
 })
 
@@ -155,7 +155,7 @@ describe('the stats page', () => {
   })
 
   test('leaves out the sections that have nothing', async () => {
-    await mountPage({ legends: null, hours: [], climbers: null })
+    await mountPage({ legends: null, hours: [], climbers: [climbersIn('EU', [])] })
 
     expect([...container.querySelectorAll('h2')].map(({ textContent }) => textContent)).toEqual(['Ranks'])
   })
@@ -188,6 +188,21 @@ describe('ranks', () => {
 
     expect(isDim(1500)).toBe(true)
     expect(isDim(1300)).toBe(false)
+  })
+
+  test('keeps the headline beside a high rating inside the chart', async () => {
+    await mountPage()
+
+    const headline = () =>
+      [...section('ranks').querySelectorAll('[aria-hidden="true"] > .numeric')].find(({ textContent }) =>
+        textContent?.includes('Elo,'),
+      )
+
+    expect(headline()?.className).toContain('left-3')
+
+    act(() => section('ranks').querySelector<HTMLButtonElement>('[data-rating="2200"]')?.click())
+
+    expect(headline()?.className).toContain('right-3')
   })
 
   test('says there are too few players instead of drawing an empty chart', async () => {
@@ -245,6 +260,15 @@ describe('legends', () => {
     expect(tileNames(section('legends'))).toHaveLength(2)
   })
 
+  test('lets go of a weapon that is clicked again', async () => {
+    await mountPage()
+    click(section('legends'), 'Pick rate')
+    click(section('legends'), 'Bow')
+    click(section('legends'), 'Bow')
+
+    expect(tileNames(section('legends'))).toHaveLength(2)
+  })
+
   test('calls the win rate global once a region is chosen', async () => {
     await mountPage()
     pickRegion('Europe')
@@ -273,16 +297,15 @@ describe('busiest hours', () => {
     expect(first?.textContent).toContain('Europenear you')
     expect(second?.textContent).toBe('Brazil22:00–01:00')
 
-    // 23:00 utc, the busiest hour, is this visitor's midnight and also now
     const cells = cellsOf(first)
 
     expect(cells).toHaveLength(24)
-    expect(cells.findIndex(({ className }) => className.includes('ring-1'))).toBe(0)
-    expect(cells.findIndex(({ className }) => className.includes('ml-1.5'))).toBe(1)
+    expect(cells.findIndex(({ className }) => className.includes('ring-1'))).toBe(19)
+    expect(cells.findIndex(({ className }) => className.includes('ml-1.5'))).toBe(20)
 
     const axis = [...(section('hours').querySelector(String.raw`.mb-1\.5 > div`)?.children ?? [])]
 
-    expect(axis.slice(0, 2).map(({ textContent }) => textContent)).toEqual(['Now', 'Yesterday'])
+    expect(axis.slice(19, 21).map(({ textContent }) => textContent)).toEqual(['Now', 'Yesterday'])
   })
 
   test('puts a chosen region first, without calling it near', async () => {
