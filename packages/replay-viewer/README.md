@@ -135,7 +135,7 @@ speed when the viewer is narrow. Hurtboxes and launches aren't in replays yet.
 
 The viewer takes keys while focus is inside it, or after it was clicked while nothing else has focus. A click on the
 stage plays or pauses, unless `controls` is off. The track marks each KO in the colour of the player knocked out;
-with the track focused, the arrow keys move a second, Page Up and Page Down ten.
+with the track focused, the arrow keys move a second and Page Up and Page Down ten, even with `keyboard` off.
 
 | Key | |
 | --- | --- |
@@ -144,7 +144,7 @@ with the track focused, the arrow keys move a second, Page Up and Page Down ten.
 | Shift + ← → | one second |
 | J, L | five seconds |
 | Home, End | start, end |
-| N, P | two seconds before the next or previous KO |
+| N, P | two seconds before the next or previous KO. P again within a second goes one further back |
 | [ ] | slower, faster |
 | C | game camera or whole stage |
 | F | fullscreen |
