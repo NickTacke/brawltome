@@ -26,6 +26,7 @@ describe('PostgreSQL-only runtime topology', () => {
         `:(exclude)${thisFile}`,
         ':(exclude)infra/app/tests/**',
         ':(exclude)LICENSE',
+        ':(exclude)apps/site/src/fonts/OFL.txt',
         // drizzle-orm lists an optional redis client among its peer dependencies; package.json files are still scanned
         ':(exclude)bun.lock',
         // match insights written out for the site's tests: thousands of numbers, some of which contain the port's digits
