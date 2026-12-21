@@ -28,23 +28,17 @@ export {
 export { readAppliedLeaderboardEffects } from './db/leaderboard-effects'
 export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
 export { createLeaderboardDeepCrawlProgress } from './jobs/deep-crawl-progress'
-export {
-  createLeaderboardCollectionJob,
-  type LeaderboardCollectionJobDependencies,
-} from './jobs/leaderboard-collection-job'
-export {
-  createLeaderboardDeepCrawlJob,
-  defaultDeepCrawlSlicePages,
-  type LeaderboardDeepCrawlJobDependencies,
-} from './jobs/leaderboard-deep-crawl-job'
+export { createLeaderboardCollectionJob } from './jobs/leaderboard-collection-job'
+export { defaultDeepCrawlSlicePages } from './jobs/leaderboard-deep-crawl-job'
 export { leaderboardCollectionContract, leaderboardDeepCrawlContract } from './jobs/leaderboard-job-contracts'
 export {
   disableLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardSchedule,
 } from './jobs/leaderboard-schedules'
+export { createRankingJobs, type RankingJobDependencies } from './jobs/ranking-jobs'
 export { rankingRetentionContract } from './jobs/ranking-retention-contract'
-export { createRankingRetentionJob, type RankingRetentionJobDependencies } from './jobs/ranking-retention-job'
+export { createRankingRetentionJob } from './jobs/ranking-retention-job'
 export { disableRankingRetentionSchedule, reconcileRankingRetentionSchedule } from './jobs/retention-schedule'
 export {
   collectAndPublishLeaderboardGeneration,
@@ -83,7 +77,6 @@ export {
   type RankingRetentionAuthorization,
   type RankingRetentionInput,
   type RankingRetentionResult,
-  type RankingRetentionStore,
 } from './retention'
 export {
   fetchLeaderboardPage,

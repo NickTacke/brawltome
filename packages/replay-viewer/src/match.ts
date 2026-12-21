@@ -11,7 +11,8 @@ import {
 } from '@brawltome/replay-core'
 import { slotColor } from './slot-colors'
 
-export type PlayerInfo = { slot: number; name?: string; color?: string }
+// side groups teammates, as the replay's match lists them
+export type PlayerInfo = { slot: number; name?: string; color?: string; side?: number }
 
 // everything the viewer works out once per timeline, and the players' names and colours
 export type Match = {
@@ -23,6 +24,8 @@ export type Match = {
   has: { inputs: boolean; hitboxes: boolean; hurtboxes: boolean; launches: boolean; stun: boolean }
   colors: Map<number, string>
   names: Map<number, string>
+  // the slots with teammates next to each other, for anything that lists the players
+  teamOrder: number[]
   // the box around the level's collision lines, which the camera takes as its floor
   floor: Rect | undefined
 }
@@ -49,7 +52,17 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
     stun: hasSeries(timeline, 'hitstun'),
   }
 
-  const prepared = { source, timeline, slots, bounds, has, colors: new Map(), names: new Map(), floor }
+  const prepared = {
+    source,
+    timeline,
+    slots,
+    bounds,
+    has,
+    colors: new Map(),
+    names: new Map(),
+    teamOrder: slots,
+    floor,
+  }
 
   return withPlayers(prepared, [])
 }
@@ -94,8 +107,10 @@ export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const infoOf = (slot: number) => players.find((player) => player.slot === slot)
   const colors = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.color ?? slotColor(slot)]))
   const names = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.name ?? `P${slot}`]))
+  const sideOf = (slot: number) => infoOf(slot)?.side ?? 0
+  const teamOrder = [...match.slots].sort((left, right) => sideOf(left) - sideOf(right) || left - right)
 
-  return { ...match, colors, names }
+  return { ...match, colors, names, teamOrder }
 }
 
 // runsUntil cuts a path at a step, for the part of it a player has already been along

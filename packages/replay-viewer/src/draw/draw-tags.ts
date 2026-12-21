@@ -1,4 +1,4 @@
-// the damage tag over each player: their name, damage in the game's colours and stocks left as pips in their side's
+// the damage tag over each player: their name, damage in the game's colours and stocks left as pips in their own
 // colour, the one place that colour shows, so it never clashes with the damage. drawn in screen pixels so it keeps
 // its size however far the camera zooms out
 import type { Bubble, Matrix, PlayerPose, PlayerState } from '@brawltome/replay-core'
@@ -17,16 +17,19 @@ export type TagInput = {
   size: number
 }
 
-// how tall a legend stands, in level units, so the tag clears their head
 // tags at full size from a stage this wide, in CSS pixels
 const fullSizeWidthPx = 1280
 const smallestSize = 0.75
-const legendHeight = 175
+// how tall a legend stands mid-attack, in level units, so the tag clears their head and weapon
+const legendHeight = 215
 const gapPx = 10
 const nameSizePx = 13
 const damageSizePx = 18
 const pipSizePx = 6
 const pipGapPx = 3
+const damageToPipsPx = 6
+// from the tag's top to its bottom line: the name over the damage
+const tagHeightPx = nameSizePx + damageSizePx + 2
 const nameColor = 'rgba(255, 255, 255, 0.9)'
 const outline = 'rgba(8, 9, 11, 0.9)'
 
@@ -88,11 +91,69 @@ function drawPips(ctx: CanvasRenderingContext2D, stocks: number, left: number, m
   }
 }
 
+// a tag's box in device pixels: centred on x, its bottom line at y
+export type TagBox = { x: number; y: number; width: number }
+
+const stackGapPx = 2
+
+export function tagHeightOf(pixelRatio: number, size: number): number {
+  return tagHeightPx * pixelRatio * size
+}
+
+// how wide a tag draws, in device pixels: the wider of the name and the damage with its pips
+export function tagWidthOf(input: Omit<TagInput, 'x' | 'y' | 'color'>): number {
+  const { ctx, state, fontFamily } = input
+  const pipsWidth = state.stocks > 0 ? state.stocks * (pipSizePx + pipGapPx) - pipGapPx + damageToPipsPx : 0
+
+  ctx.save()
+  ctx.font = `700 ${damageSizePx}px ${fontFamily}`
+
+  const damageWidth = ctx.measureText(String(Math.round(state.damage))).width + pipsWidth
+
+  ctx.font = `600 ${nameSizePx}px ${fontFamily}`
+
+  const nameWidth = ctx.measureText(input.name).width
+
+  ctx.restore()
+
+  return Math.max(damageWidth, nameWidth) * input.pixelRatio * input.size
+}
+
+function overlaps(left: TagBox, right: TagBox, height: number): boolean {
+  const isApartSideways = Math.abs(left.x - right.x) >= (left.width + right.width) / 2
+  const isApartUpright = Math.abs(left.y - right.y) >= height
+
+  return !isApartSideways && !isApartUpright
+}
+
+// stackTags moves a tag that would cover another above it, the lower one staying put, so players standing together
+// still read. the tags come back in the order given
+export function stackTags(boxes: TagBox[], height: number): TagBox[] {
+  const lowestFirst = [...boxes.entries()].sort(([, left], [, right]) => right.y - left.y)
+  const placed: TagBox[] = []
+  const result = [...boxes]
+
+  for (const [index, original] of lowestFirst) {
+    const box = { ...original }
+    let covered = placed.find((other) => overlaps(box, other, height))
+
+    while (covered) {
+      box.y = covered.y - height - stackGapPx
+      covered = placed.find((other) => overlaps(box, other, height))
+    }
+
+    placed.push(box)
+    result[index] = box
+  }
+
+  return result
+}
+
 // drawTag draws one tag, centred over its point, with its bottom line there
 export function drawTag(input: TagInput): void {
   const { ctx, state, color } = input
   const damage = String(Math.round(state.damage))
-  const pipsWidth = state.stocks > 0 ? state.stocks * (pipSizePx + pipGapPx) + 2 : 0
+  const pipsWidth = state.stocks > 0 ? state.stocks * (pipSizePx + pipGapPx) - pipGapPx + damageToPipsPx : 0
 
   const x = input.x / input.pixelRatio / input.size
   const bottom = input.y / input.pixelRatio / input.size
@@ -110,7 +171,7 @@ export function drawTag(input: TagInput): void {
   const damageLeft = x - (damageWidth + pipsWidth) / 2
 
   outlinedText(ctx, { text: damage, x: damageLeft, y: bottom, color: damageColor(state.damage), outlinePx: 3 })
-  drawPips(ctx, state.stocks, damageLeft + damageWidth + 4, bottom - damageSizePx * 0.35, color)
+  drawPips(ctx, state.stocks, damageLeft + damageWidth + damageToPipsPx, bottom - damageSizePx * 0.35, color)
 
   ctx.font = `600 ${nameSizePx}px ${input.fontFamily}`
   ctx.textAlign = 'center'
@@ -118,11 +179,26 @@ export function drawTag(input: TagInput): void {
   ctx.restore()
 }
 
-// where a player's tag sits, in device pixels: over their head, or over their bubble when they're off screen
-export function tagPointOf(pose: PlayerPose, bubble: Bubble | undefined, levelToCanvas: Matrix, pixelRatio: number) {
-  const [scaleX, , , scaleY, offsetX, offsetY] = levelToCanvas
+type TagPlace = { levelToCanvas: Matrix; pixelRatio: number; size: number }
+
+// where a player's tag sits, in device pixels: over their head, or over their bubble when they're off screen. a bubble
+// at the top edge has no room over it, so the tag goes under it, and a tag never runs off the top
+export function tagPointOf(pose: PlayerPose, bubble: Bubble | undefined, place: TagPlace) {
+  const [scaleX, , , scaleY, offsetX, offsetY] = place.levelToCanvas
+  const gap = gapPx * place.pixelRatio
+  const height = tagHeightPx * place.pixelRatio * place.size
   const levelX = bubble ? bubble.x : pose.x
   const levelTop = bubble ? bubble.y - bubble.radius : pose.y - legendHeight
+  const x = levelX * scaleX + offsetX
+  const over = levelTop * scaleY + offsetY - gap
 
-  return { x: levelX * scaleX + offsetX, y: levelTop * scaleY + offsetY - gapPx * pixelRatio }
+  if (over >= height) {
+    return { x, y: over }
+  }
+
+  if (bubble) {
+    return { x, y: (bubble.y + bubble.radius) * scaleY + offsetY + gap + height }
+  }
+
+  return { x, y: height }
 }

@@ -47,26 +47,13 @@ export {
   selectLaunchCohortCell,
 } from './cohort'
 export { MAX_QUEUED_STATISTICS_COLLECTIONS, reconcileStatisticsCohort } from './cohort-reconciliation'
-export {
-  createStatisticsLifetimeCollectionJob,
-  createStatisticsRankedCollectionJob,
-  type StatisticsCollectionJobDependencies,
-  type StatisticsCollectionLease,
-  StatisticsSourceOutageError,
-} from './jobs/statistics-collection-job'
+export { type StatisticsCollectionLease, StatisticsSourceOutageError } from './jobs/statistics-collection-job'
 export {
   statisticsCollectionContract,
   statisticsLegendMetaPublicationContract,
   statisticsPublicationContract,
 } from './jobs/statistics-job-contracts'
-export {
-  createStatisticsLegendMetaPublicationJob,
-  type StatisticsLegendMetaPublicationJobDependencies,
-} from './jobs/statistics-legend-meta-publication-job'
-export {
-  createStatisticsPublicationJob,
-  type StatisticsPublicationJobDependencies,
-} from './jobs/statistics-publication-job'
+export { createStatisticsJobs, type StatisticsJobDependencies } from './jobs/statistics-jobs'
 export { createStatisticsReservations, type StatisticsReservations } from './jobs/statistics-reservations'
 export {
   buildLegendMetaArtifact,

@@ -7,7 +7,7 @@ import type { PlayerInfo } from './match'
 import type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
 import { GAME_ASPECT_RATIO, MatchPlayer } from './player/MatchPlayer'
 import { playerColors } from './slot-colors'
-import { frameMessageOf } from './source/frame-message'
+import { frameMessageOf, isOnItsWay } from './source/frame-message'
 import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/replay-answer'
 import { useReplaySource } from './source/use-replay-source'
 import { FrameState } from './ui/FrameState'
@@ -27,7 +27,12 @@ type ReadyAnswer = Extract<ReplayAnswer, { state: 'ready' }>
 function playersOf(match: ReplayMatchInput): PlayerInfo[] {
   const colors = playerColors(match.players, match.hasTeams)
 
-  return match.players.map((player) => ({ slot: player.slot, name: player.name, color: colors.get(player.slot) }))
+  return match.players.map((player) => ({
+    slot: player.slot,
+    name: player.name,
+    color: colors.get(player.slot),
+    side: player.side,
+  }))
 }
 
 // the art adapter for a replay's art, made again only when the art moves
@@ -81,7 +86,9 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
   }
 
   const match = message?.match ?? null
-  const bar = view.controls === false ? null : <IdleBar durationMs={match?.durationMs ?? null} />
+
+  const bar =
+    view.controls === false ? null : <IdleBar durationMs={match?.durationMs ?? null} isOnItsWay={isOnItsWay(source)} />
 
   return (
     <ViewerShell

@@ -86,10 +86,17 @@ export function actionOfKey(key: string, isShift: boolean): KeyAction | undefine
   }
 }
 
-// keys a focused control handles itself: a button or checkbox takes Space and Enter, a select its arrows
+const sliderKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'])
+
+// keys a focused control handles itself: a button or checkbox takes Space and Enter, a select its arrows, the track
+// its slider keys
 function isOwnKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
+  }
+
+  if (target.getAttribute('role') === 'slider') {
+    return sliderKeys.has(key)
   }
 
   const isPress = key === ' ' || key === 'Enter'
@@ -110,5 +117,20 @@ export function keyActionOf(event: KeyboardEvent): KeyAction | undefined {
     return undefined
   }
 
-  return actionOfKey(event.key, event.shiftKey)
+  return actionOfHeldKey(event.key, event.shiftKey, event.repeat)
+}
+
+function isToggle(action: KeyAction): boolean {
+  return action.type === 'toggle' || action.type === 'camera' || action.type === 'fullscreen'
+}
+
+// a held key repeats; stepping and seeking may, a toggle flipping back and forth may not
+export function actionOfHeldKey(key: string, isShift: boolean, isRepeat: boolean): KeyAction | undefined {
+  const action = actionOfKey(key, isShift)
+
+  if (isRepeat && action && isToggle(action)) {
+    return undefined
+  }
+
+  return action
 }

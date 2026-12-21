@@ -53,6 +53,8 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
   const { isReady } = options
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
+  // read once, since reading a computed style every frame makes the browser work out the page's styles again
+  const fontRef = useRef<string | null>(null)
   const { onWaitingChange } = options
 
   // art that says more of it has arrived draws the frame again
@@ -90,7 +92,8 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     }
 
     try {
-      const { fontFamily } = getComputedStyle(canvas)
+      fontRef.current ??= getComputedStyle(canvas).fontFamily
+      const fontFamily = fontRef.current
       const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay, onError, fontFamily }
 
       isWhole = drawFrame({ ...frame, width: canvas.width, height: canvas.height, pixelRatio: size.pixelRatio })

@@ -1,4 +1,4 @@
-// the shapes every video player uses for these buttons, so they read without a label
+// the shapes every video player uses for these buttons
 
 export function PlayIcon() {
   return (

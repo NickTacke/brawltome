@@ -1,6 +1,6 @@
 import type { ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
-import { stepAt, stepMsOf, timeAt } from '@brawltome/replay-core'
-import type { CSSProperties, Ref } from 'react'
+import { stepAt, stepMsOf } from '@brawltome/replay-core'
+import type { CSSProperties, Ref, RefObject } from 'react'
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
 import type { ArtAdapter } from '../art-adapter'
 import type { OverlayFrame } from '../draw/draw-frame'
@@ -15,7 +15,7 @@ import { usePreload } from '../hooks/use-preload'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
-import type { PlayerInfo } from '../match'
+import type { Match, PlayerInfo } from '../match'
 import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
 import type { Overlays } from '../overlays'
 import { overlaysWith } from '../overlays'
@@ -207,9 +207,9 @@ function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
 }
 
 // art that failed to load: the same frame, with a way to load it again
-function DrawFailed(props: MatchPlayerProps & { durationMs: number }) {
+function DrawFailed(props: MatchPlayerProps) {
   const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
-  const bar = props.controls === false ? null : <IdleBar durationMs={props.durationMs} />
+  const bar = props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} />
 
   return (
     <ViewerShell
@@ -219,6 +219,52 @@ function DrawFailed(props: MatchPlayerProps & { durationMs: number }) {
       stage={<FrameState message={message} onRetry={props.onRetry ?? noRetry} />}
       bar={bar}
     />
+  )
+}
+
+type PlayerStageProps = {
+  canvasRef: RefObject<HTMLCanvasElement | null>
+  rootRef: RefObject<HTMLDivElement | null>
+  playback: Playback
+  match: Match
+  hasControls: boolean
+  isReady: boolean
+  artLoaded: number | undefined
+  isShowingInputs: boolean
+}
+
+// the canvas and what sits on it. a click on the stage plays or pauses, as a video does, unless the host runs its own
+// controls
+function PlayerStage(props: PlayerStageProps) {
+  const { playback, match, hasControls } = props
+  const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1
+  const hasStarted = playback.playing || playback.step > match.timeline.startStep
+  const isShowingStart = hasControls && props.isReady && !hasStarted
+
+  // the start button goes once the match plays, so focus moves to the bar's play button and the keys keep working
+  const start = () => {
+    playback.toggle()
+    props.rootRef.current?.querySelector<HTMLButtonElement>('.btv-play')?.focus()
+  }
+
+  return (
+    <>
+      <canvas
+        ref={props.canvasRef}
+        className="btv-canvas"
+        aria-label="Match replay"
+        data-clickable={hasControls}
+        onClick={hasControls ? playback.toggle : undefined}
+      />
+      {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
+      {isShowingStart ? (
+        <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
+          <PlayIcon />
+        </button>
+      ) : null}
+      {/* over the stage's bottom edge, so the page never grows when they are turned on */}
+      {props.isShowingInputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
+    </>
   )
 }
 
@@ -287,26 +333,21 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     })
   })
 
-  const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1
-
   if (preload === 'failed') {
-    return <DrawFailed {...props} durationMs={timeAt(match.timeline, match.timeline.endStep)} />
+    return <DrawFailed {...props} />
   }
 
-  const hasStarted = playback.playing || playback.step > match.timeline.startStep
-
   const stage = (
-    <>
-      <canvas ref={canvasRef} className="btv-canvas" aria-label="Match replay" onClick={playback.toggle} />
-      {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
-      {hasStarted || preload !== 'ready' ? null : (
-        <button type="button" className="btv-start" aria-label="Play" onClick={playback.toggle}>
-          <PlayIcon />
-        </button>
-      )}
-      {/* over the stage's bottom edge, so the page never grows when they are turned on */}
-      {overlays.inputs && match.has.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
-    </>
+    <PlayerStage
+      canvasRef={canvasRef}
+      rootRef={rootRef}
+      playback={playback}
+      match={match}
+      hasControls={controls}
+      isReady={preload === 'ready'}
+      artLoaded={props.artLoaded}
+      isShowingInputs={overlays.inputs}
+    />
   )
 
   const bar = controls ? (
