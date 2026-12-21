@@ -630,7 +630,6 @@ describe('telemetry foundation', () => {
 
   test('keeps every dead letter series the queue reports, one per kind, work class and cohort', () => {
     const kinds = [
-      'proof',
       'primary-player-verification',
       'interactive-player-refresh',
       'clan-refresh',

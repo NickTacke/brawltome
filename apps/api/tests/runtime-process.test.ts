@@ -1,15 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { proofEffectStore } from '@brawltome/accounts'
+import { primaryPlayerVerificationContract } from '@brawltome/accounts'
+import { readProofEffectRows } from '@brawltome/accounts/testing'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createPostgresRefreshOperations, proofContract, queueModule } from '@brawltome/queue'
+import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import {
   allocatePort,
   deferLeaderboardSchedules,
   healthStatus,
   migrateDatabase,
+  settledVerificationAttempt,
   spawnRuntime,
   waitFor,
   waitForExit,
@@ -178,7 +180,7 @@ describe('real production runtime lifecycle', () => {
   }, 20_000)
 
   test('overlapping API and worker replicas preserve background separation and one durable effect', async () => {
-    const operations = createPostgresRefreshOperations({ database }, { contracts: [], proofEffects: proofEffectStore })
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [] })
 
     const control = postgres(connectionString, { max: 1 })
 
@@ -206,11 +208,11 @@ describe('real production runtime lifecycle', () => {
       const operationKey = `rolling-overlap-effect:${randomUUID()}`
 
       const write = {
-        job: proofContract,
+        job: primaryPlayerVerificationContract,
         dedupeKey,
         operationKey,
         workClass: 'interactive' as const,
-        payload: { value: 'completed-once' },
+        payload: { value: await settledVerificationAttempt(database) },
         provenance: { source: 'internal-api', requestedBy: 'issue-220' },
       }
 
@@ -244,7 +246,7 @@ describe('real production runtime lifecycle', () => {
 
       const state = await operations.inspect(accepted.operationId)
 
-      expect(state.effects).toHaveLength(1)
+      expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(1)
       expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['succeeded'])
     } finally {
       for (const runtime of [...apis, ...workers]) {
@@ -269,16 +271,16 @@ describe('real production runtime lifecycle', () => {
   test('operations worker SIGINT drains active durable work and commits one effect', async () => {
     const control = postgres(connectionString, { max: 1 })
 
-    const operations = createPostgresRefreshOperations({ database }, { contracts: [], proofEffects: proofEffectStore })
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [] })
 
     await installEffectDelay(control, 1.2)
 
     const accepted = await operations.accept({
-      job: proofContract,
+      job: primaryPlayerVerificationContract,
       dedupeKey: `process-drain:${randomUUID()}`,
       operationKey: `process-drain-effect:${randomUUID()}`,
       workClass: 'interactive',
-      payload: { value: 'drained-once' },
+      payload: { value: await settledVerificationAttempt(database) },
       provenance: { source: 'runtime-process-test', requestedBy: 'SIGINT-process-test' },
     })
 
@@ -326,7 +328,7 @@ describe('real production runtime lifecycle', () => {
       const state = await operations.inspect(accepted.operationId)
 
       expect(state.operation.status).toBe('succeeded')
-      expect(state.effects).toHaveLength(1)
+      expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(1)
       expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['succeeded'])
     } finally {
       if (runtime.process.exitCode === null) {
@@ -346,16 +348,16 @@ describe('real production runtime lifecycle', () => {
   test('operations worker SIGTERM bounds shutdown and interrupted work recovers without duplicate effects', async () => {
     const control = postgres(connectionString, { max: 1 })
 
-    const operations = createPostgresRefreshOperations({ database }, { contracts: [], proofEffects: proofEffectStore })
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [] })
 
     await installEffectDelay(control, 3)
 
     const accepted = await operations.accept({
-      job: proofContract,
+      job: primaryPlayerVerificationContract,
       dedupeKey: `process-recovery:${randomUUID()}`,
       operationKey: `process-recovery-effect:${randomUUID()}`,
       workClass: 'interactive',
-      payload: { value: 'recovered-once' },
+      payload: { value: await settledVerificationAttempt(database) },
       provenance: { source: 'runtime-process-test', requestedBy: 'SIGTERM-process-test' },
     })
 
@@ -378,7 +380,7 @@ describe('real production runtime lifecycle', () => {
 
       expect(interruptedExit.exitCode).not.toBe(0)
       expect(Date.now() - startedAt).toBeLessThan(2_000)
-      expect((await operations.inspect(accepted.operationId)).effects).toHaveLength(0)
+      expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(0)
 
       await removeEffectDelay(control)
 
@@ -406,7 +408,7 @@ describe('real production runtime lifecycle', () => {
       const state = await operations.inspect(accepted.operationId)
 
       expect(state.operation.status).toBe('succeeded')
-      expect(state.effects).toHaveLength(1)
+      expect(await readProofEffectRows(database, accepted.operationId)).toHaveLength(1)
       expect(state.attempts.map(({ outcome }) => outcome)).toEqual(['lease_expired', 'succeeded'])
     } finally {
       if (interrupted.process.exitCode === null) {
