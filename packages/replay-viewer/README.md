@@ -109,14 +109,23 @@ and the viewer only moves when the page passes the new value back.
 A new `src` starts over: the first step, paused, with the default speed, camera and overlays. To keep a viewer's
 speed, camera or overlays from one match to the next, control them with their `on…Change` props.
 
-A ref gives the handle once the replay is ready to play, and `null` before: `play()`, `pause()`, `toggle()`, `seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `getStep()`
-and `getCanvas()`.
+A ref gives the handle once the replay is ready to play, and `null` before: `play()`, `pause()`, `toggle()`,
+`seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `playTo(step, options)`, `getStep()` and `getCanvas()`.
+
+`playTo` plays a moment and stops on it: from `options.from` (else the step shown) to `step`, where it pauses exactly,
+with the last `options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits
+until it is there. It resolves `'arrived'` on the step, or `'interrupted'` when a seek, a pause, a frame step, another
+`playTo`, a new replay or the viewer going away comes first; so does a `step` or `playing` the page owns and moves by
+itself (the step passed back rounded to a whole step counts as the viewer's). Playing on or changing the speed
+keeps it going. A step behind where it starts is landed on at once. A `NaN` step moves nothing and resolves
+`'interrupted'`, ending a `playTo` already running.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
 
 <ReplayViewer ref={viewer} src={src} />
 <button onClick={() => viewer.current?.seekTime(83_000)}>Jump to 1:23</button>
+<button onClick={() => viewer.current?.playTo(knockoutStep, { from: knockoutStep - 125, slowMs: 400 })}>Watch the KO</button>
 ```
 
 ## Overlays

@@ -1,6 +1,8 @@
 import type { Timeline } from '@brawltome/replay-core'
 import { clampStep, stepMsOf } from '@brawltome/replay-core'
 import { useCallback, useEffect, useRef } from 'react'
+import type { PlayToOptions, PlayToResult, Target } from './play-to'
+import { rateTowards, reachesTarget } from './play-to'
 import { useControllable } from './use-controllable'
 import { useIsomorphicLayoutEffect, useLatest } from './use-latest'
 
@@ -64,6 +66,8 @@ export type Playback = {
   setPlaying: (playing: boolean) => void
   toggle: () => void
   setSpeed: (speed: number) => void
+  // plays to a step and stops on it; any seek, pause or other playTo interrupts it
+  playTo: (step: number, options?: PlayToOptions) => Promise<PlayToResult>
   // the frame drawing says whether the art for the shown step is still on its way; the clock waits while it is
   setWaiting: (isWaiting: boolean) => void
 }
@@ -114,12 +118,35 @@ function useFrameLoop(isRunning: boolean, onFrame: (elapsedMs: number) => void) 
   }, [isRunning, onFrameRef])
 }
 
+// the step the clock heads for with playTo, and its promise to settle. settling it again does nothing
+function usePlayTarget(resetKey: unknown) {
+  const targetRef = useRef<Target | null>(null)
+
+  const settle = useCallback((result: PlayToResult) => {
+    const target = targetRef.current
+
+    targetRef.current = null
+    target?.settle(result)
+  }, [])
+
+  // a new timeline, or the viewer going away, never leaves a page waiting
+  useEffect(() => () => settle('interrupted'), [resetKey, settle])
+
+  return { targetRef, settle }
+}
+
+// the step a page shows is the one the viewer moved to, as is, or rounded as a page that keeps whole steps passes it
+// back; any other is one the page moved to itself
+function isOwnStep(shown: number, movedTo: number): boolean {
+  return Math.abs(shown - movedTo) <= 0.5
+}
+
 export function usePlayback(options: PlaybackOptions): Playback {
   const { timeline, loop = false, resetKey = timeline } = options
   const defaultStep = options.defaultStep ?? timeline.startStep
   const [step, setStep] = useControllable(options.step, defaultStep, options.onStepChange, resetKey)
 
-  const [playing, setPlaying] = useControllable(
+  const [playing, setPlayingAsked] = useControllable(
     options.playing,
     options.defaultPlaying ?? false,
     options.onPlayingChange,
@@ -134,14 +161,40 @@ export function usePlayback(options: PlaybackOptions): Playback {
   const stepRef = useRef(step)
   const isStepControlled = options.step !== undefined
   const isWaitingRef = useRef(false)
+  const { targetRef, settle } = usePlayTarget(resetKey)
+  // the step the viewer last moved to, to tell a step the page moved by itself from one it passed back
+  const movedToRef = useRef(step)
 
   useIsomorphicLayoutEffect(() => {
     stepRef.current = step
-  }, [step])
+
+    if (!isOwnStep(step, movedToRef.current)) {
+      settle('interrupted')
+    }
+  }, [step, settle])
+
+  // a page that owns playing and pauses by itself interrupts a playTo as the viewer's own pause does
+  useIsomorphicLayoutEffect(() => {
+    if (!playing) {
+      settle('interrupted')
+    }
+  }, [playing, settle])
 
   useIsomorphicLayoutEffect(() => {
     isWaitingRef.current = false
   }, [resetKey])
+
+  const moveTo = useCallback(
+    (target: number) => {
+      if (!isStepControlled) {
+        stepRef.current = target
+      }
+
+      movedToRef.current = target
+      setStep(target)
+    },
+    [setStep, isStepControlled],
+  )
 
   // art the shown step still waits for holds the clock: the art says when it has stopped waiting for good
   useFrameLoop(playing && !options.isLoading, (elapsedMs) => {
@@ -149,35 +202,52 @@ export function usePlayback(options: PlaybackOptions): Playback {
       return
     }
 
-    const next = nextStep(timeline, stepRef.current, elapsedMs, speed, loop)
+    // a page that passes the step back rounded would hold the clock on the rounded step, so it counts on from the
+    // step it moved to
+    const from = isOwnStep(stepRef.current, movedToRef.current) ? movedToRef.current : stepRef.current
+    const target = targetRef.current
+    const pace = speed * rateTowards(target, from)
+    // heading for a target, the clock stops at the end instead of wrapping past it
+    const next = nextStep(timeline, from, elapsedMs, pace, loop && target === null)
 
     // the first frame after play has no time behind it
-    if (next.step === stepRef.current && !next.isAtEnd) {
+    if (next.step === from && !next.isAtEnd) {
       return
     }
 
-    if (!isStepControlled) {
-      stepRef.current = next.step
+    if (reachesTarget(target, next.step)) {
+      moveTo(target.step)
+      setPlayingAsked(false)
+      settle('arrived')
+
+      return
     }
 
-    setStep(next.step)
+    moveTo(next.step)
 
     if (next.isAtEnd) {
-      setPlaying(false)
+      setPlayingAsked(false)
+      settle('interrupted')
     }
   })
 
   const seek = useCallback(
     (target: number) => {
-      const clamped = clampStep(timeline, target)
+      settle('interrupted')
+      moveTo(clampStep(timeline, target))
+    },
+    [timeline, moveTo, settle],
+  )
 
-      if (!isStepControlled) {
-        stepRef.current = clamped
+  const setPlaying = useCallback(
+    (isPlaying: boolean) => {
+      if (!isPlaying) {
+        settle('interrupted')
       }
 
-      setStep(clamped)
+      setPlayingAsked(isPlaying)
     },
-    [timeline, setStep, isStepControlled],
+    [setPlayingAsked, settle],
   )
 
   // a step forwards or back lands on a whole step, as the game draws them
@@ -198,9 +268,45 @@ export function usePlayback(options: PlaybackOptions): Playback {
     setPlaying(!playing)
   }, [playing, timeline, seek, setPlaying])
 
+  const playTo = useCallback(
+    (to: number, playToOptions: PlayToOptions = {}) => {
+      settle('interrupted')
+
+      const askedFrom = playToOptions.from ?? stepRef.current
+
+      if (Number.isNaN(to) || Number.isNaN(askedFrom)) {
+        return Promise.resolve<PlayToResult>('interrupted')
+      }
+
+      const target = clampStep(timeline, to)
+      const from = clampStep(timeline, askedFrom)
+
+      // already there or past it: it lands on the step
+      if (from >= target) {
+        moveTo(target)
+        setPlayingAsked(false)
+
+        return Promise.resolve<PlayToResult>('arrived')
+      }
+
+      moveTo(from)
+
+      const slowSteps = (playToOptions.slowMs ?? 0) / stepMsOf(timeline)
+
+      const arrival = new Promise<PlayToResult>((resolve) => {
+        targetRef.current = { step: target, slowSteps, settle: resolve }
+      })
+
+      setPlayingAsked(true)
+
+      return arrival
+    },
+    [timeline, moveTo, settle, setPlayingAsked, targetRef],
+  )
+
   const setWaiting = useCallback((isWaiting: boolean) => {
     isWaitingRef.current = isWaiting
   }, [])
 
-  return { step, playing, speed, seek, stepBy, setPlaying, toggle, setSpeed, setWaiting }
+  return { step, playing, speed, seek, stepBy, setPlaying, toggle, setSpeed, playTo, setWaiting }
 }
