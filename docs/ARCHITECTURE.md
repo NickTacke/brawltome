@@ -53,6 +53,7 @@ Modules are rebuilt one at a time. Until then a module keeps its old layout; see
 - `createDatabase` and the `Database` and `Sql` types, a thin wrapper over postgres.js
 - `jsonb()` and `json()`, the column builders for json in drizzle tables
 - `parsePositiveInteger`, `parseBoundedInteger` and `requirePositiveInteger` for reading config
+- `createReadCache`, which shares one slow read between callers and keeps its last answer when a refresh fails
 - the `Migration` type
 - `BrawltomeModule`, `ModuleRuntime` and `checkModuleList`
 - `publicProcedure` and `internalProcedure`, the oRPC bases for a module's procedures
