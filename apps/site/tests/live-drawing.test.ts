@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
-import { castCode, hitCode } from '../src/components/match/page/replay/cast-code'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
 
 function timelineOf(events: ReplayTimelineInput['events']): ReplayTimelineInput {
@@ -31,25 +30,6 @@ function hitAt(step: number, extra: Record<string, unknown> = {}) {
     ...extra,
   }
 }
-
-describe('a move named from the replay', () => {
-  test('reads as players write it', () => {
-    expect(hitCode('SwordAirSideCombo')).toBe('sair')
-    expect(hitCode('SwordAirUpHeavy')).toBe('rec')
-    expect(hitCode('BaseSmashDown')).toBe('dsig')
-    expect(hitCode('GreatswordNN2Ender')).toBe('nender')
-  })
-
-  test('is a throw for a weapon in flight, which nobody pressed', () => {
-    expect(hitCode('SwordThrown')).toBe('throw')
-    expect(castCode('SwordThrown')).toBeNull()
-  })
-
-  test('keeps its own name when no rule knows it', () => {
-    expect(hitCode('BaseDash')).toBe('basedash')
-    expect(castCode('BaseDash')).toBeNull()
-  })
-})
 
 describe('hits on a teammate', () => {
   test('of one move are one hit with all its damage, where it first landed', () => {

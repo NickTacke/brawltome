@@ -1,10 +1,10 @@
 import type { MatchPlayer } from '../../match-players'
-import type { MatchStory, StoryKo, StoryOpening } from '../match-story'
+import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 
 export type WeaponShare = { weapon: string; label: string; damage: number }
 
-// a string by the opening it began with, with every enemy it hit and the damage it did to all of them
-export type BestString = { opening: StoryOpening; targets: number[]; damage: number }
+// a string by the opening it began with, with every enemy it hit, and its moves and damage on all of them
+export type BestString = { opening: StoryOpening; targets: number[]; hits: StoryHit[]; damage: number }
 
 export type PlayerNumbers = {
   slot: number
@@ -64,6 +64,39 @@ export function readMatchNumbers(matchPlayers: MatchPlayer[], story: MatchStory)
   }
 }
 
+// one move reaches two enemies within this
+const sameMoveMs = 700
+
+type Landed = { hit: StoryHit; timeMs: number; targets: number[] }
+
+// the moves of a string in the order they landed. a move that hit two enemies at once is one move
+function movesOf(openings: StoryOpening[]): StoryHit[] {
+  const landed = openings
+    .flatMap(({ target, startMs, hits }) => hits.map((hit) => ({ hit, timeMs: startMs + hit.offsetMs, target })))
+    .toSorted((left, right) => left.timeMs - right.timeMs)
+
+  const moves: Landed[] = []
+
+  for (const { hit, timeMs, target } of landed) {
+    const same = moves.find(
+      (move) =>
+        move.hit.code === hit.code &&
+        move.hit.weapon === hit.weapon &&
+        timeMs - move.timeMs <= sameMoveMs &&
+        !move.targets.includes(target),
+    )
+
+    if (same) {
+      same.hit = { ...same.hit, damage: same.hit.damage + hit.damage }
+      same.targets.push(target)
+    } else {
+      moves.push({ hit, timeMs, targets: [target] })
+    }
+  }
+
+  return moves.map(({ hit }) => hit)
+}
+
 function onEveryone(opening: StoryOpening, own: StoryOpening[]): BestString {
   const alongside = own.filter(
     ({ target, startMs }) => target !== opening.target && startMs >= opening.startMs && startMs <= opening.endMs,
@@ -72,6 +105,7 @@ function onEveryone(opening: StoryOpening, own: StoryOpening[]): BestString {
   return {
     opening,
     targets: [...new Set([opening.target, ...alongside.map(({ target }) => target)])],
+    hits: movesOf([opening, ...alongside]),
     damage: alongside.reduce((total, other) => total + other.damage, opening.damage),
   }
 }

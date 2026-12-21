@@ -4,8 +4,10 @@ import type { StoryMoment } from '../match-story'
 // where the replay is in the match's moments: the last one begun, and how many of its hits have landed
 export type MomentProgress = { index: number; landed: number }
 
-export function progressAt(moments: StoryMoment[], timeMs: number): MomentProgress {
-  const index = moments.findLastIndex((moment) => moment.startMs <= timeMs)
+// one that begins before the replay has halted after another waits its turn behind it
+export function progressAt(moments: StoryMoment[], timeMs: number, stop: number | null = null): MomentProgress {
+  const begun = moments.findLastIndex((moment) => moment.startMs <= timeMs)
+  const index = stop === null ? begun : Math.min(begun, stop)
   const moment = moments[index]
 
   if (!moment) {

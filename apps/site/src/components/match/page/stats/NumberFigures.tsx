@@ -162,7 +162,7 @@ export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
       >
         <Big isMost={best.damage === most}>{formatDamage(best.damage)}</Big>
         <span className="mt-2.5 block min-w-0 transition-[filter] duration-100 group-hover:brightness-125 max-lg:mt-0">
-          <MoveChips hits={best.opening.hits} attacker={slot} />
+          <MoveChips hits={best.hits} attacker={slot} />
         </span>
       </button>
     </Figure>

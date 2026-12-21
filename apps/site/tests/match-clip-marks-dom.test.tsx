@@ -79,7 +79,11 @@ beforeAll(() => {
     IntersectionObserver: class {
       constructor(onChange: IntersectionObserverCallback) {
         show = (share) => {
-          const entry = { intersectionRatio: share } as IntersectionObserverEntry
+          const entry = {
+            intersectionRect: { height: share * 500 },
+            boundingClientRect: { height: 500 },
+            rootBounds: { height: 1000 },
+          } as IntersectionObserverEntry
 
           onChange([entry], this as unknown as IntersectionObserver)
         }
