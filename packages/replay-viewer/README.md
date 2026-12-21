@@ -126,7 +126,7 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `path` | each player's path through their current stock, from their latest spawn up to the step shown. Its toggle reads "Stock path" |
 | `stun` | a ring on players in hitstun |
 | `hitboxes` | each attack's hit shapes while they are out, in the attacker's colour |
-| `stage` | the collision lines, soft platforms dashed, and the blast zones. With it on, the whole-stage camera widens to the blast zones. Its toggle reads "Collision and blast zones" |
+| `stage` | the collision lines, soft platforms dashed, and the blast zones: solid where a player in hitstun is knocked out, faint and dashed where one who isn't is. With it on, the whole-stage camera widens to the blast zones. Its toggle reads "Collision and blast zones" |
 | `hurtboxes` | body shapes |
 | `launches` | the launch angle, the angle after DI, and the stun left |
 

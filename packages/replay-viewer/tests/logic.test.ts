@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Matrix, ReplayHitboxRun } from '@brawltome/replay-core'
+import type { Matrix, ReplayHitboxRun, ReplayStage } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
 import { damageColor, stackTags, tagPointOf, tagSizeFor } from '../src/draw/draw-tags'
 import { hitboxPartsAt } from '../src/hitbox-runs'
@@ -104,12 +104,12 @@ describe('prepareMatch', () => {
   })
 
   test("takes the timeline's own camera bounds, and the box around its collision lines as the camera's floor", () => {
-    const stage = {
+    const stage: ReplayStage = {
       step: 0,
-      collisionTypes: [[1, 'HardCollision']] as Array<[number, string]>,
-      collisions: [{ type: 1, line: [0, 400, 1000, 400] as [number, number, number, number] }],
+      collisionTypes: [[1, 'HardCollision']],
+      collisions: [{ type: 1, line: [0, 400, 1000, 400] }],
       respawns: [],
-      cameraBounds: [-1000, -800, 3000, 1600] as [number, number, number, number],
+      cameraBounds: [-1000, -800, 3000, 1600],
     }
 
     const withStage = prepareMatch({ ...viewerTimeline(), stage })
@@ -132,19 +132,19 @@ describe('prepareMatch', () => {
       softTop: false,
     }
 
-    const stage = {
+    const stage: ReplayStage = {
       step: 0,
-      collisionTypes: [[1, 'HardCollision']] as Array<[number, string]>,
-      collisions: [{ type: 1, line: [0, 400, 1000, 400] as [number, number, number, number] }],
+      collisionTypes: [[1, 'HardCollision']],
+      collisions: [{ type: 1, line: [0, 400, 1000, 400] }],
       respawns: [],
-      cameraBounds: [-1000, -800, 3000, 1600] as [number, number, number, number],
+      cameraBounds: [-1000, -800, 3000, 1600],
       blastZones,
     }
 
     const withStage = prepareMatch({ ...viewerTimeline(), stage })
 
     expect(wholeStageView(withStage, false)).toEqual(withStage.bounds)
-    expect(wholeStageView(withStage, true)).toEqual({ x: -2100, y: -1600, width: 5200, height: 3200 })
+    expect(wholeStageView(withStage, true)).toEqual({ x: -2140, y: -1640, width: 5280, height: 3280 })
   })
 })
 

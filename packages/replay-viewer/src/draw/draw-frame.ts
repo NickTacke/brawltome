@@ -103,7 +103,7 @@ function drawStage(frame: Frame): void {
   inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
 }
 
-// over the level's art and under the players, as the game lays the lines under its fighters
+// over the level's art and under the players, so the lines never cover them
 function drawStageLines(frame: Frame): void {
   const { overlays, match, step, scale } = frame
   const stage = match.timeline.stage

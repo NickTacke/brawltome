@@ -6,6 +6,7 @@ import type { HitboxPart } from '../hitbox-runs'
 
 const lineColor = 'rgba(255, 255, 255, 0.85)'
 const blastColor = '#e5484d'
+const unknownPlayerColor = '#888888'
 
 // a trigger line only starts events, so it isn't drawn
 function isDrawn(kind: string | undefined): boolean {
@@ -66,16 +67,21 @@ export function drawHitboxParts(
   ctx.lineWidth = 2 / scale
 
   for (const part of parts) {
-    const color = colors.get(part.slot) ?? '#e5484d'
+    // a part with no size has nothing to test, and the canvas refuses a negative corner
+    if (part.radiusX <= 0 || part.radiusY <= 0) {
+      continue
+    }
+
+    const color = colors.get(part.slot) ?? unknownPlayerColor
     const radius = Math.min(part.radiusX, part.radiusY)
 
+    ctx.fillStyle = color
+    ctx.strokeStyle = color
     ctx.beginPath()
     ctx.roundRect(part.x - part.radiusX, part.y - part.radiusY, part.radiusX * 2, part.radiusY * 2, radius)
     ctx.globalAlpha = 0.25
-    ctx.fillStyle = color
     ctx.fill()
     ctx.globalAlpha = 1
-    ctx.strokeStyle = color
     ctx.stroke()
   }
 }

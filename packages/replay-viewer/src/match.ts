@@ -103,7 +103,10 @@ export function cameraFor(match: Match, speed: number, aspectRatio: number): Cam
   return track
 }
 
-// the whole stage camera shows the camera bounds, or the blast zones and the room past them while those are drawn
+// a little room past the outer blast zone, in level units, so its line isn't cut by the frame's edge
+const blastZoneRoom = 40
+
+// wholeStageView is the camera bounds, or the blast zones and the room past them while those are drawn
 export function wholeStageView(match: Match, isShowingBlastZones: boolean): Rect {
   const zones = match.timeline.stage?.blastZones
 
@@ -111,9 +114,14 @@ export function wholeStageView(match: Match, isShowingBlastZones: boolean): Rect
     return match.bounds
   }
 
-  const extra = zones.extra ?? 0
+  const margin = (zones.extra ?? 0) + blastZoneRoom
 
-  return { x: zones.x - extra, y: zones.y - extra, width: zones.width + extra * 2, height: zones.height + extra * 2 }
+  return {
+    x: zones.x - margin,
+    y: zones.y - margin,
+    width: zones.width + margin * 2,
+    height: zones.height + margin * 2,
+  }
 }
 
 // withPlayers names and colours each slot from the replay's players, else P1, P2 in the viewer's palette
