@@ -24,6 +24,7 @@ import {
   waitForRenewal,
 } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
+import type { RankingJobDependencies } from '@brawltome/ranking'
 import {
   createLeaderboardCollectionJob,
   defaultDeepCrawlSlicePages,
@@ -36,7 +37,6 @@ import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
   WorkerEsportsDependencies,
-  WorkerLeaderboardDependencies,
   WorkerPlayerDependencies,
   WorkerStatisticsDependencies,
 } from '../../src/worker/job-list'
@@ -88,8 +88,8 @@ export const idleStatisticsDependencies: WorkerStatisticsDependencies = {
 // the esports jobs only reach the database when they run
 export const idleEsportsDependencies: WorkerEsportsDependencies = { database: {} as Database }
 
-export const idleLeaderboardDependencies: WorkerLeaderboardDependencies = {
-  publication: {} as WorkerLeaderboardDependencies['publication'],
+const idleLeaderboardDependencies: RankingJobDependencies['leaderboards'] = {
+  publication: {} as RankingJobDependencies['leaderboards']['publication'],
   source: {
     fetchPage: async () => {
       throw new Error('this test never reads a leaderboard page')
@@ -111,10 +111,19 @@ export const idleLeaderboardDependencies: WorkerLeaderboardDependencies = {
   telemetry: idleTelemetry,
 }
 
+export const idleRankingDependencies: RankingJobDependencies = {
+  retention: {
+    store: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
+    isEnabled: true,
+    telemetry: idleTelemetry,
+  },
+  leaderboards: idleLeaderboardDependencies,
+}
+
 // a real collection job over the given stores and source, for tests that run one against real tables
 export function createLeaderboardTestJob(
   kind: LeaderboardOperationKind,
-  overrides: Partial<WorkerLeaderboardDependencies>,
+  overrides: Partial<RankingJobDependencies['leaderboards']>,
 ): JobDefinition<unknown> {
   return createLeaderboardCollectionJob(kind, {
     ...idleLeaderboardDependencies,
@@ -133,9 +142,7 @@ export function createStatisticsTestJobs(
 // the job list only runs these when a job executes, and these tests are about what the jobs tell claim
 function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): Array<JobDefinition<unknown>> {
   return createWorkerJobs({
-    ranking: { expireGenerations: async () => ({ outcome: 'lease-lost' }) },
-    leaderboards: idleLeaderboardDependencies,
-    isRankingRetentionEnabled: true,
+    ranking: idleRankingDependencies,
     telemetry: idleTelemetry,
     discovery: {
       work: {} as DiscoveryJobDependencies['work'],

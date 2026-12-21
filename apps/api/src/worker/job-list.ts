@@ -25,17 +25,9 @@ import {
   createRankedPlayerPulseJob,
 } from '@brawltome/player'
 import type { JobDefinition, ProofEffectPayload, SourceAdmitter } from '@brawltome/queue'
-import { completeWithProofEffect, defineJob, leaderboardOperationKinds, proofContract } from '@brawltome/queue'
-import type {
-  LeaderboardCollectionJobDependencies,
-  LeaderboardDeepCrawlJobDependencies,
-  RankingRetentionStore,
-} from '@brawltome/ranking'
-import {
-  createLeaderboardCollectionJob,
-  createLeaderboardDeepCrawlJob,
-  createRankingRetentionJob,
-} from '@brawltome/ranking'
+import { completeWithProofEffect, defineJob, proofContract } from '@brawltome/queue'
+import type { RankingJobDependencies } from '@brawltome/ranking'
+import { createRankingJobs } from '@brawltome/ranking'
 import type {
   StatisticsCollectionJobDependencies,
   StatisticsLegendMetaPublicationJobDependencies,
@@ -86,16 +78,12 @@ export type WorkerStatisticsDependencies = Omit<StatisticsCollectionJobDependenc
     StatisticsLegendMetaPublicationJobDependencies['statistics']
 }
 
-export type WorkerLeaderboardDependencies = LeaderboardCollectionJobDependencies & LeaderboardDeepCrawlJobDependencies
-
 export type WorkerEsportsDependencies = {
   database: Database
 }
 
 export type WorkerJobDependencies = {
-  ranking: RankingRetentionStore
-  leaderboards: WorkerLeaderboardDependencies
-  isRankingRetentionEnabled: boolean
+  ranking: RankingJobDependencies
   telemetry: Telemetry
   discovery: DiscoveryJobDependencies
   clan: WorkerClanDependencies
@@ -155,12 +143,6 @@ function createPlayerJobs(
   return [interactiveRefresh, rankedPulse, nameVerification]
 }
 
-function createLeaderboardJobs(leaderboards: WorkerLeaderboardDependencies): Array<JobDefinition<unknown>> {
-  const collections = leaderboardOperationKinds.map((kind) => createLeaderboardCollectionJob(kind, leaderboards))
-
-  return [...collections, createLeaderboardDeepCrawlJob(leaderboards)]
-}
-
 export function createStatisticsJobs(statistics: WorkerStatisticsDependencies): Array<JobDefinition<unknown>> {
   return [
     createStatisticsRankedCollectionJob(statistics),
@@ -204,17 +186,10 @@ function createProofJob(
 }
 
 export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<JobDefinition<unknown>> {
-  const rankingRetention = createRankingRetentionJob({
-    store: dependencies.ranking,
-    isEnabled: dependencies.isRankingRetentionEnabled,
-    telemetry: dependencies.telemetry,
-  })
-
   const primaryPlayerVerification = createPrimaryPlayerVerificationJob(dependencies.accounts)
 
   return [
-    rankingRetention,
-    ...createLeaderboardJobs(dependencies.leaderboards),
+    ...createRankingJobs(dependencies.ranking),
     ...createDiscoveryJobs(dependencies.discovery),
     ...createClanWorkerJobs(dependencies.clan),
     ...createPlayerJobs(dependencies.player, dependencies.accounts.primaryMonitoring),
