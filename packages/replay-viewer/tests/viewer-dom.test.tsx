@@ -466,11 +466,46 @@ describe('onSeek', () => {
     track?.focus()
 
     act(() => {
-      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true }))
+      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     })
 
-    expect(seeks).toEqual([101, 414, 625, 0, 625])
-    expect(stepOf(handle)).toBe(625)
+    expect(seeks).toEqual([101, 414, 625, 0, 62.5])
+    expect(stepOf(handle)).toBe(62.5)
+  })
+
+  test('reports a press and a drag on the track, and play at the end starting again', () => {
+    const seeks: number[] = []
+    const { handle } = render({ onSeek: (step) => seeks.push(step) })
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    if (!track) {
+      throw new Error('no track')
+    }
+
+    track.setPointerCapture = () => undefined
+    track.hasPointerCapture = () => true
+
+    act(() => {
+      track.dispatchEvent(new PointerEvent('pointerdown', { clientX: 320, button: 0, bubbles: true }))
+      track.dispatchEvent(new PointerEvent('pointermove', { clientX: 640, bubbles: true }))
+    })
+
+    expect(seeks).toEqual([313, 625])
+
+    act(() => button('Play').click())
+
+    expect(seeks).toEqual([313, 625, 0])
+    expect(stepOf(handle)).toBe(0)
+  })
+
+  test('the handle playing at the end starts again without a report', () => {
+    const seeks: number[] = []
+    const { handle } = render({ defaultStep: 625, onSeek: (step) => seeks.push(step) })
+
+    act(() => handle.current?.toggle())
+
+    expect(stepOf(handle)).toBe(0)
+    expect(seeks).toEqual([])
   })
 
   test('says nothing for the clock or the handle', async () => {

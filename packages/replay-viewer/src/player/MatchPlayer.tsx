@@ -71,7 +71,8 @@ export type ViewOptions = {
   onMarkerSelect?: (id: string) => void
   // the stage's width over its height
   aspectRatio?: number
-  // a seek the viewer's own controls or keys made: the track, a key, a marker. not the clock, nor the handle's calls
+  // a seek the viewer's own controls or keys made, with the step it moved to (or asked for, when the page owns step):
+  // the track, a key, a marker, play at the end starting again. before onMarkerSelect. not the clock, nor the handle
   onSeek?: (step: number) => void
   // the replay failing to load, the art failing, or a draw call throwing
   onError?: (error: Error) => void
@@ -335,7 +336,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     isLoading: preload === 'loading',
   })
 
-  const byHand = useHandPlayback(playback, match.timeline, props.onSeek)
+  const byHand = useHandPlayback(playback, props.onSeek)
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
   const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
@@ -396,7 +397,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
     <PlayerStage
       canvasRef={canvasRef}
       rootRef={rootRef}
-      playback={playback}
+      playback={byHand}
       match={match}
       hasControls={controls}
       isReady={preload === 'ready'}
