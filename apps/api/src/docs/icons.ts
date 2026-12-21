@@ -1,5 +1,6 @@
 import type { IconNode } from 'lucide'
 import { Blocks, Braces, Cable, FileJson, House, MonitorPlay, Search, SquarePlay } from 'lucide'
+import { escapeHtml } from './markdown'
 
 const icons = {
   overview: House,
@@ -17,7 +18,7 @@ export type IconName = keyof typeof icons
 function renderAttributes(attributes: Record<string, string | number | undefined>): string {
   return Object.entries(attributes)
     .filter(([, value]) => value !== undefined)
-    .map(([name, value]) => ` ${name}="${value}"`)
+    .map(([name, value]) => ` ${name}="${escapeHtml(String(value))}"`)
     .join('')
 }
 

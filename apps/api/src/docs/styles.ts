@@ -46,7 +46,7 @@ export const styles = `
   --frame-gap: var(--space-8);
   --radius-frame: 12px;
   --control-height: 36px;
-  --icon-gap: 10px;
+  --icon-gap: var(--space-12);
   --method-width: 36px;
   --bar-height: calc(var(--space-16) + var(--logo-height) + var(--space-16) + var(--control-height) + var(--space-12));
   --logo-height: var(--space-32);
@@ -125,7 +125,7 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
   padding: var(--space-16) var(--space-16) 0;
   background: var(--rail);
 }
-.brand { display: flex; align-items: center; gap: var(--space-12); padding-left: var(--space-8); color: var(--strong); font-weight: 600; font-size: var(--text-subheading); }
+.brand { align-self: flex-start; display: flex; align-items: center; gap: var(--space-12); padding-left: var(--space-8); color: var(--strong); font-weight: 600; font-size: var(--text-subheading); }
 .brand:hover { text-decoration: none; }
 .brand img { display: block; width: auto; height: var(--logo-height); }
 
@@ -136,6 +136,11 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
 .search-open { flex: 1; display: flex; align-items: center; gap: var(--space-8); height: var(--control-height); padding: 0 var(--space-8) 0 var(--space-12); font-size: var(--text-meta); color: var(--soft); background: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .search-open kbd { margin-left: auto; }
 .search-open:hover { color: var(--strong); border-color: var(--soft); }
+
+/* without script the search stays hidden, and the header keeps only the logo's row */
+@media (min-width: 861px) {
+  :root:has(.search-open[hidden]) { --bar-height: calc(var(--space-16) + var(--logo-height) + var(--space-12)); }
+}
 
 .menu-toggle { position: absolute; opacity: 0; pointer-events: none; }
 .menu-toggle, .menu-label { display: none; }
