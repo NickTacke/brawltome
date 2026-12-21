@@ -33,7 +33,7 @@ const swappedGlobals = [
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 let root: Root
 let container: HTMLElement
-let timelineAnswer: () => Response
+let timelineAnswer: () => Response | Promise<Response>
 let artAnswer: () => Promise<Response>
 
 // the art never arrives, so the viewer waits on its first frame
@@ -77,10 +77,14 @@ afterEach(async () => {
   container.remove()
 })
 
-async function open(shown: MatchDetailContract, timeline: Partial<ReplayTimelineInput> = {}): Promise<void> {
+async function open(
+  shown: MatchDetailContract,
+  timeline: Partial<ReplayTimelineInput> = {},
+  answer: typeof timelineAnswer = () => Response.json({ ...demo.timeline, ...timeline }),
+): Promise<void> {
   const router = createRouter({ routeTree, history: createMemoryHistory() })
 
-  timelineAnswer = () => Response.json({ ...demo.timeline, ...timeline })
+  timelineAnswer = answer
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -133,6 +137,12 @@ describe('the match page with ?page=new', () => {
 
     expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
     expect(container.querySelectorAll('button[aria-label*=" then "]').length).toBeGreaterThan(0)
+  })
+
+  test('keeps the place of what is read from the replay while that loads', async () => {
+    await open(match, {}, neverAnswers)
+
+    expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
   })
 
   test('has a picture of every KO in the list', async () => {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { use, useMemo, useState } from 'react'
 import { formatDamage, momentClock } from '../../match-format'
 import type { MatchPlayer } from '../../match-players'
 import { weaponImageUrl } from '../../modules/weapon-image'
@@ -7,6 +7,7 @@ import { clipOfSwing } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import { StillsContext } from '../replay/stills'
 import type { Swings } from '../replay/swings'
 import { MarkKey } from './MarkKey'
 import { MoreButton } from './MoreButton'
@@ -175,12 +176,15 @@ function Weapons({ story, swings, picked }: WeaponsProps) {
 
 type WeaponsSectionProps = { story: MatchStory; replay: MatchReplay | null; picked: MatchPlayer }
 
-// every press of every move, by weapon. left out when the replay didn't record them
+// every press of every move, by weapon. it is read from the replay, so its place is kept while that loads, and it is
+// left out when the replay didn't record them
 export function WeaponsSection({ story, replay, picked }: WeaponsSectionProps) {
+  const { canDraw } = use(StillsContext)
   const { slot } = picked
   const swings = replay?.swings ?? null
+  const isComing = replay === null && canDraw
 
-  if (!swings) {
+  if (!swings && !isComing) {
     return null
   }
 
@@ -199,7 +203,7 @@ export function WeaponsSection({ story, replay, picked }: WeaponsSectionProps) {
         />
       }
     >
-      <Weapons story={story} swings={swings} picked={picked} />
+      {swings ? <Weapons story={story} swings={swings} picked={picked} /> : <div className="h-96" />}
     </StatSection>
   )
 }
