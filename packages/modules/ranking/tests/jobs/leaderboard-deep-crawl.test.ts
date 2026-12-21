@@ -1,10 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure } from '@brawltome/queue'
+import { LeaderboardSourceError } from '../../domain/leaderboard-source'
 import { defaultDeepCrawlSlicePages } from '../../jobs/leaderboard-deep-crawl-job'
 import { LeaderboardDeepCrawlYield } from '../../jobs/leaderboard-failure'
 import type { LeaderboardDeepCrawlPayload } from '../../jobs/leaderboard-payloads'
 import type { LeaderboardPlayerStanding } from '../../jobs/player-propagation'
-import { fetchLeaderboardPage, LeaderboardSourceError } from '../../v1-leaderboard-source'
+import { fetchLeaderboardPage } from '../../source/brawlhalla-v1-client'
 import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtures'
 
 function deepCrawlLease(): Lease<LeaderboardDeepCrawlPayload> {

@@ -15,11 +15,7 @@ import {
   defaultClanWeeklySnapshotSliceGuilds,
   reconcileClanWeeklySnapshotSchedule,
 } from '@brawltome/clan'
-import {
-  createDiscoveryReconciliationBackoff,
-  createPostgresDiscovery,
-  readDiscoveryConfig,
-} from '@brawltome/discovery'
+import { createDiscoveryPlanner, createPostgresDiscovery, readDiscoveryConfig } from '@brawltome/discovery'
 import { checkModuleList } from '@brawltome/foundation'
 import { createLegendReferenceIndex, legendSlug, legends, normalizeWeaponName } from '@brawltome/game-data'
 import type { CareerLegendReference } from '@brawltome/player'
@@ -432,10 +428,11 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, requestShutdown)
 }
 
-const discoveryReconciliationBackoff = createDiscoveryReconciliationBackoff({
-  baseMs: discoveryConfig.reconciliationFailureBackoffMs,
-  maxMs: discoveryConfig.reconciliationMaxFailureBackoffMs,
-  operationStatus: operations.operationStatus,
+const discoveryPlanner = createDiscoveryPlanner({
+  config: discoveryConfig,
+  operations,
+  sources: { player: playerDiscoveryChecks, clan: clanDiscoveryChecks },
+  checks: discoveryChecks,
 })
 
 const leaderboardSchedules = leaderboardScheduleDefinitions(rankingConfig.leaderboard)
@@ -495,15 +492,7 @@ const planners = createPlanners({
     readSnapshot: () => accounts.primaryMonitoring.readSnapshot(),
     reconcile: (snapshot) => reconcilePrimaryMonitoring(databases.main, snapshot),
   },
-  discovery: {
-    sources: { player: playerDiscoveryChecks, clan: clanDiscoveryChecks },
-    checks: discoveryChecks,
-    reconciliationBackoff: discoveryReconciliationBackoff,
-    config: {
-      projectionBatchSize: discoveryConfig.projectionBatchSize,
-      reconciliationIntervalMs: discoveryConfig.reconciliationIntervalMs,
-    },
-  },
+  discovery: discoveryPlanner,
   statisticsCohort: { reconcile: () => reconcileStatisticsCohort(statistics, statisticsReservations, ranking.queries) },
   nameVerification: nameVerificationPlanner,
   freshness: freshnessPlanner,
