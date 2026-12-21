@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { Migration } from '@brawltome/foundation'
-import { migratePostgres } from '@brawltome/foundation'
+import { migratePostgres } from '@brawltome/foundation/migrations'
 import { playerRefreshSettledChannel } from '@brawltome/player'
 import postgres from 'postgres'
 import { orderedMigrations } from '../src/inventories'

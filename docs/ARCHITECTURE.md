@@ -53,9 +53,11 @@ Modules are rebuilt one at a time. Until then a module keeps its old layout; see
 - `createDatabase` and the `Database` and `Sql` types, a thin wrapper over postgres.js
 - `jsonb()` and `json()`, the column builders for json in drizzle tables
 - `parsePositiveInteger`, `parseBoundedInteger` and `requirePositiveInteger` for reading config
-- the `Migration` type and the migration runner
+- the `Migration` type
 - `BrawltomeModule`, `ModuleRuntime` and `checkModuleList`
 - `publicProcedure` and `internalProcedure`, the oRPC bases for a module's procedures
+- `@brawltome/foundation/migrations`, the migration runner: `orderMigrations`, `migratePostgres` and the plan and
+  checksum helpers. `db:migrate` and tests use it.
 - `@brawltome/foundation/testing`, which has `createTestDatabase` and `expectTablesMatchDatabase`. The latter checks
   a module's drizzle tables against its migrated schema. Only test files may import it.
 
@@ -99,7 +101,8 @@ in the same module, a `checksum` of its SQL, and optionally `requires`: identiti
 first. The files sit in each module's `migrations/` folder.
 
 `db:migrate` runs `tooling/database-migrations/src/cli.ts`. It collects the migrations of every module in
-`migrationModules`, orders them with `orderMigrations`, takes an advisory lock and applies what is still pending.
+`migrationModules`, orders them with `orderMigrations` from `@brawltome/foundation/migrations`, takes an advisory
+lock and applies what is still pending.
 
 The order is:
 

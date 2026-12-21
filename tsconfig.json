@@ -11,6 +11,7 @@
     "paths": {
       "@brawltome/accounts": ["./packages/modules/accounts/index.ts"],
       "@brawltome/foundation": ["./packages/foundation/index.ts"],
+      "@brawltome/foundation/migrations": ["./packages/foundation/migrations/index.ts"],
       "@brawltome/foundation/testing": ["./packages/foundation/testing.ts"],
       "@brawltome/bhapi": ["./packages/bhapi/src/index.ts"],
       "@brawltome/telemetry": ["./packages/telemetry/src/index.ts"],

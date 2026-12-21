@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./migrations": "./migrations/index.ts",
     "./testing": "./testing.ts"
   },
   "scripts": {

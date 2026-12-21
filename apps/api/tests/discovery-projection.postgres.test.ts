@@ -7,7 +7,7 @@ import {
   playerDiscoveryProjectionContract,
 } from '@brawltome/discovery'
 import type { BrawltomeModule } from '@brawltome/foundation'
-import { migratePostgres, orderMigrations } from '@brawltome/foundation'
+import { migratePostgres, orderMigrations } from '@brawltome/foundation/migrations'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createPostgresPlayerDiscoverySource, playerModule } from '@brawltome/player'

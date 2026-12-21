@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { createPostgresAccounts, MAX_PINNED_PLAYERS } from '@brawltome/accounts'
-import { migratePostgres } from '@brawltome/foundation'
+import { migratePostgres } from '@brawltome/foundation/migrations'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
 import { standaloneAccountsMigrations } from './fixtures/accounts-migrations'

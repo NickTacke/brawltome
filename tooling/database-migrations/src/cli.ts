@@ -1,4 +1,5 @@
-import { checkDeployedMigrationsPresent, checkModuleList, migratePostgres } from '@brawltome/foundation'
+import { checkModuleList } from '@brawltome/foundation'
+import { checkDeployedMigrationsPresent, migratePostgres } from '@brawltome/foundation/migrations'
 import { orderedMigrations } from './inventories'
 import { migrationModules } from './modules'
 
