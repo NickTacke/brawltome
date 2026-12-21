@@ -5,6 +5,7 @@ import { LegendMark } from '../../LegendMark'
 import type { TimeStore } from '../../viewer/time-store'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import { ownScroll } from '../replay/use-near-view'
 import { MomentRow } from './MomentRow'
 import type { MomentFilter } from './moment-progress'
 import { StepBar } from './StepBar'
@@ -70,7 +71,7 @@ function Filters({ players, filter, onFilter }: FilterProps) {
 export function MomentsPanel({ story, replay, drive, time, isStrip }: MomentsPanelProps) {
   const panelRef = useRef<HTMLElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
-  const progress = useMomentProgress(time, story.moments, drive.target)
+  const progress = useMomentProgress(time, story.moments, drive)
   const isFollowing = drive.hasStarted
   const { shown, filter } = drive
 
@@ -84,6 +85,7 @@ export function MomentsPanel({ story, replay, drive, time, isStrip }: MomentsPan
         <Filters players={story.players} filter={filter} onFilter={drive.setFilter} />
       </div>
       <div
+        {...ownScroll}
         ref={listRef}
         className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-2 [scrollbar-width:thin] max-lg:flex max-lg:snap-x max-lg:gap-1 max-lg:overflow-x-auto max-lg:overflow-y-hidden max-lg:[&>*]:w-60 max-lg:[&>*]:shrink-0 max-lg:[&>*]:snap-start"
       >

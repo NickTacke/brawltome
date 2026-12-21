@@ -20,7 +20,6 @@ function openingsOf(...inputs: OpeningInput[]): StoryOpening[] {
     ...input,
     index,
     endMs: input.startMs,
-    isKo: false,
     damageFrom: 0,
     hits: [{ code: 'sair', weapon: 'Sword', damage: input.damage, offsetMs: 0, isTrue: false }],
   }))

@@ -2,6 +2,7 @@ import { formatDamage, momentClock } from '../../match-format'
 import { clipOfOpening } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
 import type { MatchStory, StoryOpening } from '../match-story'
+import { koAfter } from './kill-chances'
 import { MarkText } from './MarkText'
 import { markPress, markStyle } from './mark-look'
 import type { LedgerRow } from './opening-ledger'
@@ -14,20 +15,21 @@ type OpeningMarkProps = { opening: StoryOpening; story: MatchStory; longest: num
 // one opening, as wide as its damage and named after the hit it began with
 function OpeningMark({ opening, story, longest, isTabStop }: OpeningMarkProps) {
   const mark = useClipMarks()
-  const { isKo, damage, startMs, attacker, hits } = opening
+  const { damage, startMs, attacker, hits } = opening
+  const ko = koAfter(story, opening)
   const code = hits[0]?.code ?? ''
 
   return (
     <button
       type="button"
       tabIndex={isTabStop ? 0 : -1}
-      aria-label={`${momentClock(startMs)}, ${code} for ${formatDamage(damage)}${isKo ? ', KO' : ''}`}
+      aria-label={`${momentClock(startMs)}, ${code} for ${formatDamage(damage)}${ko ? ', KO' : ''}`}
       className={`h-full min-w-1 ${markPress}`}
       style={{
         width: `calc((100% - ${roomAfter}) * ${damage / longest})`,
-        ...markStyle(attacker, isKo ? 'ko' : 'hit'),
+        ...markStyle(attacker, ko ? 'ko' : 'hit'),
       }}
-      {...mark([clipOfOpening(story, opening)])}
+      {...mark([ko ? { ...clipOfOpening(story, opening), ko, endMs: ko.timeMs } : clipOfOpening(story, opening)])}
     >
       <MarkText>{code}</MarkText>
     </button>

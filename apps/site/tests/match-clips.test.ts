@@ -22,7 +22,6 @@ const opening: StoryOpening = {
   endMs: 5900,
   damage: 30,
   cause: 'clean',
-  isKo: true,
   damageFrom: 150,
   hits,
 }
@@ -36,6 +35,7 @@ const ko: StoryKo = {
   code: 'nair',
   weapon: 'Sword',
   opening,
+  lastOpening: opening,
   flightFromMs: 5900,
 }
 
