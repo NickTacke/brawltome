@@ -52,7 +52,9 @@ function HourCell({ time, games, colour, isNow, isMain }: HourCellProps) {
   )
 }
 
-function RegionRow({ region, clock, isMain }: { region: RankedRegion; clock: Clock; isMain: boolean }) {
+type RegionRowProps = { region: RankedRegion; clock: Clock; isMain?: boolean; hint?: string }
+
+function RegionRow({ region, clock, isMain = false, hint }: RegionRowProps) {
   const hours = toLocalHours(stats.hours[region], clock.offsetHours).map((games, hour) => ({ games, hour }))
   const games = hours.map((entry) => entry.games)
   const most = Math.max(...games)
@@ -63,7 +65,12 @@ function RegionRow({ region, clock, isMain }: { region: RankedRegion; clock: Clo
         className={`flex items-center gap-2.5 whitespace-nowrap ${isMain ? 'font-bold text-strong' : 'text-sm font-semibold text-text'}`}
       >
         {regionOption(region)?.flag}
-        {regionOption(region)?.label}
+        <span>
+          {regionOption(region)?.label}
+          {hint && (
+            <span className="block text-xs leading-tight font-normal text-soft max-sm:ml-2 max-sm:inline">{hint}</span>
+          )}
+        </span>
       </span>
       <div className={cellColumns} aria-hidden="true">
         {hours.map((entry) => (
@@ -80,6 +87,7 @@ function RegionRow({ region, clock, isMain }: { region: RankedRegion; clock: Clo
       <span
         className={`numeric text-right font-bold whitespace-nowrap ${isMain ? 'text-lg leading-none text-strong' : 'text-sm text-text'}`}
       >
+        {isMain && <span className="mr-2 text-xs font-normal text-soft sm:hidden">busiest</span>}
         {stretchText(busiestStretch(games), clock.isTwelveHourClock)}
       </span>
     </li>
@@ -133,16 +141,16 @@ export function HoursSection({ region }: { region: RegionChoice }) {
     <StatsSection
       id="hours"
       title="Busiest hours"
-      note="Top 1,000 of each region, last 24 hours, in your time"
+      note="Top 1,000 players per region, last 24 hours, in your time"
       controls={<BusyKey />}
     >
       {/* shown once the visitor's clock is known, so no row or label moves under their eyes */}
       <div className={`transition-opacity duration-200 ease-out ${clock.currentHour === null ? 'opacity-0' : ''}`}>
         <HourAxis clock={clock} />
         <ul className="flex flex-col gap-1.5 max-sm:gap-3">
-          <RegionRow region={main} clock={clock} isMain />
+          <RegionRow region={main} clock={clock} isMain hint={region === 'all' ? 'near you' : undefined} />
           {others.map((entry) => (
-            <RegionRow key={entry} region={entry} clock={clock} isMain={false} />
+            <RegionRow key={entry} region={entry} clock={clock} />
           ))}
         </ul>
       </div>

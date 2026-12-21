@@ -1,4 +1,4 @@
-import { formatCompact } from '../player/player-format'
+import { formatGrouped } from '../player/player-format'
 import { regionOptions } from '../regions'
 import { sum } from './ladder'
 import type { RankedRegion } from './regions'
@@ -80,7 +80,7 @@ export function playersByGames(region: RegionChoice): number[] {
 export const regionsBySize = regionOptions
   .map((option) => ({ ...option, players: sum(ladderOf('1v1', option.value).players) }))
   .sort((left, right) => right.players - left.players)
-  .map(({ players, ...option }) => ({ ...option, detail: formatCompact(players) }))
+  .map(({ players, ...option }) => ({ ...option, detail: formatGrouped(players) }))
 
 export function legendShare(legend: LegendStats, region: RegionChoice): number {
   return region === 'all' ? legend.pickShare : legend.regionShare[region]
@@ -107,6 +107,15 @@ export function fromTo(legend: LegendStats, region: RegionChoice): string {
   return `${(legend.lastSeason[region].last * 100).toFixed(1)} → ${percent(legendShare(legend, region))}`
 }
 
-export function isEdgeClear(legend: LegendStats): boolean {
-  return Math.abs(legend.winEdge) > legend.winEdgeMargin && legend.winEdgeMargin < widestTrustedEdgeMargin
+// a legend's win rate says as much about who plays it, so it is only read against the same players' own
+export function winRateNote({ winRate, winEdge, winEdgeMargin }: LegendStats): string {
+  if (winEdgeMargin >= widestTrustedEdgeMargin) {
+    return 'too few games to compare yet'
+  }
+
+  if (Math.abs(winEdge) <= winEdgeMargin) {
+    return 'about what the same players win overall'
+  }
+
+  return `the same players win ${Math.round((winRate - winEdge) * 100)}% overall`
 }

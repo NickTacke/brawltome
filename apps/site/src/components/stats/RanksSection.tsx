@@ -4,6 +4,7 @@ import { regionOption } from '../regions'
 import type { LadderBar, LadderTier } from './ladder'
 import {
   chartStartRating,
+  countsFromTop,
   ladderBars,
   ladderTiers,
   lowestRating,
@@ -141,6 +142,8 @@ type SpreadProps = RatingProps & {
 
 function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadProps) {
   const highest = Math.max(...bars.map(({ players }) => players), 1)
+  // the bright bars are the players the headline counts
+  const isCounted = (bar: LadderBar) => (countsFromTop(share) ? bar.rating >= rating : bar.rating < rating)
   const positionOf = (elo: number) => Math.min(Math.max((elo - chartStartRating) / (bars.length * ratingPerBar), 0), 1)
 
   return (
@@ -169,7 +172,7 @@ function Spread({ bars, rating, share, topRating, onPick, onPreview }: SpreadPro
             className="flex h-full min-w-0 flex-1 items-end"
           >
             <span
-              className={`w-full rounded-t-[0.125rem] transition-[height,opacity] duration-200 ease-out ${bar.rating >= rating ? '' : 'opacity-45'}`}
+              className={`w-full rounded-t-[0.125rem] transition-[height,opacity] duration-200 ease-out ${isCounted(bar) ? '' : 'opacity-45'}`}
               style={{ height: `${Math.max(1, (bar.players / highest) * 100)}%`, backgroundColor: bar.colour }}
             />
           </button>

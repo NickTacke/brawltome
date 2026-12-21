@@ -94,6 +94,10 @@ export function roundedShare(share: number): string {
 
 const finestShare = 0.001
 
+export function countsFromTop(shareFromHere: number): boolean {
+  return shareFromHere <= 0.5
+}
+
 // "top 86%" would sound like praise, so the lower half counts who is behind instead
 export function placeText(shareFromHere: number): string {
   const shareBehind = 1 - shareFromHere
@@ -106,7 +110,7 @@ export function placeText(shareFromHere: number): string {
     return `Bottom ${roundedShare(finestShare)}`
   }
 
-  return shareFromHere <= 0.5
+  return countsFromTop(shareFromHere)
     ? `Top ${roundedShare(Math.max(shareFromHere, finestShare))}`
     : `Better than ${roundedShare(shareBehind)}`
 }

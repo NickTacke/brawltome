@@ -5,7 +5,7 @@ import { statLabel } from '../player/player-styles'
 import { regionOption } from '../regions'
 import { hasOneTrickShare, oneTrickShare } from './legend-metrics'
 import type { LegendStats, RegionChoice } from './stats-data'
-import { coveredRegions, isChangeClear, isEdgeClear, legendShare, percent } from './stats-data'
+import { coveredRegions, isChangeClear, legendShare, percent, winRateNote } from './stats-data'
 
 function wholePercent(share: number): string {
   return `${Math.round(share * 100)}%`
@@ -30,7 +30,7 @@ function RegionShares({ legend }: { legend: LegendStats }) {
       {coveredRegions.map((key) => (
         <div key={key} className="flex h-6 items-center gap-3 text-sm">
           {regionOption(key)?.flag}
-          <span className="w-10 font-semibold text-text">{key}</span>
+          <span className="w-20 font-semibold text-text">{regionOption(key)?.label}</span>
           <span className="h-2 flex-1">
             <span
               className="block h-full rounded-[0.125rem] bg-primary/70"
@@ -65,11 +65,9 @@ export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
       <Figure label="Pick rate" note={isChangeClear(legend, region) ? `was ${last}` : 'same as last season'}>
         {percent(legendShare(legend, region))}
       </Figure>
-      {isEdgeClear(legend) && (
-        <Figure label="Win rate" note={`the same players win ${wholePercent(legend.winRate - legend.winEdge)} overall`}>
-          {wholePercent(legend.winRate)}
-        </Figure>
-      )}
+      <Figure label="Win rate" note={winRateNote(legend)}>
+        {wholePercent(legend.winRate)}
+      </Figure>
       {hasOneTrickShare(legend) && (
         <Figure label="One-tricks" note={`of ${legend.mains} mains`}>
           {wholePercent(oneTrickShare(legend))}
