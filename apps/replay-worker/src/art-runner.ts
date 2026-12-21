@@ -25,7 +25,8 @@ import type { ProcessPool } from './process-pool'
 // new files through the api, then the manifest. a warm job draws a patch's base looks and maps instead of a match, and
 // a predraw job a patch's pre-drawn sets and their index. a match job of a patch with an index is drawn from its sets
 
-// half the 1.2 a skin is drawn at: effects are soft and move fast, and take half the bytes this way
+// half the 1.2 a skin is drawn at, for effects and for the class art that isn't a body or weapon: it's soft or moves
+// fast, and takes half the bytes this way
 const EFFECT_PIXELS_PER_UNIT = '0.6'
 
 export type ArtRunnerDeps = {
