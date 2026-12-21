@@ -26,6 +26,7 @@ describe('V1 ranked leaderboard client', () => {
     ])
 
     await expect(fetchLeaderboardPage({ mode: '3v3', region: 'all' as never, page: 1 }, { fetcher })).rejects.toThrow()
+    expect(urls).toHaveLength(modes.length)
   })
 
   test('reports provider Retry-After before classifying a rate limit for durable retry', async () => {
