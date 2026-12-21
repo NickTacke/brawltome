@@ -107,6 +107,18 @@ describe('the match page with ?page=new', () => {
     expect(seekLine()).not.toBeNull()
   })
 
+  test('lists every opening beside it, and only the KOs when asked', async () => {
+    await open(match)
+
+    const rows = () => container.querySelectorAll('[data-moment]')
+    const kosOnly = [...container.querySelectorAll('button')].find((button) => button.textContent === 'KOs')
+
+    expect(rows()).toHaveLength(48)
+
+    await act(async () => kosOnly?.click())
+    expect(rows()).toHaveLength(4)
+  })
+
   test('plays a replay from before casts, hitboxes and the stage were recorded', async () => {
     await open(match, { casts: null, hitboxes: null, hurtboxes: null, launches: null, motion: null, stage: null })
 

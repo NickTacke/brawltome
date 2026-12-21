@@ -2,17 +2,23 @@ import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import type { CSSProperties } from 'react'
-import { memo, useCallback, useMemo, useState } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { useMatchArt } from '../stage/use-match-art'
 import { createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
-import { stepOfTime, timeOfStep } from '../viewer/use-viewer-review'
+import { timeOfStep } from '../viewer/use-viewer-review'
 import { viewerTheme } from '../viewer/viewer-theme'
 import { MatchHeader } from './header/MatchHeader'
 import { readMatchStory } from './match-story'
+import { MomentsPanel } from './moments/MomentsPanel'
+import { useMomentDrive } from './moments/use-moment-drive'
+import { useStepKeys } from './moments/use-step-keys'
 import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
+import { readTeamHits } from './replay/team-hits'
+import { useStageView } from './replay/use-stage-view'
 import { MatchTimeline } from './timeline/MatchTimeline'
+import { useLatest } from './use-latest'
 
 // the clock moves every frame, and what follows it reads the time store, so the viewer isn't drawn again for it
 const Viewer = memo(ReplayViewer)
@@ -21,8 +27,10 @@ const Viewer = memo(ReplayViewer)
 const fullBleed =
   'relative -mt-7 -mb-10 ml-[calc(50%-50vw)] w-screen md:-mt-10 md:ml-[calc(50%-(100vw-3.5625rem)/2)] md:w-[calc(100vw-3.5625rem)]'
 
-// the stage is as wide as it can be with its controls and timeline still on the first screen
-const heroWidth = 'mx-auto lg:max-w-[calc((100dvh-12.5rem)*16/9)] max-lg:pt-4'
+// the stage is as wide as it can be with its controls and timeline still on the first screen, and the openings take
+// the rest, up to what a list can use
+const heroColumns =
+  'mx-auto lg:grid lg:max-w-[calc((100dvh-12.5rem)*16/9+36rem)] lg:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(21rem,1fr)] xl:grid-cols-[minmax(0,calc((100dvh-12.5rem)*16/9))_minmax(24rem,1fr)] max-lg:pt-4'
 
 const gameShape = 16 / 9
 // the stage runs to its column's edges, so it has no corners of its own
@@ -32,11 +40,13 @@ const stageLook = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]
 
 type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
-// the match page round its replay: the stage first, with who played over it and their stocks as its timeline
+// the match page round its replay: the stage first, with who played over it, their stocks as its timeline
+// and every opening beside it
 export function ReplayPage({ match, insights }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
   const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
-  const story = useMemo(() => readMatchStory(insights), [insights])
+  const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
+  const story = useMemo(() => readMatchStory(insights, teamHits), [insights, teamHits])
   const replay = useMemo(() => readMatchReplay(clock, readTimeline), [clock, readTimeline])
   // state, not a ref, so the pictures are drawn once the replay is there to draw them
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
@@ -44,26 +54,29 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const canDraw = answer?.state !== 'failed' && !isArtMissing
   const stills = useMemo(() => ({ viewer, canDraw }), [viewer, canDraw])
   const [time] = useState(createTimeStore)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const drive = useMomentDrive({ viewer, clock, moments: story.moments })
+  const isSeen = useStageView({ stageRef, onLeave: () => viewer?.pause() })
+
+  useStepKeys(drive, isSeen)
+
+  // the viewer keeps one set of callbacks, so the page drawing again never draws it again
+  const driveRef = useLatest(drive)
 
   const followStep = useCallback(
     (step: number) => {
-      if (replay) {
-        time.set(timeOfStep(replay.source, step))
+      if (clock) {
+        time.set(timeOfStep(clock, step))
+        driveRef.current.onStep(step)
       }
     },
-    [replay, time],
+    [clock, time, driveRef],
   )
 
+  const onPlayingChange = useCallback((isPlaying: boolean) => driveRef.current.onPlaying(isPlaying), [driveRef])
+  const onSeek = useCallback(() => driveRef.current.onSeek(), [driveRef])
+  const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
   const followArt = useCallback((state: 'loading' | 'ready' | 'failed') => setArtMissing(state === 'failed'), [])
-
-  const seekTo = useCallback(
-    (timeMs: number) => {
-      if (replay) {
-        viewer?.seek(stepOfTime(replay.source, timeMs))
-      }
-    },
-    [replay, viewer],
-  )
 
   const timeline = useMemo(
     () => <MatchTimeline insights={insights} story={story} replay={replay} time={time} onSeek={seekTo} />,
@@ -73,21 +86,33 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   return (
     <StillsContext value={stills}>
       <div className={fullBleed}>
-        <div className={heroWidth}>
-          <MatchHeader match={match} insights={insights} story={story} />
-          <Viewer
-            ref={setViewer}
-            replay={answer}
-            playerColors={playerColors}
-            aspectRatio={gameShape}
-            track={false}
-            onStepChange={followStep}
-            onArtStateChange={followArt}
-            className={stageLook}
-            style={stageTheme}
-          >
-            {timeline}
-          </Viewer>
+        <div className={heroColumns}>
+          <div className="min-w-0">
+            <MatchHeader match={match} insights={insights} story={story} />
+            <div ref={stageRef}>
+              <Viewer
+                ref={setViewer}
+                replay={answer}
+                playerColors={playerColors}
+                aspectRatio={gameShape}
+                track={false}
+                onStepChange={followStep}
+                onArtStateChange={followArt}
+                onPlayingChange={onPlayingChange}
+                onSeek={onSeek}
+                className={stageLook}
+                style={stageTheme}
+              >
+                {timeline}
+              </Viewer>
+            </div>
+          </div>
+          {/* the list is as tall as the replay beside it, however many openings it holds */}
+          <aside className="relative min-w-0 border-line/50 bg-rail lg:border-x">
+            <div className="flex flex-col lg:absolute lg:inset-0">
+              <MomentsPanel story={story} drive={drive} time={time} />
+            </div>
+          </aside>
         </div>
       </div>
     </StillsContext>
