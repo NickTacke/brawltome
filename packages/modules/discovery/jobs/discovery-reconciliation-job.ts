@@ -1,6 +1,6 @@
 import type { JobDefinition, Lease } from '@brawltome/queue'
 import { defineJob } from '@brawltome/queue'
-import type { ProjectionOwner } from '../model'
+import type { ProjectionOwner } from '../domain/model'
 import { discoveryClaimLockKey } from './claim-lock-key'
 import type { ReconciliationPayload } from './discovery-reconciliation-contract'
 import { discoveryReconciliationContract } from './discovery-reconciliation-contract'

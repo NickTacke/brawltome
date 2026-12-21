@@ -1,9 +1,7 @@
 import { createHash } from 'node:crypto'
-import type { Queryable } from '@brawltome/foundation'
 import type {
   ClanDiscoveryFact,
   PlayerDiscoveryFact,
-  ProjectionOwner,
   ProjectionSnapshotStream,
   ReconciliationDifference,
 } from './model'
@@ -15,7 +13,7 @@ export type ReconciliationSnapshot =
 
 export const maxPersistedReconciliationDifferences = 1_000
 
-type ComparableTerm = {
+export type ComparableTerm = {
   entityId: number
   termKind: string
   displayTerm: string
@@ -29,21 +27,7 @@ type ComparableTerm = {
   memberCount: number | null
 }
 
-type TermGroup = { entityId: number; terms: ComparableTerm[] }
-
-type ProjectedTermRow = {
-  entity_id: number
-  term_kind: string
-  display_term: string
-  normalized_term: string
-  canonical_name: string
-  region: string | null
-  rating: number | null
-  view_count: number | null
-  best_legend_name_key: string | null
-  clan_xp: string | null
-  member_count: number | null
-}
+export type TermGroup = { entityId: number; terms: ComparableTerm[] }
 
 function compareText(left: string, right: string): number {
   return Buffer.compare(Buffer.from(left), Buffer.from(right))
@@ -143,56 +127,6 @@ function expectedTermGroups(snapshot: ReconciliationSnapshot, onFact: () => void
   return expectedClanTermGroups(snapshot.stream, onFact)
 }
 
-function comparableTerm(row: ProjectedTermRow): ComparableTerm {
-  return {
-    entityId: row.entity_id,
-    termKind: row.term_kind,
-    displayTerm: row.display_term,
-    normalizedTerm: row.normalized_term,
-    canonicalName: row.canonical_name,
-    region: row.region,
-    rating: row.rating,
-    viewCount: row.view_count,
-    bestLegendNameKey: row.best_legend_name_key,
-    clanXp: row.clan_xp,
-    memberCount: row.member_count,
-  }
-}
-
-async function* projectedTermGroups(sql: Queryable, owner: ProjectionOwner): AsyncGenerator<TermGroup, void> {
-  let entityId: number | null = null
-  let terms: ComparableTerm[] = []
-
-  const query = sql<ProjectedTermRow[]>`
-    SELECT term.entity_id, term.term_kind, term.display_term, term.normalized_term,
-           term.canonical_name, term.region, term.rating, term.view_count,
-           term.best_legend_name_key, term.clan_xp::text, term.member_count
-    FROM discovery.terms term
-    JOIN discovery.generations generation
-      ON generation.entity_kind = term.entity_kind
-     AND generation.generation_id = term.generation_id AND generation.active
-    WHERE term.entity_kind = ${owner}
-    ORDER BY term.entity_id, term.term_kind COLLATE "C", term.normalized_term COLLATE "C",
-             term.display_term COLLATE "C"
-  `
-
-  for await (const rows of query.cursor(1_000)) {
-    for (const row of rows) {
-      if (entityId !== null && row.entity_id !== entityId) {
-        yield { entityId, terms }
-        terms = []
-      }
-
-      entityId = row.entity_id
-      terms.push(comparableTerm(row))
-    }
-  }
-
-  if (entityId !== null) {
-    yield { entityId, terms }
-  }
-}
-
 function termHasher() {
   const hash = createHash('sha256')
   let first = true
@@ -238,10 +172,9 @@ function differenceKind(
   return projectedTerms ? 'mismatched' : 'missing'
 }
 
-export async function compareProjection(sql: Queryable, snapshot: ReconciliationSnapshot) {
+export async function compareTermGroups(snapshot: ReconciliationSnapshot, projected: AsyncGenerator<TermGroup, void>) {
   let sourceFactCount = 0
   const expected = expectedTermGroups(snapshot, () => sourceFactCount++)
-  const projected = projectedTermGroups(sql, snapshot.owner)
   const expectedHash = termHasher()
   const projectedHash = termHasher()
 
