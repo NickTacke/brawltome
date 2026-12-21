@@ -103,5 +103,6 @@ export function viewerTimeline(): ReplayTimeline {
     hitboxes: null,
     hurtboxes: null,
     launches: null,
+    casts: null,
   }
 }

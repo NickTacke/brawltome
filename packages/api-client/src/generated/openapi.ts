@@ -70,7 +70,7 @@ export interface paths {
         };
         /**
          * Get the full timeline
-         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped with `Accept-Encoding: gzip`: about 180 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
+         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
          */
         get: operations["replayApi.timeline"];
         put?: never;
@@ -1299,6 +1299,23 @@ export interface operations {
                             di: string;
                             /** @description `angle` before that turn, null without one. The game may still change the impulse after the turn (it scales a downward one by the move), so the difference is not always the turn alone */
                             angleBeforeDi: number | null;
+                        }[] | null;
+                        /** @description Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs as moves. Null from older parser versions */
+                        casts: {
+                            /** @description Step the move started */
+                            step: number;
+                            /** @description Player who started it */
+                            player: number;
+                            /** @description The power in the game data, such as `LanceNeutral` */
+                            move: string;
+                            /** @description The power's id in the game data */
+                            powerId: number;
+                            /** @description The game's flags for the move as it started: 32 bits as an unsigned whole number. The bits are not named yet */
+                            flags: number;
+                            /** @description True when the game started the spent version of a move, such as a recovery used again before landing */
+                            exhausted: boolean;
+                            /** @description Index in `casts` of the earlier move this one follows up: the game asked that move for a follow-up just before this one started. Null for a move started on its own, or when that move was left out */
+                            parent: number | null;
                         }[] | null;
                     };
                 };

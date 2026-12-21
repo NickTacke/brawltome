@@ -147,6 +147,11 @@ const timeline: ReplayTimelineContract = {
       angleBeforeDi: null,
     },
   ],
+  casts: [
+    { step: 640, player: 2, move: 'LanceNeutral', powerId: 72, flags: 2155872904, exhausted: false, parent: null },
+    { step: 654, player: 2, move: 'LanceNeutralCombo', powerId: 73, flags: 2147484296, exhausted: false, parent: 0 },
+    { step: 1888, player: 1, move: 'PistolAirUpHeavyExhaust', powerId: 176, flags: 0, exhausted: true, parent: null },
+  ],
 }
 
 describe('replay timeline contract', () => {
@@ -154,8 +159,9 @@ describe('replay timeline contract', () => {
     expect(replayTimelineSchema.parse(timeline)).toEqual(timeline)
   })
 
-  test('reads a timeline from an older parser, without the stage, motion, hitboxes, hurtboxes or launches', () => {
-    const older = { ...timeline, stage: null, motion: null, hitboxes: null, hurtboxes: null, launches: null }
+  test('reads a timeline from an older parser, without the stage, motion, boxes, launches or casts', () => {
+    const empty = { hitboxes: null, hurtboxes: null, launches: null, casts: null }
+    const older = { ...timeline, stage: null, motion: null, ...empty }
 
     expect(replayTimelineSchema.parse(older)).toEqual(older)
   })
@@ -164,6 +170,17 @@ describe('replay timeline contract', () => {
     const motion = [{ ...timeline.motion?.[0], x: [10.5] }]
 
     expect(replayTimelineSchema.safeParse({ ...timeline, motion }).success).toBe(false)
+  })
+
+  test.each([
+    ['flags past 32 bits', { flags: 2 ** 32 }],
+    ['negative flags', { flags: -1 }],
+    ['a parent that is no index', { parent: -1 }],
+    ['no player', { player: 0 }],
+  ])('refuses a cast with %s', (_name, change) => {
+    const casts = [{ ...timeline.casts?.[0], ...change }]
+
+    expect(replayTimelineSchema.safeParse({ ...timeline, casts }).success).toBe(false)
   })
 
   // a site checking our answers with this schema keeps working when a later release adds a field

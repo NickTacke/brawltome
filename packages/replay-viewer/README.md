@@ -146,7 +146,8 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `launches` | through the stun, an arrow from where the player was hit, the way the hit sends them, longer the stronger it is, in the player's colour; a faint one for the angle before DI when DI turned it. Its toggle reads "Launch and DI" |
 
 The View menu in the control bar shows a toggle for each overlay the replay has data for, with the camera, and the
-speed when the viewer is narrow.
+speed when the viewer is narrow. Replays carry the moves each player started (`casts`), but the viewer doesn't draw
+them yet.
 
 ## Keyboard
 
