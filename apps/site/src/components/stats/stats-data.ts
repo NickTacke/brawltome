@@ -31,17 +31,12 @@ type Stats = {
   weapons: string[]
   oneTrickShare: number
   modes: Record<LadderMode, Record<RankedRegion, Ladder>>
-  // players by games so far, in the steps of gamesPlayedLabels
-  gamesPlayed: Record<RankedRegion, number[]>
-  // the elo of the 100th player
-  top100: Record<RankedRegion, number>
   // ranked 1v1 games by utc hour over the last day, among the top 1,000
   hours: Record<RankedRegion, number[]>
 }
 
 export const stats = sample as unknown as Stats
 export const legendByKey = new Map(stats.legends.map((legend) => [legend.key, legend]))
-export const gamesPlayedLabels = ['1–10', '11–20', '21–50', '51–100', '101–200', '201+']
 
 const fewestRegionPlayers = 100
 const widestTrustedEdgeMargin = 0.03

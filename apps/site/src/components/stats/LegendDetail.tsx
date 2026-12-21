@@ -11,7 +11,6 @@ import {
   legendShare,
   legendsByShare,
   percent,
-  pickRegion,
   points,
   shareChange,
   stats,
@@ -44,9 +43,9 @@ function RegionShares({ legend }: { legend: LegendStats }) {
 
   return (
     <div>
-      <div className={`${statLabel} mb-1.5`}>Pick rate by region</div>
+      <div className={`${statLabel} mb-1`}>Pick rate by region</div>
       {coveredRegions.map((key) => (
-        <div key={key} className="flex h-7 items-center gap-3 text-sm">
+        <div key={key} className="flex h-6 items-center gap-3 text-sm">
           {regionOption(key)?.flag}
           <span className="h-2 flex-1">
             <span
@@ -61,36 +60,32 @@ function RegionShares({ legend }: { legend: LegendStats }) {
   )
 }
 
-type LegendPanelProps = { legend: LegendStats; region: RegionChoice; onClose: () => void }
+type LegendDetailProps = { legend: LegendStats; region: RegionChoice; onClose: () => void }
 
-export function LegendPanel({ legend, region, onClose }: LegendPanelProps) {
-  const shown = pickRegion(region)
-  const place = legendsByShare(shown).indexOf(legend) + 1
+export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
+  const place = legendsByShare(region).indexOf(legend) + 1
 
   return (
-    <section className="space-y-5">
-      <div className="flex items-start gap-4">
-        <img src={legendAvatarUrl(legend.key)} alt="" className="size-24 rounded-lg bg-raised object-cover" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-3xl leading-tight font-bold tracking-tight text-strong">{legend.name}</h2>
-          <div className="mt-1.5 flex gap-1.5">
+    <div className="relative grid items-start gap-x-10 gap-y-4 pr-8 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="flex items-center gap-3">
+        <img src={legendAvatarUrl(legend.key)} alt="" className="size-16 rounded-md bg-raised object-cover" />
+        <div>
+          <div className="text-lg leading-tight font-bold text-strong">{legend.name}</div>
+          <div className="mt-1 flex gap-1">
             {legend.weapons.map((weapon) => (
-              <img key={weapon} src={`/images/weapons/${weapon}.svg`} alt={weapon} title={weapon} className="size-9" />
+              <img key={weapon} src={`/images/weapons/${weapon}.svg`} alt={weapon} title={weapon} className="size-7" />
             ))}
           </div>
         </div>
-        <button type="button" aria-label="Close" onClick={onClose} className="text-soft hover:text-strong">
-          <X className="size-5" aria-hidden="true" />
-        </button>
       </div>
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4 lg:grid-cols-2 2xl:grid-cols-4">
         <Figure label="Pick rate" note={`${place} of ${stats.legends.length}`}>
-          {percent(legendShare(legend, shown))}
+          {percent(legendShare(legend, region))}
         </Figure>
-        <Figure label={`Since Season ${stats.season - 1}`} note={margin(legend.lastSeason[shown].margin)}>
-          <Signed value={shareChange(legend, shown)} isClear={isChangeClear(legend, shown)} />
+        <Figure label={`Since S${stats.season - 1}`} note={margin(legend.lastSeason[region].margin)}>
+          <Signed value={shareChange(legend, region)} isClear={isChangeClear(legend, region)} />
         </Figure>
-        <Figure label="Win rate vs usual" note={margin(legend.winEdgeMargin)}>
+        <Figure label="Wins vs usual" note={margin(legend.winEdgeMargin)}>
           <Signed value={legend.winEdge} isClear={isEdgeClear(legend)} />
         </Figure>
         <Figure label="One-tricks" note={`of ${legend.mains} mains`}>
@@ -98,6 +93,14 @@ export function LegendPanel({ legend, region, onClose }: LegendPanelProps) {
         </Figure>
       </div>
       <RegionShares legend={legend} />
-    </section>
+      <button
+        type="button"
+        aria-label="Close details"
+        onClick={onClose}
+        className="absolute top-0 right-0 text-soft transition-colors hover:text-strong"
+      >
+        <X className="size-5" aria-hidden="true" />
+      </button>
+    </div>
   )
 }

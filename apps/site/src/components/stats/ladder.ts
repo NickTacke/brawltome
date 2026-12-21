@@ -5,6 +5,7 @@ import { regionsIn, stats } from './stats-data'
 export const lowestRating = 700
 const ratingStep = 10
 const stepsPerBar = 2
+
 export const ratingPerBar = ratingStep * stepsPerBar
 
 export type LadderBar = { rating: number; players: number; colour: string }
@@ -51,6 +52,21 @@ function stepOf(rating: number): number {
 
 export function playersFrom({ players }: Ladder, rating: number): number {
   return sum(players.slice(stepOf(rating)))
+}
+
+// the elo, to the nearest ten below, that a place on the ladder takes
+export function ratingOfPlace({ players }: Ladder, place: number): number | null {
+  let seen = 0
+
+  for (let step = players.length - 1; step >= 0; step -= 1) {
+    seen += players[step] ?? 0
+
+    if (seen >= place) {
+      return lowestRating + step * ratingStep
+    }
+  }
+
+  return null
 }
 
 export function ladderTiers(ladder: Ladder): LadderTier[] {
