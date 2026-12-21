@@ -46,7 +46,7 @@ type VisitorOptions = {
   staleSections?: Array<'ranked' | 'stats'>
   resolveRequester?: Parameters<typeof requestInteractivePlayerRefresh>[0]['resolveRequester']
   admission?: RequesterAdmission
-  // collects the reservation keys the actor was charged under
+  // collects the reservation keys the requester was charged under
   charges?: string[]
   // the reservations the request sees, to stage a refresh that appears after its first look
   reservations?: ReturnType<typeof createPlayerRefreshReservations>
@@ -54,7 +54,7 @@ type VisitorOptions = {
 
 function visitorRefresh(brawlhallaId: number, options: VisitorOptions = {}) {
   const staleSections = options.staleSections ?? ['ranked', 'stats']
-  const actorAdmission = options.admission ?? { outcome: 'admitted' }
+  const requesterAdmission = options.admission ?? { outcome: 'admitted' }
 
   return requestInteractivePlayerRefresh({
     brawlhallaId,
@@ -69,7 +69,7 @@ function visitorRefresh(brawlhallaId: number, options: VisitorOptions = {}) {
         admit: async (reservationKey) => {
           options.charges?.push(reservationKey)
 
-          return actorAdmission
+          return requesterAdmission
         },
       })),
   })
@@ -178,7 +178,7 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
       operationId: coverageId,
     })
 
-    expect(charges).toHaveLength(1)
+    expect(charges).toEqual([`player:1006:visit:ranked,stats:takeover:${coverageId}`])
 
     expect(await readOperation(coverageId)).toMatchObject({
       work_class: 'interactive',

@@ -18,6 +18,16 @@ describe('planPlayerRefresh', () => {
     expect(planPlayerRefresh(42, stored, now)).toBeNull()
   })
 
+  test('keeps a section exactly at its age limit, and refreshes it a millisecond later', () => {
+    const atLimit = {
+      ranked: { lastSuccessAt: hoursAgo(1) },
+      career: { lastSuccessAt: hoursAgo(12), snapshotSource: 'v0-player-snapshot' },
+    }
+
+    expect(planPlayerRefresh(42, atLimit, now)).toBeNull()
+    expect(planPlayerRefresh(42, atLimit, now + 1)?.staleSections).toEqual(['ranked', 'stats'])
+  })
+
   test('refreshes each stale section, keyed on the stored times', () => {
     const rankedAt = hoursAgo(2)
     const statsAt = hoursAgo(13)
@@ -48,7 +58,10 @@ describe('planPlayerRefresh', () => {
       now,
     )
 
-    expect(plan?.staleSections).toEqual(['stats'])
+    expect(plan).toEqual({
+      staleSections: ['stats'],
+      dedupeKey: `player:42:ranked:${hoursAgo(0.5).getTime()}:stats:${hoursAgo(1).getTime()}:sections:stats`,
+    })
   })
 })
 

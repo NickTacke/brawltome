@@ -13,7 +13,7 @@ type StoredSections = {
   career: { lastSuccessAt: Date | null; snapshotSource: string | null } | null
 }
 
-function timestamp(value: Date | string | null | undefined): number {
+function toEpochMs(value: Date | string | null | undefined): number {
   if (!value) {
     return 0
   }
@@ -23,17 +23,17 @@ function timestamp(value: Date | string | null | undefined): number {
   return Number.isFinite(milliseconds) ? milliseconds : 0
 }
 
-function isOlderThan(value: Date | null | undefined, maxAgeSeconds: number, now: number): boolean {
+function isMissingOrOlderThan(value: Date | null | undefined, maxAgeSeconds: number, now: number): boolean {
   return !value || now - value.getTime() > maxAgeSeconds * 1_000
 }
 
 // null when nothing is stale. a stats snapshot from the V2 import counts as stale whatever its age
 export function planPlayerRefresh(brawlhallaId: number, stored: StoredSections, now: number): PlayerRefreshPlan | null {
-  const isRankedStale = isOlderThan(stored.ranked?.lastSuccessAt, RANKED_FRESHNESS_SECONDS, now)
+  const isRankedStale = isMissingOrOlderThan(stored.ranked?.lastSuccessAt, RANKED_FRESHNESS_SECONDS, now)
 
   const isStatsStale =
     stored.career?.snapshotSource === 'legacy-v2' ||
-    isOlderThan(stored.career?.lastSuccessAt, CAREER_FRESHNESS_SECONDS, now)
+    isMissingOrOlderThan(stored.career?.lastSuccessAt, CAREER_FRESHNESS_SECONDS, now)
 
   const staleSections: PlayerRefreshSection[] = []
 
@@ -52,8 +52,8 @@ export function planPlayerRefresh(brawlhallaId: number, stored: StoredSections, 
   const dedupeKey = [
     'player',
     brawlhallaId,
-    `ranked:${timestamp(stored.ranked?.lastSuccessAt)}`,
-    `stats:${timestamp(stored.career?.lastSuccessAt)}`,
+    `ranked:${toEpochMs(stored.ranked?.lastSuccessAt)}`,
+    `stats:${toEpochMs(stored.career?.lastSuccessAt)}`,
     `sections:${staleSections.join(',')}`,
   ].join(':')
 
@@ -62,5 +62,5 @@ export function planPlayerRefresh(brawlhallaId: number, stored: StoredSections, 
 
 // the key the 0.1.4 overlay route builds, so a lookup from either desktop route joins the same refresh
 export function desktopPlayerRefreshKey(brawlhallaId: number, rankedLastSuccessAt: Date | null | undefined): string {
-  return `desktop-player:${brawlhallaId}:ranked:${timestamp(rankedLastSuccessAt)}`
+  return `desktop-player:${brawlhallaId}:ranked:${toEpochMs(rankedLastSuccessAt)}`
 }
