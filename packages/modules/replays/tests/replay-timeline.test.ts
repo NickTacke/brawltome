@@ -220,6 +220,20 @@ describe('replay timeline', () => {
     expect(trimmed(line).stage).toEqual(stage as never)
   })
 
+  test('leaves out a stage with a value the parser wrote as null, and keeps the rest of the timeline', () => {
+    const line = readFixtureLine()
+    const stage = lineStage()
+
+    stage.respawns[0] = [null, -20.5, true] as never
+    line.timeline.stage = stage
+
+    const timeline = trimmed(line)
+
+    expect(timeline.stage).toBeNull()
+    expect(timeline.events.length).toBe(line.timeline.events.length)
+    expect(timeline.state.map((state) => state.slot)).toEqual([1, 2])
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
