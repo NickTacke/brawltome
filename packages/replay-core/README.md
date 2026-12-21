@@ -115,7 +115,7 @@ as `tint`: each channel (0 to 1) times `multiply`, plus `add / 255`, alpha kept.
 
 | A blink | Lighter | The damage's colour | Darker |
 | --- | --- | --- | --- |
-| ![Volkov drawn lighter after a respawn](https://api.brawltome.app/docs/stills/tint-respawn.webp) | ![Teros nearly white in a dodge](https://api.brawltome.app/docs/stills/tint-dodge.webp) | ![Volkov drawn yellow by a hit](https://api.brawltome.app/docs/stills/tint-hit.webp) | ![Volkov drawn darker in the air](https://api.brawltome.app/docs/stills/tint-jumps.webp) |
+| ![Volkov drawn lighter after a respawn](https://api.brawltome.app/docs/stills/tint-respawn.webp) | ![Teros drawn a little lighter in a dodge](https://api.brawltome.app/docs/stills/tint-dodge.webp) | ![Volkov drawn yellow by a hit](https://api.brawltome.app/docs/stills/tint-hit.webp) | ![Volkov drawn darker in the air](https://api.brawltome.app/docs/stills/tint-jumps.webp) |
 | lighter for 100 ms of every 300 after a respawn, until a move or 2.5 s | the player can't be hit, as in a dodge | for 175 ms after a hit | both air jumps used |
 
 The first that matches wins. A timeline without `stepZeroTime` has no tints.

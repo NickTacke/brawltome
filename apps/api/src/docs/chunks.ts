@@ -39,8 +39,9 @@ function findTableEnd(lines: string[], start: number): number {
 
 const isPicture = (line: string) => /^!\[[^\]]*\]\([^)]+\)$/.test(line.trimEnd())
 
-// a page is cut at its code fences, its tables, pictures on a line of their own and each "## " and "### " heading, so a section's text can sit next
-// to its code and tables. a fence named embed stands for a part made in code, such as the list of areas
+// a page is cut at its code fences, its tables, pictures on a line of their own and each "## " and "### " heading, so
+// a section's text can sit next to its code, tables and pictures. a fence named embed stands for a part made in code,
+// such as the list of areas
 export function listChunks(markdown: string): Chunk[] {
   const lines = markdown.split('\n')
   const chunks: Chunk[] = []

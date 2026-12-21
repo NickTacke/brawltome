@@ -26,15 +26,16 @@ replay endpoints use. An endpoint with query parameters, a JSON body or another 
 `reference.ts` to learn it first.
 
 The guide and the lower part of the overview put text and code side by side (`rows.ts`): text starts a row, and the
-pictures and code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays its own block
-under them. A fence can name its label after the language: ` ```ts server.ts `. A fence named ` ```embed areas `
-stands for a part made in code, here the list of areas. A table ends the row and takes one of its own, wider than
+pictures and code fences after it sit next to it. Several fences after one text become tabs, a `json` fence stays
+its own block under them. A fence can name its label after the language: ` ```ts server.ts `. A fence named
+` ```embed areas ` stands for a part made in code, here the list of areas. A table ends the row and takes one of its own, wider than
 the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
 first `---` line are numbered steps.
 
 A package page is mostly text and tables, so it uses section rows (`readme` in the styles): each `##` and `###`
 heading starts a row, with its text in a narrow column and its tables and code stacked in a wide one. Text that
-follows a table or code starts the next row. A heading with no text puts its table or code under it, across the page;
+follows a table or code starts the next row; right after a heading's own table or code it joins that heading instead,
+unless it ends in a colon and so introduces what comes next. A heading with no text puts its table or code under it, across the page;
 a section with only text puts that text in the wide column. A table with three or more pictures in a row takes the
 page's width too, under the section's text. On a wide screen the text stays in view instead of the
 code; below 1440px the row is one column.

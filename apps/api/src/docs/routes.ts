@@ -5,7 +5,8 @@ import { renderDocsPages } from './pages'
 import { fontPaths, logoPath, referenceIndexPath } from './paths'
 import { stills } from './stills'
 
-// the site's own logo, scaled down, its typeface and the viewer's stills, served here so the pages load nothing from another host
+// the site's own logo, scaled down, its typeface and the viewer's stills, served here so the pages load nothing from
+// another host
 const assets = [
   { path: logoPath, file: 'logo.png', type: 'image/png' },
   { path: fontPaths.latin, file: 'golos-text-latin.woff2', type: 'font/woff2' },

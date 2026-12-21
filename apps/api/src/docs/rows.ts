@@ -28,9 +28,13 @@ const isBareHeading = (chunk: Chunk) => chunk.kind === 'prose' && /^#+ [^\n]*$/.
 // three or more pictures side by side
 const isPictureRow = (chunk: Chunk) => chunk.kind === 'table' && /^\|( !\[[^|]*\|){3,}/m.test(chunk.text)
 
-// text after a table, picture or code begins a new row, unless the row so far holds only its heading
+// "Their parts have names too:" belongs with what comes after it
+const introducesNext = (chunk: Chunk) => chunk.kind === 'prose' && chunk.text.trimEnd().endsWith(':')
+
+// text after a table, picture or code begins a new row, unless the row so far holds only its heading, which takes
+// the text beside it
 const startsSubRow = (row: Row, chunk: Chunk) =>
-  chunk.kind === 'prose' && row.asides.length > 0 && !row.leads.every(isBareHeading)
+  chunk.kind === 'prose' && row.asides.length > 0 && (introducesNext(chunk) || !row.leads.every(isBareHeading))
 
 // text starts a row and the pictures and code after it join that row; an embed or a table is a row of its own
 function listPairRows(chunks: Chunk[]): Row[] {

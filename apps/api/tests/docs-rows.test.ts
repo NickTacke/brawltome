@@ -115,4 +115,13 @@ describe('docs rows', () => {
     expect(wide.html).toContain('<div class="row row-section"><md>## Overlays\nText\n</md>')
     expect(narrow.html).toContain('class="row row-split row-section"')
   })
+
+  test('in sections, keeps text that introduces a second table under the first one', () => {
+    const table = (cell: string) => ['| a |', '| - |', `| ${cell} |`, '']
+    const text = ['## Types', ...table('first'), 'Their parts have names too:', '', ...table('second')]
+    const { html } = renderRows(text.join('\n'), markdown, {}, 'sections')
+
+    expect(html.indexOf('first')).toBeLessThan(html.indexOf('Their parts'))
+    expect(html.indexOf('Their parts')).toBeLessThan(html.indexOf('second'))
+  })
 })
