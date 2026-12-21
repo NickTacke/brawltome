@@ -2,7 +2,7 @@ import type { AttemptOutcome, JobDefinition, JobTools, Lease } from '@brawltome/
 import { defineJob } from '@brawltome/queue'
 import type { ProofEffectCommitResult } from '../db/proof-effects'
 import { proofEffectState } from '../db/proof-effects'
-import type { Accounts } from '../src/accounts'
+import type { Accounts } from '../domain/accounts'
 import type { ProofEffectPayload } from './primary-player-verification-contract'
 import { primaryPlayerVerificationContract } from './primary-player-verification-contract'
 

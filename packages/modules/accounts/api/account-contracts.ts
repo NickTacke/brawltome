@@ -4,7 +4,7 @@ import type {
   PrimaryPlayerVerificationStateContract,
 } from '@brawltome/contracts'
 import { parsePrimaryPlayerVerificationStateOutput } from '@brawltome/contracts'
-import type { AccountAuthentication, PinnedPlayer, PrimaryPlayerVerificationState } from '../src/accounts'
+import type { AccountAuthentication, PinnedPlayer, PrimaryPlayerVerificationState } from '../domain/accounts'
 
 export function toAccountSession(authentication: AccountAuthentication): AccountSessionContract {
   if (authentication.status === 'anonymous') {
