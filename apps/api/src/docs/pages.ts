@@ -1,6 +1,7 @@
 import type { Area } from './areas'
 import { listAreas } from './areas'
 import replaysGuide from './content/guides/replays.md' with { type: 'text' }
+import { renderCorePage } from './core-page'
 import { renderGuide } from './guide'
 import type { IconName } from './icons'
 import { areaIconOf } from './icons'
@@ -51,7 +52,7 @@ async function renderFixedPages(
     'guides/replays': renderGuide(replaysGuide, markdown),
     'api-client': renderReadme(markdown, readmes['api-client']),
     'replay-viewer': await renderViewerPage(withoutLicense(readmes['replay-viewer']), markdown),
-    'replay-core': renderReadme(markdown, readmes['replay-core']),
+    'replay-core': await renderCorePage(withoutLicense(readmes['replay-core']), markdown),
   }
 }
 

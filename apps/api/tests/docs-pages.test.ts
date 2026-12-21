@@ -3,6 +3,7 @@ import { listAreas } from '../src/docs/areas'
 import { renderIcon } from '../src/docs/icons'
 import type { OpenApiDocument } from '../src/docs/openapi'
 import { listEndpoints } from '../src/docs/openapi'
+import { readPackageReadmes } from '../src/docs/package-readmes'
 import { fixedPageSlugs, pathOf } from '../src/docs/paths'
 import { clientCalls } from '../src/docs/reference'
 import { stillAt, stills } from '../src/docs/stills'
@@ -74,9 +75,9 @@ describe('docs pages', () => {
       expect(response.headers.get('content-type')).toBe('image/webp')
     }
 
-    // npm shows the README's pictures too, from here
-    const readme = await Bun.file(new URL('../../../packages/replay-viewer/README.md', import.meta.url)).text()
-    const isUsed = (path: string) => shown.has(path) || readme.includes(`https://api.brawltome.app${path})`)
+    // npm shows the READMEs' pictures too, from here
+    const readmes = Object.values(await readPackageReadmes()).join('')
+    const isUsed = (path: string) => shown.has(path) || readmes.includes(`https://api.brawltome.app${path})`)
 
     expect(stills.map((still) => still.path).filter((path) => !isUsed(path))).toEqual([])
   })
