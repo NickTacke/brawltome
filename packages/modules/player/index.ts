@@ -42,6 +42,8 @@ export {
 } from './career/postgres'
 export { refreshCanonicalCareerPlayer, type V0CareerSource } from './career/refresh'
 export { type PlayerConfig, readPlayerConfig } from './config'
+export { createPostgresRankedPlayers, type PostgresRankedPlayers } from './db/postgres-ranked-players'
+export type { CanonicalRankedEffect } from './db/ranked-write'
 export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/read-ranked-coverage'
 export type {
   PlayerDiscoveryEvent,
@@ -142,11 +144,6 @@ export {
   type RankedSnapshot,
   rankedFreshness,
 } from './ranked/model'
-export {
-  type CanonicalRankedEffect,
-  createPostgresRankedPlayers,
-  type PostgresRankedPlayers,
-} from './ranked/postgres'
 export {
   refreshCanonicalRankedPlayer,
   type V0RankedSource,
