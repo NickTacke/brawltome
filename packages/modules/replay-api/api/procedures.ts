@@ -262,7 +262,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
         throw errors.NOT_FOUND()
       }
 
-      const read = await readReplayTimeline({ database, objectStore: objectStore() }, digest)
+      const read = await readReplayTimeline({ database, objectStore: objectStore(), logger: runtime.logger }, digest)
 
       if (read.status === 'not-done') {
         throw errors.NOT_DONE()

@@ -104,8 +104,15 @@ export type ReadReplayTimeline =
   // a custom room, which bh-native records no timeline for
   | { status: 'no-timeline' }
 
-// null for a custom room; throws for a line of a replay that didn't play
-export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineContract | null {
+export type OwnField = 'stage' | 'motion' | 'hitboxes'
+
+// null for a custom room; throws for a line of a replay that didn't play. onDropped hears of a field the line has that
+// doesn't fit the contract, which goes out as null
+export function trimReplayTimeline(
+  raw: unknown,
+  build: string,
+  onDropped: (field: OwnField) => void = () => undefined,
+): ReplayTimelineContract | null {
   const line = readReplayLine(raw)
 
   if (!line.played) {
@@ -134,23 +141,39 @@ export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineC
     objects: timeline.objects.map(objectOf),
     objectAnimations: timeline.objectAnimations.map(animationNameOf),
     objectLooks: timeline.objectLooks.map(lookOf),
-    stage: readOnItsOwn('stage', timeline.stage),
-    motion: readOnItsOwn('motion', motionBySlot(timeline.motion)),
-    hitboxes: readOnItsOwn('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes)),
+    ...ownFieldsOf(timeline, onDropped),
   }
 
   // the contract is what leaves BrawlTome, so it says what the timeline is, not the shapes above
   return replayTimelineSchema.parse(trimmed)
 }
 
-type OwnField = 'stage' | 'motion' | 'hitboxes'
+function ownFieldsOf(timeline: Timeline, onDropped: (field: OwnField) => void): Record<OwnField, unknown> {
+  const readField = (field: OwnField, value: unknown) => readOnItsOwn(field, value, onDropped)
+
+  return {
+    stage: readField('stage', timeline.stage),
+    motion: readField('motion', motionBySlot(timeline.motion)),
+    hitboxes: readField('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes)),
+  }
+}
 
 // bh-native writes NaN as null, so one unreadable value can break a field's shape. only that field drops out then,
 // as null, not the whole timeline; the timeline's own parse types what is left
-function readOnItsOwn(field: OwnField, value: unknown): unknown {
-  const read = replayTimelineSchema.shape[field].safeParse(value ?? null)
+function readOnItsOwn(field: OwnField, value: unknown, onDropped: (field: OwnField) => void): unknown {
+  if (value === undefined || value === null) {
+    return null
+  }
 
-  return read.success ? read.data : null
+  const read = replayTimelineSchema.shape[field].safeParse(value)
+
+  if (!read.success) {
+    onDropped(field)
+
+    return null
+  }
+
+  return read.data
 }
 
 const hitboxRunsLineSchema = z.array(z.object({ from: step, steps: z.array(z.array(z.array(z.unknown()))) }).loose())
@@ -278,7 +301,7 @@ function objectOf(object: LineObject): ReplayTimelineContract['objects'][number]
 
 // gzipped JSON, trimmed from the stored line on the first read and kept per build
 export async function readReplayTimeline(
-  deps: Pick<ReplaysDeps, 'database' | 'objectStore'>,
+  deps: Pick<ReplaysDeps, 'database' | 'objectStore' | 'logger'>,
   digest: string,
 ): Promise<ReadReplayTimeline> {
   const stored = await findStoredLine(deps.database.sql, digest)
@@ -295,7 +318,11 @@ export async function readReplayTimeline(
   }
 
   // a custom room's line is small, so reading it again on each request costs little
-  const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, stored.lineKey), stored.build)
+  // a partner reads a null field as an older parser, so a field dropped for not fitting is logged
+  const logDropped = (field: OwnField) =>
+    deps.logger.error('replays.timeline.field_dropped', undefined, { digest, build: stored.build, field })
+
+  const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, stored.lineKey), stored.build, logDropped)
 
   if (!timeline) {
     return { status: 'no-timeline' }

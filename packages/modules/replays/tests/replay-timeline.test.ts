@@ -305,6 +305,18 @@ describe('replay timeline', () => {
     ])
   })
 
+  test('tells of a field it drops for not fitting, and not of one the line leaves out', () => {
+    const line = readFixtureLine()
+    const dropped: string[] = []
+    const motion = lineMotion()
+
+    motion['1'].x = [105, 'NaN', 7] as never
+    line.timeline.motion = motion
+
+    expect(trimReplayTimeline(line, 'dev-1', (field) => dropped.push(field))?.motion).toBeNull()
+    expect(dropped).toEqual(['motion'])
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
