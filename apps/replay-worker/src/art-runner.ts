@@ -220,7 +220,8 @@ export class ArtRunner {
     const present = await this.presentOf(job, planPaths)
     const downloaded = [...present, ...setPaths]
 
-    // the render reads the art groups and map file it doesn't draw again, to name their sheets; it needs no sheets
+    // the render reads the art groups and map file it doesn't draw again, to name their sheets, and the sets; it
+    // needs no sheets
     await this.download(job, downloaded, files.store)
     writeHave(files, present)
 
