@@ -23,7 +23,7 @@ export type FreshnessPlannerConfig = {
   refreshIntervalMs: number
 }
 
-export function readFreshnessPlannerConfig(env: NodeJS.ProcessEnv): FreshnessPlannerConfig {
+export function readFreshnessPlannerConfig(env: Record<string, string | undefined>): FreshnessPlannerConfig {
   const enabled = env.FRESHNESS_PLANNER_ENABLED ?? 'true'
 
   if (enabled !== 'true' && enabled !== 'false') {

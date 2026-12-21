@@ -13,7 +13,7 @@ import {
   createPostgresPlayerNameVerifications,
   createPostgresRankedPlayers,
   playerModule,
-  readPlayerNameVerificationConfig,
+  readPlayerConfig,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
 import type { PostgresRefreshOperations } from '@brawltome/queue'
@@ -149,7 +149,7 @@ describe('A teammate renamed since their last refresh', () => {
     const verifications = createPostgresPlayerNameVerifications(database)
     const discoverySource = createPostgresPlayerDiscoverySource(database)
     const discovery = createPostgresDiscovery(database)
-    const config = readPlayerNameVerificationConfig({}, brawlhallaV0WindowMs)
+    const config = readPlayerConfig({}, { sourceWindowMs: brawlhallaV0WindowMs }).nameVerification
     const names = async (query: string) => (await discovery.search(query)).players.map(({ name }) => name)
 
     await control`

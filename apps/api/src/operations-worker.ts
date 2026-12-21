@@ -40,9 +40,7 @@ import {
   createRankedCoverageRefreshes,
   createRecentlyViewedRefreshes,
   createSteamPlayerEvidenceResolver,
-  readFreshnessPlannerConfig,
-  readPlayerNameVerificationConfig,
-  readRankedCoveragePlannerConfig,
+  readPlayerConfig,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
 import type { Lease } from '@brawltome/queue'
@@ -148,6 +146,7 @@ const telemetry = createRuntimeTelemetry('operations-worker')
 const workerConfig = readOperationsWorkerConfig(process.env)
 const rankingConfig = readRankingConfig(process.env)
 const discoveryConfig = readDiscoveryConfig(process.env)
+const playerConfig = readPlayerConfig(process.env, { sourceWindowMs: brawlhallaV0WindowMs })
 // three clients by role (main, lease renewals, discovery), sized in database-pools.ts to fit the connection budget
 const databases = createWorkerDatabases(configuredConnectionString, workerConfig)
 const brawlhallaV1RequestLimit = readBrawlhallaV1RequestLimit(process.env.BRAWLHALLA_V1_REQUEST_LIMIT)
@@ -180,10 +179,8 @@ const rankedPlayers = createPostgresRankedPlayers(databases.main, {
   resolveCareerMainLegend: (brawlhallaId) => careerPlayers.mainLegendById(brawlhallaId),
 })
 
-const nameVerificationConfig = readPlayerNameVerificationConfig(process.env, brawlhallaV0WindowMs)
-
 const executePlayerNameVerification = createPlayerNameVerificationExecutor({
-  config: nameVerificationConfig,
+  config: playerConfig.nameVerification,
   readSourceUsage: readV0SourceUsage,
   verifications: playerNameVerifications,
   rankedPlayers,
@@ -455,7 +452,7 @@ async function readV0SourceUsage() {
 }
 
 const nameVerificationPlanner = createPlayerNameVerificationPlanner({
-  config: nameVerificationConfig,
+  config: playerConfig.nameVerification,
   readSourceUsage: readV0SourceUsage,
   readDemandIds: accounts.demand.readPlayerIds,
   verifications: playerNameVerifications,
@@ -464,7 +461,7 @@ const nameVerificationPlanner = createPlayerNameVerificationPlanner({
 })
 
 const freshnessPlanner = createFreshnessPlanner({
-  config: readFreshnessPlannerConfig(process.env),
+  config: playerConfig.freshness,
   readSourceUsage: readV0SourceUsage,
   operations: createRecentlyViewedRefreshes(databases.main),
   profileViews,
@@ -473,7 +470,7 @@ const freshnessPlanner = createFreshnessPlanner({
 })
 
 const rankedCoveragePlanner = createRankedCoveragePlanner({
-  config: readRankedCoveragePlannerConfig(process.env),
+  config: playerConfig.rankedCoverage,
   readSourceUsage: readV0SourceUsage,
   readSourcePausedUntil: () => requestAdmission.sourcePausedUntil('brawlhalla-v0'),
   coverage: createPostgresRankedCoverage(databases.main),

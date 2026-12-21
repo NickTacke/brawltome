@@ -12,7 +12,7 @@ import {
 
 // the Brawlhalla V0 admission window
 const v0WindowMs = 15 * 60 * 1000
-const readConfig = (env: NodeJS.ProcessEnv) => readPlayerNameVerificationConfig(env, v0WindowMs)
+const readConfig = (env: Record<string, string | undefined>) => readPlayerNameVerificationConfig(env, v0WindowMs)
 const config = readConfig({})
 const candidate = { brawlhallaId: 7, playerName: 'New', v0Name: 'Old' }
 const backlog = { rename_signal: 2, demand: 3, team_name: 5, other: 40 }

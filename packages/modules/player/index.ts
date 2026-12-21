@@ -41,6 +41,7 @@ export {
 } from './career/postgres'
 export { refreshCanonicalCareerPlayer, type V0CareerSource } from './career/refresh'
 export type { CareerLegendReference, CareerLegendResolver } from './career/source'
+export { type PlayerConfig, readPlayerConfig } from './config'
 export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/read-ranked-coverage'
 export type {
   PlayerDiscoveryEvent,
@@ -106,14 +107,13 @@ export {
   type NameVerificationPreparation,
   type PostgresPlayerNameVerifications,
 } from './name-verification'
-export { createFreshnessPlanner, readFreshnessPlannerConfig } from './planners/freshness-planner'
+export { createFreshnessPlanner } from './planners/freshness-planner'
 export {
   createPlayerNameVerificationExecutor,
   createPlayerNameVerificationPlanner,
-  readPlayerNameVerificationConfig,
   sourceBudgetOpen,
 } from './planners/player-name-verification'
-export { createRankedCoveragePlanner, readRankedCoveragePlannerConfig } from './planners/ranked-coverage-planner'
+export { createRankedCoveragePlanner } from './planners/ranked-coverage-planner'
 export { createPostgresPlayerReferences } from './player-references'
 export {
   createPostgresProfileViews,
