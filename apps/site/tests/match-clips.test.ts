@@ -66,7 +66,7 @@ describe('a clip', () => {
   })
 
   test('of a dropped follow-up runs on to when it should have hit', () => {
-    const run = { attacker: 1, startMs: 3000, endMs: 3100, targets: [2], hits: hits.slice(0, 1), damage: 10, ko: null }
+    const run = { attacker: 1, startMs: 3000, endMs: 3100, targets: [2], hits: hits.slice(0, 1), damage: 10, kos: [] }
     const whole = { ...run, lastBlows: new Map(), lastLanding: { step: 187, lastStep: 193, damage: 10, blows: [] } }
     const drop = { run: whole, after: 'slight', code: 'sair', lateSteps: 2 }
 

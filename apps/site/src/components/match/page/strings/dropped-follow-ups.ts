@@ -92,7 +92,7 @@ function readDrop({ swings, hurtboxes }: Reading, { run, blow, followUp }: Misse
   const koStep = nextKoOf(timeline, target, lastStep)?.step ?? Number.POSITIVE_INFINITY
 
   // nothing is dropped on a target the hit already sent out
-  if (run.ko?.victim === target || koStep <= Math.max(canActStep, firstHitStep)) {
+  if (run.kos.some(({ victim }) => victim === target) || koStep <= Math.max(canActStep, firstHitStep)) {
     return null
   }
 
