@@ -36,3 +36,21 @@ export function playerColors(players: SidedPlayer[], hasTeams: boolean): Map<num
 
   return colors
 }
+
+// a colour per slot a page gives, over the viewer's own
+export type PageColors = Readonly<Record<number, string>>
+
+// matchColors is the page's colour for each slot it names, and the viewer's for the rest
+export function matchColors(players: SidedPlayer[], hasTeams: boolean, pageColors?: PageColors): Map<number, string> {
+  const colors = playerColors(players, hasTeams)
+
+  for (const player of players) {
+    const pageColor = pageColors?.[player.slot]
+
+    if (pageColor) {
+      colors.set(player.slot, pageColor)
+    }
+  }
+
+  return colors
+}

@@ -10,7 +10,7 @@ import { lateErrors } from '../src/late-errors'
 import { markerAt, markersIn, nextMarker, previousMarker } from '../src/markers'
 import { cameraFor, prepareMatch, runsUntil, wholeStageView, withPlayers } from '../src/match'
 import { moveNotation } from '../src/move-notation'
-import { playerColors, slotColor } from '../src/slot-colors'
+import { matchColors, playerColors, slotColor } from '../src/slot-colors'
 import { availableOverlays } from '../src/ui/Controls'
 import { formatClock, formatDuration } from '../src/ui/format'
 import { THEME_DEFAULTS, VIEWER_CSS } from '../src/ui/styles'
@@ -528,4 +528,18 @@ describe('markers', () => {
     expect(markerAt([...markers, { id: 'd', step: 340 }], 33, pxOf)?.id).toBe('d')
     expect(markerAt([...markers, { id: 'twin', step: 300 }], 30, pxOf)?.id).toBe('b')
   })
+})
+
+test("the page's colours go over the viewer's for the slots it names", () => {
+  const players = [
+    { slot: 1, side: 0 },
+    { slot: 2, side: 1 },
+  ]
+
+  const colors = matchColors(players, false, { 2: '#d95926', 3: '#000000' })
+
+  expect([...colors]).toEqual([
+    [1, slotColor(1)],
+    [2, '#d95926'],
+  ])
 })

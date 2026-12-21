@@ -1,4 +1,5 @@
-import { playerColors } from '../slot-colors'
+import type { PageColors } from '../slot-colors'
+import { matchColors } from '../slot-colors'
 import type { ReplayMatchInput, ReplayPlayerInput } from '../source/replay-answer'
 import { formatDuration } from './format'
 
@@ -21,8 +22,8 @@ function sidesOf(players: ReplayPlayerInput[]): ReplayPlayerInput[][] {
 }
 
 // who plays, side by side, while the match can't be shown yet. no stocks or result, so nothing is given away
-export function Lineup({ match }: { match: ReplayMatchInput }) {
-  const colors = playerColors(match.players, match.hasTeams)
+export function Lineup({ match, playerColors }: { match: ReplayMatchInput; playerColors?: PageColors }) {
+  const colors = matchColors(match.players, match.hasTeams, playerColors)
   const sides = sidesOf(match.players)
   const about = [kindOf(match), match.mapName, formatDuration(match.durationMs)].filter(Boolean).join(' · ')
 
