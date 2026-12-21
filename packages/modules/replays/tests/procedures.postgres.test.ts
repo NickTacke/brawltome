@@ -8,6 +8,7 @@ import { call, ORPCError } from '@orpc/server'
 import { createReplayProcedures } from '../api/procedures'
 import { replaysModule } from '../index'
 import { claimJob, completeJob } from '../jobs'
+import { REPLAY_TIMELINE_TRIM } from '../keys'
 import { uploadReplays } from '../upload'
 import { insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
@@ -343,9 +344,10 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     const match = await call(procedures.match, { id: matchId }, visitor())
 
-    expect(match.timelinePath).toBe(`/match/${matchId}/timeline/dev-1/5`)
+    expect(match.timelinePath).toBe(`/match/${matchId}/timeline/dev-1/${REPLAY_TIMELINE_TRIM}`)
 
-    const answer = await call(procedures.timeline, { id: matchId, build: 'dev-1', version: 5 }, visitor())
+    const input = { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM }
+    const answer = await call(procedures.timeline, input, visitor())
     const timeline = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await answer.body.bytes())))
 
     const [row] = await database.sql<
@@ -355,15 +357,18 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(answer.headers).toEqual({ 'x-replays-open': 'true' })
     expect(timeline).toMatchObject({ build: 'dev-1', stepMs: 16, startStep: 375 })
     expect(timeline).toHaveProperty('events')
-    expect(objectStore.keys()).toContain(`replay-timeline/${row?.digest.replace(/^sha256:/, '')}/dev-1/5.json.gz`)
+
+    const key = `replay-timeline/${row?.digest.replace(/^sha256:/, '')}/dev-1/${REPLAY_TIMELINE_TRIM}.json.gz`
+
+    expect(objectStore.keys()).toContain(key)
   })
 
   test('timeline answers NOT_FOUND for another build or trim, and a match without one has no path', async () => {
     const matchId = await insightMatch()
 
     for (const input of [
-      { id: matchId, build: 'dev-0', version: 5 },
-      { id: matchId, build: 'dev-1', version: 4 },
+      { id: matchId, build: 'dev-0', version: REPLAY_TIMELINE_TRIM },
+      { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM - 1 },
     ]) {
       expect(await errorCode(call(procedures.timeline, input, visitor()))).toBe('NOT_FOUND')
     }
@@ -372,7 +377,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
 
     expect((await call(procedures.match, { id: matchId }, visitor())).timelinePath).toBeNull()
 
-    const input = { id: matchId, build: 'dev-1', version: 5 }
+    const input = { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM }
 
     expect(await errorCode(call(procedures.timeline, input, visitor()))).toBe('NOT_FOUND')
   })
@@ -425,7 +430,7 @@ describe.skipIf(!connectionString)('replay procedures', () => {
       'x-replays-open': 'false',
     })
 
-    const fullTimeline = { ...playable, version: 5 }
+    const fullTimeline = { ...playable, version: REPLAY_TIMELINE_TRIM }
 
     expect(await errorCode(call(closed.timeline, fullTimeline, visitor(visitorSession)))).toBe('NOT_FOUND')
 
