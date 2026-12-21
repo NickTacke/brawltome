@@ -41,7 +41,8 @@ that owns the job, not to this schema.
 Everything other packages may import is exported from `index.ts`:
 
 - `queueModule`: the module object (name and migrations)
-- `createPostgresRefreshOperations`: the queue bound to a database, for the API and the worker
+- `createPostgresRefreshOperations`: the queue bound to a database, for the API and the worker. It takes the kinds
+  the app has jobs for, and its telemetry reports a dead-letter series for each
 - `createPostgresDeadLetterOperations` and `authenticateDeadLetterOperator`: for the dead-letter CLI, with the
   `DeadLetterHooks` types the owners fill in
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
@@ -91,15 +92,16 @@ If the job saves results of its own, those tables go in the owner's migrations.
    failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
    result, give it `effectState` and return `acknowledged` once the result is final, so the next claim finishes the job
    instead of running it again.
-3. Add the job to the owner's `create<Name>Jobs` and export the contract from its `index.ts`. An owner with its first
-   job adds a `create<Name>Jobs` and spreads it into `createWorkerJobs` in `apps/api/src/worker/job-list.ts`.
-   If the owner doesn't use the queue yet, add `queue` to its `dependsOn` and to `capabilityDependencies` in
-   `tooling/architecture/src/current-policy.ts`.
-4. Add the kind to `allOperationKinds` in `domain/queue-telemetry.ts`, `OperationLease` in `model.ts`, and
-   `operationKind` in `packages/telemetry/src/index.ts`. A kind missing from that last list loses its metrics with no
-   error. `operation_dead_letters` is at 148 of its 256 series (22 kinds across 6 work classes, 12 admission series,
-   and 4 for the player refresh cohorts) and a kind adds 6. Dropped series break the dead-letter alert, so check the limit in `createTelemetry`
-   first.
+3. Add the job to the owner's `create<Name>Jobs`, add its contract to the owner's `<name>JobContracts` next to it,
+   and export the contract from its `index.ts`. An owner with its first job adds both, spreads the jobs into
+   `createWorkerJobs` in `apps/api/src/worker/job-list.ts` and the contracts into `apps/api/src/job-contracts.ts`.
+   The worker refuses to start when its jobs and the contracts differ. If the owner doesn't use the queue yet, add
+   `queue` to its `dependsOn` and to `capabilityDependencies` in `tooling/architecture/src/current-policy.ts`.
+4. Add the kind to `OperationLease` in `model.ts` and to `operationKind` in `packages/telemetry/src/index.ts`. A test
+   in `apps/api/tests/refresh-operations.postgres.test.ts` fails when a contract's kind is missing from that last
+   list. `operation_dead_letters` is at 148 of its 256 series (22 kinds across 6 work classes, 12 admission series,
+   and 4 for the player refresh cohorts) and a kind adds 6. Dropped series break the dead-letter alert, so check the
+   limit in `createTelemetry` first.
 5. Test it with `runJobOnce` from `@brawltome/queue/testing`.
 6. Ship that. A new kind's job has to ship one release before anything writes that kind. During a deploy the old worker
    is still claiming, and it dead-letters a kind it doesn't know.

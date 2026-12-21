@@ -27,7 +27,10 @@ beforeAll(async () => {
     modules: [queueModule, clanModule],
   })
 
-  queue = createPostgresRefreshOperations({ database }, { jobs: [clanRefreshContract, proofContract] })
+  queue = createPostgresRefreshOperations(
+    { database },
+    { operationKinds: [], jobs: [clanRefreshContract, proofContract] },
+  )
 })
 
 afterAll(async () => {

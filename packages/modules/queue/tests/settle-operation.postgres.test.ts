@@ -56,7 +56,7 @@ beforeEach(async () => {
 })
 
 function createQueue() {
-  return createPostgresRefreshOperations({ database }, { jobs: [testJobContract] })
+  return createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [testJobContract] })
 }
 
 async function claimNewOperation(): Promise<OperationLease> {

@@ -178,7 +178,11 @@ describe('real production runtime lifecycle', () => {
   }, 20_000)
 
   test('overlapping API and worker replicas preserve background separation and one durable effect', async () => {
-    const operations = createPostgresRefreshOperations({ database }, { proofEffects: proofEffectStore })
+    const operations = createPostgresRefreshOperations(
+      { database },
+      { operationKinds: [], proofEffects: proofEffectStore },
+    )
+
     const control = postgres(connectionString, { max: 1 })
 
     const [apiPortOne, apiPortTwo, workerPortOne, workerPortTwo] = await Promise.all([
@@ -267,7 +271,11 @@ describe('real production runtime lifecycle', () => {
 
   test('operations worker SIGINT drains active durable work and commits one effect', async () => {
     const control = postgres(connectionString, { max: 1 })
-    const operations = createPostgresRefreshOperations({ database }, { proofEffects: proofEffectStore })
+
+    const operations = createPostgresRefreshOperations(
+      { database },
+      { operationKinds: [], proofEffects: proofEffectStore },
+    )
 
     await installEffectDelay(control, 1.2)
 
@@ -343,7 +351,11 @@ describe('real production runtime lifecycle', () => {
 
   test('operations worker SIGTERM bounds shutdown and interrupted work recovers without duplicate effects', async () => {
     const control = postgres(connectionString, { max: 1 })
-    const operations = createPostgresRefreshOperations({ database }, { proofEffects: proofEffectStore })
+
+    const operations = createPostgresRefreshOperations(
+      { database },
+      { operationKinds: [], proofEffects: proofEffectStore },
+    )
 
     await installEffectDelay(control, 3)
 

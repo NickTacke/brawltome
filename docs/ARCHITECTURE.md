@@ -192,6 +192,11 @@ builds all of the module's jobs from the dependencies it declares. The operation
 fills them, for example by wrapping the Brawlhalla client so each request passes the running job's source admission,
 and concatenates the lists.
 
+Next to it, each such module exports its job contracts as one list, such as `clanJobContracts`.
+`apps/api/src/job-contracts.ts` joins them into `operationKinds`. The API and the worker give those to the queue, so
+its telemetry has a series for every kind, also in the API, which runs no jobs. The worker refuses to start when the
+jobs it built and those kinds differ.
+
 A module builds each procedure on one of two bases from `@brawltome/foundation`: `publicProcedure` for what anyone
 may call, or `internalProcedure` for what only the site and the bot may call. The
 API works out `isInternalCaller` once per request from the `x-internal-secret` header, compared in constant time

@@ -148,7 +148,7 @@ function createHarness(answers: Map<number, SourceAnswer>, sliceGuilds = 100): H
     telemetry: createTelemetry({ service: 'operations-worker', drainIntervalMs: 0 }),
   })
 
-  const queue = createPostgresRefreshOperations({ database }, { jobs: [job] })
+  const queue = createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [job] })
 
   const sourceAdmission = {
     admitSource: async () => ({ outcome: 'admitted' }) as const,

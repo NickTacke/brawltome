@@ -115,7 +115,7 @@ describe('Player name verification through durable operations', () => {
 
     const operations = createPostgresRefreshOperations(
       { database },
-      { jobs: [playerNameVerificationContract, testJobContract] },
+      { operationKinds: [], jobs: [playerNameVerificationContract, testJobContract] },
     )
 
     const verifications = createPostgresPlayerNameVerifications(database)

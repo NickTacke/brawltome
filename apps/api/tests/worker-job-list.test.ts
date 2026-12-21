@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { JobDefinition, Lease } from '@brawltome/queue'
+import { checkJobKinds, operationKinds } from '../src/job-contracts'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
@@ -119,6 +120,19 @@ describe('worker job list', () => {
     const jobKinds = buildWorkerJobs().jobs.map((job) => job.kind)
 
     expect(jobKinds.toSorted()).toEqual(kindsInProduction.toSorted())
+  })
+
+  test('has a job for every job contract and no job without one, so the worker starts', () => {
+    expect(() => checkJobKinds(buildWorkerJobs().jobs)).not.toThrow()
+  })
+
+  test('refuses jobs that differ from the job contracts, naming the kinds', () => {
+    const [firstKind, ...otherKinds] = operationKinds
+    const jobsWithoutFirst = otherKinds.map((kind) => ({ kind }))
+    const jobsWithExtra = [...operationKinds, 'kind-without-contract'].map((kind) => ({ kind }))
+
+    expect(() => checkJobKinds(jobsWithoutFirst)).toThrow(`start worker: contracts without a job: ${firstKind}`)
+    expect(() => checkJobKinds(jobsWithExtra)).toThrow('start worker: jobs without a contract: kind-without-contract')
   })
 
   test('clan refresh builds its Brawlhalla client around the admission of the running section', async () => {

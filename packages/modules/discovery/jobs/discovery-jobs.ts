@@ -1,9 +1,11 @@
-import type { JobDefinition, Lease } from '@brawltome/queue'
+import type { JobContract, JobDefinition, Lease } from '@brawltome/queue'
 import type { ClanProjectionSource, PlayerProjectionSource } from '../model'
 import type { PostgresDiscovery } from '../postgres'
 import { createClanDiscoveryProjectionJob } from './clan-discovery-projection-job'
+import { discoveryReconciliationContract } from './discovery-reconciliation-contract'
 import { createDiscoveryReconciliationJob } from './discovery-reconciliation-job'
 import { createPlayerDiscoveryProjectionJob } from './player-discovery-projection-job'
+import { clanDiscoveryProjectionContract, playerDiscoveryProjectionContract } from './projection-contract'
 
 export type DiscoveryJobDependencies = {
   // projection and reconciliation work, on the discovery client
@@ -14,6 +16,12 @@ export type DiscoveryJobDependencies = {
   clanSource: ClanProjectionSource
   leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
+
+export const discoveryJobContracts: ReadonlyArray<JobContract<unknown>> = [
+  playerDiscoveryProjectionContract,
+  clanDiscoveryProjectionContract,
+  discoveryReconciliationContract,
+]
 
 export function createDiscoveryJobs(dependencies: DiscoveryJobDependencies): Array<JobDefinition<unknown>> {
   const { work, checks, playerSource, clanSource, leaseActive } = dependencies

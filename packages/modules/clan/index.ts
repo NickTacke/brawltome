@@ -11,7 +11,7 @@ export { createPostgresClanDiscoverySource } from './db/postgres-clan-discovery-
 export { type ClanQueries, createPostgresClans } from './db/postgres-clans'
 export { createPostgresWeeklySnapshots, type PostgresWeeklySnapshots } from './db/postgres-weekly-snapshots'
 export type { ClanProvenance } from './domain/provenance'
-export { type ClanJobDependencies, createClanJobs } from './jobs/clan-jobs'
+export { type ClanJobDependencies, clanJobContracts, createClanJobs } from './jobs/clan-jobs'
 export { clanRefreshContract } from './jobs/clan-refresh-contract'
 export {
   type ClanRefreshReservations,

@@ -81,7 +81,11 @@ describe('visitor refresh takeover', () => {
   test('leaves a running coverage refresh alone and tells the visitor to ask again', async () => {
     expect(await enqueueRankedCoverageRefresh(database, 502)).toBe(true)
 
-    const operations = createPostgresRefreshOperations({ database }, { jobs: [interactivePlayerRefreshContract] })
+    const operations = createPostgresRefreshOperations(
+      { database },
+      { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+    )
+
     let lease = await operations.claim('worker', 30_000, admission)
 
     // the earlier test's refresh may come first

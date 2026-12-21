@@ -46,13 +46,15 @@ export type RefreshOperationsDatabases = {
 export function createPostgresRefreshOperations(
   { database, renewals = database }: RefreshOperationsDatabases,
   options: {
+    // every kind the app has a job for; telemetry reports a dead-letter series for each
+    operationKinds: readonly string[]
     // every job the worker can run; claim needs them, so a queue built without them can only write
     jobs?: readonly ClaimJob[]
     // an unknown kind has no dead-letter metric series, so this is the only signal one was settled
     onInvalidRow?: (row: InvalidRow) => void
     proofEffects?: ProofEffectStore
     readAppliedLeaderboardEffects?: AppliedLeaderboardEffects
-  } = {},
+  },
 ) {
   const client = database.sql
   const claimJobs = options.jobs && createClaimJobs(options.jobs)
@@ -126,7 +128,7 @@ export function createPostgresRefreshOperations(
     fail: (lease: OperationLease, failure: OperationFailure, retryDelayMs: number) =>
       failOperation(database, lease, failure, retryDelayMs),
 
-    inspectTelemetry: () => inspectTelemetry(database),
+    inspectTelemetry: () => inspectTelemetry(database, options.operationKinds),
 
     pruneSucceededOperations: (retention: readonly SucceededRetention[], limit: number) =>
       pruneSucceededOperations(database, { retention, limit }),

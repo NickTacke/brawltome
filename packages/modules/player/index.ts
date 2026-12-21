@@ -60,7 +60,7 @@ export {
   createInteractivePlayerRefreshJob,
   type InteractivePlayerRefreshJobDependencies,
 } from './jobs/interactive-player-refresh-job'
-export { createPlayerJobs, type PlayerJobDependencies } from './jobs/player-jobs'
+export { createPlayerJobs, type PlayerJobDependencies, playerJobContracts } from './jobs/player-jobs'
 export { playerNameVerificationContract } from './jobs/player-name-verification-contract'
 export {
   createPlayerNameVerificationJob,

@@ -1,6 +1,8 @@
-import type { JobDefinition, SourceAdmitter } from '@brawltome/queue'
+import type { JobContract, JobDefinition, SourceAdmitter } from '@brawltome/queue'
+import { clanRefreshContract } from './clan-refresh-contract'
 import type { ClanRefreshJobDependencies } from './clan-refresh-job'
 import { createClanRefreshJob } from './clan-refresh-job'
+import { clanWeeklySnapshotContract } from './clan-weekly-snapshot-contract'
 import type { ClanWeeklySnapshotJobDependencies } from './clan-weekly-snapshot-job'
 import { createClanWeeklySnapshotJob } from './clan-weekly-snapshot-job'
 import type { ClanSource } from './refresh-clan'
@@ -11,6 +13,8 @@ export type ClanJobDependencies = {
   createAdmittedSource: (admitSource: SourceAdmitter) => ClanSource
   weeklySnapshot: Omit<ClanWeeklySnapshotJobDependencies, 'createAdmittedSource'>
 }
+
+export const clanJobContracts: ReadonlyArray<JobContract<unknown>> = [clanRefreshContract, clanWeeklySnapshotContract]
 
 export function createClanJobs(dependencies: ClanJobDependencies): Array<JobDefinition<unknown>> {
   const { clans, createAdmittedSource, weeklySnapshot } = dependencies

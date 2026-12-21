@@ -50,7 +50,8 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `toClanProfileContract`: turns a stored clan into its public shape, for the API's clan refresh
 - `createPostgresClans` and the `ClanQueries` type: the old closure, for the refresh paths until the queue is replaced
 - `createPostgresClanDiscoverySource`, for the operations worker
-- `createClanJobs`: the clan refresh and weekly snapshot jobs, for the operations worker's job list
+- `createClanJobs`: the clan refresh and weekly snapshot jobs, for the operations worker's job list, and
+  `clanJobContracts`, their contracts, for the app's list of job kinds
 - `createPostgresWeeklySnapshots` and `reconcileClanWeeklySnapshotSchedule`, for the operations worker, and
   `clanWeeklySnapshotContract`, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests

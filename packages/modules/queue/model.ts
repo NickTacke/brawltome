@@ -265,7 +265,7 @@ export type OperationsTelemetrySnapshot = {
   oldestPending: Array<{ workClass: WorkClass; ageMs: number }>
   deadLetters: Array<{
     workClass: WorkClass
-    kind: OperationLease['kind']
+    kind: string
     reason: DeadLetterReason
     cohort: OperationCohort
     count: number
