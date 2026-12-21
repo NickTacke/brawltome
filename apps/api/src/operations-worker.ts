@@ -59,7 +59,6 @@ import {
   disableLeaderboardDeepCrawlSchedule,
   disableRankingRetentionSchedule,
   fetchLeaderboardPage,
-  readAppliedLeaderboardEffects,
   readRankingConfig,
   reconcileLeaderboardDeepCrawlSchedule,
   reconcileLeaderboardSchedule,
@@ -285,7 +284,6 @@ const operations = createPostgresRefreshOperations(
     onInvalidRow: ({ operationId, kind, reason }) =>
       telemetry.logger.error('operation.claim.invalid_row', new Error(reason), { operationId, kind }),
     proofEffects: proofEffectStore,
-    readAppliedLeaderboardEffects,
   },
 )
 
