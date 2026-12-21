@@ -1,9 +1,9 @@
 import type { Database, Queryable, TransactionSql } from '@brawltome/foundation'
 import type { AdmissionCreditRow } from '../domain/admission'
 import { admissionConfigHash, chooseBackgroundClass, validateAdmissionConfig } from '../domain/admission'
-import type { EffectState } from '../jobs/job-definition'
+import type { EffectState, Lease } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type { AdmissionConfig, BackgroundWorkClass, OperationLease, WorkClass } from '../model'
+import type { AdmissionConfig, BackgroundWorkClass, WorkClass } from '../model'
 import { backgroundWorkClasses } from '../model'
 import { admissionLockId } from './admission-lock'
 import type { ClaimJob, ClaimJobs } from './claim-jobs'
@@ -27,7 +27,7 @@ type ActiveCounts = { byClass: Map<WorkClass, number>; total: number }
 
 type WorkClassSelection = { workClass: WorkClass; nextCredits?: Map<BackgroundWorkClass, number> }
 
-type ClaimOutcome = { kind: 'leased'; lease: OperationLease } | { kind: 'empty' } | { kind: 'retry' }
+type ClaimOutcome = { kind: 'leased'; lease: Lease<unknown> } | { kind: 'empty' } | { kind: 'retry' }
 
 async function checkAdmissionPolicy(sql: Queryable, policy: AdmissionPolicy): Promise<void> {
   await sql`
@@ -389,7 +389,7 @@ async function claimOnce(
 }
 
 // a pass that only cleaned up an expired lease, dead-lettered a row or lost a race starts over in a new transaction
-export async function claimOperation(database: Database, input: ClaimOperationInput): Promise<OperationLease | null> {
+export async function claimOperation(database: Database, input: ClaimOperationInput): Promise<Lease<unknown> | null> {
   validateAdmissionConfig(input.admission)
 
   const policy = admissionConfigHash(input.admission)

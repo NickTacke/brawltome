@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import type { OperationFailure, OperationLease } from '@brawltome/queue'
+import type { LeaderboardDeepCrawlPayload, Lease, OperationFailure } from '@brawltome/queue'
 import { defaultDeepCrawlSlicePages } from '../../jobs/leaderboard-deep-crawl-job'
 import { LeaderboardDeepCrawlYield } from '../../jobs/leaderboard-failure'
 import type { LeaderboardPlayerStanding } from '../../jobs/player-propagation'
 import { LeaderboardSourceError } from '../../v1-leaderboard-source'
 import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtures'
 
-function deepCrawlLease(): OperationLease {
+function deepCrawlLease(): Lease<LeaderboardDeepCrawlPayload> {
   return {
     operationId: crypto.randomUUID(),
     effectOperationId: crypto.randomUUID(),
@@ -26,7 +26,7 @@ function deepCrawlLease(): OperationLease {
 
 describe('leaderboard deep crawl job', () => {
   test('deep crawls every page of a region and writes standings in chunks without publishing', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<LeaderboardDeepCrawlPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -70,12 +70,12 @@ describe('leaderboard deep crawl job', () => {
 
             return 'transitioned' as const
           },
-          defer: async (_lease: OperationLease, failure: OperationFailure) => {
+          defer: async (_lease: Lease<unknown>, failure: OperationFailure) => {
             transitions.push(`defer:${failure.code}`)
 
             return 'transitioned' as const
           },
-          fail: async (_lease: OperationLease, failure: OperationFailure) => {
+          fail: async (_lease: Lease<unknown>, failure: OperationFailure) => {
             transitions.push(`fail:${failure.code}`)
 
             return 'transitioned' as const
@@ -232,7 +232,7 @@ describe('leaderboard deep crawl job', () => {
   })
 
   test('deep crawls solo 2v2 and 2v2 into their own observations without touching names', async () => {
-    const leaseFor = (mode: 'solo2v2' | '2v2'): OperationLease => ({
+    const leaseFor = (mode: 'solo2v2' | '2v2'): Lease<LeaderboardDeepCrawlPayload> => ({
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -356,7 +356,7 @@ describe('leaderboard deep crawl job', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      fail: async (_lease: OperationLease, failure: OperationFailure) => {
+      fail: async (_lease: Lease<unknown>, failure: OperationFailure) => {
         failures.push(failure)
 
         return 'transitioned' as const
@@ -382,7 +382,7 @@ describe('leaderboard deep crawl job', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      defer: async (_lease: OperationLease, failure: OperationFailure, retryDelayMs: number) => {
+      defer: async (_lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) => {
         deferrals.push({ code: failure.code, retryDelayMs })
 
         return 'transitioned' as const

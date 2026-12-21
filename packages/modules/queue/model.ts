@@ -1,7 +1,7 @@
 import type { RankedMode } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 import { isIntegerBetween, isOneOf, isRecord, readPayloadObject } from './domain/payload-fields'
-import type { JobContract, Lease } from './jobs/job-definition'
+import type { JobContract } from './jobs/job-definition'
 
 export const workClasses = [
   'interactive',
@@ -53,7 +53,6 @@ export type LeaderboardOperationKind = (typeof leaderboardOperationKinds)[number
 
 export const discoveryProjectionKinds = ['player-discovery-projection', 'clan-discovery-projection'] as const
 export type DiscoveryProjectionKind = (typeof discoveryProjectionKinds)[number]
-export type DiscoveryOwner = 'player' | 'clan'
 
 export const statisticsCollectionKinds = ['statistics-ranked-collection', 'statistics-lifetime-collection'] as const
 export type StatisticsCollectionKind = (typeof statisticsCollectionKinds)[number]
@@ -270,7 +269,7 @@ export type OperationsTelemetrySnapshot = {
     cohort: OperationCohort
     count: number
   }>
-  scheduleLateness: Array<{ kind: OperationLease['kind']; latenessMs: number }>
+  scheduleLateness: Array<{ kind: string; latenessMs: number }>
 }
 
 // published by refresh-operations/0026 whenever a player refresh reaches a terminal status
@@ -316,19 +315,6 @@ export type ReserveInteractiveRefreshResult =
   | { outcome: 'reserved'; operationId: string; reservationToken: string }
   | { outcome: 'already-active'; operationId: string }
 
-type LeaseFields = {
-  operationId: string
-  effectOperationId: string
-  effectCreatedAt: string
-  operationKey: string
-  provenance: OperationProvenance
-  leaseOwner: string
-  leaseToken: number
-  attemptNumber: number
-  maxAttempts: number
-  scheduleWindowAt: string | null
-}
-
 // background refreshes that keep recently viewed players fresh; they share the primary-monitoring work class but
 // belong to no account assignment
 export const recentlyViewedCohort = 'recently-viewed' as const
@@ -340,105 +326,6 @@ export const rankedCoverageCohort = 'ranked-coverage' as const
 // the background group an operation's payload names, as telemetry labels it; work outside a cohort is 'none'
 export const operationCohorts = ['none', recentlyViewedCohort, rankedCoverageCohort] as const
 export type OperationCohort = (typeof operationCohorts)[number]
-
-export type OperationLease =
-  | (LeaseFields & { kind: 'proof'; workClass: WorkClass; payload: { value: string } })
-  | (LeaseFields & { kind: 'primary-player-verification'; workClass: 'interactive'; payload: { value: string } })
-  | (LeaseFields & {
-      kind: 'interactive-player-refresh'
-      workClass: 'interactive'
-      payload: { brawlhallaId: number; staleSections: Array<'ranked' | 'stats'> }
-    })
-  | (LeaseFields & {
-      kind: 'interactive-player-refresh'
-      workClass: 'primary-monitoring'
-      payload: {
-        assignmentId: string
-        brawlhallaId: number
-        staleSections: ['ranked', 'stats']
-      }
-    })
-  | (LeaseFields & {
-      kind: 'interactive-player-refresh'
-      workClass: 'primary-monitoring'
-      payload: {
-        cohort: typeof recentlyViewedCohort
-        brawlhallaId: number
-        staleSections: ['ranked', 'stats']
-      }
-    })
-  | (LeaseFields & {
-      kind: 'interactive-player-refresh'
-      workClass: 'primary-monitoring'
-      payload: {
-        cohort: typeof rankedCoverageCohort
-        brawlhallaId: number
-        staleSections: ['ranked']
-      }
-    })
-  | (LeaseFields & {
-      kind: 'player-discovery-projection'
-      workClass: 'projection'
-      payload: { batchSize: number }
-    })
-  | (LeaseFields & {
-      kind: 'clan-discovery-projection'
-      workClass: 'projection'
-      payload: { batchSize: number }
-    })
-  | (LeaseFields & {
-      kind: 'discovery-reconciliation'
-      workClass: 'projection'
-      payload: { owner: DiscoveryOwner }
-    })
-  | (LeaseFields & {
-      kind: 'clan-refresh'
-      workClass: 'interactive'
-      payload: { clanId: number; staleSections: Array<'profile' | 'roster'> }
-    })
-  | (LeaseFields & {
-      kind: typeof clanWeeklySnapshotKind
-      workClass: 'maintenance'
-      payload: ClanWeeklySnapshotPayload
-    })
-  | (LeaseFields & {
-      kind: 'ranked-player-pulse'
-      workClass: 'primary-monitoring'
-      payload: { brawlhallaId: number }
-    })
-  | (LeaseFields & {
-      kind: 'player-name-verification'
-      workClass: 'maintenance'
-      payload: PlayerNameVerificationPayload
-    })
-  | (LeaseFields & {
-      kind: typeof rankingRetentionKind
-      workClass: 'maintenance'
-      payload: RankingRetentionPayload
-    })
-  | (LeaseFields & {
-      kind: typeof leaderboardDeepCrawlKind
-      workClass: 'leaderboard'
-      payload: LeaderboardDeepCrawlPayload
-    })
-  | (LeaseFields & {
-      kind: StatisticsCollectionKind
-      workClass: 'global-statistics'
-      payload: StatisticsCollectionPayload
-    })
-  | (LeaseFields & {
-      kind: StatisticsPublicationKind
-      workClass: 'global-statistics'
-      payload: StatisticsPublicationPayload
-    })
-  | (LeaseFields & {
-      kind: StatisticsLegendMetaPublicationKind
-      workClass: 'global-statistics'
-      payload: StatisticsLegendMetaPublicationPayload
-    })
-  | (LeaseFields & { kind: LeaderboardOperationKind; workClass: 'leaderboard'; payload: LeaderboardOperationPayload })
-  | (LeaseFields & { kind: 'esports-refresh'; workClass: 'maintenance'; payload: { brawlhallaId: number } })
-  | (LeaseFields & { kind: 'esports-sets-backfill'; workClass: 'maintenance'; payload: { brawlhallaId: number } })
 
 export type OperationFailure = {
   code: string
@@ -573,27 +460,4 @@ export interface DeadLetterOperations {
   inspectDeadLetter(operationId: string): Promise<DeadLetterInspection | null>
   replayDeadLetter(input: DeadLetterDispositionInput): Promise<DeadLetterDispositionResult>
   discardDeadLetter(input: DeadLetterDispositionInput): Promise<DeadLetterDispositionResult>
-}
-
-export interface RefreshOperationWorker {
-  inspectTelemetry(): Promise<OperationsTelemetrySnapshot>
-  claim(workerId: string, leaseMs: number, admission: AdmissionConfig, kind?: string): Promise<OperationLease | null>
-  listAwaitingInteractiveRefreshes(): Promise<string[]>
-  activateAdmittedInteractiveRefresh(operationId: string): Promise<TransitionResult>
-  renew(lease: OperationLease, leaseMs: number): Promise<RenewResult>
-  renewWithAuthority(lease: OperationLease, leaseMs: number): Promise<LeaseAuthorityResult>
-  beginInteractiveSection(
-    lease: Extract<OperationLease, { kind: 'interactive-player-refresh' | 'clan-refresh' }>,
-    section: 'ranked' | 'stats' | 'profile' | 'roster',
-  ): Promise<SectionCheckpointResult>
-  commitInteractiveSection(
-    lease: Extract<OperationLease, { kind: 'interactive-player-refresh' | 'clan-refresh' }>,
-    section: 'ranked' | 'stats' | 'profile' | 'roster',
-  ): Promise<TransitionResult>
-  commitProofEffect(lease: Lease<{ value: string }>): Promise<FencedResult>
-  discoveryLeaseActive(lease: Lease<unknown>): Promise<boolean>
-  retryAppliedEffect(lease: Lease<unknown>, retryDelayMs: number): Promise<TransitionResult>
-  defer(lease: OperationLease, failure: OperationFailure, retryDelayMs: number): Promise<TransitionResult>
-  complete(lease: OperationLease): Promise<TransitionResult>
-  fail(lease: OperationLease, failure: OperationFailure, retryDelayMs: number): Promise<TransitionResult>
 }

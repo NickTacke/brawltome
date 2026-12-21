@@ -1,4 +1,5 @@
-import type { OperationLease, WorkClass } from '../model'
+import type { Lease } from '../jobs/job-definition'
+import type { WorkClass } from '../model'
 
 export type OperationRow = {
   id: string
@@ -17,8 +18,7 @@ export type OperationRow = {
   scheduled_window_at: Date | null
 }
 
-// claim has already run this row through its job's parsePayload, which is what makes the kind and payload belong together
-export function toLease(row: OperationRow): OperationLease {
+export function toLease(row: OperationRow): Lease<unknown> {
   return {
     operationId: row.id,
     effectOperationId: row.effect_operation_id,
@@ -33,5 +33,5 @@ export function toLease(row: OperationRow): OperationLease {
     kind: row.kind,
     workClass: row.work_class,
     payload: row.payload,
-  } as OperationLease
+  }
 }

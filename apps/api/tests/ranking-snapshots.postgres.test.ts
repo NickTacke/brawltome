@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import type { LeaderboardOperationKind, OperationLease } from '@brawltome/queue'
+import type { LeaderboardOperationKind, Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import type {
   LeaderboardGenerationCandidate,
@@ -77,7 +77,7 @@ function operationKind(mode: LeaderboardMode): LeaderboardOperationKind {
 }
 
 function authorization(
-  lease: Extract<OperationLease, { workClass: 'leaderboard' }>,
+  lease: Lease<unknown>,
   scheduleWindowAt = lease.scheduleWindowAt,
 ): RankingPublicationAuthorization {
   if (lease.kind === 'leaderboard-deep-crawl') {
@@ -88,7 +88,7 @@ function authorization(
     operationId: lease.operationId,
     effectOperationId: lease.effectOperationId,
     operationKey: lease.operationKey,
-    operationKind: lease.kind,
+    operationKind: lease.kind as LeaderboardOperationKind,
     leaseOwner: lease.leaseOwner,
     leaseToken: lease.leaseToken,
     scheduleWindowAt,
@@ -1782,7 +1782,7 @@ describe('durable multi-mode collection operations', () => {
     })
 
     let admissionCalls = 0
-    let replacementLease: OperationLease | null = null
+    let replacementLease: Lease<unknown> | null = null
     const sourceCalls: string[] = []
 
     expect(

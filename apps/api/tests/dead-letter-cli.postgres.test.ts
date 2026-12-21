@@ -7,7 +7,7 @@ import { accountsModule, proofEffectStore } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import type { AdmissionConfig, OperationLease } from '@brawltome/queue'
+import type { AdmissionConfig, Lease, ProofEffectPayload } from '@brawltome/queue'
 import { createPostgresRefreshOperations, proofContract, queueModule } from '@brawltome/queue'
 import { rankingModule } from '@brawltome/ranking'
 import { createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
@@ -39,7 +39,7 @@ const admission: AdmissionConfig = {
   },
 }
 
-function requireLease(lease: OperationLease | null): OperationLease {
+function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
   if (!lease) {
     throw new Error('Expected an operation lease')
   }
@@ -76,7 +76,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
     maxAttempts: 1,
   })
 
-  let lease: OperationLease
+  let lease: Lease<unknown>
 
   for (;;) {
     const candidate = requireLease(await operations.claim('dead-letter-worker', 10_000, admission))
@@ -87,7 +87,7 @@ async function createDeadLetter(value = 'sensitive-payload') {
     }
 
     if (candidate.kind === 'proof') {
-      await operations.commitProofEffect(candidate)
+      await operations.commitProofEffect(candidate as Lease<ProofEffectPayload>)
     }
 
     await operations.complete(candidate)

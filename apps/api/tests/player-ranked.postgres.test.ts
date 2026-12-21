@@ -13,7 +13,7 @@ import {
   refreshCanonicalRankedPlayer,
   refreshRankedPlayerPulse,
 } from '@brawltome/player'
-import type { OperationLease, PostgresRefreshOperations } from '@brawltome/queue'
+import type { Lease, PostgresRefreshOperations } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import postgres from 'postgres'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
@@ -137,7 +137,7 @@ async function expireLease(operationId: string) {
   }
 }
 
-function effectFor(lease: OperationLease) {
+function effectFor(lease: Lease<unknown>) {
   return {
     operationId: lease.operationId,
     effectOperationId: lease.effectOperationId,

@@ -1,13 +1,5 @@
-import type {
-  DeadLetterReason,
-  OperationCohort,
-  OperationLease,
-  OperationsTelemetrySnapshot,
-  WorkClass,
-} from '../model'
+import type { DeadLetterReason, OperationCohort, OperationsTelemetrySnapshot, WorkClass } from '../model'
 import { leaderboardOperationKinds, operationCohorts, workClasses } from '../model'
-
-type OperationKind = OperationLease['kind']
 
 export type TelemetryReadings = {
   observedAt: Date
@@ -16,7 +8,7 @@ export type TelemetryReadings = {
   scheduleLateness: Array<{ kind: string; latenessMs: number }>
 }
 
-const scheduledKinds: OperationKind[] = [
+const scheduledKinds: string[] = [
   'proof',
   'interactive-player-refresh',
   ...leaderboardOperationKinds,
@@ -26,7 +18,7 @@ const scheduledKinds: OperationKind[] = [
 ]
 
 // only player refreshes run in cohorts, and only in these classes: a promoted background refresh turns interactive
-const cohortKind: OperationKind = 'interactive-player-refresh'
+const cohortKind = 'interactive-player-refresh'
 const cohortWorkClasses: ReadonlySet<WorkClass> = new Set(['interactive', 'primary-monitoring'])
 
 export function cohortOf(payload: unknown): OperationCohort {

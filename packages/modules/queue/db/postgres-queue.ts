@@ -6,7 +6,6 @@ import type {
   AdmissionConfig,
   CreateSchedule,
   OperationFailure,
-  OperationLease,
   PlayerRefreshSettled,
   TransitionResult,
 } from '../model'
@@ -81,7 +80,7 @@ export function createPostgresRefreshOperations(
       leaseMs: number,
       admission: AdmissionConfig,
       kind?: string,
-    ): Promise<OperationLease | null> {
+    ): Promise<Lease<unknown> | null> {
       // without them every due row would look like a kind no job runs
       if (!claimJobs) {
         throw new Error(`claim operation for worker ${workerId}: queue was built without jobs`)
@@ -99,19 +98,15 @@ export function createPostgresRefreshOperations(
 
     listAwaitingInteractiveRefreshes: () => listAwaitingInteractiveRefreshes(database),
 
-    renew: (lease: OperationLease, leaseMs: number) => renewLease(renewals, lease, leaseMs),
+    renew: (lease: Lease<unknown>, leaseMs: number) => renewLease(renewals, lease, leaseMs),
 
-    renewWithAuthority: (lease: OperationLease, leaseMs: number) => renewLeaseWithAuthority(renewals, lease, leaseMs),
+    renewWithAuthority: (lease: Lease<unknown>, leaseMs: number) => renewLeaseWithAuthority(renewals, lease, leaseMs),
 
-    beginInteractiveSection: (
-      lease: Extract<OperationLease, { kind: 'interactive-player-refresh' | 'clan-refresh' }>,
-      section: 'ranked' | 'stats' | 'profile' | 'roster',
-    ) => beginSection(database, lease, section),
+    beginInteractiveSection: (lease: Lease<unknown>, section: 'ranked' | 'stats' | 'profile' | 'roster') =>
+      beginSection(database, lease, section),
 
-    commitInteractiveSection: (
-      lease: Extract<OperationLease, { kind: 'interactive-player-refresh' | 'clan-refresh' }>,
-      section: 'ranked' | 'stats' | 'profile' | 'roster',
-    ) => commitSection(database, lease, section),
+    commitInteractiveSection: (lease: Lease<unknown>, section: 'ranked' | 'stats' | 'profile' | 'roster') =>
+      commitSection(database, lease, section),
 
     commitProofEffect: (lease: Lease<{ value: string }>) => commitProofEffect(database, lease, options.proofEffects),
 
@@ -120,12 +115,12 @@ export function createPostgresRefreshOperations(
     retryAppliedEffect: (lease: Lease<unknown>, retryDelayMs: number) =>
       retryAppliedEffect(database, lease, retryDelayMs),
 
-    defer: (lease: OperationLease, failure: OperationFailure, retryDelayMs: number) =>
+    defer: (lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) =>
       deferOperation(database, lease, failure, retryDelayMs),
 
-    complete: (lease: OperationLease) => completeOperation(database, lease),
+    complete: (lease: Lease<unknown>) => completeOperation(database, lease),
 
-    fail: (lease: OperationLease, failure: OperationFailure, retryDelayMs: number) =>
+    fail: (lease: Lease<unknown>, failure: OperationFailure, retryDelayMs: number) =>
       failOperation(database, lease, failure, retryDelayMs),
 
     inspectTelemetry: () => inspectTelemetry(database, options.operationKinds),

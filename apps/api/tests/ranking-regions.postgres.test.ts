@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import type { LeaderboardOperationKind, OperationLease } from '@brawltome/queue'
+import type { LeaderboardOperationKind, LeaderboardOperationPayload, Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import type {
   LeaderboardPageSource,
@@ -58,7 +58,7 @@ afterAll(async () => {
   await database?.drop()
 })
 
-type LeaderboardLease = Extract<OperationLease, { kind: LeaderboardOperationKind }>
+type LeaderboardLease = Lease<LeaderboardOperationPayload> & { kind: LeaderboardOperationKind }
 
 function authorizationOf(lease: LeaderboardLease, windowAt: Date | null): RankingPublicationAuthorization {
   return {
@@ -72,12 +72,12 @@ function authorizationOf(lease: LeaderboardLease, windowAt: Date | null): Rankin
   }
 }
 
-function requireLeaderboardLease(lease: OperationLease | null): LeaderboardLease {
+function requireLeaderboardLease(lease: Lease<unknown> | null): LeaderboardLease {
   if (lease?.kind !== 'leaderboard-1v1') {
     throw new Error('Expected a 1v1 leaderboard lease')
   }
 
-  return lease
+  return lease as LeaderboardLease
 }
 
 async function leaseScan(operations: ReturnType<typeof createTestQueue>, label: string): Promise<LeaderboardLease> {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { AdmissionConfig, OperationFailure, OperationLease } from '@brawltome/queue'
+import type { AdmissionConfig, Lease, OperationFailure, ProofEffectPayload } from '@brawltome/queue'
 import { retryDelayForAttempt } from '@brawltome/queue'
 import { LeaderboardSourceError } from '@brawltome/ranking'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
@@ -28,7 +28,7 @@ const admission: AdmissionConfig = {
 
 describe('refresh operations worker source retry', () => {
   test('correlates attempts in logs while keeping IDs out of metric labels and isolating exporter failure', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<ProofEffectPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -104,7 +104,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('reports lease_lost when the failure transition is fenced', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<ProofEffectPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -149,7 +149,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('still reports the attempt as a retry when recording the failure rejects', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<ProofEffectPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -197,7 +197,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('logs failed attempts with safe structured failure codes instead of free text', async () => {
-    const lease: OperationLease = {
+    const lease: Lease<ProofEffectPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -265,7 +265,7 @@ describe('refresh operations worker source retry', () => {
     const delays: number[] = []
 
     for (const attemptNumber of [1, 2, 3]) {
-      const lease: OperationLease = {
+      const lease: Lease<ProofEffectPayload> = {
         operationId: crypto.randomUUID(),
         effectOperationId: crypto.randomUUID(),
         effectCreatedAt: new Date().toISOString(),
@@ -285,7 +285,7 @@ describe('refresh operations worker source retry', () => {
         {
           claim: async () => lease,
           renew: async () => 'renewed' as const,
-          fail: async (_lease: OperationLease, _failure: OperationFailure, retryDelayMs: number) => {
+          fail: async (_lease: Lease<unknown>, _failure: OperationFailure, retryDelayMs: number) => {
             delays.push(retryDelayMs)
 
             return 'transitioned' as const
@@ -328,7 +328,7 @@ describe('refresh operations worker source retry', () => {
   })
 })
 
-function proofLeaseOf(operationKey: string): OperationLease {
+function proofLeaseOf(operationKey: string): Lease<ProofEffectPayload> {
   return {
     operationId: crypto.randomUUID(),
     effectOperationId: crypto.randomUUID(),
@@ -358,7 +358,7 @@ describe('refresh operations worker failure handling', () => {
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      fail: async (_lease: OperationLease, failure: OperationFailure) => {
+      fail: async (_lease: Lease<unknown>, failure: OperationFailure) => {
         failures.push(failure)
 
         return 'transitioned' as const

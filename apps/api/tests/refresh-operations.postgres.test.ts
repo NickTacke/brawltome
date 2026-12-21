@@ -16,7 +16,7 @@ import {
   rankedPlayerPulseContract,
   reconcilePrimaryMonitoring,
 } from '@brawltome/player'
-import type { OperationLease, PlayerRefreshSettled } from '@brawltome/queue'
+import type { Lease, PlayerRefreshSettled, ProofEffectPayload } from '@brawltome/queue'
 import { acceptOperation, proofContract, queueModule, SourceAdmissionLimitedError } from '@brawltome/queue'
 import { leaderboardCollectionContract, reconcileLeaderboardSchedule } from '@brawltome/ranking'
 import { createStatisticsReservations } from '@brawltome/statistics'
@@ -56,12 +56,7 @@ const testAdmission = {
   },
 } as const
 
-function requireLease(lease: OperationLease | null): OperationLease
-function requireLease<K extends OperationLease['kind']>(
-  lease: OperationLease | null,
-  expectedKind: K,
-): Extract<OperationLease, { kind: K }>
-function requireLease(lease: OperationLease | null, expectedKind?: OperationLease['kind']): OperationLease {
+function requireLease<Payload = unknown>(lease: Lease<unknown> | null, expectedKind?: string): Lease<Payload> {
   if (!lease) {
     throw new Error('Expected an operation lease')
   }
@@ -70,7 +65,7 @@ function requireLease(lease: OperationLease | null, expectedKind?: OperationLeas
     throw new Error(`Expected a ${expectedKind} lease`)
   }
 
-  return lease
+  return lease as Lease<Payload>
 }
 
 async function settleWithin<T>(label: string, promise: Promise<T>, timeoutMs = 1_000): Promise<T> {
@@ -424,7 +419,7 @@ describe('durable Refresh Operations', () => {
     await listener.unlisten()
 
     const worker = createTestQueue({ database })
-    const lease = requireLease(await worker.claim('worker-a', 1_000, testAdmission), 'proof')
+    const lease = requireLease<ProofEffectPayload>(await worker.claim('worker-a', 1_000, testAdmission), 'proof')
 
     expect(await worker.commitProofEffect(lease)).toBe('applied')
     await expire(lease.operationId)
@@ -463,11 +458,11 @@ describe('durable Refresh Operations', () => {
       provenance: { source: 'integration-test' },
     })
 
-    const stale = requireLease(await operations.claim('worker-a', 1_000, testAdmission), 'proof')
+    const stale = requireLease<ProofEffectPayload>(await operations.claim('worker-a', 1_000, testAdmission), 'proof')
 
     await expire(stale.operationId)
     expect(await operations.commitProofEffect(stale)).toBe('lease-lost')
-    const current = requireLease(await operations.claim('worker-b', 1_000, testAdmission), 'proof')
+    const current = requireLease<ProofEffectPayload>(await operations.claim('worker-b', 1_000, testAdmission), 'proof')
 
     expect(current.leaseToken).toBeGreaterThan(stale.leaseToken)
     expect(await operations.complete(stale)).toBe('lease-lost')
@@ -929,7 +924,7 @@ describe('durable Refresh Operations', () => {
     ]
 
     expect(new Set(leases.map(({ kind }) => kind))).toEqual(
-      new Set<OperationLease['kind']>([
+      new Set([
         'proof',
         'interactive-player-refresh',
         'ranked-player-pulse',
@@ -1659,8 +1654,8 @@ describe('durable Refresh Operations', () => {
     expect(await operations.materializeDueSchedules()).toMatchObject({ occurrencesCreated: 2 })
 
     const leases = [
-      requireLease(await operations.claim('shared-prefix-1', 10_000, testAdmission), 'proof'),
-      requireLease(await operations.claim('shared-prefix-2', 10_000, testAdmission), 'proof'),
+      requireLease<ProofEffectPayload>(await operations.claim('shared-prefix-1', 10_000, testAdmission), 'proof'),
+      requireLease<ProofEffectPayload>(await operations.claim('shared-prefix-2', 10_000, testAdmission), 'proof'),
     ]
 
     expect(new Set(leases.map(({ operationKey }) => operationKey)).size).toBe(2)
@@ -1702,7 +1697,7 @@ describe('durable Refresh Operations', () => {
       claimers.map((claimer, index) => claimer.claim(`background-${index}`, 10_000, admission)),
     )
 
-    const backgroundLeases = concurrentClaims.filter((lease): lease is OperationLease => lease !== null)
+    const backgroundLeases = concurrentClaims.filter((lease): lease is Lease<unknown> => lease !== null)
 
     expect(backgroundLeases).toHaveLength(3)
     expect(backgroundLeases.every(({ workClass }) => workClass === 'maintenance')).toBe(true)
@@ -1845,7 +1840,7 @@ describe('durable Refresh Operations', () => {
       boundedReplicas.map((replica, index) => replica.claim(`bounded-${index}`, 10_000, admission)),
     )
 
-    const boundedLeases = boundedClaims.filter((lease): lease is OperationLease => lease !== null)
+    const boundedLeases = boundedClaims.filter((lease): lease is Lease<unknown> => lease !== null)
 
     expect(boundedLeases).toHaveLength(1)
     expect(boundedLeases[0].workClass).toBe('maintenance')
@@ -1911,7 +1906,7 @@ type EffectFixture = {
   // an activated operation of this kind, claimable by kind
   create: (operations: Operations) => Promise<string>
   // the durable row the executor leaves behind when its effect lands
-  recordEffect: (control: ControlClient, lease: OperationLease) => Promise<void>
+  recordEffect: (control: ControlClient, lease: Lease<unknown>) => Promise<void>
 }
 
 const allKindsWithEffects = [
@@ -1927,7 +1922,7 @@ const allKindsWithEffects = [
   'player-name-verification',
   'player-discovery-projection',
   'discovery-reconciliation',
-] as const satisfies ReadonlyArray<OperationLease['kind']>
+] as const
 
 type KindWithEffects = (typeof allKindsWithEffects)[number]
 
@@ -2119,7 +2114,7 @@ async function reserveInteractiveClan(): Promise<string> {
 
 async function recordInteractiveSection(
   control: ControlClient,
-  lease: OperationLease,
+  lease: Lease<unknown>,
   section: 'ranked' | 'profile',
 ): Promise<void> {
   await control`
@@ -2130,7 +2125,7 @@ async function recordInteractiveSection(
 
 async function recordNothing(): Promise<void> {}
 
-async function recordProofEffect(control: ControlClient, lease: OperationLease): Promise<void> {
+async function recordProofEffect(control: ControlClient, lease: Lease<unknown>): Promise<void> {
   await control`
     INSERT INTO accounts.proof_effects (operation_key, operation_id, lease_token, effect_value)
     VALUES (${lease.operationKey}, ${lease.effectOperationId}, ${lease.leaseToken},
