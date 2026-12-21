@@ -2,16 +2,16 @@
 
 ```ts
 createClient({ key }) // the client all calls are on
-createClient({ baseUrl }) // another address for the API
-createClient({ fetch }) // your own `fetch`
+createClient({ key, baseUrl }) // another address for the API
+createClient({ key, fetch }) // your own `fetch`
 ```
 
 ## Upload
 
 ```ts
-uploadReplay(file) // send a file, and get its parse
+uploadReplay(file) // send a `Blob` or bytes, and get the parse
 getParse(id) // how far it is
-waitForParse(id, options) // the parse, once it is done or failed
+waitForParse(id, options) // the parse, once it is done, failed or expired
 ```
 
 ## Read
@@ -33,8 +33,8 @@ waitForReplay(id, options) // the same, once it is ready or failed
 
 ```ts
 const options = {
-  intervalMs: 10_000, // how often it asks
-  timeoutMs: 300_000, // when it gives up, with a `TimeoutError`
+  intervalMs: 10_000, // how often it asks, 10 seconds if left out
+  timeoutMs: 300_000, // when it throws a `TimeoutError`, never if left out
   signal: request.signal, // stops when this aborts
 }
 ```
@@ -67,7 +67,7 @@ const options = {
 error.code // one of the codes below
 error.status // the HTTP status
 error.message // what went wrong, in words
-error.retryAfterSeconds // how long to wait, when there is a limit
+error.retryAfterSeconds // how long to wait after a rate or daily limit
 error.data // what else the API said
 ```
 
@@ -76,7 +76,7 @@ error.data // what else the API said
 ```ts
 'UNAUTHORIZED' // 401, the key is missing or wrong
 'KEY_REVOKED' // 401, the key was revoked
-'RATE_LIMITED' // 429, too many requests
+'RATE_LIMITED' // 429, too many requests; a `waitFor` call sits it out
 'DAILY_LIMIT' // 429, no uploads left today
 'TOO_MANY_PENDING' // 429, 50 files still wait on their parse
 'FILE_TOO_LARGE' // 413, the file is over 2 MiB

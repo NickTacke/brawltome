@@ -41,11 +41,7 @@ export function useViewerOnDemand() {
     setIsStarted(true)
   }
 
-  // also takes back a play that waits for the match
-  const pause = () => {
-    waiting.current = undefined
-    viewer.current?.pause()
-  }
+  const pause = useCallback(() => viewer.current?.pause(), [])
 
   return { isStarted, isDrawn, onDraw, attach, run, pause, start: () => setIsStarted(true) }
 }

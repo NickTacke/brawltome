@@ -1,5 +1,5 @@
 import { ReplayViewer } from '@brawltome/replay-viewer'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CodePanel } from './CodePanel'
 import type { ReplayStatesData, StateName } from './replay-states'
 import { answerCode, answerIn, failures, noteOf, waysThere } from './replay-states'
@@ -32,26 +32,27 @@ function StateGroup({ label, states, isWide, picked, onPick }: StateGroupProps) 
 export function ReplayStates({ data }: { data: ReplayStatesData }) {
   const [state, setState] = useState<StateName>('ready')
   const onDemand = useViewerOnDemand()
+  const { isDrawn, pause } = onDemand
+  const isHidden = state !== 'ready'
 
-  const pick = (picked: StateName) => {
-    setState(picked)
-
-    if (picked !== 'ready') {
-      onDemand.pause()
+  // once it is drawn: a match that still loads plays when the reader comes back to it
+  useEffect(() => {
+    if (isHidden && isDrawn) {
+      pause()
     }
-  }
+  }, [isHidden, isDrawn, pause])
 
   return (
     <div className="player">
       <div className="player-stage">
-        <div hidden={state !== 'ready'}>
+        <div hidden={isHidden}>
           <ViewerStage onDemand={onDemand} viewer={{}} />
         </div>
         {state !== 'ready' && <ReplayViewer key={state} replay={answerIn(state, data.match)} />}
       </div>
       <div className="player-controls">
-        <StateGroup label="What getReplay answers" states={waysThere} picked={state} onPick={pick} />
-        <StateGroup label="Or why there is nothing to play" states={failures} isWide picked={state} onPick={pick} />
+        <StateGroup label="What getReplay answers" states={waysThere} picked={state} onPick={setState} />
+        <StateGroup label="Or why there is nothing to play" states={failures} isWide picked={state} onPick={setState} />
         <p className="player-note">{noteOf(state)}</p>
       </div>
       <CodePanel label="Console" code={answerCode(state, data)} />

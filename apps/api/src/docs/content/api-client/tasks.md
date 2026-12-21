@@ -1,6 +1,7 @@
 ## Feed the viewer
 
-One route takes the file, one answers the viewer. The viewer asks again by itself until the match is ready.
+One route takes the file, one answers the viewer. The viewer asks again by itself until the match
+is ready. [Pass errors on](/docs/guides/replays#pass-errors-on), so it can say when a replay isn't found.
 
 ```ts server.ts
 // POST /replays, with the file as the body
@@ -43,23 +44,24 @@ patch-not-supported
 ```ts stats.ts
 const { match, stats } = await brawltome.getData(id)
 
-for (const { slot, kos, damageDealt } of stats) {
+for (const { slot, kos, deaths } of stats) {
   const player = match.players.find(
     (one) => one.slot === slot,
   )
 
-  console.log({ name: player?.name, kos, damageDealt })
+  console.log({ name: player?.name, kos, deaths })
 }
 ```
 
 ```ts Console
-{ name: 'Player A', kos: 1, damageDealt: 261.9 }
-{ name: 'Player B', kos: 3, damageDealt: 617.26 }
+{ name: 'Player A', kos: 3, deaths: 1 }
+{ name: 'Player B', kos: 1, deaths: 3 }
 ```
 
 ## Find every KO
 
-A timeline lists what happened, each at its step. `killer` and `player` are slots.
+A timeline lists what happened, each at its step. `killer` and `player` are slots, and `killer`
+is null when nobody scored the KO.
 
 ```ts knockouts.ts
 const timeline = await brawltome.getTimeline(id)

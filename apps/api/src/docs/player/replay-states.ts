@@ -3,7 +3,7 @@ import { formatValue } from './format-value'
 
 export type StateName = Exclude<ReplayAnswer['state'], 'failed'> | ReplayFailureReason
 
-// the client's match, with one field more than the viewer reads
+// the client's match has more fields than the viewer reads; this is the one that changes here
 type ExampleMatch = ReplayMatchInput & { isCustom: boolean }
 
 export type ReplayStatesData = {
@@ -40,9 +40,9 @@ function matchFor(reason: ReplayFailureReason, match: ExampleMatch): ExampleMatc
     case 'art-failed':
       return match
     case 'no-art':
-      return { ...match, queue: null, isRanked: false }
+      return { ...match, queue: 'unranked', isRanked: false }
     case 'no-timeline':
-      return { ...match, queue: null, isRanked: false, isCustom: true }
+      return { ...match, queue: 'custom', isRanked: false, isCustom: true }
     case 'parse-failed':
     case 'patch-not-supported':
     case 'expired':

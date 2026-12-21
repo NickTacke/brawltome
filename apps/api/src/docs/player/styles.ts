@@ -32,6 +32,7 @@ main .player-note { margin: var(--space-8) 0 0; font-size: var(--text-small); li
 
 @media (max-width: 359px) {
   .player-overlays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .player-overlays.is-wide { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (min-width: 1440px) {

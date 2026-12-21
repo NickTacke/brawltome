@@ -33,11 +33,17 @@ describe('the api-client page', () => {
     expect(await clientPage()).toContain('<a href="https://discord.gg/ft5CJyjkkS">Discord</a>')
   })
 
-  test('shows every call and error code in the README', async () => {
-    const readme = await Bun.file(new URL('../../../packages/api-client/README.md', import.meta.url)).text()
+  // the call list as a reader sees it, a line of code each
+  const shownLines = async () => {
     const html = await clientPage()
     const list = html.slice(html.indexOf('<div class="options">'), html.indexOf('</main>'))
-    const shown = [...list.matchAll(/<li><code>(.*?)<\/code>/g)].map(([, code]) => code.replaceAll(/<[^>]+>/g, ''))
+
+    return [...list.matchAll(/<li><code>(.*?)<\/code>/g)].map(([, code]) => code.replaceAll(/<[^>]+>/g, ''))
+  }
+
+  test('shows every call and error code in the README', async () => {
+    const readme = await Bun.file(new URL('../../../packages/api-client/README.md', import.meta.url)).text()
+    const shown = await shownLines()
     const calls = [...readme.matchAll(/^\| `(\w+)\(/gm)].map(([, name]) => name)
     const codeCells = [...readme.matchAll(/^\| ((?:`[A-Z_]+`(?:, )?)+) \|/gm)].map(([, cell]) => cell)
     const codes = codeCells.flatMap((cell) => [...cell.matchAll(/[A-Z_]+/g)].map(([code]) => code))
@@ -57,6 +63,19 @@ describe('the api-client page', () => {
     expect(documented.filter((name) => !['state', 'reason', 'failed'].includes(name)).toSorted()).toEqual(
       names.toSorted(),
     )
+
+    const shown = await shownLines()
+
+    expect(failures.filter(({ name }) => !shown.some((line) => line.includes(name)))).toEqual([])
+    expect(await clientPage()).toContain('id="why-a-replay-failed"')
+  })
+
+  test('shows every wait option', async () => {
+    const shown = await shownLines()
+
+    for (const option of ['intervalMs', 'timeoutMs', 'signal']) {
+      expect(shown.some((line) => line.startsWith(`${option}:`))).toBe(true)
+    }
   })
 
   test('prints a console block beside the task it belongs to', async () => {
