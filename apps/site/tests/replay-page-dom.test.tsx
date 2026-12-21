@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
@@ -34,15 +34,21 @@ let globalsBefore: Map<string, PropertyDescriptor | undefined>
 let root: Root
 let container: HTMLElement
 let timelineAnswer: () => Response
+let artAnswer: () => Promise<Response>
+
+// the art never arrives, so the viewer waits on its first frame
+const neverAnswers = () => new Promise<Response>(() => {})
+
+beforeEach(() => {
+  artAnswer = neverAnswers
+})
 
 beforeAll(async () => {
   globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
 
   GlobalRegistrator.register()
 
-  // the art never arrives, so the viewer waits on its first frame
-  const answer = async (url: string) =>
-    String(url).includes('/timeline/') ? timelineAnswer() : new Promise<Response>(() => {})
+  const answer = async (url: string) => (String(url).includes('/timeline/') ? timelineAnswer() : artAnswer())
 
   Object.assign(globalThis, {
     IS_REACT_ACT_ENVIRONMENT: true,
@@ -153,6 +159,29 @@ describe('the match page with ?page=new', () => {
     expect(seekLine()?.textContent).toContain('0:00')
     expect(container.querySelector('canvas')).toBeNull()
     expect(hasSection('string-tree')).toBe(false)
+  })
+
+  test('leaves no room for pictures while the art fails to load', async () => {
+    const report = spyOn(globalThis, 'reportError').mockImplementation(() => {})
+
+    const hover = () =>
+      act(async () => {
+        seekLine()?.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 0 }))
+      })
+
+    artAnswer = async () => new Response('', { status: 404 })
+    await open(match)
+    await hover()
+    report.mockRestore()
+
+    expect(container.textContent).toContain("Couldn't draw this match.")
+    expect(seekLine()?.querySelector('canvas')).toBeNull()
+
+    artAnswer = neverAnswers
+    await act(async () => container.querySelector<HTMLElement>('.btv-retry')?.click())
+    await hover()
+
+    expect(seekLine()?.querySelector('canvas')).not.toBeNull()
   })
 
   test('says so while the match is drawn, and when that failed', async () => {

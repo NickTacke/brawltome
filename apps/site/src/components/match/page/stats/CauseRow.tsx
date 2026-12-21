@@ -1,7 +1,8 @@
 import { formatDamage, momentClock } from '../../match-format'
-import { clipOfOpening } from '../clips/clip'
+import { clipToKo } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
 import type { MatchStory, StoryOpening } from '../match-story'
+import { koAfter } from './kill-chances'
 import { MarkText } from './MarkText'
 import { markPress, markStyle } from './mark-look'
 import type { LedgerRow } from './opening-ledger'
@@ -14,20 +15,21 @@ type OpeningMarkProps = { opening: StoryOpening; story: MatchStory; longest: num
 // one opening, as wide as its damage and named after the hit it began with
 function OpeningMark({ opening, story, longest, isTabStop }: OpeningMarkProps) {
   const mark = useClipMarks()
-  const { isKo, damage, startMs, attacker, hits } = opening
+  const { damage, startMs, attacker, hits } = opening
+  const ko = koAfter(story, opening)
   const code = hits[0]?.code ?? ''
 
   return (
     <button
       type="button"
       tabIndex={isTabStop ? 0 : -1}
-      aria-label={`${momentClock(startMs)}, ${code} for ${formatDamage(damage)}${isKo ? ', KO' : ''}`}
+      aria-label={`${momentClock(startMs)}, ${code} for ${formatDamage(damage)}${ko ? ', KO' : ''}`}
       className={`h-full min-w-1 ${markPress}`}
       style={{
         width: `calc((100% - ${roomAfter}) * ${damage / longest})`,
-        ...markStyle(attacker, isKo ? 'ko' : 'hit'),
+        ...markStyle(attacker, ko ? 'ko' : 'hit'),
       }}
-      {...mark([clipOfOpening(story, opening)])}
+      {...mark([clipToKo(story, opening, ko)])}
     >
       <MarkText>{code}</MarkText>
     </button>
@@ -64,20 +66,18 @@ function Bar({ way, openings, damage, longest, story }: BarProps) {
 
 // a real minus sign, as wide as the plus in tabular figures
 function formatNet(damage: number): string {
-  const rounded = Math.round(damage)
-
-  if (rounded > 0) {
-    return `+${rounded}`
+  if (damage > 0) {
+    return `+${damage}`
   }
 
-  return rounded < 0 ? `−${Math.abs(rounded)}` : '0'
+  return damage < 0 ? `−${Math.abs(damage)}` : '0'
 }
 
 type CauseRowProps = { row: LedgerRow; longest: number; story: MatchStory }
 
 // a way to get the first hit: what it won the player over what it cost them
 export function CauseRow({ row, longest, story }: CauseRowProps) {
-  const netLook = Math.round(row.netDamage) > 0 ? 'text-strong' : 'text-soft'
+  const netLook = row.netDamage > 0 ? 'text-strong' : 'text-soft'
 
   return (
     <div className="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 max-sm:grid-cols-1">

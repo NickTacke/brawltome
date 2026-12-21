@@ -1,10 +1,13 @@
 import type { RefObject } from 'react'
 import { useEffect, useState } from 'react'
 
-// how far below the screen the figure starts loading, so its pictures are there when it scrolls in
+// how far off the figure starts loading, so its pictures are there when it scrolls in
 const margin = '800px'
 
-// true once the element has come near the screen, and from then on
+// marks a list that scrolls on its own. the margin round the screen says nothing of what such a list still hides
+export const ownScroll = { 'data-own-scroll': true }
+
+// true once the element has come near the screen, or near what its list shows, and from then on
 export function useNearView(ref: RefObject<Element | null>): boolean {
   const [isNear, setIsNear] = useState(false)
 
@@ -21,7 +24,7 @@ export function useNearView(ref: RefObject<Element | null>): boolean {
           setIsNear(true)
         }
       },
-      { rootMargin: margin },
+      { root: element.closest('[data-own-scroll]'), rootMargin: margin },
     )
 
     observer.observe(element)

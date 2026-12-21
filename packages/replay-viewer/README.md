@@ -85,6 +85,7 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
+| `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
 
 ### Playback
 
@@ -179,7 +180,8 @@ replay itself stays where it is. Size the canvas first; the view is cut to its s
 const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y: 0, width: 1600, height: 900 } })
 ```
 
-It returns `false` while some of the art is still loading, so draw it again a little later.
+It returns `false` while some of the art is still loading, so draw it again a little later. It also stays `false` when
+the canvas has no size or the match's art failed to load, which `onArtStateChange` tells.
 
 | Option | |
 | --- | --- |
@@ -233,9 +235,9 @@ itself.
 ## Fullscreen
 
 The stage fills the screen, whatever its shape: a wider or taller screen shows more of the level. The control bar and
-the page's `children` lie over its bottom edge. While the match plays they go after 2.5 seconds without a movement, a
-press or a key, and the pointer goes with them. On a touch screen the first tap brings them back and the next one
-pauses.
+the page's `children` lie over its bottom edge, which fades into `--btv-background`. While the match plays they go after
+2.5 seconds without a movement, a press, a scroll or a key, and the pointer goes with them. On a touch screen the first
+tap only brings them back.
 
 ## Styling
 

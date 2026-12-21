@@ -16,6 +16,7 @@ import {
 import type { FollowUpNode } from '../strings/follow-up-node'
 import type { PlacedEnd, PlacedMove, Strand, StrandLayout } from '../strings/strand-layout'
 import { layoutStrands } from '../strings/strand-layout'
+import type { StringRun } from '../strings/string-run'
 import { useBoxWidth } from '../strings/use-box-width'
 import { markPress, markStyle } from './mark-look'
 
@@ -85,7 +86,7 @@ function End({ end }: { end: PlacedEnd }) {
 // scrolls
 const smallestScale = 0.85
 
-// a thick bundle of ribbons reaches this far past its row, in px; as the padding round the tree
+// a thick bundle of ribbons or a focus ring reaches this far past its row, in px; as the padding round the tree
 const bleed = 6
 // a tree wider than this gets two columns
 const wideTree = 600
@@ -101,10 +102,10 @@ function layoutFor(starter: FollowUpNode, boxWidth: number): StrandLayout {
   return fits ? roomy : layoutStrands(starter, tightTreeSizes, measureChip)
 }
 
-type StringTreeProps = { starter: FollowUpNode; slot: number; clipsAt: (startsMs: number[]) => Clip[] }
+type StringTreeProps = { starter: FollowUpNode; slot: number; clipsOf: (runs: StringRun[]) => Clip[] }
 
 // everything that followed one starter: each string is a ribbon through the moves it went through
-export function StringTree({ starter, slot, clipsAt }: StringTreeProps) {
+export function StringTree({ starter, slot, clipsOf }: StringTreeProps) {
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const boxWidth = useBoxWidth(box)
   const { width, height, strands, moves, ends } = layoutFor(starter, boxWidth)
@@ -113,7 +114,7 @@ export function StringTree({ starter, slot, clipsAt }: StringTreeProps) {
   return (
     <div
       ref={setBox}
-      className="overflow-x-auto overflow-y-hidden py-[6px] [scrollbar-width:none]"
+      className="-mx-[6px] overflow-x-auto overflow-y-hidden p-[6px] [scrollbar-width:none]"
       style={{ height: height * scale + bleed * 2 }}
     >
       <div className="relative origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
@@ -123,7 +124,7 @@ export function StringTree({ starter, slot, clipsAt }: StringTreeProps) {
           ))}
         </svg>
         {moves.map((move) => (
-          <Move key={`${move.x}-${move.y}`} move={move} slot={slot} clips={clipsAt(move.node.startsMs)} />
+          <Move key={`${move.x}-${move.y}`} move={move} slot={slot} clips={clipsOf(move.node.runs)} />
         ))}
         {ends.map((end) => (
           <End key={`${end.x}-${end.y}`} end={end} />

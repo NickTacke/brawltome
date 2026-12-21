@@ -22,6 +22,17 @@ const ViewerReplay = lazy(() => import('./viewer/ViewerReplay').then((module) =>
 const widePage =
   'xl:relative xl:left-1/2 xl:w-[min(calc(100vw-3.5625rem-8rem),102.5rem)] xl:-translate-x-1/2 ultrawide:w-[min(calc(100vw-3.5625rem-8rem),127.5rem)]'
 
+// as tall as the replay with its tools, its bar and the lead beside or under it, so the page doesn't move when they come
+function ViewerRoom() {
+  return (
+    <div className="@container">
+      <div data-viewer-room className="pb-[14.4rem] @[40rem]:pb-[5.5rem]">
+        <div className="aspect-video" />
+      </div>
+    </div>
+  )
+}
+
 type MatchPageProps = { match: MatchDetailContract; insights: MatchInsights; isViewer?: boolean }
 
 export function MatchPage({ match, insights, isViewer = false }: MatchPageProps) {
@@ -65,7 +76,7 @@ export function MatchPage({ match, insights, isViewer = false }: MatchPageProps)
         <div className={mainColumn}>
           <div data-column-piece="replay" className={`${columnPiece} max-xl:order-2`}>
             {isViewer ? (
-              <Suspense fallback={<div className="aspect-video" />}>
+              <Suspense fallback={<ViewerRoom />}>
                 <ViewerReplay match={match} insights={insights} art={art} selectedSlot={picked.slot} />
               </Suspense>
             ) : (

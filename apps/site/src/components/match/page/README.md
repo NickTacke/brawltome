@@ -22,7 +22,7 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
 - open the one small player when it is pointed at or focused, and
 - play the clip in the replay at the top of the page when it is pressed, with a button there that leads back.
 
-The replay stops when it is scrolled out of view, so only one of the two is ever drawn.
+The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
 Marks look the same in every section (`stats/mark-look.ts`): in the colour of who hit, tinted for a hit, solid for one
 that took a stock, an outline for one past 150 that was lived through, and grey for a miss.
