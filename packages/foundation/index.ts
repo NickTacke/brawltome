@@ -12,5 +12,6 @@ export {
   publicProcedure,
   type RequestContext,
 } from './procedures'
+export { createReadCache } from './read-cache'
 export type { ParseBoundedIntegerOptions, ParsePositiveIntegerOptions } from './validation'
 export { parseBoundedInteger, parsePositiveInteger, requirePositiveInteger } from './validation'
