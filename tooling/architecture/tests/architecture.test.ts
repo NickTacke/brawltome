@@ -182,6 +182,24 @@ describe('dependency architecture', () => {
     expect(rulesFor(testImport)).toEqual([])
   })
 
+  it('applies the tooling-only rule to imports inside the same package', () => {
+    const sourceImport = withImport('@fixture/game-data', '@fixture/game-data/migrations')
+
+    const testImport = withImport('@fixture/game-data', '@fixture/game-data/migrations', {
+      file: 'packages/game-data/tests/migrate.test.ts',
+    })
+
+    for (const fixture of [sourceImport, testImport]) {
+      fixture.workspaces.find(({ name }) => name === '@fixture/game-data')?.exports.push('./migrations')
+    }
+
+    expect(checkArchitecture(sourceImport, policy).violations).toEqual([
+      expect.objectContaining({ rule: 'tooling-only-import', file: 'packages/game-data/src/violation.ts' }),
+    ])
+
+    expect(rulesFor(testImport)).toEqual([])
+  })
+
   it('allows tooling-only exports in tooling and test files and rejects them in apps and modules', () => {
     const migrationsImport = '@fixture/game-data/migrations'
     const dependency = { dependency: '@fixture/game-data' }
