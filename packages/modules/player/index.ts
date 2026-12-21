@@ -163,6 +163,19 @@ export {
   selectCanonicalPlayerName,
 } from './reference'
 export {
+  type AdmittableRequester,
+  type InteractivePlayerRefreshRequest,
+  type RequesterAdmission,
+  type RequesterResolution,
+  requestInteractivePlayerRefresh,
+} from './refresh/interactive-refresh'
+export {
+  desktopPlayerRefreshKey,
+  type PlayerRefreshPlan,
+  type PlayerRefreshSection,
+  planPlayerRefresh,
+} from './refresh/refresh-plan'
+export {
   createSteamPlayerEvidenceResolver,
   type SteamPlayerEvidence,
   type SteamPlayerEvidenceResolver,

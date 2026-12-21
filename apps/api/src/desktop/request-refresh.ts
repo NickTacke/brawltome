@@ -1,9 +1,9 @@
 import type { RefreshOutcomeContract } from '@brawltome/contracts'
 import type { PlayerRefreshReservations } from '@brawltome/player'
-import { sourceBudgetOpen } from '@brawltome/player'
+import { desktopPlayerRefreshKey, requestInteractivePlayerRefresh, sourceBudgetOpen } from '@brawltome/player'
 import type { PostgresRequestAdmission } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
-import { requestInteractivePlayerRefresh } from '../interactive-player-refresh'
+import { admittableRequester } from '../refresh-requester'
 
 // desktop refreshes stop at this share of the V0 window, so the rest stays for people on the site
 export const opponentRefreshMaxUsageRatio = 0.75
@@ -39,13 +39,6 @@ function refreshStateOf(refresh: RefreshOutcomeContract): DesktopRefreshState {
   return unavailable
 }
 
-// the key the 0.1.4 overlay route builds, so a lookup from either app joins the same refresh
-function dedupeKeyOf(brawlhallaId: number, lastSuccessAt: Date | null): string {
-  const lastSuccessMs = lastSuccessAt?.getTime() ?? 0
-
-  return `desktop-player:${brawlhallaId}:ranked:${lastSuccessMs}`
-}
-
 export function createDesktopRefresher(dependencies: DesktopRefresherDependencies): DesktopRefresher {
   const { playerRefreshReservations, requestAdmission, telemetry } = dependencies
 
@@ -69,12 +62,12 @@ export function createDesktopRefresher(dependencies: DesktopRefresherDependencie
   async function request(input: Parameters<DesktopRefresher['request']>[0]): Promise<DesktopRefreshState> {
     const refresh = await requestInteractivePlayerRefresh({
       brawlhallaId: input.brawlhallaId,
-      dedupeKey: dedupeKeyOf(input.brawlhallaId, input.lastSuccessAt),
+      dedupeKey: desktopPlayerRefreshKey(input.brawlhallaId, input.lastSuccessAt),
       staleSections: ['ranked'],
       provenance: { source: 'desktop-api' },
       playerRefreshReservations,
-      requestAdmission,
-      resolveActor: () => ({ kind: 'desktop', ip: input.clientIp }),
+      hasAdmission: (reservationKey) => requestAdmission.hasActorReservation(reservationKey),
+      resolveRequester: () => admittableRequester(requestAdmission, { kind: 'desktop', ip: input.clientIp }),
       onError: (error) => telemetry.logger.error('desktop.refresh.failed', error),
     })
 

@@ -1,10 +1,10 @@
 import type { DesktopRankedLookupContract } from '@brawltome/contracts'
 import { desktopRankedLookupInputSchema, parseDesktopRankedLookupOutput } from '@brawltome/contracts'
 import type { PlayerReferenceQueries, PlayerRefreshReservations, RankedPlayerQueries } from '@brawltome/player'
-import { mapPlayerRankedProfile } from '@brawltome/player'
+import { desktopPlayerRefreshKey, mapPlayerRankedProfile, requestInteractivePlayerRefresh } from '@brawltome/player'
 import type { ActorAdmission } from '@brawltome/request-admission'
 import { Hono } from 'hono'
-import { requestInteractivePlayerRefresh } from '../interactive-player-refresh'
+import { admittableRequester } from '../refresh-requester'
 
 const maxConcurrentDesktopLookups = 32
 
@@ -18,10 +18,6 @@ interface DesktopRankedRouteDependencies {
   rankedPlayers: Pick<RankedPlayerQueries, 'byId'>
   playerRefreshReservations: PlayerRefreshReservations
   requestAdmission: ActorAdmission
-}
-
-function timestamp(value: Date | null | undefined): number {
-  return value?.getTime() ?? 0
 }
 
 function clientIp(headers: Headers): string {
@@ -78,12 +74,16 @@ export function createDesktopRankedRoutes(dependencies: DesktopRankedRouteDepend
         ? ({ outcome: 'notNeeded', retry: { kind: 'none' } } as const)
         : await requestInteractivePlayerRefresh({
             brawlhallaId: input.data.brawlhallaId,
-            dedupeKey: `desktop-player:${input.data.brawlhallaId}:ranked:${timestamp(rankedProfile?.lastSuccessAt)}`,
+            dedupeKey: desktopPlayerRefreshKey(input.data.brawlhallaId, rankedProfile?.lastSuccessAt),
             staleSections: ['ranked'],
             provenance: { source: 'desktop-api' },
             playerRefreshReservations: dependencies.playerRefreshReservations,
-            requestAdmission: dependencies.requestAdmission,
-            resolveActor: () => ({ kind: 'desktop', ip: clientIp(context.req.raw.headers) }),
+            hasAdmission: (reservationKey) => dependencies.requestAdmission.hasActorReservation(reservationKey),
+            resolveRequester: () =>
+              admittableRequester(dependencies.requestAdmission, {
+                kind: 'desktop',
+                ip: clientIp(context.req.raw.headers),
+              }),
           })
 
     const response: DesktopRankedLookupContract = parseDesktopRankedLookupOutput({

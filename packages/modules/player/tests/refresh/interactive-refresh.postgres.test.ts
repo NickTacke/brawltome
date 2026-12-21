@@ -1,15 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import {
-  createPlayerRefreshReservations,
-  createRankedCoverageRefreshes,
-  interactivePlayerRefreshContract,
-  playerModule,
-} from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
-import type { ActorAdmission, ActorAdmissionResult } from '@brawltome/request-admission'
-import { requestInteractivePlayerRefresh } from '../src/interactive-player-refresh'
+import { playerModule } from '../../index'
+import { interactivePlayerRefreshContract } from '../../jobs/interactive-player-refresh-contract'
+import { createPlayerRefreshReservations } from '../../jobs/player-refresh-reservation'
+import { createRankedCoverageRefreshes } from '../../jobs/ranked-coverage-refreshes'
+import type { RequesterAdmission } from '../../refresh/interactive-refresh'
+import { requestInteractivePlayerRefresh } from '../../refresh/interactive-refresh'
 
 const admission = {
   totalConcurrency: 4,
@@ -31,12 +29,6 @@ const admission = {
   },
 } as const
 
-const admittingActors: ActorAdmission = {
-  admitActor: async () => ({ outcome: 'admitted' }),
-  admitActorOnce: async () => ({ outcome: 'admitted' }),
-  hasActorReservation: async () => false,
-}
-
 const verificationRequired = { outcome: 'verificationRequired', retry: { kind: 'verify' } } as const
 const askAgainShortly = { outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 2 } } as const
 
@@ -52,8 +44,8 @@ afterAll(async () => {
 
 type VisitorOptions = {
   staleSections?: Array<'ranked' | 'stats'>
-  resolveActor?: Parameters<typeof requestInteractivePlayerRefresh>[0]['resolveActor']
-  admission?: ActorAdmissionResult
+  resolveRequester?: Parameters<typeof requestInteractivePlayerRefresh>[0]['resolveRequester']
+  admission?: RequesterAdmission
   // collects the reservation keys the actor was charged under
   charges?: string[]
   // the reservations the request sees, to stage a refresh that appears after its first look
@@ -70,15 +62,16 @@ function visitorRefresh(brawlhallaId: number, options: VisitorOptions = {}) {
     staleSections,
     provenance: { source: 'interactive-api' },
     playerRefreshReservations: options.reservations ?? createPlayerRefreshReservations(database),
-    requestAdmission: {
-      ...admittingActors,
-      admitActor: async (_actor, reservationKey) => {
-        options.charges?.push(reservationKey)
+    hasAdmission: async () => false,
+    resolveRequester:
+      options.resolveRequester ??
+      (() => ({
+        admit: async (reservationKey) => {
+          options.charges?.push(reservationKey)
 
-        return actorAdmission
-      },
-    },
-    resolveActor: options.resolveActor ?? (() => ({ kind: 'verified-anonymous', ip: '203.0.113.7' })),
+          return actorAdmission
+        },
+      })),
   })
 }
 
@@ -137,7 +130,9 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
   test('leaves a queued coverage refresh alone for a request that fails verification', async () => {
     const coverageId = await queueCoverage(1004)
 
-    expect(await visitorRefresh(1004, { resolveActor: () => verificationRequired })).toEqual(verificationRequired)
+    expect(await visitorRefresh(1004, { resolveRequester: () => ({ refusal: verificationRequired }) })).toEqual(
+      verificationRequired,
+    )
 
     expect(await readOperation(coverageId)).toMatchObject({
       work_class: 'primary-monitoring',
@@ -194,7 +189,10 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
   test('lets an unverified visitor wait on a queued refresh that already covers their sections', async () => {
     const coverageId = await queueCoverage(1008)
 
-    const outcome = await visitorRefresh(1008, { staleSections: ['ranked'], resolveActor: () => verificationRequired })
+    const outcome = await visitorRefresh(1008, {
+      staleSections: ['ranked'],
+      resolveRequester: () => ({ refusal: verificationRequired }),
+    })
 
     expect(outcome).toMatchObject({ outcome: 'alreadyRefreshing', operationId: coverageId })
   })
