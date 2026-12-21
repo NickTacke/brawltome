@@ -22,14 +22,15 @@ const publishedReader: Record<string, string> = {
 const src = join(import.meta.dir, '..', 'src')
 
 function hashOf(file: string): string {
-  const hash = createHash('sha256').update(readFileSync(join(src, file))).digest('hex')
+  const bytes = readFileSync(join(src, file))
+  const hash = createHash('sha256').update(bytes).digest('hex')
 
   return hash.slice(0, 16)
 }
 
 test('src is still the reader published viewers bundle', () => {
   const files = readdirSync(src)
-  const changedOrAdded = files.filter((file) => hashOf(file) !== publishedReader[file])
+  const changedOrAdded = files.filter((file) => !(file in publishedReader) || hashOf(file) !== publishedReader[file])
   const removed = Object.keys(publishedReader).filter((file) => !files.includes(file))
 
   // when this fails on purpose: copy the 0.3.0 reader into tests/published-reader/ with
