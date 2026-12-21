@@ -340,7 +340,7 @@ async function writeMatch(
       is_custom = excluded.is_custom, has_teams = excluded.has_teams, has_team_damage = excluded.has_team_damage,
       stocks = excluded.stocks, duration_ms = excluded.duration_ms, is_reliable = excluded.is_reliable,
       failed_checks = excluded.failed_checks, unchecked = excluded.unchecked, timeline_key = excluded.timeline_key,
-      has_timeline = excluded.has_timeline, parsed_at = clock_timestamp()
+      has_timeline = excluded.has_timeline
   `
 
   await transaction`DELETE FROM replays.match_players WHERE match_id = ${matchId}`

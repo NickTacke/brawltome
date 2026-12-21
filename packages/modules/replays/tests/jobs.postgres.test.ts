@@ -302,6 +302,35 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     ])
   })
 
+  test('a reparse keeps the time the match was first read', async () => {
+    const replay = fakeReplay()
+
+    await uploadAs(await playerAccount(1001), replay.bytes)
+
+    const first = await claimJob(deps, report)
+
+    await completeJob(deps, {
+      jobId: first?.jobId as string,
+      leaseToken: first?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    await database.sql`UPDATE replays.matches SET parsed_at = '2026-01-02T03:04:05Z'`
+    await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${replay.digest}, 'reparse')`
+
+    const second = await claimJob(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
+
+    await completeJob(deps, {
+      jobId: second?.jobId as string,
+      leaseToken: second?.leaseToken as string,
+      line: makeLine(),
+    })
+
+    const [match] = await database.sql<Array<{ parsedAt: Date }>>`SELECT parsed_at AS "parsedAt" FROM replays.matches`
+
+    expect(match?.parsedAt.toISOString()).toBe('2026-01-02T03:04:05.000Z')
+  })
+
   test('a teammate uploading the same file while it is being stored joins the match', async () => {
     const replay = fakeReplay()
     const owner = await playerAccount(1001)
