@@ -31,6 +31,7 @@ export {
   type ReplayLook,
   type ReplayObject,
   type ReplayPlayerState,
+  type ReplayStage,
   type ReplayTimelineInput,
   timelineFromReplay,
 } from './replay-timeline.ts'

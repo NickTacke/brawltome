@@ -1,7 +1,7 @@
 // the replay api's timeline (GET /v1/replay-api/parses/{id}/timeline, version 1) and its conversion to the line shape
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
-import type { BoxFrame, Launch, StageGeometry } from './planned.ts'
+import type { BoxFrame, Launch } from './planned.ts'
 import type { LineObject, Timeline } from './timeline.ts'
 
 type Series<Value> = Array<[number, Value]>
@@ -53,6 +53,41 @@ export type ReplayObject = {
 
 export type ReplayEvent = { step: number; type: string }
 
+// [x1, y1, x2, y2]
+type CollisionLine = [number, number, number, number]
+
+// the level as the game uses it, in level units, y down, read at `step`
+export type ReplayStage = {
+  step: number
+  // [type, name], such as [1, 'HardCollision']
+  collisionTypes: Array<[number, string]>
+  // from and to are left out when the line was there from `step` or to the end. a moving line has [step, ...line]
+  // keys, straight between them, held at the last
+  collisions: Array<{
+    type: number
+    line: CollisionLine
+    from?: number
+    to?: number
+    moves?: Array<[number, ...CollisionLine]>
+  }>
+  // [x, y, initial], initial for where the match starts
+  respawns: Array<[number, number, boolean]>
+  // [x, y, width, height]
+  cameraBounds: [number, number, number, number]
+  // where a player in hitstun is knocked out; one not in hitstun has extra more past each side that isn't hard, and
+  // past the top when softTop
+  blastZones?: {
+    left: number
+    top: number
+    right: number
+    bottom: number
+    extra: number
+    hardLeft: boolean
+    hardRight: boolean
+    softTop: boolean
+  }
+}
+
 // what this package reads of a ReplayTimeline. @brawltome/api-client's ReplayTimeline fits it as it is
 export type ReplayTimelineInput = {
   version?: number
@@ -68,7 +103,8 @@ export type ReplayTimelineInput = {
   objects?: ReplayObject[]
   objectAnimations?: AnimationName[]
   objectLooks?: ReplayLook[]
-  stage?: StageGeometry
+  // null from older parser versions. not read into the Timeline yet, so cameraBoundsOf still works from the players
+  stage?: ReplayStage | null
   hitboxes?: BoxFrame[]
   hurtboxes?: BoxFrame[]
   launches?: Launch[]
@@ -125,10 +161,6 @@ function positionsOf(positions: ReplayTimelineInput['positions']): Timeline['pos
 // the planned fields are passed on only when the timeline carries them
 function plannedOf(replay: ReplayTimelineInput): Partial<Timeline> {
   const planned: Partial<Timeline> = {}
-
-  if (replay.stage) {
-    planned.stage = replay.stage
-  }
 
   if (replay.hitboxes) {
     planned.hitboxes = replay.hitboxes

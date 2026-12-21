@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { ReplayTimelineInput } from '../src/index.ts'
-import { cameraTrack, objectsAt, poseAt, timelineFromReplay } from '../src/index.ts'
-import { replayTimeline } from './replay-timeline-fixture.ts'
+import { cameraBoundsOf, cameraTrack, objectsAt, poseAt, timelineFromReplay } from '../src/index.ts'
+import { replayStage, replayTimeline } from './replay-timeline-fixture.ts'
 
 describe('timelineFromReplay', () => {
   test("takes the api client's ReplayTimeline as it is", () => {
@@ -64,9 +64,16 @@ describe('timelineFromReplay', () => {
 
     expect('stage' in plain || 'hitboxes' in plain || 'launches' in plain).toBe(false)
 
-    const stage = { cameraBounds: { x: 0, y: 0, width: 10, height: 10 } }
-    const withStage = timelineFromReplay({ ...replayTimeline(), stage })
+    const hitboxes = [{ step: 20, slot: 1, shapes: [] }]
 
-    expect(withStage.stage).toBe(stage)
+    expect(timelineFromReplay({ ...replayTimeline(), hitboxes }).hitboxes).toBe(hitboxes)
+  })
+
+  test("leaves the api's stage out of the timeline, so the camera bounds still come from the players", () => {
+    const plain = timelineFromReplay(replayTimeline())
+    const withStage = timelineFromReplay({ ...replayTimeline(), stage: replayStage() })
+
+    expect('stage' in withStage).toBe(false)
+    expect(cameraBoundsOf(withStage)).toEqual(cameraBoundsOf(plain))
   })
 })

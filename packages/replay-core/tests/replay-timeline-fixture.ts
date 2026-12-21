@@ -1,4 +1,5 @@
 import type { ReplayTimeline } from '@brawltome/api-client'
+import type { ReplayStage } from '../src/index.ts'
 
 // a short match of two players in the replay api's shape: player 1 walks right and is knocked out at step 60, player 2
 // stands still holding a sword
@@ -114,5 +115,44 @@ export function replayTimeline(): ReplayTimeline {
     ],
     objectAnimations: [{ class: 'a_DashForward', name: 'Ready' }],
     objectLooks: [],
+  }
+}
+
+// the stage as the api passes it on from the parser: a floor, and a platform that moves while it's there
+export function replayStage(): ReplayStage {
+  return {
+    step: 2,
+    collisionTypes: [
+      [1, 'HardCollision'],
+      [2, 'SoftCollision'],
+    ],
+    collisions: [
+      { type: 1, line: [0, 400, 1000, 400.5] },
+      {
+        type: 2,
+        line: [5, 6, 7, 8],
+        from: 50,
+        to: 90,
+        moves: [
+          [50, 5, 6, 7, 8],
+          [89, 15.5, 6, 17.5, 8],
+        ],
+      },
+    ],
+    respawns: [
+      [100, -20.5, true],
+      [300, 0, false],
+    ],
+    cameraBounds: [-1280, -546.35, 4800, 2700],
+    blastZones: {
+      left: -2000,
+      top: -1046.35,
+      right: 4240,
+      bottom: 2653.65,
+      extra: 200,
+      hardLeft: true,
+      hardRight: false,
+      softTop: true,
+    },
   }
 }

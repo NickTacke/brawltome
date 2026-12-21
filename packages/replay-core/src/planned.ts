@@ -1,6 +1,7 @@
-// what bh-native will record later and the replay api will then carry: the level's geometry, positions every step,
-// hit and hurt boxes, and launches. none of it is in the timeline yet. these shapes are the plan, so a viewer can be
-// built for them now; they may still change before the api ships them, each as a new timeline field
+// what bh-native will record later and the replay api will then carry: positions every step, hit and hurt boxes, and
+// launches. none of it is in the timeline yet. these shapes are the plan, so a viewer can be built for them now; they
+// may still change before the api ships them, each as a new timeline field. StageGeometry is the level as
+// cameraBoundsOf and a viewer read it; the api's own stage (ReplayStage) isn't read into it yet
 import type { Rect } from './geometry.ts'
 
 // a collision line of the level, in level units, y down. a soft one is a platform a player can drop through
