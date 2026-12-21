@@ -1,5 +1,5 @@
-import type { PrimaryPlayerVerificationJobDependencies } from '@brawltome/accounts'
-import { createPrimaryPlayerVerificationJob, proofEffectState } from '@brawltome/accounts'
+import type { AccountsJobDependencies } from '@brawltome/accounts'
+import { createAccountsJobs } from '@brawltome/accounts'
 import type { BhApiClient, BhApiClientOptions } from '@brawltome/bhapi'
 import type { ClanJobDependencies, ClanSource } from '@brawltome/clan'
 import { createClanJobs } from '@brawltome/clan'
@@ -9,8 +9,7 @@ import type { EsportsJobDependencies } from '@brawltome/esports'
 import { createEsportsJobs } from '@brawltome/esports'
 import type { PlayerJobDependencies, PrimaryMonitoringSnapshot } from '@brawltome/player'
 import { createPlayerJobs } from '@brawltome/player'
-import type { JobDefinition, ProofEffectPayload, SourceAdmitter } from '@brawltome/queue'
-import { completeWithProofEffect, defineJob, proofContract } from '@brawltome/queue'
+import type { JobDefinition, SourceAdmitter } from '@brawltome/queue'
 import type { RankingJobDependencies } from '@brawltome/ranking'
 import { createRankingJobs } from '@brawltome/ranking'
 import type { StatisticsJobDependencies } from '@brawltome/statistics'
@@ -28,7 +27,7 @@ export type WorkerClanDependencies = Omit<ClanJobDependencies, 'createAdmittedSo
   createBrawlhallaClient: BrawlhallaClientFactory<ClanSource>
 }
 
-export type WorkerAccountsDependencies = PrimaryPlayerVerificationJobDependencies & {
+export type WorkerAccountsDependencies = AccountsJobDependencies & {
   primaryMonitoring: { readSnapshot(): Promise<PrimaryMonitoringSnapshot> }
 }
 
@@ -100,35 +99,16 @@ function createPlayerWorkerJobs(
   })
 }
 
-// a proof row with a primary-player key is a verification written before the kind existed, or a replay of one
-function createProofJob(
-  primaryPlayerVerification: JobDefinition<ProofEffectPayload>,
-): JobDefinition<ProofEffectPayload> {
-  return defineJob<ProofEffectPayload>({
-    ...proofContract,
-    failureCode: 'proof_execution_failed',
-    effectState: proofEffectState,
-    run(lease, tools) {
-      if (lease.operationKey.startsWith('primary-player:')) {
-        return primaryPlayerVerification.run(lease, tools)
-      }
-
-      return completeWithProofEffect(lease, tools)
-    },
-  })
-}
-
 export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<JobDefinition<unknown>> {
-  const primaryPlayerVerification = createPrimaryPlayerVerificationJob(dependencies.accounts)
+  const { accounts, createEvidenceResolver, primaryMonitoring } = dependencies.accounts
 
   return [
     ...createRankingJobs(dependencies.ranking),
     ...createDiscoveryJobs(dependencies.discovery),
     ...createClanWorkerJobs(dependencies.clan),
-    ...createPlayerWorkerJobs(dependencies.player, dependencies.accounts.primaryMonitoring),
+    ...createPlayerWorkerJobs(dependencies.player, primaryMonitoring),
     ...createStatisticsJobs(dependencies.statistics),
     ...createEsportsJobs(dependencies.esports),
-    primaryPlayerVerification,
-    createProofJob(primaryPlayerVerification),
+    ...createAccountsJobs({ accounts, createEvidenceResolver }),
   ]
 }
