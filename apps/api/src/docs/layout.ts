@@ -1,3 +1,4 @@
+import { iconCredit, renderIcon } from './icons'
 import { escapeHtml } from './markdown'
 import { renderMethod } from './method'
 import type { NavigationGroup, NavigationPage } from './navigation'
@@ -37,7 +38,8 @@ function renderSectionLinks(page: NavigationPage): string {
 
 function renderPageLink(page: NavigationPage, currentPage: NavigationPage): string {
   const isCurrent = page.slug === currentPage.slug
-  const link = `<a href="${pathOf(page.slug)}"${isCurrent ? ' aria-current="page"' : ''}>${escapeHtml(page.content.title)}</a>`
+  const current = isCurrent ? ' aria-current="page"' : ''
+  const link = `<a href="${pathOf(page.slug)}"${current}>${page.icon ? renderIcon(page.icon) : ''}<span>${escapeHtml(page.content.title)}</span></a>`
 
   return isCurrent ? `<li>${link}${renderSectionLinks(page)}</li>` : `<li>${link}</li>`
 }
@@ -49,7 +51,7 @@ function renderNavigation(input: LayoutInput): string {
     return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
   })
 
-  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}<p class="sidebar-foot"><a href="/docs/openapi.json">OpenAPI document</a></p></nav>`
+  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}${iconCredit}<p class="sidebar-foot"><a href="/docs/openapi.json"><span>OpenAPI document</span></a></p></nav>`
 }
 
 // the checkbox opens the menu on a phone without script, so it sits before the header and the menu it styles;
@@ -57,9 +59,9 @@ function renderNavigation(input: LayoutInput): string {
 function renderTopBar(): string {
   return `<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-label="Menu" aria-controls="navigation">
 <header class="top-bar">
-<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome" width="28" height="32"><span>API</span></a>
+<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome API" width="28" height="32"></a>
 <div class="top-bar-tools">
-<button class="search-open" type="button" hidden>Search <kbd>/</kbd></button>
+<button class="search-open" type="button" hidden>${renderIcon('magnifier')}<span>Search</span><kbd>/</kbd></button>
 <label class="menu-label" for="menu-toggle">Menu</label>
 </div>
 </header>`
@@ -103,6 +105,7 @@ export function renderLayout(input: LayoutInput): string {
 <a class="skip" href="#content">Skip to content</a>
 ${renderTopBar()}
 ${renderNavigation(input)}
+<div class="frame" aria-hidden="true"></div>
 <main id="content"${mainClass}>
 ${content.html}
 ${renderPager(input)}

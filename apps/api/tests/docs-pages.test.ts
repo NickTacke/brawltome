@@ -150,6 +150,14 @@ describe('docs pages', () => {
     expect(sidebarOf(area.html)).toContain(`${areaPath}#upload-a-replay`)
   })
 
+  test('gives each API area an icon in the sidebar, and no other page', async () => {
+    const { html } = await fetchPage(areaPath)
+    const sidebar = html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
+    const iconLinks = sidebar.match(/<a href="\/docs[^"#]*"[^>]*><svg class="icon"/g) ?? []
+
+    expect(iconLinks).toEqual([`<a href="${areaPath}" aria-current="page"><svg class="icon"`])
+  })
+
   test('puts the menu checkbox before the bar and the menu it opens', async () => {
     const { html } = await fetchPage(areaPath)
     const checkbox = html.indexOf('id="menu-toggle"')
@@ -183,7 +191,7 @@ describe('docs pages', () => {
     const { html } = await fetchPage('/docs')
     const logo = await app.fetch(new Request('http://api.test/docs/logo.png'))
 
-    expect(html).toContain('<img src="/docs/logo.png" alt="BrawlTome"')
+    expect(html).toContain('<img src="/docs/logo.png" alt="BrawlTome API"')
     expect(logo.status).toBe(200)
     expect(logo.headers.get('content-type')).toBe('image/png')
   })
