@@ -15,7 +15,7 @@ const weighedPlayersFloor = 5
 
 export type SeasonSamples = {
   current: PickSample
-  // null when nobody was collected last season
+  // null when too few players were collected last season to compare with
   last: PickSample | null
   // players on the ladder per region, as some regions are collected far more fully than others
   ladderPlayers: ReadonlyMap<RankedRegion, number>
@@ -48,7 +48,11 @@ function worldwideShare(
   const estimates = weights.map(({ region, weight }) => ({ weight, ...estimateShare(sample, legendId, region) }))
 
   return {
-    share: estimates.reduce((sum, { weight, share }) => sum + weight * share, 0),
+    // the weights can add up to a hair over one
+    share: Math.min(
+      estimates.reduce((sum, { weight, share }) => sum + weight * share, 0),
+      1,
+    ),
     variance: estimates.reduce((sum, { weight, variance }) => sum + weight * weight * variance, 0),
   }
 }

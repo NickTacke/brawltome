@@ -11,7 +11,7 @@ const legendPicksSchema = z
     scope: z.enum(legendScopes),
     // the average player's share of games on the legend, so somebody who plays a lot doesn't count for more
     share,
-    // the same last season, null when nobody was collected then
+    // the same last season, null when too few players were collected then
     lastShare: share.nullable(),
     // a smaller change than this can be chance
     changeMargin: z.number().nonnegative().nullable(),
@@ -23,6 +23,8 @@ const seasonLegendSchema = z
     legendNameKey: z.string().min(1),
     name: z.string().min(1),
     weapons: z.tuple([z.string().min(1), z.string().min(1)]),
+    // the players who picked it, so nobody reads much into a handful of them
+    players: z.int().positive(),
     games: z.int().positive(),
     winRate: share,
     // how far that is above what the same players win over all their games

@@ -7,14 +7,18 @@ import { readSeasonLegends } from './read-season-legends'
 const seasonLegendsLifetimeMs = 60 * 60 * 1000
 
 export function createStatisticsProcedures({ database }: ModuleRuntime) {
-  const cachedSeasonLegends = createReadCache(() => readSeasonLegends(database), seasonLegendsLifetimeMs)
+  // checked before it is kept, so an answer the route can't give never replaces a good one
+  const cachedSeasonLegends = createReadCache(
+    async () => seasonLegendsSchema.parse(await readSeasonLegends(database)),
+    seasonLegendsLifetimeMs,
+  )
 
   const seasonLegends = internalProcedure
     .route({
       method: 'GET',
       path: '/legends/season',
       operationId: 'statistics.seasonLegends',
-      summary: "Each legend's pick rate against last season and its win rate, among platinum and diamond players",
+      summary: "Each legend's pick rate against last season and its win rate, among players from diamond up",
       tags: ['statistics'],
     })
     .output(seasonLegendsSchema)

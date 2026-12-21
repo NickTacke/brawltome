@@ -4,12 +4,11 @@ import type { SeasonPicks } from '@brawltome/player'
 
 export type CollectedPlayer = {
   brawlhallaId: number
+  region?: SeasonPicks['region'] | 'MOON'
   rating?: number
   observedAt: string
   legends: SeasonPicks['legends']
 }
-
-type Bracket = 'Platinum' | 'Diamond+'
 
 // thirty players whose game counts fell on that day, which is how a season start is found
 export async function insertReset({ sql }: Database, { firstId, day }: { firstId: number; day: string }) {
@@ -30,12 +29,12 @@ export async function insertReset({ sql }: Database, { firstId, day }: { firstId
 
 export async function insertRefreshedPlayer(
   { sql }: Database,
-  { brawlhallaId, rating = 1900, observedAt, legends }: CollectedPlayer,
+  { brawlhallaId, region = 'EU', rating = 2100, observedAt, legends }: CollectedPlayer,
 ) {
   await sql`
     INSERT INTO players.ranked_profiles
       (brawlhalla_id, player_name, checked_at, last_success_at, region, rating, peak_rating, tier, wins, games)
-    VALUES (${brawlhallaId}, 'Player', ${observedAt}, ${observedAt}, 'EU', ${rating}, ${rating}, 'Platinum 1', 1, 2)
+    VALUES (${brawlhallaId}, 'Player', ${observedAt}, ${observedAt}, ${region}, ${rating}, ${rating}, 'Diamond', 1, 2)
   `
 
   for (const [ordinal, { legendId, games, wins }] of legends.entries()) {
@@ -47,7 +46,7 @@ export async function insertRefreshedPlayer(
   }
 }
 
-export async function insertGeneration({ sql }: Database): Promise<string> {
+async function insertGeneration({ sql }: Database): Promise<string> {
   const id = randomUUID()
 
   await sql`
@@ -63,11 +62,13 @@ export async function insertGeneration({ sql }: Database): Promise<string> {
   return id
 }
 
-// one board of europe with the ranked observation of each of its players
-export async function insertCollectedBoard(
-  { sql }: Database,
-  { generationId, bracket, players }: { generationId: string; bracket: Bracket; players: CollectedPlayer[] },
+// a run of its own that collected one region, with the ranked observation of each player
+export async function insertCollectedRun(
+  database: Database,
+  { region = 'EU', players }: { region?: SeasonPicks['region']; players: CollectedPlayer[] },
 ) {
+  const { sql } = database
+  const generationId = await insertGeneration(database)
   const cohortId = randomUUID()
 
   await sql`
@@ -75,16 +76,16 @@ export async function insertCollectedBoard(
       (id, generation_id, tracer_key, methodology_version, source_snapshot_id, source_generation_id,
        source_observed_at, region, bracket, sample_cap, minimum_evidence_players, eligible_players,
        selected_players, evidence_state)
-    VALUES (${cohortId}, ${generationId}, ${`${generationId}:EU:${bracket}`}, 'full-launch-cohort-v2', ${randomUUID()},
-      ${randomUUID()}, now(), 'EU', ${bracket}, 750, 125, 125, 125, 'ready')
+    VALUES (${cohortId}, ${generationId}, ${`${generationId}:${region}:Diamond+`}, 'full-launch-cohort-v2', ${randomUUID()},
+      ${randomUUID()}, now(), ${region}, 'Diamond+', 750, 125, 125, 125, 'ready')
   `
 
-  for (const [index, { brawlhallaId, rating = 1900, observedAt, legends }] of players.entries()) {
+  for (const [index, { brawlhallaId, rating = 2100, observedAt, legends }] of players.entries()) {
     const ordinal = index + 1
 
     await sql`
       INSERT INTO statistics.cohort_members (cohort_id, brawlhalla_id, ordinal, source_rating, selection_hash)
-      VALUES (${cohortId}, ${brawlhallaId}, ${ordinal}, 1900, ${ordinal.toString(16).padStart(64, '0')})
+      VALUES (${cohortId}, ${brawlhallaId}, ${ordinal}, 2100, ${ordinal.toString(16).padStart(64, '0')})
     `
 
     await sql`

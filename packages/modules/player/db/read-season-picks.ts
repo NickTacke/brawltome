@@ -3,10 +3,12 @@ import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
 
 type SeasonFilter = { startsAt: string; ratingFloor: number }
+type PicksFilter = SeasonFilter & { knownIds: number[] }
 
 export type SeasonPicks = {
   brawlhallaId: number
   region: RankedRegion
+  rating: number
   observedAt: Date
   legends: Array<{ legendId: number; games: number; wins: number }>
 }
@@ -14,24 +16,26 @@ export type SeasonPicks = {
 type SeasonPicksRow = {
   brawlhalla_id: number
   region: RankedRegion
+  rating: number
   observed_at: Date
   legends: SeasonPicks['legends']
 }
 
-// the 1v1 games per legend of every player refreshed this season and rated at least the floor
+// the 1v1 games per legend of every player refreshed this season and rated at least the floor. known players come back
+// at any rating, so whoever knows them from elsewhere can see that they dropped
 export async function readSeasonPicks(
   database: Database,
-  { startsAt, ratingFloor }: SeasonFilter,
+  { startsAt, ratingFloor, knownIds }: PicksFilter,
 ): Promise<SeasonPicks[]> {
   const rows = await database.sql<SeasonPicksRow[]>`
-    SELECT profile.brawlhalla_id, profile.region, profile.last_success_at AS observed_at,
+    SELECT profile.brawlhalla_id, profile.region, profile.rating, profile.last_success_at AS observed_at,
            jsonb_agg(jsonb_build_object(
              'legendId', legend.legend_id, 'games', legend.games, 'wins', legend.wins
            )) AS legends
     FROM players.ranked_profiles profile
     JOIN players.ranked_legends legend USING (brawlhalla_id)
     WHERE profile.last_success_at >= ${startsAt}
-      AND profile.rating >= ${ratingFloor}
+      AND (profile.rating >= ${ratingFloor} OR profile.brawlhalla_id = ANY(${knownIds}::int[]))
       AND profile.region = ANY(${[...rankedRegions]}::text[])
       AND legend.games > 0
     GROUP BY profile.brawlhalla_id
@@ -40,6 +44,7 @@ export async function readSeasonPicks(
   return rows.map((row) => ({
     brawlhallaId: row.brawlhalla_id,
     region: row.region,
+    rating: row.rating,
     observedAt: row.observed_at,
     legends: row.legends,
   }))

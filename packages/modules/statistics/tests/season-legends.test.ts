@@ -8,6 +8,8 @@ import { countedPlayers, samplePicks } from '../domain/pick-sample'
 const ada = 1
 const bodvar = 2
 
+const ratingFloor = 2000
+
 const monday = new Date('2026-12-21T12:00:00.000Z')
 const tuesday = new Date('2026-12-22T12:00:00.000Z')
 
@@ -21,7 +23,7 @@ function player(region: Region, played: Played, changes: Partial<SeasonPicks> = 
 
   const legends = played.map(([legendId, games, wins]) => ({ legendId, games, wins }))
 
-  return { brawlhallaId: nextId, region, observedAt: monday, legends, ...changes }
+  return { brawlhallaId: nextId, region, rating: 2100, observedAt: monday, legends, ...changes }
 }
 
 function crowd(region: Region, count: number, played: Played): SeasonPicks[] {
@@ -33,8 +35,16 @@ describe('countedPlayers', () => {
     const older = player('EU', [[ada, 20, 10]])
     const newer = { ...older, region: 'US-E' as const, observedAt: tuesday }
 
-    expect(countedPlayers([newer], [older])).toEqual([newer])
-    expect(countedPlayers([older], [newer])).toEqual([newer])
+    expect(countedPlayers(ratingFloor, [newer], [older])).toEqual([newer])
+    expect(countedPlayers(ratingFloor, [older], [newer])).toEqual([newer])
+  })
+
+  test('leaves out a player who has dropped below the floor since', () => {
+    const before = player('EU', [[ada, 20, 10]], { rating: ratingFloor })
+    const after = { ...before, rating: ratingFloor - 1, observedAt: tuesday }
+
+    expect(countedPlayers(ratingFloor, [before])).toEqual([before])
+    expect(countedPlayers(ratingFloor, [before], [after])).toEqual([])
   })
 
   test('needs ten games over all legends', () => {
@@ -43,7 +53,7 @@ describe('countedPlayers', () => {
       [bodvar, 4, 2],
     ])
 
-    expect(countedPlayers([enough, player('EU', [[ada, 9, 9]])])).toEqual([enough])
+    expect(countedPlayers(ratingFloor, [enough, player('EU', [[ada, 9, 9]])])).toEqual([enough])
   })
 })
 
@@ -63,7 +73,7 @@ describe('legendWins', () => {
 
     const wins = legendWins([strong, even])
 
-    expect(wins.get(ada)).toMatchObject({ games: 20, winRate: 0.7 })
+    expect(wins.get(ada)).toMatchObject({ players: 2, games: 20, winRate: 0.7 })
     expect(wins.get(ada)?.winEdge).toBeCloseTo(0.05, 10)
     expect(wins.get(ada)?.winEdgeMargin).toBeCloseTo(1.96 / 20, 10)
     expect(wins.get(bodvar)?.winEdge).toBeCloseTo(-0.05, 10)
@@ -115,6 +125,39 @@ describe('legendShares', () => {
       lastShare: null,
       changeMargin: null,
     })
+  })
+
+  test('the margin of the worldwide change follows how each region is weighed', () => {
+    const europe = [...crowd('EU', 20, [[ada, 10, 5]]), ...crowd('EU', 20, [[bodvar, 10, 5]])]
+    const brazil = [...crowd('BRZ', 5, [[ada, 10, 5]]), ...crowd('BRZ', 5, [[bodvar, 10, 5]])]
+    const players = [...europe, ...brazil]
+    const [worldwide] = legendShares(samplesOf(players, players, { EU: 3000, BRZ: 1000 }), ada)
+
+    // half of the players each way, in both regions and both seasons
+    const europeVariance = (40 * 0.25) / 39 / 40
+    const brazilVariance = (10 * 0.25) / 9 / 10
+    const variance = 0.75 * 0.75 * europeVariance + 0.25 * 0.25 * brazilVariance
+
+    expect(worldwide?.changeMargin).toBeCloseTo(1.96 * Math.sqrt(2 * variance), 10)
+  })
+
+  test('leaves a region out of both seasons when it was hardly collected in the last', () => {
+    const now = [...crowd('EU', 20, [[ada, 10, 5]]), ...crowd('JPN', 20, [[bodvar, 10, 5]])]
+    const before = [...crowd('EU', 20, [[ada, 10, 5]]), ...crowd('JPN', 4, [[bodvar, 10, 5]])]
+    const samples = samplesOf(now, before, { EU: 10, JPN: 1000 })
+
+    expect(legendShares(samples, ada)[0]).toMatchObject({ share: 1, lastShare: 1 })
+    expect(legendShares({ ...samples, last: null }, ada)[0]?.share).toBeCloseTo(10 / 1010, 10)
+  })
+
+  test('never answers a share above one', () => {
+    const regions: Region[] = ['US-E', 'US-W', 'EU', 'SEA', 'AUS', 'BRZ', 'JPN', 'ME', 'SA']
+    const players = regions.flatMap((region) => crowd(region, 5, [[ada, 10, 5]]))
+
+    // weights that add up to a hair over one
+    const ladder = { 'US-E': 2, 'US-W': 5, EU: 9, SEA: 6, AUS: 2, BRZ: 2, JPN: 3, ME: 7, SA: 4 }
+
+    expect(legendShares(samplesOf(players, null, ladder), ada)[0]?.share).toBeLessThanOrEqual(1)
   })
 
   test('a legend nobody played last season comes from zero', () => {

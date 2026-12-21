@@ -16,12 +16,14 @@ diamond and up.
 ## The season's legends
 
 `GET /legends/season` doesn't wait for a publication. It reads every player seen since the season started, from a run or
-from a profile refresh, whichever is newer, and answers for players from 1680 elo with at least ten games:
+from a profile refresh, whichever is newer, and answers for players from 2000 elo with at least ten games. It starts at
+diamond because last season's runs hardly reached platinum in the big regions, and platinum players pick other legends:
 
 - **Picks**: the average player's share of games on the legend, so somebody who plays a lot doesn't count for more. The
   worldwide share weighs each region by its ladder, because some regions are collected far more fully than others. A
   region gets shares of its own from 400 players.
-- **Last season**: the same from the runs of that season. Refreshes only keep a player's newest season.
+- **Last season**: the same from the runs of that season, because refreshes only keep a player's newest one. It is left
+  out when fewer than 400 players were collected.
 - **Win edge**: how much more the players of a legend win on it than over all their games. A plain win rate mostly says
   who plays the legend.
 - **Margins**: a change or an edge smaller than its margin can be chance.
