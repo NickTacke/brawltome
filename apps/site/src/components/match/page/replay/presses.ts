@@ -8,7 +8,8 @@ export type Press = {
   step: number
   // as players write it, such as `nlight`
   code: string
-  // the game's names for its phases
+  // the game's name for the phase that started it, and for all of them
+  move: string
   moves: Set<string>
 }
 
@@ -49,7 +50,7 @@ export function readPresses(casts: ReplayCast[]): Press[] {
     const code = loosePress ? null : codeOfStart(cast, casts)
 
     if (code !== null) {
-      const press = { player: cast.player, step: cast.step, code, moves: new Set([cast.move]) }
+      const press = { player: cast.player, step: cast.step, code, move: cast.move, moves: new Set([cast.move]) }
 
       presses.push(press)
       latest.set(cast.player, { press, opener: cast })

@@ -12,7 +12,7 @@ import { isStunnedAt, trueLinkSteps } from './stun'
 // knocked out or the reset gap passes without a press
 
 // 1.5 s without a hit and the game is back in neutral; the same gap the match insights end a punish on
-const resetSteps = 90
+export const resetSteps = 90
 
 type OpenString = { path: FollowUpNode[]; lastHitStep: number; target: number; startMs: number; damage: number }
 

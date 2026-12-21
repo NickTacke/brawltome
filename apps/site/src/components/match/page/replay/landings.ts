@@ -9,7 +9,7 @@ function isThrownHit(hit: TimelineHit): boolean {
 }
 
 // two attacks that meet both hit, and the game then names neither the move nor the weapon
-function isClash(hit: TimelineHit): boolean {
+export function isClash(hit: TimelineHit): boolean {
   return hit.move.startsWith('Clash')
 }
 
@@ -23,7 +23,7 @@ function couldHaveHit(press: Press, hit: TimelineHit): boolean {
 
 // a hit is its attacker's last press that cast the move; a thrown weapon's hit is their last throw, and a clash the
 // last attack they swung
-function pressOfHit(presses: Press[], hit: TimelineHit): Press | undefined {
+export function pressOfHit(presses: Press[], hit: TimelineHit): Press | undefined {
   return presses.findLast(
     (press) => press.player === hit.attacker && press.step <= hit.step && couldHaveHit(press, hit),
   )
