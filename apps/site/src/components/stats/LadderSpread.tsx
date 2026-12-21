@@ -86,11 +86,11 @@ function Bars({ bars, rating, onPick, onPreview }: BarsProps) {
 
 function TierStrip({ tiers, total, span }: { tiers: LadderTier[]; total: number; span: number }) {
   return (
-    <div className="mt-2 grid grid-cols-3 gap-y-4 border-t border-line pt-3 md:grid-cols-6 min-[1700px]:flex">
+    <div className="mt-2 grid grid-cols-3 gap-y-4 border-t border-line pt-3 md:grid-cols-6 min-[1650px]:flex">
       {tiers.map((tier) => (
         <div
           key={tier.name}
-          className="flex min-w-0 items-center gap-2 min-[1700px]:shrink-0 min-[1700px]:justify-center"
+          className="flex min-w-0 items-center gap-2 min-[1650px]:shrink-0 min-[1650px]:justify-center"
           style={{ flexBasis: `${((tier.to - tier.from) / span) * 100}%` }}
         >
           <img src={`/images/banners/${tier.name}.png`} alt="" className="h-12 w-9 shrink-0 object-contain" />
