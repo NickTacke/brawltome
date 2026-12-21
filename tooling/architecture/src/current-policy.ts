@@ -119,6 +119,8 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
   workspacePackageDependencies: {
     // the site's server logs through the shared logger, but stays away from the database and the rest of foundation
     '@brawltome/site': ['@brawltome/telemetry'],
+    // the docs play a match in the published viewer, on its own page
+    '@brawltome/api': ['@brawltome/replay-viewer'],
     // the viewer's brawltomeArt draws with the player, which tsdown bundles into its dist: a build dependency of a
     // published package, never one its readers have to install
     '@brawltome/replay-viewer': ['@brawltome/replay-art'],
