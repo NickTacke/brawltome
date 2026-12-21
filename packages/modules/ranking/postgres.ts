@@ -13,6 +13,8 @@ import { readLatestRegionalBoards } from './db/regional-boards'
 import { rowsByRating } from './db/rows-by-rating'
 import type { StoredIdentityRow } from './db/stored-identity'
 import { publishedIdentity } from './db/stored-identity'
+import type { LeaderboardMode, RegionalLeaderboardScope } from './domain/leaderboard-source'
+import { leaderboardModes, regionalLeaderboardScopes } from './domain/leaderboard-source'
 import type {
   LeaderboardGenerationCandidate,
   LeaderboardScope,
@@ -29,8 +31,6 @@ import type {
 import { leaderboardModeFromOperationKind } from './leaderboard'
 import type { RankingRetentionAuthorization, RankingRetentionInput, RankingRetentionResult } from './retention'
 import { validateRankingRetentionInput } from './retention'
-import type { LeaderboardMode, RegionalLeaderboardScope } from './v1-leaderboard-source'
-import { leaderboardModes, regionalLeaderboardScopes } from './v1-leaderboard-source'
 
 type SnapshotRow = {
   snapshot_id: string

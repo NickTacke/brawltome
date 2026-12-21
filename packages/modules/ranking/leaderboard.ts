@@ -5,8 +5,12 @@ import type {
   SourceLeaderboardIdentity,
   SourceLeaderboardPage,
   SourcePlayer,
-} from './v1-leaderboard-source'
-import { LeaderboardSourceError, leaderboardSourcePageSize, regionalLeaderboardScopes } from './v1-leaderboard-source'
+} from './domain/leaderboard-source'
+import {
+  LeaderboardSourceError,
+  leaderboardSourcePageSize,
+  regionalLeaderboardScopes,
+} from './domain/leaderboard-source'
 
 export const defaultLeaderboardPageDepth = 20
 export const maxLeaderboardPageDepth = 20

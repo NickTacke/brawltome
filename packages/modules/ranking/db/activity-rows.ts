@@ -1,6 +1,6 @@
 import type { Queryable } from '@brawltome/foundation'
+import type { RegionalLeaderboardScope } from '../domain/leaderboard-source'
 import type { RecentActivityEntry } from '../leaderboard'
-import type { RegionalLeaderboardScope } from '../v1-leaderboard-source'
 import { rowsByRating } from './rows-by-rating'
 import type { StoredIdentityRow } from './stored-identity'
 import { publishedIdentity } from './stored-identity'

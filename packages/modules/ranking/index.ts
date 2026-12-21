@@ -26,6 +26,13 @@ export {
   readRankingConfig,
 } from './config'
 export { type PlayerBoardRanks, readPlayerBoardRanks } from './db/player-board-ranks'
+export {
+  type LeaderboardMode,
+  LeaderboardSourceError,
+  leaderboardModes,
+  type RegionalLeaderboardScope,
+  regionalLeaderboardScopes,
+} from './domain/leaderboard-source'
 export { createLeaderboardDeepCrawlProgress } from './jobs/deep-crawl-progress'
 export { createLeaderboardCollectionJob } from './jobs/leaderboard-collection-job'
 export { defaultDeepCrawlSlicePages } from './jobs/leaderboard-deep-crawl-job'
@@ -89,14 +96,7 @@ export {
   type RankingRetentionInput,
   type RankingRetentionResult,
 } from './retention'
-export {
-  fetchLeaderboardPage,
-  type LeaderboardMode,
-  LeaderboardSourceError,
-  leaderboardModes,
-  type RegionalLeaderboardScope,
-  regionalLeaderboardScopes,
-} from './v1-leaderboard-source'
+export { fetchLeaderboardPage } from './source/brawlhalla-v1-client'
 
 const migrations = [
   initializeImmutable1v1Snapshots,
