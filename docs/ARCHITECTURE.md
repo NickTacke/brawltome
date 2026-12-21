@@ -68,7 +68,7 @@ value and the shared client encodes it again, so the database would store a JSON
 
 `@brawltome/bhapi` is the Brawlhalla API client. `@brawltome/s3` is the S3 client: the api keeps replay files and art
 in R2 through its `createS3ObjectStore`, and hands the stores to the modules on their runtime, since a module may
-not import an adapter. `@brawltome/game-data`, `@brawltome/telemetry` and `@brawltome/contracts` hold static data,
+not import an adapter. The store fills replays' `ObjectStore` port. `@brawltome/game-data`, `@brawltome/telemetry` and `@brawltome/contracts` hold static data,
 metrics helpers and the generated contracts.
 
 ## How processes load modules

@@ -33,6 +33,7 @@ export * from './keys'
 export * from './limits'
 export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export type { ReplaysDeps, WorkerReport } from './model'
+export type { ObjectStore } from './object-store'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
 export { readReplayData, trimReplayData } from './replay-data'
 export {

@@ -1,4 +1,4 @@
-import type { ObjectStore } from '@brawltome/foundation'
+import type { ObjectStore } from './object-store'
 
 export function gzipJson(value: unknown): Uint8Array<ArrayBuffer> {
   return Bun.gzipSync(new TextEncoder().encode(JSON.stringify(value)))

@@ -1,4 +1,4 @@
-import type { ObjectStore } from '@brawltome/foundation'
+import type { ObjectStore } from './object-store'
 
 // keys() comes back sorted
 export function createMemoryObjectStore(): ObjectStore & { keys(): string[] } {

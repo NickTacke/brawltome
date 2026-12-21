@@ -1,5 +1,6 @@
-import type { ModuleLogger, ObjectStore, Sql } from '@brawltome/foundation'
+import type { ModuleLogger, Sql } from '@brawltome/foundation'
 import { parseArtPath } from './art-paths'
+import type { ObjectStore } from './object-store'
 
 // a match list shows each map's background, which the map file the art export stored for that patch names. a map
 // file is named by its content and never changes, so a picture once found is kept for the life of the process. a map

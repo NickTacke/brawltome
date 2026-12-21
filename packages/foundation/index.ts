@@ -5,7 +5,6 @@ export type { Migration } from './migration'
 export type { BrawltomeModule, PublicApiSection } from './module'
 export { checkModuleList, listPublicApiSections } from './module'
 export type { ModuleLogger, ModuleRuntime } from './module-runtime'
-export type { ObjectStore } from './object-store'
 export {
   apiKeySecuritySchemeName,
   internalProcedure,

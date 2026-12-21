@@ -13,13 +13,13 @@ import {
   replayUploadInputSchema,
   replayUploadResultSchema,
 } from '@brawltome/contracts'
-import type { ObjectStore } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
 import { createMapPictures } from '../map-picture'
 import { listPlayerMatches, listRecentMatches, readMatchRecord } from '../match-lists'
 import { readMatchTimeline } from '../match-timeline'
+import type { ObjectStore } from '../object-store'
 import { readPlaybackFor } from '../playback'
 import { getMatch, getReplayFile, listMyReplays } from '../reads'
 import { uploadReplays } from '../upload'

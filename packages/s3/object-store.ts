@@ -1,4 +1,4 @@
-import type { ObjectStore } from '@brawltome/foundation'
+import type { ObjectStore } from '@brawltome/replays'
 
 export type S3ObjectStoreOptions = {
   endpoint: string

@@ -1,4 +1,4 @@
-import type { ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
+import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { LiveArtJob } from './art-lease'
 import { findLiveArtJob, finishArtWithFailure, restartArtJob } from './art-lease'
 import { readManifestPaths } from './art-manifest'
@@ -10,6 +10,7 @@ import type { CompleteOutcome } from './jobs'
 import { manifestKey } from './keys'
 import { MAX_ART_FILE_BYTES, MAX_MERGE_HOPS } from './limits'
 import type { ReplaysDeps } from './model'
+import type { ObjectStore } from './object-store'
 
 // the worker's last answer for an art job: the manifest (none for a warm or predraw job), the map files it exported,
 // and a predraw job's set index. nothing is stored unless every file named is already in the art bucket

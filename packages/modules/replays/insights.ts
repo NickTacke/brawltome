@@ -1,12 +1,13 @@
 import type { LevelLayout, MatchInsights } from '@brawltome/contracts'
 import { levelLayoutSchema, matchInsightsSchema } from '@brawltome/contracts'
-import type { ModuleLogger, ObjectStore } from '@brawltome/foundation'
+import type { ModuleLogger } from '@brawltome/foundation'
 import { INSIGHTS_VERSION, readMatchInsights } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { insightsKey } from './keys'
 import type { StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
+import type { ObjectStore } from './object-store'
 import { gunzipJson, gzipJson, readStoredLine } from './stored-json'
 
 // a match's insights are worked out from its stored line once, then kept in the private replays bucket. the key

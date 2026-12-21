@@ -400,7 +400,7 @@
     "packages/s3": {
       "name": "@brawltome/s3",
       "dependencies": {
-        "@brawltome/foundation": "workspace:*",
+        "@brawltome/replays": "workspace:*",
       },
       "devDependencies": {
         "typescript": "^5.7.0",
