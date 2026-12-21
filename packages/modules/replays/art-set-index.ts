@@ -1,13 +1,14 @@
 import { parseArtPath } from './art-paths'
 
 // a patch's set index (sets/<sha256>.json) comes from the replay worker's predraw job and names every pre-drawn set of
-// the patch: by skin id, by weapon skin id, and by player class and animation, and the merged class groups a match's
-// manifest names in place of their class sets (SetIndex in the brawlhalla-anims export's src/format.ts). it is kept as
-// the patch's index only when every set and merged group it names is in the art bucket
+// the patch: by skin id, by weapon skin id, and by player class and animation, the merged class groups a match's
+// manifest names in place of their class sets, and the effects drawn ahead (SetIndex in the brawlhalla-anims export's
+// src/format.ts). it is kept as the patch's index only when every file it names is in the art bucket
 
 // the index's words for a row that needs no set of its own
 const NOT_A_SET = new Set(['nothing to draw', 'draw per look'])
 
+// sets holds every file the index names: sets, merged groups and effects
 export type SetIndex = { patch: string; format: number; sets: string[] }
 
 export function readSetIndex(index: unknown): SetIndex | { reason: string } {
@@ -50,7 +51,13 @@ export function readSetIndex(index: unknown): SetIndex | { reason: string } {
     return merges
   }
 
-  const sets = [...setNames.filter((name) => !NOT_A_SET.has(name)), ...merges.paths]
+  const effects = effectPaths(index.effects)
+
+  if ('reason' in effects) {
+    return effects
+  }
+
+  const sets = [...setNames.filter((name) => !NOT_A_SET.has(name)), ...merges.paths, ...effects.paths]
 
   return { patch: index.patch, format: index.format, sets: [...new Set(sets)] }
 }
@@ -77,6 +84,29 @@ function mergedGroups(merges: unknown, classSets: Set<unknown>): { paths: string
   }
 
   return { paths: Object.keys(merges) }
+}
+
+// each effect's path, by the file and symbol it is drawn from. an index named before effects has none
+function effectPaths(effects: unknown): { paths: string[] } | { reason: string } {
+  if (effects === undefined) {
+    return { paths: [] }
+  }
+
+  if (!isRecord(effects)) {
+    return { reason: "the set index's effects are not art files by symbol" }
+  }
+
+  const paths: string[] = []
+
+  for (const [symbol, path] of Object.entries(effects)) {
+    if (typeof path !== 'string' || parseArtPath(path)?.kind !== 'art') {
+      return { reason: `the set index names ${String(path).slice(0, 100)} for ${symbol.slice(0, 100)}, not an effect` }
+    }
+
+    paths.push(path)
+  }
+
+  return { paths }
 }
 
 // a format fits the smallint it is kept in, as the worker's reported formats do
