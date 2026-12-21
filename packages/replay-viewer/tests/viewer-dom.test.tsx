@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
 import type { StillOptions } from '../src/draw/draw-still'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
+import { IDLE_MS } from '../src/hooks/use-idle-controls'
 import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
 import { ReplayViewer } from '../src/ReplayViewer'
@@ -1271,7 +1272,7 @@ describe('the page inside the frame', () => {
     })
   }
 
-  test('sits under the bar, and the stage leaves room for both in fullscreen', () => {
+  test('sits under the bar, and the stage knows how tall both are', () => {
     underHeightPx = 110
     render({ children: <p className="page-card">Big punish</p> })
 
@@ -1456,6 +1457,117 @@ describe('the page inside the frame', () => {
 
     expect(stepOf(inner)).toBe(1)
     expect(stepOf(outer)).toBe(0)
+  })
+})
+
+describe('fullscreen', () => {
+  let shown: Element | null = null
+  let isTimed = false
+
+  const show = (element: Element) => {
+    shown = element
+  }
+
+  // happy-dom has no fullscreen, so the test's own takes any element that asks
+  beforeEach(() => {
+    shown = null
+    isTimed = false
+    Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true })
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => shown })
+
+    HTMLElement.prototype.requestFullscreen = function (this: HTMLElement) {
+      show(this)
+      document.dispatchEvent(new Event('fullscreenchange'))
+
+      return Promise.resolve()
+    }
+  })
+
+  afterEach(() => {
+    if (isTimed) {
+      jest.useRealTimers()
+    }
+
+    Reflect.deleteProperty(document, 'fullscreenEnabled')
+    Reflect.deleteProperty(document, 'fullscreenElement')
+    Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+  })
+
+  const isIdle = () => container.querySelector<HTMLElement>('.btv')?.dataset.idle === 'true'
+
+  function openPlaying(): void {
+    jest.useFakeTimers()
+    isTimed = true
+    render()
+    act(() => button('Fullscreen').click())
+    act(() => button('Play').click())
+  }
+
+  const wait = (ms: number) => {
+    act(() => {
+      jest.advanceTimersByTime(ms)
+    })
+  }
+
+  function movePointer(screenX: number): void {
+    act(() => {
+      window.dispatchEvent(new PointerEvent('pointermove', { screenX, screenY: 10 }))
+    })
+  }
+
+  test('the controls go once nothing is touched for a moment, and a move or a key brings them back', () => {
+    openPlaying()
+    expect(isIdle()).toBe(false)
+
+    wait(IDLE_MS)
+    expect(isIdle()).toBe(true)
+
+    movePointer(5)
+    expect(isIdle()).toBe(false)
+
+    wait(IDLE_MS)
+    movePointer(5)
+    expect(isIdle()).toBe(true)
+
+    pressOnWindow('Shift')
+    expect(isIdle()).toBe(false)
+  })
+
+  test('the controls stay while it is paused or the View menu is open', () => {
+    openPlaying()
+    act(() => button('View').click())
+    wait(IDLE_MS * 2)
+    expect(isIdle()).toBe(false)
+
+    act(() => button('View').click())
+    act(() => button('Pause').click())
+    wait(IDLE_MS * 2)
+    expect(isIdle()).toBe(false)
+  })
+
+  test('on the page they never go', () => {
+    jest.useFakeTimers()
+    isTimed = true
+    render()
+    act(() => button('Play').click())
+    wait(IDLE_MS * 2)
+
+    expect(isIdle()).toBe(false)
+  })
+
+  test('a finger on a stage without its controls brings them back and plays on', () => {
+    openPlaying()
+    wait(IDLE_MS)
+
+    const canvas = container.querySelector('canvas')
+
+    act(() => {
+      canvas?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+      canvas?.click()
+    })
+
+    expect(isIdle()).toBe(false)
+    expect(button('Pause')).toBeDefined()
   })
 })
 

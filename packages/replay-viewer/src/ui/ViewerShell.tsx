@@ -12,6 +12,8 @@ type ViewerShellProps = {
   aspectRatio: number
   stage: ReactNode
   bar: ReactNode
+  // in fullscreen the bar and the page's content lie over the stage, and go while nobody touches anything
+  isIdle?: boolean
   // the page's own content under the bar, inside the frame, so it goes fullscreen with the viewer
   children?: ReactNode
 }
@@ -25,19 +27,13 @@ export function ViewerShell(props: ViewerShellProps) {
   const [under, setUnder] = useState<HTMLDivElement | null>(null)
   const underHeightPx = useElementHeight(under)
 
-  // fullscreen fits the stage to the screen's height, less what sits under it
+  // what lies over the stage's bottom in fullscreen, for anything on the stage that has to stay clear of it
   const rootStyle: ShellStyle = { ...props.style, '--btv-reserved': `${underHeightPx}px` }
 
-  // fullscreen reads the shape back to fit the stage to the screen's height
-  const stageStyle: CSSProperties & { '--btv-aspect': string } = {
-    aspectRatio: String(props.aspectRatio),
-    '--btv-aspect': String(props.aspectRatio),
-  }
-
   return (
-    <div ref={props.rootRef} className={className} style={rootStyle}>
+    <div ref={props.rootRef} className={className} style={rootStyle} data-idle={props.isIdle ?? false}>
       <style>{VIEWER_CSS}</style>
-      <div ref={props.stageRef} className="btv-stage" style={stageStyle}>
+      <div ref={props.stageRef} className="btv-stage" style={{ aspectRatio: String(props.aspectRatio) }}>
         {props.stage}
       </div>
       <div ref={setUnder} className="btv-under">

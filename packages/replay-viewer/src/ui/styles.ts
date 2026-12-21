@@ -21,7 +21,7 @@ function isThemeName(name: string): name is ThemeName {
 }
 
 // set by the viewer itself on its own elements, so they need no default
-const ownProperties = new Set(['aspect', 'reserved'])
+const ownProperties = new Set(['reserved'])
 
 function withFallbacks(css: string): string {
   return css.replaceAll(/var\(--btv-([a-z-]+)\)/g, (written, name: string) => {
@@ -60,11 +60,26 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-canvas { display: block; width: 100%; height: 100%; }
 .btv-canvas[data-clickable='true'] { cursor: pointer; }
-.btv:fullscreen { justify-content: center; justify-content: safe center; border-radius: 0; }
-.btv:fullscreen .btv-stage {
-  width: min(100%, calc((100vh - var(--btv-reserved)) * var(--btv-aspect))); margin: 0 auto; border-radius: 0;
+/* the stage takes the whole screen in any shape, with the bar and the page's content over its bottom edge */
+.btv:fullscreen { border-radius: 0; overflow: hidden; }
+.btv:fullscreen .btv-stage { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.btv:fullscreen .btv-under {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 48px 16px 8px; box-sizing: border-box;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.88), rgb(0 0 0 / 0.68) 55%, transparent);
+  pointer-events: none; transition: opacity 180ms ease-out;
 }
+.btv:fullscreen .btv-under > * { pointer-events: auto; }
 .btv:fullscreen .btv-page { max-height: 40vh; overflow-y: auto; }
+.btv:fullscreen .btv-button:hover, .btv:fullscreen .btv-select:hover { background: rgb(255 255 255 / 0.14); }
+.btv:fullscreen .btv-inputs { bottom: calc(var(--btv-reserved) - 40px); transition: bottom 180ms ease-out; }
+.btv:fullscreen[data-idle='true'] { cursor: none; }
+.btv:fullscreen[data-idle='true'] .btv-canvas { cursor: none; }
+.btv:fullscreen[data-idle='true'] .btv-under { opacity: 0; }
+.btv:fullscreen[data-idle='true'] .btv-under > * { pointer-events: none; }
+.btv:fullscreen[data-idle='true'] .btv-inputs { bottom: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .btv:fullscreen .btv-under, .btv:fullscreen .btv-inputs { transition: none; }
+}
 .btv-state {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 20px; padding: 16px; text-align: center;

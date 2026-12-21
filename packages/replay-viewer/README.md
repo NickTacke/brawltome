@@ -126,7 +126,7 @@ them.
 | --- | --- | --- | --- |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
-| `children` | `ReactNode` | | the page's own content, under the control bar, also in fullscreen, where it scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
+| `children` | `ReactNode` | | the page's own content, under the control bar. In [fullscreen](#fullscreen) it lies over the stage with the bar, and scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className` | `string` | | on the outer element |
 | `style` | `CSSProperties` | | on the outer element |
 
@@ -228,6 +228,13 @@ itself.
 | [ ] | slower, faster |
 | C | game camera or whole stage |
 | F | fullscreen |
+
+## Fullscreen
+
+The stage fills the screen, whatever its shape: a wider or taller screen shows more of the level. The control bar and
+the page's `children` lie over its bottom edge. While the match plays they go after 2.5 seconds without a movement, a
+press or a key, and the pointer goes with them. On a touch screen the first tap brings them back and the next one
+pauses.
 
 ## Styling
 
