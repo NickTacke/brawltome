@@ -1,5 +1,4 @@
 import type { ReplayTimeline } from '@brawltome/api-client'
-import type { ReplayStage } from '../src/index.ts'
 
 // a short match of two players in the replay api's shape: player 1 walks right and is knocked out at step 60, player 2
 // stands still holding a sword
@@ -115,11 +114,12 @@ export function replayTimeline(): ReplayTimeline {
     ],
     objectAnimations: [{ class: 'a_DashForward', name: 'Ready' }],
     objectLooks: [],
+    stage: null,
   }
 }
 
 // the stage as the api passes it on from the parser: a floor, and a platform that moves while it's there
-export function replayStage(): ReplayStage {
+export function replayStage(): NonNullable<ReplayTimeline['stage']> {
   return {
     step: 2,
     collisionTypes: [

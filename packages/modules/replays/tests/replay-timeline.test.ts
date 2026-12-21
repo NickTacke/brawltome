@@ -5,6 +5,7 @@ import { trimReplayTimeline } from '../replay-timeline'
 import type { InsightFixtureName } from './fixtures/insight-lines'
 import { insightFixtureNames, insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
+import { lineStage } from './fixtures/stage'
 
 type RawLine = {
   timeline: {
@@ -14,6 +15,7 @@ type RawLine = {
     positions: Record<string, unknown>
     objects: Array<Record<string, unknown>>
     playerLooks?: unknown
+    stage?: unknown
   }
 }
 
@@ -201,11 +203,29 @@ describe('replay timeline', () => {
     expect(timeline.positions.slots.map((track) => track.slot)).toEqual([1, 2])
   })
 
+  test('passes the stage on as the line has it', () => {
+    const line = readFixtureLine()
+
+    line.timeline.stage = lineStage()
+
+    expect(trimmed(line).stage).toEqual(lineStage() as never)
+  })
+
+  test('passes on a stage whose blast zones the parser could not read', () => {
+    const line = readFixtureLine()
+    const { blastZones: _left, ...stage } = lineStage()
+
+    line.timeline.stage = stage
+
+    expect(trimmed(line).stage).toEqual(stage as never)
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
     expect(timeline).toMatchObject({
       stepZeroTime: null,
+      stage: null,
       animations: [],
       playerLooks: [],
       objects: [],

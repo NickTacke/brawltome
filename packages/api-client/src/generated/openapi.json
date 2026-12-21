@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\nThere is no stage in the timeline yet: no platforms, walls or blast zones. It will come as a new field, and the\nreplay viewer draws it once it does. Until then the viewer's default art draws the players on a grid.\n\n### Art\n\n`GET /replay-api/parses/{id}/art` says where BrawlTome serves this match's legend and map art: a manifest\nnaming the files, and the base address they sit under. A parse has art once its file is a BrawlTome match,\nwhich every ranked game is. The first call for a match nothing has drawn yet starts the export.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll, about once a minute, until the state changes |\n| `ready` | `manifestUrl` points at the manifest, under `baseUrl` |\n| `none` | Nothing is drawn for this parse and nothing will be; both addresses are null |\n| `failed` | The last export failed. It is drawn again the next time BrawlTome rebuilds its art |\n\nOnly `queued` is worth polling. Sending the file again starts no new export, so `none` and `failed` stay as\nthey are until BrawlTome itself redraws.\n\n`@brawltome/replay-viewer` draws these files from version 0.3.0: pass\n`art={brawltomeArt({ manifestUrl, baseUrl })}`. Without it the viewer draws the players in its own plain art.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
+      "description": "Parses Brawlhalla `.replay` files into players, end-of-match stats and a timeline. Invite only. The quick\nstart at the top shows the order of calls.\n\n### Timeline\n\nEvery step of the players and game objects: state, buttons held, positions, and the animation frame and look\neach is drawn in. Times are in steps; a step lasts `stepMs` ms. A series is `[step, value]` pairs, recorded\nwhen the value changes. `animations`, `playerLooks`, `objectAnimations` and `objectLooks` name what the indices\npoint at, by the game's own animation classes and art. A custom room has no timeline (`NO_TIMELINE`).\n\n`stage` is the level as the game uses it: collision lines, respawns, camera bounds and blast zones, in level\nunits. It is null for replays parsed before the parser recorded it. The replay viewer does not draw it yet: its\ndefault art draws the players on a grid.\n\n### Art\n\n`GET /replay-api/parses/{id}/art` says where BrawlTome serves this match's legend and map art: a manifest\nnaming the files, and the base address they sit under. A parse has art once its file is a BrawlTome match,\nwhich every ranked game is. The first call for a match nothing has drawn yet starts the export.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll, about once a minute, until the state changes |\n| `ready` | `manifestUrl` points at the manifest, under `baseUrl` |\n| `none` | Nothing is drawn for this parse and nothing will be; both addresses are null |\n| `failed` | The last export failed. It is drawn again the next time BrawlTome rebuilds its art |\n\nOnly `queued` is worth polling. Sending the file again starts no new export, so `none` and `failed` stay as\nthey are until BrawlTome itself redraws.\n\n`@brawltome/replay-viewer` draws these files from version 0.3.0: pass\n`art={brawltomeArt({ manifestUrl, baseUrl })}`. Without it the viewer draws the players in its own plain art.\n\n### Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | No end date |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\n### Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file returns its existing parse and doesn't count toward the daily limit."
     }
   ],
   "components": {
@@ -3204,6 +3204,193 @@
                         ]
                       },
                       "description": "By the index `objects.look` uses"
+                    },
+                    "stage": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "step": {
+                              "type": "integer",
+                              "description": "Step the stage was read"
+                            },
+                            "collisionTypes": {
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "integer"
+                                  },
+                                  {
+                                    "type": "string"
+                                  }
+                                ]
+                              },
+                              "description": "`[type, name]` from the game, such as `[1, \"HardCollision\"]` and `[2, \"SoftCollision\"]`"
+                            },
+                            "collisions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "integer",
+                                    "description": "Kind of line, named in `stage.collisionTypes`"
+                                  },
+                                  "line": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "number"
+                                      }
+                                    ],
+                                    "description": "`[x1, y1, x2, y2]`, its ends when it appeared"
+                                  },
+                                  "from": {
+                                    "type": "integer",
+                                    "description": "Step it appeared. Left out when it was there from `stage.step`"
+                                  },
+                                  "to": {
+                                    "type": "integer",
+                                    "description": "Step it went. Left out when it stayed to the end"
+                                  },
+                                  "moves": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "array",
+                                      "prefixItems": [
+                                        {
+                                          "type": "integer",
+                                          "description": "Step of the match; a step lasts `stepMs` ms"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "number"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ]
+                                    },
+                                    "description": "`[step, x1, y1, x2, y2]` keys of a moving line, straight between them, held at the last"
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "line"
+                                ]
+                              },
+                              "description": "Every collision line of the level"
+                            },
+                            "respawns": {
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "prefixItems": [
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "number"
+                                  },
+                                  {
+                                    "type": "boolean"
+                                  }
+                                ]
+                              },
+                              "description": "`[x, y, initial]`, `initial` for where the match starts"
+                            },
+                            "cameraBounds": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "description": "`[x, y, width, height]` the camera stays inside"
+                            },
+                            "blastZones": {
+                              "type": "object",
+                              "properties": {
+                                "left": {
+                                  "type": "number"
+                                },
+                                "top": {
+                                  "type": "number"
+                                },
+                                "right": {
+                                  "type": "number"
+                                },
+                                "bottom": {
+                                  "type": "number"
+                                },
+                                "extra": {
+                                  "type": "number",
+                                  "description": "How much further out the lines are for a player not in hitstun"
+                                },
+                                "hardLeft": {
+                                  "type": "boolean",
+                                  "description": "The left line has no `extra`"
+                                },
+                                "hardRight": {
+                                  "type": "boolean",
+                                  "description": "The right line has no `extra`"
+                                },
+                                "softTop": {
+                                  "type": "boolean",
+                                  "description": "The top line has `extra`"
+                                }
+                              },
+                              "required": [
+                                "left",
+                                "top",
+                                "right",
+                                "bottom",
+                                "extra",
+                                "hardLeft",
+                                "hardRight",
+                                "softTop"
+                              ],
+                              "description": "Where a player in hitstun is knocked out. For a player not in hitstun, add `extra` past each side that is not hard, and past the top when `softTop`. Left out when the parser could not read them"
+                            }
+                          },
+                          "required": [
+                            "step",
+                            "collisionTypes",
+                            "collisions",
+                            "respawns",
+                            "cameraBounds"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The level as the game uses it. Null from older parser versions"
                     }
                   },
                   "required": [
@@ -3221,7 +3408,8 @@
                     "playerLooks",
                     "objects",
                     "objectAnimations",
-                    "objectLooks"
+                    "objectLooks",
+                    "stage"
                   ]
                 }
               }

@@ -1158,6 +1158,68 @@ export interface operations {
                                 artType: number;
                             }[];
                         }[];
+                        /** @description The level as the game uses it. Null from older parser versions */
+                        stage: {
+                            /** @description Step the stage was read */
+                            step: number;
+                            /** @description `[type, name]` from the game, such as `[1, "HardCollision"]` and `[2, "SoftCollision"]` */
+                            collisionTypes: [
+                                number,
+                                string
+                            ][];
+                            /** @description Every collision line of the level */
+                            collisions: {
+                                /** @description Kind of line, named in `stage.collisionTypes` */
+                                type: number;
+                                /** @description `[x1, y1, x2, y2]`, its ends when it appeared */
+                                line: [
+                                    number,
+                                    number,
+                                    number,
+                                    number
+                                ];
+                                /** @description Step it appeared. Left out when it was there from `stage.step` */
+                                from?: number;
+                                /** @description Step it went. Left out when it stayed to the end */
+                                to?: number;
+                                /** @description `[step, x1, y1, x2, y2]` keys of a moving line, straight between them, held at the last */
+                                moves?: [
+                                    number,
+                                    number,
+                                    number,
+                                    number,
+                                    number
+                                ][];
+                            }[];
+                            /** @description `[x, y, initial]`, `initial` for where the match starts */
+                            respawns: [
+                                number,
+                                number,
+                                boolean
+                            ][];
+                            /** @description `[x, y, width, height]` the camera stays inside */
+                            cameraBounds: [
+                                number,
+                                number,
+                                number,
+                                number
+                            ];
+                            /** @description Where a player in hitstun is knocked out. For a player not in hitstun, add `extra` past each side that is not hard, and past the top when `softTop`. Left out when the parser could not read them */
+                            blastZones?: {
+                                left: number;
+                                top: number;
+                                right: number;
+                                bottom: number;
+                                /** @description How much further out the lines are for a player not in hitstun */
+                                extra: number;
+                                /** @description The left line has no `extra` */
+                                hardLeft: boolean;
+                                /** @description The right line has no `extra` */
+                                hardRight: boolean;
+                                /** @description The top line has `extra` */
+                                softTop: boolean;
+                            };
+                        } | null;
                     };
                 };
             };

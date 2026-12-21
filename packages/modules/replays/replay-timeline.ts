@@ -88,6 +88,8 @@ const timelineSchema = z.object({
   objects: z.array(objectSchema).default([]),
   objectAnimations: animationNamesSchema,
   objectLooks: z.array(lookSchema).default([]),
+  // the stage leaves as bh-native writes it, so the contract reads it
+  stage: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -130,6 +132,7 @@ export function trimReplayTimeline(raw: unknown, build: string): ReplayTimelineC
     objects: timeline.objects.map(objectOf),
     objectAnimations: timeline.objectAnimations.map(animationNameOf),
     objectLooks: timeline.objectLooks.map(lookOf),
+    stage: timeline.stage ?? null,
   }
 
   // the contract is what leaves BrawlTome, so it says what the timeline is, not the shapes above
