@@ -9,14 +9,14 @@ import { validateWordTerms } from './migrations/0005-validate-word-terms'
 
 export type { DiscoveryRuntime } from './api/runtime'
 export { type DiscoveryConfig, readDiscoveryConfig } from './config'
+export { createPostgresDiscovery, type PostgresDiscovery } from './db/postgres-discovery'
+export type { ClanProjectionSource, PlayerProjectionSnapshot, PlayerProjectionSource } from './domain/model'
 export { createClanDiscoveryProjectionJob } from './jobs/clan-discovery-projection-job'
 export { createDiscoveryJobs, type DiscoveryJobDependencies, discoveryJobContracts } from './jobs/discovery-jobs'
 export { discoveryReconciliationContract } from './jobs/discovery-reconciliation-contract'
 export { createPlayerDiscoveryProjectionJob } from './jobs/player-discovery-projection-job'
 export { clanDiscoveryProjectionContract, playerDiscoveryProjectionContract } from './jobs/projection-contract'
-export * from './model'
 export { createDiscoveryPlanner } from './planners/discovery-planner'
-export { createPostgresDiscovery, type PostgresDiscovery } from './postgres'
 
 const migrations = [
   initializeDiscovery,

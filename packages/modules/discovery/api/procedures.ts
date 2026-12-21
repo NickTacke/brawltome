@@ -1,7 +1,7 @@
 import { discoverySearchInputSchema, discoverySearchOutputSchema } from '@brawltome/contracts'
 import { internalProcedure } from '@brawltome/foundation'
-import type { DiscoverySearchResult } from '../model'
-import { createPostgresDiscovery } from '../postgres'
+import { createPostgresDiscovery } from '../db/postgres-discovery'
+import type { DiscoverySearchResult } from '../domain/model'
 import type { DiscoveryRuntime } from './runtime'
 
 function countSearch(runtime: DiscoveryRuntime, result: DiscoverySearchResult): void {

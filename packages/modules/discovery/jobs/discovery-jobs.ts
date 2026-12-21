@@ -1,6 +1,6 @@
 import type { JobContract, JobDefinition, Lease } from '@brawltome/queue'
-import type { ClanProjectionSource, PlayerProjectionSource } from '../model'
-import type { PostgresDiscovery } from '../postgres'
+import type { PostgresDiscovery } from '../db/postgres-discovery'
+import type { ClanProjectionSource, PlayerProjectionSource } from '../domain/model'
 import { createClanDiscoveryProjectionJob } from './clan-discovery-projection-job'
 import { discoveryReconciliationContract } from './discovery-reconciliation-contract'
 import { createDiscoveryReconciliationJob } from './discovery-reconciliation-job'

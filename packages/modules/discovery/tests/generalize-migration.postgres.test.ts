@@ -3,9 +3,9 @@ import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import postgres from 'postgres'
+import { createPostgresDiscovery } from '../db/postgres-discovery'
 import { initializeDiscovery } from '../migrations/0001-initialize-discovery'
 import { generalizeDiscovery } from '../migrations/0002-generalize-discovery'
-import { createPostgresDiscovery } from '../postgres'
 
 let connectionString = ''
 let database: TestDatabase

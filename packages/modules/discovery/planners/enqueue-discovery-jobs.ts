@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import type { AcceptOperationInput, AcceptOperationResult } from '@brawltome/queue'
 import type { DiscoveryConfig } from '../config'
+import type { PostgresDiscovery } from '../db/postgres-discovery'
+import type { ProjectionOwner } from '../domain/model'
 import type { DiscoveryReconciliationBackoff } from '../jobs/discovery-reconciliation-backoff'
 import { discoveryReconciliationContract } from '../jobs/discovery-reconciliation-contract'
 import { clanDiscoveryProjectionContract, playerDiscoveryProjectionContract } from '../jobs/projection-contract'
-import type { ProjectionOwner } from '../model'
-import type { PostgresDiscovery } from '../postgres'
 
 export type DiscoveryEnqueueDependencies = {
   config: Pick<DiscoveryConfig, 'projectionBatchSize' | 'reconciliationIntervalMs'>
