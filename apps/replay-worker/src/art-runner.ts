@@ -10,6 +10,7 @@ import {
   isStorePath,
   jobFiles,
   listStore,
+  readIndexMerges,
   readIndexOrigin,
   readIndexSets,
   readStoreMaps,
@@ -307,14 +308,14 @@ export class ArtRunner {
     await this.deps.art.wait(job)
   }
 
-  // names the patch's sets, draws those the art bucket lacks and sends them, then the index once every set it names
-  // is stored. a draw that failed some sets or ran out of time still sends the sets it finished, so running the job
-  // again draws only the rest
+  // names the patch's sets, draws those the art bucket lacks and sends them, merges the class sets into the index's
+  // merged groups and sends those, then the index once every set and merged group it names is stored. a match's
+  // manifest names a merged group in place of its class sets, so a patch with one missing gets no index. a draw that
+  // failed some sets or ran out of time still sends the sets it finished, so running the job again draws only the rest
   private async exportPredraw(attempt: Attempt, gameFolder: string): Promise<Outcome> {
     const { job, files } = attempt
-    const timeoutMs = this.deps.predrawTimeoutMs
     const nameArgs = ['predraw', 'name', gameFolder, '--patch', job.patch, '--index', files.index]
-    const named = await this.whileLimited(() => this.step(attempt, nameArgs, timeoutMs))
+    const named = await this.whileLimited(() => this.step(attempt, nameArgs, this.deps.predrawTimeoutMs))
 
     if (named.kind === 'failure') {
       return named
@@ -327,27 +328,32 @@ export class ArtRunner {
     }
 
     const setPaths = readIndexSets(files.index)
+    const merges = readIndexMerges(files.index)
 
-    if (!setPaths) {
+    if (!setPaths || !merges) {
       return failure('export-failed', `predraw name wrote ${indexPath}, which is not a set index`)
     }
 
-    writeHave(files, await this.presentOf(job, setPaths))
-
-    const checkArgs = this.deps.isPredrawChecked ? ['--check'] : []
-    const drawArgs = ['predraw', 'draw', gameFolder, files.store, '--index', files.index, '--have', files.have]
-    const drawn = await this.whileLimited(() => this.step(attempt, [...drawArgs, ...checkArgs], timeoutMs))
-
-    await this.upload(attempt, [])
+    const drawn = await this.drawSets(attempt, gameFolder, setPaths)
 
     if (drawn.kind === 'failure') {
       return drawn
     }
 
-    const unstored = await this.deps.art.missing(job, setPaths)
+    const merged = await this.mergeClassSets(attempt, merges)
+
+    if (merged.kind === 'failure') {
+      return merged
+    }
+
+    const namedPaths = [...setPaths, ...merges.keys()]
+    const unstored = await this.deps.art.missing(job, namedPaths)
 
     if (unstored.length > 0) {
-      return failure('export-failed', `the art bucket lacks ${unstored.length} sets ${indexPath} names: ${unstored[0]}`)
+      return failure(
+        'export-failed',
+        `the art bucket lacks ${unstored.length} files ${indexPath} names: ${unstored[0]}`,
+      )
     }
 
     writeStoreFile(files.store, indexPath, readFileSync(files.index))
@@ -356,6 +362,45 @@ export class ArtRunner {
     const result = { manifest: null, maps: [], artFormat: this.deps.artFormat, setIndex: indexPath }
 
     return { kind: 'result', result }
+  }
+
+  // one shard of one, so the draw leaves the merged groups to predraw merge, which can be handed the class sets an
+  // earlier run sent. the sets drawn are sent even when the draw failed
+  private async drawSets(attempt: Attempt, gameFolder: string, setPaths: string[]): Promise<StepOutput> {
+    const { job, files } = attempt
+
+    writeHave(files, await this.presentOf(job, setPaths))
+
+    const checkArgs = this.deps.isPredrawChecked ? ['--check'] : []
+    const drawArgs = ['predraw', 'draw', gameFolder, files.store, '--index', files.index, '--have', files.have]
+    const allArgs = [...drawArgs, '--shard', '1/1', ...checkArgs]
+    const drawn = await this.whileLimited(() => this.step(attempt, allArgs, this.deps.predrawTimeoutMs))
+
+    await this.upload(attempt, [])
+
+    return drawn
+  }
+
+  // predraw merge writes a merged group from its class sets' files in the store, so those of a group still to write
+  // that an earlier run sent come down first. it exits 3 when it can't write one, and the predraw fails then
+  private async mergeClassSets(attempt: Attempt, merges: Map<string, string[]>): Promise<StepOutput> {
+    const { job, files } = attempt
+    const present = await this.presentOf(job, [...merges.keys()])
+    const presentGroups = new Set(present)
+    const toWrite = [...merges].filter(([group]) => !presentGroups.has(group))
+    const members = new Set(toWrite.flatMap(([, classSets]) => classSets))
+    const notLocal = [...members].filter((path) => !existsSync(join(files.store, path)))
+    const sent = await this.presentOf(job, notLocal)
+
+    await this.download(job, sent, files.store)
+    writeHave(files, present)
+
+    const mergeArgs = ['predraw', 'merge', files.store, '--index', files.index, '--have', files.have]
+    const merged = await this.step(attempt, mergeArgs, this.deps.predrawTimeoutMs)
+
+    await this.upload(attempt, sent)
+
+    return merged
   }
 
   private async exportWarm(attempt: Attempt, gameFolder: string): Promise<Outcome> {
@@ -486,9 +531,9 @@ export class ArtRunner {
       return failure('no-animations', run.stderr.trim().slice(-500))
     }
 
-    // and for a predraw that couldn't draw some sets, which it names on stdout
+    // and for a predraw that couldn't draw some sets or merged groups, which it names on stdout
     if (run.exitCode === 3) {
-      return failure('export-failed', failedSetsMessage(run.stdout))
+      return failure('export-failed', failedSetsMessage(command, run.stdout))
     }
 
     if (run.exitCode !== 0) {
@@ -517,11 +562,12 @@ function commandOf(args: string[]): string {
   return args.includes('--list') ? `${args[0]} --list` : (args[0] ?? '')
 }
 
-// predraw draw prints `failed <path> <reason>` for each set it couldn't draw
-function failedSetsMessage(stdout: string): string {
+// predraw draw and merge print `failed <path> <reason>` for each set or merged group they couldn't write
+function failedSetsMessage(command: string, stdout: string): string {
   const failed = stdout.split('\n').filter((line) => line.startsWith('failed '))
+  const kind = command === 'predraw merge' ? 'merged groups' : 'sets'
 
-  return `predraw draw failed ${failed.length} sets: ${failed.slice(0, 3).join('; ')}`.slice(0, 500)
+  return `${command} failed ${failed.length} ${kind}: ${failed.slice(0, 3).join('; ')}`.slice(0, 500)
 }
 
 // what a step that ended well still warns of. the export writes its progress to stderr too (a line a legend, a line
