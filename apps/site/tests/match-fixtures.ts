@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
+import type { ReplayTimelineInput } from '@brawltome/replay-core'
 
 // the match page's fixtures: insights the match-insights module worked out from four anonymised lines, and the
 // playback timelines the replays module trimmed from two of them. both modules have tests that fail when these go stale
@@ -18,6 +19,16 @@ export function readInsights(name: InsightsFixture): MatchInsights {
 // the timeline as the site serves it, unparsed
 export function readPlayback(name: PlaybackFixture): unknown {
   return JSON.parse(gunzipSync(readFileSync(resolve(fixtureFolder, `${name}.playback.json.gz`))).toString('utf8'))
+}
+
+export type TeamKoMatch = { insights: MatchInsights; timeline: ReplayTimelineInput }
+
+// a 2v2 with team damage on: slot 4 knocks out its teammate 3 and slot 2 gets a KO long after its last hit. as the API
+// answered it, anonymised and without its animations, input and moving art
+export function readTeamKoMatch(): TeamKoMatch {
+  const file = readFileSync(resolve(fixtureFolder, 'team-ko.match.json.gz'))
+
+  return JSON.parse(gunzipSync(file).toString('utf8')) as TeamKoMatch
 }
 
 export function matchDetailOf(name: InsightsFixture, art: MatchDetailContract['art']): MatchDetailContract {

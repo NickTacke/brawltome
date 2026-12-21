@@ -70,8 +70,10 @@ const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
 // the arrow keys walk the marks of a row, which is one stop for the tab key
 export function walkMarks(event: KeyboardEvent<HTMLElement>): void {
   const step = steps[event.key]
+  // with one of these the arrows are the browser's, as for going back a page
+  const isShortcut = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
 
-  if (step === undefined) {
+  if (step === undefined || isShortcut) {
     return
   }
 

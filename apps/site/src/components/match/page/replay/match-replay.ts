@@ -1,12 +1,13 @@
 import type { MatchInsights } from '@brawltome/contracts'
 import type { Rect, ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
-import { moveCode } from '../../review/move-notation'
+import { stepOfTime } from '../../viewer/use-viewer-review'
 import type { MatchStory } from '../match-story'
+import { insightCode } from './cast-code'
 import type { KoExit } from './ko-exits'
 import { readKoExits } from './ko-exits'
 import type { Point } from './point'
 import type { TeamHit } from './team-hits'
-import { readTeamHits } from './team-hits'
+import { hitsOf } from './timeline-hits'
 
 // a move that landed, on an enemy or on a teammate
 export type LiveHit = { timeMs: number; attacker: number; code: string; damage: number; at: Point }
@@ -16,6 +17,7 @@ export type MatchReplay = {
   source: ReplayTimelineInput
   timeline: Timeline
   exits: KoExit[]
+  // in the order they landed
   hits: LiveHit[]
   // moves that hit a teammate, in the order they happened
   teamHits: TeamHit[]
@@ -26,37 +28,43 @@ function blastOf({ stage }: Timeline): Rect | null {
   return stage?.blastZones ?? stage?.cameraBounds ?? null
 }
 
-// the insights place a hit as a share of the stage's box
-function readEnemyHits({ insights }: MatchInsights): LiveHit[] {
+// the insights place a hit in the stage's box and one past it on the box's edge, so where it hit is the replay's
+function readEnemyHits({ insights }: MatchInsights, source: ReplayTimelineInput): LiveHit[] {
   const { box, marks } = insights.stage
+  const spots = new Map(hitsOf(source).map((hit) => [`${hit.step} ${hit.attacker} ${hit.target}`, hit.at]))
 
-  return marks.hits.map(({ timeMs, attacker, move, damage, x, y }) => ({
+  return marks.hits.map(({ timeMs, attacker, target, move, damage, x, y }) => ({
     timeMs,
     attacker,
-    code: moveCode(move),
+    code: insightCode(move),
     damage,
-    at: { x: box.minX + x * box.width, y: box.minY + y * box.height },
+    at: spots.get(`${stepOfTime(source, timeMs)} ${attacker} ${target}`) ?? {
+      x: box.minX + x * box.width,
+      y: box.minY + y * box.height,
+    },
   }))
 }
 
-export function readMatchReplay(
-  insights: MatchInsights,
-  story: MatchStory,
-  source: ReplayTimelineInput | null,
-  timeline: Timeline | null,
-): MatchReplay | null {
+type ReplaySources = {
+  insights: MatchInsights
+  story: MatchStory
+  teamHits: TeamHit[]
+  source: ReplayTimelineInput | null
+  timeline: Timeline | null
+}
+
+export function readMatchReplay({ insights, story, teamHits, source, timeline }: ReplaySources): MatchReplay | null {
   if (!source || !timeline) {
     return null
   }
 
   const blast = blastOf(timeline)
-  const teamHits = readTeamHits(source)
 
   return {
     source,
     timeline,
     exits: blast ? readKoExits(story.kos, timeline, source, blast) : [],
-    hits: [...readEnemyHits(insights), ...teamHits],
+    hits: [...readEnemyHits(insights, source), ...teamHits].toSorted((left, right) => left.timeMs - right.timeMs),
     teamHits,
   }
 }

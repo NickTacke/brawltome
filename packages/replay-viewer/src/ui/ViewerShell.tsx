@@ -14,6 +14,8 @@ type ViewerShellProps = {
   bar: ReactNode
   // in fullscreen the bar and the page's content lie over the stage, and go while nobody touches anything
   isIdle?: boolean
+  // they are back, but the press that did it isn't over
+  isWaking?: boolean
   // the page's own content under the bar, inside the frame, so it goes fullscreen with the viewer
   children?: ReactNode
 }
@@ -31,7 +33,13 @@ export function ViewerShell(props: ViewerShellProps) {
   const rootStyle: ShellStyle = { ...props.style, '--btv-reserved': `${underHeightPx}px` }
 
   return (
-    <div ref={props.rootRef} className={className} style={rootStyle} data-idle={props.isIdle ?? false}>
+    <div
+      ref={props.rootRef}
+      className={className}
+      style={rootStyle}
+      data-idle={props.isIdle ?? false}
+      data-waking={props.isWaking ?? false}
+    >
       <style>{VIEWER_CSS}</style>
       <div ref={props.stageRef} className="btv-stage" style={{ aspectRatio: String(props.aspectRatio) }}>
         {props.stage}

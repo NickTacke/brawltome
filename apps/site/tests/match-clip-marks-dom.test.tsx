@@ -79,7 +79,11 @@ beforeAll(() => {
     IntersectionObserver: class {
       constructor(onChange: IntersectionObserverCallback) {
         show = (share) => {
-          const entry = { intersectionRatio: share } as IntersectionObserverEntry
+          const entry = {
+            intersectionRect: { height: share * 500 },
+            boundingClientRect: { height: 500 },
+            rootBounds: { height: 1000 },
+          } as IntersectionObserverEntry
 
           onChange([entry], this as unknown as IntersectionObserver)
         }
@@ -140,6 +144,20 @@ describe('a mark that stands for clips', () => {
     })
 
     expect(document.activeElement).toBe(second ?? null)
+  })
+
+  test('leaves the arrows to the browser when they are a shortcut of its own', () => {
+    const [first] = buttons()
+    const back = new KeyboardEvent('keydown', { key: 'ArrowRight', altKey: true, bubbles: true, cancelable: true })
+
+    act(() => first?.focus())
+
+    act(() => {
+      first?.dispatchEvent(back)
+    })
+
+    expect(back.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(first ?? null)
   })
 })
 
