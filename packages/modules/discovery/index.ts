@@ -10,6 +10,10 @@ export {
   type ClanDiscoveryProjectionJobDependencies,
   createClanDiscoveryProjectionJob,
 } from './jobs/clan-discovery-projection-job'
+export {
+  createDiscoveryReconciliationBackoff,
+  type DiscoveryReconciliationBackoff,
+} from './jobs/discovery-reconciliation-backoff'
 export { discoveryReconciliationContract } from './jobs/discovery-reconciliation-contract'
 export {
   createDiscoveryReconciliationJob,

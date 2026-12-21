@@ -15,7 +15,7 @@ import {
   defaultClanWeeklySnapshotSliceGuilds,
   reconcileClanWeeklySnapshotSchedule,
 } from '@brawltome/clan'
-import { createPostgresDiscovery } from '@brawltome/discovery'
+import { createDiscoveryReconciliationBackoff, createPostgresDiscovery } from '@brawltome/discovery'
 import { checkModuleList } from '@brawltome/foundation'
 import { createLegendReferenceIndex, legendSlug, legends, normalizeWeaponName } from '@brawltome/game-data'
 import type { CareerLegendReference } from '@brawltome/player'
@@ -69,7 +69,6 @@ import { serve } from 'bun'
 import { Hono } from 'hono'
 import { internalSecretValid } from './auth/internal-secret'
 import { createWorkerDatabases } from './database-pools'
-import { createDiscoveryReconciliationBackoff } from './discovery-reconciliation-backoff'
 import { createHealthRoutes } from './health-routes'
 import {
   clanWeeklySnapshotScheduleDefinition,

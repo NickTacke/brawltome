@@ -69,3 +69,5 @@ export function createDiscoveryReconciliationBackoff(options: {
     },
   }
 }
+
+export type DiscoveryReconciliationBackoff = ReturnType<typeof createDiscoveryReconciliationBackoff>

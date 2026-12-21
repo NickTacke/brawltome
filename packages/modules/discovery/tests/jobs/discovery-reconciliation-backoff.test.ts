@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { createDiscoveryReconciliationBackoff } from '../src/discovery-reconciliation-backoff'
+import { createDiscoveryReconciliationBackoff } from '../../jobs/discovery-reconciliation-backoff'
 
 type Status = 'pending' | 'leased' | 'succeeded' | 'dead_letter' | null
 
