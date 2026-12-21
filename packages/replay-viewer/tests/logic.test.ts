@@ -377,10 +377,11 @@ describe('damage tags', () => {
     expect(damageColor(400)).toBe('rgb(178, 24, 42)')
   })
 
-  test('shrink with the stage, down to 0.62 on a phone', () => {
+  test('shrink with the stage, faster below a tablet, down to 0.62 on a phone', () => {
     expect(tagSizeFor(1920)).toBe(1)
-    expect(tagSizeFor(1280)).toBe(1)
-    expect(tagSizeFor(820)).toBeCloseTo(0.81)
+    expect(tagSizeFor(1120)).toBe(0.875)
+    expect(tagSizeFor(960)).toBe(0.75)
+    expect(tagSizeFor(660)).toBeCloseTo(0.685)
     expect(tagSizeFor(358)).toBe(0.62)
   })
 
@@ -404,6 +405,10 @@ describe('damage tags', () => {
       x: 100,
       y: 1000 - 215 - 20,
     })
+  })
+
+  test('keep a smaller gap over the head when they shrink', () => {
+    expect(tagPointOf(pose, undefined, { ...place, size: 0.62 })).toEqual({ x: 100, y: 1000 - 215 - 10 * 2 * 0.62 })
   })
 
   test('go under a bubble at the top edge, and never run off the top', () => {
