@@ -23,8 +23,9 @@ on it, else the job fails with `not-your-match`.
 
 A match somebody waits on has its art queued as it is stored: one a player uploaded, or a ranked game the replay
 API waits on, since a partner's viewer draws it right after the parse. A match stored before that, which nothing
-has drawn, waits for the first visitor who opens it or the first read of its parse. A match is exported once, so a
-partner queues at most one export for each ranked file it sent.
+has drawn, waits for the first visitor who opens it or the first read of its parse. Sending a file again queues no
+new export. A match whose art was queued once is drawn again on each new parser build and art format, like every
+match somebody waits on.
 
 ## What it exposes
 

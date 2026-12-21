@@ -277,7 +277,7 @@ export const replayParseSchema = z
       .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
     art: replayArtSchema
       .nullable()
-      .describe('Where the art of this match is served, as `GET /parses/{id}/art` answers. Set when `done`'),
+      .describe('Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done`'),
   })
   .meta({ id: 'ReplayParse' })
 

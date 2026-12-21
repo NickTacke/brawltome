@@ -71,6 +71,7 @@ describe('replay parse contract', () => {
 
   test('reads a done parse with the art of its match', () => {
     const art = { state: 'queued', manifestUrl: null, baseUrl: 'https://art.brawltome.app' } as const
+
     const done: ReplayParseContract = {
       ...queued,
       status: 'done',

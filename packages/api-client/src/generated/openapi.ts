@@ -151,7 +151,7 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description Where the art of this match is served, as `GET /parses/{id}/art` answers. Set when `done` */
+                        /** @description Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done` */
                         art: {
                             /**
                              * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art
@@ -336,7 +336,7 @@ export interface operations {
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description Where the art of this match is served, as `GET /parses/{id}/art` answers. Set when `done` */
+                        /** @description Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done` */
                         art: {
                             /**
                              * @description Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and `manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. `failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome rebuilds its art

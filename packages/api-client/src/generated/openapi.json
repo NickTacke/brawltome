@@ -173,7 +173,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where the art of this match is served, as `GET /parses/{id}/art` answers. Set when `done`"
+                      "description": "Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done`"
                     }
                   },
                   "required": [
@@ -674,7 +674,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Where the art of this match is served, as `GET /parses/{id}/art` answers. Set when `done`"
+                      "description": "Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done`"
                     }
                   },
                   "required": [

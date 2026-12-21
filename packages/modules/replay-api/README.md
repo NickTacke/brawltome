@@ -56,7 +56,7 @@ key is checked.
   `readParseArt`, which is the read the match page does. A parse has art once its file is a BrawlTome match, which
   every ranked game is; a file that is no match answers `none` with no addresses. The export is queued when the
   parse is done. A match brought in before that, which nothing has drawn yet, is queued by the first read of its
-  parse or its art. A match is exported once, so a client queues at most one export for each ranked file it sent.
+  parse or its art. Sending a file again queues no new export.
 
 ## What it needs
 

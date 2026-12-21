@@ -226,6 +226,15 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await artOf(matchId))?.state).toBe('queued')
   })
 
+  test('a ranked game the replay api sent queues no art in a process without an art bucket', async () => {
+    deps = { ...deps, artStore: null as unknown as MemoryStore }
+
+    const matchId = await apiMatch()
+
+    expect(await artJobs()).toEqual([])
+    expect((await artOf(matchId))?.state).toBe('none')
+  })
+
   test('a match nobody uploaded or opened has its art queued by the first visit', async () => {
     const matchId = await unopenedMatch()
 
