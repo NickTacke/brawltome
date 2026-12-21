@@ -85,6 +85,7 @@ After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
+| `onArtStateChange` | `(state) => void` | | `'loading'`, `'ready'` or `'failed'`: whether the match's art is there. `'loading'` again after "Try again" |
 
 ### Playback
 
@@ -179,7 +180,7 @@ const isWhole = viewer.current?.drawStill(canvas, { step: 3592, view: { x: 0, y:
 ```
 
 It returns `false` while some of the art is still loading, so draw it again a little later. It also stays `false` when
-the match's art failed to load or the canvas has no size, so stop trying after a while.
+the canvas has no size or the match's art failed to load, which `onArtStateChange` tells.
 
 | Option | |
 | --- | --- |

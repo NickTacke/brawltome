@@ -1815,18 +1815,25 @@ describe('the public viewer', () => {
 
   test('a ready replay loads the art it names, and art that fails to load can be loaded again', async () => {
     const errors: Error[] = []
+    const states: string[] = []
 
     answerWith(() => new Response('', { status: 500 }))
 
     const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
     const replay: ReplayAnswer = { state: 'ready', id: 'a', match: lineupMatch, timeline, art }
 
-    await show({ replay, onError: (error) => errors.push(error) })
+    await show({
+      replay,
+      onError: (error) => errors.push(error),
+      onArtStateChange: (state) => states.push(state),
+    })
+
     await act(() => Bun.sleep(5))
 
     expect(asked).toEqual(['https://art.test/m.json'])
     expect(statusText()).toContain("Couldn't draw this match.")
     expect(errors).toHaveLength(1)
+    expect(states).toEqual(['loading', 'failed'])
 
     await act(async () => {
       button('Try again').click()
@@ -1834,5 +1841,6 @@ describe('the public viewer', () => {
     })
 
     expect(asked).toEqual(['https://art.test/m.json', 'https://art.test/m.json'])
+    expect(states).toEqual(['loading', 'failed', 'loading', 'failed'])
   })
 })
