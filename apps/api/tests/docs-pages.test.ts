@@ -63,6 +63,14 @@ describe('docs pages', () => {
     }
   })
 
+  test('says where to ask for a key, and the guide links there', async () => {
+    const overview = await fetchPage('/docs')
+    const guide = await fetchPage('/docs/guides/replays')
+
+    expect(overview.html).toContain('<a href="https://discord.gg/ft5CJyjkkS">Discord</a>')
+    expect(guide.html).toContain('<a href="/docs#authentication">key</a>')
+  })
+
   test('lists every area with its endpoints on the overview', async () => {
     const { html } = await fetchPage('/docs')
 

@@ -3,7 +3,8 @@
 A typed client for the [BrawlTome replay API](https://api.brawltome.app/docs): upload a Brawlhalla `.replay` file,
 wait for the parse, read the match.
 
-Keys are issued per site on request. Server only: a key never belongs in a browser.
+Keys are per site: ask for one on [Discord](https://discord.gg/ft5CJyjkkS). Server only: a key never belongs in a
+browser.
 
 ## Install
 
