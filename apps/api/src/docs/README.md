@@ -89,8 +89,8 @@ The sidebar sits on a darker rail, split from the page by one line; the page run
 The sidebar starts with the logo and the search field on one row, both `--control-height` tall with the bar's 16px
 around them, then lists the pages. Every page has an icon: a house for the overview, a book for a guide, a box for a
 package, and for an API area one for what it is about (`icons.ts`). The packages and the OpenAPI document sit at the
-bottom while there is room, and follow the list of areas when it fills the sidebar. Sections show only for the page you are on, hanging off a line under
-its icon.
+bottom while there is room, and follow the list of areas when it fills the sidebar. Sections show only for the page
+you are on, hanging off a line under its icon.
 
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
 so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`, and

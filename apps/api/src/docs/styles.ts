@@ -477,7 +477,7 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .menu-toggle:checked ~ .top-bar .menu-label { color: var(--strong); background: var(--raised); }
   .sidebar { display: none; position: fixed; top: var(--bar-height); left: 0; right: 0; z-index: 9; height: auto; max-height: calc(100dvh - var(--bar-height)); padding: var(--space-8) var(--space-16) var(--space-24); border-right: 0; border-bottom: 1px solid var(--line); }
   .menu-toggle:checked ~ .sidebar { display: flex; }
-  .sidebar :is(li, .sidebar-foot) a { padding: var(--space-8); font-size: var(--text-body); }
+  .sidebar li a, .sidebar-foot a { padding: var(--space-8); font-size: var(--text-body); }
   .sidebar ul ul a { padding: var(--space-8) var(--space-8) var(--space-8) calc(var(--space-8) + var(--space-16) + var(--icon-gap)); font-size: var(--text-small); }
   .row-section { margin-top: var(--space-32); }
   main h2 { margin-top: var(--space-32); }
