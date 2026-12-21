@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { act, createRef } from 'react'
+import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
@@ -361,6 +361,37 @@ describe('playTo', () => {
     expect(await arrival).toBe('interrupted')
   })
 
+  test('a page that passes its step back rounded still arrives', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+
+    function RoundingPage() {
+      const [step, setStep] = useState(50)
+
+      return (
+        <MatchPlayer
+          ref={handle}
+          timeline={timeline}
+          art={defaultArt}
+          players={[]}
+          step={step}
+          onStepChange={(next) => setStep(Math.round(next))}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root ??= createRoot(container)
+    act(() => root?.render(<RoundingPage />))
+
+    const arrival = playTo(handle, 100)
+
+    runFrames(80, 10)
+
+    expect(await arrival).toBe('arrived')
+    expect(stepOf(handle)).toBe(100)
+  })
+
   test('a page that owns playing and pauses interrupts it', async () => {
     const { handle, rerender } = render({ playing: true })
     const arrival = playTo(handle, 300)
@@ -385,16 +416,18 @@ describe('playTo', () => {
     expect(await toggled).toBe('interrupted')
   })
 
-  test('a target past the end stops on the end; one that is no number does nothing', async () => {
+  test('a target past the end stops on the end; a step that is no number moves nothing', async () => {
     const { handle } = render({ defaultStep: 600 })
-    const pastEnd = playTo(handle, 9000)
+    const pastEnd = playTo(handle, Number.POSITIVE_INFINITY)
 
     runFrames(30)
 
     expect(await pastEnd).toBe('arrived')
     expect(stepOf(handle)).toBe(625)
     expect(await playTo(handle, Number.NaN)).toBe('interrupted')
+    expect(await playTo(handle, 100, { from: Number.NaN })).toBe('interrupted')
     expect(stepOf(handle)).toBe(625)
+    expect(button('Play')).toBeDefined()
   })
 
   test('the viewer going away settles it', async () => {

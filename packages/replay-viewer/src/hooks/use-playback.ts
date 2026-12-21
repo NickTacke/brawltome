@@ -162,7 +162,8 @@ export function usePlayback(options: PlaybackOptions): Playback {
   useIsomorphicLayoutEffect(() => {
     stepRef.current = step
 
-    if (step !== movedToRef.current) {
+    // a page may pass the step back rounded; a whole step off is one it moved itself
+    if (!(Math.abs(step - movedToRef.current) < 1)) {
       settle('interrupted')
     }
   }, [step, settle])
@@ -263,12 +264,14 @@ export function usePlayback(options: PlaybackOptions): Playback {
     (to: number, playToOptions: PlayToOptions = {}) => {
       settle('interrupted')
 
-      if (!Number.isFinite(to)) {
+      const askedFrom = playToOptions.from ?? stepRef.current
+
+      if (Number.isNaN(to) || Number.isNaN(askedFrom)) {
         return Promise.resolve<PlayToResult>('interrupted')
       }
 
       const target = clampStep(timeline, to)
-      const from = clampStep(timeline, playToOptions.from ?? stepRef.current)
+      const from = clampStep(timeline, askedFrom)
 
       // already there or past it: it lands on the step
       if (from >= target) {
