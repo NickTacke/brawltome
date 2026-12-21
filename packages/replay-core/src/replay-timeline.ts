@@ -88,6 +88,26 @@ export type ReplayStage = {
   }
 }
 
+// a player's place and velocity at every step from `from`. each list holds whole numbers, each the change from the
+// last number before it (the first from 0), null where the game held none: x and y add up to tenths of a level unit,
+// vx and vy to hundredths of a level unit per 1/24 s
+export type ReplayMotion = {
+  slot: number
+  from: number
+  x: Array<number | null>
+  y: Array<number | null>
+  vx: Array<number | null>
+  vy: Array<number | null>
+  fastFall: Series<boolean>
+}
+
+// [part, x, y, radiusX, radiusY]: the part's index in the move's per-part lists, its centre and half its width and
+// height, in level units
+type HitboxPart = [number, number, number, number, number]
+
+// one use of a move: the parts the game asked about at each step from `from`, in a row
+export type ReplayHitboxRun = { player: number; move: string; from: number; steps: HitboxPart[][] }
+
 // what this package reads of a ReplayTimeline. @brawltome/api-client's ReplayTimeline fits it as it is
 export type ReplayTimelineInput = {
   version?: number
@@ -105,7 +125,10 @@ export type ReplayTimelineInput = {
   objectLooks?: ReplayLook[]
   // null from older parser versions. not read into the Timeline yet, so cameraBoundsOf still works from the players
   stage?: ReplayStage | null
-  hitboxes?: BoxFrame[]
+  // null from older parser versions. neither is read into the Timeline yet: Timeline.hitboxes is the planned BoxFrame
+  // shape, and 0.2.0 read this key as that
+  motion?: ReplayMotion[] | null
+  hitboxes?: ReplayHitboxRun[] | null
   hurtboxes?: BoxFrame[]
   launches?: Launch[]
 }
@@ -161,10 +184,6 @@ function positionsOf(positions: ReplayTimelineInput['positions']): Timeline['pos
 // the planned fields are passed on only when the timeline carries them
 function plannedOf(replay: ReplayTimelineInput): Partial<Timeline> {
   const planned: Partial<Timeline> = {}
-
-  if (replay.hitboxes) {
-    planned.hitboxes = replay.hitboxes
-  }
 
   if (replay.hurtboxes) {
     planned.hurtboxes = replay.hurtboxes
