@@ -182,6 +182,35 @@ describe('dependency architecture', () => {
     expect(rulesFor(testImport)).toEqual([])
   })
 
+  it('allows tooling-only exports in tooling and test files and rejects them in apps and modules', () => {
+    const migrationsImport = '@fixture/game-data/migrations'
+    const dependency = { dependency: '@fixture/game-data' }
+    const appImport = withImport('@fixture/api', migrationsImport, dependency)
+    const moduleImport = withImport('@fixture/players', migrationsImport)
+    const toolingImport = withImport('@fixture/database-migrations', migrationsImport, dependency)
+
+    const moduleTestImport = withImport('@fixture/players', migrationsImport, {
+      file: 'packages/players/tests/migrate.postgres.test.ts',
+    })
+
+    const fixtures = [appImport, moduleImport, toolingImport, moduleTestImport]
+
+    for (const fixture of fixtures) {
+      fixture.workspaces.find(({ name }) => name === '@fixture/game-data')?.exports.push('./migrations')
+    }
+
+    expect(checkArchitecture(appImport, policy).violations).toEqual([
+      expect.objectContaining({ rule: 'tooling-only-import', file: 'apps/api/src/violation.ts' }),
+    ])
+
+    expect(checkArchitecture(moduleImport, policy).violations).toEqual([
+      expect.objectContaining({ rule: 'tooling-only-import', file: 'packages/players/src/violation.ts' }),
+    ])
+
+    expect(rulesFor(toolingImport)).toEqual([])
+    expect(rulesFor(moduleTestImport)).toEqual([])
+  })
+
   it('rejects unresolved and escaping aliases while allowing confined local aliases', () => {
     const unresolved = withImport('@fixture/site', '#players')
     const escaping = withImport('@fixture/site', '@/../../api/src/router')
