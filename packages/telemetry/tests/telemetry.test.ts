@@ -565,7 +565,7 @@ describe('telemetry foundation', () => {
     })
 
     const operationKinds = [
-      'ranked-player-pulse',
+      'interactive-player-refresh',
       'player-discovery-projection',
       'clan-discovery-projection',
       'discovery-reconciliation',
@@ -580,7 +580,7 @@ describe('telemetry foundation', () => {
       operationTelemetry.metrics.add('operation_attempts_total', 1, {
         kind,
         work_class:
-          kind === 'ranked-player-pulse'
+          kind === 'interactive-player-refresh'
             ? 'primary-monitoring'
             : kind.startsWith('statistics-')
               ? 'global-statistics'
@@ -602,7 +602,7 @@ describe('telemetry foundation', () => {
     expect(output).toContain('http_server_requests_total{method="GET",route="orpc",runtime="api",status_class="2xx"} 1')
     expect(output).toContain('http_server_duration_ms_bucket')
     expect(output).not.toContain('unknown-id-123')
-    expect(output).toContain('kind="ranked-player-pulse"')
+    expect(output).toContain('kind="interactive-player-refresh"')
     expect(output).toContain('kind="clan-discovery-projection"')
     expect(output).toContain('kind="discovery-reconciliation"')
     expect(output).toContain('kind="statistics-publication"')
@@ -634,7 +634,6 @@ describe('telemetry foundation', () => {
       'interactive-player-refresh',
       'clan-refresh',
       'clan-weekly-snapshot',
-      'ranked-player-pulse',
       'player-name-verification',
       'ranking-retention',
       'leaderboard-deep-crawl',
