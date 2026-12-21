@@ -37,16 +37,6 @@ export type AdmissionConfig = {
   backgroundWeights: Record<BackgroundWorkClass, number>
 }
 
-export const statisticsCollectionKinds = ['statistics-ranked-collection', 'statistics-lifetime-collection'] as const
-export type StatisticsCollectionKind = (typeof statisticsCollectionKinds)[number]
-export type StatisticsCollectionPayload = { cohortId: string; brawlhallaId: number }
-export type StatisticsPublicationKind = 'statistics-publication'
-export type StatisticsPublicationPayload = { generationId: string; product: 'ranked' | 'lifetime' }
-export type StatisticsLegendMetaPublicationKind = 'statistics-legend-meta-publication'
-export type StatisticsLegendMetaPublicationPayload = { generationId: string }
-
-export type PlayerNameVerificationPayload = { brawlhallaId: number; playerName: string }
-
 export type AcceptOperationResult = {
   outcome: 'accepted' | 'already-active'
   operationId: string

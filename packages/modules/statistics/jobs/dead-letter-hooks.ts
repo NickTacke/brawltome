@@ -1,6 +1,7 @@
 import type { DeadLetterHooks, EffectDescriber, ReplayGuard } from '@brawltome/queue'
-import { lockEffectOperation, statisticsCollectionKinds } from '@brawltome/queue'
+import { lockEffectOperation } from '@brawltome/queue'
 import { hasStatisticsCollectionSeal, readStatisticsEffects, readStatisticsPublicationEffects } from '../db/effects'
+import { statisticsCollectionKinds } from './statistics-job-contracts'
 
 // a publication that read the collection has sealed it, and replaying it would change what that publication read
 const requireCollectionUnsealed: ReplayGuard = async (transaction, target) => {

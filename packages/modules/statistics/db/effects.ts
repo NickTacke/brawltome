@@ -1,7 +1,8 @@
 import type { Queryable } from '@brawltome/foundation'
-import type { EffectState, StatisticsCollectionKind, Transaction } from '@brawltome/queue'
+import type { EffectState, Transaction } from '@brawltome/queue'
 import { asc, eq, sql as sqlFragment } from 'drizzle-orm'
 import { bigint, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import type { StatisticsCollectionKind } from '../jobs/statistics-job-contracts'
 
 const statisticsSchema = pgSchema('statistics')
 
