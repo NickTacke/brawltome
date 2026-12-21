@@ -86,7 +86,6 @@ export {
   type ReadAttemptHistoryInput,
   readAttemptHistory,
 } from './db/read-attempt-history'
-export { readInteractiveEffects } from './db/read-effect-rows'
 export {
   type FixedSchedule,
   type ReconcileFixedScheduleInput,

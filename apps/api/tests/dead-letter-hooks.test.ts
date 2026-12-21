@@ -41,20 +41,16 @@ function workspaceImports(entry: string): Set<string> {
 }
 
 describe('dead letter hooks', () => {
-  test('lists effects for every kind that writes them, and only those', () => {
+  test('lists owner effects for every kind that writes them, and only those', () => {
     const { describeEffects } = createDeadLetterHooks()
 
     expect([...describeEffects.keys()].sort()).toEqual([
-      'clan-refresh',
-      'interactive-player-refresh',
       'leaderboard-1v1',
       'leaderboard-2v2',
       'leaderboard-3v3',
       'leaderboard-solo-2v2',
-      'player-name-verification',
       'primary-player-verification',
       'proof',
-      'ranked-player-pulse',
       'statistics-legend-meta-publication',
       'statistics-lifetime-collection',
       'statistics-publication',

@@ -1,9 +1,10 @@
 import type { DeadLetterInspection } from '../model'
 import type { Transaction } from './transaction'
 
+// interactive section rows are the queue's own table, so it reads them for every kind itself
 export type DeadLetterEffects = Pick<
   DeadLetterInspection,
-  'proofEffects' | 'interactiveEffects' | 'leaderboardEffects' | 'statisticsEffects' | 'statisticsPublicationEffects'
+  'proofEffects' | 'leaderboardEffects' | 'statisticsEffects' | 'statisticsPublicationEffects'
 >
 
 export type EffectDescriber = (
