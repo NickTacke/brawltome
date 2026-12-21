@@ -7,7 +7,12 @@ import { statisticsDeadLetterHooks } from '@brawltome/statistics/dead-letter-hoo
 const ownerHooks = [accountsDeadLetterHooks, rankingDeadLetterHooks, statisticsDeadLetterHooks]
 
 // a describer's field missing here would print after every other field, so the layout refuses it
-const ownerEffectFields = ['proofEffects', 'leaderboardEffects', 'statisticsEffects', 'statisticsPublicationEffects']
+const ownerEffectFields = new Set([
+  'proofEffects',
+  'leaderboardEffects',
+  'statisticsEffects',
+  'statisticsPublicationEffects',
+])
 
 export function createDeadLetterHooks(): DeadLetterHooks {
   return {
@@ -19,7 +24,7 @@ export function createDeadLetterHooks(): DeadLetterHooks {
 export function toOperatorInspection(inspection: DeadLetterInspection) {
   const { operation, attempts, interactiveEffects, ownerEffects, schedule, auditActions } = inspection
 
-  const unknownFields = Object.keys(ownerEffects).filter((field) => !ownerEffectFields.includes(field))
+  const unknownFields = Object.keys(ownerEffects).filter((field) => !ownerEffectFields.has(field))
 
   if (unknownFields.length > 0) {
     throw new Error(
