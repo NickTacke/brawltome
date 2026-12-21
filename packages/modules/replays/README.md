@@ -40,6 +40,9 @@ match somebody waits on.
 - `readParseArt`, where a parse's art is served, by digest. It is the read the match page does, so both queue the
   export the same way and follow a merge to the match that holds the art. A file that is no BrawlTome match has no
   art, and then no addresses either.
+- `readReplaysConfig`, for the api: reads `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and
+  `REPLAYS_OPEN` (`true` opens replays to everyone) into the runtime part. The buckets and the worker token are read
+  by the app.
 
 ## What it needs
 
