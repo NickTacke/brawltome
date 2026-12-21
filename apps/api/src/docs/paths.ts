@@ -8,6 +8,8 @@ export type PageSlug = FixedPageSlug | AreaPageSlug
 
 export const referenceIndexPath = '/docs/reference'
 
+export const logoPath = '/docs/logo.png'
+
 export function pathOf(slug: PageSlug): string {
   return slug === '' ? '/docs' : `/docs/${slug}`
 }

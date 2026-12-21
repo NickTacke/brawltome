@@ -20,7 +20,7 @@ export const styles = `
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sidebar-width: 272px;
   --bar-height: 52px;
-  --below-bar: calc(var(--bar-height) + 24px);
+  --below-bar: 24px;
   --page-padding: 48px;
   --examples-width: 540px;
   --examples-gap: 56px;
@@ -49,6 +49,7 @@ body {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   grid-template-rows: var(--bar-height) 1fr;
+  align-items: start;
   min-height: 100vh;
 }
 
@@ -65,42 +66,36 @@ kbd { font: 11px/1.5 var(--mono); color: var(--soft); padding: 0 6px; border: 1p
 .skip { position: absolute; top: -64px; left: 12px; z-index: 20; padding: 8px 12px; background: var(--raised); color: var(--strong); border-radius: 6px; }
 .skip:focus { top: 12px; }
 
+/* the name and search head the sidebar column; on a phone they become a bar across the page */
 .top-bar {
-  grid-column: 1 / -1;
+  grid-column: 1;
+  grid-row: 1;
   position: sticky;
   top: 0;
   z-index: 10;
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  align-items: center;
-  background: var(--rail);
-  border-bottom: 1px solid var(--line);
-}
-.brand { padding-left: 20px; color: var(--strong); font-weight: 600; font-size: 15px; }
-.brand:hover { text-decoration: none; }
-.brand span { margin-left: 2px; font-weight: 400; color: var(--soft); }
-
-/* as wide as the page under it, so the search ends where the examples do */
-.top-bar-tools { display: flex; justify-content: flex-end; gap: 4px; width: 100%; max-width: 1496px; margin: 0 auto; padding: 0 var(--page-padding); }
-
-.search-open {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 240px;
-  padding: 4px 6px 4px 12px;
-  font-size: 13.5px;
-  color: var(--soft);
-  background: var(--raised);
-  border-radius: 6px;
+  height: var(--bar-height);
+  padding: 0 12px 0 20px;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
 }
-.search-open:hover { color: var(--strong); }
-.search-open kbd { border-color: transparent; }
+.brand { display: flex; align-items: center; gap: 8px; color: var(--strong); font-weight: 600; font-size: 15px; }
+.brand:hover { text-decoration: none; }
+.brand img { display: block; }
+
+.top-bar-tools { display: flex; gap: 4px; }
+
+.search-open { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; font-size: 13px; color: var(--soft); border-radius: 6px; }
+.search-open:hover { color: var(--strong); background: var(--raised); }
 
 .menu-toggle { position: absolute; opacity: 0; pointer-events: none; }
 .menu-toggle, .menu-label { display: none; }
 
 .sidebar {
+  grid-column: 1;
+  grid-row: 2;
   position: sticky;
   top: var(--bar-height);
   height: calc(100vh - var(--bar-height));
@@ -124,7 +119,7 @@ kbd { font: 11px/1.5 var(--mono); color: var(--soft); padding: 0 6px; border: 1p
 .sidebar-foot { margin: 26px 0 0; font-size: 13px; }
 .sidebar-foot a { color: var(--soft); }
 
-main { width: 100%; max-width: 1496px; margin: 0 auto; padding: 36px var(--page-padding) 72px; }
+main { grid-column: 2; grid-row: 1 / span 2; width: 100%; max-width: 1496px; margin: 0 auto; padding: 36px var(--page-padding) 72px; }
 main.linear { max-width: 1000px; }
 
 main h1 { color: var(--strong); font-size: 27px; font-weight: 650; line-height: 1.2; margin: 0 0 10px; letter-spacing: -0.02em; overflow-wrap: anywhere; }
@@ -316,11 +311,10 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
 }
 
 @media (max-width: 860px) {
-  :root { --page-padding: 20px; }
+  :root { --page-padding: 20px; --below-bar: calc(var(--bar-height) + 24px); }
   body { display: block; }
-  .top-bar { display: flex; height: var(--bar-height); padding-right: 12px; }
-  .top-bar-tools { width: auto; margin: 0 0 0 auto; padding: 0; }
-  .search-open, .menu-label { width: auto; padding: 6px 10px; font-size: 14px; color: var(--text); background: none; border-radius: 6px; cursor: pointer; }
+  .top-bar { border-right: 0; border-bottom: 1px solid var(--line); }
+  .search-open, .menu-label { padding: 6px 10px; font-size: 14px; color: var(--text); background: none; border-radius: 6px; cursor: pointer; }
   .search-open kbd { display: none; }
   .menu-toggle, .menu-label { display: block; }
   .menu-toggle:focus-visible ~ .top-bar .menu-label { outline: 2px solid var(--primary); }

@@ -48,7 +48,7 @@ describe('docs pages', () => {
 
       expect(html).not.toMatch(/<script[^>]+src=/)
       expect(html).not.toMatch(/<link[^>]+href="https?:/)
-      expect(html).not.toMatch(/<img/)
+      expect(html).not.toMatch(/<img[^>]+src="https?:/)
     }
   })
 
@@ -177,6 +177,15 @@ describe('docs pages', () => {
     const operationIds = listEndpoints(await fetchDocument()).map((endpoint) => endpoint.operation.operationId)
 
     expect(operationIds.sort()).toEqual(Object.keys(clientCalls).sort())
+  })
+
+  test('shows the logo, served from here', async () => {
+    const { html } = await fetchPage('/docs')
+    const logo = await app.fetch(new Request('http://api.test/docs/logo.png'))
+
+    expect(html).toContain('<img src="/docs/logo.png" alt="BrawlTome"')
+    expect(logo.status).toBe(200)
+    expect(logo.headers.get('content-type')).toBe('image/png')
   })
 
   test('answers an unknown page with 404', async () => {

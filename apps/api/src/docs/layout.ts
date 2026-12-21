@@ -2,7 +2,7 @@ import { escapeHtml } from './markdown'
 import { renderMethod } from './method'
 import type { NavigationGroup, NavigationPage } from './navigation'
 import type { PageSection } from './page'
-import { pathOf } from './paths'
+import { logoPath, pathOf } from './paths'
 import script from './script.js' with { type: 'text' }
 import type { SearchEntry } from './search'
 import { renderSearch } from './search'
@@ -52,12 +52,12 @@ function renderNavigation(input: LayoutInput): string {
   return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}<p class="sidebar-foot"><a href="/docs/openapi.json">OpenAPI document</a></p></nav>`
 }
 
-// the checkbox opens the menu on a phone without script, so it sits before the bar and the menu it styles;
+// the checkbox opens the menu on a phone without script, so it sits before the header and the menu it styles;
 // the search button shows once the script runs
 function renderTopBar(): string {
   return `<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-label="Menu" aria-controls="navigation">
 <header class="top-bar">
-<a class="brand" href="/docs">BrawlTome <span>API</span></a>
+<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome" width="21" height="24"><span>API</span></a>
 <div class="top-bar-tools">
 <button class="search-open" type="button" hidden>Search <kbd>/</kbd></button>
 <label class="menu-label" for="menu-toggle">Menu</label>
@@ -95,6 +95,7 @@ export function renderLayout(input: LayoutInput): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
+<link rel="icon" href="${logoPath}">
 <meta name="description" content="The BrawlTome API: Brawlhalla data for your own site, as JSON over HTTPS.">
 <style>${styles}</style>
 </head>

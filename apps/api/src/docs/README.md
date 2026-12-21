@@ -34,8 +34,9 @@ A field list (`schema.ts`) is one row per field: name, type, then `required`, `o
 marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
 field.
 
-A bar across the top holds the name and the search. The sidebar under it lists the pages, and sections only for the
-page you are on. On a phone the sidebar is a menu the bar opens, with a checkbox, so it works without script.
+The sidebar starts with the logo and the search, then lists the pages, and sections only for the page you are on.
+On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
+so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`.
 
 An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
 lists the same endpoints as rows under each area. Both come from `renderEndpointIndex` in `areas.ts`.

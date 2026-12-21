@@ -2,7 +2,10 @@ import { Hono } from 'hono'
 import { isOpenApiDocument } from './openapi'
 import type { DocsPages } from './pages'
 import { renderDocsPages } from './pages'
-import { referenceIndexPath } from './paths'
+import { logoPath, referenceIndexPath } from './paths'
+
+// the site's own logo, scaled down and served here, so the pages load nothing from another host
+const logoFile = new URL('./assets/logo.png', import.meta.url)
 
 // the pages follow from the code, so they're rendered once, on first use; a failure isn't kept
 export function createDocsRoutes(options: { readDocument: () => Promise<unknown>; baseUrl: string }): Hono {
@@ -26,6 +29,12 @@ export function createDocsRoutes(options: { readDocument: () => Promise<unknown>
 
     return docsPages
   }
+
+  routes.get(logoPath, () => {
+    const headers = { 'content-type': 'image/png', 'cache-control': 'public, max-age=86400' }
+
+    return new Response(Bun.file(logoFile), { headers })
+  })
 
   routes.get(referenceIndexPath, async (c) => c.redirect((await readPages()).referenceTarget))
 
