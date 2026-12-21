@@ -88,9 +88,9 @@ export type ReplayStage = {
   }
 }
 
-// a player's place and velocity at every step from `from`. each list holds whole numbers, each the change from the
-// last number before it (the first from 0), null where the game held none: x and y add up to tenths of a level unit,
-// vx and vy to hundredths of a level unit per 1/24 s
+// a player's place (the feet, as positions) and velocity at every step from `from`. each list holds whole numbers,
+// each the change since the last step that had a value (the first from 0), null for a step the game held no number
+// for: the running sum is the place in tenths of a level unit, the velocity in hundredths of a level unit per 1/24 s
 export type ReplayMotion = {
   slot: number
   from: number

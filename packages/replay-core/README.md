@@ -90,16 +90,16 @@ the bounds out from where the players went.
 ### Motion and hitboxes
 
 Newer timelines also carry `motion` (`ReplayMotion`: each player's place and velocity at every step, each number the
-change from the one before) and `hitboxes` (`ReplayHitboxRun`: each use of a move, with the parts the game asked about
-at each step). Both are null for replays parsed before the parser recorded them. `timelineFromReplay` doesn't read
-them yet, so `hitboxesAt` still finds none.
+change since the last step that had a value) and `hitboxes` (`ReplayHitboxRun`: each use of a move, with the parts the
+game asked about at each step). Both are null for replays parsed before the parser recorded them. `timelineFromReplay`
+doesn't read them yet, so `hitboxesAt` still finds none.
 
 ### Planned fields
 
 Timelines will carry more than they do now: hit boxes in the shape `hitboxesAt` reads, hurtboxes, and launches with
 their knockback, stun and DI. Their shapes are exported as types (`BoxFrame`, `BoxShape`, `Launch`) and `Timeline` has
-room for them, so code can be written for them now. They are a plan and may change before the API carries them. `StageGeometry` and `StageSegment` are the shape `Timeline.stage` reads, which the viewer's
-`stage` prop fills.
+room for them, so code can be written for them now. They are a plan and may change before the API carries them.
+`StageGeometry` and `StageSegment` are the shape `Timeline.stage` reads, which the viewer's `stage` prop fills.
 
 ## Tints
 
