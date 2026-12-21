@@ -8,6 +8,7 @@ import { indexRecentMatches } from './migrations/0005-index-recent-matches'
 import { addHasTimeline } from './migrations/0006-add-has-timeline'
 import { addSetIndexes } from './migrations/0007-add-set-indexes'
 import { addExtracts } from './migrations/0008-add-extracts'
+import { restoreParsedAt } from './migrations/0009-restore-parsed-at'
 
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
 export type { ArtMap, ArtResult } from './art-complete'
@@ -51,6 +52,7 @@ const migrations = [
   addHasTimeline,
   addSetIndexes,
   addExtracts,
+  restoreParsedAt,
 ] as const
 
 export const replaysModule = {
