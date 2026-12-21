@@ -11,7 +11,7 @@ player discovery facts. The migrations in `migrations/` own it.
 ## Public surface
 
 Everything other packages may import is exported from `index.ts`. The module depends on `queue` for its jobs and
-reservations.
+reservations, and on `contracts`, `foundation`, `game-data` and `telemetry`.
 
 ## Refresh settled notification
 
