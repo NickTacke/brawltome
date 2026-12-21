@@ -20,17 +20,24 @@ function hitsOf({ hits, ko }: StoryMoment): StoryHit[] {
   return hits.length > 0 || !ko ? hits : killingHitsOf(ko)
 }
 
-function nameOf(moment: StoryMoment, players: SummaryPlayer[]): string {
-  const attacker = players.find((player) => player.slot === moment.attacker)?.name ?? 'Nobody'
-  const victim = players.find((player) => player.slot === moment.victim)?.name ?? ''
+// what a screen reader says for the row
+export function momentLabel(moment: StoryMoment, players: SummaryPlayer[]): string {
+  const { attacker, victim, ko, damage } = moment
+  const nameOf = (slot: number | null) => players.find((player) => player.slot === slot)?.name ?? ''
+  const start = momentClock(moment.startMs)
 
-  const moves = hitsOf(moment)
-    .map((hit) => hit.code)
-    .join(', ')
+  if (ko && attacker === null) {
+    return `${start}, ${nameOf(victim)} falls out at ${formatDamage(ko.damage)}`
+  }
 
-  const outcome = `${formatDamage(moment.damage)}${moment.ko ? ', KO' : ''}`
+  const codes = hitsOf(moment).map((hit) => hit.code)
+  const moves = codes.length > 0 ? `: ${codes.join(', ')}` : ''
 
-  return `${momentClock(moment.startMs)}, ${attacker} hits ${victim}: ${moves}, ${outcome}`
+  if (ko && moment.hits.length === 0) {
+    return `${start}, ${nameOf(attacker)} knocks out ${nameOf(victim)}${moves}, at ${formatDamage(ko.damage)}`
+  }
+
+  return `${start}, ${nameOf(attacker)} hits ${nameOf(victim)}${moves}, ${formatDamage(damage)}${ko ? ', KO' : ''}`
 }
 
 function KoDamage({ koDamage }: { koDamage: number }) {
@@ -53,7 +60,7 @@ export const MomentRow = memo(function MomentRow({ moment, players, isCurrent, l
       type="button"
       data-moment={moment.index}
       aria-current={isCurrent}
-      aria-label={nameOf(moment, players)}
+      aria-label={momentLabel(moment, players)}
       onClick={() => onPlay(moment)}
       className={`block w-full cursor-pointer rounded-md px-2 py-1.5 text-left transition-colors ${isCurrent ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}
     >

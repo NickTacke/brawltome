@@ -15,6 +15,7 @@ import { useMomentDrive } from './moments/use-moment-drive'
 import { useStepKeys } from './moments/use-step-keys'
 import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
+import { readTeamHits } from './replay/team-hits'
 import { useStageView } from './replay/use-stage-view'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useLatest } from './use-latest'
@@ -44,7 +45,8 @@ type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 export function ReplayPage({ match, insights }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
   const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
-  const story = useMemo(() => readMatchStory(insights), [insights])
+  const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
+  const story = useMemo(() => readMatchStory(insights, teamHits), [insights, teamHits])
   const replay = useMemo(() => readMatchReplay(clock, readTimeline), [clock, readTimeline])
   // state, not a ref, so the pictures are drawn once the replay is there to draw them
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
