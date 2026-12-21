@@ -13,18 +13,20 @@ import { useLegends } from './stage/use-legends'
 import { useMatchArt } from './stage/use-match-art'
 import { usePickedPlayer } from './use-picked-player'
 import { useStickyTop } from './use-sticky-top'
+import { ViewerReplay } from './viewer/ViewerReplay'
 import { WatchProvider } from './watch-moment'
 
 // past the content column on wide screens, as the replay wants the room; the rail is 3.5625rem
 const widePage =
   'xl:relative xl:left-1/2 xl:w-[min(calc(100vw-3.5625rem-8rem),102.5rem)] xl:-translate-x-1/2 ultrawide:w-[min(calc(100vw-3.5625rem-8rem),127.5rem)]'
 
-type MatchPageProps = { match: MatchDetailContract; insights: MatchInsights }
+type MatchPageProps = { match: MatchDetailContract; insights: MatchInsights; isViewer?: boolean }
 
-export function MatchPage({ match, insights }: MatchPageProps) {
+export function MatchPage({ match, insights, isViewer = false }: MatchPageProps) {
   const { players, picked, pick } = usePickedPlayer(insights)
   const art = useMatchArt(match.id, match.art)
-  const legends = useLegends(art, match.playbackPath)
+  // the replay viewer loads its own art and timeline
+  const legends = useLegends(art, isViewer ? null : match.playbackPath)
   const sideRef = useRef<HTMLElement>(null)
   const sideTopPx = useStickyTop(sideRef)
 
@@ -32,7 +34,9 @@ export function MatchPage({ match, insights }: MatchPageProps) {
     return null
   }
 
-  const mapImage = { url: backgroundUrlOf(legends.replay), isComing: legends.isDownloading }
+  const mapImage = isViewer
+    ? { url: match.mapPictureUrl, isComing: false }
+    : { url: backgroundUrlOf(legends.replay), isComing: legends.isDownloading }
 
   return (
     <WatchProvider>
@@ -58,7 +62,11 @@ export function MatchPage({ match, insights }: MatchPageProps) {
         </aside>
         <div className={mainColumn}>
           <div data-column-piece="replay" className={`${columnPiece} max-xl:order-2`}>
-            <ReviewReplay insights={insights} legends={legends} selectedSlot={picked.slot} />
+            {isViewer ? (
+              <ViewerReplay match={match} insights={insights} art={art} selectedSlot={picked.slot} />
+            ) : (
+              <ReviewReplay insights={insights} legends={legends} selectedSlot={picked.slot} />
+            )}
           </div>
           <div data-column-piece="modules" className={`max-xl:order-4 ${modulesColumn}`}>
             <MatchModules insights={insights} players={players} picked={picked} onPick={pick} />

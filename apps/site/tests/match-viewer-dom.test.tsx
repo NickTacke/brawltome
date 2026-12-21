@@ -1,0 +1,130 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { MatchDetailContract } from '@brawltome/contracts'
+import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import type { ReactNode } from 'react'
+import { act } from 'react'
+import type { Root } from 'react-dom/client'
+import { createRoot } from 'react-dom/client'
+import { MatchByKind } from '../src/components/match/MatchByKind'
+import { slotColour } from '../src/components/match/match-styles'
+import type { StageTools } from '../src/components/match/stage/stage-tools'
+import { StageToolsContext } from '../src/components/match/stage/stage-tools'
+import { matchDetailOf } from './match-fixtures'
+
+type Art = MatchDetailContract['art']
+
+const asked: string[] = []
+const loadedManifests: string[] = []
+
+// art checks never answer, and the old stage's art loader only records that it was asked
+const tools: StageTools = {
+  readMatchArt: () => new Promise<Art>(() => {}),
+  artCheckEveryMs: 60_000,
+  loadReplay: async (manifestUrl) => {
+    loadedManifests.push(String(manifestUrl))
+
+    return new Promise(() => {})
+  },
+  drawMoment: () => true,
+}
+
+let root: Root
+let container: HTMLElement
+
+const swappedGlobals = ['fetch', 'requestAnimationFrame', 'cancelAnimationFrame', 'IS_REACT_ACT_ENVIRONMENT'] as const
+
+let globalsBefore: Map<string, PropertyDescriptor | undefined>
+
+beforeAll(() => {
+  globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
+
+  GlobalRegistrator.register()
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+
+  // the timeline never finishes downloading, so the viewer stays on its loading frame
+  globalThis.fetch = (async (url: string) => {
+    asked.push(String(url))
+
+    return new Promise<Response>(() => {})
+  }) as unknown as typeof fetch
+
+  globalThis.requestAnimationFrame = () => 0
+  globalThis.cancelAnimationFrame = () => undefined
+})
+
+afterAll(async () => {
+  await GlobalRegistrator.unregister()
+
+  for (const [name, descriptor] of globalsBefore) {
+    if (descriptor) {
+      Object.defineProperty(globalThis, name, descriptor)
+    } else {
+      Reflect.deleteProperty(globalThis, name)
+    }
+  }
+})
+
+async function mount(element: ReactNode): Promise<void> {
+  asked.length = 0
+  loadedManifests.length = 0
+  container = document.createElement('div')
+  document.body.append(container)
+  root = createRoot(container)
+
+  await act(async () => root.render(<StageToolsContext value={tools}>{element}</StageToolsContext>))
+}
+
+async function unmount(): Promise<void> {
+  await act(async () => root.unmount())
+  container.remove()
+}
+
+const readyArt: Art = { state: 'ready', manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test/' }
+
+describe('the match page with ?player=viewer', () => {
+  test('downloads the full timeline for the viewer and none of the old stage', async () => {
+    const match = { ...matchDetailOf('duel-a', readyArt), mapPictureUrl: 'https://art.test/sheets/map.webp' }
+
+    await mount(<MatchByKind match={match} isViewer />)
+
+    expect(asked).toEqual(['/match/6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f/timeline/main-1/5'])
+    expect(loadedManifests).toEqual([])
+    expect(container.querySelector('.btv')).not.toBeNull()
+    expect(container.querySelector('img[src="https://art.test/sheets/map.webp"]')).not.toBeNull()
+
+    await unmount()
+  })
+
+  test('shows who plays in the site colours while the match is drawn', async () => {
+    const match = matchDetailOf('duel-a', { state: 'queued', manifestUrl: null, baseUrl: null })
+
+    await mount(<MatchByKind match={match} isViewer />)
+
+    const names = [...container.querySelectorAll<HTMLElement>('.btv-lineup-name')].map((name) => name.style.color)
+
+    expect(container.textContent).toContain('Drawing the match.')
+    expect(names).toEqual([slotColour(1), slotColour(2)])
+
+    await unmount()
+  })
+
+  test('a match without a timeline says it cannot be played', async () => {
+    const match = { ...matchDetailOf('duel-a', readyArt), timelinePath: null }
+
+    await mount(<MatchByKind match={match} isViewer />)
+
+    expect(container.textContent).toContain("Custom games can't be played back.")
+    expect(asked).toEqual([])
+
+    await unmount()
+  })
+
+  test('without the flag the page plays the old stage', async () => {
+    await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} />)
+
+    expect(container.querySelector('.btv')).toBeNull()
+    expect(asked).toContain('/match/6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f/playback/main-1/1')
+
+    await unmount()
+  })
+})

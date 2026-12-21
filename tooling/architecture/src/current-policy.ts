@@ -106,7 +106,8 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
   },
   workspaceRoleDependencies: {
     '@brawltome/database-migrations': ['adapter', 'capability', 'foundation'],
-    '@brawltome/site': ['contracts', 'browser'],
+    // the match page plays replays in the published viewer, the same package partners install
+    '@brawltome/site': ['contracts', 'browser', 'published'],
   },
   workspacePackageDependencies: {
     // the site's server logs through the shared logger, but stays away from the database and the rest of foundation
