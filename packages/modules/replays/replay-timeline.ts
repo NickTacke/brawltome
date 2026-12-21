@@ -109,12 +109,20 @@ export type ReadReplayTimeline =
 
 export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches'
 
-// null for a custom room; throws for a line of a replay that didn't play. onDropped hears of a field the line has that
-// doesn't fit the contract, which goes out as null
+type EntryField = 'hitboxes' | 'launches'
+
+export type Dropped =
+  // a field the line has that doesn't fit the contract, which goes out as null
+  | { kind: 'field'; field: OwnField }
+  // hitbox parts or launches left out one by one; isEmptied when a list that had some comes out with none
+  | { kind: 'entries'; field: EntryField; count: number; isEmptied: boolean }
+
+// null for a custom room; throws for a line of a replay that didn't play. onDropped hears of what the line has that
+// doesn't fit the contract and is left out
 export function trimReplayTimeline(
   raw: unknown,
   build: string,
-  onDropped: (field: OwnField) => void = () => undefined,
+  onDropped: (dropped: Dropped) => void = () => undefined,
 ): ReplayTimelineContract | null {
   const line = readReplayLine(raw)
 
@@ -151,21 +159,21 @@ export function trimReplayTimeline(
   return replayTimelineSchema.parse(trimmed)
 }
 
-function ownFieldsOf(timeline: Timeline, onDropped: (field: OwnField) => void): Record<OwnField, unknown> {
+function ownFieldsOf(timeline: Timeline, onDropped: (dropped: Dropped) => void): Record<OwnField, unknown> {
   const readField = (field: OwnField, value: unknown) => readOnItsOwn(field, value, onDropped)
 
   return {
     stage: readField('stage', timeline.stage),
     motion: readField('motion', listedBySlot(timeline.motion)),
-    hitboxes: readField('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes)),
+    hitboxes: readField('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes, onDropped)),
     hurtboxes: readField('hurtboxes', listedBySlot(timeline.hurtboxes)),
-    launches: readField('launches', launchesWithoutBadNumbers(timeline.launches)),
+    launches: readField('launches', launchesThatFit(timeline.launches, onDropped)),
   }
 }
 
 // bh-native writes NaN as null, so one unreadable value can break a field's shape. only that field drops out then,
 // as null, not the whole timeline; the timeline's own parse types what is left
-function readOnItsOwn(field: OwnField, value: unknown, onDropped: (field: OwnField) => void): unknown {
+function readOnItsOwn(field: OwnField, value: unknown, onDropped: (dropped: Dropped) => void): unknown {
   if (value === undefined || value === null) {
     return null
   }
@@ -173,12 +181,24 @@ function readOnItsOwn(field: OwnField, value: unknown, onDropped: (field: OwnFie
   const read = replayTimelineSchema.shape[field].safeParse(value)
 
   if (!read.success) {
-    onDropped(field)
+    onDropped({ kind: 'field', field })
 
     return null
   }
 
   return read.data
+}
+
+function tellOfDroppedEntries(
+  field: EntryField,
+  counts: { before: number; dropped: number; isEmptied: boolean },
+  onDropped: (dropped: Dropped) => void,
+): void {
+  if (counts.before === 0 || counts.dropped === 0) {
+    return
+  }
+
+  onDropped({ kind: 'entries', field, count: counts.dropped, isEmptied: counts.isEmptied })
 }
 
 const hitboxRunsLineSchema = z.array(z.object({ from: step, steps: z.array(z.array(z.array(z.unknown()))) }).loose())
@@ -188,14 +208,14 @@ const isFiniteNumber = (value: unknown) => typeof value === 'number' && Number.i
 // a match has thousands of parts, and bh-native writes a NaN as null: such a part drops out on its own. a step left
 // empty in a run stays as [] so the steps after it keep their place; one at either end goes, and so does a run left
 // with no steps
-function hitboxesWithoutBadParts(hitboxes: unknown): unknown {
+function hitboxesWithoutBadParts(hitboxes: unknown, onDropped: (dropped: Dropped) => void): unknown {
   const read = hitboxRunsLineSchema.safeParse(hitboxes)
 
   if (!read.success) {
     return hitboxes
   }
 
-  return read.data.flatMap((run) => {
+  const runs = read.data.flatMap((run) => {
     const steps = run.steps.map((parts) => parts.filter((part) => part.every(isFiniteNumber)))
     const first = steps.findIndex((parts) => parts.length > 0)
 
@@ -207,19 +227,34 @@ function hitboxesWithoutBadParts(hitboxes: unknown): unknown {
 
     return [{ ...run, from: run.from + first, steps: steps.slice(first, last + 1) }]
   })
+
+  const dropped = partCountOf(read.data) - partCountOf(runs)
+  const counts = { before: read.data.length, dropped, isEmptied: runs.length === 0 }
+
+  tellOfDroppedEntries('hitboxes', counts, onDropped)
+
+  return runs
 }
 
-const launchesLineSchema = z.array(z.record(z.string(), z.unknown()))
+function partCountOf(runs: Array<{ steps: unknown[][] }>): number {
+  return runs.reduce((count, run) => count + run.steps.flat().length, 0)
+}
 
-// one launch whose strength, angle or stun bh-native wrote as null drops out on its own, not every launch
-function launchesWithoutBadNumbers(launches: unknown): unknown {
-  const read = launchesLineSchema.safeParse(launches)
+const launchSchema = replayTimelineSchema.shape.launches.unwrap().element
 
-  if (!read.success) {
+// one launch that doesn't fit, such as one whose strength bh-native wrote as null, drops out on its own, not every
+// launch
+function launchesThatFit(launches: unknown, onDropped: (dropped: Dropped) => void): unknown {
+  if (!Array.isArray(launches)) {
     return launches
   }
 
-  return read.data.filter((launch) => [launch.strength, launch.angle, launch.stunMs].every(isFiniteNumber))
+  const kept = launches.filter((launch) => launchSchema.safeParse(launch).success)
+  const counts = { before: launches.length, dropped: launches.length - kept.length, isEmptied: kept.length === 0 }
+
+  tellOfDroppedEntries('launches', counts, onDropped)
+
+  return kept
 }
 
 const bySlotLineSchema = z.record(z.string(), z.record(z.string(), z.unknown()))
@@ -337,10 +372,7 @@ export async function readReplayTimeline(
   }
 
   // a custom room's line is small, so reading it again on each request costs little
-  // a partner reads a null field as an older parser, so a field dropped for not fitting is logged
-  const logDropped = (field: OwnField) =>
-    deps.logger.error('replays.timeline.field_dropped', undefined, { digest, build: stored.build, field })
-
+  const logDropped = droppedLogger(deps.logger, { digest, build: stored.build })
   const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, stored.lineKey), stored.build, logDropped)
 
   if (!timeline) {
@@ -352,4 +384,21 @@ export async function readReplayTimeline(
   await deps.objectStore.put(key, gzipped, 'application/gzip')
 
   return { status: 'done', gzipped }
+}
+
+// a partner reads a null field as an older parser and a missing launch as no hit, so what is left out is logged
+function droppedLogger(logger: ReplaysDeps['logger'], line: { digest: string; build: string }) {
+  return (dropped: Dropped) => {
+    if (dropped.kind === 'field') {
+      logger.error('replays.timeline.field_dropped', undefined, { ...line, field: dropped.field })
+
+      return
+    }
+
+    logger.error('replays.timeline.entries_dropped', undefined, { ...line, field: dropped.field, count: dropped.count })
+
+    if (dropped.isEmptied) {
+      logger.error('replays.timeline.field_emptied', undefined, { ...line, field: dropped.field })
+    }
+  }
 }

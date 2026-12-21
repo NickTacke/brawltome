@@ -15,6 +15,7 @@ import { readReplayFile, storeReplayFile, trackReplayFile } from '../replay-file
 import { readReplayTimeline } from '../replay-timeline'
 import { gunzipJson } from '../stored-json'
 import { uploadReplays } from '../upload'
+import { lineLaunches } from './fixtures/hurtboxes-launches'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
 
@@ -617,6 +618,33 @@ describe.skipIf(!connectionString)('replay extracts', () => {
         event: 'replays.timeline.field_dropped',
         attributes: { digest: replay.digest, build: 'dev-1', field: 'stage' },
       },
+    ])
+  })
+
+  test('logs how many launches are left out, and when none is left', async () => {
+    const replay = await requested()
+    const line = JSON.parse(makeLine({ queue: 'unranked' }))
+    const logged: unknown[] = []
+
+    const logger = {
+      error: (event: string, _error?: unknown, attributes?: unknown) => {
+        logged.push({ event, attributes })
+      },
+    }
+
+    line.timeline.launches = [
+      { ...lineLaunches()[0], strength: null },
+      { ...lineLaunches()[1], stunMs: null },
+    ]
+
+    await completeNext(JSON.stringify(line))
+    await readReplayTimeline({ ...deps, logger }, replay.digest)
+
+    const attributes = { digest: replay.digest, build: 'dev-1', field: 'launches' }
+
+    expect(logged).toEqual([
+      { event: 'replays.timeline.entries_dropped', attributes: { ...attributes, count: 2 } },
+      { event: 'replays.timeline.field_emptied', attributes },
     ])
   })
 
