@@ -4,7 +4,8 @@
 // long reason. a predraw names four sets and one merged group of the two class sets; its draw for 11.01 draws the first
 // and never ends, the one for 11.03 fails the last, and the merged group of 11.04 can't be written. a draw run without
 // --shard writes the merged group itself, as the export's does. with --sets, plan and render name every set of the
-// index, and refuse an index of another set format or game file as the export does
+// index but the class sets, which their merged group stands in for, and refuse an index of another set format or game
+// file as the export does
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
@@ -34,6 +35,9 @@ export const fakeSets = [
 
 // the merged group of the two class sets
 export const fakeMerge = `art/${'e'.repeat(32)}.json`
+
+// the sets plan and render with --sets name: like the export's, the merged group in place of its class sets
+export const fakeMatchSets = [...fakeSets.slice(0, 2), fakeMerge]
 
 // the set format the fake export draws, and the game file each test game folder holds, which an index is named from
 export const fakeSetFormat = 4
@@ -158,8 +162,8 @@ function plan(patch: string, isBad: boolean, sets: string[] | null): void {
 
 type FakeIndex = { skins: Record<string, string>; format: unknown; game: unknown }
 
-// every set an index names, as plan and render with --sets name them. like the export, they refuse an index of
-// another set format or one named from another game file
+// the sets a match of the index is drawn from. like the export, plan and render refuse an index of another set
+// format or one named from another game file
 function setsOf(indexFile: string, gameFolder: string): string[] {
   const index = JSON.parse(readFileSync(indexFile, 'utf8')) as FakeIndex
 
@@ -178,7 +182,7 @@ function setsOf(indexFile: string, gameFolder: string): string[] {
     fail(`--sets: ${indexFile} is named from another game than ${gameFolder}`)
   }
 
-  return fakeSets
+  return fakeMatchSets
 }
 
 // writes what --have lacks, as the export does, and reads what it has, so a store missing one of those fails

@@ -12,6 +12,7 @@ import {
   fakeGroups,
   fakeMap,
   fakeMapId,
+  fakeMatchSets,
   fakeMerge,
   fakePack,
   fakeSetIndex,
@@ -690,7 +691,7 @@ describe('the art runner', () => {
     })
 
     test('is drawn from its sets: the index comes down, the plan and render name the sets, the manifest is format 4', async () => {
-      for (const path of fakeSets) {
+      for (const path of fakeMatchSets) {
         storedJson(path, { format: 4, sheets: [] })
       }
 
@@ -716,12 +717,12 @@ describe('the art runner', () => {
       expect(argsOf('render').slice(-2)).toEqual(['--sets', expect.stringMatching(/\.sets\.json$/)])
 
       // the sets are named, not drawn or downloaded
-      expect(received.puts.filter((path) => fakeSets.includes(path))).toEqual([])
-      expect(received.calls.filter((call) => fakeSets.some((path) => call.endsWith(path)))).toEqual([])
+      expect(received.puts.filter((path) => fakeMatchSets.includes(path))).toEqual([])
+      expect(received.calls.filter((call) => fakeMatchSets.some((path) => call.endsWith(path)))).toEqual([])
 
       expect(received.results).toEqual([
         {
-          manifest: { format: 4, map: { layout: fakeMap }, art: [...fakeSets, ...fakeGroups] },
+          manifest: { format: 4, map: { layout: fakeMap }, art: [...fakeMatchSets, ...fakeGroups] },
           maps: [{ patch: '11.00', mapId: fakeMapId, path: fakeMap }],
           artFormat: 4,
         },
@@ -730,11 +731,15 @@ describe('the art runner', () => {
       expect(received.claims).toEqual([{ build: 'dev-test', patches: ['11.00'], artFormat: 3, setFormat: 4 }])
     })
 
-    test('waits while the art bucket lacks one of its sets: the job goes back and nothing is drawn or sent', async () => {
-      const [skinSet, weaponSkinSet] = fakeSets as [string, string, string]
+    // every other file is stored, the class sets too, which don't stand in for their merged group
+    test.each([
+      ['a set', fakeMatchSets[0]],
+      ['the merged group', fakeMerge],
+    ])('waits while the art bucket lacks %s: the job goes back and nothing is drawn or sent', async (_, lacking) => {
+      for (const path of [...fakeSets, ...fakeMatchSets].filter((path) => path !== lacking)) {
+        storedJson(path, { format: 4, sheets: [] })
+      }
 
-      storedJson(skinSet, { format: 4, sheets: [] })
-      storedJson(weaponSkinSet, { format: 4, sheets: [] })
       nextJob = { kind: 'match', fake: 'ok', setIndex: index.path }
 
       expect(await runner({ setFormat: 4 }).runOnce()).toBe('done')
