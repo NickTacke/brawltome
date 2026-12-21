@@ -1,7 +1,6 @@
 import type { Queryable } from '@brawltome/foundation'
 import type { V0RankedSnapshot } from '../ranked/source'
 import { selectCanonicalPlayerName } from '../reference'
-import type { RefreshedProfileRow } from './ranked-profile-rows'
 
 type FixedTeam = V0RankedSnapshot['fixedTeams'][number]
 type SoloQueue = V0RankedSnapshot['soloQueue'][number]
@@ -35,7 +34,7 @@ export type CrawlOnlyRow = {
 export async function readCrawlOnlyRows(
   sql: Queryable,
   brawlhallaId: number,
-  profile: RefreshedProfileRow,
+  refreshedAt: Date,
 ): Promise<CrawlOnlyRow[]> {
   return sql<CrawlOnlyRow[]>`
     WITH entries AS (
@@ -43,7 +42,7 @@ export async function readCrawlOnlyRows(
              observation.rating, observation.peak_rating, observation.tier, observation.wins, observation.games
       FROM players.leaderboard_team_observations observation
       WHERE (observation.brawlhalla_id_one = ${brawlhallaId} OR observation.brawlhalla_id_two = ${brawlhallaId})
-        AND observation.observed_at > ${profile.last_success_at} AND observation.tier IS NOT NULL
+        AND observation.observed_at > ${refreshedAt} AND observation.tier IS NOT NULL
         AND NOT EXISTS (
           SELECT 1 FROM players.ranked_fixed_teams team
           WHERE team.brawlhalla_id = ${brawlhallaId}
@@ -55,7 +54,7 @@ export async function readCrawlOnlyRows(
              observation.tier, observation.wins, observation.games
       FROM players.leaderboard_solo_queue_observations observation
       WHERE observation.brawlhalla_id = ${brawlhallaId}
-        AND observation.observed_at > ${profile.last_success_at} AND observation.tier IS NOT NULL
+        AND observation.observed_at > ${refreshedAt} AND observation.tier IS NOT NULL
         AND NOT EXISTS (SELECT 1 FROM players.ranked_solo_queue WHERE brawlhalla_id = ${brawlhallaId})
     ),
     names AS (

@@ -30,7 +30,7 @@ async function readSnapshotRows(
     readFixedTeamRows(sql, brawlhallaId),
     readSoloQueueRows(sql, brawlhallaId),
     readHistoryRows(sql, brawlhallaId),
-    readCrawlOnlyRows(sql, brawlhallaId, profile),
+    readCrawlOnlyRows(sql, brawlhallaId, profile.last_success_at),
   ])
 
   return { profile, legends, fixedTeams, soloQueue, history, crawlOnly }
