@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { migratePostgres, orderMigrations } from '@brawltome/foundation/migrations'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import { queueModule } from '@brawltome/queue'
 import { statisticsModule } from '../index'
 import { dropInsufficientCohortMembers } from '../migrations/0007-drop-insufficient-cohort-members'
@@ -42,7 +43,7 @@ describe.skipIf(!connectionString)('statistics 0007 drops the members of insuffi
   beforeAll(async () => {
     database = await createTestDatabase({
       label: 'statistics_insufficient_members',
-      modules: [queueModule, statisticsBeforeTheDrop],
+      modules: [queueModule, playerModule, statisticsBeforeTheDrop],
     })
 
     const readyGenerationId = await insertGeneration('ready')
@@ -91,6 +92,7 @@ describe.skipIf(!connectionString)('statistics 0007 drops the members of insuffi
 
     const throughTheDrop = orderMigrations([
       ...queueModule.migrations,
+      ...playerModule.migrations,
       ...statisticsModule.migrations.slice(0, dropOrdinal + 1),
     ])
 

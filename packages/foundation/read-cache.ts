@@ -26,7 +26,7 @@ export function createReadCache<T>(read: Read<T>, lifetimeMs: number, nowMs: () 
       return Promise.resolve(cached.value)
     }
 
-    // the reads behind this are whole-table scans, so callers arriving together must not each start one
+    // a read worth caching is slow, so callers arriving together must not each start one
     refreshing ??= refresh()
 
     return refreshing

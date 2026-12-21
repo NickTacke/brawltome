@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import type { AdmissionConfig, Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import type {
@@ -45,7 +46,7 @@ const admission: AdmissionConfig = {
 beforeEach(async () => {
   database = await createTestDatabase({
     label: 'statistics_cohort',
-    modules: [queueModule, statisticsModule],
+    modules: [queueModule, playerModule, statisticsModule],
   })
 
   connectionString = database.connectionString
