@@ -15,10 +15,16 @@ type ViewerShellProps = {
 export function ViewerShell(props: ViewerShellProps) {
   const className = props.className ? `btv ${props.className}` : 'btv'
 
+  // fullscreen reads the shape back to fit the stage to the screen's height
+  const stageStyle: CSSProperties & { '--btv-aspect': string } = {
+    aspectRatio: String(props.aspectRatio),
+    '--btv-aspect': String(props.aspectRatio),
+  }
+
   return (
     <div ref={props.rootRef} className={className} style={props.style}>
       <style>{VIEWER_CSS}</style>
-      <div ref={props.stageRef} className="btv-stage" style={{ aspectRatio: String(props.aspectRatio) }}>
+      <div ref={props.stageRef} className="btv-stage" style={stageStyle}>
         {props.stage}
       </div>
       {props.bar}

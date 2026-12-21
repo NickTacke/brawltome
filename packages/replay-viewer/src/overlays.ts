@@ -30,7 +30,7 @@ export const OVERLAY_LABELS: Record<OverlayName, string> = {
   hud: 'Damage and stocks',
   inputs: 'Inputs',
   trail: 'Trail',
-  path: 'Path',
+  path: 'Stock path',
   hitboxes: 'Hitboxes',
   hurtboxes: 'Hurtboxes',
   launches: 'Launch and DI',

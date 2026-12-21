@@ -7,8 +7,9 @@ const bodyMiddle = 80
 
 export function drawPath(ctx: CanvasRenderingContext2D, runs: PathPoint[][], color: string, scale: number): void {
   ctx.strokeStyle = color
-  ctx.lineWidth = 1.5 / scale
+  ctx.lineWidth = 2 / scale
   ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
   ctx.globalAlpha = 0.3
 
   for (const run of runs) {

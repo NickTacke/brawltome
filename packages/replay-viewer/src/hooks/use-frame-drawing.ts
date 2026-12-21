@@ -53,6 +53,9 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
   const { isReady } = options
   const onErrorRef = useLatest(options.onError)
   const reportedRef = useRef(new Set<string>())
+  // read once per canvas size, since reading a computed style every frame makes the browser work out the page's
+  // styles again. a resize reads it afresh, which picks up a font the page loaded late
+  const fontRef = useRef<{ sizeKey: string; font: string } | null>(null)
   const { onWaitingChange } = options
 
   // art that says more of it has arrived draws the frame again
@@ -90,7 +93,14 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
     }
 
     try {
-      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay, onError }
+      const sizeKey = `${canvas.width}x${canvas.height}`
+
+      if (fontRef.current?.sizeKey !== sizeKey) {
+        fontRef.current = { sizeKey, font: getComputedStyle(canvas).fontFamily }
+      }
+
+      const fontFamily = fontRef.current.font
+      const frame = { ctx, match, art, step, view, overlays, trailSteps, paths, drawOverlay, onError, fontFamily }
 
       isWhole = drawFrame({ ...frame, width: canvas.width, height: canvas.height, pixelRatio: size.pixelRatio })
     } catch (error) {

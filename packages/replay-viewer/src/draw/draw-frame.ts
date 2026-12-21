@@ -1,6 +1,6 @@
 // one frame of the match on a canvas: the stage, objects, players and overlays through the art adapter, in the game's
 // order. it holds no state, so the same step always draws the same picture
-import type { Bubble, Matrix, ObjectPose, PlayerPose, Rect, ReplayLook } from '@brawltome/replay-core'
+import type { Bubble, Matrix, ObjectPose, PlayerPose, PlayerState, Rect, ReplayLook } from '@brawltome/replay-core'
 import {
   bubblesBySlot,
   hitboxesAt,
@@ -20,6 +20,8 @@ import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
 import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HITBOX_STYLE, HURTBOX_STYLE } from './draw-overlays'
+import type { TagBox } from './draw-tags'
+import { drawTag, stackTags, tagHeightOf, tagPointOf, tagSizeFor, tagWidthOf } from './draw-tags'
 
 // what a partner's own overlay gets after everything else is drawn; the canvas is in level units
 // scale is screen (CSS) pixels per level unit; levelToCanvas maps level units to the canvas's device pixels
@@ -41,6 +43,8 @@ export type FrameInput = {
   drawOverlay: ((ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void) | undefined
   // a draw call that threw; the rest of the frame is still drawn
   onError: (error: Error) => void
+  // the page's font, for the damage tags
+  fontFamily?: string
 }
 
 type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
@@ -285,6 +289,53 @@ function drawBubbles(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<
   return isWhole
 }
 
+type TagPlan = { name: string; color: string; state: PlayerState; box: TagBox }
+
+function tagPlanOf(frame: Frame, slot: number, pose: PlayerPose, bubble: Bubble | undefined, size: number): TagPlan[] {
+  const { match, ctx, levelToCanvas, pixelRatio } = frame
+  const state = playerStateAt(match.timeline, slot, frame.step)
+
+  if (!state?.isInPlay) {
+    return []
+  }
+
+  const name = match.names.get(slot) ?? `P${slot}`
+  const color = match.colors.get(slot) ?? '#888888'
+  const point = tagPointOf(pose, bubble, { levelToCanvas, pixelRatio, size })
+  const width = tagWidthOf({ ctx, name, state, pixelRatio, fontFamily: fontOf(frame), size })
+
+  return [{ name, color, state, box: { ...point, width } }]
+}
+
+function fontOf(frame: Frame): string {
+  return frame.fontFamily || 'system-ui, sans-serif'
+}
+
+// between stacked tags, in CSS pixels
+const tagGapPx = 2
+
+// over the bubbles, as the game's damage readout is the last thing it draws
+function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<string, Bubble>): void {
+  const { ctx, pixelRatio } = frame
+  const size = tagSizeFor(frame.width / pixelRatio)
+
+  const plans: TagPlan[] = [...poses].flatMap(([slot, pose]) =>
+    tagPlanOf(frame, slot, pose, bubbles.get(String(slot)), size),
+  )
+
+  const boxes = stackTags(
+    plans.map((plan) => plan.box),
+    tagHeightOf(pixelRatio, size),
+    tagGapPx * pixelRatio,
+  )
+
+  for (const [index, plan] of plans.entries()) {
+    const { x, y } = boxes[index] ?? plan.box
+
+    drawTag({ ctx, ...plan, x, y, pixelRatio, fontFamily: fontOf(frame), size })
+  }
+}
+
 function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
   const { overlays, match, step, scale } = frame
 
@@ -325,6 +376,11 @@ export function drawFrame(input: FrameInput): boolean {
   drawPlannedOverlays(frame, poses)
 
   const areBubblesWhole = drawBubbles(frame, poses, bubbles)
+
+  if (frame.overlays.hud) {
+    drawTags(frame, poses, bubbles)
+  }
+
   const overlayFrame = { step: frame.step, view: frame.view, scale: frame.scale, levelToCanvas, match: frame.match }
 
   inLevel(frame, 'the overlay', () => input.drawOverlay?.(frame.ctx, overlayFrame))
