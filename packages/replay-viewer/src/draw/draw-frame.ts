@@ -71,24 +71,29 @@ export type FrameInput = {
 
 type Frame = FrameInput & { levelToCanvas: Matrix; scale: number }
 
-// every draw call starts in level units and leaves the canvas as it found it. a call that throws skips only itself
-// and counts as drawn, so a broken adapter never holds the clock
-function inLevel(frame: Frame, what: string, draw: () => boolean | void): boolean {
-  const { ctx } = frame
-
-  ctx.save()
+// a draw call leaves the canvas as it found it. one that throws skips only itself and counts as drawn, so a broken
+// adapter never holds the clock
+function drawSafely(frame: Frame, target: CanvasRenderingContext2D, what: string, draw: () => boolean | void): boolean {
+  target.save()
 
   try {
-    ctx.setTransform(...frame.levelToCanvas)
-
     return draw() !== false
   } catch (error) {
     frame.onError(toError(error, `draw ${what}`))
 
     return true
   } finally {
-    ctx.restore()
+    target.restore()
   }
+}
+
+// a draw call that starts in level units
+function inLevel(frame: Frame, what: string, draw: () => boolean | void): boolean {
+  return drawSafely(frame, frame.ctx, what, () => {
+    frame.ctx.setTransform(...frame.levelToCanvas)
+
+    return draw()
+  })
 }
 
 function lookOf(looks: ReplayLook[] | undefined, index: number | undefined) {
@@ -399,7 +404,7 @@ function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
   }
 }
 
-// a player at a step other than the shown one, for the page's overlay
+// a player at a step other than the shown one, for the page's overlay, under the transform the page has set
 function drawPlayerStill(frame: Frame, slot: number, step: number, options: PlayerStillOptions = {}): boolean {
   const pose = poseAt(frame.match.timeline, slot, step, frameCounter(frame, 'player'))
   const drawing = pose ? playerDrawing({ ...frame, step }, slot, pose, false) : undefined
@@ -410,7 +415,9 @@ function drawPlayerStill(frame: Frame, slot: number, step: number, options: Play
 
   const { hasTint = true, opacity = 1 } = options
   const shown = hasTint ? drawing : { ...drawing, tint: undefined }
-  const drawOn = (target: CanvasRenderingContext2D) => frame.art.drawPlayer(target, shown) !== false
+
+  const drawOn = (target: CanvasRenderingContext2D) =>
+    drawSafely(frame, target, `player ${slot}`, () => frame.art.drawPlayer(target, shown))
 
   return opacity < 1 ? drawFaded(frame.ctx, opacity, drawOn) : drawOn(frame.ctx)
 }
