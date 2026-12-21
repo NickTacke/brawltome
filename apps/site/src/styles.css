@@ -98,8 +98,8 @@
     color: var(--color-text);
     color-scheme: dark;
     /*
-     * the design is 1696 wide, a wider screen shows that same layout magnified through the root font size
-     * the height term keeps the design at least 960 high, so the sticky columns fit as they do on a 1920×1080 screen
+     * the design is at least 1696 wide and 960 high, a bigger window shows that same layout magnified through the
+     * root font size, on 16:9 the height term wins and the design is about 1707 wide
      * the variable leaves 100vw / 106 for the browser to work out, the minifier would round it and shift every size
      */
     --magnified-font-size: min(calc(100vw / 106), calc(100vh / 60));

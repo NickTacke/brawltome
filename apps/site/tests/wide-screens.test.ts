@@ -5,7 +5,7 @@ import { compile } from 'tailwindcss'
 
 const sourceRoot = join(import.meta.dir, '../src')
 const tailwindStylesheet = Bun.resolveSync('tailwindcss/index.css', import.meta.dir)
-// the design is 1696 wide on any magnified 16:9 screen, however many real px that screen has
+// a magnified design is never narrower than 1696, however many real px the screen has
 const widestDesignPx = 1696
 const browserFontSizePx = 16
 
