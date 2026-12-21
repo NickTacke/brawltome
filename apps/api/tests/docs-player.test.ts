@@ -90,37 +90,51 @@ describe('the code beside the player', () => {
 
 describe('the viewer page', () => {
   const readmeFile = Bun.file(new URL('../../../packages/replay-viewer/README.md', import.meta.url))
-  const optionsFile = Bun.file(new URL('../src/docs/content/viewer/options.md', import.meta.url))
 
-  test('has an option for every prop, call and colour in the README', async () => {
+  // the options as a reader sees them: each line of code with its note
+  const shownOptions = async () => {
+    const html = await viewerPage()
+    const list = html.slice(html.indexOf('<div class="options">'), html.indexOf('</main>'))
+    const rows = [...list.matchAll(/<li><code>(.*?)<\/code><span>(.*?)<\/span><\/li>/g)]
+
+    return rows.map(([, code, note]) => ({ code: code.replaceAll(/<[^>]+>/g, ''), note }))
+  }
+
+  test('shows an option for every prop, call and colour in the README', async () => {
     const { sections } = readReadme(await readmeFile.text())
-    const options = await optionsFile.text()
-    const firstCells = (text: string) => [...text.matchAll(/^\| (`[^|]+`) \|/gm)].map(([, cell]) => cell)
+    const codes = (await shownOptions()).map((option) => option.code)
+    const rowsOf = (text: string) => [...text.matchAll(/^\| (`[^|]+`) \|(?: ([^|]*) \|)?/gm)]
     const namesIn = (cell: string) => [...cell.matchAll(/`([\w-]+)[^`]*`/g)].map(([, name]) => name)
     const propGroups = sectionNamed(sections, 'Props').subsections
 
-    const props = propGroups.flatMap(({ text }) => firstCells(text)).map(namesIn)
-    const calls = firstCells(sectionNamed(sections, 'Handle').text).flatMap(namesIn)
-    const colours = firstCells(sectionNamed(sections, 'Styling').text).flatMap(namesIn)
+    const props = propGroups.flatMap(({ text }) => rowsOf(text)).map(([, cell]) => namesIn(cell))
+    const calls = rowsOf(sectionNamed(sections, 'Handle').text).flatMap(([, cell]) => namesIn(cell))
 
-    expect([props.length > 0, calls.length > 0, colours.length > 0]).toEqual([true, true, true])
+    const colours = rowsOf(sectionNamed(sections, 'Styling').text).flatMap(([, names, values]) => {
+      const defaults = [...values.matchAll(/`([^`]+)`/g)]
+
+      return namesIn(names).map((name, index) => `${name}: ${defaults[index][1]};`)
+    })
+
+    expect([props.length, calls.length, colours.length].map((count) => count > 5)).toEqual([true, true, true])
 
     // a prop with a default and a change event is one option, under its default
-    const missingProps = props.filter((names) => !names.some((name) => new RegExp(`^  ${name}\\b`, 'm').test(options)))
-    const missingCalls = calls.filter((name) => !options.includes(`viewer.${name}(`))
-    const missingColours = colours.filter((name) => !options.includes(`  ${name}: `))
+    const isShown = (name: string) => codes.some((code) => code === name || code.startsWith(`${name}=`))
 
-    expect([missingProps, missingCalls, missingColours]).toEqual([[], [], []])
+    expect(props.filter((names) => !names.some(isShown))).toEqual([])
+    expect(calls.filter((name) => !codes.some((code) => code.startsWith(`viewer.current?.${name}(`)))).toEqual([])
+    expect(colours.filter((colour) => !codes.includes(colour))).toEqual([])
   })
 
   test('shows an option as code beside its note, and a colour with a swatch', async () => {
-    const html = await viewerPage()
-    const list = html.slice(html.indexOf('<div class="options">'), html.indexOf('</main>'))
+    const options = await shownOptions()
 
-    expect(list).toMatch(/defaultPlaying<\/span><\/span><\/code><span>play right away<\/span>/)
-    expect(list).toContain('<i class="swatch" style="background: #0f1012"></i>behind the stage and the bar')
-    expect(list).not.toContain(' // ')
-    expect(list).not.toContain('&lt;ReplayViewer')
+    expect(options).toContainEqual({ code: 'defaultPlaying', note: 'play right away' })
+
+    expect(options).toContainEqual({
+      code: '--btv-background: #0f1012;',
+      note: '<i class="swatch" style="background: #0f1012"></i>behind the stage and the bar',
+    })
   })
 
   test('has a target for every link within it', async () => {
@@ -134,7 +148,7 @@ describe('the viewer page', () => {
     }
   })
 
-  test('lists its tasks in the search, not in the sidebar', async () => {
+  test('lists its tasks and options in the search, not in the sidebar', async () => {
     const html = await viewerPage()
     const sidebar = html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
     const search = html.slice(html.indexOf('<dialog class="search"'), html.indexOf('</dialog>'))
@@ -142,6 +156,7 @@ describe('the viewer page', () => {
     expect(sidebar).toContain('/docs/replay-viewer#every-option')
     expect(sidebar).not.toContain('/docs/replay-viewer#use-the-keyboard')
     expect(search).toContain('/docs/replay-viewer#use-the-keyboard')
+    expect(search).toMatch(/replay-viewer#playback">.*?defaultStep defaultPlaying defaultSpeed loop onSeek/)
   })
 })
 

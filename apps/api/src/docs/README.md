@@ -37,12 +37,17 @@ first `---` line are numbered steps.
 
 The viewer's page (`viewer-page.ts`) has four parts, split by lines. The title, the lead under it and the code under
 "Set it up" are cut from the package's README (`readme-sections.ts`), so a new code block in its Install or Example
-needs a label there, or the render fails. "What do you want to do?" (`viewer-tasks.ts`) is a list of tasks, each a
-sentence, its code and a picture of the result; the script shows one at a time, and without it they stand under each
-other. The search finds a task, and a link to one picks it. "Every option" (`viewer-options.ts`) is one line of code
-and a few words for each prop, call and colour. In `options.md` the words follow `//` on the code's own line; a line
-without them only completes the code and isn't shown. Types, defaults and exceptions stay in the README, which the
-page links to. A test fails when the README has a prop, call or colour the options miss.
+needs a label there, or the render fails.
+
+"What do you want to do?" (`viewer-tasks.ts`) is a list of tasks: a sentence, then code with a picture of the result
+or whatever else shows it best. The script shows one at a time; without it they stand under each other. The search
+finds a task, and a link to one picks it.
+
+"Every option" (`viewer-options.ts`) is one line of code and a few words for each prop, call and colour. In
+`options.md` the words follow `//` on the code's own line; a line without them only completes the code and isn't
+shown. The `---` line starts the second column. The search finds a group by its name and by the options in it. Types,
+defaults and exceptions stay in the README, which the page links to. A test fails when the README has a prop, call or
+colour the page doesn't show.
 
 The player on it (`player/`) is a React component drawn on the server over a still. The browser gets the same
 component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first
@@ -102,8 +107,8 @@ title, for whoever lands there from search. The page title and the panel next to
 `--page-top` from the top, and every page starts on the same left edge.
 
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the task list, the current section in the
-sidebar and the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick, or a warning
-when copying fails, from the `icon-*` templates in the page, so the script draws no icons of its own.
+sidebar and the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick, or a
+warning when copying fails, from the `icon-*` templates in the page, so the script draws no icons of its own.
 
 Controls carry an icon where it says what they do: the search marks an endpoint by its method, an area by its icon,
 any other page by a document and a section by a hash, and the pager points its arrow the way the link goes.

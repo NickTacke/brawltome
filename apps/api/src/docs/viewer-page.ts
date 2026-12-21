@@ -34,6 +34,7 @@ export async function renderViewerPage(readme: string, markdown: Markdown): Prom
   const { opening, sections } = readReadme(readme)
   const [title, lead] = opening.split('\n\n')
   const tasks = renderTasks(markdown)
+  const options = renderOptions(markdown)
   const player = await renderPlayer()
 
   const html = `${markdown.block(title).html}
@@ -41,13 +42,13 @@ export async function renderViewerPage(readme: string, markdown: Markdown): Prom
 ${player}
 <section class="part setup">${renderSetup(sections, markdown)}</section>
 <section class="part">${h2(headings.tasks)}${tasks.html}</section>
-<section class="part">${h2(headings.options)}<div class="options-lead">${markdown.block(optionsLead).html}</div>${renderOptions(markdown)}</section>`
+<section class="part">${h2(headings.options)}<div class="options-lead">${markdown.block(optionsLead).html}</div>${options.html}</section>`
 
   return {
     title: title.replace(/^# @brawltome\//, ''),
     html,
     styles: viewerStyles,
     sections: Object.values(headings).map(toSection),
-    searchOnly: tasks.sections,
+    searchOnly: [...tasks.sections, ...options.sections],
   }
 }

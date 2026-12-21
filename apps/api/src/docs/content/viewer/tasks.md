@@ -1,6 +1,6 @@
 ## Start at a moment
 
-A step is 16 ms of the match. Add `defaultPlaying` to play right away.
+A step is 16 ms, and a match doesn't start at step 0. To go by time, use `seekTime`.
 
 ```tsx page.tsx
 <ReplayViewer
@@ -55,15 +55,17 @@ They show on the track, and N and P jump between them.
 
 ## Add your own buttons
 
-What you put inside the viewer sits under its bar, also in fullscreen. A ref lets it play, seek and stop.
+What you put inside the viewer sits under its bar, also in fullscreen. With a ref your code can play, seek and stop.
 
 ```tsx page.tsx
 const viewer = useRef<ReplayViewerHandle>(null)
-const watchKo = () =>
+const watch = () =>
   viewer.current?.playTo(3592, { from: 3420 })
 
 <ReplayViewer ref={viewer} src={src}>
-  <button onClick={watchKo}>Watch the KO</button>
+  <div style={{ padding: 12 }}>
+    <button onClick={watch}>Watch the KO</button>
+  </div>
 </ReplayViewer>
 ```
 
@@ -71,14 +73,17 @@ const watchKo = () =>
 
 ## Use your own colours
 
-Set these on the viewer or on anything around it.
+Set these on the viewer's `className`, or on anything around it.
 
 ```css page.css
 .replay {
   --btv-background: #f4f1ea;
+  --btv-surface: rgba(244, 241, 234, 0.86);
   --btv-text: #26221c;
   --btv-muted: #766e60;
   --btv-line: #d8d1c2;
+  --btv-control: #fffdf8;
+  --btv-control-hover: #e9e3d6;
   --btv-accent: #b4481e;
 }
 ```

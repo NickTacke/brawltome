@@ -31,6 +31,7 @@ main .task-text > ul > li { display: flex; gap: var(--space-4); max-width: none;
 .task-text kbd:first-of-type { margin-left: auto; }
 
 /* every option: its code, then a few words. a line between options, and one between the columns */
+main .options-lead code { white-space: nowrap; }
 main .options-lead p { max-width: none; margin: 0; color: var(--soft); }
 .options { display: grid; margin-top: var(--space-24); }
 .options > div { min-width: 0; }

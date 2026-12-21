@@ -119,18 +119,10 @@ function watchSections() {
   const links = [...document.querySelectorAll('.sidebar [aria-current="page"] + ul a')]
   const sections = links.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean)
 
-  // sections side by side start on one line; there the one the address names is the current one, else the first
-  function pickOnLine(section) {
-    const top = section?.getBoundingClientRect().top
-    const onLine = sections.filter((candidate) => candidate.getBoundingClientRect().top === top)
-
-    return onLine.find((candidate) => `#${candidate.id}` === location.hash) ?? onLine[0]
-  }
-
   function markCurrentSection() {
     const isAtEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
     const passed = sections.filter((section) => section.getBoundingClientRect().top <= readingLinePx)
-    const current = pickOnLine(isAtEnd ? sections.at(-1) : passed.at(-1))
+    const current = isAtEnd ? sections.at(-1) : passed.at(-1)
 
     for (const link of links) {
       const isCurrent = current !== undefined && link.hash === `#${current.id}`
@@ -144,7 +136,6 @@ function watchSections() {
   }
 
   window.addEventListener('scroll', markCurrentSection, { passive: true })
-  window.addEventListener('hashchange', markCurrentSection)
   markCurrentSection()
 }
 
@@ -265,44 +256,59 @@ function addAnswerFoot(example) {
   example.querySelector('.code-block').append(foot)
 }
 
-// the tasks are one below the other until here; from now on the list shows one at a time
-function addTasks(group) {
+function opensElsewhere(event) {
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+}
+
+// shows the task a link names, and gives it back
+function showTask(group, hash) {
   const links = [...group.querySelectorAll('.task-list a')]
   const tasks = [...group.querySelectorAll('.task')]
+  const picked = links.findIndex((link) => link.hash === hash)
 
-  function show(hash) {
-    const picked = links.findIndex((link) => link.hash === hash)
-
-    if (picked === -1) {
-      return
-    }
-
-    links.forEach((link, index) => {
-      link.ariaCurrent = index === picked ? 'true' : null
-      tasks[index].hidden = index !== picked
-    })
+  if (picked === -1) {
+    return undefined
   }
 
-  // the page stays where it is, as the task appears beside the list
-  group.querySelector('.task-list').addEventListener('click', (event) => {
-    const link = event.target.closest('a')
-
-    if (link && !event.metaKey && !event.ctrlKey) {
-      event.preventDefault()
-      history.replaceState(null, '', link.hash)
-      show(link.hash)
-    }
+  links.forEach((link, index) => {
+    link.ariaCurrent = index === picked ? 'true' : null
+    tasks[index].hidden = index !== picked
   })
 
-  window.addEventListener('hashchange', () => show(location.hash))
-  group.classList.add('shows-one')
-  show(links[0].hash)
-  show(location.hash)
+  return tasks[picked]
+}
 
-  // the task the address names was further down before the others were hidden
-  if (tasks.some((task) => !task.hidden && task.querySelector(`[id="${location.hash.slice(1)}"]`))) {
-    group.scrollIntoView()
+function pickTask(group, event) {
+  const link = event.target.closest('a')
+
+  if (!link || opensElsewhere(event)) {
+    return
   }
+
+  event.preventDefault()
+  history.replaceState(null, '', link.hash)
+
+  const task = showTask(group, link.hash)
+  const listBottom = link.closest('.task-list').getBoundingClientRect().bottom
+
+  // beside the list the page can stay where it is
+  if (task.getBoundingClientRect().top >= listBottom) {
+    task.scrollIntoView()
+  }
+}
+
+// a list of tasks that shows one at a time
+function addTasks(group) {
+  const list = group.querySelector('.task-list')
+
+  // the browser can't scroll to a task that is still hidden, so that waits until it shows
+  const followAddress = () => showTask(group, location.hash)?.scrollIntoView()
+
+  group.classList.add('shows-one')
+  showTask(group, list.querySelector('a').hash)
+  followAddress()
+  list.addEventListener('click', (event) => pickTask(group, event))
+  window.addEventListener('hashchange', followAddress)
 }
 
 function closeMenuOnLinkClick() {

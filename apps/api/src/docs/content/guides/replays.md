@@ -55,7 +55,8 @@ import { ReplayViewer } from '@brawltome/replay-viewer'
 An unknown id or a spent rate limit throws a `BrawltomeApiError`. Answer with its `status`, so the viewer can say
 the replay wasn't found or ask again later. This `replay` replaces the one above.
 
-The [replay-viewer page](/docs/replay-viewer) lists what the viewer shows for each answer.
+The [replay-viewer README](https://github.com/NickTacke/brawltome/tree/master/packages/replay-viewer#what-it-shows)
+lists what the viewer shows for each answer.
 
 ```ts server.ts
 import { BrawltomeApiError } from '@brawltome/api-client'

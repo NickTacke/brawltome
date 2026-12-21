@@ -1,12 +1,15 @@
 import optionsText from './content/viewer/options.md' with { type: 'text' }
 import type { Markdown } from './markdown'
+import { renderHeading, slugify } from './markdown'
+import type { PageSection } from './page'
 import type { ReadmeSection } from './readme-sections'
 import { readReadme } from './readme-sections'
 
 const noteMark = ' // '
-const firstColumn = new Set(['Source', 'Playback', 'Markers', 'Your own code'])
 
 type Fence = { language: string; lines: string[] }
+
+type RenderedGroup = { html: string; section: PageSection }
 
 function readFence(group: ReadmeSection): Fence {
   const [, language, code] = /^```(\w+)\n([\s\S]*?)\n```$/.exec(group.text) ?? []
@@ -26,6 +29,17 @@ function highlightLines(code: string, language: string, markdown: Markdown): str
   return lines.map((line) => line.replace(/^((?:<span[^>]*>)+) +/, '$1'))
 }
 
+// the prop, the call or the property a line of code is about
+function nameIn(code: string): string {
+  const name = /[\w-]+(?=[=(:]|$)/.exec(code)?.[0]
+
+  if (!name) {
+    throw new Error(`render the docs: no option in "${code.trim()}"`)
+  }
+
+  return name
+}
+
 function renderSwatch(line: string): string {
   const color = /: (#[0-9a-f]{6}|rgba\([\d., ]+\));/.exec(line)?.[1]
 
@@ -34,28 +48,35 @@ function renderSwatch(line: string): string {
 
 // each line of the group's code beside its note. a line without a note is there so the code can be coloured, and
 // isn't shown
-function renderGroup(group: ReadmeSection, markdown: Markdown): string {
+function renderGroup(group: ReadmeSection, markdown: Markdown): RenderedGroup {
   const { language, lines } = readFence(group)
   const split = lines.map((line) => line.split(noteMark))
   const highlighted = highlightLines(split.map(([code]) => code).join('\n'), language, markdown)
+  const options = split.flatMap(([code, note], index) => (note ? [{ code, note, html: highlighted[index] }] : []))
 
-  const rows = split.flatMap(([code, note], index) => {
-    if (note === undefined) {
-      return []
-    }
+  const rows = options.map(
+    ({ code, note, html }) => `<li><code>${html}</code><span>${renderSwatch(code)}${markdown.inline(note)}</span></li>`,
+  )
 
-    return [`<li><code>${highlighted[index]}</code><span>${renderSwatch(code)}${markdown.inline(note)}</span></li>`]
-  })
+  const id = slugify(group.heading)
+  const section = { id, text: group.heading, names: options.map(({ code }) => nameIn(code)) }
 
-  return `<section class="option-group"><h3>${group.heading}</h3><ul>${rows.join('')}</ul></section>`
+  return {
+    html: `<section class="option-group">${renderHeading(3, id, group.heading)}<ul>${rows.join('')}</ul></section>`,
+    section,
+  }
 }
 
-// every prop, call and colour with a few words, in two columns of groups
-export function renderOptions(markdown: Markdown): string {
-  const groups = readReadme(optionsText).sections
-  const left = groups.filter(({ heading }) => firstColumn.has(heading))
-  const right = groups.filter(({ heading }) => !firstColumn.has(heading))
-  const renderColumn = (column: ReadmeSection[]) => column.map((group) => renderGroup(group, markdown)).join('')
+// every prop, call and colour with a few words, in the two columns the "---" line splits them into
+export function renderOptions(markdown: Markdown): { html: string; sections: PageSection[] } {
+  const columns = optionsText
+    .split('\n---\n')
+    .map((column) => readReadme(column).sections.map((group) => renderGroup(group, markdown)))
 
-  return `<div class="options"><div>${renderColumn(left)}</div><div>${renderColumn(right)}</div></div>`
+  const html = columns.map((groups) => `<div>${groups.map((group) => group.html).join('')}</div>`)
+
+  return {
+    html: `<div class="options">${html.join('')}</div>`,
+    sections: columns.flat().map((group) => group.section),
+  }
 }

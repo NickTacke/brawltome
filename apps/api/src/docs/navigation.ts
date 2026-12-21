@@ -19,7 +19,7 @@ function listPageEntries(group: NavigationGroup, page: NavigationPage): SearchEn
     context: title,
     icon: 'hashtag' as const,
     method: section.method,
-    detail: section.path,
+    detail: section.path ?? section.names?.join(' '),
   }))
 
   return [{ href: path, title, context: group.title, icon: page.icon ?? 'documentText' }, ...sectionEntries]

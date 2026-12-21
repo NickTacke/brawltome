@@ -30,6 +30,22 @@
 />
 ```
 
+## Handle
+
+```ts
+viewer.current?.play() // start
+viewer.current?.pause() // stop
+viewer.current?.toggle() // the other of the two
+viewer.current?.seek(3592) // go to a step
+viewer.current?.seekTime(83_000) // go to a time, here 1:23
+viewer.current?.stepBy(-1) // one step back, and pause
+viewer.current?.playTo(3592) // play up to a step and stop on it
+viewer.current?.getStep() // the step shown
+viewer.current?.getCanvas() // the canvas it draws on
+```
+
+---
+
 ## View
 
 ```tsx
@@ -47,26 +63,12 @@
 
 ```tsx
 <ReplayViewer
-  controls={false} // no control bar
+  controls={false} // no bar, play button or click to play
   keyboard={false} // no shortcuts
   className="replay" // on the outer element
   style={{ maxWidth: 960 }} // on the outer element
   children={<Notes />} // your content, under the bar
 />
-```
-
-## Your own code
-
-```ts
-viewer.play() // start
-viewer.pause() // stop
-viewer.toggle() // the other of the two
-viewer.seek(3592) // go to a step
-viewer.seekTime(83_000) // go to a time, here 1:23
-viewer.stepBy(-1) // one frame back
-viewer.playTo(3592) // play up to a step and stop on it
-viewer.getStep() // the step shown
-viewer.getCanvas() // the canvas it draws on
 ```
 
 ## Colours
