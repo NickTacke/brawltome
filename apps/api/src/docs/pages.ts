@@ -3,6 +3,7 @@ import { listAreas } from './areas'
 import replaysGuide from './content/guides/replays.md' with { type: 'text' }
 import { renderGuide } from './guide'
 import type { IconName } from './icons'
+import { areaIconOf } from './icons'
 import { renderLayout } from './layout'
 import type { Markdown } from './markdown'
 import { createMarkdown } from './markdown'
@@ -53,11 +54,11 @@ async function renderFixedPages(
 }
 
 const fixedPageIcons: Record<FixedPageSlug, IconName> = {
-  '': 'overview',
-  'guides/replays': 'guide',
-  'api-client': 'api-client',
-  'replay-viewer': 'replay-viewer',
-  'replay-core': 'replay-core',
+  '': 'home',
+  'guides/replays': 'monitor',
+  'api-client': 'plug',
+  'replay-viewer': 'play',
+  'replay-core': 'chip',
 }
 
 function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: NavigationPage[]): NavigationGroup[] {
@@ -85,7 +86,7 @@ export async function renderDocsPages(document: OpenApiDocument, baseUrl: string
 
   const areaPages = areas.map((area) => ({
     slug: area.slug,
-    icon: 'area' as const,
+    icon: areaIconOf(area.name),
     content: renderArea(area, baseUrl, markdown.block, markdown.inline),
   }))
 

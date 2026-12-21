@@ -51,7 +51,7 @@ function renderNavigation(input: LayoutInput): string {
     return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
   })
 
-  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}${iconCredit}<p class="sidebar-foot"><a href="/docs/openapi.json">${renderIcon('openapi')}<span>OpenAPI document</span></a></p></nav>`
+  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}${iconCredit}<p class="sidebar-foot"><a href="/docs/openapi.json">${renderIcon('document')}<span>OpenAPI document</span></a></p></nav>`
 }
 
 // the checkbox opens the menu on a phone without script, so it sits before the header and the menu it styles;
@@ -59,9 +59,9 @@ function renderNavigation(input: LayoutInput): string {
 function renderTopBar(): string {
   return `<input class="menu-toggle" id="menu-toggle" type="checkbox" aria-label="Menu" aria-controls="navigation">
 <header class="top-bar">
-<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome" width="28" height="32"><span>API</span></a>
+<a class="brand" href="/docs"><img src="${logoPath}" alt="BrawlTome API" width="28" height="32"></a>
 <div class="top-bar-tools">
-<button class="search-open" type="button" hidden>${renderIcon('search')}<span>Search</span><kbd>/</kbd></button>
+<button class="search-open" type="button" hidden>${renderIcon('magnifier')}<span>Search</span><kbd>/</kbd></button>
 <label class="menu-label" for="menu-toggle">Menu</label>
 </div>
 </header>`

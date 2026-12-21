@@ -193,7 +193,7 @@ describe('docs pages', () => {
     const { html } = await fetchPage('/docs')
     const logo = await app.fetch(new Request('http://api.test/docs/logo.png'))
 
-    expect(html).toContain('<img src="/docs/logo.png" alt="BrawlTome"')
+    expect(html).toContain('<img src="/docs/logo.png" alt="BrawlTome API"')
     expect(logo.status).toBe(200)
     expect(logo.headers.get('content-type')).toBe('image/png')
   })

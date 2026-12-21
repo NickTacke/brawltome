@@ -16,7 +16,8 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   The pages load nothing from another host.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
-overview with no change here. `clientCalls` in `reference.ts` needs a line per new operation, and a test says so.
+overview with no change here. `clientCalls` in `reference.ts` needs a line per new operation, and `areaIcons` in `icons.ts` an icon per new area;
+the render fails until both are there.
 An endpoint page shows path parameters, a `multipart/form-data` body, the `200` answer and the errors: what the
 replay endpoints use. An endpoint with query parameters, a JSON body or another success status needs
 `reference.ts` to learn it first.
@@ -38,8 +39,8 @@ field.
 The page sits in a framed panel on the darker rail the sidebar uses. The frame is one fixed element whose shadow
 paints the rail around it, so content scrolls under its edge and the window keeps the one scroll.
 
-The sidebar starts with the logo and a search field, then lists the pages, each with its icon (`icons.ts`), and
-sections only for the page you are on, lined up with the page's title past its icon.
+The sidebar starts with the logo and the search field on one row, then lists the pages, each with an icon for what
+it is about (`icons.ts`), and sections only for the page you are on, lined up with the page's title past its icon.
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
 so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`.
 
