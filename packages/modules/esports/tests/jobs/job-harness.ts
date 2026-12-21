@@ -89,7 +89,7 @@ export function createSourceAdmission() {
 }
 
 export function createQueue(database: TestDatabase, job: JobDefinition<unknown>) {
-  return createPostgresRefreshOperations({ database }, { operationKinds: [], jobs: [job] })
+  return createPostgresRefreshOperations({ database }, { contracts: [], jobs: [job] })
 }
 
 export async function enqueue(

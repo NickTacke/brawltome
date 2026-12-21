@@ -34,7 +34,7 @@ import { createApiDatabase } from './database-pools'
 import { readMinimumDesktopVersion } from './desktop/desktop-version'
 import { createDesktopRefresher } from './desktop/request-refresh'
 import { createHealthRoutes } from './health-routes'
-import { operationKinds } from './job-contracts'
+import { jobContracts } from './job-contracts'
 import { createModuleLogger } from './module-logger'
 import { apiModules } from './modules'
 import { createDiscordBotProcedures } from './orpc/discord-bot'
@@ -94,7 +94,7 @@ const leaderboardStandings = createPostgresLeaderboardRanked(database)
 
 const playerReferenceQueries = createPostgresPlayerReferences(database)
 
-const refreshOperations = createPostgresRefreshOperations({ database }, { operationKinds })
+const refreshOperations = createPostgresRefreshOperations({ database }, { contracts: jobContracts })
 const refreshEvents = createRefreshEventStreams({ source: createPlayerRefreshSettledListener(database), telemetry })
 
 const requestAdmission = createPostgresRequestAdmission(database, {

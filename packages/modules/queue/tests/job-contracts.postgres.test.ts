@@ -54,10 +54,7 @@ function createQueue(
   jobs: ReadonlyArray<JobContract<unknown>> = [testJobContract],
   onInvalidRow?: (row: InvalidRow) => void,
 ) {
-  return createPostgresRefreshOperations(
-    { database },
-    { operationKinds: jobs.map(({ kind }) => kind), jobs, onInvalidRow },
-  )
+  return createPostgresRefreshOperations({ database }, { contracts: jobs, jobs, onInvalidRow })
 }
 
 type RowOverrides = { kind?: string; workClass?: string; payload?: unknown; availableAt?: Date }

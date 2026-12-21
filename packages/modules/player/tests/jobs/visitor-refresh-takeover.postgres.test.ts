@@ -83,7 +83,7 @@ describe('visitor refresh takeover', () => {
 
     const operations = createPostgresRefreshOperations(
       { database },
-      { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+      { contracts: [], jobs: [interactivePlayerRefreshContract] },
     )
 
     let lease = await operations.claim('worker', 30_000, admission)

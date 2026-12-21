@@ -8,7 +8,7 @@ import { rankingJobContracts } from '@brawltome/ranking'
 import { statisticsJobContracts } from '@brawltome/statistics'
 
 // the API's queue has no jobs but still reports their telemetry, so the kinds come from the contracts
-const jobContracts: ReadonlyArray<JobContract<unknown>> = [
+export const jobContracts: ReadonlyArray<JobContract<unknown>> = [
   ...rankingJobContracts,
   ...discoveryJobContracts,
   ...clanJobContracts,
@@ -44,5 +44,12 @@ export function checkJobKinds(jobs: ReadonlyArray<{ kind: string }>): void {
 
   if (withoutJob.length > 0) {
     throw new Error(`start worker: contracts without a job: ${withoutJob.join(', ')}`)
+  }
+}
+
+// the worker's interactive admissions planner activates only the kinds whose contract reserves admission
+export function checkAdmissionReservingContracts(contracts: ReadonlyArray<JobContract<unknown>>): void {
+  if (!contracts.some(({ reservesAdmission }) => reservesAdmission)) {
+    throw new Error('start worker: no job contract reserves admission, so no interactive refresh would be activated')
   }
 }

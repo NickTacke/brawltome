@@ -100,4 +100,5 @@ export const interactivePlayerRefreshContract: JobContract<InteractivePlayerRefr
   workClasses: ['interactive', 'primary-monitoring'],
   parsePayload: parseInteractivePlayerRefreshPayload,
   keepSucceededDays: 30,
+  reservesAdmission: true,
 }
