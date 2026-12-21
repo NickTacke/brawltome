@@ -51,7 +51,7 @@ const stills: Record<string, Still> = {
   'camera-stage': { step: 2200, isWholeStage: true },
   'off-screen': { step: 3590, crop: { left: 0.32, top: 0.06, width: 0.68 } },
   'tint-respawn': { step: 5402, crop: { left: 0.41, top: 0.33, width: 0.32 } },
-  'tint-dodge': { step: 548, crop: { left: 0.46, top: 0.36, width: 0.32 } },
+  'tint-dodge': { step: 560, crop: { left: 0.46, top: 0.36, width: 0.32 } },
   'tint-hit': { step: 1908, crop: { left: 0.31, top: 0.42, width: 0.32 } },
   'tint-jumps': { step: 2700, crop: { left: 0.17, top: 0.42, width: 0.32 } },
   parsing: { state: 'parsing', crop: messageCrop },
@@ -181,6 +181,12 @@ async function writeSizes(taken: Record<string, Size>): Promise<void> {
 }
 
 const wanted = process.argv.slice(2)
+const unknown = wanted.filter((name) => !(name in stills))
+
+if (unknown.length > 0) {
+  throw new Error(`take the stills: there is no still named ${unknown.join(', ')}`)
+}
+
 const queue = Object.entries(stills).filter(([name]) => wanted.length === 0 || wanted.includes(name))
 const sizes: Record<string, Size> = {}
 const replay = await readReplay()

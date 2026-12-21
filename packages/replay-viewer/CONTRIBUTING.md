@@ -27,10 +27,7 @@ too, but only once the API with that picture is deployed.
 The match has to be one with only Brawlhalla's own characters, skins and maps, and the script gives its players
 stand-in names. Another match needs new steps and crops.
 
-## Notes
-
-- `playerColors` also reaches an art adapter, as `color` and `ownerColor`. A server render can't check a colour, so
-  one the browser rejects renders differently on the server and the client.
+`playerColors` also reaches an art adapter, as `color` and `ownerColor`.
 
 ## Publishing
 
