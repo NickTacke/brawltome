@@ -14,19 +14,19 @@ const columns =
 
 const labels = ['Damage', 'KOs', 'Openings', 'Accuracy', 'Best string']
 
-type RowProps = { matchPlayer: MatchPlayer; numbers: PlayerNumbers; most: MatchNumbers['most'] }
+type RowProps = { matchPlayer: MatchPlayer; numbers: PlayerNumbers; most: MatchNumbers['most']; story: MatchStory }
 
-function Row({ matchPlayer, numbers, most }: RowProps) {
+function Row({ matchPlayer, numbers, most, story }: RowProps) {
   return (
     <div className={`grid grid-cols-4 gap-x-4 gap-y-4 ${columns}`}>
       <div className="max-lg:col-span-4 lg:pt-0.5">
         <PlayerName player={matchPlayer.player} isLarge />
       </div>
       <DamageFigure numbers={numbers} most={most.damage} />
-      <KosFigure numbers={numbers} most={most.kos} />
+      <KosFigure numbers={numbers} most={most.kos} story={story} />
       <OpeningsFigure numbers={numbers} most={most.openings} />
       <AccuracyFigure numbers={numbers} most={most.accuracy} />
-      <BestFigure numbers={numbers} most={most.best} />
+      <BestFigure numbers={numbers} most={most.best} story={story} />
     </div>
   )
 }
@@ -50,6 +50,7 @@ export function NumbersSection({ story, players }: NumbersSectionProps) {
   return (
     <section
       aria-label="The match in numbers"
+      data-title="the numbers"
       className={`border-t border-line/50 pt-10 pb-13 max-lg:pt-8 max-lg:pb-10 ${pageSides}`}
     >
       <div className={`mb-4 grid max-lg:hidden ${columns} ${statLabel}`} aria-hidden="true">
@@ -60,7 +61,7 @@ export function NumbersSection({ story, players }: NumbersSectionProps) {
       </div>
       {rows.map(({ matchPlayer, numbers }, index) => (
         <div key={matchPlayer.slot} className={spaceOver(players, index)}>
-          <Row matchPlayer={matchPlayer} numbers={numbers} most={most} />
+          <Row matchPlayer={matchPlayer} numbers={numbers} most={most} story={story} />
         </div>
       ))}
     </section>

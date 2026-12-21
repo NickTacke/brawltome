@@ -1,3 +1,4 @@
+import type { Clip } from '../clips/clip'
 import type { StoryMoment } from '../match-story'
 
 // where the replay is in the match's moments: the last one begun, and how many of its hits have landed
@@ -26,6 +27,21 @@ export function isShown(moment: StoryMoment, filter: MomentFilter): boolean {
 export function neighbourOf(shown: StoryMoment[], from: number, direction: -1 | 1): StoryMoment | null {
   const found =
     direction === 1 ? shown.find((moment) => moment.index > from) : shown.findLast((moment) => moment.index < from)
+
+  return found ?? null
+}
+
+const sameStartMs = 60
+
+function clipStartOf({ hits, startMs, ko }: StoryMoment): number {
+  return hits.length > 0 ? startMs : (ko?.flightFromMs ?? 0)
+}
+
+// a mark's clip is one of the list's moments when they begin together
+export function momentOf(moments: StoryMoment[], { attacker, startMs }: Clip): StoryMoment | null {
+  const found = moments.find(
+    (moment) => moment.attacker === attacker && Math.abs(clipStartOf(moment) - startMs) < sameStartMs,
+  )
 
   return found ?? null
 }

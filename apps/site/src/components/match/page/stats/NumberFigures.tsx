@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react'
 import { statLabel } from '../../../player/player-styles'
-import { formatDamage } from '../../match-format'
+import { formatDamage, momentClock } from '../../match-format'
 import { damageTextColour, slotColour } from '../../match-styles'
 import { weaponImageUrl } from '../../modules/weapon-image'
+import type { Clip } from '../clips/clip'
+import { clipOfKo, clipOfOpening } from '../clips/clip'
+import { useClipMarks, walkMarks } from '../clips/clip-marks'
+import type { MatchStory, StoryKo } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
-import type { PlayerNumbers } from './match-numbers'
+import { cardPress, markPress } from './mark-look'
+import type { BestString, PlayerNumbers } from './match-numbers'
 
 const under =
   'mt-2.5 flex flex-wrap max-lg:hidden items-center gap-x-3 gap-y-1 text-[0.8125rem] leading-5 text-soft tabular-nums'
@@ -62,8 +67,40 @@ export function DamageFigure({ numbers, most }: OwnFigureProps) {
   )
 }
 
-// each KO as the damage the stock went at
-export function KosFigure({ numbers, most }: OwnFigureProps) {
+type PlayedFigureProps = OwnFigureProps & { story: MatchStory }
+
+type KoMarksProps = { kos: StoryKo[]; story: MatchStory }
+
+// the damage each stock went at stands for the KO
+function KoMarks({ kos, story }: KoMarksProps) {
+  const mark = useClipMarks()
+
+  return (
+    <span
+      role="toolbar"
+      tabIndex={-1}
+      aria-label="KOs"
+      onKeyDown={walkMarks}
+      className="flex flex-wrap gap-y-1.5 outline-none"
+    >
+      {kos.map((ko, index) => (
+        <button
+          key={`${ko.victim}-${ko.timeMs}`}
+          type="button"
+          tabIndex={index === 0 ? 0 : -1}
+          aria-label={`KO at ${formatDamage(ko.damage)}, ${momentClock(ko.timeMs)}`}
+          className={`-my-1 rounded px-1.5 py-1 text-base leading-5 font-bold hover:bg-white/[0.07] ${markPress}`}
+          style={{ color: damageTextColour(ko.damage) }}
+          {...mark([clipOfKo(story, ko)])}
+        >
+          {formatDamage(ko.damage)}
+        </button>
+      ))}
+    </span>
+  )
+}
+
+export function KosFigure({ numbers, most, story }: PlayedFigureProps) {
   const { kos } = numbers
 
   return (
@@ -71,17 +108,7 @@ export function KosFigure({ numbers, most }: OwnFigureProps) {
       <Big isMost={kos.length === most}>{kos.length}</Big>
       <span className={`${under} flex-nowrap! items-start! gap-x-1.5!`}>
         {kos.length > 0 ? 'at' : null}
-        <span className="flex flex-wrap gap-y-1.5">
-          {kos.map((ko) => (
-            <span
-              key={`${ko.victim}-${ko.timeMs}`}
-              className="px-1.5 text-base leading-5 font-bold"
-              style={{ color: damageTextColour(ko.damage) }}
-            >
-              {formatDamage(ko.damage)}
-            </span>
-          ))}
-        </span>
+        <KoMarks kos={kos} story={story} />
       </span>
     </Figure>
   )
@@ -109,7 +136,12 @@ export function AccuracyFigure({ numbers, most }: OwnFigureProps) {
   )
 }
 
-export function BestFigure({ numbers, most }: OwnFigureProps) {
+function clipOfBest(story: MatchStory, { opening, targets, damage }: BestString): Clip {
+  return { ...clipOfOpening(story, opening), slots: [opening.attacker, ...targets], damage }
+}
+
+export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
+  const mark = useClipMarks()
   const { best, slot } = numbers
 
   if (!best) {
@@ -122,12 +154,17 @@ export function BestFigure({ numbers, most }: OwnFigureProps) {
 
   return (
     <Figure label="Best string" className="max-lg:col-span-4">
-      <span className="block max-lg:flex max-lg:items-center max-lg:gap-3">
+      <button
+        type="button"
+        aria-label={`Best string, ${formatDamage(best.damage)} at ${momentClock(best.opening.startMs)}`}
+        className={`group block max-w-full text-left max-lg:flex max-lg:items-center max-lg:gap-3 ${cardPress}`}
+        {...mark([clipOfBest(story, best)])}
+      >
         <Big isMost={best.damage === most}>{formatDamage(best.damage)}</Big>
-        <span className="mt-2.5 block min-w-0 max-lg:mt-0">
+        <span className="mt-2.5 block min-w-0 transition-[filter] duration-100 group-hover:brightness-125 max-lg:mt-0">
           <MoveChips hits={best.opening.hits} attacker={slot} />
         </span>
-      </span>
+      </button>
     </Figure>
   )
 }

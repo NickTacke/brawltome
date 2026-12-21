@@ -8,6 +8,10 @@ import { createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
 import { timeOfStep } from '../viewer/use-viewer-review'
 import { viewerTheme } from '../viewer/viewer-theme'
+import { ClipMarksContext } from './clips/clip-marks'
+import { MiniPlayer } from './clips/MiniPlayer'
+import { useClipPlayback } from './clips/use-clip-playback'
+import { WayBackButton } from './clips/WayBackButton'
 import { MatchHeader } from './header/MatchHeader'
 import { readMatchStory } from './match-story'
 import { MomentsPanel } from './moments/MomentsPanel'
@@ -16,7 +20,6 @@ import { useStepKeys } from './moments/use-step-keys'
 import { drawLive } from './replay/live-drawing'
 import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
-import { useStageView } from './replay/use-stage-view'
 import { MatchStats } from './stats/MatchStats'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
@@ -61,7 +64,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const [time] = useState(createTimeStore)
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments })
-  const isSeen = useStageView({ stageRef, onLeave: () => viewer?.pause() })
+  const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
 
   useStepKeys(drive, isSeen)
@@ -95,37 +98,47 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
 
   return (
     <StillsContext value={stills}>
-      <div className={fullBleed}>
-        <div className={heroColumns}>
-          <div className="min-w-0">
-            <MatchHeader match={match} insights={insights} story={story} />
-            <div ref={stageRef}>
-              <Viewer
-                ref={setViewer}
-                replay={answer}
-                playerColors={playerColors}
-                aspectRatio={gameShape}
-                track={false}
-                drawOverlay={drawOverlay}
-                onStepChange={followStep}
-                onPlayingChange={onPlayingChange}
-                onSeek={onSeek}
-                className={stageLook}
-                style={stageTheme}
-              >
-                {timeline}
-              </Viewer>
+      <ClipMarksContext value={replay && canDraw ? mini.marks : null}>
+        <div className={fullBleed}>
+          <div className={heroColumns}>
+            <div className="min-w-0">
+              <MatchHeader
+                match={match}
+                insights={insights}
+                story={story}
+                wayBack={
+                  wayBack.title === null ? null : <WayBackButton title={wayBack.title} onPress={wayBack.goBack} />
+                }
+              />
+              <div ref={stageRef}>
+                <Viewer
+                  ref={setViewer}
+                  replay={answer}
+                  playerColors={playerColors}
+                  aspectRatio={gameShape}
+                  track={false}
+                  drawOverlay={drawOverlay}
+                  onStepChange={followStep}
+                  onPlayingChange={onPlayingChange}
+                  onSeek={onSeek}
+                  className={stageLook}
+                  style={stageTheme}
+                >
+                  {timeline}
+                </Viewer>
+              </div>
             </div>
+            {/* the list is as tall as the replay beside it, however many openings it holds */}
+            <aside className="relative min-w-0 border-line/50 bg-rail lg:border-x">
+              <div className="flex flex-col lg:absolute lg:inset-0">
+                <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} />
+              </div>
+            </aside>
           </div>
-          {/* the list is as tall as the replay beside it, however many openings it holds */}
-          <aside className="relative min-w-0 border-line/50 bg-rail lg:border-x">
-            <div className="flex flex-col lg:absolute lg:inset-0">
-              <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} />
-            </div>
-          </aside>
+          <MatchStats insights={insights} story={story} />
         </div>
-        <MatchStats insights={insights} story={story} />
-      </div>
+        {viewer ? <MiniPlayer shown={mini.shown} story={story} replay={replay} onClip={mini.onClip} /> : null}
+      </ClipMarksContext>
     </StillsContext>
   )
 }

@@ -4,6 +4,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import type { Clip } from '../src/components/match/page/clips/clip'
 import type { StoryKo, StoryMoment } from '../src/components/match/page/match-story'
 import type { MomentDrive } from '../src/components/match/page/moments/use-moment-drive'
 import { useMomentDrive } from '../src/components/match/page/moments/use-moment-drive'
@@ -28,6 +29,10 @@ function momentOf(index: number, attacker: number, ko: StoryKo | null = null): S
     ko,
     lead: null,
   }
+}
+
+function clipFrom(attacker: number, startMs: number): Clip {
+  return { key: '', startMs, endMs: startMs + 500, slots: [1, 2], attacker, hits: [], damage: 5, ko: null }
 }
 
 const moments = [momentOf(0, 1), momentOf(1, 2), momentOf(2, 1, {} as StoryKo)]
@@ -137,6 +142,20 @@ describe('playing the match moment by moment', () => {
 
     expect(drive.shown.map(({ index }) => index)).toEqual([0, 2])
     expect(drive.target).toBe(2)
+  })
+
+  test("a mark's clip plays from its own start, and the list goes along when it holds it", () => {
+    open()
+    act(() => drive.setFilter({ slot: 1, isKosOnly: false }))
+    act(() => drive.playClip(clipFrom(2, 20_030)))
+
+    expect(calls.at(-1)).toBe('seek 1893')
+    expect(drive.target).toBe(1)
+    expect(drive.shown).toHaveLength(3)
+
+    act(() => drive.playClip(clipFrom(2, 24_000)))
+    expect(calls.at(-1)).toBe('seek 2290')
+    expect(drive.target).toBeNull()
   })
 
   test('N, P and R step through it, and Space plays, while the replay can be seen', () => {

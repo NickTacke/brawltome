@@ -1,5 +1,6 @@
 import type { MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 import { smallCaps } from '../../../player/player-styles'
 import { LegendMark } from '../../LegendMark'
 import { momentClock } from '../../match-format'
@@ -11,6 +12,8 @@ type MatchHeaderProps = {
   match: MatchDetailContract
   insights: MatchInsights
   story: MatchStory
+  // back to where a mark was pressed, once there is somewhere to go back to
+  wayBack: ReactNode
 }
 
 function PlayerLink({ player }: { player: SummaryPlayer }) {
@@ -59,7 +62,7 @@ function Score({ story }: { story: MatchStory }) {
 }
 
 // who won, who played and where, in one line over the replay
-export function MatchHeader({ match, insights, story }: MatchHeaderProps) {
+export function MatchHeader({ match, insights, story, wayBack }: MatchHeaderProps) {
   const [winners, losers] = story.sides
   const facts = [queueName(insights), insights.summary.mapName, momentClock(story.durationMs)]
 
@@ -69,6 +72,7 @@ export function MatchHeader({ match, insights, story }: MatchHeaderProps) {
       <Score story={story} />
       {losers ? <Side side={losers} /> : null}
       <div className="ml-auto flex min-w-0 shrink-[9999] items-center gap-5 text-sm whitespace-nowrap text-soft max-lg:ml-0 max-lg:w-full max-lg:justify-between max-lg:gap-3 max-lg:text-[0.8125rem]">
+        {wayBack}
         <span className="min-w-0 truncate">{facts.join(' · ')}</span>
         {match.replay.available ? (
           <a

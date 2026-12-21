@@ -1,0 +1,87 @@
+import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from 'react'
+import { createContext, use, useMemo } from 'react'
+import type { Clip } from './clip'
+import type { MiniControl } from './mini-control'
+
+type ClipMarks = {
+  control: MiniControl
+  // plays the clip in the replay at the top of the page. mark is what was pressed, to come back to
+  play: (clip: Clip, mark: HTMLElement, isByKey: boolean) => void
+  // which of a mark's clips the mini player is at
+  current: () => Clip | null
+}
+
+// what a figure's marks need to stand for a clip; null on a page without a replay
+export const ClipMarksContext = createContext<ClipMarks | null>(null)
+
+type ClipMarkProps = {
+  onPointerEnter?: (event: PointerEvent<HTMLElement>) => void
+  onPointerLeave?: () => void
+  onFocus?: (event: FocusEvent<HTMLElement>) => void
+  onBlur?: () => void
+  onClick?: (event: MouseEvent<HTMLElement>) => void
+}
+
+const noMark: ClipMarkProps = {}
+
+function markPropsOf({ control, play, current }: ClipMarks, clips: Clip[]): ClipMarkProps {
+  const first = clips[0]
+
+  if (!first) {
+    return noMark
+  }
+
+  return {
+    onPointerEnter: (event) => {
+      // a finger has no hover, and its tap plays the clip
+      if (event.pointerType !== 'touch') {
+        control.enter({ clips, mark: event.currentTarget, atX: event.clientX })
+      }
+    },
+    onPointerLeave: control.leave,
+    onFocus: (event) => {
+      if (event.currentTarget.matches(':focus-visible')) {
+        control.enter({ clips, mark: event.currentTarget, atX: null })
+      }
+    },
+    onBlur: control.leave,
+    onClick: (event) => {
+      const seen = clips.find((clip) => clip === current()) ?? first
+
+      control.close()
+      // a press by key counts as a click too, without a click count
+      play(seen, event.currentTarget, event.detail === 0)
+    },
+  }
+}
+
+type MarkOf = (clips: Clip[]) => ClipMarkProps
+
+// useClipMarks makes a button stand for one or more clips: pointing at it or focusing it opens the mini player, a
+// press plays the one being shown in the replay
+export function useClipMarks(): MarkOf {
+  const marks = use(ClipMarksContext)
+
+  return useMemo<MarkOf>(() => (clips) => (marks ? markPropsOf(marks, clips) : noMark), [marks])
+}
+
+const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 }
+
+// the arrow keys walk the marks of a row, which is one stop for the tab key
+export function walkMarks(event: KeyboardEvent<HTMLElement>): void {
+  const step = steps[event.key]
+
+  if (step === undefined) {
+    return
+  }
+
+  const marks = [...event.currentTarget.querySelectorAll<Element>('button')]
+  const focused = document.activeElement ? marks.indexOf(document.activeElement) : -1
+  const next = marks[Math.min(Math.max(focused + step, 0), marks.length - 1)]
+
+  event.preventDefault()
+
+  if (next instanceof HTMLElement) {
+    next.focus()
+  }
+}
