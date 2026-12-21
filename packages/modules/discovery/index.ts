@@ -7,24 +7,14 @@ import { addWordTerms } from './migrations/0004-add-word-terms'
 import { validateWordTerms } from './migrations/0005-validate-word-terms'
 
 export { type DiscoveryConfig, readDiscoveryConfig } from './config'
-export {
-  type ClanDiscoveryProjectionJobDependencies,
-  createClanDiscoveryProjectionJob,
-} from './jobs/clan-discovery-projection-job'
+export { createClanDiscoveryProjectionJob } from './jobs/clan-discovery-projection-job'
 export { createDiscoveryJobs, type DiscoveryJobDependencies } from './jobs/discovery-jobs'
 export {
   createDiscoveryReconciliationBackoff,
   type DiscoveryReconciliationBackoff,
 } from './jobs/discovery-reconciliation-backoff'
 export { discoveryReconciliationContract } from './jobs/discovery-reconciliation-contract'
-export {
-  createDiscoveryReconciliationJob,
-  type DiscoveryReconciliationJobDependencies,
-} from './jobs/discovery-reconciliation-job'
-export {
-  createPlayerDiscoveryProjectionJob,
-  type PlayerDiscoveryProjectionJobDependencies,
-} from './jobs/player-discovery-projection-job'
+export { createPlayerDiscoveryProjectionJob } from './jobs/player-discovery-projection-job'
 export { clanDiscoveryProjectionContract, playerDiscoveryProjectionContract } from './jobs/projection-contract'
 export * from './model'
 export { createPostgresDiscovery, type PostgresDiscovery } from './postgres'

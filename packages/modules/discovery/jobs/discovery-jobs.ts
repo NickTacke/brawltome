@@ -15,8 +15,8 @@ export type DiscoveryJobDependencies = {
   leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
-export function createDiscoveryJobs(discovery: DiscoveryJobDependencies): Array<JobDefinition<unknown>> {
-  const { work, checks, playerSource, clanSource, leaseActive } = discovery
+export function createDiscoveryJobs(dependencies: DiscoveryJobDependencies): Array<JobDefinition<unknown>> {
+  const { work, checks, playerSource, clanSource, leaseActive } = dependencies
 
   const playerProjection = createPlayerDiscoveryProjectionJob({
     deliverPending: (batchSize, effectOperationId, isLeaseActive) =>
