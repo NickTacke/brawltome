@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure, QueueWorker, SourceAdmissionPort, SourceAdmitter } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
+import type { V0CareerSnapshot } from '../../career/source'
 import type {
   InteractivePlayerRefreshJobDependencies,
   InteractivePlayerRefreshPayload,
@@ -149,7 +150,6 @@ function createDependencies(overrides: Partial<InteractivePlayerRefreshJobDepend
       },
     }),
     isPrimaryMonitoringTarget: async () => true,
-    resolveLegendReference: () => null,
     ...overrides,
   }
 
@@ -450,10 +450,10 @@ describe('interactive player refresh job', () => {
     expect(completions()).toBe(0)
   })
 
-  test('hands the legend resolver to the career section', async () => {
+  test('stores the weapons of a legend the career section matched', async () => {
     const lease = refreshLease('interactive', { brawlhallaId: 42, staleSections: ['stats'] })
     const { queue } = createQueueSpy(lease)
-    const resolvedLegends: Array<[number, string]> = []
+    const storedSnapshots: V0CareerSnapshot[] = []
 
     const { dependencies } = createDependencies({
       createAdmittedSource: () => ({
@@ -492,11 +492,14 @@ describe('interactive player refresh job', () => {
           ],
         }),
       }),
-      resolveLegendReference: (legendId, legendNameKey) => {
-        resolvedLegends.push([legendId, legendNameKey])
+      careerPlayers: {
+        applySnapshot: async (snapshot: V0CareerSnapshot) => {
+          storedSnapshots.push(snapshot)
 
-        return { legendId: 3, legendNameKey: 'bodvar', weaponOne: 'Hammer', weaponTwo: 'Sword' }
-      },
+          return 'applied'
+        },
+        recordChecked: async () => 'no-op',
+      } as unknown as InteractivePlayerRefreshJobDependencies['careerPlayers'],
     })
 
     await runJobOnce(queue, createInteractivePlayerRefreshJob(dependencies), {
@@ -505,7 +508,12 @@ describe('interactive player refresh job', () => {
       sourceAdmission: admittingSourcePort(),
     })
 
-    expect(resolvedLegends).toEqual([[3, 'bodvar']])
+    expect(storedSnapshots.map(({ weapons }) => weapons)).toEqual([
+      [
+        { weapon: 'Hammer', heldTime: 1, damage: '1', kos: 1 },
+        { weapon: 'Sword', heldTime: 1, damage: '1', kos: 1 },
+      ],
+    ])
   })
 
   test('fails with its own code when a section throws a plain error', async () => {

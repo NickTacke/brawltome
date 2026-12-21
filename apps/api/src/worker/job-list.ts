@@ -33,10 +33,7 @@ export type WorkerAccountsDependencies = AccountsJobDependencies & {
 
 type PlayerBrawlhallaClient = Pick<BhApiClient, 'getPlayerRanked' | 'getPlayerStats'>
 
-export type WorkerPlayerDependencies = Pick<
-  PlayerJobDependencies,
-  'rankedPlayers' | 'careerPlayers' | 'resolveLegendReference' | 'verifyName'
-> & {
+export type WorkerPlayerDependencies = Pick<PlayerJobDependencies, 'rankedPlayers' | 'careerPlayers' | 'verifyName'> & {
   // the worker's Brawlhalla client, built around the running job's source admission
   createBrawlhallaClient: BrawlhallaClientFactory<PlayerBrawlhallaClient>
 }
@@ -69,13 +66,12 @@ function createPlayerWorkerJobs(
   player: WorkerPlayerDependencies,
   primaryMonitoring: WorkerAccountsDependencies['primaryMonitoring'],
 ): Array<JobDefinition<unknown>> {
-  const { rankedPlayers, careerPlayers, resolveLegendReference, verifyName, createBrawlhallaClient } = player
+  const { rankedPlayers, careerPlayers, verifyName, createBrawlhallaClient } = player
   const createAdmittedClient = admitEachRequest(createBrawlhallaClient)
 
   return createPlayerJobs({
     rankedPlayers,
     careerPlayers,
-    resolveLegendReference,
     verifyName,
     isPrimaryMonitoringTarget: async (assignmentId, brawlhallaId) => {
       const snapshot = await primaryMonitoring.readSnapshot()

@@ -21,8 +21,6 @@ import {
   readDiscoveryConfig,
 } from '@brawltome/discovery'
 import { checkModuleList } from '@brawltome/foundation'
-import { createLegendReferenceIndex, legendSlug, legends, normalizeWeaponName } from '@brawltome/game-data'
-import type { CareerLegendReference } from '@brawltome/player'
 import {
   createFreshnessPlanner,
   createPlayerNameVerificationExecutor,
@@ -111,34 +109,6 @@ if (!configuredApiKey) {
 }
 
 const apiKey: string = configuredApiKey
-
-const legendReferences = createLegendReferenceIndex(
-  legends
-    .filter(({ displayName, weaponOne, weaponTwo }) => displayName && weaponOne && weaponTwo)
-    .map((legend) => ({
-      legendId: legend.heroId,
-      legendNameKey: legendSlug(legend.heroId, legend.displayName),
-      bioName: legend.displayName,
-      weaponOne: legend.weaponOne,
-      weaponTwo: legend.weaponTwo,
-    })),
-)
-
-function resolveLegendReference(legendId: number, legendNameKey: string): CareerLegendReference | null {
-  const byId = legendReferences.getById(legendId)
-  const byKey = legendReferences.getByKey(legendNameKey)
-
-  if (!byId || !byKey || byId.legendId !== byKey.legendId || byId.legendNameKey !== byKey.legendNameKey) {
-    return null
-  }
-
-  return {
-    legendId: byId.legendId,
-    legendNameKey: byId.legendNameKey,
-    weaponOne: normalizeWeaponName(byId.weaponOne),
-    weaponTwo: normalizeWeaponName(byId.weaponTwo),
-  }
-}
 
 checkModuleList(workerModules)
 
@@ -261,7 +231,6 @@ const workerJobs = createWorkerJobs({
     rankedPlayers,
     careerPlayers,
     createBrawlhallaClient: createWorkerBhApiClient,
-    resolveLegendReference,
     verifyName: executePlayerNameVerification,
   },
   statistics: {

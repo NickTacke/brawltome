@@ -40,7 +40,6 @@ export {
   type PostgresCareerPlayers,
 } from './career/postgres'
 export { refreshCanonicalCareerPlayer, type V0CareerSource } from './career/refresh'
-export type { CareerLegendReference, CareerLegendResolver } from './career/source'
 export { type PlayerConfig, readPlayerConfig } from './config'
 export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/read-ranked-coverage'
 export type {
