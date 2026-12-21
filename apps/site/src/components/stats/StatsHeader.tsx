@@ -1,10 +1,10 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-export const statsViews = ['ranks', 'legends', 'weapons', 'records'] as const
+export const statsViews = ['ranks', 'legends', 'weapons'] as const
 export type StatsView = (typeof statsViews)[number]
 
-const labels: Record<StatsView, string> = { ranks: 'Ranks', legends: 'Legends', weapons: 'Weapons', records: 'Records' }
+const labels: Record<StatsView, string> = { ranks: 'Ranks', legends: 'Legends', weapons: 'Weapons' }
 
 export function StatsHeader({ view, note, filters }: { view: StatsView; note: string; filters?: ReactNode }) {
   return (

@@ -1,12 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { LegendsView } from '../components/stats/LegendsView'
 import { RanksView } from '../components/stats/RanksView'
-import { RecordsView } from '../components/stats/RecordsView'
 import type { StatsView } from '../components/stats/StatsHeader'
 import { statsViews } from '../components/stats/StatsHeader'
 import { WeaponsView } from '../components/stats/WeaponsView'
 
-const views = { ranks: RanksView, legends: LegendsView, weapons: WeaponsView, records: RecordsView }
+const views = { ranks: RanksView, legends: LegendsView, weapons: WeaponsView }
 
 export const Route = createFileRoute('/stats')({
   validateSearch: (search: Record<string, unknown>): { view?: StatsView } => {

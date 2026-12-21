@@ -1,6 +1,6 @@
 import { ratingBands } from '../player/player-format'
-import type { RegionChoice } from './RegionSelect'
 import { statsRegions } from './regions'
+import type { RegionChoice } from './stats-data'
 import { stats } from './stats-data'
 
 export const lowestRating = 700

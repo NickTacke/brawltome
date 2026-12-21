@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { widePage } from './BoardView'
 import { ladderBars, ladderCounts, ladderTiers, lowestRating, shareAbove, tierAt } from './ladder'
-import type { RegionChoice } from './RegionSelect'
+import { widePage } from './page-width'
 import { RegionSelect } from './RegionSelect'
 import { StatsHeader } from './StatsHeader'
+import type { RegionChoice } from './stats-data'
+import { stats } from './stats-data'
 
 const startRating = 1500
 const tallestBarRem = 19
@@ -34,7 +35,7 @@ export function RanksView() {
     <div className={widePage}>
       <StatsHeader
         view="ranks"
-        note={`Season 43 so far, ${playerCount.toLocaleString('en-GB')} ranked 1v1 players`}
+        note={`Season ${stats.season} so far, ${playerCount.toLocaleString('en-GB')} ranked 1v1 players`}
         filters={<RegionSelect region={region} onRegion={setRegion} />}
       />
       <div className="mt-10 flex items-end gap-5">

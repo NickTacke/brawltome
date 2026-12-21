@@ -1,81 +1,59 @@
 import type { RankedRegion } from './regions'
+import { statsRegions } from './regions'
 import sample from './sample.json'
 
-export type EloBand = 0 | 1 | 2 | 3
-export type BestPlayer = {
-  region: string
-  brawlhallaId: number
-  name: string
-  rating: number
-  games: number
-  wins: number
-}
+export type RegionChoice = RankedRegion | 'all'
 
 export type LegendStats = {
   key: string
   name: string
   weapons: [string, string]
   pickShare: number
-  games: number
-  mains: number
-  regulars: number
   winEdge: number
   winEdgeMargin: number
   regionShare: Record<RankedRegion, number>
   regionMargin: Record<RankedRegion, number>
-  eloShare: [number, number, number, number]
-  koShare: { weapons: [number, number]; unarmed: number }
-  bestPlayers: BestPlayer[]
-  pairs: Array<{ key: string; players: number; times: number }>
-}
-
-export type WeaponStats = {
-  name: string
-  secondsPerKo: number
-  regionShare: Record<RankedRegion, number>
-  eloShare: [number, number, number, number]
-  legends: string[]
-}
-
-export type SamplePlayer = {
-  brawlhallaId: number
-  name: string
-  region: string
-  rating: number
-  games: number
-  legends: Record<string, [number, number]>
 }
 
 type Stats = {
   season: number
   players: number
-  games: number
+  regionPlayers: Record<RankedRegion, number>
+  // each region's part of all Platinum and Diamond players
+  regionWeight: Record<RankedRegion, number>
   legends: LegendStats[]
-  weapons: WeaponStats[]
-  samplePlayers: SamplePlayer[]
+  weapons: string[]
   // players per 10 elo from 700 up, the last one holds everyone above
   ladder: Record<RankedRegion, number[]>
-  weaponKings: Array<{ weapon: string; name: string; brawlhallaId: number; kos: number }>
 }
 
 export const stats = sample as unknown as Stats
 export const legendByKey = new Map(stats.legends.map((legend) => [legend.key, legend]))
-export const eloBandLabels = ['Below 2000', '2000+', '2200+', '2400+'] as const
 
-const regionCount = 9
-const widestTrustedEdgeMargin = 0.02
+const fewestRegionPlayers = 100
+const widestTrustedEdgeMargin = 0.03
 
-// a weapon's part of the picks: every pick is split over the legend's two weapons by the time each is held
-export function weaponShare(weapon: WeaponStats, region: RankedRegion | 'all', band: EloBand | null): number {
-  if (region !== 'all') {
-    return weapon.regionShare[region]
-  }
+export const coveredRegions = statsRegions.filter((region) => stats.regionPlayers[region] >= fewestRegionPlayers)
 
-  if (band !== null) {
-    return weapon.eloShare[band]
-  }
+export function legendShare(legend: LegendStats, region: RegionChoice): number {
+  return region === 'all' ? legend.pickShare : legend.regionShare[region]
+}
 
-  return Object.values(weapon.regionShare).reduce((sum, share) => sum + share, 0) / regionCount
+export function legendsByShare(region: RegionChoice): LegendStats[] {
+  return [...stats.legends].sort((left, right) => legendShare(right, region) - legendShare(left, region))
+}
+
+// every pick counts for both of the legend's weapons
+export function weaponShare(weapon: string, region: RegionChoice): number {
+  return stats.legends
+    .filter((legend) => legend.weapons.includes(weapon))
+    .reduce((sum, legend) => sum + legendShare(legend, region), 0)
+}
+
+export function picksNote(region: RegionChoice): string {
+  const players = region === 'all' ? stats.players : stats.regionPlayers[region]
+
+  return `Season ${stats.season} so far, ${players.toLocaleString('en-GB')} Platinum and Diamond players`
 }
 
 export function percent(share: number): string {
@@ -86,12 +64,10 @@ export function points(edge: number): string {
   return `${edge > 0 ? '+' : edge < 0 ? '−' : ''}${Math.abs(edge * 100).toFixed(1)}`
 }
 
-export function elsewhereShare(legend: LegendStats, region: RankedRegion): number {
-  return (legend.pickShare * regionCount - legend.regionShare[region]) / (regionCount - 1)
-}
+function elsewhereShare(legend: LegendStats, region: RankedRegion): number {
+  const weight = stats.regionWeight[region]
 
-export function regionLift(legend: LegendStats, region: RankedRegion): number {
-  return legend.regionShare[region] / Math.max(elsewhereShare(legend, region), 0.0005)
+  return (legend.pickShare - weight * legend.regionShare[region]) / (1 - weight)
 }
 
 // 1.3 margins and a real share keep one-player favourites out

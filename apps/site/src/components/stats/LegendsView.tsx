@@ -1,22 +1,19 @@
 import { X } from 'lucide-react'
 import { useState } from 'react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
-import { widePage } from './BoardView'
-import type { BoardFilter } from './board-tone'
-import { shareFor } from './board-tone'
-import { BestPlayers, Block, KoSplit, LegendFigures, RegionColumns } from './LegendDetail'
-import type { RegionChoice } from './RegionSelect'
+import { Block, LegendFigures, RegionColumns } from './LegendDetail'
+import { widePage } from './page-width'
 import { RegionSelect } from './RegionSelect'
 import { StatsHeader } from './StatsHeader'
-import type { LegendStats } from './stats-data'
-import { legendByKey, percent, stats } from './stats-data'
+import type { LegendStats, RegionChoice } from './stats-data'
+import { coveredRegions, legendByKey, legendShare, legendsByShare, percent, picksNote } from './stats-data'
 import { squarify } from './treemap'
 import { useWidthRem } from './use-width'
 
 const wallHeightRem = 43
 const fewestNamedShare = 0.0125
 
-function LegendPanel({ legend, filter, onClose }: { legend: LegendStats; filter: BoardFilter; onClose: () => void }) {
+function LegendPanel({ legend, region, onClose }: { legend: LegendStats; region: RegionChoice; onClose: () => void }) {
   return (
     <aside className="w-[25rem] shrink-0 space-y-7">
       <div className="flex items-start justify-between">
@@ -30,15 +27,14 @@ function LegendPanel({ legend, filter, onClose }: { legend: LegendStats; filter:
           <X className="size-5" />
         </button>
       </div>
-      <LegendFigures legend={legend} filter={filter} />
-      <Block label="KOs">
-        <KoSplit legend={legend} />
-      </Block>
+      <div className="flex gap-2">
+        {legend.weapons.map((weapon) => (
+          <img key={weapon} src={`/images/weapons/${weapon}.svg`} alt={weapon} title={weapon} className="size-12" />
+        ))}
+      </div>
+      <LegendFigures legend={legend} region={region} />
       <Block label="Pick rate by region">
         <RegionColumns legend={legend} />
-      </Block>
-      <Block label="Best rated">
-        <BestPlayers legend={legend} count={3} />
       </Block>
     </aside>
   )
@@ -50,10 +46,9 @@ export function LegendsView() {
   // tiles hold still while the wall is first measured, and glide once someone uses it
   const [isInUse, setIsInUse] = useState(false)
   const { ref, widthRem } = useWidthRem(94)
-  const filter: BoardFilter = { metric: 'picks', region, band: null, player: null }
-  const legends = [...stats.legends].sort((left, right) => shareFor(right, filter) - shareFor(left, filter))
+  const legends = legendsByShare(region)
   const boxes = squarify(
-    legends.map((legend) => Math.max(shareFor(legend, filter), 0.002)),
+    legends.map((legend) => Math.max(legendShare(legend, region), 0.002)),
     widthRem,
     wallHeightRem,
   )
@@ -73,14 +68,14 @@ export function LegendsView() {
     <div className={widePage}>
       <StatsHeader
         view="legends"
-        note="Ranked picks, top 1,000 of each region, end of Season 42"
-        filters={<RegionSelect region={region} onRegion={chooseRegion} />}
+        note={picksNote(region)}
+        filters={<RegionSelect region={region} regions={coveredRegions} onRegion={chooseRegion} />}
       />
       <div className="mt-6 flex gap-10">
         <div ref={ref} className="relative min-w-0 flex-1" style={{ height: `${wallHeightRem}rem` }}>
           {legends.map((legend, index) => {
             const box = boxes[index]
-            const share = shareFor(legend, filter)
+            const share = legendShare(legend, region)
 
             if (!box) {
               return null
@@ -120,7 +115,7 @@ export function LegendsView() {
             )
           })}
         </div>
-        {selected && <LegendPanel legend={selected} filter={filter} onClose={() => setSelectedKey(null)} />}
+        {selected && <LegendPanel legend={selected} region={region} onClose={() => setSelectedKey(null)} />}
       </div>
     </div>
   )
