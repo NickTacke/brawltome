@@ -83,10 +83,11 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
     release(timeMs)
   }
 
+  // play first, so the seek after it settles which stop a review heads for
   const playFrom = viewer
     ? (timeMs: number) => {
-        seekByHand(timeMs)
         viewer.play()
+        seekByHand(timeMs)
       }
     : null
 
@@ -126,7 +127,7 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
         activeMarker={review.stop?.key}
         onMarkerSelect={review.pickMarker}
         onSeek={(step) => (clock ? release(timeOfStep(clock, step)) : undefined)}
-        onPlayingChange={review.playOn}
+        onPlayingChange={review.onPlaying}
         style={viewerTheme}
       >
         {review.isReview ? <ViewerReviewCard review={review} lanes={lanes} /> : null}

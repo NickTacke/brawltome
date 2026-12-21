@@ -1,14 +1,14 @@
 import type { RefObject } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ViewerReviewMode } from './use-viewer-review'
 
 const typedTags = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
 
 function reviewActionOf(review: ViewerReviewMode, event: KeyboardEvent): (() => void) | undefined {
   const isTyping = event.target instanceof HTMLElement && typedTags.has(event.target.tagName)
-  const hasModifier = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey
+  const hasModifier = event.ctrlKey || event.metaKey || event.altKey
 
-  if (!review.isReview || isTyping || hasModifier || event.defaultPrevented) {
+  if (!review.isReview || isTyping || hasModifier) {
     return undefined
   }
 
@@ -22,18 +22,34 @@ function reviewActionOf(review: ViewerReviewMode, event: KeyboardEvent): (() => 
   return actions[event.key.length === 1 ? event.key.toLowerCase() : event.key]
 }
 
-// during a review N and P step between the stops, R plays the stop again and Esc leaves, with focus in the replay.
-// they are kept from the viewer, whose N and P count from the clock rather than the stop
-export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review: ViewerReviewMode) {
-  useEffect(() => {
-    const frame = frameRef.current
+// the keys are the replay's while focus is inside it, or while nothing has focus and it was clicked last, as the
+// viewer decides for its own keys
+function isReplayKey(frame: HTMLElement, wasClickedLast: boolean): boolean {
+  const focused = document.activeElement
+  const isIdle = focused === null || focused === document.body
 
-    if (!frame) {
-      return
+  return (focused !== null && frame.contains(focused)) || (isIdle && wasClickedLast)
+}
+
+// during a review N and P step between the stops, R plays the stop again and Esc leaves. they are taken before the
+// viewer sees them, as its N and P count from the clock rather than the stop
+export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review: ViewerReviewMode) {
+  const reviewRef = useRef(review)
+
+  useEffect(() => {
+    reviewRef.current = review
+  }, [review])
+
+  useEffect(() => {
+    let wasClickedLast = false
+
+    const onPointerDown = (event: PointerEvent) => {
+      wasClickedLast = event.target instanceof Node && frameRef.current?.contains(event.target) === true
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      const action = reviewActionOf(review, event)
+      const frame = frameRef.current
+      const action = frame && isReplayKey(frame, wasClickedLast) ? reviewActionOf(reviewRef.current, event) : undefined
 
       if (!action) {
         return
@@ -44,8 +60,12 @@ export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review
       action()
     }
 
-    frame.addEventListener('keydown', onKeyDown)
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown, { capture: true })
 
-    return () => frame.removeEventListener('keydown', onKeyDown)
-  }, [frameRef, review])
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown, { capture: true })
+    }
+  }, [frameRef])
 }

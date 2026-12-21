@@ -15,6 +15,7 @@ const clock = { startStep: 0, stepMs: 16 }
 type Asked = { step: number; options: PlayToOptions | undefined; settle: (result: PlayToResult) => void }
 
 let asked: Asked[] = []
+let seeks: number[] = []
 let shownStep = 0
 let review: ViewerReviewMode
 let root: Root
@@ -24,7 +25,9 @@ const viewer: ReplayViewerHandle = {
   play: () => undefined,
   pause: () => undefined,
   toggle: () => undefined,
-  seek: () => undefined,
+  seek: (step) => {
+    seeks.push(step)
+  },
   seekTime: () => undefined,
   stepBy: () => undefined,
   playTo: (step, options) =>
@@ -39,9 +42,11 @@ function keepReview(next: ViewerReviewMode): void {
   review = next
 }
 
-function Harness({ onRender }: { onRender: typeof keepReview }) {
+type HarnessProps = { onRender: typeof keepReview; handle: ReplayViewerHandle | null }
+
+function Harness({ onRender, handle }: HarnessProps) {
   const frameRef = useRef<HTMLDivElement>(null)
-  const mode = useViewerReview({ insights, selectedSlot: 1, viewer, clock })
+  const mode = useViewerReview({ insights, selectedSlot: 1, viewer: handle, clock })
 
   useReviewKeys(frameRef, mode)
   onRender(mode)
@@ -49,6 +54,7 @@ function Harness({ onRender }: { onRender: typeof keepReview }) {
   return (
     <div ref={frameRef}>
       <button type="button">Play</button>
+      <canvas />
     </div>
   )
 }
@@ -67,9 +73,11 @@ async function settleLast(result: PlayToResult): Promise<void> {
   await act(async () => lastAsked().settle(result))
 }
 
-function press(key: string): void {
-  const target = container.querySelector('button')
+function show(handle: ReplayViewerHandle | null): void {
+  act(() => root.render(<Harness onRender={keepReview} handle={handle} />))
+}
 
+function press(key: string, target: Element | null = container.querySelector('button')): void {
   act(() => {
     target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
   })
@@ -86,12 +94,13 @@ afterAll(async () => {
 
 beforeEach(() => {
   asked = []
+  seeks = []
   shownStep = 0
   act(() => root?.unmount())
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
-  act(() => root.render(<Harness onRender={keepReview} />))
+  show(viewer)
 })
 
 describe('a review on the viewer', () => {
@@ -118,10 +127,72 @@ describe('a review on the viewer', () => {
   test('play on a stop goes on to the next one without the run-up', async () => {
     act(() => review.switchMode(true))
     await settleLast('arrived')
-    act(() => review.playOn(true))
+    shownStep = 346
+    act(() => review.onPlaying(true))
 
     expect(lastAsked()).toMatchObject({ step: Math.round((7792 + 60) / 16), options: { from: undefined } })
     expect(review.stop?.key).toBe('punish-3')
+  })
+
+  test('play after a pause on the way heads on for the same stop, without the run-up', async () => {
+    act(() => review.switchMode(true))
+    await settleLast('interrupted')
+    shownStep = 300
+    act(() => review.onPlaying(true))
+
+    expect(review.stop?.key).toBe('punish-2')
+    expect(lastAsked().options?.from).toBeUndefined()
+  })
+
+  test('a seek while it plays heads for the next stop from there', () => {
+    act(() => review.switchMode(true))
+    act(() => review.onPlaying(true))
+    act(() => review.release(30_000))
+
+    expect(review.stop?.key).toBe('punish-11')
+    expect(lastAsked().options?.from).toBe(30_000 / 16)
+  })
+
+  test('leaving on the way to a stop ends the playTo where the replay is', async () => {
+    act(() => review.switchMode(true))
+    shownStep = 300
+    act(() => review.switchMode(false))
+
+    expect(seeks).toEqual([300])
+
+    await settleLast('arrived')
+
+    expect(review.explained).toBeNull()
+  })
+
+  test('a review turned on before the replay is ready starts once it is', () => {
+    show(null)
+    act(() => review.switchMode(true))
+
+    expect(asked).toHaveLength(0)
+
+    show(viewer)
+
+    expect(review.stop?.key).toBe('punish-2')
+  })
+
+  test('the review keys work after a click on the stage, with nothing focused', async () => {
+    act(() => review.switchMode(true))
+    await settleLast('arrived')
+
+    const canvas = container.querySelector('canvas')
+
+    act(() => {
+      canvas?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    })
+
+    press('r', document.body)
+
+    expect(asked).toHaveLength(2)
+
+    press('Escape', document.body)
+
+    expect(review.isReview).toBe(false)
   })
 
   test('a seek by hand lets go of the stop, and an arrival after it changes nothing', async () => {
@@ -164,6 +235,7 @@ describe('a review on the viewer', () => {
     const onWindow = (event: KeyboardEvent) => reachedWindow.push(event.key)
 
     window.addEventListener('keydown', onWindow)
+    container.querySelector('button')?.focus()
 
     act(() => review.switchMode(true))
     await settleLast('arrived')

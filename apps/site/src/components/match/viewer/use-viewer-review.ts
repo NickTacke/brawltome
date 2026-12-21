@@ -8,7 +8,7 @@ import { leadInMs } from '../review/use-review'
 // how match time maps to the viewer's steps
 export type ViewerClock = { startStep: number; stepMs: number }
 
-// heading for a stop, stopped on it, or let go of it by a seek or a pause
+// heading for a stop, stopped on it, or let go of it by a seek, a pause or leaving the review
 export type StopStatus = 'heading' | 'stopped' | 'free'
 
 type ReviewDrive = { viewer: ReplayViewerHandle | null; clock: ViewerClock | null }
@@ -23,26 +23,32 @@ export function timeOfStep(clock: ViewerClock, step: number): number {
   return (step - clock.startStep) * clock.stepMs
 }
 
-// the stop is played into from a little before, slowed for its last stretch, and stopped just after its first hit
-function useStopDrive({ viewer, clock }: ReviewDrive) {
-  const [index, setIndex] = useState(-1)
-  const [status, setStatusShown] = useState<StopStatus>('free')
-  // handlers read it straight away, before the status shows: a seek then a play in one go must not play on
-  const statusRef = useRef<StopStatus>('free')
-  const ticketRef = useRef(0)
+// state the viewer's callbacks read at once, as they can fire several times before the page renders again
+function useShownRef<Value>(initial: Value) {
+  const [shown, setShown] = useState(initial)
+  const ref = useRef(initial)
 
-  function setStatus(next: StopStatus) {
-    statusRef.current = next
-    setStatusShown(next)
+  function set(next: Value) {
+    ref.current = next
+    setShown(next)
   }
 
-  function headFor(target: number, moment: Moment, isFromLeadIn: boolean) {
+  return [shown, ref, set] as const
+}
+
+// a stop is played into, slowed for its last stretch and stopped just after its first hit
+function useStopDrive({ viewer, clock }: ReviewDrive) {
+  const [index, indexRef, setIndex] = useShownRef(-1)
+  const [status, statusRef, setStatus] = useShownRef<StopStatus>('free')
+  const ticketRef = useRef(0)
+
+  function headFor(target: number, moment: Moment, fromMs: number | undefined) {
     if (!viewer || !clock) {
       return
     }
 
     const ticket = ticketRef.current + 1
-    const from = isFromLeadIn ? stepOfTime(clock, Math.max(moment.timeMs - leadInMs, 0)) : undefined
+    const from = fromMs === undefined ? undefined : stepOfTime(clock, Math.max(fromMs, 0))
 
     ticketRef.current = ticket
     setIndex(target)
@@ -55,42 +61,65 @@ function useStopDrive({ viewer, clock }: ReviewDrive) {
     })
   }
 
-  function letGo(stops: Moment[], releasedMs: number) {
+  // the index stays on the last stop passed, so a step back goes to it
+  function letGo(stops: Moment[], atMs: number) {
     ticketRef.current += 1
     setStatus('free')
-    setIndex(stops.findLastIndex((moment) => moment.timeMs + holdMs <= releasedMs))
+    setIndex(stops.findLastIndex((moment) => moment.timeMs + holdMs <= atMs))
   }
 
-  return { index, status, statusRef, headFor, letGo }
-}
-
-function useRestartOnPlayer(selectedSlot: number, restart: () => void) {
-  const reviewedSlot = useRef(selectedSlot)
-
-  useEffect(() => {
-    if (reviewedSlot.current === selectedSlot) {
-      return
+  // a seek to where it is ends a playTo without stopping the replay
+  function cancel() {
+    if (statusRef.current === 'heading' && viewer) {
+      viewer.seek(viewer.getStep())
     }
 
-    reviewedSlot.current = selectedSlot
-    restart()
-  }, [selectedSlot, restart])
+    ticketRef.current += 1
+    setStatus('free')
+  }
+
+  return { index, indexRef, status, statusRef, headFor, letGo, cancel }
 }
 
 function useReviewScope(insights: MatchInsights, selectedSlot: number) {
-  const [isReview, setIsReview] = useState(false)
+  const [isReview, isReviewRef, setIsReview] = useShownRef(false)
   const [scope, setScope] = useState<ReviewScope>('key')
   const choices = useMemo(() => reviewChoicesOf(insights, selectedSlot), [insights, selectedSlot])
   const stopsOf = (key: ReviewScope) => choices.find((choice) => choice.key === key)?.stops ?? noStops
 
-  return { isReview, setIsReview, scope, setScope, choices, stops: stopsOf(scope), stopsOf }
+  return { isReview, isReviewRef, setIsReview, scope, setScope, choices, stops: stopsOf(scope), stopsOf }
+}
+
+// runs when the slot or the handle changes, not on every render
+function useOnArrival(
+  selectedSlot: number,
+  viewer: ReplayViewerHandle | null,
+  onArrival: (isNewSlot: boolean) => void,
+) {
+  const seen = useRef({ selectedSlot, viewer })
+
+  useEffect(() => {
+    const isNewSlot = seen.current.selectedSlot !== selectedSlot
+    const isNewViewer = seen.current.viewer !== viewer
+
+    seen.current = { selectedSlot, viewer }
+
+    if (isNewSlot || isNewViewer) {
+      onArrival(isNewSlot)
+    }
+  }, [selectedSlot, viewer, onArrival])
 }
 
 type ViewerReview = ReviewDrive & { insights: MatchInsights; selectedSlot: number }
 
 export function useViewerReview({ insights, selectedSlot, viewer, clock }: ViewerReview) {
-  const { isReview, setIsReview, scope, setScope, choices, stops, stopsOf } = useReviewScope(insights, selectedSlot)
+  const { isReview, isReviewRef, setIsReview, scope, setScope, choices, stops, stopsOf } = useReviewScope(
+    insights,
+    selectedSlot,
+  )
+
   const drive = useStopDrive({ viewer, clock })
+  const isPlayingRef = useRef(false)
   const { index, status } = drive
   // after a seek away, a step back counts from where the clock is
   const backIndex = status === 'free' ? index : index - 1
@@ -100,33 +129,46 @@ export function useViewerReview({ insights, selectedSlot, viewer, clock }: Viewe
     const moment = from[target]
 
     if (moment) {
-      drive.headFor(target, moment, true)
+      drive.headFor(target, moment, moment.timeMs - leadInMs)
     }
   }
 
   // the first stop still ahead, so turning the review on doesn't rewind the match
   function start(from: Moment[] = stops) {
-    const shownMs = nowMs()
-    const ahead = from.findIndex((moment) => moment.timeMs > shownMs)
+    if (from.length === 0) {
+      return drive.cancel()
+    }
 
-    goTo(Math.max(ahead, 0), from)
+    const shownMs = nowMs()
+
+    goTo(
+      Math.max(
+        from.findIndex((moment) => moment.timeMs > shownMs),
+        0,
+      ),
+      from,
+    )
   }
 
-  useRestartOnPlayer(selectedSlot, () => (isReview ? start() : undefined))
+  // playing on heads for the next stop from where the clock is, without the run-up
+  function headOn(atMs: number, fromMs: number | undefined) {
+    const ahead = stops.findIndex((moment) => moment.timeMs + holdMs > atMs)
+    const moment = stops[ahead]
 
-  // play pressed on a stop goes on to the next one, without the run-up; after the last it just plays
-  function playOn(isPlaying: boolean) {
-    if (!isReview || !isPlaying || drive.statusRef.current !== 'stopped') {
-      return
+    if (moment) {
+      drive.headFor(ahead, moment, fromMs)
     }
+  }
 
-    const next = stops[index + 1]
-
-    if (next) {
-      drive.headFor(index + 1, next, false)
-    } else {
-      drive.letGo(stops, nowMs())
+  useOnArrival(selectedSlot, viewer, (isNewSlot) => {
+    if (isReviewRef.current && (isNewSlot || drive.indexRef.current < 0)) {
+      start()
     }
+  })
+
+  function leave() {
+    drive.cancel()
+    setIsReview(false)
   }
 
   return {
@@ -140,23 +182,42 @@ export function useViewerReview({ insights, selectedSlot, viewer, clock }: Viewe
     canStepBack: backIndex >= 0,
     canStepOn: index + 1 < stops.length,
     switchMode: (toReview: boolean) => {
-      setIsReview(toReview)
-
-      if (toReview) {
-        start()
+      if (!toReview) {
+        return leave()
       }
+
+      setIsReview(true)
+      start()
     },
     pickScope: (key: ReviewScope) => {
       setScope(key)
       start(stopsOf(key))
     },
+    goTo,
     step: (direction: -1 | 1) => goTo(direction === 1 ? index + 1 : backIndex),
     replay: () => goTo(index),
     pickMarker: (id: string) => goTo(stops.findIndex((moment) => moment.key === id)),
-    // a seek made by hand lets go of the stop, so the replay doesn't jump back to it
-    release: (releasedMs: number) => (isReview ? drive.letGo(stops, releasedMs) : undefined),
-    playOn,
-    leave: () => setIsReview(false),
+    // a seek by hand lets go of the stop; a replay that plays on heads for the next one from there
+    release: (releasedMs: number) => {
+      if (!isReviewRef.current) {
+        return
+      }
+
+      drive.letGo(stops, releasedMs)
+
+      if (isPlayingRef.current) {
+        headOn(releasedMs, releasedMs)
+      }
+    },
+    // play pressed on a stop, or after a seek or a pause, heads for the next stop
+    onPlaying: (isPlaying: boolean) => {
+      isPlayingRef.current = isPlaying
+
+      if (isPlaying && isReviewRef.current && drive.statusRef.current !== 'heading') {
+        headOn(nowMs(), undefined)
+      }
+    },
+    leave,
   }
 }
 
