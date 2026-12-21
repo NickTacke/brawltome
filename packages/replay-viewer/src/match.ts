@@ -48,7 +48,7 @@ export function prepareMatch(source: ReplayTimelineInput): Match {
     inputs: hasSeries(timeline, 'input'),
     hitboxes: (source.hitboxes?.length ?? 0) > 0,
     stage: (timeline.stage?.platforms?.length ?? 0) > 0,
-    hurtboxes: (timeline.hurtboxes?.length ?? 0) > 0,
+    hurtboxes: Object.keys(timeline.hurtboxes ?? {}).length > 0,
     launches: (timeline.launches?.length ?? 0) > 0,
     stun: hasSeries(timeline, 'hitstun'),
   }

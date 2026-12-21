@@ -10,6 +10,7 @@ import {
   pathBetween,
   playerStateAt,
   poseAt,
+  positionAt,
   stockAt,
   viewToCanvas,
 } from '@brawltome/replay-core'
@@ -19,7 +20,7 @@ import { hitboxPartsAt } from '../hitbox-runs'
 import type { Match, StockPath } from '../match'
 import { runsUntil } from '../match'
 import type { Overlays } from '../overlays'
-import { drawBoxes, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
+import { drawCapsules, drawLaunch, drawPath, drawStun, drawTrail, HURTBOX_STYLE } from './draw-overlays'
 import { drawBlastZones, drawCollisions, drawHitboxParts } from './draw-stage-lines'
 import type { TagBox } from './draw-tags'
 import { drawTag, stackTags, tagHeightOf, tagPointOf, tagSizeFor, tagWidthOf } from './draw-tags'
@@ -218,26 +219,26 @@ function drawPaths(frame: Frame): void {
 // the arrows stay where the player was hit; the stun ring goes with them
 function drawLaunches(frame: Frame, poses: Map<number, PlayerPose>): void {
   const { match, step, scale, overlays } = frame
-  const launches = launchesAt(match.timeline, step)
 
-  for (const { launch, progress } of launches) {
-    const color = match.colors.get(launch.target) ?? '#888888'
-    const target = poses.get(launch.target)
+  for (const { launch, progress } of launchesAt(match.timeline, step)) {
+    const color = match.colors.get(launch.victim) ?? '#888888'
+    const victim = poses.get(launch.victim)
+    const hitAt = positionAt(match.timeline, launch.victim, launch.step)
 
-    if (overlays.launches) {
-      inLevel(frame, 'a launch', () => drawLaunch(frame.ctx, launch, color, scale))
+    if (overlays.launches && hitAt) {
+      inLevel(frame, 'a launch', () => drawLaunch(frame.ctx, launch, hitAt, color, scale))
     }
 
-    if (overlays.stun && target) {
-      inLevel(frame, 'stun', () => drawStun(frame.ctx, target, progress, color, scale))
+    if (overlays.stun && victim) {
+      inLevel(frame, 'stun', () => drawStun(frame.ctx, victim, progress, color, scale))
     }
   }
 }
 
-// the hitstun the timeline records today, for players no launch covers
+// the hitstun the timeline records, for players no launch covers
 function drawHitstun(frame: Frame, poses: Map<number, PlayerPose>): void {
   const { match, step, scale } = frame
-  const launched = new Set(launchesAt(match.timeline, step).map(({ launch }) => launch.target))
+  const launched = new Set(launchesAt(match.timeline, step).map(({ launch }) => launch.victim))
 
   for (const [slot, pose] of poses) {
     const isStunned = playerStateAt(match.timeline, slot, step)?.hitstun ?? false
@@ -355,11 +356,13 @@ function drawTags(frame: Frame, poses: Map<number, PlayerPose>, bubbles: Map<str
   }
 }
 
-function drawPlannedOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
+function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
   const { overlays, match, step, scale } = frame
 
   if (overlays.hurtboxes) {
-    inLevel(frame, 'hurtboxes', () => drawBoxes(frame.ctx, hurtboxesAt(match.timeline, step), HURTBOX_STYLE, scale))
+    const capsules = hurtboxesAt(match.timeline, step)
+
+    inLevel(frame, 'hurtboxes', () => drawCapsules(frame.ctx, capsules, HURTBOX_STYLE, scale))
   }
 
   if (overlays.hitboxes) {
@@ -395,7 +398,7 @@ export function drawFrame(input: FrameInput): boolean {
   const arePlayersWhole = drawPlayers(frame, poses, bubbles)
   const isFrontWhole = drawObjects(frame, objects, false)
 
-  drawPlannedOverlays(frame, poses)
+  drawBoxOverlays(frame, poses)
 
   const areBubblesWhole = drawBubbles(frame, poses, bubbles)
 
