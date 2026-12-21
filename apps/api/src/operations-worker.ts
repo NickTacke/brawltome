@@ -194,7 +194,7 @@ const executePlayerNameVerification = createPlayerNameVerificationExecutor({
 })
 
 // the queue needs these jobs' effect checks to be built, so the jobs can only reach the queue once they run
-const discoveryLeaseActive = (lease: Lease<unknown>): Promise<boolean> => operations.discoveryLeaseActive(lease)
+const leaseActive = (lease: Lease<unknown>): Promise<boolean> => operations.leaseActive(lease)
 
 const leaderboardPlayerNames = createPostgresLeaderboardPlayerNames(databases.main)
 const leaderboardRanked = createPostgresLeaderboardRanked(databases.main)
@@ -231,7 +231,7 @@ const workerJobs = createWorkerJobs({
     checks: discoveryChecks,
     playerSource: playerDiscoverySource,
     clanSource: clanDiscoverySource,
-    leaseActive: discoveryLeaseActive,
+    leaseActive,
   },
   clan: {
     clans,

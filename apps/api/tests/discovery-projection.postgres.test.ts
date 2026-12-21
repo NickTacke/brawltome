@@ -356,6 +356,18 @@ describe('Players to Discovery projection delivery', () => {
       expect((await operations.inspect(failedAcknowledgment.operationId)).operation.status).toBe('pending')
       expect(await source.lag()).toBe(1)
 
+      const acknowledgmentPending =
+        '{"code": "discovery_projection_acknowledgment_pending", "message": "Discovery projection applied; owner acknowledgment remains pending"}'
+
+      const [storedErrors] = await control<Array<{ operation_error: string; attempt_error: string }>>`
+        SELECT o.last_error::text AS operation_error, a.error::text AS attempt_error
+        FROM queue.operations o
+        JOIN queue.attempts a ON a.operation_id = o.id AND a.attempt_number = o.attempt_count
+        WHERE o.id = ${failedAcknowledgment.operationId}
+      `
+
+      expect(storedErrors).toEqual({ operation_error: acknowledgmentPending, attempt_error: acknowledgmentPending })
+
       await operationsClient.close()
       operationsClient = openTestClient(connectionString)
 

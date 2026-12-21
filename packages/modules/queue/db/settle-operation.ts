@@ -1,4 +1,5 @@
 import type { Database } from '@brawltome/foundation'
+import type { AppliedEffectFailure } from '../domain/failure-decision'
 import type { Lease } from '../jobs/job-definition'
 import type { OperationFailure, TransitionResult } from '../model'
 import { replaceNulInJson } from './storable-text'
@@ -7,17 +8,17 @@ import { replaceNulInJson } from './storable-text'
 export function retryAppliedEffect(
   database: Database,
   lease: Lease<unknown>,
+  failure: AppliedEffectFailure,
   retryDelayMs: number,
 ): Promise<TransitionResult> {
+  const storedFailure = replaceNulInJson(failure)
+
   return database.sql.begin(async (sql) => {
     const [updated] = await sql<Array<{ id: string }>>`
       UPDATE queue.operations
       SET status = 'pending', lease_owner = NULL, lease_expires_at = NULL,
           available_at = clock_timestamp() + (${retryDelayMs} * interval '1 millisecond'),
-          last_error = ${sql.json({
-            code: 'discovery_projection_acknowledgment_pending',
-            message: 'Discovery projection applied; owner acknowledgment remains pending',
-          })},
+          last_error = ${sql.json(storedFailure)},
           updated_at = clock_timestamp()
       WHERE id = ${lease.operationId} AND kind = ${lease.kind} AND status = 'leased'
         AND lease_owner = ${lease.leaseOwner} AND lease_token = ${lease.leaseToken}
@@ -32,10 +33,7 @@ export function retryAppliedEffect(
     await sql`
       UPDATE queue.attempts
       SET finished_at = clock_timestamp(), outcome = 'retry',
-          error = ${sql.json({
-            code: 'discovery_projection_acknowledgment_pending',
-            message: 'Discovery projection applied; owner acknowledgment remains pending',
-          })}
+          error = ${sql.json(storedFailure)}
       WHERE operation_id = ${lease.operationId} AND attempt_number = ${lease.attemptNumber}
     `
 

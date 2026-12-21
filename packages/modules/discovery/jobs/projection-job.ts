@@ -15,6 +15,14 @@ export type ProjectionJobDependencies = {
   leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
+const acknowledgmentPending: FailureDecision = {
+  action: 'retry-applied-effect',
+  failure: {
+    code: 'discovery_projection_acknowledgment_pending',
+    message: 'Discovery projection applied; owner acknowledgment remains pending',
+  },
+}
+
 async function decideAppliedEffectFailure(
   lease: Lease<ProjectionPayload>,
   projectionEffectState: ProjectionJobDependencies['projectionEffectState'],
@@ -24,7 +32,7 @@ async function decideAppliedEffectFailure(
   try {
     effectState = await projectionEffectState(lease.effectOperationId)
   } catch {
-    return { action: 'retry-applied-effect' }
+    return acknowledgmentPending
   }
 
   if (effectState === 'acknowledged') {
@@ -32,7 +40,7 @@ async function decideAppliedEffectFailure(
   }
 
   if (effectState === 'applied') {
-    return { action: 'retry-applied-effect' }
+    return acknowledgmentPending
   }
 
   return null

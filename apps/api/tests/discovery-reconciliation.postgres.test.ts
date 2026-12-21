@@ -312,7 +312,7 @@ describe('Clan Discovery delivery and reconciliation', () => {
       await effectStateWasRead
 
       const lateEffect = discovery.reconcileClans(source, lateLease.effectOperationId, () =>
-        operations.discoveryLeaseActive(lateLease),
+        operations.leaseActive(lateLease),
       )
 
       const lateEffectOutcome = lateEffect.then(

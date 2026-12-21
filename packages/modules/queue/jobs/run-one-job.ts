@@ -139,7 +139,7 @@ async function settleFailure(
   }
 
   if (decision.action === 'retry-applied-effect') {
-    const transition = await queue.retryAppliedEffect(lease, options.retryDelayMs)
+    const transition = await queue.retryAppliedEffect(lease, decision.failure, options.retryDelayMs)
 
     return settledUnlessLeaseLost(transition, { outcome: 'retry', category: 'execution' })
   }
