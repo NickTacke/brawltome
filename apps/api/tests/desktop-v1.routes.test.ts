@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
+import type { VisitLimiter } from '@brawltome/analytics'
+import { createVisitLimiter } from '@brawltome/analytics'
 import type { DesktopLobbyContract } from '@brawltome/contracts'
 import type { PlayerRefreshReservations } from '@brawltome/player'
 import type { Telemetry } from '@brawltome/telemetry'
@@ -9,8 +11,6 @@ import type { LobbyReads } from '../src/desktop/read-lobby'
 import type { DesktopRefresher, DesktopRefreshState } from '../src/desktop/request-refresh'
 import { createDesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopV1Routes, lobbiesPerMinute } from '../src/routes/desktop-v1.routes'
-import type { VisitLimiter } from '../src/visits'
-import { createVisitLimiter } from '../src/visits'
 import { fakeLobbyReads, rankedProfile } from './fixtures/desktop-stored-data'
 
 function contractFixture(name: '1v1' | 'no-data'): DesktopLobbyContract {

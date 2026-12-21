@@ -9,7 +9,9 @@
     "typecheck": "bun check --no-script"
   },
   "dependencies": {
+    "@brawltome/contracts": "workspace:*",
     "@brawltome/foundation": "workspace:*",
+    "@brawltome/telemetry": "workspace:*",
     "drizzle-orm": "0.45.4"
   },
   "devDependencies": {

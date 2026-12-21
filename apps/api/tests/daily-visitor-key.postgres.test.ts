@@ -1,10 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
-import { analyticsModule, createPostgresDailySalts } from '@brawltome/analytics'
+import {
+  analyticsModule,
+  createDailyVisitorKeys,
+  createPostgresDailySalts,
+  createServerBoundSalts,
+  createVisitLimiter,
+  recordSiteVisit,
+} from '@brawltome/analytics'
 import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
-import { createDailyVisitorKeys, createServerBoundSalts, createVisitLimiter, recordSiteVisit } from '../src/visits'
 
 const address = '198.51.100.20'
 const browser = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36'

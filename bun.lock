@@ -182,7 +182,9 @@
     "packages/modules/analytics": {
       "name": "@brawltome/analytics",
       "dependencies": {
+        "@brawltome/contracts": "workspace:*",
         "@brawltome/foundation": "workspace:*",
+        "@brawltome/telemetry": "workspace:*",
         "drizzle-orm": "0.45.4",
       },
       "devDependencies": {

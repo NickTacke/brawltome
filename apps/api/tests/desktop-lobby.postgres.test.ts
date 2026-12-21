@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { createVisitLimiter } from '@brawltome/analytics'
 import { brawlhallaV0RequestLimit } from '@brawltome/bhapi'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
@@ -17,7 +18,6 @@ import { createTelemetry } from '@brawltome/telemetry'
 import { readMinimumDesktopVersion } from '../src/desktop/desktop-version'
 import { createDesktopRefresher } from '../src/desktop/request-refresh'
 import { createDesktopV1Routes, lobbiesPerMinute } from '../src/routes/desktop-v1.routes'
-import { createVisitLimiter } from '../src/visits'
 
 let database: TestDatabase
 
