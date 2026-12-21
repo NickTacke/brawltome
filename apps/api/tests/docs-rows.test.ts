@@ -71,6 +71,30 @@ describe('docs rows', () => {
     expect(html).toContain('<div class="row row-split"><div class="row-text"><md>and point the viewer at it:</md>')
   })
 
+  test('in sections, puts a table beside its text and a subsection in a row of its own', () => {
+    const text = ['## API', 'Text.', '| a |', '| - |', '| 1 |', '### The stage', 'More.', '| b |', '| - |', '| 2 |']
+    const { html } = renderRows(text.join('\n'), markdown, {}, 'sections')
+
+    expect(html.startsWith('<div class="readme">')).toBe(true)
+    expect(html).toContain('<div class="row-text"><md>## API\nText.</md></div><div class="row-aside"><md>| a |')
+
+    expect(html).toContain(
+      '<div class="row row-split row-subsection"><div class="row-text"><md>### The stage\nMore.</md>',
+    )
+  })
+
+  test('in sections, puts the text of a section with nothing beside it in the wide column', () => {
+    const { html } = renderRows(['## Styling', 'Plain text.'].join('\n'), markdown, {}, 'sections')
+
+    expect(html).toContain('<div class="row-text"><md>## Styling</md></div><div class="row-aside"><md>Plain text.</md>')
+  })
+
+  test('in sections, puts a table under a heading that has no text', () => {
+    const { html } = renderRows(['## API', '| a |', '| - |', '| 1 |'].join('\n'), markdown, {}, 'sections')
+
+    expect(html).toContain('<div class="row row-section"><md>## API</md>\n<md>| a |\n| - |\n| 1 |</md></div>')
+  })
+
   test('refuses an embed that no part answers and a fence that never closes', () => {
     expect(() => renderRows([`${fence}embed missing`, fence].join('\n'), markdown)).toThrow('missing')
     expect(() => renderRows(`${fence}sh\nnpm i`, markdown)).toThrow('never closes')

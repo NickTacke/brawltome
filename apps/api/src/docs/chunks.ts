@@ -36,8 +36,8 @@ function findTableEnd(lines: string[], start: number): number {
   return end === -1 ? lines.length : end
 }
 
-// a page is cut at its code fences, its tables and each "## " heading, so a section's text can sit next to its code
-// and a table can take the page's width. a fence named embed stands for a part made in code, such as the list of areas
+// a page is cut at its code fences, its tables and each "## " and "### " heading, so a section's text can sit next
+// to its code and tables. a fence named embed stands for a part made in code, such as the list of areas
 export function listChunks(markdown: string): Chunk[] {
   const lines = markdown.split('\n')
   const chunks: Chunk[] = []
@@ -75,7 +75,7 @@ export function listChunks(markdown: string): Chunk[] {
       continue
     }
 
-    if (line.startsWith('## ')) {
+    if (line.startsWith('## ') || line.startsWith('### ')) {
       closeProse()
     }
 

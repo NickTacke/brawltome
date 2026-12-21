@@ -32,8 +32,11 @@ stands for a part made in code, here the list of areas. A table ends the row and
 the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
 first `---` line are numbered steps.
 
-A package page writes code before or after its text, so it uses section rows: a heading keeps its text and its code
-in one row, the code stacked on the right, and text that follows code starts the next row.
+A package page is mostly text and tables, so it uses section rows (`readme` in the styles): each `##` and `###`
+heading starts a row, with its text in a narrow column and its tables and code stacked in a wide one. Text that
+follows a table or code starts the next row. A heading with no text puts its table or code under it, across the page;
+a section with only text puts that text in the wide column. On a wide screen the text stays in view instead of the
+code; below 1440px the row is one column.
 
 Colour says what a thing is, and nothing else is coloured: the HTTP method (`method.ts`, the same in the sidebar,
 headings, endpoint lists and search), a status code by its class, and in a field list a literal value and `required`.

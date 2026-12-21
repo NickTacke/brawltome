@@ -228,6 +228,9 @@ main a code { color: var(--primary); }
 .row-aside { margin-top: var(--space-16); }
 .row .row-aside > * { margin: 0; }
 .row .row-aside > * + * { margin-top: var(--space-12); }
+.readme .row-subsection { margin-top: var(--space-32); }
+.readme .row .row-aside > * + * { margin-top: var(--space-24); }
+.readme .row > .table { max-width: none; }
 
 .steps { counter-reset: step; }
 .steps .row-section h2::before { counter-increment: step; content: counter(step); display: inline-block; min-width: var(--space-24); font: 500 var(--text-subheading) var(--mono); color: var(--soft); }
@@ -399,6 +402,18 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .row-aside { margin-top: 0; position: sticky; top: var(--below-bar); }
   .opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--examples-gap); align-items: start; }
   .opening-request { position: sticky; top: var(--below-bar); margin-top: 0; }
+}
+
+/* a readme is mostly text and tables: a narrow text column keeps a section's heading beside its tables and code */
+@media (min-width: 1440px) {
+  .readme .row-split { grid-template-columns: clamp(320px, 31%, 440px) minmax(0, 1fr); }
+  .readme .row-text { position: sticky; top: var(--below-bar); }
+  .readme .row-aside { position: static; }
+}
+
+@media (min-width: 1180px) and (max-width: 1439px) {
+  .readme .row-split { display: block; }
+  .readme .row-aside { position: static; margin-top: var(--space-16); }
 }
 
 @media (min-width: 1280px) {
