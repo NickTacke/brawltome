@@ -7,7 +7,8 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, readArtFile, waitForSets } from '../art'
 import { completeArtJob } from '../art-complete'
-import { queuePredrawJob, queueWarmJob } from '../art-queue'
+import { queueArtJob, queuePredrawJob, queueWarmJob } from '../art-queue'
+import { switchSetIndex } from '../art-set-switch'
 import { storeArtFile } from '../art-upload'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
@@ -111,6 +112,12 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     `
 
     return [...rows]
+  }
+
+  async function giveBackJob(jobId: string): Promise<void> {
+    await database.sql`
+      UPDATE replays.art_jobs SET status = 'pending', lease_token = NULL, lease_expires_at = NULL WHERE id = ${jobId}
+    `
   }
 
   async function jobOf(jobId: string) {
@@ -284,6 +291,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
 
   test("a match job carries its patch's index only to a worker that draws sets", async () => {
     await predraw(await claimedPredrawJob())
+    await switchSetIndex(deps, '11.00', true)
     await parsedMatch()
 
     const older = (await claimArtJob(deps, report)) as ClaimedArtJob
@@ -304,6 +312,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   // render --sets refuses an index of another format and would fail the match for good
   test("a match job carries its patch's index only to a worker whose sets are the index's format", async () => {
     await predraw(await claimedPredrawJob())
+    await switchSetIndex(deps, '11.00', true)
     await parsedMatch()
 
     for (const setFormat of [3, 5]) {
@@ -324,6 +333,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
     const sets = fakeSetsExport('11.00', 'one', 5)
 
     await predraw(await claimedPredrawJob(), sets)
+    await switchSetIndex(deps, '11.00', true)
     await parsedMatch()
 
     expect(await setIndexes()).toEqual([{ patch: '11.00', path: sets.indexPath, format: 5 }])
@@ -348,6 +358,58 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
 
     expect(await predraw(claimed, { ...sets, indexPath })).toBe('failed')
     expect(await setIndexes()).toEqual([])
+  })
+
+  test("a match job carries no index until the patch's index is switched on", async () => {
+    await predraw(await claimedPredrawJob())
+    await parsedMatch()
+
+    const claimed = (await claimArtJob(deps, setsReport)) as ClaimedArtJob
+
+    expect(claimed).toMatchObject({ kind: 'match', setIndex: null })
+
+    await giveBackJob(claimed.jobId)
+
+    expect(await switchSetIndex(deps, '11.00', true)).toBe(true)
+    expect(await claimArtJob(deps, setsReport)).toMatchObject({ kind: 'match', setIndex: fakeSetsExport().indexPath })
+  })
+
+  test('switched off again, the next match job carries no index and its stored art stays', async () => {
+    await predraw(await claimedPredrawJob())
+    await switchSetIndex(deps, '11.00', true)
+
+    const matchId = await parsedMatch()
+
+    await database.sql`
+      UPDATE replays.matches SET art_state = 'ready', art_manifest_key = 'manifests/sets.json', art_format = 4
+      WHERE id = ${matchId}
+    `
+
+    await database.sql`UPDATE replays.art_jobs SET status = 'completed' WHERE kind = 'match'`
+    await queueArtJob(deps, matchId)
+
+    expect(await switchSetIndex(deps, '11.00', false)).toBe(true)
+    expect(await claimArtJob(deps, setsReport)).toMatchObject({ kind: 'match', setIndex: null })
+
+    const [match] = await database.sql<Array<{ key: string; format: number }>>`
+      SELECT art_manifest_key AS key, art_format AS format FROM replays.matches WHERE id = ${matchId}
+    `
+
+    expect(match).toEqual({ key: 'manifests/sets.json', format: 4 })
+  })
+
+  test('a later predraw of a switched on patch keeps it on, and a patch without an index has nothing to switch', async () => {
+    await predraw(await claimedPredrawJob())
+    await switchSetIndex(deps, '11.00', true)
+    await predraw(await claimedPredrawJob(), fakeSetsExport('11.00', 'two'))
+
+    const [index] = await database.sql<Array<{ isUsed: boolean }>>`
+      SELECT is_used AS "isUsed" FROM replays.set_indexes WHERE patch = '11.00'
+    `
+
+    expect(index?.isUsed).toBe(true)
+    expect(await switchSetIndex(deps, '11.01', true)).toBe(false)
+    expect(await database.sql`SELECT 1 FROM replays.set_indexes WHERE patch = '11.01'`).toHaveLength(0)
   })
 
   test('a match job of a patch without an index carries none', async () => {

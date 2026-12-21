@@ -10,6 +10,7 @@ import { addHasTimeline } from './migrations/0006-add-has-timeline'
 import { addSetIndexes } from './migrations/0007-add-set-indexes'
 import { addExtracts } from './migrations/0008-add-extracts'
 import { restoreParsedAt } from './migrations/0009-restore-parsed-at'
+import { addSetSwitch } from './migrations/0010-add-set-switch'
 
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
@@ -57,6 +58,7 @@ const migrations = [
   addSetIndexes,
   addExtracts,
   restoreParsedAt,
+  addSetSwitch,
 ] as const
 
 export const replaysModule = {

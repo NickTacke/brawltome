@@ -16,6 +16,7 @@ function routes(overrides: Partial<ReplayArtJobs> = {}) {
     queue: mock(async () => undefined),
     queueWarm: mock(async () => undefined),
     queuePredraw: mock(async () => undefined),
+    switchSets: mock(async () => true),
     claim: mock(async () => null),
     missing: mock(async (_jobId: string, _leaseToken: string, paths: string[]) => paths),
     store: mock(async () => ({ status: 'stored' as const })),
