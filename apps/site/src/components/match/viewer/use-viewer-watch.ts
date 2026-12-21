@@ -1,4 +1,3 @@
-import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import type { RefObject } from 'react'
 import { useEffect, useRef } from 'react'
 import { leadInMs } from '../review/use-review'
@@ -7,8 +6,11 @@ import type { WatchRequest } from '../watch-moment'
 import { useWatchRequest } from '../watch-moment'
 
 // a watch button scrolls to the stage at once and plays from a little before the moment as soon as the viewer has a
-// replay; the handle is null until then
-export function useViewerWatch(frameRef: RefObject<HTMLDivElement | null>, viewer: ReplayViewerHandle | null) {
+// replay; until then there is nothing to play from
+export function useViewerWatch(
+  frameRef: RefObject<HTMLDivElement | null>,
+  playFrom: ((timeMs: number) => void) | null,
+) {
   const request = useWatchRequest()
   const servedRef = useRef<WatchRequest | null>(null)
 
@@ -19,12 +21,11 @@ export function useViewerWatch(frameRef: RefObject<HTMLDivElement | null>, viewe
   })
 
   useEffect(() => {
-    if (!request || !viewer || servedRef.current === request) {
+    if (!request || !playFrom || servedRef.current === request) {
       return
     }
 
     servedRef.current = request
-    viewer.seekTime(Math.max(request.timeMs - leadInMs, 0))
-    viewer.play()
-  }, [request, viewer])
+    playFrom(Math.max(request.timeMs - leadInMs, 0))
+  }, [request, playFrom])
 }

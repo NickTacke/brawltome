@@ -1,13 +1,22 @@
-import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
+import type { MatchDetailContract, MatchInsights, Moment } from '@brawltome/contracts'
+import type { ReplayMarker, ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import type { ReactNode } from 'react'
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { PickedLead } from '../lead/PickedLead'
 import { slotColour } from '../match-styles'
+import { lanePlayersOf } from '../review/lane-players'
+import { classLabels } from '../review/moment-class'
 import { ReplaySection } from '../review/ReplaySection'
+import { ReviewTools } from '../review/ReviewTools'
+import type { TimeStore } from './time-store'
+import { createTimeStore, useStoreTime } from './time-store'
+import { useReviewKeys } from './use-review-keys'
+import type { ViewerClock } from './use-viewer-review'
+import { stepOfTime, timeOfStep, useViewerReview } from './use-viewer-review'
 import { useViewerTimeline } from './use-viewer-timeline'
 import { useViewerWatch } from './use-viewer-watch'
+import { ViewerReviewCard } from './ViewerReviewCard'
 import { viewerAnswerOf, viewerMatchOf } from './viewer-answer'
 import { viewerTheme } from './viewer-theme'
 
@@ -17,6 +26,8 @@ const underStage = '@[40rem]:hidden'
 // the clock moves every frame and the lead follows it, which must not draw the viewer again
 const Viewer = memo(ReplayViewer)
 
+const noCameraChange = () => undefined
+
 type ViewerReplayProps = {
   match: MatchDetailContract
   insights: MatchInsights
@@ -25,13 +36,29 @@ type ViewerReplayProps = {
   selectedSlot: number
 }
 
+function markersOf(stops: Moment[], clock: ViewerClock | null): ReplayMarker[] {
+  if (!clock) {
+    return []
+  }
+
+  return stops.map((moment) => ({
+    id: moment.key,
+    step: stepOfTime(clock, moment.timeMs),
+    color: slotColour(moment.victim),
+    label: classLabels[moment.class],
+  }))
+}
+
 export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerReplayProps) {
   const frameRef = useRef<HTMLDivElement>(null)
   // state, not a ref, so a watch asked for before the replay is ready plays once it is
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
+  const [time] = useState(createTimeStore)
   const timeline = useViewerTimeline(match.timelinePath)
-  const [timeMs, setTimeMs] = useState(0)
   const matchInput = useMemo(() => viewerMatchOf(insights, match), [insights, match])
+  const clock = timeline.state === 'ready' ? timeline.timeline : null
+  const review = useViewerReview({ insights, selectedSlot, viewer, clock })
+  const lanes = useMemo(() => lanePlayersOf(insights), [insights])
 
   const answer = useMemo(
     () => viewerAnswerOf(match.id, matchInput, timeline, art),
@@ -43,27 +70,47 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
     [insights],
   )
 
-  const clock = timeline.state === 'ready' ? timeline.timeline : null
-
   const followStep = useCallback(
-    (step: number) => {
-      if (clock) {
-        setTimeMs((step - clock.startStep) * clock.stepMs)
-      }
-    },
-    [clock],
+    (step: number) => (clock ? time.set(timeOfStep(clock, step)) : undefined),
+    [clock, time],
   )
 
-  const seekTime = useCallback((ms: number) => viewer?.seekTime(ms), [viewer])
+  const markers = useMemo(() => markersOf(review.stops, clock), [review.stops, clock])
+  const { release } = review
 
-  useViewerWatch(frameRef, viewer)
+  const seekByHand = (timeMs: number) => {
+    viewer?.seekTime(timeMs)
+    release(timeMs)
+  }
+
+  const playFrom = viewer
+    ? (timeMs: number) => {
+        seekByHand(timeMs)
+        viewer.play()
+      }
+    : null
+
+  useViewerWatch(frameRef, playFrom)
+  useReviewKeys(frameRef, review)
+
+  const tools = (
+    <ReviewTools
+      isReview={review.isReview}
+      onReview={review.switchMode}
+      choices={review.choices}
+      scope={review.scope}
+      onScope={review.pickScope}
+      cameraMode={null}
+      onCameraMode={noCameraChange}
+    />
+  )
 
   const lead = (isUpright: boolean) => (
-    <PickedLead
+    <FollowingLead
+      time={time}
       insights={insights}
       selectedSlot={selectedSlot}
-      timeMs={timeMs}
-      onSeek={seekTime}
+      onSeek={seekByHand}
       isUpright={isUpright}
     />
   )
@@ -75,16 +122,32 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
         replay={answer}
         playerColors={playerColors}
         onStepChange={followStep}
+        markers={markers}
+        activeMarker={review.stop?.key}
+        onMarkerSelect={review.pickMarker}
+        onSeek={(step) => (clock ? release(timeOfStep(clock, step)) : undefined)}
+        onPlayingChange={review.playOn}
         style={viewerTheme}
-      />
+      >
+        {review.isReview ? <ViewerReviewCard review={review} lanes={lanes} /> : null}
+      </Viewer>
     </div>
   )
 
   return (
-    <ReplaySection tools={null}>
+    <ReplaySection tools={tools}>
       <StageBesideLead stage={stage} lead={lead} />
     </ReplaySection>
   )
+}
+
+type FollowingLeadProps = Omit<Parameters<typeof PickedLead>[0], 'timeMs'> & { time: TimeStore }
+
+// reads the clock itself, so only the lead draws again each frame
+function FollowingLead({ time, ...lead }: FollowingLeadProps) {
+  const timeMs = useStoreTime(time)
+
+  return <PickedLead {...lead} timeMs={timeMs} />
 }
 
 function StageBesideLead({ stage, lead }: { stage: ReactNode; lead: (isUpright: boolean) => ReactNode }) {
