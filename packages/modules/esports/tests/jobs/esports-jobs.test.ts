@@ -11,7 +11,7 @@ function refreshLease(): Lease<unknown> {
     effectCreatedAt: new Date(0).toISOString(),
     operationKey: 'esports-refresh:test',
     kind: 'esports-refresh',
-    workClass: 'interactive',
+    workClass: 'maintenance',
     payload: { brawlhallaId: 42 },
     provenance: { source: 'test' },
     leaseOwner: 'worker',
