@@ -17,6 +17,11 @@ function shareInView({ intersectionRect, boundingClientRect, rootBounds }: Inter
   return mostHeight > 0 ? intersectionRect.height / mostHeight : 0
 }
 
+// the header over the stage can leave a low window no room for most of it, and at the top there is no more to come
+function isAtTop(share: number): boolean {
+  return share > 0 && window.scrollY <= 0
+}
+
 // knows whether the replay can be seen. a replay nobody sees is stopped, and one asked for from further down the page
 // begins once the page has got to it
 export function useStageView({ stageRef, onLeave }: StageView) {
@@ -45,7 +50,7 @@ export function useStageView({ stageRef, onLeave }: StageView) {
         const share = shareInView(entry)
         const wasSeen = isSeenRef.current
 
-        if (share >= seenShare) {
+        if (share >= seenShare || isAtTop(share)) {
           isSeenRef.current = true
           waitingRef.current?.()
           waitingRef.current = null
