@@ -108,11 +108,11 @@ const clanRefreshReservations = createClanRefreshReservations(database)
 const playerRefreshReservations = createPlayerRefreshReservations(database)
 const dailySalts = createPostgresDailySalts(database)
 const replayConfig = readReplayConfig(process.env)
-const replayFiles = replayConfig.storage ? createS3ObjectStore(replayConfig.storage) : undefined
+const replayFiles = replayConfig.storage ? createS3ObjectStore(replayConfig.storage) : null
 
 const replayArt = replayConfig.art
   ? { store: createS3ObjectStore(replayConfig.art.storage), baseUrl: replayConfig.art.baseUrl }
-  : undefined
+  : null
 
 const moduleLogger = createModuleLogger(telemetry.logger)
 
@@ -120,10 +120,12 @@ const moduleRuntime: ApiRuntime = {
   database,
   logger: moduleLogger,
   metrics: telemetry.metrics,
-  objectStore: replayFiles,
-  replayOperatorAccountIds: replayConfig.operatorAccountIds,
-  replaysOpen: replayConfig.isOpen,
-  replayArt,
+  replays: {
+    files: replayFiles,
+    art: replayArt,
+    operatorAccountIds: replayConfig.operatorAccountIds,
+    isOpen: replayConfig.isOpen,
+  },
   replayApi: {
     admitApiClient: ({ clientId, requestLimitPerWindow }) =>
       requestAdmission.admitActorOnce({ kind: 'api-client', clientId, requestLimitPerWindow }),

@@ -12,6 +12,7 @@ import { createOrpcRouter } from '../../src/orpc/router'
 const runtime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
+  replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
   replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
 }
 

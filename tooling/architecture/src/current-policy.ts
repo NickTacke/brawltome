@@ -85,6 +85,10 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/foundation': ['./testing'],
     '@brawltome/queue': ['./testing'],
   },
+  // production migrates only through tooling/database-migrations, so no app or module orders or runs migrations
+  toolingOnlyExports: {
+    '@brawltome/foundation': ['./migrations'],
+  },
   capabilityDependencies: {
     '@brawltome/accounts': ['@brawltome/queue'],
     '@brawltome/analytics': [],

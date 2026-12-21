@@ -57,7 +57,8 @@ Modules are rebuilt one at a time. Until then a module keeps its old layout; see
 - `BrawltomeModule`, `ModuleRuntime` and `checkModuleList`
 - `publicProcedure` and `internalProcedure`, the oRPC bases for a module's procedures
 - `@brawltome/foundation/migrations`, the migration runner: `orderMigrations`, `runMigrations`, `migratePostgres`,
-  `deployedOrder`, `checkDeployedMigrationsPresent` and the plan and checksum helpers. Only tooling and tests use it.
+  `deployedOrder`, `checkDeployedMigrationsPresent` and the plan and checksum helpers. Only tooling packages and test
+  files may import it, so production migrates only through `tooling/database-migrations`.
 - `@brawltome/foundation/testing`, which has `createTestDatabase` and `expectTablesMatchDatabase`. The latter checks
   a module's drizzle tables against its migrated schema. Only test files may import it.
 
@@ -127,6 +128,8 @@ Migrations still have to be backward compatible with the release that serves dur
 
 - A module's `package.json` exports only `.`, which is its `index.ts`. Other packages can't import deeper paths.
 - `@brawltome/foundation/testing` is test-only.
+- `@brawltome/foundation/migrations` is for tooling and tests only (`toolingOnlyExports` in the policy). No app or
+  module can order or run migrations.
 - A module may import only the modules the policy lists for it (`capabilityDependencies` in
   `tooling/architecture/src/current-policy.ts`).
 - A module may import `@brawltome/contracts` for the schemas of its procedures. Contracts may not import a module.
@@ -174,8 +177,8 @@ export const clanModule = {
 } satisfies BrawltomeModule
 ```
 
-`routes(runtime)` gets a `ModuleRuntime` (the shared `database`, the process's `logger` and `metrics`, and the replay
-fields named below; modules don't see the process env) and returns the module's oRPC procedures, keyed by name. Its
+`routes(runtime)` gets a `ModuleRuntime` (the shared `database` and the process's `logger` and `metrics`; modules
+don't see the process env) and returns the module's oRPC procedures, keyed by name. Its
 type is an oRPC router over foundation's `RequestContext`, so `satisfies BrawltomeModule` catches a procedure that
 expects more from the request than the API gives modules. The procedures live in the module's `api/` folder and take
 their input and output schemas from `@brawltome/contracts`.
@@ -186,14 +189,15 @@ literal (`'clan' as const`), so `OrpcRouter` (in `router.ts`) keeps every proced
 the literal the router type would accept any key.
 
 A module that needs more from the process than `ModuleRuntime` has, such as a config value or a function the app wires
-in, exports a runtime type of its own: `ModuleRuntime` plus one field named after the module. replay-api's
-`ReplayApiRuntime` adds `replayApi.admitApiClient`. Its procedures take that type, and its module object says so with
-`satisfies BrawltomeModule<ReplayApiRuntime>`. `createOrpcRouter` takes the runtime type that its modules ask for, so a
-runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`. A list
-that never calls `routes`, such as `workerModules`, uses `BrawltomeModule` without a type argument, which takes any
-module. A served list keeps its own type with `as const satisfies`; annotating it as `BrawltomeModule[]` widens it,
-and `createOrpcRouter` then rejects it. Four replay fields are older than this and still sit
-on `ModuleRuntime`: `objectStore`, `replayOperatorAccountIds`, `replaysOpen` and `replayArt`.
+in, exports a runtime type of its own: `ModuleRuntime` plus one field named after the module. replays'
+`ReplaysRuntime` adds `replays`: its file and art buckets (null where the process has none), the operator accounts,
+and whether replays are open. Its procedures take that type, and its module object says so with
+`satisfies BrawltomeModule<ReplaysRuntime>`. replay-api reads replays' buckets too, so its `ReplayApiRuntime` is
+`ReplaysRuntime` plus `replayApi.admitApiClient`. `createOrpcRouter` takes the runtime type that its modules ask for,
+so a runtime without one of their parts fails the build. The app names that type once, `ApiRuntime` in `modules.ts`,
+as the intersection of its modules' runtime types. A list that never calls `routes`, such as `workerModules`, uses
+`BrawltomeModule` without a type argument, which takes any module. A served list keeps its own type with
+`as const satisfies`; annotating it as `BrawltomeModule[]` widens it, and `createOrpcRouter` then rejects it.
 
 A module with settings exports a `read<Name>Config(env)`, such as ranking's `readRankingConfig`, which parses its own
 keys with their defaults and bounds. A fact the app owns, such as an API's rate window, comes in as a second argument.

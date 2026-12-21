@@ -1,3 +1,4 @@
+import { answerExamples, formatAnswer } from './answers'
 import type { Area } from './areas'
 import { renderEndpointIndex } from './areas'
 import type { MarkdownRenderer } from './markdown'
@@ -122,13 +123,25 @@ function renderErrors(operation: Operation): string {
   return `<h3>Errors</h3><div class="table"><table><thead><tr><th>Status</th><th>Code</th><th>When</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`
 }
 
-// both examples are on the page; the script turns them into tabs
+function renderAnswerExample(endpoint: Endpoint, markdown: MarkdownRenderer): string {
+  const answer = answerExamples[endpoint.operation.operationId]
+
+  if (answer === undefined) {
+    return ''
+  }
+
+  const code = markdown(['```json 200', formatAnswer(answer), '```'].join('\n')).html
+
+  return `<div class="answer-example">${code}</div>`
+}
+
+// both requests are on the page; the script turns them into tabs
 function renderExamples(endpoint: Endpoint, baseUrl: string, markdown: MarkdownRenderer): string {
   const clientCall = clientCalls[endpoint.operation.operationId]
   const curl = markdown(['```sh curl', renderCurl(endpoint, baseUrl), '```'].join('\n')).html
   const client = clientCall ? markdown(['```ts api-client', clientCall, '```'].join('\n')).html : ''
 
-  return `<div class="endpoint-examples"><div class="code-tabs">${curl}${client}</div></div>`
+  return `<div class="endpoint-examples"><div class="code-tabs">${curl}${client}</div>${renderAnswerExample(endpoint, markdown)}</div>`
 }
 
 function renderEndpoint(

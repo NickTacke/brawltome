@@ -13,7 +13,7 @@ import {
   replayUploadInputSchema,
   replayUploadResultSchema,
 } from '@brawltome/contracts'
-import type { ModuleRuntime, ObjectStore } from '@brawltome/foundation'
+import type { ObjectStore } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
@@ -23,6 +23,7 @@ import { readMatchTimeline } from '../match-timeline'
 import { readPlaybackFor } from '../playback'
 import { getMatch, getReplayFile, listMyReplays } from '../reads'
 import { uploadReplays } from '../upload'
+import type { ReplaysRuntime } from './runtime'
 
 const tags = ['replays']
 
@@ -41,12 +42,12 @@ const timelineFileOutputSchema = z.object({
   body: z.file(),
 })
 
-export function createReplayProcedures(runtime: ModuleRuntime) {
+export function createReplayProcedures(runtime: ReplaysRuntime) {
   const { accounts } = createPostgresAccounts(runtime.database)
-  const operators = new Set(runtime.replayOperatorAccountIds ?? [])
-  const isOpen = runtime.replaysOpen ?? false
-  const artStore = runtime.replayArt?.store ?? null
-  const artBaseUrl = runtime.replayArt?.baseUrl ?? null
+  const { files, art, operatorAccountIds, isOpen } = runtime.replays
+  const operators = new Set(operatorAccountIds)
+  const artStore = art?.store ?? null
+  const artBaseUrl = art?.baseUrl ?? null
   const { logger } = runtime
   const mapPictures = createMapPictures({ sql: runtime.database.sql, artStore, artBaseUrl, logger })
   const lists = { sql: runtime.database.sql, mapPictures }
@@ -84,11 +85,11 @@ export function createReplayProcedures(runtime: ModuleRuntime) {
   }
 
   function objectStore(): ObjectStore {
-    if (!runtime.objectStore) {
+    if (!files) {
       throw new Error('replays need an object store, and this process has none')
     }
 
-    return runtime.objectStore
+    return files
   }
 
   const upload = internalProcedure

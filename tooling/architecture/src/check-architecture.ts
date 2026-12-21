@@ -207,11 +207,21 @@ function checkImports(
           importPath,
         }
 
-        if (isTestOnlyExport(importPath, dependency, policy) && !isTestFile(sourceFile.path)) {
+        if (isListedExport(importPath, dependency, policy.testOnlyExports) && !isTestFile(sourceFile.path)) {
           violations.push({
             rule: 'test-only-import',
             ...common,
             message: `${importPath} is for tests only, but ${sourceFile.path} is not a test file`,
+          })
+        }
+
+        const isToolingOrTest = policy.roles[importer.name] === 'tooling' || isTestFile(sourceFile.path)
+
+        if (isListedExport(importPath, dependency, policy.toolingOnlyExports) && !isToolingOrTest) {
+          violations.push({
+            rule: 'tooling-only-import',
+            ...common,
+            message: `${importPath} is for tooling and tests only, but ${sourceFile.path} is neither`,
           })
         }
 
@@ -542,10 +552,10 @@ function isExported(specifier: string, dependency: Workspace): boolean {
   })
 }
 
-function isTestOnlyExport(specifier: string, dependency: Workspace, policy: ArchitecturePolicy): boolean {
+function isListedExport(specifier: string, dependency: Workspace, listedExports: Record<string, string[]>): boolean {
   const subpath = specifier === dependency.name ? '.' : `.${specifier.slice(dependency.name.length)}`
 
-  return policy.testOnlyExports[dependency.name]?.includes(subpath) ?? false
+  return listedExports[dependency.name]?.includes(subpath) ?? false
 }
 
 function isTestFile(path: string): boolean {

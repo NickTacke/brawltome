@@ -45,4 +45,7 @@ match somebody waits on.
 
 - `accounts`, for who uploaded a file and which player they are.
 - `match-insights`, for what the match page shows from a line, and for which names are the game's weapons.
-- The object store, for files, lines and data.
+- The object store, for files, lines and data, and the public art bucket. The procedures get both, with the operator
+  accounts and whether replays are open, as `replays` on their runtime (`ReplaysRuntime`, in `api/runtime.ts`). A
+  bucket the process has none of is null there. Without the object store the procedures that read or store a file
+  fail, and the rest still answer.

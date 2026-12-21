@@ -19,6 +19,7 @@ export type ArchitectureRule =
   | 'package-export'
   | 'role-dependency'
   | 'test-only-import'
+  | 'tooling-only-import'
   | 'undeclared-dependency'
   | 'unresolved-alias'
 
@@ -60,6 +61,8 @@ export interface ArchitecturePolicy {
   allowedExports: Record<string, string[]>
   // exports that only files under a tests directory or named *.test.* may import
   testOnlyExports: Record<string, string[]>
+  // exports that only tooling workspaces and test files may import
+  toolingOnlyExports: Record<string, string[]>
   capabilityDependencies: Record<string, string[]>
   contractsDependencies: string[]
   localImportAliases: Record<string, string[]>

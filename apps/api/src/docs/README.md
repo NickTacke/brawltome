@@ -16,8 +16,10 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   The pages load nothing from another host.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
-overview with no change here. `clientCalls` in `reference.ts` needs a line per new operation, and `areaIcons` in `icons.ts` an icon per new area;
-the render fails until both are there.
+overview with no change here. A new area needs an icon in `areaIcons` in `icons.ts`, or the render fails. A new
+operation needs a line in `clientCalls` in `reference.ts` and an answer example in `content/answers/`, cut from a real
+answer; the tests fail until both are there and the example fits its contract. The example shows under the request,
+its lists cut to their first entries.
 An endpoint page shows path parameters, a `multipart/form-data` body, the `200` answer and the errors: what the
 replay endpoints use. An endpoint with query parameters, a JSON body or another success status needs
 `reference.ts` to learn it first.

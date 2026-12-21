@@ -53,6 +53,7 @@ export const styles = `
   --page-padding: var(--space-48);
   --page-width: 1496px;
   --panel-head-height: 40px;
+  --answer-height: min(600px, 55dvh);
   --examples-width: 540px;
   --examples-gap: var(--space-48);
   --code-foreground: var(--text);
@@ -235,6 +236,10 @@ pre.code code { background: none; padding: 0; font-size: inherit; line-height: i
 .is-tabbed .code-head { position: absolute; top: 0; right: 0; border: 0; }
 .is-tabbed .code-label { display: none; }
 
+.answer-example { margin-top: var(--space-12); }
+.answer-example .code-block { margin: 0; }
+.answer-example .code-label { color: var(--green); }
+
 .table { overflow-x: auto; margin: var(--space-16) 0; }
 table { border-collapse: collapse; font-size: var(--text-small); line-height: var(--leading-small); font-variant-numeric: tabular-nums; width: 100%; }
 th, td { text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -358,6 +363,8 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .endpoint-details { grid-area: details; }
   .endpoint-examples { grid-area: examples; position: sticky; top: var(--below-bar); align-self: start; }
   .endpoint-examples .code-tabs { margin: 0; }
+  /* in the sticky column the answer scrolls in place, so the column stays on screen */
+  .answer-example pre.code { max-height: var(--answer-height); overflow: auto; }
 }
 
 @media (max-width: 1539px) {
