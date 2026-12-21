@@ -2,7 +2,7 @@
   "info": {
     "title": "BrawlTome API",
     "version": "1.0.0",
-    "description": "## Base URL\n\n`https://api.brawltome.app/v1`\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site, by invite. A leaked key is replaced on\nrequest, and the old one stops working.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\nPer key. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`. Each area\nlists its limits."
+    "description": "## Base URL\n\n`https://api.brawltome.app/v1`\n\n## Authentication\n\n`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site: ask for one on\n[Discord](https://discord.gg/ft5CJyjkkS) and say which site it is for. A leaked key is replaced on request, and the old one\nstops working.\n\n## Errors\n\n```json Error\n{\n  \"defined\": true,\n  \"code\": \"RATE_LIMITED\",\n  \"status\": 429,\n  \"message\": \"Too many requests; try again later\",\n  \"data\": { \"retryAfterSeconds\": 60 }\n}\n```\n\n`code` is stable, `message` is for people, `data` depends on the code. Each endpoint lists its codes.\n\n## Limits\n\nPer key. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`. Each area\nlists its limits."
   },
   "servers": [
     {

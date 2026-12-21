@@ -2,7 +2,7 @@
 
 Upload a Brawlhalla `.replay` file from your server and play the match back on your page, in the game's own art.
 
-You need a key. Keep it on your server.
+You need a [key](/docs#authentication). Keep it on your server.
 
 ## Install the packages
 
