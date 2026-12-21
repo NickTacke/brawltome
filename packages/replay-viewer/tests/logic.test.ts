@@ -79,13 +79,16 @@ describe('prepareMatch', () => {
     })
 
     expect(availableOverlays(match)).toEqual(['hud', 'inputs', 'trail', 'path', 'stun'])
+  })
 
-    const withBoxes = prepareMatch({
-      ...viewerTimeline(),
-      hurtboxes: [{ step: 1, slot: 1, shapes: [{ shape: 'circle', x: 0, y: 0, radius: 5 }] }],
-    })
+  test("offers no hurtbox or launch overlay for the api's hurtboxes and launches yet", () => {
+    const hurtboxes = [{ slot: 1, from: 1, x: [0], y: [0], lineX: [0], lineY: [-400], radius: [250] }]
+    const launch = { step: 300, attacker: 2, victim: 1, move: 'SwordNLight', strength: 20, angle: 45, stunMs: 336 }
+    const launches = [{ ...launch, di: '', angleBeforeDi: null }]
+    const withBoth = prepareMatch({ ...viewerTimeline(), hurtboxes, launches })
 
-    expect(availableOverlays(withBoxes)).toContain('hurtboxes')
+    expect(availableOverlays(withBoth)).not.toContain('hurtboxes')
+    expect(availableOverlays(withBoth)).not.toContain('launches')
   })
 
   test("offers the hitbox overlay for the api's hitboxes, and finds each part out at a step", () => {

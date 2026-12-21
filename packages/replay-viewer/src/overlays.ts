@@ -1,5 +1,5 @@
-// what the viewer can draw over the match. hurtboxes, launches and stun read fields bh-native doesn't record yet, so
-// they draw only once a timeline carries them (stun also reads the hitstun the timeline has now)
+// what the viewer can draw over the match. hurtboxes, launches and stun read the planned Timeline fields, which
+// timelineFromReplay doesn't fill yet, so they draw only once it does (stun also reads the hitstun the timeline has now)
 export type OverlayName = 'hud' | 'inputs' | 'trail' | 'path' | 'hitboxes' | 'stage' | 'hurtboxes' | 'launches' | 'stun'
 
 export type Overlays = Record<OverlayName, boolean>

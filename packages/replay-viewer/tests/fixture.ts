@@ -101,5 +101,7 @@ export function viewerTimeline(): ReplayTimeline {
     stage: null,
     motion: null,
     hitboxes: null,
+    hurtboxes: null,
+    launches: null,
   }
 }

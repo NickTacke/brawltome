@@ -204,9 +204,10 @@ describe('drawFrame', () => {
 
   test('the stun ring follows the launched player while the launch arrows stay where they were hit', () => {
     const launch = { step: 300, attacker: 2, target: 1, x: 0, y: 0, angle: 45, angleAfterDi: 60, knockback: 10 }
-    const source = { ...viewerTimeline(), launches: [{ ...launch, stunSteps: 30 }] }
+    const prepared = prepareMatch(viewerTimeline())
+    const match = { ...prepared, timeline: { ...prepared.timeline, launches: [{ ...launch, stunSteps: 30 }] } }
     const overlays = { ...DEFAULT_OVERLAYS, hud: false, launches: true, stun: true }
-    const frame = { ...frameAt(310, recordingArt([])), match: prepareMatch(source), overlays }
+    const frame = { ...frameAt(310, recordingArt([])), match, overlays }
 
     drawFrame(frame)
 
