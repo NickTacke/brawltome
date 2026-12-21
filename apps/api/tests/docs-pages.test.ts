@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { listAreas } from '../src/docs/areas'
+import { renderIcon } from '../src/docs/icons'
 import type { OpenApiDocument } from '../src/docs/openapi'
 import { listEndpoints } from '../src/docs/openapi'
 import { fixedPageSlugs, pathOf } from '../src/docs/paths'
@@ -156,6 +157,35 @@ describe('docs pages', () => {
     const iconLinks = sidebar.match(/<a href="\/docs[^"#]*"[^>]*><svg class="icon"/g) ?? []
 
     expect(iconLinks).toEqual([`<a href="${areaPath}" aria-current="page"><svg class="icon"`])
+  })
+
+  test('marks every search entry with a method or an icon', async () => {
+    const { html } = await fetchPage(areaPath)
+    const search = html.slice(html.indexOf('<dialog class="search"'), html.indexOf('</dialog>'))
+    const entries = search.match(/<li>.*?<\/li>/g) ?? []
+
+    expect(entries.length).toBeGreaterThan(0)
+
+    for (const entry of entries) {
+      expect(entry).toMatch(/<span class="search-mark">(<svg class="icon"|<span class="method)/)
+    }
+  })
+
+  test('points the pager arrows the way each link goes', async () => {
+    const { html } = await fetchPage('/docs/guides/replays')
+    const pager = html.slice(html.indexOf('<nav class="pager"'))
+    const previous = pager.slice(pager.indexOf('class="pager-previous"'), pager.indexOf('class="pager-next"'))
+    const next = pager.slice(pager.indexOf('class="pager-next"'), pager.indexOf('</nav>'))
+
+    expect(previous).toContain(`<span class="pager-title">${renderIcon('arrowLeft')}<span>`)
+    expect(next).toContain(`</span>${renderIcon('arrowRight')}</span>`)
+  })
+
+  test('ships the copy and copied icons for the script to swap in', async () => {
+    const { html } = await fetchPage('/docs')
+
+    expect(html).toContain(`<template id="icon-copy">${renderIcon('copy')}</template>`)
+    expect(html).toContain(`<template id="icon-copied">${renderIcon('check')}</template>`)
   })
 
   test('puts the menu checkbox before the bar and the menu it opens', async () => {

@@ -17,11 +17,12 @@ function listPageEntries(group: NavigationGroup, page: NavigationPage): SearchEn
     href: `${path}#${section.id}`,
     title: section.text,
     context: title,
+    icon: 'hashtag' as const,
     method: section.method,
     detail: section.path,
   }))
 
-  return [{ href: path, title, context: group.title }, ...sectionEntries]
+  return [{ href: path, title, context: group.title, icon: page.icon ?? 'documentText' }, ...sectionEntries]
 }
 
 // one entry per page and per section; an endpoint also says its method and path, so "POST" or "/art" finds it

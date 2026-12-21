@@ -12,7 +12,7 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
     repository.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
-  The area and search icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
+  The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
   The pages load nothing from another host.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
@@ -56,7 +56,11 @@ than below, and its bottom margin alone sets the gap to what follows. The page t
 `--page-top` from the top, and every page starts on the same left edge.
 
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
-the search. The pages read and navigate the same without it.
+the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick from the
+`icon-copy` and `icon-copied` templates in the page, so the script draws no icons of its own.
+
+Controls carry an icon where it says what they do: the search marks an endpoint by its method, a page by a document
+and a section by a hash, and the pager points its arrow the way the link goes.
 
 To change what a page says, edit the markdown it comes from: the overview, the guide, a package README, an
 endpoint's description in its contract, or a public section's description in its module.

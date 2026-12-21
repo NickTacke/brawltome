@@ -72,10 +72,14 @@ function renderPagerLink(page: NavigationPage | undefined, direction: 'previous'
     return '<span></span>'
   }
 
-  const label = direction === 'previous' ? 'Previous' : 'Next'
-  const rel = direction === 'previous' ? 'prev' : 'next'
+  const isPrevious = direction === 'previous'
+  const label = isPrevious ? 'Previous' : 'Next'
+  const rel = isPrevious ? 'prev' : 'next'
+  const arrow = renderIcon(isPrevious ? 'arrowLeft' : 'arrowRight')
+  const title = `<span>${escapeHtml(page.content.title)}</span>`
+  const titleRow = isPrevious ? `${arrow}${title}` : `${title}${arrow}`
 
-  return `<a class="pager-${direction}" href="${pathOf(page.slug)}" rel="${rel}"><span>${label}</span>${escapeHtml(page.content.title)}</a>`
+  return `<a class="pager-${direction}" href="${pathOf(page.slug)}" rel="${rel}"><span class="pager-label">${label}</span><span class="pager-title">${titleRow}</span></a>`
 }
 
 function renderPager(input: LayoutInput): string {
@@ -111,6 +115,8 @@ ${content.html}
 ${renderPager(input)}
 </main>
 ${renderSearch(input.searchEntries)}
+<template id="icon-copy">${renderIcon('copy')}</template>
+<template id="icon-copied">${renderIcon('check')}</template>
 <script type="module">${script}</script>
 </body>
 </html>

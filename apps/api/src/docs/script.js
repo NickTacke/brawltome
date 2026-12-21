@@ -19,16 +19,24 @@ function store(key, value) {
   }
 }
 
+// the icons are templates in the page, drawn on the server like every other icon
+function showCopyState(button, state, label) {
+  button.replaceChildren(document.getElementById(`icon-${state}`).content.cloneNode(true))
+  button.dataset.state = state
+  button.ariaLabel = label
+  button.title = label
+}
+
 async function copyCode(block, button) {
   try {
     await navigator.clipboard.writeText(block.querySelector('pre').textContent)
-    button.textContent = 'Copied'
+    showCopyState(button, 'copied', 'Copied')
   } catch {
-    button.textContent = 'Copy failed'
+    button.title = 'Copy failed'
   }
 
   setTimeout(() => {
-    button.textContent = 'Copy'
+    showCopyState(button, 'copy', 'Copy')
   }, copiedLabelMs)
 }
 
@@ -37,7 +45,7 @@ function addCopyButton(block) {
 
   button.type = 'button'
   button.className = 'copy'
-  button.textContent = 'Copy'
+  showCopyState(button, 'copy', 'Copy')
 
   button.addEventListener('click', () => {
     void copyCode(block, button)
