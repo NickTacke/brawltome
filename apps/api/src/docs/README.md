@@ -12,7 +12,7 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
     repository.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
-  The sidebar icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
+  The area and search icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
   The pages load nothing from another host.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
@@ -39,8 +39,9 @@ field.
 The page sits in a framed panel on the darker rail the sidebar uses. The frame is one fixed element whose shadow
 paints the rail around it, so content scrolls under its edge and the window keeps the one scroll.
 
-The sidebar starts with the logo and the search field on one row, then lists the pages, each with an icon for what
-it is about (`icons.ts`), and sections only for the page you are on, lined up with the page's title past its icon.
+The sidebar starts with the logo and the search field on one row, then lists the pages. Only an API area has an icon,
+one for what it is about (`icons.ts`), so a long list of areas stays easy to scan. Sections show only for the page
+you are on, hanging off a line under where the icon sits.
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
 so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`.
 

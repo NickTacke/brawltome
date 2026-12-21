@@ -11,7 +11,7 @@ describe('docs icons', () => {
   })
 
   test('draws an icon hidden from screen readers, in the text colour', () => {
-    const svg = renderIcon('home')
+    const svg = renderIcon('magnifier')
 
     expect(svg).toStartWith('<svg class="icon"')
     expect(svg).toContain('aria-hidden="true"')

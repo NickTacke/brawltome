@@ -2,7 +2,6 @@ import type { Area } from './areas'
 import { listAreas } from './areas'
 import replaysGuide from './content/guides/replays.md' with { type: 'text' }
 import { renderGuide } from './guide'
-import type { IconName } from './icons'
 import { areaIconOf } from './icons'
 import { renderLayout } from './layout'
 import type { Markdown } from './markdown'
@@ -53,16 +52,8 @@ async function renderFixedPages(
   }
 }
 
-const fixedPageIcons: Record<FixedPageSlug, IconName> = {
-  '': 'home',
-  'guides/replays': 'monitor',
-  'api-client': 'plug',
-  'replay-viewer': 'play',
-  'replay-core': 'chip',
-}
-
 function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: NavigationPage[]): NavigationGroup[] {
-  const page = (slug: FixedPageSlug): NavigationPage => ({ slug, icon: fixedPageIcons[slug], content: fixed[slug] })
+  const page = (slug: FixedPageSlug): NavigationPage => ({ slug, content: fixed[slug] })
 
   return [
     { title: 'Get started', pages: [page('')] },

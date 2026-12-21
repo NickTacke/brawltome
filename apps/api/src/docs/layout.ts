@@ -39,7 +39,7 @@ function renderSectionLinks(page: NavigationPage): string {
 function renderPageLink(page: NavigationPage, currentPage: NavigationPage): string {
   const isCurrent = page.slug === currentPage.slug
   const current = isCurrent ? ' aria-current="page"' : ''
-  const link = `<a href="${pathOf(page.slug)}"${current}>${renderIcon(page.icon)}<span>${escapeHtml(page.content.title)}</span></a>`
+  const link = `<a href="${pathOf(page.slug)}"${current}>${page.icon ? renderIcon(page.icon) : ''}<span>${escapeHtml(page.content.title)}</span></a>`
 
   return isCurrent ? `<li>${link}${renderSectionLinks(page)}</li>` : `<li>${link}</li>`
 }
@@ -51,7 +51,7 @@ function renderNavigation(input: LayoutInput): string {
     return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
   })
 
-  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}${iconCredit}<p class="sidebar-foot"><a href="/docs/openapi.json">${renderIcon('document')}<span>OpenAPI document</span></a></p></nav>`
+  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}${iconCredit}<p class="sidebar-foot"><a href="/docs/openapi.json"><span>OpenAPI document</span></a></p></nav>`
 }
 
 // the checkbox opens the menu on a phone without script, so it sits before the header and the menu it styles;
