@@ -86,7 +86,10 @@ export function RanksView() {
           <div
             key={tier.name}
             className="absolute top-3 flex flex-col items-center"
-            style={{ left: `${((tier.from - lowestRating) / span) * 100}%`, width: `${((tier.to - tier.from) / span) * 100}%` }}
+            style={{
+              left: `${((tier.from - lowestRating) / span) * 100}%`,
+              width: `${((tier.to - tier.from) / span) * 100}%`,
+            }}
           >
             <img src={`/images/banners/${tier.name}.png`} alt="" className="h-24 w-auto object-contain" />
             <span className="mt-2 font-bold text-strong">

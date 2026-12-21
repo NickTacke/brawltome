@@ -36,16 +36,27 @@ function AxisEnds({ left, middle, right }: { left: string; middle?: string; righ
 const edgeReach = 0.037
 
 export function WinSection({ onSelect }: SelectProps) {
-  const items = stats.legends.filter(({ winEdgeMargin }) => winEdgeMargin < 0.03).map((legend) => ({
-    key: legend.key,
-    position: 0.5 + legend.winEdge / edgeReach / 2,
-    sizeRem: 3.25,
-    node: (
-      <button type="button" aria-label={legend.name} title={legend.name} onClick={() => onSelect(legend.key)} className="size-full">
-        <LegendTile legend={legend} tone={boardTone(legend, { metric: 'wins', region: 'all', band: null, player: null })} />
-      </button>
-    ),
-  }))
+  const items = stats.legends
+    .filter(({ winEdgeMargin }) => winEdgeMargin < 0.03)
+    .map((legend) => ({
+      key: legend.key,
+      position: 0.5 + legend.winEdge / edgeReach / 2,
+      sizeRem: 3.25,
+      node: (
+        <button
+          type="button"
+          aria-label={legend.name}
+          title={legend.name}
+          onClick={() => onSelect(legend.key)}
+          className="size-full"
+        >
+          <LegendTile
+            legend={legend}
+            tone={boardTone(legend, { metric: 'wins', region: 'all', band: null, player: null })}
+          />
+        </button>
+      ),
+    }))
 
   return (
     <Section title="Who wins more than usual" note="Points above or below the same players’ overall win rate">

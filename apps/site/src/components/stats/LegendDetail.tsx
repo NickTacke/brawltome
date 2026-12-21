@@ -11,7 +11,17 @@ import { eloBandLabels, isEdgeClear, isRegionFavourite, legendByKey, percent, po
 
 const fewestSharedPlayers = 20
 
-function Figure({ label, value, detail, colour = 'text-strong' }: { label: string; value: string; detail: string; colour?: string }) {
+function Figure({
+  label,
+  value,
+  detail,
+  colour = 'text-strong',
+}: {
+  label: string
+  value: string
+  detail: string
+  colour?: string
+}) {
   return (
     <div>
       <div className={statLabel}>{label}</div>
@@ -119,7 +129,12 @@ function AlsoPlayed({ legend, onSelect }: { legend: LegendStats; onSelect: (key:
     <Block label="Their players also pick">
       <div className="flex gap-4">
         {pairs.map((pair) => (
-          <button key={pair.key} type="button" onClick={() => onSelect(pair.key)} className="flex items-center gap-2 text-left">
+          <button
+            key={pair.key}
+            type="button"
+            onClick={() => onSelect(pair.key)}
+            className="flex items-center gap-2 text-left"
+          >
             <img src={legendAvatarUrl(pair.key)} alt="" className="size-9 rounded-md bg-raised object-cover" />
             <span className="text-sm leading-tight font-semibold text-text">{legendByKey.get(pair.key)?.name}</span>
           </button>
@@ -155,7 +170,11 @@ export function LegendDetail({ legend, onSelect }: { legend: LegendStats; onSele
   const eloColumns = eloBandLabels.map((label, band) => ({
     key: label,
     share: legend.eloShare[band] ?? 0,
-    foot: label.replace('Below 2000', '<2k').replace('000+', 'k+').replace('00+', '+').replace(/^(\d)(\d)\+$/, '$1.$2k+'),
+    foot: label
+      .replace('Below 2000', '<2k')
+      .replace('000+', 'k+')
+      .replace('00+', '+')
+      .replace(/^(\d)(\d)\+$/, '$1.$2k+'),
     isStrong: legend.eloShare[band] === highestBand,
   }))
 

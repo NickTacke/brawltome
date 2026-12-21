@@ -16,7 +16,11 @@ export function MosaicView() {
   const [selectedKey, setSelectedKey] = useState(stats.legends[0]?.key ?? '')
   const legend = legendByKey.get(selectedKey)
   const legends = [...stats.legends].sort((left, right) => shareFor(right, filter) - shareFor(left, filter))
-  const boxes = squarify(legends.map((entry) => Math.max(shareFor(entry, filter), 0.002)), wallWidthRem, wallHeightRem)
+  const boxes = squarify(
+    legends.map((entry) => Math.max(shareFor(entry, filter), 0.002)),
+    wallWidthRem,
+    wallHeightRem,
+  )
 
   return (
     <div className={`${widePage} flex gap-10`}>
@@ -38,10 +42,21 @@ export function MosaicView() {
               aria-pressed={entry.key === selectedKey}
               onClick={() => setSelectedKey(entry.key)}
               className={`absolute p-[0.125rem] transition-[left,top,width,height,opacity] duration-500 ease-out hover:brightness-110 motion-reduce:transition-none ${isMuted ? 'opacity-20' : ''}`}
-              style={{ left: `${box.left}rem`, top: `${box.top}rem`, width: `${box.width}rem`, height: `${box.height}rem` }}
+              style={{
+                left: `${box.left}rem`,
+                top: `${box.top}rem`,
+                width: `${box.width}rem`,
+                height: `${box.height}rem`,
+              }}
             >
-              <span className={`relative block size-full overflow-hidden rounded-md ${entry.key === selectedKey ? 'ring-2 ring-strong' : ''}`}>
-                <img src={legendAvatarUrl(entry.key)} alt="" className="size-full bg-raised object-cover object-[50%_20%]" />
+              <span
+                className={`relative block size-full overflow-hidden rounded-md ${entry.key === selectedKey ? 'ring-2 ring-strong' : ''}`}
+              >
+                <img
+                  src={legendAvatarUrl(entry.key)}
+                  alt=""
+                  className="size-full bg-raised object-cover object-[50%_20%]"
+                />
                 <span className="numeric absolute bottom-1 left-1 rounded-sm whitespace-nowrap bg-ink/85 px-1.5 py-0.5 text-xs font-bold text-strong">
                   {box.width > entry.name.length * 0.5 + 3.4 && <span className="mr-1.5">{entry.name}</span>}
                   {percent(shareFor(entry, filter))}

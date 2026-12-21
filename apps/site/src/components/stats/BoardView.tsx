@@ -8,8 +8,7 @@ import { legendByKey, stats } from './stats-data'
 import type { BoardFocus } from './WeaponBoard'
 import { WeaponBoard } from './WeaponBoard'
 
-export const widePage =
-  'xl:relative xl:left-1/2 xl:w-[min(calc(100vw-3.5625rem-8rem),102.5rem)] xl:-translate-x-1/2'
+export const widePage = 'xl:relative xl:left-1/2 xl:w-[min(calc(100vw-3.5625rem-8rem),102.5rem)] xl:-translate-x-1/2'
 
 const startFilter: BoardFilter = { metric: 'picks', region: 'all', band: null, player: null }
 
@@ -32,7 +31,13 @@ export function BoardView() {
   return (
     <div className={widePage}>
       <div className="relative">
-        <WeaponBoard filter={filter} focus={focus} selectedKey={selectedKey} onFocus={setFocus} onSelect={setSelectedKey} />
+        <WeaponBoard
+          filter={filter}
+          focus={focus}
+          selectedKey={selectedKey}
+          onFocus={setFocus}
+          onSelect={setSelectedKey}
+        />
         <div className="absolute top-0 right-0 left-[27rem] flex items-start justify-between">
           <StatsHeading>
             <div className="mt-2">

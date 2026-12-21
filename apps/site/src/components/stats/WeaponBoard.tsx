@@ -7,7 +7,9 @@ import { percent, stats, weaponShare } from './stats-data'
 
 export type BoardFocus = { kind: 'legend' | 'weapon'; key: string } | null
 
-const weapons = [...stats.weapons].sort((left, right) => weaponShare(right, 'all', null) - weaponShare(left, 'all', null))
+const weapons = [...stats.weapons].sort(
+  (left, right) => weaponShare(right, 'all', null) - weaponShare(left, 'all', null),
+)
 const widestBarRem = 5
 const widestShare = 0.13
 

@@ -20,7 +20,11 @@ const legendRecords = [
 
 function PlayerName({ id, name, className }: { id: number; name: string; className: string }) {
   return (
-    <Link to="/player/$id" params={{ id: String(id) }} className={`block truncate font-bold text-strong hover:text-primary ${className}`}>
+    <Link
+      to="/player/$id"
+      params={{ id: String(id) }}
+      className={`block truncate font-bold text-strong hover:text-primary ${className}`}
+    >
       {name}
     </Link>
   )
@@ -42,9 +46,15 @@ export function RecordsView() {
       <div className="mt-4 grid gap-8 md:grid-cols-2 xl:grid-cols-4">
         {legendRecords.map((record) => (
           <div key={record.key} className="flex items-end gap-4">
-            <img src={legendAvatarUrl(record.key)} alt={record.key} className="size-36 rounded-xl bg-raised object-cover" />
+            <img
+              src={legendAvatarUrl(record.key)}
+              alt={record.key}
+              className="size-36 rounded-xl bg-raised object-cover"
+            />
             <div className="min-w-0 pb-1">
-              <div className="numeric text-3xl font-bold tracking-tight text-strong">{record.games.toLocaleString('en-GB')}</div>
+              <div className="numeric text-3xl font-bold tracking-tight text-strong">
+                {record.games.toLocaleString('en-GB')}
+              </div>
               <PlayerName id={record.brawlhallaId} name={record.name} className="mt-1" />
             </div>
           </div>
@@ -54,7 +64,12 @@ export function RecordsView() {
       <div className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-3 xl:grid-cols-5">
         {stats.weaponKings.map((king) => (
           <div key={king.weapon} className="flex items-center gap-3">
-            <img src={`/images/weapons/${king.weapon}.svg`} alt={king.weapon} title={king.weapon} className="size-14 shrink-0" />
+            <img
+              src={`/images/weapons/${king.weapon}.svg`}
+              alt={king.weapon}
+              title={king.weapon}
+              className="size-14 shrink-0"
+            />
             <div className="min-w-0">
               <div className="numeric text-xl font-bold text-strong">{king.kos.toLocaleString('en-GB')}</div>
               <PlayerName id={king.brawlhallaId} name={king.name} className="text-sm" />

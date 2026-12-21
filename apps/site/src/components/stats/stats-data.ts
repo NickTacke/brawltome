@@ -2,7 +2,14 @@ import type { RankedRegion } from './regions'
 import sample from './sample.json'
 
 export type EloBand = 0 | 1 | 2 | 3
-export type BestPlayer = { region: string; brawlhallaId: number; name: string; rating: number; games: number; wins: number }
+export type BestPlayer = {
+  region: string
+  brawlhallaId: number
+  name: string
+  rating: number
+  games: number
+  wins: number
+}
 
 export type LegendStats = {
   key: string

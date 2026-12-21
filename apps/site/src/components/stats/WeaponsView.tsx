@@ -22,7 +22,11 @@ function WeaponPanel({ weapon, share }: { weapon: WeaponStats; share: number }) 
         {king && (
           <p className="numeric mt-1 text-lg text-text">
             Most KOs:{' '}
-            <Link to="/player/$id" params={{ id: String(king.brawlhallaId) }} className="font-bold text-strong hover:text-primary">
+            <Link
+              to="/player/$id"
+              params={{ id: String(king.brawlhallaId) }}
+              className="font-bold text-strong hover:text-primary"
+            >
               {king.name}
             </Link>
             , {king.kos.toLocaleString('en-GB')}
@@ -36,7 +40,11 @@ function WeaponPanel({ weapon, share }: { weapon: WeaponStats; share: number }) 
 
           return legend ? (
             <li key={key} className="w-[6.5rem]">
-              <img src={legendAvatarUrl(key)} alt="" className="aspect-square w-full rounded-lg bg-raised object-cover" />
+              <img
+                src={legendAvatarUrl(key)}
+                alt=""
+                className="aspect-square w-full rounded-lg bg-raised object-cover"
+              />
               <span className="mt-1.5 flex items-center gap-1.5">
                 <img src={`/images/weapons/${partner}.svg`} alt={partner} title={partner} className="size-5" />
                 <span className="truncate text-sm font-semibold text-text">{legend.name}</span>
@@ -89,7 +97,11 @@ export function WeaponsView() {
                 className={`mt-2 w-3/5 rounded-t-[0.1875rem] transition-[height,background-color] duration-300 ease-out ${isSelected ? 'bg-primary' : 'bg-primary/40 group-hover:bg-primary/60'}`}
                 style={{ height: `${(share / highest) * tallestBarRem}rem` }}
               />
-              <img src={`/images/weapons/${weapon.name}.svg`} alt="" className={`mt-2 w-full ${isSelected ? '' : 'opacity-75 group-hover:opacity-100'}`} />
+              <img
+                src={`/images/weapons/${weapon.name}.svg`}
+                alt=""
+                className={`mt-2 w-full ${isSelected ? '' : 'opacity-75 group-hover:opacity-100'}`}
+              />
             </button>
           )
         })}

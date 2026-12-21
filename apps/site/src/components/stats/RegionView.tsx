@@ -6,8 +6,8 @@ import { widePage } from './BoardView'
 import { LegendTile } from './LegendTile'
 import type { RankedRegion } from './regions'
 import { statsRegions } from './regions'
-import { Swarm } from './Swarm'
 import { StatsHeading } from './StatsControls'
+import { Swarm } from './Swarm'
 import type { LegendStats } from './stats-data'
 import { elsewhereShare, isRegionFavourite, percent, regionLift, stats } from './stats-data'
 
@@ -50,7 +50,9 @@ function Favourite({ legend, region, isFirst }: { legend: LegendStats; region: R
         className={`${isFirst ? 'size-[14rem]' : 'size-[9rem]'} rounded-xl bg-raised object-cover`}
       />
       <div className="min-w-0">
-        <div className={`numeric leading-none font-bold tracking-tight text-strong ${isFirst ? 'text-7xl' : 'text-4xl'}`}>
+        <div
+          className={`numeric leading-none font-bold tracking-tight text-strong ${isFirst ? 'text-7xl' : 'text-4xl'}`}
+        >
           ×{regionLift(legend, region).toFixed(1)}
         </div>
         <div className="mt-2 text-xl font-bold text-strong">{legend.name}</div>

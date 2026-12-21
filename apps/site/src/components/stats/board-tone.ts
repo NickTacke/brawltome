@@ -3,7 +3,12 @@ import type { EloBand, LegendStats, SamplePlayer } from './stats-data'
 import { elsewhereShare, isEdgeClear, percent, points } from './stats-data'
 
 export type Metric = 'picks' | 'wins'
-export type BoardFilter = { metric: Metric; region: RankedRegion | 'all'; band: EloBand | null; player: SamplePlayer | null }
+export type BoardFilter = {
+  metric: Metric
+  region: RankedRegion | 'all'
+  band: EloBand | null
+  player: SamplePlayer | null
+}
 export type Tone = { value: string; frame: string; brightness: number }
 
 const highestShare = 0.05

@@ -1,6 +1,6 @@
 import { ratingBands } from '../player/player-format'
-import { statsRegions } from './regions'
 import type { RegionChoice } from './RegionSelect'
+import { statsRegions } from './regions'
 import { stats } from './stats-data'
 
 export const lowestRating = 700
@@ -49,7 +49,13 @@ export function ladderTiers(counts: number[]): LadderTier[] {
       const from = Math.max(band.rating, lowestRating)
       const to = ratingBands[index - 1]?.rating ?? highestRating
 
-      return { name: band.name, colour: band.colour, from, to, share: shareAbove(counts, from) - shareAbove(counts, to) }
+      return {
+        name: band.name,
+        colour: band.colour,
+        from,
+        to,
+        share: shareAbove(counts, from) - shareAbove(counts, to),
+      }
     })
     .reverse()
 }

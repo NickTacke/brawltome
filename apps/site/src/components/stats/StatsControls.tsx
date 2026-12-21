@@ -62,7 +62,9 @@ export function PlayerFinder({ filter, onFilter }: Omit<ControlsProps, 'hasMetri
   const [text, setText] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const wanted = text.trim().toLowerCase()
-  const matches = wanted ? stats.samplePlayers.filter(({ name }) => name.toLowerCase().includes(wanted)).slice(0, 5) : []
+  const matches = wanted
+    ? stats.samplePlayers.filter(({ name }) => name.toLowerCase().includes(wanted)).slice(0, 5)
+    : []
 
   function clear() {
     setText('')
@@ -82,7 +84,11 @@ export function PlayerFinder({ filter, onFilter }: Omit<ControlsProps, 'hasMetri
         className="h-9 w-full rounded-control border border-line bg-transparent px-3 text-sm text-strong placeholder:text-soft"
       />
       {filter.player && (
-        <button type="button" onClick={clear} className="absolute top-0 right-3 h-9 text-sm font-semibold text-soft hover:text-strong">
+        <button
+          type="button"
+          onClick={clear}
+          className="absolute top-0 right-3 h-9 text-sm font-semibold text-soft hover:text-strong"
+        >
           Clear
         </button>
       )}

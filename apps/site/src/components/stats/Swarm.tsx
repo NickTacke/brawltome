@@ -35,7 +35,12 @@ export function Swarm({ items, children }: { items: SwarmItem[]; children?: Reac
         <div
           key={item.key}
           className="absolute transition-[left,bottom,width,height] duration-300 ease-out motion-reduce:transition-none"
-          style={{ left: `${item.left}rem`, bottom: `${item.bottom}rem`, width: `${item.sizeRem}rem`, height: `${item.sizeRem}rem` }}
+          style={{
+            left: `${item.left}rem`,
+            bottom: `${item.bottom}rem`,
+            width: `${item.sizeRem}rem`,
+            height: `${item.sizeRem}rem`,
+          }}
         >
           {item.node}
         </div>
