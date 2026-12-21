@@ -26,6 +26,7 @@
     "@brawltome/queue": "workspace:*",
     "@brawltome/ranking": "workspace:*",
     "@brawltome/replay-api": "workspace:*",
+    "@brawltome/replay-viewer": "workspace:*",
     "@brawltome/replays": "workspace:*",
     "@brawltome/request-admission": "workspace:*",
     "@brawltome/s3": "workspace:*",
@@ -40,12 +41,16 @@
     "hono": "^4.13.17",
     "marked": "18.4.2",
     "postgres": "^3.4.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
     "shiki": "4.7.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@orpc/client": "1.16.2",
     "@types/bun": "latest",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
     "typescript": "^5.7.0"
   }
 }

@@ -256,6 +256,61 @@ function addAnswerFoot(example) {
   example.querySelector('.code-block').append(foot)
 }
 
+function opensElsewhere(event) {
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+}
+
+// shows the task a link names, and gives it back
+function showTask(group, hash) {
+  const links = [...group.querySelectorAll('.task-list a')]
+  const tasks = [...group.querySelectorAll('.task')]
+  const picked = links.findIndex((link) => link.hash === hash)
+
+  if (picked === -1) {
+    return undefined
+  }
+
+  links.forEach((link, index) => {
+    link.ariaCurrent = index === picked ? 'true' : null
+    tasks[index].hidden = index !== picked
+  })
+
+  return tasks[picked]
+}
+
+function pickTask(group, event) {
+  const link = event.target.closest('a')
+
+  if (!link || opensElsewhere(event)) {
+    return
+  }
+
+  event.preventDefault()
+  history.replaceState(null, '', link.hash)
+
+  const task = showTask(group, link.hash)
+  const listBottom = link.closest('.task-list').getBoundingClientRect().bottom
+
+  // beside the list the page can stay where it is
+  if (task.getBoundingClientRect().top >= listBottom) {
+    task.scrollIntoView()
+  }
+}
+
+// a list of tasks that shows one at a time
+function addTasks(group) {
+  const list = group.querySelector('.task-list')
+
+  // the browser can't scroll to a task that is still hidden, so that waits until it shows
+  const followAddress = () => showTask(group, location.hash)?.scrollIntoView()
+
+  group.classList.add('shows-one')
+  showTask(group, list.querySelector('a').hash)
+  followAddress()
+  list.addEventListener('click', (event) => pickTask(group, event))
+  window.addEventListener('hashchange', followAddress)
+}
+
 function closeMenuOnLinkClick() {
   const toggle = document.querySelector('.menu-toggle')
 
@@ -272,6 +327,7 @@ if (navigator.clipboard) {
 
 document.querySelectorAll('.code-tabs').forEach(addTabs)
 document.querySelectorAll('.answer-example').forEach(addAnswerFoot)
+document.querySelectorAll('.tasks').forEach(addTasks)
 watchSections()
 addSearch(document.querySelector('dialog.search'))
 closeMenuOnLinkClick()

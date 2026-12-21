@@ -71,6 +71,18 @@
     "width": 612,
     "height": 345
   },
+  "markers": {
+    "width": 1392,
+    "height": 855
+  },
+  "buttons": {
+    "width": 1392,
+    "height": 921
+  },
+  "colours": {
+    "width": 1392,
+    "height": 855
+  },
   "parsing": {
     "width": 1152,
     "height": 732

@@ -3,8 +3,8 @@ import { renderEndpointIndex } from './areas'
 import introductionText from './content/overview/introduction.md' with { type: 'text' }
 import moreText from './content/overview/more.md' with { type: 'text' }
 import requestText from './content/overview/request.md' with { type: 'text' }
+import { escapeHtml } from './html'
 import type { Markdown } from './markdown'
-import { escapeHtml } from './markdown'
 import type { PageContent } from './page'
 import { pathOf } from './paths'
 import { renderRows } from './rows'

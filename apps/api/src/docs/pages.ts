@@ -2,6 +2,7 @@ import type { Area } from './areas'
 import { listAreas } from './areas'
 import replaysGuide from './content/guides/replays.md' with { type: 'text' }
 import { renderGuide } from './guide'
+import type { IconName } from './icons'
 import { areaIconOf } from './icons'
 import { renderLayout } from './layout'
 import type { Markdown } from './markdown'
@@ -16,6 +17,7 @@ import type { FixedPageSlug } from './paths'
 import { pathOf } from './paths'
 import { renderArea } from './reference'
 import { renderRows } from './rows'
+import { renderViewerPage } from './viewer-page'
 
 const linkTargets: Record<string, string> = {
   'https://api.brawltome.app/docs': '/docs',
@@ -48,19 +50,20 @@ async function renderFixedPages(
     '': renderOverview(document.info.description ?? '', areas, markdown),
     'guides/replays': renderGuide(replaysGuide, markdown),
     'api-client': renderReadme(markdown, readmes['api-client']),
-    'replay-viewer': renderReadme(markdown, readmes['replay-viewer']),
+    'replay-viewer': await renderViewerPage(withoutLicense(readmes['replay-viewer']), markdown),
     'replay-core': renderReadme(markdown, readmes['replay-core']),
   }
 }
 
 function groupPages(fixed: Record<FixedPageSlug, PageContent>, areaPages: NavigationPage[]): NavigationGroup[] {
-  const page = (slug: FixedPageSlug): NavigationPage => ({ slug, content: fixed[slug] })
+  const page = (slug: FixedPageSlug, icon: IconName): NavigationPage => ({ slug, icon, content: fixed[slug] })
+  const packages = (['api-client', 'replay-viewer', 'replay-core'] as const).map((slug) => page(slug, 'box'))
 
   return [
-    { title: 'Get started', pages: [page('')] },
-    { title: 'Guides', pages: [page('guides/replays')] },
+    { title: 'Get started', pages: [page('', 'compass')] },
+    { title: 'Guides', pages: [page('guides/replays', 'book')] },
     { title: 'API reference', pages: areaPages },
-    { title: 'Packages', pages: [page('api-client'), page('replay-viewer'), page('replay-core')] },
+    { title: 'Packages', pages: packages, isAtEnd: true },
   ]
 }
 

@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import type {
+  LeaderboardMode,
+  RegionalLeaderboardScope,
+  SourceLeaderboardIdentity,
+  SourceLeaderboardRow,
+} from '../domain/leaderboard-source'
+import { LeaderboardSourceError, regionalLeaderboardScopes } from '../domain/leaderboard-source'
+import type {
   LeaderboardGenerationCandidate,
   LeaderboardScope,
   PublishedLeaderboardRow,
@@ -8,13 +15,6 @@ import type {
   RankingPublicationStore,
 } from '../leaderboard'
 import { collectAndPublishLeaderboardGeneration, LeaderboardLeaseLostError, regionPublicationKey } from '../leaderboard'
-import type {
-  LeaderboardMode,
-  RegionalLeaderboardScope,
-  SourceLeaderboardIdentity,
-  SourceLeaderboardRow,
-} from '../v1-leaderboard-source'
-import { LeaderboardSourceError, regionalLeaderboardScopes } from '../v1-leaderboard-source'
 
 const authorization: RankingPublicationAuthorization = {
   operationId: 'operation-id',
