@@ -180,8 +180,8 @@ export class ArtRunner {
   }
 
   // with the patch's set index, the plan and render name the players' sets instead of drawing their art, and the
-  // manifest is in the sets' format. the render reads only the index, not the sets. an index the export can't draw
-  // from is left out, and the match is drawn as without one
+  // manifest is in the sets' format. the render reads the sets' files, not their sheets, to cut each down to what the
+  // match draws. an index the export can't draw from is left out, and the match is drawn as without one
   private async exportMatch(attempt: Attempt, gameFolder: string): Promise<Outcome> {
     const { job, files } = attempt
 
@@ -218,9 +218,11 @@ export class ArtRunner {
     }
 
     const present = await this.presentOf(job, planPaths)
+    const downloaded = [...present, ...setPaths]
 
-    // the render reads the art groups and map file it doesn't draw again, to name their sheets; it needs no sheets
-    await this.download(job, present, files.store)
+    // the render reads the art groups and map file it doesn't draw again, to name their sheets, and the sets; it
+    // needs no sheets
+    await this.download(job, downloaded, files.store)
     writeHave(files, present)
 
     const outputArgs = ['--have', files.have, '--manifest', files.manifest]
@@ -231,7 +233,7 @@ export class ArtRunner {
       return rendered
     }
 
-    await this.upload(attempt, present)
+    await this.upload(attempt, downloaded)
 
     const manifest: unknown = JSON.parse(readFileSync(files.manifest, 'utf8'))
 

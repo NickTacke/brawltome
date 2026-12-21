@@ -195,7 +195,8 @@ function isMapEntry(map: ArtMap, patch: string): boolean {
 }
 
 // a later index of the patch replaces the one before: both name only stored sets. the index's set format is kept
-// with it, so a worker whose export draws another format is never handed it
+// with it, so a worker whose export draws another format is never handed it. an index in a new format is art nobody
+// has looked at, so it starts switched off; a redraw in the same format keeps the switch
 async function storeSetIndex(
   sql: Sql,
   job: LiveArtJob & { leaseToken: string },
@@ -204,7 +205,11 @@ async function storeSetIndex(
   return finishJob(sql, job, async (transaction) => {
     await transaction`
       INSERT INTO replays.set_indexes (patch, path, format) VALUES (${job.patch}, ${index.path}, ${index.format})
-      ON CONFLICT (patch) DO UPDATE SET path = excluded.path, format = excluded.format, updated_at = clock_timestamp()
+      ON CONFLICT (patch) DO UPDATE SET
+        path = excluded.path,
+        format = excluded.format,
+        is_used = replays.set_indexes.is_used AND replays.set_indexes.format = excluded.format,
+        updated_at = clock_timestamp()
     `
 
     return 'done'

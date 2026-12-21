@@ -19,7 +19,8 @@ A module that adds a public section gets its page, its sidebar entry, its search
 overview with no change here. A new area needs an icon in `areaIcons` in `icons.ts`, or the render fails. A new
 operation needs a line in `clientCalls` in `reference.ts` and an answer example in `content/answers/`, cut from a real
 answer; the tests fail until both are there and the example fits its contract. The example shows under the request,
-its lists cut to their first entries.
+its lists cut to their first entries. On a wide screen a long one is cut to the panel's height, with a foot row that
+says how many lines there are and opens it.
 An endpoint page shows path parameters, a `multipart/form-data` body, the `200` answer and the errors: what the
 replay endpoints use. An endpoint with query parameters, a JSON body or another success status needs
 `reference.ts` to learn it first.
@@ -37,7 +38,8 @@ The colours are the variables at the top of `styles.ts`. Code panels, rows and i
 
 A field list (`schema.ts`) is one row per field: name, type, then `required`, `optional` or `nullable`. A request
 marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
-field.
+field. Where a list has room (a container query, so each nested list decides for itself), the name and type take one
+column and the description the next, so the names scan down the page.
 
 The sidebar sits on a darker rail, split from the page by one line; the page runs to the window's edges.
 
