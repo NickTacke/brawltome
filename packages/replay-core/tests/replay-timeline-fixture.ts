@@ -119,6 +119,7 @@ export function replayTimeline(): ReplayTimeline {
     hitboxes: null,
     hurtboxes: null,
     launches: null,
+    casts: null,
   }
 }
 
@@ -208,5 +209,13 @@ export function replayLaunches(): NonNullable<ReplayTimeline['launches']> {
       di: 'up',
       angleBeforeDi: 45,
     },
+  ]
+}
+
+// a move and the follow-up it chained into, as the api passes them on
+export function replayCasts(): NonNullable<ReplayTimeline['casts']> {
+  return [
+    { step: 40, player: 2, move: 'LanceNeutral', powerId: 72, flags: 2155872904, exhausted: false, parent: null },
+    { step: 54, player: 2, move: 'LanceNeutralCombo', powerId: 73, flags: 2147484296, exhausted: false, parent: 0 },
   ]
 }

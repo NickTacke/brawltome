@@ -95,6 +95,7 @@ const timelineSchema = z.object({
   hitboxes: z.unknown().optional(),
   hurtboxes: z.unknown().optional(),
   launches: z.unknown().optional(),
+  casts: z.unknown().optional(),
 })
 
 type Timeline = z.infer<typeof timelineSchema>
@@ -107,14 +108,14 @@ export type ReadReplayTimeline =
   // a custom room, which bh-native records no timeline for
   | { status: 'no-timeline' }
 
-export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches'
+export type OwnField = 'stage' | 'motion' | 'hitboxes' | 'hurtboxes' | 'launches' | 'casts'
 
-type EntryField = 'hitboxes' | 'launches'
+type EntryField = 'hitboxes' | 'launches' | 'casts'
 
 export type Dropped =
   // a field the line has that doesn't fit the contract, which goes out as null
   | { kind: 'field'; field: OwnField }
-  // hitbox parts or launches left out one by one; isEmptied when a list that had some comes out with none
+  // hitbox parts, launches or casts left out one by one; isEmptied when a list that had some comes out with none
   | { kind: 'entries'; field: EntryField; count: number; isEmptied: boolean }
 
 // null for a custom room; throws for a line of a replay that didn't play. onDropped hears of what the line has that
@@ -168,6 +169,7 @@ function ownFieldsOf(timeline: Timeline, onDropped: (dropped: Dropped) => void):
     hitboxes: readField('hitboxes', hitboxesWithoutBadParts(timeline.hitboxes, onDropped)),
     hurtboxes: readField('hurtboxes', listedBySlot(timeline.hurtboxes)),
     launches: readField('launches', launchesThatFit(timeline.launches, onDropped)),
+    casts: readField('casts', castsThatFit(timeline.casts, onDropped)),
   }
 }
 
@@ -253,6 +255,41 @@ function launchesThatFit(launches: unknown, onDropped: (dropped: Dropped) => voi
   const counts = { before: launches.length, dropped: launches.length - kept.length, isEmptied: kept.length === 0 }
 
   tellOfDroppedEntries('launches', counts, onDropped)
+
+  return kept
+}
+
+const castSchema = replayTimelineSchema.shape.casts.unwrap().element
+
+type Cast = z.infer<typeof castSchema>
+
+// one cast that doesn't fit drops out on its own. a parent is an index into the casts, so each kept cast's parent is
+// counted again among the kept ones; one that names a dropped cast, or no cast before it, comes out null. the parser
+// writes no such parent (none in its first reparsed lines), so only dropped casts are logged
+function castsThatFit(casts: unknown, onDropped: (dropped: Dropped) => void): unknown {
+  if (!Array.isArray(casts)) {
+    return casts
+  }
+
+  const keptIndexOf = new Map<number, number>()
+  const kept: Cast[] = []
+
+  casts.forEach((cast, index) => {
+    const read = castSchema.safeParse(cast)
+
+    if (!read.success) {
+      return
+    }
+
+    const parent = read.data.parent === null ? null : (keptIndexOf.get(read.data.parent) ?? null)
+
+    keptIndexOf.set(index, kept.length)
+    kept.push({ ...read.data, parent })
+  })
+
+  const counts = { before: casts.length, dropped: casts.length - kept.length, isEmptied: kept.length === 0 }
+
+  tellOfDroppedEntries('casts', counts, onDropped)
 
   return kept
 }
@@ -386,7 +423,8 @@ export async function readReplayTimeline(
   return { status: 'done', gzipped }
 }
 
-// a partner reads a null field as an older parser and a missing launch as no hit, so what is left out is logged
+// a partner reads a null field as an older parser, a missing launch as no hit and a missing cast as no move, so what
+// is left out is logged
 function droppedLogger(logger: ReplaysDeps['logger'], line: { digest: string; build: string }) {
   return (dropped: Dropped) => {
     if (dropped.kind === 'field') {

@@ -3,6 +3,7 @@ import { gzipSync } from 'node:zlib'
 import { replayTimelineSchema } from '@brawltome/contracts'
 import type { Dropped } from '../replay-timeline'
 import { trimReplayTimeline } from '../replay-timeline'
+import { lineCasts, lineExhaustedCast } from './fixtures/casts'
 import { lineHurtboxes, lineLaunches } from './fixtures/hurtboxes-launches'
 import type { InsightFixtureName } from './fixtures/insight-lines'
 import { insightFixtureNames, insightLine } from './fixtures/insight-lines'
@@ -23,6 +24,7 @@ type RawLine = {
     hitboxes?: unknown
     hurtboxes?: unknown
     launches?: unknown
+    casts?: unknown
   }
 }
 
@@ -417,6 +419,94 @@ describe('replay timeline', () => {
     ])
   })
 
+  test('passes the casts on as the line has them', () => {
+    const line = readFixtureLine()
+    const casts = [...lineCasts(), lineExhaustedCast()]
+
+    line.timeline.casts = casts
+
+    expect(trimmed(line).casts).toEqual(casts)
+  })
+
+  test('leaves out only a cast that does not fit, tells how many, and points each parent at its cast again', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+    const casts = lineCasts()
+
+    casts[0] = { ...casts[0], flags: null } as never
+    casts[22] = { ...casts[22], player: 0 }
+    line.timeline.casts = casts
+
+    const kept = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))?.casts ?? []
+    const chain = kept.filter((cast) => cast.parent !== null)
+
+    expect(kept.length).toBe(28)
+
+    expect(chain.map((cast) => [cast.move, kept[cast.parent ?? -1]?.move])).toEqual([
+      ['LanceNeutralCombo', 'LanceNeutral'],
+      ['LanceNeutralMiss', 'LanceNeutralCombo'],
+      ['LanceDownCombo', 'LanceDown'],
+    ])
+
+    expect(chain.map((cast) => cast.parent)).toEqual([20, 21, 24])
+    expect(dropped).toEqual([{ kind: 'entries', field: 'casts', count: 2, isEmptied: false }])
+  })
+
+  test('gives a cast whose parent was left out no parent, and keeps the casts after it', () => {
+    const line = readFixtureLine()
+    const casts = lineCasts()
+
+    casts[21] = { ...casts[21], step: 640.5 }
+    line.timeline.casts = casts
+
+    const kept = trimmed(line).casts ?? []
+
+    expect(kept.map((cast) => [cast.move, cast.parent]).slice(21, 24)).toEqual([
+      ['JumpCloud1', null],
+      ['LanceNeutralCombo', null],
+      ['LanceNeutralMiss', 22],
+    ])
+  })
+
+  test('gives no parent to a cast whose parent is itself, a later cast or none in the list', () => {
+    const line = readFixtureLine()
+    const [first, second, third] = lineCasts()
+
+    line.timeline.casts = [
+      { ...first, parent: 0 },
+      { ...second, parent: 2 },
+      { ...third, parent: 30 },
+    ]
+
+    expect(trimmed(line).casts?.map((cast) => cast.parent)).toEqual([null, null, null])
+  })
+
+  test('tells when no cast is left of the ones the line has', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+
+    line.timeline.casts = [{ ...lineCasts()[0], flags: -1 }]
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.casts).toEqual([])
+    expect(dropped).toEqual([{ kind: 'entries', field: 'casts', count: 1, isEmptied: true }])
+  })
+
+  test('drops casts that are no list, tells of it, and keeps the rest', () => {
+    const line = readFixtureLine()
+    const dropped: Dropped[] = []
+
+    line.timeline.casts = { 0: lineCasts()[0] }
+    line.timeline.launches = lineLaunches()
+
+    const timeline = trimReplayTimeline(line, 'dev-1', (entry) => dropped.push(entry))
+
+    expect(timeline?.casts).toBeNull()
+    expect(timeline?.launches?.length).toBe(3)
+    expect(dropped).toEqual([{ kind: 'field', field: 'casts' }])
+  })
+
   test('what an older line does not record comes out empty', () => {
     const timeline = trimmed(JSON.parse(makeLine()))
 
@@ -427,6 +517,7 @@ describe('replay timeline', () => {
       hitboxes: null,
       hurtboxes: null,
       launches: null,
+      casts: null,
       animations: [],
       playerLooks: [],
       objects: [],

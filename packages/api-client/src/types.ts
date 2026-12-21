@@ -29,6 +29,7 @@ export type ReplayMotion = NonNullable<ReplayTimeline['motion']>[number]
 export type ReplayHitboxRun = NonNullable<ReplayTimeline['hitboxes']>[number]
 export type ReplayHurtbox = NonNullable<ReplayTimeline['hurtboxes']>[number]
 export type ReplayLaunch = NonNullable<ReplayTimeline['launches']>[number]
+export type ReplayCast = NonNullable<ReplayTimeline['casts']>[number]
 
 // every error code an endpoint documents, read from the public document so a new one shows up here
 export type ApiErrorCode = (typeof apiErrorCodes)[number]

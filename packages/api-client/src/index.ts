@@ -8,6 +8,7 @@ export type {
   ArtState,
   ParseStatus,
   ReplayArt,
+  ReplayCast,
   ReplayData,
   ReplayEvent,
   ReplayEventOf,

@@ -106,9 +106,10 @@ replays parsed before the parser recorded them. `timelineFromReplay` reads both 
 | `launchesAt(timeline, step)` | each player still in the stun of their last launch, with the launch and `progress`, 0 at the hit and 1 when the stun ends. A new hit starts the stun over |
 | `launchDirection(angle)` | the unit vector a launch's `angle` (or `angleBeforeDi`) sends a player along, in level units. The API counts the angle up from the right, against the level's y |
 
-The timeline's `motion` (each player's place and velocity at every step) and `hitboxes` (each use of a move, with the
-parts the game asked about at each step) are null for older replays too. `timelineFromReplay` leaves them out; read
-them from the API's timeline as they are.
+The timeline's `motion` (each player's place and velocity at every step), `hitboxes` (each use of a move, with the
+parts the game asked about at each step) and `casts` (`ReplayCast`: each move a player started, and the move it chained
+from) are null for older replays too. `timelineFromReplay` leaves them out; read them from the API's timeline as they
+are.
 
 ## Tints
 

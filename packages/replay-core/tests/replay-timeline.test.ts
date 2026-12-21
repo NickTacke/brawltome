@@ -10,6 +10,7 @@ import {
   timelineFromReplay,
 } from '../src/index.ts'
 import {
+  replayCasts,
   replayHitboxes,
   replayHurtboxes,
   replayLaunches,
@@ -99,6 +100,12 @@ describe('timelineFromReplay', () => {
     const timeline = timelineFromReplay({ ...replayTimeline(), motion: replayMotion(), hitboxes: replayHitboxes() })
 
     expect('motion' in timeline || 'hitboxes' in timeline).toBe(false)
+  })
+
+  test("takes the api's casts and leaves them out of the timeline", () => {
+    const input: ReplayTimelineInput = { ...replayTimeline(), casts: replayCasts() }
+
+    expect('casts' in timelineFromReplay(input)).toBe(false)
   })
 
   test("reads the api's stage, so the camera stays inside the level's own bounds", () => {

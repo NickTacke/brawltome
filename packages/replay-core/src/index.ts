@@ -27,6 +27,7 @@ export {
 export { type PathPoint, pathBetween } from './path.ts'
 export {
   type AnimationName,
+  type ReplayCast,
   type ReplayEvent,
   type ReplayHitboxRun,
   type ReplayHurtbox,

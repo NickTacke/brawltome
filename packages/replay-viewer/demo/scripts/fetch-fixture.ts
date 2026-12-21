@@ -1,6 +1,6 @@
 // writes the demo's replays to demo/public/<name>.replay.json.gz: getReplay's answer for real public ranked matches
-// the sample key sent, with the stage, motion, hitboxes, hurtboxes, launches and inputs the timeline carries. the key
-// is read from the file BRAWLTOME_KEY_FILE names, so it never sits on a command line:
+// the sample key sent, with the stage, motion, hitboxes, hurtboxes, launches, casts and inputs the timeline
+// carries. the key is read from the file BRAWLTOME_KEY_FILE names, so it never sits on a command line:
 // BRAWLTOME_KEY_FILE=~/.config/brawltome/replay-api-keys/brawltome-sample.key bun demo/scripts/fetch-fixture.ts
 import { gzipSync } from 'node:zlib'
 import { createClient } from '@brawltome/api-client'

@@ -136,6 +136,18 @@ export type ReplayLaunch = {
   angleBeforeDi: number | null
 }
 
+// a move a player started. flags are the game's 32 bits for it, unsigned and unnamed; parent is the index in casts of
+// the earlier move the game asked for a follow-up just before this one started
+export type ReplayCast = {
+  step: number
+  player: number
+  move: string
+  powerId: number
+  flags: number
+  exhausted: boolean
+  parent: number | null
+}
+
 // what this package reads of a ReplayTimeline. @brawltome/api-client's ReplayTimeline fits it as it is
 export type ReplayTimelineInput = {
   version?: number
@@ -159,6 +171,8 @@ export type ReplayTimelineInput = {
   hitboxes?: ReplayHitboxRun[] | null
   hurtboxes?: ReplayHurtbox[] | null
   launches?: ReplayLaunch[] | null
+  // null from older parser versions. not read into the Timeline
+  casts?: ReplayCast[] | null
 }
 
 const nameOf = (animation: AnimationName): [string, string] => [animation.class, animation.name]
