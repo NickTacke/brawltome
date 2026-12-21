@@ -10,7 +10,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@brawltome/foundation": "workspace:*"
+    "@brawltome/replays": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^5.7.0"

@@ -1,4 +1,5 @@
-import type { ModuleRuntime, ObjectStore } from '@brawltome/foundation'
+import type { ModuleRuntime } from '@brawltome/foundation'
+import type { ObjectStore } from '../object-store'
 
 export type ReplaysRuntime = ModuleRuntime & {
   replays: {

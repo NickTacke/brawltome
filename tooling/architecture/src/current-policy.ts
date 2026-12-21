@@ -79,13 +79,14 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/ranking': ['.', './dead-letter-hooks'],
     '@brawltome/request-admission': ['.'],
     '@brawltome/replay-api': ['.'],
-    '@brawltome/replays': ['.'],
+    '@brawltome/replays': ['.', './testing'],
     '@brawltome/statistics': ['.', './dead-letter-hooks'],
   },
   testOnlyExports: {
     '@brawltome/accounts': ['./testing'],
     '@brawltome/foundation': ['./testing'],
     '@brawltome/queue': ['./testing'],
+    '@brawltome/replays': ['./testing'],
   },
   // production migrates only through tooling/database-migrations, so no app or module orders or runs migrations
   toolingOnlyExports: {

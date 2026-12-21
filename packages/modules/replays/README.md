@@ -43,12 +43,14 @@ match somebody waits on.
 - `readReplaysConfig`, for the api: reads `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and
   `REPLAYS_OPEN` (`true` opens replays to everyone) into the runtime part. The buckets and the worker token are read
   by the app.
+- `ObjectStore` (`object-store.ts`), the port a bucket fills. Tests get a store in memory from
+  `createMemoryObjectStore` in `@brawltome/replays/testing`, which only test files may import.
 
 ## What it needs
 
 - `accounts`, for who uploaded a file and which player they are.
 - `match-insights`, for what the match page shows from a line, and for which names are the game's weapons.
-- The object store, for files, lines and data, and the public art bucket. The procedures get both, with the operator
-  accounts and whether replays are open, as `replays` on their runtime (`ReplaysRuntime`, in `api/runtime.ts`). A
-  bucket the process has none of is null there. Without the object store the procedures that read or store a file
-  fail, and the rest still answer.
+- The object store, for files, lines and data, and the public art bucket. The app fills both with `@brawltome/s3`.
+  The procedures get both, with the operator accounts and whether replays are open, as `replays` on their runtime
+  (`ReplaysRuntime`, in `api/runtime.ts`). A bucket the process has none of is null there. Without the object store
+  the procedures that read or store a file fail, and the rest still answer.

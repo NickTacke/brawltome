@@ -1,5 +1,6 @@
 import type { Accounts } from '@brawltome/accounts'
-import type { Database, ModuleLogger, ObjectStore } from '@brawltome/foundation'
+import type { Database, ModuleLogger } from '@brawltome/foundation'
+import type { ObjectStore } from './object-store'
 
 export type ReplaysDeps = {
   database: Database

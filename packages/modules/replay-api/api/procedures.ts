@@ -6,8 +6,8 @@ import {
   replayParseSchema,
   replayTimelineSchema,
 } from '@brawltome/contracts'
-import type { ObjectStore } from '@brawltome/foundation'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
+import type { ObjectStore } from '@brawltome/replays'
 import { readExtract, readParseArt, readReplayData, readReplayTimeline } from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'

@@ -498,7 +498,7 @@
     "packages/contracts/tests/site-event.test.ts": 0,
     "packages/contracts/tests/site-visit.test.ts": 0,
     "packages/contracts/tests/visitor-refresh.test.ts": 0,
-    "packages/foundation/tests/object-store.test.ts": 0,
+    "packages/modules/replays/tests/memory-object-store.test.ts": 0,
     "packages/foundation/tests/procedures.test.ts": 0,
     "packages/game-data/tests/reference-data.test.ts": 0,
     "packages/modules/accounts/tests/jobs/accounts-jobs.test.ts": 0,

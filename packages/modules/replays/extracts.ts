@@ -1,6 +1,7 @@
-import type { ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
+import type { Sql, TransactionSql } from '@brawltome/foundation'
 import type { JobFailureCode } from './jobs'
 import type { PlayedLine } from './line'
+import type { ObjectStore } from './object-store'
 import type { ReplayFile } from './replay-files'
 import { trackReplayFile } from './replay-files'
 

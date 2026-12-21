@@ -1,5 +1,5 @@
-import type { Database, ObjectStore, Sql, TransactionSql } from '@brawltome/foundation'
-import type { FileRejection, UploadFile } from '@brawltome/replays'
+import type { Database, Sql, TransactionSql } from '@brawltome/foundation'
+import type { FileRejection, ObjectStore, UploadFile } from '@brawltome/replays'
 import {
   listPendingExtracts,
   queueExtract,
