@@ -133,17 +133,51 @@ describe('requestInteractiveClanRefresh', () => {
 
   test('replaces an expired reservation nobody was charged for', async () => {
     const expired = await reserveUnactivated(2004, 0)
-    const expiredId = expired.outcome === 'reserved' ? expired.operationId : ''
+
+    if (expired.outcome !== 'reserved') {
+      throw new Error('expected the reservation')
+    }
 
     const outcome = await clanRefresh(2004)
 
-    expect(outcome).toMatchObject({ outcome: 'accepted' })
-    expect(outcome.outcome === 'accepted' ? outcome.operationId : expiredId).not.toBe(expiredId)
+    if (outcome.outcome !== 'accepted') {
+      throw new Error(`expected an accepted refresh, got ${outcome.outcome}`)
+    }
 
-    expect(await readOperation(expiredId)).toEqual({
+    expect(outcome.operationId).not.toBe(expired.operationId)
+
+    expect(await readOperation(expired.operationId)).toEqual({
       status: 'dead_letter',
       error_code: 'admission_reservation_expired',
     })
+  })
+
+  test('waits on a refresh that was reserved between the check and its own reservation', async () => {
+    const first = await clanRefresh(2011)
+    const reservations = createClanRefreshReservations(database)
+    const charges: string[] = []
+
+    const second = await clanRefresh(2011, {
+      charges,
+      reservations: { ...reservations, findActiveClanRefresh: async () => null },
+    })
+
+    expect(second).toMatchObject({
+      outcome: 'alreadyRefreshing',
+      operationId: first.outcome === 'accepted' ? first.operationId : '',
+    })
+
+    expect(charges).toEqual([])
+  })
+
+  test('answers temporarily unavailable when its reservation was lost before activating', async () => {
+    const reservations = createClanRefreshReservations(database)
+
+    const outcome = await clanRefresh(2012, {
+      reservations: { ...reservations, activateClanRefresh: async () => 'lease-lost' as const },
+    })
+
+    expect(outcome).toEqual({ outcome: 'temporarilyUnavailable', retry: { kind: 'after', afterSeconds: 30 } })
   })
 
   test('rejects the reservation when the requester is rate limited', async () => {
