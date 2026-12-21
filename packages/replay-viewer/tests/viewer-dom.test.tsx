@@ -362,6 +362,44 @@ describe('playTo', () => {
     expect(await arrival).toBe('interrupted')
   })
 
+  test('a page that steps back from a half step it shows rounded interrupts it', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+    let setPageStep: (step: number) => void = () => {}
+
+    function RoundingPage() {
+      const [step, setStep] = useState(50)
+
+      setPageStep = setStep
+
+      return (
+        <MatchPlayer
+          ref={handle}
+          timeline={timeline}
+          art={defaultArt}
+          players={[]}
+          step={step}
+          onStepChange={(next) => setStep(Math.round(next))}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root ??= createRoot(container)
+    act(() => root?.render(<RoundingPage />))
+
+    const arrival = playTo(handle, 100)
+
+    // 8 ms is half a step: the viewer is at 50.5 and the page shows 51
+    runFrames(2, 8)
+
+    expect(stepOf(handle)).toBe(51)
+
+    act(() => setPageStep(50))
+
+    expect(await arrival).toBe('interrupted')
+  })
+
   test('a page that passes its step back rounded plays at the real speed and still arrives', async () => {
     const handle = createRef<ReplayViewerHandle>()
 

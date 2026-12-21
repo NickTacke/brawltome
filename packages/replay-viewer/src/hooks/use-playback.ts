@@ -140,7 +140,7 @@ function usePlayTarget(resetKey: unknown) {
 // the step a page shows is the one the viewer moved to, as is, or rounded as a page that keeps whole steps passes it
 // back; any other is one the page moved to itself
 function isOwnStep(shown: number, movedTo: number): boolean {
-  return Math.abs(shown - movedTo) <= 0.5
+  return Math.abs(shown - movedTo) < 0.5 || shown === Math.round(movedTo)
 }
 
 export function usePlayback(options: PlaybackOptions): Playback {
