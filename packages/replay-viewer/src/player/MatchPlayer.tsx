@@ -64,6 +64,8 @@ export type ViewOptions = {
   drawOverlay?: (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void
   // the control bar under the stage
   controls?: boolean
+  // false leaves the seek line out of the control bar, for a page with a timeline of its own under it
+  track?: boolean
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
   // moments the page marks on the track, each with its own id; ones outside the match, and a second with one id, are
@@ -454,6 +456,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       onCameraChange={setCamera}
       overlays={overlays}
       onOverlaysChange={setOverlays}
+      hasTrack={props.track ?? true}
     />
   ) : null
 

@@ -65,6 +65,7 @@ viewer.current?.drawStill(canvas, { step: 3592 }) // a picture of a step, on you
 ```tsx
 <ReplayViewer
   controls={false} // no bar, play button or click to play
+  track={false} // no seek line, for a timeline of your own
   keyboard={false} // no shortcuts
   className="replay" // on the outer element
   style={{ maxWidth: 960 }} // on the outer element

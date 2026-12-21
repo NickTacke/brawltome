@@ -139,6 +139,7 @@ export const VIEWER_CSS = withFallbacks(`
   cursor: pointer; touch-action: none; outline-offset: 1px; border-radius: 2px;
 }
 .btv-track-idle { cursor: default; }
+.btv-track-room { flex: 1 1 auto; }
 .btv-track-rail { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--btv-line); overflow: hidden; }
 .btv-track-played { height: 100%; background: var(--btv-accent); }
 .btv-track-ko {

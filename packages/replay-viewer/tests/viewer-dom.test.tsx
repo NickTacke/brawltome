@@ -1208,6 +1208,13 @@ describe('the control bar', () => {
     expect(stepOf(handle)).toBe(0)
   })
 
+  test('without its seek line the bar keeps the other controls', () => {
+    render({ track: false })
+
+    expect(container.querySelector('.btv-play')).not.toBeNull()
+    expect(container.querySelector('[role="slider"]')).toBeNull()
+  })
+
   test('with controls off the stage shows no play button and ignores clicks', () => {
     const { handle } = render({ controls: false })
 
