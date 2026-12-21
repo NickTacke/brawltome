@@ -64,7 +64,8 @@ export function createDocsRoutes(options: { readDocument: () => Promise<unknown>
     c.body(await loadExampleReplay(), 200, {
       'content-type': 'application/json',
       'content-encoding': 'gzip',
-      'cache-control': 'public, max-age=86400',
+      // short, as the script's moments are steps of this very match
+      'cache-control': 'public, max-age=300',
     }),
   )
 

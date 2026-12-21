@@ -10,8 +10,8 @@ main .player-lead p { max-width: none; margin: 0; font-size: var(--text-subheadi
 .btv + .player-poster { position: absolute; inset: 0; z-index: 2; }
 main .player-poster img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; object-position: top; border-radius: 0; }
 .player-poster-bar { display: flex; align-items: center; gap: var(--space-12); height: 48px; padding: 0 18px; font-size: var(--text-small); color: var(--strong); }
-.player-poster:disabled { cursor: progress; }
-.player-poster:disabled .player-poster-bar { color: var(--soft); }
+.player-poster[aria-disabled="true"] { cursor: progress; }
+.player-poster[aria-disabled="true"] .player-poster-bar { color: var(--soft); }
 .player-poster:focus-visible { outline-offset: 2px; }
 
 .player-controls { display: flex; flex-direction: column; gap: var(--space-16); min-width: 0; }

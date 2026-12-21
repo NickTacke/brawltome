@@ -1,6 +1,6 @@
 import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { ReplayViewer } from '@brawltome/replay-viewer'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { stillAt } from '../stills'
 import { CodePanel } from './CodePanel'
 import { ControlPanel } from './ControlPanel'
@@ -11,48 +11,76 @@ import { defaultSettings, firstStep } from './settings'
 
 type Action = (viewer: ReplayViewerHandle) => void
 
-// the match and its art are megabytes, so they load on the reader's first click. what that click asked for runs
-// once the viewer can play
+// the match and its art are megabytes, so they load on the reader's first click. what that click asked for runs as
+// soon as the viewer takes calls, and again if its art fails and the reader has it try once more
 function useViewerOnDemand() {
   const [isStarted, setIsStarted] = useState(false)
-  const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
+  // the viewer takes calls before it has its art; the still stays until there is a frame to show
+  const [isDrawn, setIsDrawn] = useState(false)
+  const viewer = useRef<ReplayViewerHandle | null>(null)
   const waiting = useRef<Action | undefined>(undefined)
 
-  // the viewer has its handle before it has the art; the still stays until there is a frame to show
-  const [isDrawn, setIsDrawn] = useState(false)
-  const onDraw = useCallback(() => setIsDrawn(true), [])
-
   const attach = useCallback((handle: ReplayViewerHandle | null) => {
-    setViewer(handle)
+    viewer.current = handle
 
     if (handle) {
       waiting.current?.(handle)
-      waiting.current = undefined
     }
   }, [])
 
-  const run = (action: Action) => {
-    if (viewer) {
-      action(viewer)
+  const onDraw = useCallback(() => {
+    waiting.current = undefined
+    setIsDrawn(true)
+  }, [])
 
-      return
+  const run = (action: Action) => {
+    if (!isDrawn) {
+      waiting.current = action
     }
 
-    waiting.current = action
+    if (viewer.current) {
+      action(viewer.current)
+    }
+
     setIsStarted(true)
   }
 
   return { isStarted, isDrawn, onDraw, attach, run, start: () => setIsStarted(true) }
 }
 
+// the still's button goes when the match is there, so whoever pressed it by keyboard lands on the viewer's own
+function useFocusHandover(isDrawn: boolean) {
+  const stage = useRef<HTMLDivElement>(null)
+  const wasOnPoster = useRef(false)
+
+  useEffect(() => {
+    if (isDrawn && wasOnPoster.current && document.activeElement === document.body) {
+      stage.current?.querySelector<HTMLButtonElement>('.btv-play')?.focus()
+    }
+  }, [isDrawn])
+
+  const onPosterFocus = (hasFocus: boolean) => {
+    wasOnPoster.current = hasFocus
+  }
+
+  return { stage, onPosterFocus }
+}
+
 // the viewer as it stands before it has loaded, at firstStep
 const poster = stillAt('https://api.brawltome.app/docs/stills/viewer.webp')
 
-type PosterProps = { isLoading: boolean; onPlay: () => void }
+type PosterProps = { isLoading: boolean; onPlay: () => void; onFocusChange: (hasFocus: boolean) => void }
 
-function Poster({ isLoading, onPlay }: PosterProps) {
+function Poster({ isLoading, onPlay, onFocusChange }: PosterProps) {
   return (
-    <button type="button" className="player-poster" aria-label="Play the match" disabled={isLoading} onClick={onPlay}>
+    <button
+      type="button"
+      className="player-poster"
+      aria-disabled={isLoading}
+      onClick={isLoading ? undefined : onPlay}
+      onFocus={() => onFocusChange(true)}
+      onBlur={() => onFocusChange(false)}
+    >
       <img
         src={poster.path}
         alt="A ranked 1v1 in the viewer: Teros hits Volkov with an axe"
@@ -74,8 +102,11 @@ export function Player() {
   const [hasFailed, setHasFailed] = useState(false)
   const { isStarted, isDrawn, onDraw, attach, run, start } = useViewerOnDemand()
 
+  const { stage, onPosterFocus } = useFocusHandover(isDrawn)
+
+  // the code shows the call for a moment until the reader sets something else
   const change = (changed: Partial<Settings>) => {
-    setSettings((current) => ({ ...current, ...changed }))
+    setSettings((current) => ({ ...current, moment: undefined, ...changed }))
     start()
   }
 
@@ -86,7 +117,7 @@ export function Player() {
 
   return (
     <div className="player">
-      <div className="player-stage">
+      <div className="player-stage" ref={stage}>
         {isStarted && (
           <ReplayViewer
             ref={attach}
@@ -102,7 +133,9 @@ export function Player() {
             onError={() => setHasFailed(true)}
           />
         )}
-        {!isDrawn && !hasFailed && <Poster isLoading={isStarted} onPlay={() => run((viewer) => viewer.play())} />}
+        {!isDrawn && !hasFailed && (
+          <Poster isLoading={isStarted} onPlay={() => run((viewer) => viewer.play())} onFocusChange={onPosterFocus} />
+        )}
       </div>
       <ControlPanel settings={settings} onChange={change} onWatch={watch} />
       <CodePanel code={viewerCode(settings)} />

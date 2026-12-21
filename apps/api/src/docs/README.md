@@ -36,7 +36,8 @@ first `---` line are numbered steps.
 
 The viewer's page (`viewer-page.ts`) cuts its README into sections (`readme-sections.ts`): the code under "Set it up",
 each group of props and every other section in a fold of its own. The README stays the only place to edit; a new `##`
-section needs a hint in `hints`, or the render fails. The search finds a fold, and a link to one opens it.
+section needs a hint in `hints`, and a new code block in Install, Example or Handle needs a label, or the render fails.
+Only two texts stay on npm: the opening's second paragraph and the lines between the example's code. The search finds a fold, and a link to one opens it.
 
 The player on it (`player/`) is a React component drawn on the server over a still. The browser gets the same
 component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first

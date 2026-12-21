@@ -295,6 +295,9 @@ main .entry-notes code { padding: 0; background: none; }
 @container (min-width: 480px) {
   main .entries > li { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); }
 }
+@container (min-width: 900px) {
+  main .entries > li { grid-template-columns: minmax(0, 480px) minmax(0, 1fr); }
+}
 
 main img { display: block; width: 100%; height: auto; border-radius: var(--radius-control); }
 main p:has(> img) { max-width: none; }

@@ -4,6 +4,7 @@ import type { HighlighterCore } from 'shiki/core'
 import { createCssVariablesTheme, createHighlighterCore } from 'shiki/core'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import { isEntryTable, renderEntryTable } from './entry-table'
+import { escapeHtml } from './html'
 import { stillAt } from './stills'
 
 export type Heading = { id: string; text: string }
@@ -17,10 +18,6 @@ export type Markdown = { block: MarkdownRenderer; inline: (markdown: string) => 
 const highlightTheme = createCssVariablesTheme({ name: 'docs', variablePrefix: '--code-', fontStyle: false })
 
 const languageAliases: Record<string, string> = { ts: 'typescript', sh: 'shellscript', shell: 'shellscript' }
-
-export function escapeHtml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-}
 
 export function slugify(text: string): string {
   return text

@@ -119,10 +119,18 @@ function watchSections() {
   const links = [...document.querySelectorAll('.sidebar [aria-current="page"] + ul a')]
   const sections = links.map((link) => document.getElementById(link.hash.slice(1))).filter(Boolean)
 
+  // sections side by side start on one line; there the one the address names is the current one, else the first
+  function pickOnLine(section) {
+    const top = section?.getBoundingClientRect().top
+    const onLine = sections.filter((candidate) => candidate.getBoundingClientRect().top === top)
+
+    return onLine.find((candidate) => `#${candidate.id}` === location.hash) ?? onLine[0]
+  }
+
   function markCurrentSection() {
     const isAtEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
     const passed = sections.filter((section) => section.getBoundingClientRect().top <= readingLinePx)
-    const current = isAtEnd ? sections.at(-1) : passed.at(-1)
+    const current = pickOnLine(isAtEnd ? sections.at(-1) : passed.at(-1))
 
     for (const link of links) {
       const isCurrent = current !== undefined && link.hash === `#${current.id}`
@@ -136,6 +144,7 @@ function watchSections() {
   }
 
   window.addEventListener('scroll', markCurrentSection, { passive: true })
+  window.addEventListener('hashchange', markCurrentSection)
   markCurrentSection()
 }
 
@@ -257,12 +266,26 @@ function addAnswerFoot(example) {
 }
 
 // a link to something folded away opens it
-function openLinkedFold() {
-  const target = document.getElementById(location.hash.slice(1))
+function openFold(hash) {
+  const target = document.getElementById(hash.slice(1))
 
   if (target instanceof HTMLDetailsElement) {
     target.open = true
   }
+}
+
+// a click counts by itself too: the address stays the same when the fold it names was closed again
+function openFoldsOnLinks() {
+  openFold(location.hash)
+  window.addEventListener('hashchange', () => openFold(location.hash))
+
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[href*="#"]')
+
+    if (link?.pathname === location.pathname) {
+      openFold(link.hash)
+    }
+  })
 }
 
 function closeMenuOnLinkClick() {
@@ -281,8 +304,7 @@ if (navigator.clipboard) {
 
 document.querySelectorAll('.code-tabs').forEach(addTabs)
 document.querySelectorAll('.answer-example').forEach(addAnswerFoot)
-openLinkedFold()
-window.addEventListener('hashchange', openLinkedFold)
+openFoldsOnLinks()
 watchSections()
 addSearch(document.querySelector('dialog.search'))
 closeMenuOnLinkClick()

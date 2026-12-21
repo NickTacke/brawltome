@@ -15,7 +15,7 @@ describe('the docs player', () => {
     const html = await viewerPage()
 
     expect(html).toMatch(/<div id="player">.*<div class="player">/)
-    expect(html).toContain('aria-label="Play the match"')
+    expect(html).toContain('Play the match</span></button>')
     expect(html).toContain('<img src="/docs/stills/viewer.webp"')
   })
 
@@ -37,6 +37,7 @@ describe('the docs player', () => {
 
     expect(JSON.parse(text)).toMatchObject({
       state: 'ready',
+      id: 'example',
       match: {
         players: [
           { name: 'Player A', brawlhallaId: 1 },

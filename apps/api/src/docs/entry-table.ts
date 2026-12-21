@@ -1,5 +1,5 @@
 import type { Token, Tokens } from 'marked'
-import { escapeHtml } from './markdown'
+import { escapeHtml } from './html'
 
 type ParseInline = (tokens: Token[]) => string
 

@@ -5,13 +5,13 @@ const demoReplay = new URL('../../../../../packages/replay-viewer/demo/public/du
 
 const standInNames = ['Player A', 'Player B']
 
-type ExampleReplay = { match: { players: ReplayPlayerInput[] } }
+type ExampleReplay = { id: string; match: { players: ReplayPlayerInput[] } }
 
 function isReplay(value: unknown): value is ExampleReplay {
   return typeof value === 'object' && value !== null && 'state' in value && value.state === 'ready'
 }
 
-// the match is a real one, so its players get stand-in names
+// the match is a real one, so it and its players get stand-in names
 function withStandInNames(replay: ExampleReplay): ExampleReplay {
   const players = replay.match.players.map((player, index) => ({
     ...player,
@@ -19,7 +19,7 @@ function withStandInNames(replay: ExampleReplay): ExampleReplay {
     brawlhallaId: index + 1,
   }))
 
-  return { ...replay, match: { ...replay.match, players } }
+  return { ...replay, id: 'example', match: { ...replay.match, players } }
 }
 
 async function readExampleReplay(): Promise<Uint8Array<ArrayBuffer>> {

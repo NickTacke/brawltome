@@ -59,7 +59,7 @@ export function sectionNamed(sections: ReadmeSection[], heading: string): Readme
 export function labelledCode(section: ReadmeSection, labels: string[]): string[] {
   const blocks = [...section.text.matchAll(/^```(\w+)\n([\s\S]*?)^```$/gm)]
 
-  if (blocks.length < labels.length) {
+  if (blocks.length !== labels.length) {
     throw new Error(`render the docs: "${section.heading}" has ${blocks.length} code blocks, not ${labels.length}`)
   }
 

@@ -1,5 +1,5 @@
+import { escapeHtml } from './html'
 import { iconCredit, renderIcon } from './icons'
-import { escapeHtml } from './markdown'
 import { renderMethod } from './method'
 import type { NavigationGroup, NavigationPage } from './navigation'
 import type { PageSection } from './page'

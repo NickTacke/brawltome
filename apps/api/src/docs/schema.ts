@@ -1,4 +1,4 @@
-import { escapeHtml } from './markdown'
+import { escapeHtml } from './html'
 
 export type Schema = {
   type?: string

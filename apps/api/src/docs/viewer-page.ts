@@ -61,7 +61,8 @@ const usedElsewhere = new Set(['Install', 'Example', 'Props'])
 export async function renderViewerPage(readme: string, markdown: Markdown): Promise<PageContent> {
   const { opening, sections } = readReadme(readme)
   const [title, lead] = opening.split('\n\n')
-  const groups = sectionNamed(sections, 'Props').subsections
+  const props = sectionNamed(sections, 'Props')
+  const groups = props.subsections
   const others = sections.filter((section) => !usedElsewhere.has(section.heading))
   const more = [...others, ...sectionNamed(sections, 'Example').subsections]
   const propFolds = groups.map((group) => renderFold(group, propNamesIn(group), markdown))
@@ -73,7 +74,7 @@ export async function renderViewerPage(readme: string, markdown: Markdown): Prom
 ${player}
 ${renderSetup(sections, markdown)}
 <div class="lookup">
-<section>${h2(headings.props)}${propFolds.join('')}</section>
+<section>${h2(headings.props)}${markdown.block(props.text).html}${propFolds.join('')}</section>
 <section>${h2(headings.more)}${moreFolds.join('')}</section>
 </div>`
 
