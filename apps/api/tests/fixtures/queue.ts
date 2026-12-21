@@ -30,6 +30,8 @@ import {
   defaultDeepCrawlSlicePages,
   readAppliedLeaderboardEffects,
 } from '@brawltome/ranking'
+import type { StatisticsJobDependencies } from '@brawltome/statistics'
+import { createStatisticsJobs } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
 import { sql } from 'drizzle-orm'
 import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
@@ -38,9 +40,8 @@ import type {
   WorkerClanDependencies,
   WorkerEsportsDependencies,
   WorkerPlayerDependencies,
-  WorkerStatisticsDependencies,
 } from '../../src/worker/job-list'
-import { createStatisticsJobs, createWorkerJobs } from '../../src/worker/job-list'
+import { createWorkerJobs } from '../../src/worker/job-list'
 
 type DiscoveryEffectChecks = DiscoveryJobDependencies['checks']
 
@@ -76,8 +77,8 @@ export const idlePlayerDependencies: WorkerPlayerDependencies = {
   verifyName: async () => undefined,
 }
 
-export const idleStatisticsDependencies: WorkerStatisticsDependencies = {
-  statistics: {} as WorkerStatisticsDependencies['statistics'],
+export const idleStatisticsDependencies: StatisticsJobDependencies = {
+  statistics: {} as StatisticsJobDependencies['statistics'],
   sourceAdmission: { admitSource: async () => ({ outcome: 'admitted' }) },
   collectEvidence: async () => {
     throw new Error('this test never collects Statistics evidence')
@@ -133,8 +134,8 @@ export function createLeaderboardTestJob(
 
 // the worker's four Statistics jobs, for tests that run one against real stores
 export function createStatisticsTestJobs(
-  statistics: WorkerStatisticsDependencies['statistics'],
-  overrides: Partial<WorkerStatisticsDependencies> = {},
+  statistics: StatisticsJobDependencies['statistics'],
+  overrides: Partial<StatisticsJobDependencies> = {},
 ): Array<JobDefinition<unknown>> {
   return createStatisticsJobs({ ...idleStatisticsDependencies, statistics, ...overrides })
 }
