@@ -24,6 +24,8 @@ export type StoryKo = {
   code: string
   weapon: string | null
   opening: StoryOpening | null
+  // when the killing hit landed, where the flight to the blast line is drawn from
+  flightFromMs: number
 }
 
 // a stop on the way through the match, in the order they happened: an opening with everything it led to, or a KO no
@@ -57,6 +59,11 @@ export type MatchStory = {
 
 type Insights = MatchInsights['insights']
 
+// a flight with no hit behind it still shows the fall
+const fallShownMs = 1500
+// a hit longer ago than this didn't send them out
+const longestFlightMs = 6000
+
 function readOpenings(insights: Insights): StoryOpening[] {
   return insights.punishes.map((punish, index) => ({
     index,
@@ -75,6 +82,13 @@ function readOpenings(insights: Insights): StoryOpening[] {
   }))
 }
 
+// the last hit the player took before going out, whether or not an opening is credited with the KO
+function killingHitMs(insights: Insights, victim: number, koMs: number): number | null {
+  const last = insights.stage.marks.hits.findLast((hit) => hit.target === victim && hit.timeMs <= koMs)
+
+  return last && koMs - last.timeMs <= longestFlightMs ? last.timeMs : null
+}
+
 function readKos(insights: Insights, openings: StoryOpening[]): StoryKo[] {
   return insights.knockouts.map((knockout) => ({
     timeMs: knockout.timeMs,
@@ -84,6 +98,8 @@ function readKos(insights: Insights, openings: StoryOpening[]): StoryKo[] {
     code: knockout.move ? moveCode(knockout.move) : 'sd',
     weapon: knockout.weapon,
     opening: knockout.punishIndex === null ? null : (openings[knockout.punishIndex] ?? null),
+    flightFromMs:
+      killingHitMs(insights, knockout.victim, knockout.timeMs) ?? Math.max(knockout.timeMs - fallShownMs, 0),
   }))
 }
 

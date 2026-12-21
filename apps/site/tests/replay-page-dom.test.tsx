@@ -119,6 +119,15 @@ describe('the match page with ?page=new', () => {
     expect(container.querySelector('.btv canvas')).not.toBeNull()
   })
 
+  test('has a picture of every KO in the list', async () => {
+    await open(match)
+
+    const kos = match.insights?.insights.knockouts ?? []
+
+    expect(kos.length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('aside canvas[aria-label^="KO at"]')).toHaveLength(kos.length)
+  })
+
   test('keeps the page round a replay that cannot be played', async () => {
     await open({ ...match, timelinePath: null })
 
@@ -132,7 +141,7 @@ describe('the match page with ?page=new', () => {
 
     // only the time: no picture that never comes, and no damage read from nowhere
     expect(seekLine()?.textContent).toContain('0:00')
-    expect(seekLine()?.querySelector('canvas')).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
   })
 
   test('says so while the match is drawn, and when that failed', async () => {

@@ -1,18 +1,24 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { formatDamage, momentClock } from '../../match-format'
 import { damageTextColour } from '../../match-styles'
 import type { StoryHit, StoryMoment } from '../match-story'
 import { killingHitsOf } from '../match-story'
+import type { MatchReplay } from '../replay/match-replay'
+import { momentPictureOf } from '../replay/moment-picture'
+import { StillPicture } from '../replay/StillPicture'
 import { MoveChips } from './MoveChips'
 
 type MomentRowProps = {
   moment: StoryMoment
   players: SummaryPlayer[]
+  replay: MatchReplay | null
   isCurrent: boolean
   // how many of its hits have landed, for the one being played
   landed: number | null
+  // one that took a stock always has its picture
+  hasPicture: boolean
   onPlay: (moment: StoryMoment) => void
 }
 
@@ -33,6 +39,13 @@ function nameOf(moment: StoryMoment, players: SummaryPlayer[]): string {
   return `${momentClock(moment.startMs)}, ${attacker} hits ${victim}: ${moves}, ${outcome}`
 }
 
+function MomentPicture({ moment, replay }: { moment: StoryMoment; replay: MatchReplay | null }) {
+  const picture = useMemo(() => (replay ? momentPictureOf(replay, moment) : () => null), [replay, moment])
+  const label = moment.ko ? `KO at ${formatDamage(moment.ko.damage)}` : `The ${hitsOf(moment)[0]?.code ?? 'hit'}`
+
+  return <StillPicture picture={picture} label={label} className="mb-1.5 h-36 max-lg:h-32" />
+}
+
 function KoDamage({ koDamage }: { koDamage: number }) {
   return (
     <span className="flex shrink-0 items-baseline gap-1.5 leading-none">
@@ -44,8 +57,10 @@ function KoDamage({ koDamage }: { koDamage: number }) {
   )
 }
 
-// an opening as its moves and its damage, or the damage they went out at
-export const MomentRow = memo(function MomentRow({ moment, players, isCurrent, landed, onPlay }: MomentRowProps) {
+// an opening as its moves and its damage; one that took a stock has its picture over it
+export const MomentRow = memo(function MomentRow(props: MomentRowProps) {
+  const { moment, players, isCurrent, landed, onPlay } = props
+  const isPictured = props.hasPicture || moment.ko !== null
   const actor = players.find((player) => player.slot === (moment.attacker ?? moment.victim))
 
   return (
@@ -55,8 +70,9 @@ export const MomentRow = memo(function MomentRow({ moment, players, isCurrent, l
       aria-current={isCurrent}
       aria-label={nameOf(moment, players)}
       onClick={() => onPlay(moment)}
-      className={`block w-full cursor-pointer rounded-md px-2 py-1.5 text-left transition-colors ${isCurrent ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}
+      className={`block w-full cursor-pointer rounded-md px-2 text-left transition-colors ${isPictured ? 'py-2' : 'py-1.5'} ${isCurrent ? 'bg-white/[0.09]' : 'hover:bg-white/[0.05]'}`}
     >
+      {isPictured ? <MomentPicture moment={moment} replay={props.replay} /> : null}
       <span className="flex items-start gap-2.5">
         <span
           className={`w-8 shrink-0 text-xs leading-6 tabular-nums ${isCurrent ? 'font-semibold text-strong' : 'text-soft'}`}
