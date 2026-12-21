@@ -34,7 +34,12 @@ describe.skipIf(!connectionString)('replays over /v1', () => {
     sessionToken = signIn.sessionToken
 
     // the operator may upload any replay, so the test needs no Steam check
-    const runtime = { database, logger: silentLogger, objectStore, replayOperatorAccountIds: [signIn.account.id] }
+    const runtime = {
+      database,
+      logger: silentLogger,
+      replays: { files: objectStore, art: null, operatorAccountIds: [signIn.account.id], isOpen: false },
+    }
+
     const router = createOrpcRouter([...accountsTestModules, replaysModule], runtime, {})
 
     app = new Hono()

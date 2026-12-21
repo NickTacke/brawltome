@@ -61,8 +61,8 @@ key is checked.
 ## What it needs
 
 - `replays`, for storing and queueing files, reading where they stand, and where a match's art is served.
-- `replayArt` on the module runtime, when the process has an art bucket. Without one every parse reads as having
-  no art.
+- `replays.files` and `replays.art` on its runtime, which takes replays' part (`ReplaysRuntime`). Without an art
+  bucket every parse reads as having no art.
 - The API reads the bearer token into the request context (`apiKey`).
 - `replayApi.admitApiClient` on its runtime (`ReplayApiRuntime`): request-admission's `api-client` actor, which counts
   the request against the client's `request_limit_per_window`. The window is request-admission's, 15 minutes, and is

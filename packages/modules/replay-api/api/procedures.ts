@@ -92,21 +92,21 @@ const gzippedJsonOutput = z.object({
 
 // what the sites we invite call with their key, server to server
 export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
-  const { database, replayApi } = runtime
+  const { database, replays, replayApi } = runtime
 
   function objectStore(): ObjectStore {
-    if (!runtime.objectStore) {
+    if (!replays.files) {
       throw new Error('replay-api needs an object store, and this process has none')
     }
 
-    return runtime.objectStore
+    return replays.files
   }
 
   // a process without an art bucket draws nothing, and then every parse reads as having no art
   const artDeps = {
     database,
-    artStore: runtime.replayArt?.store ?? null,
-    artBaseUrl: runtime.replayArt?.baseUrl ?? null,
+    artStore: replays.art?.store ?? null,
+    artBaseUrl: replays.art?.baseUrl ?? null,
   }
 
   // a done parse carries its art, and reading it queues the export of a match nobody asked art of yet

@@ -28,6 +28,7 @@ function without<TModule extends BrawltomeModule>(modules: readonly TModule[], l
 const runtime: ApiRuntime = {
   database: {} as Database,
   logger: silentLogger,
+  replays: { files: null, art: null, operatorAccountIds: [], isOpen: false },
   replayApi: { admitApiClient: async () => ({ outcome: 'admitted' }) },
 }
 
@@ -156,7 +157,7 @@ describe('oRPC router built from a module list', () => {
     const sharedRuntime: ModuleRuntime = { database: {} as Database, logger: silentLogger }
 
     // @ts-expect-error replay-api's procedures need runtime.replayApi
-    createOrpcRouter(apiModules, sharedRuntime, {})
+    createOrpcRouter(apiModules, { ...sharedRuntime, replays: runtime.replays }, {})
 
     const router = createOrpcRouter([clanModule], sharedRuntime, {})
 
