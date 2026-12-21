@@ -25,8 +25,8 @@ export function useViewerKeys(
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      // a widget on the page that handled the key itself keeps it
-      if (event.defaultPrevented) {
+      // a widget in the page's own content that handled the key keeps it
+      if (event.defaultPrevented && isInPageContent(event.target)) {
         return
       }
 
@@ -52,4 +52,8 @@ export function useViewerKeys(
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [rootRef, isEnabled, onActionRef])
+}
+
+function isInPageContent(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest('.btv-page') !== null
 }

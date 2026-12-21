@@ -103,7 +103,7 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | `aspectRatio` | `number` | `16 / 9` | the stage's width over its height; the width follows the parent. The control bar adds 48 px below it, and `children` their own height |
 | `onSeek` | `(step: number) => void` | | a seek the viewer's own controls or keys made: the track, a key, a marker, play at the end starting again. With the step it moved to, or asked for through `onStepChange` when the page owns the step, and before `onMarkerSelect`. Not the clock, nor the handle's calls |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
-| `children` | `ReactNode` | | the page's own content, under the control bar inside the viewer, so it goes fullscreen with it. In fullscreen the stage shrinks to leave room for it, and content taller than 40% of the screen scrolls. It mounts again when the viewer goes from a waiting state to playing, so keep state that must last in the page |
+| `children` | `ReactNode` | | the page's own content, under the control bar inside the viewer, so it goes fullscreen with it. In fullscreen the stage shrinks to leave room for it, and content taller than 40% of the screen scrolls. It mounts again when the viewer changes state (waiting, playing, failed, Try again, a new `src`), so keep state that must last in the page |
 | `className`, `style` | | | on the outer element |
 
 Each value with a `default…` prop can be left to the viewer, or owned by the page: pass the value and its `on…Change`,

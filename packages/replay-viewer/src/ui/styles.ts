@@ -60,7 +60,7 @@ export const VIEWER_CSS = withFallbacks(`
 }
 .btv-canvas { display: block; width: 100%; height: 100%; }
 .btv-canvas[data-clickable='true'] { cursor: pointer; }
-.btv:fullscreen { justify-content: safe center; border-radius: 0; }
+.btv:fullscreen { justify-content: center; justify-content: safe center; border-radius: 0; }
 .btv:fullscreen .btv-stage {
   width: min(100%, calc((100vh - var(--btv-reserved)) * var(--btv-aspect))); margin: 0 auto; border-radius: 0;
 }

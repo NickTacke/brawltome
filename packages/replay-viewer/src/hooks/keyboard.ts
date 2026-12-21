@@ -114,7 +114,7 @@ function isTypedInto(target: HTMLElement): boolean {
 }
 
 // keys a focused control handles itself: a field all of them, a button or checkbox Space and Enter, a select its
-// arrows, the track or a range its slider keys
+// arrows, the track or a range its slider keys, a radio its arrows
 function isOwnKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof HTMLElement)) {
     return false
@@ -132,12 +132,16 @@ function isOwnKey(target: EventTarget | null, key: string): boolean {
 
   const isPress = key === ' ' || key === 'Enter'
 
-  if (target instanceof HTMLButtonElement || target instanceof HTMLSelectElement) {
-    return isPress || (target instanceof HTMLSelectElement && key.startsWith('Arrow'))
+  if (target instanceof HTMLSelectElement) {
+    return isPress || key.startsWith('Arrow')
+  }
+
+  if (target instanceof HTMLButtonElement) {
+    return isPress
   }
 
   if (target instanceof HTMLInputElement) {
-    return isPress
+    return isPress || (target.type === 'radio' && key.startsWith('Arrow'))
   }
 
   return false

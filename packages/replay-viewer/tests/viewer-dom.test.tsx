@@ -1205,13 +1205,14 @@ describe('the page inside the frame', () => {
     expect(button('Play')).toBeDefined()
   })
 
-  test('a range, a date or a widget that handles a key keeps it; a checkbox passes the shortcuts on', () => {
+  test('a range, a date, a radio or a widget that handles a key keeps it; a checkbox passes the shortcuts on', () => {
     const { handle } = render({
       children: (
         <>
           <input type="range" aria-label="Zoom" />
           <input type="date" aria-label="Day" />
           <div role="tablist" tabIndex={0} onKeyDown={(event) => event.preventDefault()} />
+          <input type="radio" aria-label="Lane" />
           <input type="checkbox" aria-label="Lanes" />
         </>
       ),
@@ -1227,7 +1228,7 @@ describe('the page inside the frame', () => {
       element.focus()
     }
 
-    for (const selector of ['input[type="range"]', 'input[type="date"]', '[role="tablist"]']) {
+    for (const selector of ['input[type="range"]', 'input[type="date"]', '[role="tablist"]', 'input[type="radio"]']) {
       focusOn(selector)
       press('ArrowRight')
     }
@@ -1236,6 +1237,22 @@ describe('the page inside the frame', () => {
 
     focusOn('input[type="checkbox"]')
     press('ArrowRight')
+
+    expect(stepOf(handle)).toBeGreaterThan(0)
+  })
+
+  test('a key the page blocks outside the viewer still reaches the viewer', () => {
+    const { handle } = render()
+    const blockScroll = (event: KeyboardEvent) => event.preventDefault()
+
+    document.addEventListener('keydown', blockScroll, { capture: true })
+
+    try {
+      button('Play').focus()
+      press('ArrowRight')
+    } finally {
+      document.removeEventListener('keydown', blockScroll, { capture: true })
+    }
 
     expect(stepOf(handle)).toBeGreaterThan(0)
   })
