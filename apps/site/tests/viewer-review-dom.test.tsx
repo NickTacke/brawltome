@@ -230,7 +230,7 @@ describe('a review on the viewer', () => {
     expect(lastAsked().step).toBe(Math.round((50_640 + 60) / 16))
   })
 
-  test('N, P and R step between the stops and Esc leaves, while the viewer is kept from them', async () => {
+  test('N, P and R step between the stops, kept from the viewer, and Esc leaves', async () => {
     const reachedWindow: string[] = []
     const onWindow = (event: KeyboardEvent) => reachedWindow.push(event.key)
 
@@ -260,7 +260,7 @@ describe('a review on the viewer', () => {
     press('n')
 
     expect(asked).toHaveLength(4)
-    expect(reachedWindow).toEqual(['n'])
+    expect(reachedWindow).toEqual(['Escape', 'n'])
 
     window.removeEventListener('keydown', onWindow)
   })

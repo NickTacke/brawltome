@@ -48,6 +48,18 @@ afterAll(async () => {
   }
 })
 
+function settleFor(ms: number): Promise<void> {
+  return act(async () => {
+    await new Promise((settle) => {
+      setTimeout(settle, ms)
+    })
+  })
+}
+
+function buttonNamed(root: ParentNode, name: string): HTMLButtonElement | undefined {
+  return [...root.querySelectorAll('button')].find((button) => button.textContent?.trim() === name)
+}
+
 describe('the match page playing a loaded replay in the viewer', () => {
   test('mounts the player once the timeline is in, without rendering again and again', async () => {
     const container = document.createElement('div')
@@ -57,13 +69,38 @@ describe('the match page playing a loaded replay in the viewer', () => {
 
     await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
 
-    await act(async () => {
-      await new Promise((settle) => {
-        setTimeout(settle, 20)
-      })
-    })
+    await settleFor(20)
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
+
+    await act(async () => root.unmount())
+    container.remove()
+  })
+
+  test('Esc that closes the View menu keeps the review on', async () => {
+    const container = document.createElement('div')
+    const root: Root = createRoot(container)
+
+    document.body.append(container)
+
+    await act(async () => root.render(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isViewer />))
+    await settleFor(20)
+    await act(async () => buttonNamed(container, 'Review')?.click())
+
+    const view = container.querySelector<HTMLButtonElement>('.btv-view-button')
+
+    await act(async () => view?.click())
+
+    const choice = container.querySelector<HTMLButtonElement>('.btv-choice')
+
+    choice?.focus()
+
+    await act(async () => {
+      choice?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    })
+
+    expect(view?.getAttribute('aria-expanded')).toBe('false')
+    expect(buttonNamed(container, 'Review')?.getAttribute('aria-pressed')).toBe('true')
 
     await act(async () => root.unmount())
     container.remove()

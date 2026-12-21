@@ -32,7 +32,8 @@ function isReplayKey(frame: HTMLElement, wasClickedLast: boolean): boolean {
 }
 
 // during a review N and P step between the stops, R plays the stop again and Esc leaves. they are taken before the
-// viewer sees them, as its N and P count from the clock rather than the stop
+// viewer sees them, as its N and P count from the clock rather than the stop. Esc waits for the bubble, so an open
+// View menu that keeps its Escape closes without leaving the review
 export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review: ViewerReviewMode) {
   const reviewRef = useRef(review)
 
@@ -47,7 +48,7 @@ export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review
       wasClickedLast = event.target instanceof Node && frameRef.current?.contains(event.target) === true
     }
 
-    const onKeyDown = (event: KeyboardEvent) => {
+    const take = (event: KeyboardEvent) => {
       const frame = frameRef.current
       const action = frame && isReplayKey(frame, wasClickedLast) ? reviewActionOf(reviewRef.current, event) : undefined
 
@@ -60,12 +61,26 @@ export function useReviewKeys(frameRef: RefObject<HTMLDivElement | null>, review
       action()
     }
 
+    const onKeyDownCapture = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') {
+        take(event)
+      }
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        take(event)
+      }
+    }
+
     window.addEventListener('pointerdown', onPointerDown)
-    window.addEventListener('keydown', onKeyDown, { capture: true })
+    window.addEventListener('keydown', onKeyDownCapture, { capture: true })
+    window.addEventListener('keydown', onKeyDown)
 
     return () => {
       window.removeEventListener('pointerdown', onPointerDown)
-      window.removeEventListener('keydown', onKeyDown, { capture: true })
+      window.removeEventListener('keydown', onKeyDownCapture, { capture: true })
+      window.removeEventListener('keydown', onKeyDown)
     }
   }, [frameRef])
 }
