@@ -16,6 +16,7 @@ import type { FixedPageSlug } from './paths'
 import { pathOf } from './paths'
 import { renderArea } from './reference'
 import { renderRows } from './rows'
+import { renderViewerPage } from './viewer-page'
 
 const linkTargets: Record<string, string> = {
   'https://api.brawltome.app/docs': '/docs',
@@ -48,7 +49,7 @@ async function renderFixedPages(
     '': renderOverview(document.info.description ?? '', areas, markdown),
     'guides/replays': renderGuide(replaysGuide, markdown),
     'api-client': renderReadme(markdown, readmes['api-client']),
-    'replay-viewer': renderReadme(markdown, readmes['replay-viewer']),
+    'replay-viewer': await renderViewerPage(withoutLicense(readmes['replay-viewer']), markdown),
     'replay-core': renderReadme(markdown, readmes['replay-core']),
   }
 }

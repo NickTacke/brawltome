@@ -48,7 +48,7 @@ describe('docs pages', () => {
     for (const path of await listPagePaths()) {
       const { html } = await fetchPage(path)
 
-      expect(html).not.toMatch(/<script[^>]+src=/)
+      expect(html).not.toMatch(/<script[^>]+src="https?:/)
       expect(html).not.toMatch(/<link[^>]+href="https?:/)
       expect(html).not.toMatch(/<img[^>]+src="https?:/)
     }

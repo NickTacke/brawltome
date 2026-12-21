@@ -1,4 +1,9 @@
 {
   "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // the replay viewer's packages import their own files with their .ts extension, which tsc only allows without emitting
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
   "include": ["src", "tests"]
 }

@@ -1,0 +1,46 @@
+import type { ReplayPlayerInput } from '@brawltome/replay-viewer'
+
+// the match the viewer's demo and the stills show, read as a file like the package READMEs
+const demoReplay = new URL('../../../../../packages/replay-viewer/demo/public/duel.replay.json.gz', import.meta.url)
+
+const standInNames = ['Player A', 'Player B']
+
+type ExampleReplay = { match: { players: ReplayPlayerInput[] } }
+
+function isReplay(value: unknown): value is ExampleReplay {
+  return typeof value === 'object' && value !== null && 'state' in value && value.state === 'ready'
+}
+
+// the match is a real one, so its players get stand-in names
+function withStandInNames(replay: ExampleReplay): ExampleReplay {
+  const players = replay.match.players.map((player, index) => ({
+    ...player,
+    name: standInNames[index],
+    brawlhallaId: index + 1,
+  }))
+
+  return { ...replay, match: { ...replay.match, players } }
+}
+
+async function readExampleReplay(): Promise<Uint8Array<ArrayBuffer>> {
+  const packed = await Bun.file(demoReplay).bytes()
+  const replay: unknown = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(packed)))
+
+  if (!isReplay(replay)) {
+    throw new Error(`read the docs player's match: ${demoReplay.pathname} is not a ready replay`)
+  }
+
+  return Bun.gzipSync(JSON.stringify(withStandInNames(replay)))
+}
+
+let exampleReplay: Promise<Uint8Array<ArrayBuffer>> | undefined
+
+// gzipped JSON, read once, when a reader first plays it
+export function loadExampleReplay(): Promise<Uint8Array<ArrayBuffer>> {
+  exampleReplay ??= readExampleReplay().catch((error: unknown) => {
+    exampleReplay = undefined
+    throw error
+  })
+
+  return exampleReplay
+}

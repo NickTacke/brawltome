@@ -11,9 +11,9 @@ export type NavigationGroup = { title: string; pages: NavigationPage[] }
 
 function listPageEntries(group: NavigationGroup, page: NavigationPage): SearchEntry[] {
   const path = pathOf(page.slug)
-  const { title, sections } = page.content
+  const { title, sections, folds = [] } = page.content
 
-  const sectionEntries = sections.map((section) => ({
+  const sectionEntries = [...sections, ...folds].map((section) => ({
     href: `${path}#${section.id}`,
     title: section.text,
     context: title,

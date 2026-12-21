@@ -109,7 +109,7 @@ export function renderLayout(input: LayoutInput): string {
 <link rel="icon" href="${logoPath}">
 <link rel="preload" href="${fontPaths.latin}" as="font" type="font/woff2" crossorigin>
 <meta name="description" content="The BrawlTome API: Brawlhalla data for your own site, as JSON over HTTPS.">
-<style>${styles}</style>
+<style>${styles}${content.styles ?? ''}</style>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>

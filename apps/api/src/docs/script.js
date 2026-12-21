@@ -256,6 +256,15 @@ function addAnswerFoot(example) {
   example.querySelector('.code-block').append(foot)
 }
 
+// a link to something folded away opens it
+function openLinkedFold() {
+  const target = document.getElementById(location.hash.slice(1))
+
+  if (target instanceof HTMLDetailsElement) {
+    target.open = true
+  }
+}
+
 function closeMenuOnLinkClick() {
   const toggle = document.querySelector('.menu-toggle')
 
@@ -272,6 +281,8 @@ if (navigator.clipboard) {
 
 document.querySelectorAll('.code-tabs').forEach(addTabs)
 document.querySelectorAll('.answer-example').forEach(addAnswerFoot)
+openLinkedFold()
+window.addEventListener('hashchange', openLinkedFold)
 watchSections()
 addSearch(document.querySelector('dialog.search'))
 closeMenuOnLinkClick()

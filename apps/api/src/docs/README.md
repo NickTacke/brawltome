@@ -8,12 +8,14 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/guides/replays`: `content/guides/replays.md`.
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
     `/docs/reference` goes to the only area, or to the list on the overview once there are more.
-  - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: `packages/*/README.md` as they are in this
-    repository.
+  - `/docs/api-client`, `/docs/replay-core`: `packages/*/README.md` as they are in this repository.
+  - `/docs/replay-viewer`: that package's README, arranged around a player you can try.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
   The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
-  The pages load nothing from another host.
+  The pages load nothing from another host, but for the match on the viewer's page: its art comes from
+  `art.brawltome.app` once a reader plays it.
+- Depends, for that page only, on `@brawltome/replay-viewer` and React.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
 overview with no change here. A new area needs an icon in `areaIcons` in `icons.ts`, or the render fails. A new
@@ -31,6 +33,20 @@ its own block under them. A fence can name its label after the language: ` ```ts
 ` ```embed areas ` stands for a part made in code, here the list of areas. A table ends the row and takes one of its own, wider than
 the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
 first `---` line are numbered steps.
+
+The viewer's page (`viewer-page.ts`) cuts its README into sections (`readme-sections.ts`): the code under "Set it up",
+each group of props and every other section in a fold of its own. The README stays the only place to edit; a new `##`
+section needs a hint in `hints`, or the render fails. The search finds a fold, and a link to one opens it.
+
+The player on it (`player/`) is a React component drawn on the server over a still. The browser gets the same
+component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first
+rendered, so the image needs no build step. The match, about 13 MB with its art, loads on the first click. It is the
+viewer demo's 1v1 with stand-in names, and `firstStep` in `settings.ts` has to be the step of the `viewer` still. A
+new match also needs new steps in `moments`. The code beside it says what a page would write to get the viewer as it
+is set, with only what differs from the defaults.
+
+A table with Prop, Call or Property over its first column is a list of things to look up (`entry-table.ts`): the name
+and type on the left, what it does and its default on the right.
 
 A package page is mostly text and tables, so it uses section rows (`readme` in the styles): each `##` and `###`
 heading starts a row, with its text in a narrow column and its tables and code stacked in a wide one. Text that
