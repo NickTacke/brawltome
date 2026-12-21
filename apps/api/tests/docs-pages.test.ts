@@ -54,7 +54,7 @@ describe('docs pages', () => {
     }
   })
 
-  test('serves every picture a page shows, and shows every still it serves', async () => {
+  test('serves every picture a page shows, and has a page or README for every still', async () => {
     const shown = new Set<string>()
 
     for (const path of await listPagePaths()) {
@@ -74,7 +74,11 @@ describe('docs pages', () => {
       expect(response.headers.get('content-type')).toBe('image/webp')
     }
 
-    expect([...shown].sort()).toEqual(stills.map((still) => still.path).sort())
+    // npm shows the README's pictures too, from here
+    const readme = await Bun.file(new URL('../../../packages/replay-viewer/README.md', import.meta.url)).text()
+    const isUsed = (path: string) => shown.has(path) || readme.includes(`https://api.brawltome.app${path})`)
+
+    expect(stills.map((still) => still.path).filter((path) => !isUsed(path))).toEqual([])
   })
 
   test('refuses a picture there is no still for', () => {

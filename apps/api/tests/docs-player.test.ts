@@ -89,45 +89,59 @@ describe('the code beside the player', () => {
 })
 
 describe('the viewer page', () => {
-  test('puts every section of the README on the page', async () => {
-    const html = await viewerPage()
-    const readme = await Bun.file(new URL('../../../packages/replay-viewer/README.md', import.meta.url)).text()
-    const { sections } = readReadme(readme)
-    const folded = sections.filter((section) => !['Install', 'Example', 'Props', 'License'].includes(section.heading))
+  const readmeFile = Bun.file(new URL('../../../packages/replay-viewer/README.md', import.meta.url))
+  const optionsFile = Bun.file(new URL('../src/docs/content/viewer/options.md', import.meta.url))
 
-    for (const { heading } of [...folded, ...sectionNamed(sections, 'Props').subsections]) {
-      expect(html).toContain(`<span class="fold-title">${heading}</span>`)
-    }
+  test('has an option for every prop, call and colour in the README', async () => {
+    const { sections } = readReadme(await readmeFile.text())
+    const options = await optionsFile.text()
+    const firstCells = (text: string) => [...text.matchAll(/^\| (`[^|]+`) \|/gm)].map(([, cell]) => cell)
+    const namesIn = (cell: string) => [...cell.matchAll(/`([\w-]+)[^`]*`/g)].map(([, name]) => name)
+    const propGroups = sectionNamed(sections, 'Props').subsections
+
+    const props = propGroups.flatMap(({ text }) => firstCells(text)).map(namesIn)
+    const calls = firstCells(sectionNamed(sections, 'Handle').text).flatMap(namesIn)
+    const colours = firstCells(sectionNamed(sections, 'Styling').text).flatMap(namesIn)
+
+    expect([props.length > 0, calls.length > 0, colours.length > 0]).toEqual([true, true, true])
+
+    // a prop with a default and a change event is one option, under its default
+    const missingProps = props.filter((names) => !names.some((name) => new RegExp(`^  ${name}\\b`, 'm').test(options)))
+    const missingCalls = calls.filter((name) => !options.includes(`viewer.${name}(`))
+    const missingColours = colours.filter((name) => !options.includes(`  ${name}: `))
+
+    expect([missingProps, missingCalls, missingColours]).toEqual([[], [], []])
+  })
+
+  test('shows an option as code beside its note, and a colour with a swatch', async () => {
+    const html = await viewerPage()
+    const list = html.slice(html.indexOf('<div class="options">'), html.indexOf('</main>'))
+
+    expect(list).toMatch(/defaultPlaying<\/span><\/span><\/code><span>play right away<\/span>/)
+    expect(list).toContain('<i class="swatch" style="background: #0f1012"></i>behind the stage and the bar')
+    expect(list).not.toContain(' // ')
+    expect(list).not.toContain('&lt;ReplayViewer')
   })
 
   test('has a target for every link within it', async () => {
     const main = /<main[\s\S]*<\/main>/.exec(await viewerPage())?.[0] ?? ''
     const targets = [...main.matchAll(/href="#([^"]+)"/g)].map(([, id]) => id)
 
-    expect(targets).toContain('overlays')
+    expect(targets).toContain('mark-moments')
 
     for (const id of targets) {
       expect(main).toContain(`id="${id}"`)
     }
   })
 
-  test('lists its folds in the search, not in the sidebar', async () => {
+  test('lists its tasks in the search, not in the sidebar', async () => {
     const html = await viewerPage()
     const sidebar = html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
     const search = html.slice(html.indexOf('<dialog class="search"'), html.indexOf('</dialog>'))
 
-    expect(sidebar).toContain('/docs/replay-viewer#props')
-    expect(sidebar).not.toContain('/docs/replay-viewer#keyboard')
-    expect(search).toContain('/docs/replay-viewer#keyboard')
-  })
-
-  test('shows a prop with its whole type, its default and what goes with it', async () => {
-    const html = await viewerPage()
-    const entry = html.slice(html.indexOf('<code>overlays</code>', html.indexOf('id="view"')))
-
-    expect(entry).toContain('<div class="entry-type">Partial&lt;Overlays&gt;</div>')
-    expect(entry).toContain('Goes with <code>defaultOverlays</code> and <code>onOverlaysChange</code>')
-    expect(html).toContain('<i class="swatch" style="background: #0f1012"></i><code>#0f1012</code>')
+    expect(sidebar).toContain('/docs/replay-viewer#every-option')
+    expect(sidebar).not.toContain('/docs/replay-viewer#use-the-keyboard')
+    expect(search).toContain('/docs/replay-viewer#use-the-keyboard')
   })
 })
 

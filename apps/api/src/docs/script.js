@@ -265,27 +265,44 @@ function addAnswerFoot(example) {
   example.querySelector('.code-block').append(foot)
 }
 
-// a link to something folded away opens it
-function openFold(hash) {
-  const target = document.getElementById(hash.slice(1))
+// the tasks are one below the other until here; from now on the list shows one at a time
+function addTasks(group) {
+  const links = [...group.querySelectorAll('.task-list a')]
+  const tasks = [...group.querySelectorAll('.task')]
 
-  if (target instanceof HTMLDetailsElement) {
-    target.open = true
+  function show(hash) {
+    const picked = links.findIndex((link) => link.hash === hash)
+
+    if (picked === -1) {
+      return
+    }
+
+    links.forEach((link, index) => {
+      link.ariaCurrent = index === picked ? 'true' : null
+      tasks[index].hidden = index !== picked
+    })
   }
-}
 
-// a click counts by itself too: the address stays the same when the fold it names was closed again
-function openFoldsOnLinks() {
-  openFold(location.hash)
-  window.addEventListener('hashchange', () => openFold(location.hash))
+  // the page stays where it is, as the task appears beside the list
+  group.querySelector('.task-list').addEventListener('click', (event) => {
+    const link = event.target.closest('a')
 
-  document.addEventListener('click', (event) => {
-    const link = event.target.closest('a[href*="#"]')
-
-    if (link?.pathname === location.pathname) {
-      openFold(link.hash)
+    if (link && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault()
+      history.replaceState(null, '', link.hash)
+      show(link.hash)
     }
   })
+
+  window.addEventListener('hashchange', () => show(location.hash))
+  group.classList.add('shows-one')
+  show(links[0].hash)
+  show(location.hash)
+
+  // the task the address names was further down before the others were hidden
+  if (tasks.some((task) => !task.hidden && task.querySelector(`[id="${location.hash.slice(1)}"]`))) {
+    group.scrollIntoView()
+  }
 }
 
 function closeMenuOnLinkClick() {
@@ -304,7 +321,7 @@ if (navigator.clipboard) {
 
 document.querySelectorAll('.code-tabs').forEach(addTabs)
 document.querySelectorAll('.answer-example').forEach(addAnswerFoot)
-openFoldsOnLinks()
+document.querySelectorAll('.tasks').forEach(addTasks)
 watchSections()
 addSearch(document.querySelector('dialog.search'))
 closeMenuOnLinkClick()

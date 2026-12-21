@@ -1,4 +1,3 @@
-// only the viewer's page carries these
 export const playerStyles = `
 main .player-lead p { max-width: none; margin: 0; font-size: var(--text-subheading); color: var(--soft); }
 
@@ -30,33 +29,9 @@ main .player-note { margin: var(--space-8) 0 0; font-size: var(--text-small); li
 .player .code-head { flex: none; }
 .player pre.code { flex: 1; overflow: auto; }
 
-.setup, .setup > div:first-child, .lookup { display: grid; gap: var(--space-16); min-width: 0; }
-.setup { margin-top: var(--space-16); }
-.setup .code-block { margin: 0; min-width: 0; }
-
-.fold { border-top: 1px solid var(--hairline); scroll-margin-top: var(--below-bar); }
-.fold:last-child { border-bottom: 1px solid var(--hairline); }
-.fold summary { display: grid; grid-template-columns: 128px minmax(0, 1fr) var(--space-16); gap: var(--space-16); align-items: baseline; padding: var(--space-12) 0; font-size: var(--text-small); line-height: var(--leading-small); cursor: pointer; list-style: none; }
-.fold summary::-webkit-details-marker { display: none; }
-.fold summary::after { content: "+"; font-family: var(--mono); text-align: right; color: var(--soft); }
-.fold[open] summary::after { content: "\\2212"; }
-.fold summary:hover :is(.fold-title, code), .fold summary:hover::after { color: var(--strong); }
-.fold-title { font-weight: 500; color: var(--strong); }
-.fold-hint { color: var(--soft); }
-.fold-hint code { padding: 0; margin-right: var(--space-8); color: var(--soft); background: none; }
-.fold-body { padding: var(--space-4) 0 var(--space-24); }
-.fold-body > :first-child { margin-top: 0; }
-.fold-body > :last-child { margin-bottom: 0; }
-
-@media (min-width: 1180px) {
-  .setup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .setup > div:first-child { grid-template-rows: auto auto 1fr; }
-}
-
 @media (min-width: 1440px) {
   .player { grid-template-columns: minmax(0, 1fr) 420px; }
   .player > .code-block { grid-column: 1 / -1; }
-  .lookup { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-48); align-items: start; }
 }
 
 /* the code fills what the controls leave of the player's height, and scrolls rather than adding to it */

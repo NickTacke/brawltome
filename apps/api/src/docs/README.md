@@ -9,7 +9,8 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
     `/docs/reference` goes to the only area, or to the list on the overview once there are more.
   - `/docs/api-client`, `/docs/replay-core`: `packages/*/README.md` as they are in this repository.
-  - `/docs/replay-viewer`: that package's README, arranged around a player you can try.
+  - `/docs/replay-viewer`: a player you can try, how to set it up, `content/viewer/tasks.md` and
+    `content/viewer/options.md`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
   The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
@@ -34,10 +35,14 @@ its own block under them. A fence can name its label after the language: ` ```ts
 the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
 first `---` line are numbered steps.
 
-The viewer's page (`viewer-page.ts`) cuts its README into sections (`readme-sections.ts`): the code under "Set it up",
-each group of props and every other section in a fold of its own. The README stays the only place to edit; a new `##`
-section needs a hint in `hints`, and a new code block in Install, Example or Handle needs a label, or the render fails.
-Only two texts stay on npm: the opening's second paragraph and the lines between the example's code. The search finds a fold, and a link to one opens it.
+The viewer's page (`viewer-page.ts`) has four parts, split by lines. The title, the lead under it and the code under
+"Set it up" are cut from the package's README (`readme-sections.ts`), so a new code block in its Install or Example
+needs a label there, or the render fails. "What do you want to do?" (`viewer-tasks.ts`) is a list of tasks, each a
+sentence, its code and a picture of the result; the script shows one at a time, and without it they stand under each
+other. The search finds a task, and a link to one picks it. "Every option" (`viewer-options.ts`) is one line of code
+and a few words for each prop, call and colour. In `options.md` the words follow `//` on the code's own line; a line
+without them only completes the code and isn't shown. Types, defaults and exceptions stay in the README, which the
+page links to. A test fails when the README has a prop, call or colour the options miss.
 
 The player on it (`player/`) is a React component drawn on the server over a still. The browser gets the same
 component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first
@@ -46,8 +51,8 @@ viewer demo's 1v1 with stand-in names, and `firstStep` in `settings.ts` has to b
 new match also needs new steps in `moments`. The code beside it says what a page would write to get the viewer as it
 is set, with only what differs from the defaults.
 
-A table with Prop, Call or Property over its first column is a list of things to look up (`entry-table.ts`): the name
-and type on the left, what it does and its default on the right.
+A table with Call over its first column is a list of things to look up (`entry-table.ts`): the call on the left, what
+it does on the right.
 
 A package page is mostly text and tables, so it uses section rows (`readme` in the styles): each `##` and `###`
 heading starts a row, with its text in a narrow column and its tables and code stacked in a wide one. Text that
@@ -96,8 +101,8 @@ than below, and its bottom margin alone sets the gap to what follows. Every page
 title, for whoever lands there from search. The page title and the panel next to it line up under that name,
 `--page-top` from the top, and every page starts on the same left edge.
 
-`script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
-the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick, or a warning
+`script.js` is inlined into every page and adds the copy buttons, the tabs, the task list, the current section in the
+sidebar and the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick, or a warning
 when copying fails, from the `icon-*` templates in the page, so the script draws no icons of its own.
 
 Controls carry an icon where it says what they do: the search marks an endpoint by its method, an area by its icon,
