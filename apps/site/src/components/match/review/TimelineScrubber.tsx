@@ -102,7 +102,9 @@ export function TimelineScrubber({
   }
 
   function move(event: KeyboardEvent<HTMLDivElement>) {
-    const target = hasKeys ? keyTarget(event.key, timeMs, durationMs) : undefined
+    // an arrow with Alt is the browser's back and forward, with Cmd a jump in a field
+    const hasModifier = event.altKey || event.ctrlKey || event.metaKey
+    const target = hasKeys && !hasModifier ? keyTarget(event.key, timeMs, durationMs) : undefined
 
     if (target === undefined) {
       return

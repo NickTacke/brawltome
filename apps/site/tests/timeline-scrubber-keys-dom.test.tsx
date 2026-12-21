@@ -13,7 +13,11 @@ afterAll(async () => {
   await GlobalRegistrator.unregister()
 })
 
-function pressOn(hasKeys: boolean, keys: string[]): { seeks: number[]; prevented: boolean[] } {
+function pressOn(
+  hasKeys: boolean,
+  keys: string[],
+  modifiers: KeyboardEventInit = {},
+): { seeks: number[]; prevented: boolean[] } {
   const seeks: number[] = []
   const prevented: boolean[] = []
   const container = document.createElement('div')
@@ -36,7 +40,7 @@ function pressOn(hasKeys: boolean, keys: string[]): { seeks: number[]; prevented
   const slider = container.querySelector('[role="slider"]')
 
   for (const key of keys) {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+    const event = new KeyboardEvent('keydown', { ...modifiers, key, bubbles: true, cancelable: true })
 
     act(() => {
       slider?.dispatchEvent(event)
@@ -57,6 +61,15 @@ describe('the lanes scrubber keys', () => {
 
     expect(seeks).toEqual([6000, 4000, 15_000, 0, 0, 60_000])
     expect(prevented).toEqual([true, true, true, true, true, true, false])
+  })
+
+  test('leave a key with Alt, Ctrl or Cmd to the browser', () => {
+    const presses = [{ altKey: true }, { ctrlKey: true }, { metaKey: true }].map((modifiers) =>
+      pressOn(true, ['ArrowLeft'], modifiers),
+    )
+
+    expect(presses.flatMap((press) => press.seeks)).toEqual([])
+    expect(presses.flatMap((press) => press.prevented)).toEqual([false, false, false])
   })
 
   test('are left alone where the page moves the replay itself', () => {
