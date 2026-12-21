@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { busiestStretch, busyStep, hourText, stretchText, toLocalHours } from '../src/components/stats/busiest-hours'
-import { gamesBars, medianGames, shareFromGames } from '../src/components/stats/games-played'
+import { gamesGroups } from '../src/components/stats/games-played'
 import {
   ladderBars,
   ladderTiers,
@@ -124,16 +124,13 @@ describe('games played', () => {
     .with(15, 30)
     .with(301, 10)
 
-  test('groups players and keeps the busiest ones in the last bar', () => {
-    const bars = gamesBars(playersByGames)
-
-    expect(bars[0]).toEqual({ from: 10, players: 60 })
-    expect(bars[1]).toEqual({ from: 15, players: 30 })
-    expect(bars.at(-1)).toEqual({ from: 100, players: 10 })
-  })
-
-  test('finds the middle player and the share from a number of games up', () => {
-    expect(medianGames(playersByGames)).toBe(10)
-    expect(shareFromGames(playersByGames, 15)).toBeCloseTo(0.4)
+  test('groups players by their games and keeps the busiest ones in the last group', () => {
+    expect(gamesGroups(playersByGames)).toEqual([
+      { label: '10–19', share: 0.9 },
+      { label: '20–49', share: 0 },
+      { label: '50–99', share: 0 },
+      { label: '100–199', share: 0 },
+      { label: '200+', share: 0.1 },
+    ])
   })
 })
