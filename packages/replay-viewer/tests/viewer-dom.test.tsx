@@ -1642,6 +1642,12 @@ describe('fullscreen', () => {
     expect(barRule).not.toContain('rgb(0 0 0')
   })
 
+  test('the input display stays on the screen when nothing lies under the stage', () => {
+    const inputsRule = /:fullscreen \.btv-inputs \{[^}]*\}/.exec(VIEWER_CSS)?.[0]
+
+    expect(inputsRule).toContain('bottom: max(0px, ')
+  })
+
   test('scrolling the page content keeps the controls', () => {
     openPlaying()
 

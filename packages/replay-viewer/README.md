@@ -245,7 +245,7 @@ The viewer takes the page's font and reads these custom properties, set on it or
 
 | Property | Default | |
 | --- | --- | --- |
-| `--btv-background` | `#0f1012` | behind the stage and controls |
+| `--btv-background` | `#0f1012` | behind the stage and controls. Fullscreen fades its bar into it, so give it a solid colour |
 | `--btv-surface` | `rgba(15, 16, 18, 0.78)` | the play button and input panels over the stage |
 | `--btv-text` | `#e8e9ec` | |
 | `--btv-muted` | `#9a9ea8` | the total time, labels |
