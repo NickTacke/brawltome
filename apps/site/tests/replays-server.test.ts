@@ -1,7 +1,13 @@
 import { describe, expect, mock, test } from 'bun:test'
 import type { ReplayUploadResultContract } from '@brawltome/contracts'
 import { loadMatchesPage } from '../src/server/load-matches-page'
-import { loadMatch, servePlaybackTimeline, serveReplayFile, uploadForVisitor } from '../src/server/replay-data'
+import {
+  loadMatch,
+  serveMatchTimeline,
+  servePlaybackTimeline,
+  serveReplayFile,
+  uploadForVisitor,
+} from '../src/server/replay-data'
 import { apiUrl, useApiSettings } from './api-stub'
 
 type Call = { path: string; method: string; headers: Headers; body: BodyInit | null | undefined }
@@ -53,6 +59,7 @@ const matchDetail = {
   insights: null,
   art: { state: 'none' as const, manifestUrl: null, baseUrl: null },
   playbackPath: null,
+  timelinePath: null,
 }
 
 describe('uploading replays for a visitor', () => {
@@ -131,6 +138,32 @@ describe('reading matches', () => {
     stubApi(() => new Response(JSON.stringify({ code: 'GONE' }), { status: 410 }))
 
     expect((await serveReplayFile(matchDetail.id)).status).toBe(410)
+  })
+})
+
+describe('serving a match timeline for the replay viewer', () => {
+  useApiSettings()
+
+  const gzipped = Bun.gzipSync(JSON.stringify({ version: 5 }))
+
+  test('asks the api for the full timeline and passes it through like the playback one', async () => {
+    const calls = stubApi(
+      () => new Response(gzipped, { headers: { 'content-type': 'application/gzip', 'x-replays-open': 'true' } }),
+    )
+
+    const answer = await serveMatchTimeline(matchDetail.id, 'dev 1', '5', 'raw-session-token')
+
+    expect(calls[0]?.path).toBe(`/matches/${matchDetail.id}/timeline/dev%201/5`)
+    expect(calls[0]?.headers.get('x-visitor-session')).toBe('raw-session-token')
+    expect(answer.headers.get('content-encoding')).toBe('gzip')
+    expect(answer.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    expect(new Uint8Array(await answer.arrayBuffer())).toEqual(gzipped)
+  })
+
+  test('passes the api 404 through as 404', async () => {
+    stubApi(() => new Response(JSON.stringify({ code: 'NOT_FOUND' }), { status: 404 }))
+
+    expect((await serveMatchTimeline(matchDetail.id, 'dev-1', '5')).status).toBe(404)
   })
 })
 

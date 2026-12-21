@@ -29,6 +29,7 @@ import { Route as PatchImagesNameRouteImport } from './routes/patch-images.$name
 import { Route as PlayerIdRouteImport } from './routes/player.$id'
 import { Route as MatchIdReplayRouteImport } from './routes/match.$id.replay'
 import { Route as MatchIdPlaybackBuildVersionRouteImport } from './routes/match.$id.playback.$build.$version'
+import { Route as MatchIdTimelineBuildVersionRouteImport } from './routes/match.$id.timeline.$build.$version'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -131,6 +132,12 @@ const MatchIdPlaybackBuildVersionRoute =
     path: '/playback/$build/$version',
     getParentRoute: () => MatchIdRoute,
   } as any)
+const MatchIdTimelineBuildVersionRoute =
+  MatchIdTimelineBuildVersionRouteImport.update({
+    id: '/timeline/$build/$version',
+    path: '/timeline/$build/$version',
+    getParentRoute: () => MatchIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -153,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/player/$id': typeof PlayerIdRoute
   '/match/$id/replay': typeof MatchIdReplayRoute
   '/match/$id/playback/$build/$version': typeof MatchIdPlaybackBuildVersionRoute
+  '/match/$id/timeline/$build/$version': typeof MatchIdTimelineBuildVersionRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -175,6 +183,7 @@ export interface FileRoutesByTo {
   '/player/$id': typeof PlayerIdRoute
   '/match/$id/replay': typeof MatchIdReplayRoute
   '/match/$id/playback/$build/$version': typeof MatchIdPlaybackBuildVersionRoute
+  '/match/$id/timeline/$build/$version': typeof MatchIdTimelineBuildVersionRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -198,6 +207,7 @@ export interface FileRoutesById {
   '/player/$id': typeof PlayerIdRoute
   '/match/$id/replay': typeof MatchIdReplayRoute
   '/match/$id/playback/$build/$version': typeof MatchIdPlaybackBuildVersionRoute
+  '/match/$id/timeline/$build/$version': typeof MatchIdTimelineBuildVersionRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
     | '/player/$id'
     | '/match/$id/replay'
     | '/match/$id/playback/$build/$version'
+    | '/match/$id/timeline/$build/$version'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/player/$id'
     | '/match/$id/replay'
     | '/match/$id/playback/$build/$version'
+    | '/match/$id/timeline/$build/$version'
   id:
     | '__root__'
     | '/'
@@ -266,6 +278,7 @@ export interface FileRouteTypes {
     | '/player/$id'
     | '/match/$id/replay'
     | '/match/$id/playback/$build/$version'
+    | '/match/$id/timeline/$build/$version'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -431,17 +444,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchIdPlaybackBuildVersionRouteImport
       parentRoute: typeof MatchIdRoute
     }
+    '/match/$id/timeline/$build/$version': {
+      id: '/match/$id/timeline/$build/$version'
+      path: '/timeline/$build/$version'
+      fullPath: '/match/$id/timeline/$build/$version'
+      preLoaderRoute: typeof MatchIdTimelineBuildVersionRouteImport
+      parentRoute: typeof MatchIdRoute
+    }
   }
 }
 
 interface MatchIdRouteChildren {
   MatchIdReplayRoute: typeof MatchIdReplayRoute
   MatchIdPlaybackBuildVersionRoute: typeof MatchIdPlaybackBuildVersionRoute
+  MatchIdTimelineBuildVersionRoute: typeof MatchIdTimelineBuildVersionRoute
 }
 
 const MatchIdRouteChildren: MatchIdRouteChildren = {
   MatchIdReplayRoute: MatchIdReplayRoute,
   MatchIdPlaybackBuildVersionRoute: MatchIdPlaybackBuildVersionRoute,
+  MatchIdTimelineBuildVersionRoute: MatchIdTimelineBuildVersionRoute,
 }
 
 const MatchIdRouteWithChildren =

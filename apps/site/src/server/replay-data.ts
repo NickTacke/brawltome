@@ -116,17 +116,36 @@ function playbackCacheControl(answer: Response): string {
   return isOpen ? 'public, max-age=31536000, immutable' : 'private, no-store'
 }
 
-// the api's gzip bytes pass through for the browser to unpack; the version is in the address, so a cached answer
-// never goes stale
-export async function servePlaybackTimeline(
+// the trimmed timeline the site's own stage plays
+export function servePlaybackTimeline(
   matchId: string,
   build: string,
   version: string,
   sessionToken?: string,
 ): Promise<Response> {
+  return serveTimelineFile({ matchId, kind: 'playback', build, version }, sessionToken)
+}
+
+// the full timeline in the replay api's shape, which the replay viewer plays
+export function serveMatchTimeline(
+  matchId: string,
+  build: string,
+  version: string,
+  sessionToken?: string,
+): Promise<Response> {
+  return serveTimelineFile({ matchId, kind: 'timeline', build, version }, sessionToken)
+}
+
+type TimelineFile = { matchId: string; kind: 'playback' | 'timeline'; build: string; version: string }
+
+// the api's gzip bytes pass through for the browser to unpack; the version is in the address, so a cached answer
+// never goes stale
+async function serveTimelineFile(file: TimelineFile, sessionToken: string | undefined): Promise<Response> {
+  const { matchId, kind, build, version } = file
+
   try {
-    const path = `/matches/${encodeURIComponent(matchId)}/playback/${encodeURIComponent(build)}/${encodeURIComponent(version)}`
-    const answer = await readApiFile(path, `load playback of match ${matchId}`, visitorHeaders(sessionToken))
+    const path = `/matches/${encodeURIComponent(matchId)}/${kind}/${encodeURIComponent(build)}/${encodeURIComponent(version)}`
+    const answer = await readApiFile(path, `load ${kind} of match ${matchId}`, visitorHeaders(sessionToken))
 
     return new Response(answer.body, {
       headers: {
@@ -141,7 +160,7 @@ export async function servePlaybackTimeline(
       return new Response('No such timeline.', { status: 404 })
     }
 
-    logFailure('site.replays.playback_timeline_failed', error)
+    logFailure(`site.replays.${kind}_timeline_failed`, error)
 
     return new Response('The timeline could not be loaded.', { status: 502 })
   }
