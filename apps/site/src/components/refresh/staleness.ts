@@ -1,7 +1,7 @@
 import type { ClanProfileContract } from '@brawltome/contracts'
 import type { PlayerData } from '../../server/load-player'
 
-// the api refreshes a guild after an hour, see CLAN_TTL_MS in apps/api
+// the api refreshes a guild after an hour, see clanRefreshTtlMs in packages/modules/clan/refresh/refresh-plan.ts
 const guildFreshForMs = 60 * 60 * 1_000
 
 function isNewer(after: string | null | undefined, before: string | null | undefined): boolean {
