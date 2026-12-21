@@ -86,7 +86,7 @@ function End({ end }: { end: PlacedEnd }) {
 // scrolls
 const smallestScale = 0.85
 
-// a thick bundle of ribbons reaches this far past its row, in px; as the padding round the tree
+// a thick bundle of ribbons or a focus ring reaches this far past its row, in px; as the padding round the tree
 const bleed = 6
 // a tree wider than this gets two columns
 const wideTree = 600
@@ -114,7 +114,7 @@ export function StringTree({ starter, slot, clipsOf }: StringTreeProps) {
   return (
     <div
       ref={setBox}
-      className="overflow-x-auto overflow-y-hidden py-[6px] [scrollbar-width:none]"
+      className="-mx-[6px] overflow-x-auto overflow-y-hidden p-[6px] [scrollbar-width:none]"
       style={{ height: height * scale + bleed * 2 }}
     >
       <div className="relative origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
