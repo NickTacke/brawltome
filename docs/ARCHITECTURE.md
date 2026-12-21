@@ -187,6 +187,10 @@ keys with their defaults and bounds. A fact the app owns, such as an API's rate 
 The app calls it once at startup and passes the result on, so a bad value stops the process before it serves or runs
 anything.
 
+A module with queue jobs exports a `create<Name>Jobs(dependencies)`, such as clan's `createClanJobs`, which builds
+all of its jobs from ports it declares. The operations worker's `worker/job-list.ts` fills those ports, for example by
+wrapping the Brawlhalla client so each request passes the running job's source admission, and concatenates the lists.
+
 A module builds each procedure on one of two bases from `@brawltome/foundation`: `publicProcedure` for what anyone
 may call, or `internalProcedure` for what only the site and the bot may call. The
 API works out `isInternalCaller` once per request from the `x-internal-secret` header, compared in constant time
