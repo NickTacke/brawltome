@@ -1,14 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
+import { primaryPlayerVerificationContract } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
-import { createPostgresRefreshOperations, proofContract } from '@brawltome/queue'
+import { createPostgresRefreshOperations } from '@brawltome/queue'
+import { proofTestContract } from '@brawltome/queue/testing'
 import { apiMaxConnections, createWorkerDatabases, listenerConnections, workerPoolSizes } from '../src/database-pools'
 import { readOperationsWorkerConfig } from '../src/operations-worker-config'
 import {
   allocatePort,
   deferLeaderboardSchedules,
   migrateDatabase,
+  settledVerificationAttempt,
   spawnRuntime,
   waitFor,
   waitForExit,
@@ -137,15 +140,16 @@ describe('one database client per process', () => {
     const port = await allocatePort()
     const sizes = workerPoolSizes(workerConfig.admission.totalConcurrency)
     const operations = createPostgresRefreshOperations({ database }, { contracts: [] })
+    const attemptIds = await Promise.all(Array.from({ length: 20 }, () => settledVerificationAttempt(database)))
 
     const accepted = await Promise.all(
-      Array.from({ length: 20 }, () =>
+      attemptIds.map((attemptId) =>
         operations.accept({
-          job: proofContract,
+          job: primaryPlayerVerificationContract,
           dedupeKey: `connection-burst:${randomUUID()}`,
           operationKey: `connection-burst-effect:${randomUUID()}`,
           workClass: 'interactive',
-          payload: { value: 'connection-burst' },
+          payload: { value: attemptId },
           provenance: { source: 'database-connections-test', requestedBy: 'database-connections-test' },
         }),
       ),
@@ -219,7 +223,7 @@ describe('one database client per process', () => {
 
     const operations = createPostgresRefreshOperations(
       { database: databases.main, renewals: databases.renewals },
-      { contracts: [], jobs: [proofContract] },
+      { contracts: [], jobs: [proofTestContract] },
     )
 
     const holdSeconds = 3
@@ -228,7 +232,7 @@ describe('one database client per process', () => {
       await operations.configureAdmission(workerConfig.admission)
 
       await operations.accept({
-        job: proofContract,
+        job: proofTestContract,
         dedupeKey: `renewal-isolation:${randomUUID()}`,
         operationKey: `renewal-isolation-effect:${randomUUID()}`,
         workClass: 'interactive',

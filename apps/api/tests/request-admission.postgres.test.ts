@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
-import { accountsModule } from '@brawltome/accounts'
+import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
 import type { Database } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, openTestClient } from '@brawltome/foundation/testing'
 import { createPlayerRefreshReservations } from '@brawltome/player'
-import { proofContract, queueModule } from '@brawltome/queue'
+import { queueModule } from '@brawltome/queue'
+import { proofTestContract } from '@brawltome/queue/testing'
 import type { LeaderboardPageSource } from '@brawltome/ranking'
 import { leaderboardCollectionContract } from '@brawltome/ranking'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
@@ -738,7 +739,7 @@ describe('PostgreSQL interactive refresh admission', () => {
     })
 
     const proof = await operations.accept({
-      job: proofContract,
+      job: proofTestContract,
       dedupeKey: `dispatch-proof:${randomUUID()}`,
       operationKey: `dispatch-proof:${randomUUID()}`,
       workClass: 'interactive',
@@ -772,7 +773,7 @@ describe('PostgreSQL interactive refresh admission', () => {
 
     const options = {
       jobs: [
-        createProofJob(),
+        createProofJob(createPostgresAccounts(database).proofEffects),
         createScriptedPlayerRefreshJob(),
         createLeaderboardTestJob('leaderboard-1v1', {
           sourceAdmission: admission,

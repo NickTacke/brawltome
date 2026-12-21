@@ -1,14 +1,9 @@
 import type { Database } from '@brawltome/foundation'
 import { sql } from 'drizzle-orm'
 import type postgres from 'postgres'
-import type { ProofEffectStore } from '../jobs/complete-with-proof-effect'
 import { attempts, operations } from './tables'
 
-export async function inspectOperation(
-  database: Database,
-  operationId: string,
-  proofEffects: ProofEffectStore | undefined,
-) {
+export async function inspectOperation(database: Database, operationId: string) {
   const [operation] = await database.db.execute<postgres.Row>(sql`
     SELECT * FROM ${operations} WHERE ${operations.id} = ${operationId}
   `)
@@ -17,7 +12,5 @@ export async function inspectOperation(
     SELECT * FROM ${attempts} WHERE ${attempts.operationId} = ${operationId} ORDER BY ${attempts.attemptNumber}
   `)
 
-  const effects = proofEffects ? await proofEffects.readRows(database, operationId) : []
-
-  return { operation, attempts: attemptRows, effects }
+  return { operation, attempts: attemptRows }
 }

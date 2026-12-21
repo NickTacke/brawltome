@@ -24,8 +24,8 @@ const introduction = [
   '',
   '## Authentication',
   '',
-  '`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site and invite only. If yours leaks, say so:',
-  'it is replaced and the old one stops working.',
+  '`Authorization: Bearer bt_<32 letters and digits>`. Keys are per site, by invite. A leaked key is replaced on',
+  'request, and the old one stops working.',
   '',
   '## Errors',
   '',
@@ -43,8 +43,8 @@ const introduction = [
   '',
   '## Limits',
   '',
-  'Per key. A call over the limit answers 429 `RATE_LIMITED`; `data.retryAfterSeconds` says when to try again.',
-  'Each area lists its own limits.',
+  'Per key. Over the limit a call answers 429 `RATE_LIMITED`; retry after `data.retryAfterSeconds`. Each area',
+  'lists its limits.',
 ].join('\n')
 
 function hasPublicTag(tags: readonly string[] | undefined, sectionNames: ReadonlySet<string>): boolean {

@@ -30,7 +30,7 @@ export interface paths {
         };
         /**
          * Get a parse
-         * @description Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file again. A `done` parse has `art`.
+         * @description Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file again.
          */
         get: operations["replayApi.parse"];
         put?: never;
@@ -70,7 +70,7 @@ export interface paths {
         };
         /**
          * Get the full timeline
-         * @description Every step of the players and game objects, with the animations and looks they are drawn in. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
+         * @description Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ones you don't know.
          */
         get: operations["replayApi.timeline"];
         put?: never;
@@ -90,7 +90,7 @@ export interface paths {
         };
         /**
          * Get the art of a parse
-         * @description Where the legend and map art of this match is served; the same as `art` on a done parse. Poll while `state` is `queued`.
+         * @description The legend and map art of the match; the same as `art` on a done parse. Poll while `state` is `queued`.
          */
         get: operations["replayApi.art"];
         put?: never;
@@ -147,20 +147,20 @@ export interface operations {
                         patch: string | null;
                         /** @description Parser version, set when `done` */
                         build: string | null;
-                        /** @description Set when `done`. False when the parse doesn't match the game's own end-of-match counters */
+                        /** @description Set when `done`. False when the parse disagrees with the game's end-of-match counters */
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description What `GET /replay-api/parses/{id}/art` answers. Set when `done` */
+                        /** @description Set when `done` */
                         art: {
                             /**
-                             * @description `queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export
+                             * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export
                              * @enum {string}
                              */
                             state: "none" | "queued" | "ready" | "failed";
-                            /** @description Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had */
+                            /** @description Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` or `failed` keeps it */
                             manifestUrl: string | null;
-                            /** @description Where the files in the manifest are served. Always null for `none` */
+                            /** @description Null for `none` */
                             baseUrl: string | null;
                         } | null;
                     };
@@ -332,20 +332,20 @@ export interface operations {
                         patch: string | null;
                         /** @description Parser version, set when `done` */
                         build: string | null;
-                        /** @description Set when `done`. False when the parse doesn't match the game's own end-of-match counters */
+                        /** @description Set when `done`. False when the parse disagrees with the game's end-of-match counters */
                         isReliable: boolean | null;
                         /** @description Set when `failed`. Retry `patch-not-supported` after a parser update */
                         failure: ("patch-not-supported" | "parse-failed") | null;
-                        /** @description What `GET /replay-api/parses/{id}/art` answers. Set when `done` */
+                        /** @description Set when `done` */
                         art: {
                             /**
-                             * @description `queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export
+                             * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export
                              * @enum {string}
                              */
                             state: "none" | "queued" | "ready" | "failed";
-                            /** @description Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had */
+                            /** @description Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` or `failed` keeps it */
                             manifestUrl: string | null;
-                            /** @description Where the files in the manifest are served. Always null for `none` */
+                            /** @description Null for `none` */
                             baseUrl: string | null;
                         } | null;
                     };
@@ -495,7 +495,7 @@ export interface operations {
                         build: string;
                         /** @description Game patch */
                         patch: string;
-                        /** @description False when the parse doesn't match the game's own end-of-match counters */
+                        /** @description False when the parse disagrees with the game's end-of-match counters */
                         isReliable: boolean;
                         match: {
                             mapId: number;
@@ -510,25 +510,25 @@ export interface operations {
                             durationMs: number;
                             players: {
                                 slot: number;
-                                /** @description The game's team number: 1 or 2 in a team match, else 0. Group by `side` */
+                                /** @description 1 or 2 in a team match, else 0 */
                                 team: number;
-                                /** @description The team in a team match, else the slot. Group players by this */
+                                /** @description `team` in a team match, else `slot`. Group players by this */
                                 side: number;
                                 brawlhallaId: number;
                                 name: string;
                                 legendId: number;
-                                /** @description The game's own name, like `WU SHANG` */
+                                /** @description Game name, like `WU SHANG` */
                                 legendName: string;
-                                /** @description The name players know, like `Wu Shang` */
+                                /** @description Like `Wu Shang` */
                                 legendDisplayName: string;
                             }[];
                             result: {
-                                /** @description The `side` that won. Null on a draw */
+                                /** @description A `side`. Null on a draw */
                                 winningSide: number | null;
-                                /** @description The players on the winning side. Empty on a draw */
+                                /** @description Empty on a draw */
                                 winningSlots: number[];
                                 /**
-                                 * @description `stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock match ended early, because a player left or the time limit ran out; the side that fell least wins, which can differ from the game's own result when a player left
+                                 * @description `stocks`: only one side has stocks left. `time`: a timed match, won on score. `cut-short`: a stock match ended early (a player left or time ran out); the side that lost the fewest stocks wins, which can differ from the game's result when a player left
                                  * @enum {string}
                                  */
                                 endedBy: "stocks" | "time" | "cut-short";
@@ -554,30 +554,29 @@ export interface operations {
                             timeOnWallMs: number;
                             /** @description Null for a stock match */
                             score: number | null;
-                            /** @description The game's own counters per weapon, by its game name: `TimeHeld` (ms) and `DamageTaken` (while holding it). Weapons and `Unarmed`, no items. `weaponStats` has these with display names */
+                            /** @description By weapon game name: `TimeHeld` (ms) and `DamageTaken`. `Unarmed` included, items not */
                             weapons: {
                                 [key: string]: {
                                     [key: string]: number;
                                 };
                             };
-                            /** @description Per weapon, most held first. Weapons and `Unarmed`; items like bombs have no row and only count in the totals above */
+                            /** @description Most held first. `Unarmed` has a row; items like bombs count only in the totals above */
                             weaponStats: {
-                                /** @description The game's own name, like `Fists`, as in `weapons` and the events */
+                                /** @description Game name, like `Fists` */
                                 weapon: string;
-                                /** @description The name players know, like `Gauntlets` */
+                                /** @description Like `Gauntlets` */
                                 displayName: string;
                                 timeHeldMs: number;
-                                /** @description To opponents, not teammates */
+                                /** @description To opponents only */
                                 damageDealt: number;
-                                /** @description While holding it, from anyone, teammates included */
+                                /** @description While holding it, teammates included */
                                 damageTaken: number;
-                                /** @description Opponents it KO'd */
+                                /** @description Opponents only */
                                 kos: number;
                             }[];
                         }[];
                         /** @description Null for a custom room */
                         timeline: {
-                            /** @description Length of a step in ms. Times in the timeline are in steps */
                             stepMs: number;
                             startStep: number;
                             endStep: number;
@@ -603,36 +602,32 @@ export interface operations {
                                 x: number;
                                 /** @description Where the hit landed */
                                 y: number;
-                                /** @description A hit on a teammate */
                                 teamDamage: boolean;
                             } | {
                                 step: number;
                                 /** @constant */
                                 type: "ko";
                                 player: number;
-                                /** @description Null when the player went out on their own */
+                                /** @description Null when nobody KO'd them */
                                 killer: number | null;
-                                /** @description Damage the player had taken this stock when they went out */
+                                /** @description Taken this stock */
                                 damage: number;
-                                /** @description KO'd by a teammate */
                                 teamKo: boolean;
                             } | {
                                 step: number;
                                 /** @constant */
                                 type: "dodge";
                                 player: number;
-                                /** @description Starts with `Fast` for the chase dodge after landing a hit */
+                                /** @description Starts with `Fast` for a chase dodge */
                                 kind: string;
-                                /** @description Empty for a dodge on the spot */
+                                /** @description Empty for a spot dodge */
                                 direction: string;
-                                /** @description A dodge in the air */
                                 air: boolean;
                             } | {
                                 step: number;
                                 /** @constant */
                                 type: "jump";
                                 player: number;
-                                /** @description An air jump */
                                 air: boolean;
                             } | {
                                 step: number;
@@ -644,19 +639,17 @@ export interface operations {
                                 /** @enum {string} */
                                 type: "pickup" | "throw" | "drop";
                                 player: number;
-                                /** @description The game's own name, like `Fists` */
+                                /** @description Game name, like `Fists` */
                                 weapon: string;
                             })[];
                             positions: {
-                                /** @description Steps between two samples */
+                                /** @description Steps between samples */
                                 every: number;
                                 slots: {
                                     slot: number;
                                     /** @description Step of the first sample */
                                     from: number;
-                                    /** @description One sample every `positions.every` steps */
                                     x: number[];
-                                    /** @description One sample every `positions.every` steps */
                                     y: number[];
                                 }[];
                             };
@@ -710,7 +703,7 @@ export interface operations {
                                     number,
                                     boolean
                                 ][];
-                                /** @description Step of the last hit the player took */
+                                /** @description Step of the last hit taken */
                                 lastHit: [
                                     number,
                                     number
@@ -890,13 +883,10 @@ export interface operations {
                         build: string;
                         /** @description Game patch */
                         patch: string;
-                        /** @description Length of a step in ms. Times here are in steps */
                         stepMs: number;
-                        /** @description Step the match starts */
                         startStep: number;
-                        /** @description Step the match ends */
                         endStep: number;
-                        /** @description Game clock at step 0 in ms, which times the respawn blink. Null from older parser versions */
+                        /** @description Game clock at step 0, in ms. Times the respawn blink */
                         stepZeroTime: number | null;
                         events: ({
                             step: number;
@@ -920,36 +910,32 @@ export interface operations {
                             x: number;
                             /** @description Where the hit landed */
                             y: number;
-                            /** @description A hit on a teammate */
                             teamDamage: boolean;
                         } | {
                             step: number;
                             /** @constant */
                             type: "ko";
                             player: number;
-                            /** @description Null when the player went out on their own */
+                            /** @description Null when nobody KO'd them */
                             killer: number | null;
-                            /** @description Damage the player had taken this stock when they went out */
+                            /** @description Taken this stock */
                             damage: number;
-                            /** @description KO'd by a teammate */
                             teamKo: boolean;
                         } | {
                             step: number;
                             /** @constant */
                             type: "dodge";
                             player: number;
-                            /** @description Starts with `Fast` for the chase dodge after landing a hit */
+                            /** @description Starts with `Fast` for a chase dodge */
                             kind: string;
-                            /** @description Empty for a dodge on the spot */
+                            /** @description Empty for a spot dodge */
                             direction: string;
-                            /** @description A dodge in the air */
                             air: boolean;
                         } | {
                             step: number;
                             /** @constant */
                             type: "jump";
                             player: number;
-                            /** @description An air jump */
                             air: boolean;
                         } | {
                             step: number;
@@ -961,20 +947,18 @@ export interface operations {
                             /** @enum {string} */
                             type: "pickup" | "throw" | "drop";
                             player: number;
-                            /** @description The game's own name, like `Fists` */
+                            /** @description Game name, like `Fists` */
                             weapon: string;
                         })[];
-                        /** @description Each player's feet in level units, y down */
+                        /** @description Feet, in level units, y down */
                         positions: {
-                            /** @description Steps between two samples */
+                            /** @description Steps between samples */
                             every: number;
                             slots: {
                                 slot: number;
                                 /** @description Step of the first sample */
                                 from: number;
-                                /** @description One sample every `positions.every` steps */
                                 x: number[];
-                                /** @description One sample every `positions.every` steps */
                                 y: number[];
                             }[];
                         };
@@ -985,7 +969,7 @@ export interface operations {
                                 number,
                                 string
                             ][];
-                            /** @description Damage taken this stock */
+                            /** @description Taken this stock */
                             damage: [
                                 number,
                                 number
@@ -995,12 +979,12 @@ export interface operations {
                                 number,
                                 number
                             ][];
-                            /** @description Held weapon or item, `Unarmed` for none */
+                            /** @description Weapon or item held, `Unarmed` for none */
                             weapon: [
                                 number,
                                 string
                             ][];
-                            /** @description Move in progress by its game name, empty for none */
+                            /** @description Game name, empty for none */
                             move: [
                                 number,
                                 string
@@ -1025,7 +1009,6 @@ export interface operations {
                                 number,
                                 boolean
                             ][];
-                            /** @description In a gravity cancel */
                             gravityCancel: [
                                 number,
                                 boolean
@@ -1034,17 +1017,16 @@ export interface operations {
                                 number,
                                 number
                             ][];
-                            /** @description Can't be hit, as in a dodge */
                             invulnerable: [
                                 number,
                                 boolean
                             ][];
-                            /** @description Blinking after a respawn, until a move or 2.5 s */
+                            /** @description Until a move or 2.5 s */
                             afterRespawn: [
                                 number,
                                 boolean
                             ][];
-                            /** @description Step of the last hit the player took */
+                            /** @description Step of the last hit taken */
                             lastHit: [
                                 number,
                                 number
@@ -1053,74 +1035,74 @@ export interface operations {
                                 number,
                                 string[]
                             ][];
-                            /** @description `[step, animation, firstFrame, framesPerStep]` from `step` on, `animation` an index into `animations` or null while nothing is shown. At step s the frame is `floor(firstFrame + framesPerStep * (s - step))`, held on the animation's last frame */
+                            /** @description `[step, animation, firstFrame, framesPerStep]`. `animation` indexes `animations`, null while nothing is shown. Frame at step s: `floor(firstFrame + framesPerStep * (s - step))`, held on the last frame */
                             animation: [
                                 number,
                                 number | null,
                                 number,
                                 number
                             ][];
-                            /** @description Index into `playerLooks` the player is drawn in */
+                            /** @description Index into `playerLooks` */
                             look: [
                                 number,
                                 number
                             ][];
                         }[];
-                        /** @description Player animations, by the index `state.animation` uses */
+                        /** @description Indexed by `state.animation` */
                         animations: {
-                            /** @description Animation class in the game files */
+                            /** @description Class in the game files */
                             class: string;
                             /** @description Animation in that class */
                             name: string;
                         }[];
-                        /** @description Skins, colours and weapon skins, by the index `state.look` uses. Empty from older parser versions */
+                        /** @description Skins, colours and weapon skins, indexed by `state.look` */
                         playerLooks: {
                             customArt: {
-                                /** @description SWF file the art is in */
+                                /** @description SWF file */
                                 file: string;
-                                /** @description A bone takes the symbol `<bone>_<name>` from `file` in place of its own art, when there is one */
+                                /** @description A bone draws the symbol `<bone>_<name>` from `file` when there is one */
                                 name: string;
-                                /** @description Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them */
+                                /** @description 0 any, 1 weapon, 2 costume, others as the game has them */
                                 artType: number;
-                                /** @description Art for the right-side bones of a skin with different left and right art */
+                                /** @description For right-side bones, on a skin with separate left and right art */
                                 right: boolean;
                             }[];
-                            /** @description In the game's order: a colour takes its first swap of the piece's art type, else its first of type 0 */
+                            /** @description A colour takes its first swap of the piece's art type, else its first of type 0 */
                             colorSwaps: {
-                                /** @description Colour in the art, as 0xRRGGBB */
+                                /** @description 0xRRGGBB in the art */
                                 from: number;
-                                /** @description Colour drawn instead, as 0xRRGGBB. 0 swaps nothing */
+                                /** @description 0xRRGGBB drawn instead. 0 swaps nothing */
                                 to: number;
-                                /** @description Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them */
+                                /** @description 0 any, 1 weapon, 2 costume, others as the game has them */
                                 artType: number;
                             }[];
                         }[];
-                        /** @description Projectiles, thrown weapons, items, pets and effects, in the order they appeared */
+                        /** @description Projectiles, thrown weapons, items, pets and effects, in order of appearance */
                         objects: {
-                            /** @description First step it is drawn */
+                            /** @description First step drawn */
                             from: number;
-                            /** @description First step it is no longer drawn */
+                            /** @description First step no longer drawn */
                             to: number;
-                            /** @description Player it belongs to */
+                            /** @description Slot it belongs to */
                             owner: number | null;
-                            /** @description Player it is attached to; `transform` already moves with them */
+                            /** @description Slot it is attached to. `transform` already moves with them */
                             follows: number | null;
-                            /** @description SWF file its animation is in */
+                            /** @description SWF file */
                             file: string;
-                            /** @description Its animation class */
+                            /** @description Animation class */
                             class: string;
-                            /** @description Index into `objectLooks`, null for none */
+                            /** @description Index into `objectLooks` */
                             look: number | null;
                             /** @description Drawn under the players */
                             behind: boolean;
-                            /** @description `[step, animation, firstFrame, framesPerStep]` from `step` on, `animation` an index into `objectAnimations` or null while nothing is shown. At step s the frame is `floor(firstFrame + framesPerStep * (s - step))`, held on the animation's last frame */
+                            /** @description `[step, animation, firstFrame, framesPerStep]`. `animation` indexes `objectAnimations`, null while nothing is shown. Frame at step s: `floor(firstFrame + framesPerStep * (s - step))`, held on the last frame */
                             animation: [
                                 number,
                                 number | null,
                                 number,
                                 number
                             ][];
-                            /** @description `[step, a, b, c, d, tx, ty]` keys from its own units to level units: `x' = a*x + c*y + tx`, `y' = b*x + d*y + ty`. Linear between keys */
+                            /** @description `[step, a, b, c, d, tx, ty]` keys, to level units: `x' = a*x + c*y + tx`, `y' = b*x + d*y + ty`. Linear between keys */
                             transform: [
                                 number,
                                 number,
@@ -1130,66 +1112,65 @@ export interface operations {
                                 number,
                                 number
                             ][];
-                            /** @description Opacity from 0 to 1, 1 when empty */
+                            /** @description 0 to 1. 1 when empty */
                             alpha: [
                                 number,
                                 number
                             ][];
                         }[];
-                        /** @description Object animations, by the index `objects.animation` uses */
+                        /** @description Indexed by `objects.animation` */
                         objectAnimations: {
-                            /** @description Animation class in the game files */
+                            /** @description Class in the game files */
                             class: string;
                             /** @description Animation in that class */
                             name: string;
                         }[];
-                        /** @description By the index `objects.look` uses */
+                        /** @description Indexed by `objects.look` */
                         objectLooks: {
                             customArt: {
-                                /** @description SWF file the art is in */
+                                /** @description SWF file */
                                 file: string;
-                                /** @description A bone takes the symbol `<bone>_<name>` from `file` in place of its own art, when there is one */
+                                /** @description A bone draws the symbol `<bone>_<name>` from `file` when there is one */
                                 name: string;
-                                /** @description Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them */
+                                /** @description 0 any, 1 weapon, 2 costume, others as the game has them */
                                 artType: number;
-                                /** @description Art for the right-side bones of a skin with different left and right art */
+                                /** @description For right-side bones, on a skin with separate left and right art */
                                 right: boolean;
                             }[];
-                            /** @description In the game's order: a colour takes its first swap of the piece's art type, else its first of type 0 */
+                            /** @description A colour takes its first swap of the piece's art type, else its first of type 0 */
                             colorSwaps: {
-                                /** @description Colour in the art, as 0xRRGGBB */
+                                /** @description 0xRRGGBB in the art */
                                 from: number;
-                                /** @description Colour drawn instead, as 0xRRGGBB. 0 swaps nothing */
+                                /** @description 0xRRGGBB drawn instead. 0 swaps nothing */
                                 to: number;
-                                /** @description Art the entry applies to: 0 any, 1 weapon, 2 costume, others as the game has them */
+                                /** @description 0 any, 1 weapon, 2 costume, others as the game has them */
                                 artType: number;
                             }[];
                         }[];
-                        /** @description The level as the game uses it. Null from older parser versions */
+                        /** @description In level units, y down */
                         stage: {
                             /** @description Step the stage was read */
                             step: number;
-                            /** @description `[type, name]` from the game, such as `[1, "HardCollision"]` and `[2, "SoftCollision"]` */
+                            /** @description `[type, name]`, such as `[1, "HardCollision"]` and `[2, "SoftCollision"]` */
                             collisionTypes: [
                                 number,
                                 string
                             ][];
-                            /** @description Every collision line of the level */
                             collisions: {
-                                /** @description Kind of line, named in `stage.collisionTypes` */
+                                /** @description Named in `stage.collisionTypes` */
                                 type: number;
-                                /** @description `[x1, y1, x2, y2]`, its ends when it appeared */
+                                /** @description `[x1, y1, x2, y2]` when it appeared */
                                 line: [
                                     number,
                                     number,
                                     number,
                                     number
                                 ];
-                                /** @description Step it appeared. Left out when it was there from `stage.step` */
+                                /** @description Absent when it was there from `stage.step` */
                                 from?: number;
-                                /** @description Step it went. Left out when it stayed to the end */
+                                /** @description Step it went. Absent when it stayed to the end */
                                 to?: number;
-                                /** @description `[step, x1, y1, x2, y2]` keys of a moving line, straight between them, held at the last */
+                                /** @description `[step, x1, y1, x2, y2]` keys. Linear between keys, held at the last */
                                 moves?: [
                                     number,
                                     number,
@@ -1198,63 +1179,58 @@ export interface operations {
                                     number
                                 ][];
                             }[];
-                            /** @description `[x, y, initial]`, `initial` for where the match starts */
+                            /** @description `[x, y, initial]`. `initial`: where the match starts */
                             respawns: [
                                 number,
                                 number,
                                 boolean
                             ][];
-                            /** @description `[x, y, width, height]` the camera stays inside */
+                            /** @description `[x, y, width, height]` */
                             cameraBounds: [
                                 number,
                                 number,
                                 number,
                                 number
                             ];
-                            /** @description Where a player in hitstun is knocked out. For a player not in hitstun, add `extra` past each side that is not hard, and past the top only when `softTop`. Without `softTop`, when the top counts for such a player depends on a state the timeline does not record. Left out when the parser could not read them */
+                            /** @description KO lines for a player in hitstun. Out of hitstun each line is `extra` further out, except a hard side, and the top only with `softTop`; without it the top's rule isn't in the timeline. Absent when the parser could not read them */
                             blastZones?: {
                                 left: number;
                                 top: number;
                                 right: number;
                                 bottom: number;
-                                /** @description How much further out a line is for a player not in hitstun */
                                 extra: number;
-                                /** @description The left line has no `extra` */
                                 hardLeft: boolean;
-                                /** @description The right line has no `extra` */
                                 hardRight: boolean;
-                                /** @description The top line has `extra` for a player not in hitstun */
                                 softTop: boolean;
                             };
                         } | null;
-                        /** @description Each player's place and velocity at every step. With `v` the velocity in level units per 1/24 s, a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. The lists end when the game stops listing a player, which can be before the match does. Null from older parser versions */
+                        /** @description Per player. `x`, `y`, `vx` and `vy` hold one change per step from `from`; the running sum is the value, null where the game held no number. A free player with velocity `v` moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; walls and grabs move them otherwise. The lists can end before the match does */
                         motion: {
                             slot: number;
                             /** @description Step of the first value */
                             from: number;
-                            /** @description The feet's x, the point `positions` has, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game held no number for */
+                            /** @description Changes to feet x; the running sum is in tenths of a level unit */
                             x: (number | null)[];
-                            /** @description The feet's y, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game held no number for */
+                            /** @description Changes to feet y, down; the running sum is in tenths of a level unit */
                             y: (number | null)[];
-                            /** @description Velocity along x, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 100 is in level units per 1/24 s. Null for a step the game held no number for */
+                            /** @description Changes to velocity x; the running sum is in hundredths of a level unit per 1/24 s */
                             vx: (number | null)[];
-                            /** @description Velocity along y, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 100 is in level units per 1/24 s. Null for a step the game held no number for */
+                            /** @description Changes to velocity y, down; the running sum is in hundredths of a level unit per 1/24 s */
                             vy: (number | null)[];
-                            /** @description True while the game asks for the fast fall animation (down held in the air). It plays only when no other animation takes over */
+                            /** @description The game asks for the fast fall animation (down held in the air). Another animation can take over */
                             fastFall: [
                                 number,
                                 boolean
                             ][];
                         }[] | null;
-                        /** @description Where players' moves reach: one entry per use of a move, over the steps in a row the game asked where it reaches, in the order they started. Players' own moves only, not companions'. A part of a kind the game never asks about is left out. Null from older parser versions */
+                        /** @description One entry per use of a move, in the order they started, over the steps in a row the game tested it. Players' own moves only, not companions'. Part kinds the game never tests are left out */
                         hitboxes: {
-                            /** @description Player whose move it is */
                             player: number;
-                            /** @description The power in the game data, such as `BaseNeutralCombo` */
+                            /** @description Power in the game data, such as `BaseNeutralCombo` */
                             move: string;
                             /** @description Step of the first entry in `steps` */
                             from: number;
-                            /** @description One entry per step from `from`, in a row: the parts the game asked about at that step. A part whose numbers the parser could not read is left out, which can leave an empty step */
+                            /** @description One entry per step from `from`: the parts the game tested. A part the parser could not read is left out, which can leave a step empty */
                             steps: [
                                 number,
                                 number,
@@ -1263,58 +1239,50 @@ export interface operations {
                                 number
                             ][][];
                         }[] | null;
-                        /** @description Where each player can be hit: a capsule, every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. The game works one out only when an area comes near the player, mostly a move, so most steps are null: untested, not without a hurtbox. The first test at a step counts. The lists end when the game stops listing a player. Null from older parser versions */
+                        /** @description Per player, a capsule: every point within `radius` of the line from `x, y` to `x + lineX, y + lineY`. Each list holds one change per step from `from`; the running sum is in tenths of a level unit, y down. Null where the game did not test the player, which is most steps: it tests only when something comes near, mostly a move. The first test at a step counts. The lists can end before the match does */
                         hurtboxes: {
                             slot: number;
                             /** @description Step of the first value */
                             from: number;
-                            /** @description x of one end of the capsule's line, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             x: (number | null)[];
-                            /** @description y of that end, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             y: (number | null)[];
-                            /** @description x from that end to the other end, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             lineX: (number | null)[];
-                            /** @description y from that end to the other end, down, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             lineY: (number | null)[];
-                            /** @description How far around the line the capsule reaches, one per step from `from`. Each is the change from the last value, the first from 0; the running sum divided by 10 is in level units. Null for a step the game did not test the player at */
                             radius: (number | null)[];
                         }[] | null;
-                        /** @description Each hit that knocked a player back, in step order. Hits that dealt no damage are here too, though `events` leaves them out. Drift from holding a direction in hitstun is in `motion`. Null from older parser versions */
+                        /** @description Hits that knocked a player back, in step order, with the no-damage hits `events` leaves out. Drift in hitstun is in `motion` */
                         launches: {
                             /** @description Step of the hit */
                             step: number;
-                            /** @description Player who hit, 0 when no player did */
+                            /** @description Slot, 0 when no player hit */
                             attacker: number;
-                            /** @description Player knocked back */
                             victim: number;
-                            /** @description The power in the game data that hit, such as `AxeAir` */
+                            /** @description Power in the game data, such as `AxeAir` */
                             move: string;
-                            /** @description Length of the impulse the game hands on, to a tenth */
+                            /** @description Length of the impulse, to a tenth */
                             strength: number;
-                            /** @description Direction of the impulse in degrees, to a tenth: 0 right, 90 up, 180 left, negative down. Up is against the level's y, which points down */
+                            /** @description Degrees, to a tenth: 0 right, 90 up, 180 left, negative down. Up is against the level's y */
                             angle: number;
-                            /** @description Stun in ms, 16 a step. A few moves take 5 ms off, so it is not always whole steps */
+                            /** @description 16 a step. A few moves take 5 ms off, so not always whole steps */
                             stunMs: number;
-                            /** @description Directions held when the game turned the impulse by them, such as `up` or `down-left`. Empty when it did not, which is most hits */
+                            /** @description Directions held that turned the impulse, such as `up` or `down-left`. Empty without DI, which is most hits */
                             di: string;
-                            /** @description `angle` before that turn, null without one. The game may still change the impulse after the turn (it scales a downward one by the move), so the difference is not always the turn alone */
+                            /** @description Null without DI. The game may still change the impulse after DI, so the difference to `angle` is not always the DI alone */
                             angleBeforeDi: number | null;
                         }[] | null;
-                        /** @description Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs as moves. Null from older parser versions */
+                        /** @description Each move a player started, in step order: attacks, and the jumps, dashes and landings the game also runs as moves */
                         casts: {
                             /** @description Step the move started */
                             step: number;
-                            /** @description Player who started it */
                             player: number;
-                            /** @description The power in the game data, such as `LanceNeutral` */
+                            /** @description Power in the game data, such as `LanceNeutral` */
                             move: string;
-                            /** @description The power's id in the game data */
                             powerId: number;
-                            /** @description The game's flags for the move as it started: 32 bits as an unsigned whole number. The bits are not named yet */
+                            /** @description 32 unsigned bits as the move started. Not named yet */
                             flags: number;
-                            /** @description True when the game started the spent version of a move, such as a recovery used again before landing */
+                            /** @description The spent version, such as a recovery used again before landing */
                             exhausted: boolean;
-                            /** @description Index in `casts` of the earlier move this one follows up: the game asked that move for a follow-up just before this one started. Null for a move started on its own, or when that move was left out */
+                            /** @description Index in `casts` of the move this one follows up. Null for a move started on its own, or when that move was left out */
                             parent: number | null;
                         }[] | null;
                     };
@@ -1493,13 +1461,13 @@ export interface operations {
                 content: {
                     "application/json": {
                         /**
-                         * @description `queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and re-uploading the file starts no new export
+                         * @description Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export
                          * @enum {string}
                          */
                         state: "none" | "queued" | "ready" | "failed";
-                        /** @description Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and always for `none`. A `queued` or `failed` export keeps the manifest it had */
+                        /** @description Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` or `failed` keeps it */
                         manifestUrl: string | null;
-                        /** @description Where the files in the manifest are served. Always null for `none` */
+                        /** @description Null for `none` */
                         baseUrl: string | null;
                     };
                 };

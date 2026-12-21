@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test'
-import type { AdmissionConfig, Lease, OperationFailure, ProofEffectPayload } from '@brawltome/queue'
+import type { AdmissionConfig, Lease, OperationFailure } from '@brawltome/queue'
 import { retryDelayForAttempt } from '@brawltome/queue'
+import type { TestJobPayload } from '@brawltome/queue/testing'
+import { proofTestContract } from '@brawltome/queue/testing'
 import { LeaderboardSourceError } from '@brawltome/ranking'
 import { createMemorySink, createTelemetry } from '@brawltome/telemetry'
 import { operationKinds } from '../src/job-contracts'
@@ -26,9 +28,14 @@ const admission: AdmissionConfig = {
   },
 }
 
+// the proof kind isn't one of the app's, so telemetry has to be told to keep its series
+const telemetryKinds = [...operationKinds, proofTestContract.kind]
+
+const appliedProofEffects = { commit: async () => 'applied' as const }
+
 describe('refresh operations worker source retry', () => {
   test('correlates attempts in logs while keeping IDs out of metric labels and isolating exporter failure', async () => {
-    const lease: Lease<ProofEffectPayload> = {
+    const lease: Lease<TestJobPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -45,13 +52,12 @@ describe('refresh operations worker source retry', () => {
     }
 
     const sink = createMemorySink()
-    const telemetry = createTelemetry({ service: 'worker', operationKinds, sink, drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds: telemetryKinds, sink, drainIntervalMs: 0 })
     let completed = false
 
     const operations = {
       claim: async () => lease,
       renew: async () => 'renewed' as const,
-      commitProofEffect: async () => 'applied' as const,
       complete: async () => {
         completed = true
 
@@ -66,7 +72,7 @@ describe('refresh operations worker source retry', () => {
         retryDelayMs: 10,
         admission,
         telemetry,
-        jobs: [createProofJob()],
+        jobs: [createProofJob(appliedProofEffects)],
       }),
     ).toBe(true)
 
@@ -96,7 +102,7 @@ describe('refresh operations worker source retry', () => {
       retryDelayMs: 10,
       admission,
       telemetry: failingTelemetry,
-      jobs: [createProofJob()],
+      jobs: [createProofJob(appliedProofEffects)],
     })
 
     await expect(failingTelemetry.shutdown(5)).resolves.toBeUndefined()
@@ -104,7 +110,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('reports lease_lost when the failure transition is fenced', async () => {
-    const lease: Lease<ProofEffectPayload> = {
+    const lease: Lease<TestJobPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -120,7 +126,7 @@ describe('refresh operations worker source retry', () => {
       scheduleWindowAt: null,
     }
 
-    const telemetry = createTelemetry({ service: 'worker', operationKinds, drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds: telemetryKinds, drainIntervalMs: 0 })
 
     const operations = {
       claim: async () => lease,
@@ -134,8 +140,10 @@ describe('refresh operations worker source retry', () => {
       admission,
       telemetry,
       jobs: [
-        createProofJob(async () => {
-          throw new Error('execution failed')
+        createProofJob({
+          commit: async () => {
+            throw new Error('execution failed')
+          },
         }),
       ],
     })
@@ -149,7 +157,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('still reports the attempt as a retry when recording the failure rejects', async () => {
-    const lease: Lease<ProofEffectPayload> = {
+    const lease: Lease<TestJobPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -165,7 +173,7 @@ describe('refresh operations worker source retry', () => {
       scheduleWindowAt: null,
     }
 
-    const telemetry = createTelemetry({ service: 'worker', operationKinds, drainIntervalMs: 0 })
+    const telemetry = createTelemetry({ service: 'worker', operationKinds: telemetryKinds, drainIntervalMs: 0 })
 
     const operations = {
       claim: async () => lease,
@@ -182,8 +190,10 @@ describe('refresh operations worker source retry', () => {
         admission,
         telemetry,
         jobs: [
-          createProofJob(async () => {
-            throw new Error('execution failed')
+          createProofJob({
+            commit: async () => {
+              throw new Error('execution failed')
+            },
           }),
         ],
       }),
@@ -197,7 +207,7 @@ describe('refresh operations worker source retry', () => {
   })
 
   test('logs failed attempts with safe structured failure codes instead of free text', async () => {
-    const lease: Lease<ProofEffectPayload> = {
+    const lease: Lease<TestJobPayload> = {
       operationId: crypto.randomUUID(),
       effectOperationId: crypto.randomUUID(),
       effectCreatedAt: new Date().toISOString(),
@@ -229,8 +239,10 @@ describe('refresh operations worker source retry', () => {
         admission,
         telemetry,
         jobs: [
-          createProofJob(async () => {
-            throw error
+          createProofJob({
+            commit: async () => {
+              throw error
+            },
           }),
         ],
       })
@@ -265,7 +277,7 @@ describe('refresh operations worker source retry', () => {
     const delays: number[] = []
 
     for (const attemptNumber of [1, 2, 3]) {
-      const lease: Lease<ProofEffectPayload> = {
+      const lease: Lease<TestJobPayload> = {
         operationId: crypto.randomUUID(),
         effectOperationId: crypto.randomUUID(),
         effectCreatedAt: new Date().toISOString(),
@@ -298,8 +310,10 @@ describe('refresh operations worker source retry', () => {
           retryBackoff: { multiplier: 3, maxDelayMs: 15_000, jitterRatio: 0.2, random: () => 0.5 },
           admission,
           jobs: [
-            createProofJob(async () => {
-              throw new Error('Brawlhalla v0 returned 502')
+            createProofJob({
+              commit: async () => {
+                throw new Error('Brawlhalla v0 returned 502')
+              },
             }),
           ],
         },
@@ -328,7 +342,7 @@ describe('refresh operations worker source retry', () => {
   })
 })
 
-function proofLeaseOf(operationKey: string): Lease<ProofEffectPayload> {
+function proofLeaseOf(operationKey: string): Lease<TestJobPayload> {
   return {
     operationId: crypto.randomUUID(),
     effectOperationId: crypto.randomUUID(),
@@ -369,7 +383,7 @@ describe('refresh operations worker failure handling', () => {
       leaseMs: 1_000,
       retryDelayMs: 10,
       admission,
-      jobs: [createProofJob(explode)],
+      jobs: [createProofJob({ commit: explode })],
     })
 
     expect(failures.map(({ code }) => code)).toEqual(['proof_execution_failed'])
@@ -384,11 +398,16 @@ describe('refresh operations worker claim latency', () => {
     const operations = {
       claim: async () => claims.shift() ?? null,
       renew: async () => 'renewed' as const,
-      commitProofEffect: async () => 'applied' as const,
       complete: async () => 'transitioned' as const,
     }
 
-    const options = { leaseMs: 1_000, retryDelayMs: 10, admission, telemetry, jobs: [createProofJob()] }
+    const options = {
+      leaseMs: 1_000,
+      retryDelayMs: 10,
+      admission,
+      telemetry,
+      jobs: [createProofJob(appliedProofEffects)],
+    }
 
     expect(await runOneWithJobs(operations as never, 'worker', options)).toBe(true)
     expect(await runOneWithJobs(operations as never, 'worker', options)).toBe(false)

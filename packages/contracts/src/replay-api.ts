@@ -17,26 +17,25 @@ function seriesOf<Value extends z.ZodType>(value: Value) {
 
 const replayPlayerSchema = z.object({
   slot,
-  team: z.number().int().describe("The game's team number: 1 or 2 in a team match, else 0. Group by `side`"),
-  side: z.number().int().describe('The team in a team match, else the slot. Group players by this'),
+  team: z.number().int().describe('1 or 2 in a team match, else 0'),
+  side: z.number().int().describe('`team` in a team match, else `slot`. Group players by this'),
   brawlhallaId: z.number().int(),
   name: z.string(),
   legendId: z.number().int(),
-  legendName: z.string().describe("The game's own name, like `WU SHANG`"),
-  legendDisplayName: z.string().describe('The name players know, like `Wu Shang`'),
+  legendName: z.string().describe('Game name, like `WU SHANG`'),
+  legendDisplayName: z.string().describe('Like `Wu Shang`'),
 })
 
 export const replayEndings = ['stocks', 'time', 'cut-short'] as const
 
 const replayResultSchema = z.object({
-  winningSide: z.number().int().nullable().describe('The `side` that won. Null on a draw'),
-  winningSlots: z.array(slot).describe('The players on the winning side. Empty on a draw'),
+  winningSide: z.number().int().nullable().describe('A `side`. Null on a draw'),
+  winningSlots: z.array(slot).describe('Empty on a draw'),
   endedBy: z
     .enum(replayEndings)
     .describe(
-      '`stocks`: every side but one lost its last stock. `time`: a timed match, won on score. `cut-short`: a stock ' +
-        'match ended early, because a player left or the time limit ran out; the side that fell least wins, which ' +
-        "can differ from the game's own result when a player left",
+      '`stocks`: only one side has stocks left. `time`: a timed match, won on score. `cut-short`: a stock match ended early (a player left or time ran ' +
+        "out); the side that lost the fewest stocks wins, which can differ from the game's result when a player left",
     ),
 })
 
@@ -55,12 +54,12 @@ const replayMatchSchema = z.object({
 })
 
 const replayWeaponStatsSchema = z.object({
-  weapon: z.string().describe("The game's own name, like `Fists`, as in `weapons` and the events"),
-  displayName: z.string().describe('The name players know, like `Gauntlets`'),
+  weapon: z.string().describe('Game name, like `Fists`'),
+  displayName: z.string().describe('Like `Gauntlets`'),
   timeHeldMs: z.number().int(),
-  damageDealt: z.number().describe('To opponents, not teammates'),
-  damageTaken: z.number().describe('While holding it, from anyone, teammates included'),
-  kos: z.number().int().describe("Opponents it KO'd"),
+  damageDealt: z.number().describe('To opponents only'),
+  damageTaken: z.number().describe('While holding it, teammates included'),
+  kos: z.number().int().describe('Opponents only'),
 })
 
 // the game's own end-of-match counters for one player
@@ -85,16 +84,10 @@ const replayStatsSchema = z.object({
   score: z.number().int().nullable().describe('Null for a stock match'),
   weapons: z
     .record(z.string(), z.record(z.string(), z.number()))
-    .describe(
-      "The game's own counters per weapon, by its game name: `TimeHeld` (ms) and `DamageTaken` (while holding " +
-        'it). Weapons and `Unarmed`, no items. `weaponStats` has these with display names',
-    ),
+    .describe('By weapon game name: `TimeHeld` (ms) and `DamageTaken`. `Unarmed` included, items not'),
   weaponStats: z
     .array(replayWeaponStatsSchema)
-    .describe(
-      'Per weapon, most held first. Weapons and `Unarmed`; items like bombs have no row and only count in the ' +
-        'totals above',
-    ),
+    .describe('Most held first. `Unarmed` has a row; items like bombs count only in the totals above'),
 })
 
 export const attackEventSchema = z.object({
@@ -117,32 +110,32 @@ export const hitEventSchema = z.object({
   damage: z.number(),
   x: z.number().describe('Where the hit landed'),
   y: z.number().describe('Where the hit landed'),
-  teamDamage: z.boolean().describe('A hit on a teammate'),
+  teamDamage: z.boolean(),
 })
 
 export const koEventSchema = z.object({
   step,
   type: z.literal('ko'),
   player: slot,
-  killer: slot.nullable().describe('Null when the player went out on their own'),
-  damage: z.number().describe('Damage the player had taken this stock when they went out'),
-  teamKo: z.boolean().describe("KO'd by a teammate"),
+  killer: slot.nullable().describe("Null when nobody KO'd them"),
+  damage: z.number().describe('Taken this stock'),
+  teamKo: z.boolean(),
 })
 
 export const dodgeEventSchema = z.object({
   step,
   type: z.literal('dodge'),
   player: slot,
-  kind: z.string().describe('Starts with `Fast` for the chase dodge after landing a hit'),
-  direction: z.string().describe('Empty for a dodge on the spot'),
-  air: z.boolean().describe('A dodge in the air'),
+  kind: z.string().describe('Starts with `Fast` for a chase dodge'),
+  direction: z.string().describe('Empty for a spot dodge'),
+  air: z.boolean(),
 })
 
 export const jumpEventSchema = z.object({
   step,
   type: z.literal('jump'),
   player: slot,
-  air: z.boolean().describe('An air jump'),
+  air: z.boolean(),
 })
 
 export const plainEventSchema = z.object({
@@ -155,7 +148,7 @@ export const weaponEventSchema = z.object({
   step,
   type: z.enum(['pickup', 'throw', 'drop']),
   player: slot,
-  weapon: z.string().describe("The game's own name, like `Fists`"),
+  weapon: z.string().describe('Game name, like `Fists`'),
 })
 
 export const replayEventSchema = z.union([
@@ -171,8 +164,8 @@ export const replayEventSchema = z.union([
 const replayTrackSchema = z.object({
   slot,
   from: step.describe('Step of the first sample'),
-  x: z.array(z.number()).describe('One sample every `positions.every` steps'),
-  y: z.array(z.number()).describe('One sample every `positions.every` steps'),
+  x: z.array(z.number()),
+  y: z.array(z.number()),
 })
 
 const replayStateSchema = z
@@ -190,17 +183,17 @@ const replayStateSchema = z
     airJumpsUsed: seriesOf(z.number().int()),
     invulnerable: seriesOf(z.boolean()),
     afterRespawn: seriesOf(z.boolean()),
-    lastHit: seriesOf(step).describe('Step of the last hit the player took'),
+    lastHit: seriesOf(step).describe('Step of the last hit taken'),
   })
-  .describe('Per player, `[step, value]` pairs recorded when the value changes. Empty when not recorded')
+  .describe('`[step, value]` pairs, one per change. Empty when not recorded')
 
 const replayTimelineSchema = z.object({
-  stepMs: z.number().int().positive().describe('Length of a step in ms. Times in the timeline are in steps'),
+  stepMs: z.number().int().positive(),
   startStep: step,
   endStep: step,
   events: z.array(replayEventSchema),
   positions: z.object({
-    every: z.number().int().positive().describe('Steps between two samples'),
+    every: z.number().int().positive().describe('Steps between samples'),
     slots: z.array(replayTrackSchema),
   }),
   state: z.array(replayStateSchema),
@@ -211,7 +204,7 @@ export const replayDataSchema = z
     version: z.literal(REPLAY_DATA_VERSION),
     build: z.string().describe('Parser version'),
     patch: z.string().describe('Game patch'),
-    isReliable: z.boolean().describe("False when the parse doesn't match the game's own end-of-match counters"),
+    isReliable: z.boolean().describe("False when the parse disagrees with the game's end-of-match counters"),
     match: replayMatchSchema,
     stats: z.array(replayStatsSchema),
     timeline: replayTimelineSchema.nullable().describe('Null for a custom room'),
@@ -232,20 +225,16 @@ export const replayArtSchema = z
   .object({
     state: z
       .enum(replayArtStates)
-      .describe(
-        '`queued`: being drawn, poll. `ready`: `manifestUrl` points at it. `none`: no art, the file is no ' +
-          "BrawlTome match. `failed`: the export failed. `none` and `failed` don't change on their own, and " +
-          're-uploading the file starts no new export',
-      ),
+      .describe('Poll while `queued`. `none`: the file is no BrawlTome match. Re-uploading never starts a new export'),
     manifestUrl: z
       .string()
       .url()
       .nullable()
       .describe(
-        'Manifest naming the art files, as paths under `baseUrl`. Null until an export has finished once, and ' +
-          'always for `none`. A `queued` or `failed` export keeps the manifest it had',
+        'Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` ' +
+          'or `failed` keeps it',
       ),
-    baseUrl: z.string().url().nullable().describe('Where the files in the manifest are served. Always null for `none`'),
+    baseUrl: z.string().url().nullable().describe('Null for `none`'),
   })
   .meta({ id: 'ReplayArt' })
 
@@ -260,12 +249,12 @@ export const replayParseSchema = z
     isReliable: z
       .boolean()
       .nullable()
-      .describe("Set when `done`. False when the parse doesn't match the game's own end-of-match counters"),
+      .describe("Set when `done`. False when the parse disagrees with the game's end-of-match counters"),
     failure: z
       .enum(replayParseFailures)
       .nullable()
       .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
-    art: replayArtSchema.nullable().describe('What `GET /replay-api/parses/{id}/art` answers. Set when `done`'),
+    art: replayArtSchema.nullable().describe('Set when `done`'),
   })
   .meta({ id: 'ReplayParse' })
 
