@@ -178,6 +178,8 @@ describe('the stage', () => {
     whenSeen?.(() => calls.push('now'))
     expect(calls).toEqual(['now'])
 
+    // from further down the page
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 1400 })
     show(0)
     whenSeen?.(() => calls.push('early'))
     whenSeen?.(() => calls.push('late'))
