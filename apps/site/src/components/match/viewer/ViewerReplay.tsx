@@ -7,6 +7,7 @@ import { PickedLead } from '../lead/PickedLead'
 import { slotColour } from '../match-styles'
 import { ReplaySection } from '../review/ReplaySection'
 import { useViewerTimeline } from './use-viewer-timeline'
+import { useViewerWatch } from './use-viewer-watch'
 import { viewerAnswerOf, viewerMatchOf } from './viewer-answer'
 import { viewerTheme } from './viewer-theme'
 
@@ -25,7 +26,9 @@ type ViewerReplayProps = {
 }
 
 export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerReplayProps) {
-  const viewerRef = useRef<ReplayViewerHandle>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
+  // state, not a ref, so a watch asked for before the replay is ready plays once it is
+  const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
   const timeline = useViewerTimeline(match.timelinePath)
   const [timeMs, setTimeMs] = useState(0)
   const matchInput = useMemo(() => viewerMatchOf(insights, match), [insights, match])
@@ -51,7 +54,9 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
     [clock],
   )
 
-  const seekTime = useCallback((ms: number) => viewerRef.current?.seekTime(ms), [])
+  const seekTime = useCallback((ms: number) => viewer?.seekTime(ms), [viewer])
+
+  useViewerWatch(frameRef, viewer)
 
   const lead = (isUpright: boolean) => (
     <PickedLead
@@ -64,7 +69,15 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
   )
 
   const stage = (
-    <Viewer ref={viewerRef} replay={answer} playerColors={playerColors} onStepChange={followStep} style={viewerTheme} />
+    <div ref={frameRef}>
+      <Viewer
+        ref={setViewer}
+        replay={answer}
+        playerColors={playerColors}
+        onStepChange={followStep}
+        style={viewerTheme}
+      />
+    </div>
   )
 
   return (
