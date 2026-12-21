@@ -22,7 +22,7 @@ export function useViewerKeys(
     let wasClickedLast = false
 
     const onPointerDown = (event: PointerEvent) => {
-      wasClickedLast = event.target instanceof Node && rootRef.current?.contains(event.target) === true
+      wasClickedLast = event.target instanceof Element && event.target.closest('.btv') === rootRef.current
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -33,7 +33,8 @@ export function useViewerKeys(
 
       const root = rootRef.current
       const focused = document.activeElement
-      const hasFocus = root !== null && focused !== null && root.contains(focused)
+      // only the innermost viewer takes the key when one sits inside another's children
+      const hasFocus = root !== null && focused?.closest('.btv') === root
       const isIdle = (focused === null || focused === document.body) && wasClickedLast
       const action = hasFocus || isIdle ? keyActionOf(event) : undefined
 

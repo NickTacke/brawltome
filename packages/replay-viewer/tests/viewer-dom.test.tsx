@@ -1274,6 +1274,43 @@ describe('the page inside the frame', () => {
 
     expect(stepOf(handle)).toBe(0)
   })
+
+  test('a widget inside it keeps a key the page also blocks on the document', () => {
+    const { handle } = render({
+      children: <div className="tabs" role="tablist" tabIndex={0} onKeyDown={(event) => event.preventDefault()} />,
+    })
+
+    const blockScroll = (event: KeyboardEvent) => event.preventDefault()
+
+    document.addEventListener('keydown', blockScroll, { capture: true })
+
+    try {
+      container.querySelector<HTMLElement>('.tabs')?.focus()
+      press('ArrowRight')
+
+      expect(stepOf(handle)).toBe(0)
+    } finally {
+      document.removeEventListener('keydown', blockScroll, { capture: true })
+    }
+  })
+
+  test('a viewer inside another one takes its keys alone', () => {
+    const inner = createRef<ReplayViewerHandle>()
+
+    const { handle: outer } = render({
+      children: (
+        <div className="inner">
+          <MatchPlayer ref={inner} timeline={timeline} art={defaultArt} players={[]} />
+        </div>
+      ),
+    })
+
+    container.querySelector<HTMLButtonElement>('.inner .btv-play')?.focus()
+    press('ArrowRight')
+
+    expect(stepOf(inner)).toBe(1)
+    expect(stepOf(outer)).toBe(0)
+  })
 })
 
 describe('the public viewer', () => {
