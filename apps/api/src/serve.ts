@@ -24,6 +24,7 @@ import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
+import { readAuthConfig } from './auth/auth-config'
 import { internalSecretValid } from './auth/internal-secret'
 import { createAuthRoutes } from './auth/routes'
 import { verifyTurnstileResult } from './auth/turnstile'
@@ -67,6 +68,7 @@ if (!refreshTrustSecret || Buffer.byteLength(refreshTrustSecret) < 32) {
   throw new Error('REFRESH_TRUST_COOKIE_SECRET must be set and at least 32 bytes')
 }
 
+const authConfig = readAuthConfig(process.env)
 const authenticatedRefreshIpLimit = readAuthenticatedRefreshIpLimit(process.env.AUTHENTICATED_REFRESH_IP_LIMIT)
 const desktopMinimumVersion = readMinimumDesktopVersion(process.env.DESKTOP_MINIMUM_VERSION)
 
@@ -157,7 +159,9 @@ const refreshDependencies = {
   playerRefreshReservations,
   requestAdmission,
   verifyRefreshChallenge: (token: string, remoteIp: string) =>
-    observeSourceCall(telemetry, 'turnstile', () => verifyTurnstileResult(token, remoteIp, telemetry.logger)),
+    observeSourceCall(telemetry, 'turnstile', () =>
+      verifyTurnstileResult(token, remoteIp, { secret: authConfig.turnstileSecretKey, logger: telemetry.logger }),
+    ),
   clanRepo,
   clanRefreshReservations,
 }
@@ -188,24 +192,10 @@ const orpcRouter = createOrpcRouter(apiModules, moduleRuntime, {
 
 const app = new Hono()
 
-const corsOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3001')
-  .split(',')
-  .map((origin) => origin.trim())
-  .filter((origin) => origin.length > 0)
-
-const authConfig = {
-  discordClientId: process.env.DISCORD_CLIENT_ID ?? '',
-  discordClientSecret: process.env.DISCORD_CLIENT_SECRET ?? '',
-  discordRedirectUri: process.env.DISCORD_REDIRECT_URI ?? 'http://localhost:3000/auth/discord/callback',
-  webOrigin: process.env.WEB_ORIGIN ?? corsOrigins[0] ?? 'http://localhost:3001',
-  steamReturnUrl: process.env.STEAM_RETURN_URL ?? 'http://localhost:3000/auth/steam/callback',
-  steamRealm: process.env.STEAM_REALM ?? 'http://localhost:3000',
-}
-
 app.use(
   '/*',
   cors({
-    origin: (origin) => (corsOrigins.includes(origin) ? origin : null),
+    origin: (origin) => (authConfig.corsOrigins.includes(origin) ? origin : null),
     credentials: true,
     allowHeaders: ['Content-Type', 'Traceparent', 'X-Request-Id'],
   }),

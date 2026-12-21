@@ -10,21 +10,16 @@ export type TurnstileLogger = Pick<Telemetry['logger'], 'error'>
 
 const siteverifyResponseSchema = z.object({ success: z.boolean().optional() })
 
+// a null secret only comes from local config, production refuses to start without one
 export async function verifyTurnstileResult(
   token: string,
   remoteIp: string,
-  logger: TurnstileLogger,
+  options: { secret: string | null; logger: TurnstileLogger },
 ): Promise<TurnstileVerification> {
-  const secret = process.env.TURNSTILE_SECRET_KEY
+  const { secret, logger } = options
 
-  if (!secret) {
-    if (process.env.NODE_ENV !== 'production') {
-      return 'valid'
-    }
-
-    logger.error('turnstile.secret_missing')
-
-    return 'unavailable'
+  if (secret === null) {
+    return 'valid'
   }
 
   try {
@@ -55,8 +50,4 @@ export async function verifyTurnstileResult(
 
     return 'unavailable'
   }
-}
-
-export async function verifyTurnstile(token: string, remoteIp: string, logger: TurnstileLogger): Promise<boolean> {
-  return (await verifyTurnstileResult(token, remoteIp, logger)) === 'valid'
 }
