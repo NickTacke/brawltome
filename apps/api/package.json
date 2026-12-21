@@ -26,6 +26,7 @@
     "@brawltome/queue": "workspace:*",
     "@brawltome/ranking": "workspace:*",
     "@brawltome/replay-api": "workspace:*",
+    "@brawltome/replay-core": "workspace:*",
     "@brawltome/replay-viewer": "workspace:*",
     "@brawltome/replays": "workspace:*",
     "@brawltome/request-admission": "workspace:*",
