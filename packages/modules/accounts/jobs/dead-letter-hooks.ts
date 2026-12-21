@@ -5,11 +5,7 @@ const describeProofEffects: EffectDescriber = async (transaction, effectOperatio
   proofEffects: await readProofEffects(transaction, effectOperationId),
 })
 
-// proof rows from before the kind was split are still around, and replays copy their stored kind
 export const accountsDeadLetterHooks: DeadLetterHooks = {
   replayGuards: new Map(),
-  describeEffects: new Map([
-    ['proof', describeProofEffects],
-    ['primary-player-verification', describeProofEffects],
-  ]),
+  describeEffects: new Map([['primary-player-verification', describeProofEffects]]),
 }

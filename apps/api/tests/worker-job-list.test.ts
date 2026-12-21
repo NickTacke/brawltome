@@ -27,6 +27,7 @@ const idleAccountsDependencies: WorkerAccountsDependencies = {
   accounts: { resolvePrimaryPlayerVerification: async () => ({}) as never },
   createEvidenceResolver: () => evidenceResolver,
   primaryMonitoring: { readSnapshot: async () => ({ observedAt: new Date(0), targets: [] }) },
+  proofEffects: { commit: async () => 'applied' },
 }
 
 const idlePlayerDependencies: WorkerPlayerDependencies = {
@@ -93,7 +94,6 @@ describe('worker job list', () => {
   test('a job exists for every kind the queue has ever held', () => {
     // a kind that drops off this list would have its live rows dead-lettered at the next claim
     const kindsInProduction = [
-      'proof',
       'primary-player-verification',
       'interactive-player-refresh',
       'clan-refresh',

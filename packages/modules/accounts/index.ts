@@ -1,5 +1,7 @@
 import type { BrawltomeModule, Database } from '@brawltome/foundation'
 import { createAccountProcedures } from './api/procedures'
+import { commitProofEffect } from './db/proof-effects'
+import type { ProofEffects } from './jobs/primary-player-verification-job'
 import { initializeAndImportV2Accounts } from './migrations/0001-initialize-and-import-v2'
 import { addV2AuthCutoverState } from './migrations/0002-add-v2-auth-cutover-state'
 import { addAccountPreferences } from './migrations/0003-add-preferences'
@@ -15,8 +17,6 @@ import { dropProofEffectsView } from './migrations/0012-drop-proof-effects-view'
 import { dropAccountPreferences } from './migrations/0013-drop-preferences'
 import { createAccounts } from './src/accounts'
 import { createPostgresAccountsStore } from './src/postgres-store'
-
-export { proofEffectStore } from './db/proof-effects'
 
 export { type AccountsJobDependencies, accountsJobContracts, createAccountsJobs } from './jobs/accounts-jobs'
 export { primaryPlayerVerificationContract } from './jobs/primary-player-verification-contract'
@@ -46,6 +46,7 @@ export function createPostgresAccounts(database: Database) {
     accounts: createAccounts({ store }),
     primaryMonitoring: { readSnapshot: () => store.readPrimaryMonitoringSnapshot() },
     demand: { readPlayerIds: readDemandedPlayerIds },
+    proofEffects: { commit: (lease) => commitProofEffect(database, lease) } satisfies ProofEffects,
   }
 }
 

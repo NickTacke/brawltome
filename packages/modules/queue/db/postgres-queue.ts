@@ -1,7 +1,6 @@
 import type { Database } from '@brawltome/foundation'
 import type { AppliedEffectFailure } from '../domain/failure-decision'
 import type { SucceededRetention } from '../domain/succeeded-retention'
-import type { ProofEffectStore } from '../jobs/complete-with-proof-effect'
 import type { JobContract, Lease } from '../jobs/job-definition'
 import type { AdmissionConfig, CreateSchedule, OperationFailure, TransitionResult } from '../model'
 import type { AcceptOperationInput } from './accept-operation'
@@ -11,7 +10,6 @@ import type { ClaimJob } from './claim-jobs'
 import { createClaimJobs } from './claim-jobs'
 import type { InvalidRow } from './claim-operation'
 import { claimOperation } from './claim-operation'
-import { commitProofEffect } from './commit-proof-effect'
 import { configureAdmission } from './configure-admission'
 import { createSchedule } from './create-schedule'
 import { inspectOperation } from './inspect-operation'
@@ -42,7 +40,6 @@ export function createPostgresRefreshOperations(
     jobs?: readonly ClaimJob[]
     // an unknown kind has no dead-letter metric series, so this is the only signal one was settled
     onInvalidRow?: (row: InvalidRow) => void
-    proofEffects?: ProofEffectStore
   },
 ) {
   const client = database.sql
@@ -98,8 +95,6 @@ export function createPostgresRefreshOperations(
     commitInteractiveSection: (lease: Lease<unknown>, section: 'ranked' | 'stats' | 'profile' | 'roster') =>
       commitSection(database, lease, section),
 
-    commitProofEffect: (lease: Lease<{ value: string }>) => commitProofEffect(database, lease, options.proofEffects),
-
     leaseActive: (lease: Lease<unknown>) => leaseActive(database, lease),
 
     retryAppliedEffect: (lease: Lease<unknown>, failure: AppliedEffectFailure, retryDelayMs: number) =>
@@ -120,7 +115,7 @@ export function createPostgresRefreshOperations(
 
     operationStatus: (operationId: string) => readOperationStatus(database, operationId),
 
-    inspect: (operationId: string) => inspectOperation(database, operationId, options.proofEffects),
+    inspect: (operationId: string) => inspectOperation(database, operationId),
 
     inspectSchedule: (scheduleId: string) => inspectSchedule(database, scheduleId),
 

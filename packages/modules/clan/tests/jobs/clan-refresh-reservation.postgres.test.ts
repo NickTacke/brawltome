@@ -5,10 +5,10 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
   createPostgresRefreshOperations,
   interactiveRefreshMaxAttempts,
-  proofContract,
   queueModule,
   reserveForAdmission,
 } from '@brawltome/queue'
+import { proofTestContract } from '@brawltome/queue/testing'
 import { clanModule } from '../../index'
 import { clanRefreshContract } from '../../jobs/clan-refresh-contract'
 import {
@@ -27,7 +27,10 @@ beforeAll(async () => {
     modules: [queueModule, clanModule],
   })
 
-  queue = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [clanRefreshContract, proofContract] })
+  queue = createPostgresRefreshOperations(
+    { database },
+    { contracts: [], jobs: [clanRefreshContract, proofTestContract] },
+  )
 })
 
 afterAll(async () => {
@@ -59,7 +62,7 @@ async function reserveOtherKind() {
   const key = randomUUID()
 
   const reserved = await reserveForAdmission(database, {
-    job: proofContract,
+    job: proofTestContract,
     dedupeKey: `proof:${key}`,
     operationKey: `proof:${key}`,
     workClass: 'interactive',
