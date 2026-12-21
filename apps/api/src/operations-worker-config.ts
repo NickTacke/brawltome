@@ -1,16 +1,17 @@
+import type { CreateClanWeeklySnapshotSchedule } from '@brawltome/clan'
 import { clanWeeklySnapshotIntervalMs } from '@brawltome/clan'
 import { parseBoundedInteger, parsePositiveInteger } from '@brawltome/foundation'
+import type { AdmissionConfig, BackgroundWorkClass, WorkClass } from '@brawltome/queue'
+import { validateAdmissionConfig } from '@brawltome/queue'
 import type {
-  AdmissionConfig,
-  BackgroundWorkClass,
-  CreateClanWeeklySnapshotSchedule,
   CreateLeaderboardDeepCrawlSchedule,
   CreateRankingRetentionSchedule,
+  LeaderboardConfig,
+  LeaderboardDeepCrawlConfig,
   LeaderboardDeepCrawlMode,
-  WorkClass,
-} from '@brawltome/queue'
-import { leaderboardDeepCrawlRegions, validateAdmissionConfig } from '@brawltome/queue'
-import type { LeaderboardConfig, LeaderboardDeepCrawlConfig, RankingRetentionConfig } from '@brawltome/ranking'
+  RankingRetentionConfig,
+} from '@brawltome/ranking'
+import { leaderboardDeepCrawlRegions } from '@brawltome/ranking'
 
 export function readBrawlhallaV1RequestLimit(value: string | undefined): number {
   return parseBoundedInteger(value, {
@@ -132,7 +133,6 @@ export function leaderboardScheduleDefinitions(config: LeaderboardConfig) {
 // one maintenance run every 15 minutes, offset from the leaderboard windows, expires at most one bounded batch
 export function rankingRetentionScheduleDefinition(config: RankingRetentionConfig): CreateRankingRetentionSchedule {
   return {
-    kind: 'ranking-retention',
     scheduleKey: 'rankings:retention:v1',
     operationKeyPrefix: 'rankings:retention',
     workClass: 'maintenance',
@@ -149,7 +149,6 @@ export function rankingRetentionScheduleDefinition(config: RankingRetentionConfi
 // kind, is gone by then. a failing guild or a V1 outage spends no attempt, so the 20 are for database errors
 export function clanWeeklySnapshotScheduleDefinition(): CreateClanWeeklySnapshotSchedule {
   return {
-    kind: 'clan-weekly-snapshot',
     scheduleKey: 'clans:weekly-snapshot:v1',
     operationKeyPrefix: 'clans:weekly-snapshot',
     workClass: 'maintenance',
@@ -175,7 +174,6 @@ export function leaderboardDeepCrawlScheduleDefinitions(
     const staggerMs = Math.floor(intervalMs / leaderboardDeepCrawlRegions.length)
 
     return leaderboardDeepCrawlRegions.map((region, index) => ({
-      kind: 'leaderboard-deep-crawl' as const,
       scheduleKey: `rankings:${mode}:deep:${region}`,
       operationKeyPrefix: `rankings:${mode}:deep:${region}`,
       workClass: 'leaderboard' as const,

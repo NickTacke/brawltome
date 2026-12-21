@@ -33,7 +33,7 @@ that owns the job, not to this schema.
   (`run-one-job.ts`, `run-sections.ts`)
 - `lease-fences.ts`: checks that run inside another module's transaction, so its write only commits while the lease
   is held. `acquireActiveLeaseInTransaction` is `acquireActiveLease` for a module that writes through drizzle
-- `model.ts`: the types and kind lists other modules share
+- `model.ts`: the types other modules share, and the statistics kinds, which haven't moved to their module yet
 - `operator-auth.ts`: the token check for the dead-letter CLI
 - `testing.ts`: helpers for tests, exported as `@brawltome/queue/testing`
 
@@ -51,12 +51,13 @@ Everything other packages may import is exported from `index.ts`:
 - `runSections`, `waitForRenewal`, `completeWithProofEffect`: pieces a job can use to run
 - `decideSourceFailure`, `decideExecutionFailure`, `JobLeaseLostError`, `SourceAdmissionLimitedError`: to steer what
   happens when a job fails
-- `readPayloadObject`, `isPositiveInteger` and the other payload helpers: for a job's `parsePayload`
+- `readPayloadObject`, `isIntegerBetween`, `isOneOf` and the other payload helpers: for a job's `parsePayload`
 - `acceptOperation`, `reserveForAdmission`, `reserveForBinding`, and `activateReserved`, `activateAdmitted`,
   `activateBound`, `rejectReserved`, `rejectExpired`, `rewritePendingOperation`: for writing work
 - `findActiveOperation`, `findActiveOperationDetails`, `listAwaitingBinding`, `countActive`, `readAttemptHistory`,
   `readEffectLineage`, `operationMatches`: for reading it
-- `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the planners
+- `reconcileFixedSchedule`, `reconcileResourceSchedules`, `disableFixedSchedule`: for the planners, with
+  `FixedSchedule<Payload>`, the shape an owner builds its schedule types on
 - `succeededRetention`: the retention windows of the worker's jobs, for the retention planner
 - the fences from `lease-fences.ts`
 - `model.ts`, re-exported whole
@@ -88,10 +89,11 @@ A job needs no queue migration. The database doesn't check kinds or payloads, so
 If the job saves results of its own, those tables go in the owner's migrations.
 
 1. Add the contract in `packages/modules/<owner>/jobs/<kind>-contract.ts`: the kind, its work classes and
-   `parsePayload`. If a request reserves the job with `reserveForAdmission` before it is admitted, also set
-   `reservesAdmission: true`. The worker then activates a reservation whose request died after admission, and the
-   kind's admission dead-letter series are always reported. If the payload's `cohort` field names background groups
-   that alerts must tell apart, list them in `cohorts` and in `operationCohort` in `packages/telemetry`.
+   `parsePayload`. The payload type and its parse function belong to the owner too, never to the queue. If a request
+   reserves the job with `reserveForAdmission` before it is admitted, also set `reservesAdmission: true`. The worker
+   then activates a reservation whose request died after admission, and the kind's admission dead-letter series are
+   always reported. If the payload's `cohort` field names background groups that alerts must tell apart, list them in
+   `cohorts` and in `operationCohort` in `packages/telemetry`.
 2. Add the job in `jobs/<kind>-job.ts`, as `create<Name>Job(dependencies)` returning `defineJob({ ...contract,
    failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
    result, give it `effectState` and return `acknowledged` once the result is final, so the next claim finishes the job
@@ -110,14 +112,16 @@ If the job saves results of its own, those tables go in the owner's migrations.
 6. Ship that. A new kind's job has to ship one release before anything writes that kind. During a deploy the old worker
    is still claiming, and it dead-letters a kind it doesn't know.
 7. In the next release, start writing it: a call to `acceptOperation`, or a planner in
-   `apps/api/src/worker/planners.ts` if it runs on a schedule. A scheduled job's contract also sets
-   `scheduled: true`, or `schedule_lateness_ms` never reports it. If a window must not start a second run while one is
-   still active, set `activeScheduleKey`: every window of a schedule then shares the dedupe key
-   `schedule:<id>:<activeScheduleKey>`. Live rows hold that key, so never change it once shipped. If a run on the
-   same resource can stand in for a due window, list the sections it must have committed in `satisfiedBySections`:
-   when a run on the schedule's resource succeeded and committed all of them since the window came due, the window
-   starts no run and its occurrence points at that run. If a new window should replace a run that is still queued
-   or running, set `readAppliedEffects` to a function that returns which of the given effect operation ids have a
-   saved result. When a window comes due, the schedule's queued and running runs without a saved result are
-   dead-lettered with the code `superseded_scheduled_operation`. The function runs after those rows are locked, so
-   the job has to lock its operation row before it saves the result, as `rankings.record_leaderboard_effect` does.
+   `apps/api/src/worker/planners.ts` if it runs on a schedule. A fixed schedule's type is the owner's own, built on
+   `FixedSchedule<Payload>`, and the owner reconciles it with `reconcileFixedSchedule` and the job's contract, which
+   gives the schedule its kind. A scheduled job's contract also sets `scheduled: true`, or `schedule_lateness_ms`
+   never reports it. If a window must not start a second run while one is still active, set `activeScheduleKey`:
+   every window of a schedule then shares the dedupe key `schedule:<id>:<activeScheduleKey>`. Live rows hold that
+   key, so never change it once shipped. If a run on the same resource can stand in for a due window, list the
+   sections it must have committed in `satisfiedBySections`: when a run on the schedule's resource succeeded and
+   committed all of them since the window came due, the window starts no run and its occurrence points at that run.
+   If a new window should replace a run that is still queued or running, set `readAppliedEffects` to a function that
+   returns which of the given effect operation ids have a saved result. When a window comes due, the schedule's
+   queued and running runs without a saved result are dead-lettered with the code `superseded_scheduled_operation`.
+   The function runs after those rows are locked, so the job has to lock its operation row before it saves the
+   result, as `rankings.record_leaderboard_effect` does.

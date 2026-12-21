@@ -20,7 +20,10 @@ export {
 } from './jobs/clan-refresh-reservation'
 export { clanWeeklySnapshotContract } from './jobs/clan-weekly-snapshot-contract'
 export { clanWeeklySnapshotIntervalMs, defaultClanWeeklySnapshotSliceGuilds } from './jobs/clan-weekly-snapshot-job'
-export { reconcileClanWeeklySnapshotSchedule } from './jobs/clan-weekly-snapshot-schedule'
+export {
+  type CreateClanWeeklySnapshotSchedule,
+  reconcileClanWeeklySnapshotSchedule,
+} from './jobs/clan-weekly-snapshot-schedule'
 export type { ClanSource } from './jobs/refresh-clan'
 export { type ClanRequesterResolution, requestInteractiveClanRefresh } from './refresh/interactive-refresh'
 export { planClanRefresh } from './refresh/refresh-plan'

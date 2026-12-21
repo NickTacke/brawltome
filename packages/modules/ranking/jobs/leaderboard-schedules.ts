@@ -1,7 +1,18 @@
 import type { Database } from '@brawltome/foundation'
-import type { CreateLeaderboardDeepCrawlSchedule, CreateLeaderboardSchedule } from '@brawltome/queue'
+import type { FixedSchedule } from '@brawltome/queue'
 import { disableFixedSchedule, reconcileFixedSchedule } from '@brawltome/queue'
+import type { LeaderboardOperationKind } from '../leaderboard'
 import { leaderboardCollectionContract, leaderboardDeepCrawlContract } from './leaderboard-job-contracts'
+import type { LeaderboardDeepCrawlPayload, LeaderboardOperationPayload } from './leaderboard-payloads'
+
+export type CreateLeaderboardSchedule = FixedSchedule<LeaderboardOperationPayload> & {
+  kind: LeaderboardOperationKind
+  workClass: 'leaderboard'
+}
+
+export type CreateLeaderboardDeepCrawlSchedule = FixedSchedule<LeaderboardDeepCrawlPayload> & {
+  workClass: 'leaderboard'
+}
 
 function assertPayloadIntervalMatches(schedule: CreateLeaderboardSchedule | CreateLeaderboardDeepCrawlSchedule): void {
   if (schedule.payload.intervalMs !== schedule.intervalMs) {
@@ -26,5 +37,5 @@ export async function reconcileLeaderboardDeepCrawlSchedule(
 }
 
 export function disableLeaderboardDeepCrawlSchedule(database: Database, scheduleKey: string) {
-  return disableFixedSchedule(database, { scheduleKey, kind: 'leaderboard-deep-crawl' })
+  return disableFixedSchedule(database, { scheduleKey, job: leaderboardDeepCrawlContract })
 }

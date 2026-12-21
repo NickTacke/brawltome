@@ -1,11 +1,12 @@
 import type { Database } from '@brawltome/foundation'
 import { and, eq, sql } from 'drizzle-orm'
+import type { JobContract } from '../jobs/job-definition'
 import { lockScheduleKey } from './schedule-lock'
 import { schedules } from './tables'
 
 export type DisableFixedScheduleInput = {
   scheduleKey: string
-  kind: 'ranking-retention' | 'leaderboard-deep-crawl'
+  job: JobContract<unknown>
 }
 
 export async function disableFixedSchedule(
@@ -18,7 +19,7 @@ export async function disableFixedSchedule(
     const [existing] = await transaction
       .select({ id: schedules.id, enabled: schedules.enabled })
       .from(schedules)
-      .where(and(eq(schedules.scheduleKey, input.scheduleKey), eq(schedules.kind, input.kind)))
+      .where(and(eq(schedules.scheduleKey, input.scheduleKey), eq(schedules.kind, input.job.kind)))
       .for('update')
 
     if (!existing) {

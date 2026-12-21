@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
-import { leaderboardOperationKinds } from '@brawltome/queue'
 import type { RankingJobDependencies } from '../../jobs/ranking-jobs'
 import { createRankingJobs } from '../../jobs/ranking-jobs'
+import { leaderboardOperationKinds } from '../../leaderboard'
 
 describe('createRankingJobs', () => {
   test('builds retention, one collection job per leaderboard kind and the deep crawl', () => {

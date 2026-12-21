@@ -4,28 +4,28 @@ import { eq, sql } from 'drizzle-orm'
 import { validateScheduleIdentity } from '../domain/schedule-definition'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
-import type {
-  CreateClanWeeklySnapshotSchedule,
-  CreateLeaderboardDeepCrawlSchedule,
-  CreateLeaderboardSchedule,
-  CreateRankingRetentionSchedule,
-  CreateScheduleResult,
-} from '../model'
+import type { CreateScheduleResult, OperationProvenance, WorkClass } from '../model'
 import type { ScheduleDefinition } from './schedule-definition-matches'
 import { scheduleDefinitionMatches } from './schedule-definition-matches'
 import { lockScheduleKey } from './schedule-lock'
 import { schedules } from './tables'
 import type { Transaction } from './transaction'
 
-export type FixedSchedule =
-  | CreateLeaderboardSchedule
-  | CreateRankingRetentionSchedule
-  | CreateLeaderboardDeepCrawlSchedule
-  | CreateClanWeeklySnapshotSchedule
+// the schedule's kind is its job's kind, so the owner's contract is the only place that names it
+export type FixedSchedule<Payload> = {
+  scheduleKey: string
+  operationKeyPrefix: string
+  workClass: WorkClass
+  intervalMs: number
+  firstDueAt: string
+  payload: Payload
+  provenance: OperationProvenance
+  maxAttempts?: number
+}
 
-export type ReconcileFixedScheduleInput = {
-  job: JobContract<unknown>
-  schedule: FixedSchedule
+export type ReconcileFixedScheduleInput<Payload> = {
+  job: JobContract<Payload>
+  schedule: FixedSchedule<Payload>
   // worker configuration owns the enabled flag of some schedules: reconciling turns a paused one back on
   reenable?: boolean
 }
@@ -65,16 +65,16 @@ async function insertSchedule(
 }
 
 // a changed definition retires the old schedule and starts a new one under the same key instead of rewriting history
-export async function reconcileFixedSchedule(
+export async function reconcileFixedSchedule<Payload>(
   database: Database,
-  { job, schedule, reenable = false }: ReconcileFixedScheduleInput,
+  { job, schedule, reenable = false }: ReconcileFixedScheduleInput<Payload>,
 ): Promise<CreateScheduleResult> {
   assertValidJobInput(job, schedule.workClass, schedule.payload)
 
   const firstDueAt = validateScheduleIdentity(schedule)
 
   const definition: ScheduleDefinition = {
-    kind: schedule.kind,
+    kind: job.kind,
     workClass: schedule.workClass,
     intervalMs: schedule.intervalMs,
     firstDueAt,

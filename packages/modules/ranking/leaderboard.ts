@@ -13,11 +13,14 @@ export const maxLeaderboardPageDepth = 20
 export const defaultLeaderboardIntervalMs = 15 * 60 * 1000
 
 export type LeaderboardScope = 'all' | RegionalLeaderboardScope
-export type LeaderboardOperationKind =
-  | 'leaderboard-1v1'
-  | 'leaderboard-2v2'
-  | 'leaderboard-solo-2v2'
-  | 'leaderboard-3v3'
+
+export const leaderboardOperationKinds = [
+  'leaderboard-1v1',
+  'leaderboard-2v2',
+  'leaderboard-solo-2v2',
+  'leaderboard-3v3',
+] as const
+export type LeaderboardOperationKind = (typeof leaderboardOperationKinds)[number]
 
 export type PublishedLeaderboardContestant = { brawlhallaId: number; name: string }
 export type PublishedLeaderboardIdentity =

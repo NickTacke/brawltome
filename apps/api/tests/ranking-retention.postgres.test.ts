@@ -4,10 +4,10 @@ import type { Queryable } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, ensureServerRoles } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import type { Lease, RankingRetentionPayload } from '@brawltome/queue'
+import type { Lease } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
-import type { LeaderboardMode, LeaderboardScope } from '@brawltome/ranking'
+import type { LeaderboardMode, LeaderboardScope, RankingRetentionPayload } from '@brawltome/ranking'
 import {
   createPostgresRanking,
   createRankingRetentionJob,

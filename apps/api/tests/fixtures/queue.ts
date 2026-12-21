@@ -7,7 +7,6 @@ import { createInteractivePlayerRefreshJob } from '@brawltome/player'
 import type {
   JobDefinition,
   JobTools,
-  LeaderboardOperationKind,
   Lease,
   ProofEffectStore,
   QueueWorker,
@@ -24,7 +23,7 @@ import {
   waitForRenewal,
 } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
-import type { RankingJobDependencies } from '@brawltome/ranking'
+import type { LeaderboardOperationKind, RankingJobDependencies } from '@brawltome/ranking'
 import { createLeaderboardCollectionJob, defaultDeepCrawlSlicePages } from '@brawltome/ranking'
 import type { StatisticsJobDependencies } from '@brawltome/statistics'
 import { createStatisticsJobs } from '@brawltome/statistics'

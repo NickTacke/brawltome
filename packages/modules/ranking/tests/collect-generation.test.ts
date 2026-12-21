@@ -120,7 +120,7 @@ function auth(mode: LeaderboardMode): RankingPublicationAuthorization {
 
   return {
     ...authorization,
-    operationKind: `leaderboard-${suffix}` as RankingPublicationAuthorization['operationKind'],
+    operationKind: `leaderboard-${suffix}`,
   }
 }
 

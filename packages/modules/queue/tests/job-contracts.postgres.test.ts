@@ -356,10 +356,10 @@ describe('write paths', () => {
     ).rejects.toThrow('test job value must be a string')
 
     await expect(
-      reconcileFixedSchedule(database, {
+      reconcileFixedSchedule<unknown>(database, {
         job: testJobContract,
-        schedule: { ...definition, kind: 'test-job', payload: badPayload },
-      } as never),
+        schedule: { ...definition, payload: badPayload },
+      }),
     ).rejects.toThrow('test job value must be a string')
 
     await expect(
