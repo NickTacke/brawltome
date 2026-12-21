@@ -1,14 +1,19 @@
-import type { ReplayParseContract } from '@brawltome/contracts'
+import type { ReplayArtContract, ReplayParseContract } from '@brawltome/contracts'
 import type { ExtractState } from '@brawltome/replays'
 
-const notDone = { patch: null, build: null, isReliable: null, failure: null }
+const notDone = { patch: null, build: null, isReliable: null, failure: null, art: null }
 
-export function describeParse(id: string, state: ExtractState): ReplayParseContract {
+// art is read only for a done parse, so the caller passes it in for that one alone
+export function describeParse(id: string, state: ExtractState, art: ReplayArtContract | null): ReplayParseContract {
   switch (state.status) {
     case 'queued':
       return { id, status: 'queued', ...notDone }
-    case 'done':
-      return { id, status: 'done', patch: state.patch, build: state.build, isReliable: state.isReliable, failure: null }
+    case 'done': {
+      const { patch, build, isReliable } = state
+
+      return { id, status: 'done', patch, build, isReliable, failure: null, art }
+    }
+
     case 'failed': {
       // the client can act on an unsupported patch by waiting; every other failure is ours
       const failure = state.failure === 'patch-not-supported' ? 'patch-not-supported' : 'parse-failed'

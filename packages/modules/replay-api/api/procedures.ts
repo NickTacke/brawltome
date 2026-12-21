@@ -112,6 +112,14 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
     artBaseUrl: runtime.replayArt?.baseUrl ?? null,
   }
 
+  // a done parse carries its art, and reading it queues the export of a match nobody asked art of yet
+  async function readParse(parseId: string, digest: string) {
+    const state = await readExtract(database.sql, digest)
+    const art = state.status === 'done' ? await readParseArt(artDeps, digest) : null
+
+    return describeParse(parseId, state, art)
+  }
+
   // every request of a client counts against the burst budget its key carries, reads included
   const keyedProcedure = publicProcedure
     .$route({ spec: (operation) => ({ ...operation, security: keySecurity }) })
@@ -168,7 +176,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
         throw refusalError(errors, outcome.refusal)
       }
 
-      return describeParse(outcome.parseId, await readExtract(database.sql, outcome.digest))
+      return readParse(outcome.parseId, outcome.digest)
     })
 
   const parse = parseIdProcedure
@@ -177,7 +185,9 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       path: '/replay-api/parses/{id}',
       operationId: 'replayApi.parse',
       summary: 'Get a parse',
-      description: '`expired`: the data is deleted; upload the file again to parse it again.',
+      description:
+        '`expired`: the data is deleted; upload the file again to parse it again. A `done` parse carries `art`, ' +
+        'so one call says whether the match can be drawn yet.',
       tags,
     })
     .errors({ NOT_FOUND: notFound })
@@ -190,7 +200,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
         throw errors.NOT_FOUND()
       }
 
-      return describeParse(input.id, await readExtract(database.sql, digest))
+      return readParse(input.id, digest)
     })
 
   const data = parseIdProcedure
@@ -283,10 +293,10 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       summary: 'Get the art of a parse',
       description:
         'Where BrawlTome serves the legend and map art of this match, for a player that draws the timeline. ' +
-        'A parse has art once its file is a BrawlTome match, which every ranked game is; anything else answers ' +
-        '`none`. The first call for a match nothing has drawn yet starts the export, so poll while the state is ' +
-        '`queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and sending the ' +
-        'file again starts no new export.',
+        'The same as `art` on the parse. A parse has art once its file is a BrawlTome match, which every ranked ' +
+        'game is; anything else answers `none`. The export starts when the parse is done, so poll while the ' +
+        'state is `queued`. `none` and `failed` are the end of it: neither turns into `ready` on its own, and ' +
+        'sending the file again starts no new export.',
       tags,
     })
     .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })

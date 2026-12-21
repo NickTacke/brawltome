@@ -45,7 +45,8 @@ key is checked.
 - `POST /v1/replay-api/parses` with one `file`: checks the file, then the daily limit (files sent per UTC day) and
   the pending cap (50 files waiting on their parse). The limits are checked again under a lock on the client's row,
   in the transaction that records the parse and queues the file with replays' `queueExtract`.
-- `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from replays' `readExtract`.
+- `GET /v1/replay-api/parses/{id}`: `queued`, `done`, `failed` or `expired`, from replays' `readExtract`. A done
+  parse carries its `art` too, read as the art endpoint reads it.
 - `GET /v1/replay-api/parses/{id}/data`: the trimmed result (`replayDataSchema`) from replays' `readReplayData`,
   gzip-encoded when the caller's `Accept-Encoding` takes gzip and plain JSON otherwise, always with
   `Vary: Accept-Encoding`.
@@ -53,9 +54,9 @@ key is checked.
   `readReplayTimeline`, served like the data. A custom room has none (`NO_TIMELINE`).
 - `GET /v1/replay-api/parses/{id}/art`: where the match's art is served (`replayArtSchema`), from replays'
   `readParseArt`, which is the read the match page does. A parse has art once its file is a BrawlTome match, which
-  every ranked game is; a file that is no match answers `none` with no addresses. The first ask for a match nothing
-  has drawn yet queues the export. A match is exported once, so a client can queue at most one export for each
-  ranked file it sent, though it can ask for the art of files sent on earlier days all at once.
+  every ranked game is; a file that is no match answers `none` with no addresses. The export is queued when the
+  parse is done. A match brought in before that, which nothing has drawn yet, is queued by the first read of its
+  parse or its art. Sending a file again queues no new export.
 
 ## What it needs
 

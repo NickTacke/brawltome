@@ -229,40 +229,14 @@ export type ReplayEnding = (typeof replayEndings)[number]
 // patch-not-supported: bh-native doesn't play this patch yet. parse-failed: anything else went wrong
 export const replayParseFailures = ['patch-not-supported', 'parse-failed'] as const
 
-// one file a site sent. patch, build and isReliable are set once it's done, failure once it failed. expired: its
-// data is kept for 7 days after the file was last sent; sending the file again parses it again
-export const replayParseSchema = z
-  .object({
-    id: z.uuid(),
-    status: z.enum(['queued', 'done', 'failed', 'expired']),
-    patch: z.string().nullable().describe('Game patch, set when `done`'),
-    build: z.string().nullable().describe('Parser version, set when `done`'),
-    isReliable: z
-      .boolean()
-      .nullable()
-      .describe("Set when `done`. False when the parse doesn't match the game's own end-of-match counters"),
-    failure: z
-      .enum(replayParseFailures)
-      .nullable()
-      .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
-  })
-  .meta({ id: 'ReplayParse' })
-
-export const replayParseInputSchema = z.object({ file: z.file() })
-
-export const replayParseIdSchema = z.object({ id: z.uuid() })
-
-export type ReplayParseContract = z.infer<typeof replayParseSchema>
-export type ReplayParseFailure = (typeof replayParseFailures)[number]
-
 // where the art BrawlTome drew for a parse is served. a parse has art once its file is a BrawlTome match, which
-// every ranked game is, and the first read of one that has none yet starts the export
+// every ranked game is. its export starts when the parse is done
 export const replayArtSchema = z
   .object({
     state: z
       .enum(replayArtStates)
       .describe(
-        'Poll while this is `queued`: the art is being drawn, so ask again in a minute. `ready`: it is drawn and ' +
+        'Poll while this is `queued`: the art is being drawn, usually within two minutes. `ready`: it is drawn and ' +
           '`manifestUrl` points at it. `none`: this parse has no art, because its file is no BrawlTome match. ' +
           '`failed`: the last export failed. `none` and `failed` never turn into `ready` on their own, and ' +
           'sending the file again starts no new export; a `failed` match is drawn again the next time BrawlTome ' +
@@ -284,5 +258,34 @@ export const replayArtSchema = z
       .describe('Where the files the manifest names are served. Always null when the state is `none`'),
   })
   .meta({ id: 'ReplayArt' })
+
+// one file a site sent. patch, build and isReliable are set once it's done, failure once it failed. expired: its
+// data is kept for 7 days after the file was last sent; sending the file again parses it again
+export const replayParseSchema = z
+  .object({
+    id: z.uuid(),
+    status: z.enum(['queued', 'done', 'failed', 'expired']),
+    patch: z.string().nullable().describe('Game patch, set when `done`'),
+    build: z.string().nullable().describe('Parser version, set when `done`'),
+    isReliable: z
+      .boolean()
+      .nullable()
+      .describe("Set when `done`. False when the parse doesn't match the game's own end-of-match counters"),
+    failure: z
+      .enum(replayParseFailures)
+      .nullable()
+      .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
+    art: replayArtSchema
+      .nullable()
+      .describe('Where the art of this match is served, as `GET /replay-api/parses/{id}/art` answers. Set when `done`'),
+  })
+  .meta({ id: 'ReplayParse' })
+
+export const replayParseInputSchema = z.object({ file: z.file() })
+
+export const replayParseIdSchema = z.object({ id: z.uuid() })
+
+export type ReplayParseContract = z.infer<typeof replayParseSchema>
+export type ReplayParseFailure = (typeof replayParseFailures)[number]
 
 export type ReplayArtContract = z.infer<typeof replayArtSchema>
