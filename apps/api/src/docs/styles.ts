@@ -45,7 +45,7 @@ export const styles = `
   --sidebar-width: 272px;
   --frame-gap: var(--space-8);
   --radius-frame: 12px;
-  --control-height: 36px;
+  --control-height: var(--space-32);
   --icon-gap: var(--space-12);
   --method-width: 36px;
   --bar-height: var(--space-64);
@@ -120,12 +120,13 @@ kbd { font: var(--mono-micro) / var(--leading-small) var(--mono); color: var(--s
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-16);
   height: var(--bar-height);
-  padding: 0 var(--space-16) 0 var(--space-24);
+  padding: 0 var(--space-16);
   background: var(--rail);
-  border-bottom: 1px solid var(--hairline);
 }
+/* the line under the bar is inset like the group lines below it */
+.top-bar::after { content: ""; position: absolute; right: var(--space-16); bottom: 0; left: var(--space-16); border-bottom: 1px solid var(--hairline); }
 .brand { flex: none; display: block; }
 .brand:hover { text-decoration: none; }
 .brand img { display: block; width: auto; height: var(--logo-height); }
@@ -382,6 +383,7 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   /* a narrow table scrolls sideways rather than squeezing a column to a word per line */
   .table table { min-width: 560px; }
   .top-bar { justify-content: space-between; padding: 0 var(--space-8) 0 var(--space-16); border-bottom: 1px solid var(--line); }
+  .top-bar::after { display: none; }
   .search-open { flex: none; height: auto; border: 0; }
   .search-open, .menu-label { padding: var(--space-8) var(--space-12); font-size: var(--text-small); line-height: var(--leading-small); color: var(--text); background: none; border-radius: var(--radius-control); cursor: pointer; }
   .search-open kbd { display: none; }
