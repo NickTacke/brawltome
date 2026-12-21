@@ -89,19 +89,16 @@ async function stuckAnswer(wanted: string): Promise<ReplayAnswer> {
 // stands in for what a page puts under the bar, such as notes on the moment shown
 function PageBlock() {
   return (
-    <div style={{ padding: '12px 16px', borderTop: '1px solid #2a2d33' }}>
-      <strong>Page content</strong>
-      <p style={{ margin: '4px 0 0', color: '#9a9ea8' }}>It sits under the bar and goes fullscreen with the viewer.</p>
+    <div style={{ padding: 12 }}>
+      <button type="button">Watch the KO</button>
     </div>
   )
 }
 
 function PageButtons() {
   return (
-    <div style={{ padding: '12px 16px', borderTop: '1px solid #2a2d33' }}>
-      <button type="button" style={{ padding: '6px 12px', font: 'inherit' }}>
-        Watch the KO
-      </button>
+    <div style={{ padding: 12 }}>
+      <button type="button">Watch the KO</button>
     </div>
   )
 }
