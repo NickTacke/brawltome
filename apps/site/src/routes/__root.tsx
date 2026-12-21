@@ -7,6 +7,7 @@ import { SiteFooter } from '../components/SiteFooter'
 import { syncBrowserColour, themeBootScript } from '../components/theme/theme-storage'
 import { useVisitCounting } from '../components/visits/use-visit-counting'
 import { useWebVitals } from '../components/vitals/use-web-vitals'
+import golosLatin from '../fonts/golos-text-latin.woff2?url'
 import appStyles from '../styles.css?url'
 
 export const Route = createRootRoute({
@@ -23,7 +24,7 @@ export const Route = createRootRoute({
       { rel: 'stylesheet', href: appStyles },
       {
         rel: 'preload',
-        href: '/fonts/golos-text-latin.woff2',
+        href: golosLatin,
         as: 'font',
         type: 'font/woff2',
         crossOrigin: 'anonymous',
