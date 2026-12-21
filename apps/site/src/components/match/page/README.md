@@ -4,8 +4,8 @@ The match page with its replay first, shown for `/match/<id>?page=new` while it 
 the route shows the page it always has.
 
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
-  openings and how the page plays them (`moments/`), the pictures of single moments (`replay/`), and the stocks as the
-  replay's seek line (`timeline/`).
+  openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
+  as it plays (`replay/`), and the stocks as the replay's seek line (`timeline/`).
 - Exposes: `LazyReplayPage`, which downloads the page only where it is shown.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.

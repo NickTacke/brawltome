@@ -1,5 +1,5 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import type { ReplayViewerHandle } from '@brawltome/replay-viewer'
+import type { OverlayFrame, ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { ReplayViewer } from '@brawltome/replay-viewer'
 import type { CSSProperties } from 'react'
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
@@ -13,6 +13,7 @@ import { readMatchStory } from './match-story'
 import { MomentsPanel } from './moments/MomentsPanel'
 import { useMomentDrive } from './moments/use-moment-drive'
 import { useStepKeys } from './moments/use-step-keys'
+import { drawLive } from './replay/live-drawing'
 import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
@@ -48,7 +49,12 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
   const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
   const story = useMemo(() => readMatchStory(insights, teamHits), [insights, teamHits])
-  const replay = useMemo(() => readMatchReplay(story, clock, readTimeline), [story, clock, readTimeline])
+
+  const replay = useMemo(
+    () => readMatchReplay({ insights, story, teamHits, source: clock, timeline: readTimeline }),
+    [insights, story, teamHits, clock, readTimeline],
+  )
+
   // state, not a ref, so the pictures are drawn once the replay is there to draw them
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
   const [isArtMissing, setArtMissing] = useState(false)
@@ -81,6 +87,11 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
   const followArt = useCallback((state: 'loading' | 'ready' | 'failed') => setArtMissing(state === 'failed'), [])
 
+  const drawOverlay = useMemo(
+    () => (replay ? (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => drawLive(ctx, frame, replay) : undefined),
+    [replay],
+  )
+
   const timeline = useMemo(
     () => <MatchTimeline insights={insights} story={story} replay={replay} time={time} onSeek={seekTo} />,
     [insights, story, replay, time, seekTo],
@@ -99,6 +110,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                 playerColors={playerColors}
                 aspectRatio={gameShape}
                 track={false}
+                drawOverlay={drawOverlay}
                 onStepChange={followStep}
                 onArtStateChange={followArt}
                 onPlayingChange={onPlayingChange}
