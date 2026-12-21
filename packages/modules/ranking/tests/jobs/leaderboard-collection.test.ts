@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import type { Lease, OperationFailure } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
+import { LeaderboardSourceError } from '../../domain/leaderboard-source'
 import type { LeaderboardOperationPayload } from '../../jobs/leaderboard-payloads'
 import type { LeaderboardPlayerStanding } from '../../jobs/player-propagation'
-import { LeaderboardSourceError } from '../../v1-leaderboard-source'
 import { runLeaderboardJobOnce, stubPublication } from './leaderboard-job-fixtures'
 
 const collectionKinds = ['leaderboard-1v1', 'leaderboard-2v2', 'leaderboard-solo-2v2', 'leaderboard-3v3'] as const

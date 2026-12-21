@@ -1,7 +1,7 @@
 import type { FailureDecision, RetryTimings } from '@brawltome/queue'
 import { failureDetails, sourceWaitMs } from '@brawltome/queue'
+import { LeaderboardSourceError } from '../domain/leaderboard-source'
 import { LeaderboardLeaseLostError } from '../leaderboard'
-import { LeaderboardSourceError } from '../v1-leaderboard-source'
 
 // thrown after a slice so the crawl gives the leaderboard slot back; the dispatcher defers it without spending an
 // attempt and the regular 15-minute collections, queued earlier, run first
