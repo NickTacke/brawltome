@@ -8,8 +8,8 @@ import type { Replay } from '@brawltome/replay-art'
 import { drawObject, drawPlayer, isReady, loadReplay } from '@brawltome/replay-art'
 import type { AnimationName, Matrix, ReplayTimelineInput } from '@brawltome/replay-core'
 import type { ArtAdapter, BubbleDrawing, ObjectDrawing, PlayerDrawing } from '../art-adapter'
-import { plainArt } from '../plain-art/plain-art'
 import type { BrawltomeArtOptions } from './art-options'
+import { drawBubbleRing } from './bubble-ring'
 import type { ArtAnimations } from './poses'
 import { animationKey, artAnimations, bubblePoseOf, objectLooksOf, objectPoseOf, playerPoseOf } from './poses'
 import type { StageArt } from './stage-art'
@@ -102,7 +102,7 @@ async function loadArt(
       options.onProgress?.(progress)
       onChange()
     },
-    // a player whose art fails is drawn plain from then on, and the replay still loads, so this is the only word of it
+    // a player whose art fails is left out from then on, and the replay still loads, so this is the only word of it
     onMissing: (slot, error) => {
       if (!signal.aborted && !isAbort(error)) {
         options.onError?.(new Error(`load the art of player ${slot} at ${options.manifestUrl}`, { cause: error }))
@@ -152,45 +152,23 @@ function frameCountOf(art: LoadedArt, animation: AnimationName, kind: 'player' |
   return index === undefined || !objects?.animations.has(index) ? undefined : objects.animations.frameCount(index)
 }
 
-// the plain figure stands in and counts as drawn, so the clock has nothing left to wait for
-function drawPlain(ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, fallback: ArtAdapter): boolean {
-  fallback.drawPlayer(ctx, drawing)
-
-  return true
-}
-
-// a slot the match has no art for draws as a plain figure, and so does one still missing art once the rest has
-// finished loading: holding the clock would hold it for art that is never coming, and drawing nothing would leave
-// that player out of the match for good
-function drawLegend(
-  ctx: CanvasRenderingContext2D,
-  art: LoadedArt,
-  drawing: PlayerDrawing,
-  fallback: ArtAdapter,
-): boolean {
+// a player whose art is still on its way holds the clock. one the match has no art for, or whose art never came
+// once the rest has settled, is left out, since holding the clock would hold it for good
+function drawLegend(ctx: CanvasRenderingContext2D, art: LoadedArt, drawing: PlayerDrawing): boolean {
   const player = art.replay.players.get(String(drawing.slot))
 
   if (!player || player.missing) {
-    return drawPlain(ctx, drawing, fallback)
+    return true
   }
 
   const isDrawn = drawPlayer(ctx, art.replay, player, playerPoseOf(drawing, art.playerAnimations), levelToCanvas(ctx))
 
-  if (isDrawn) {
-    return true
-  }
-
-  return art.isDone ? drawPlain(ctx, drawing, fallback) : false
+  return isDrawn || art.isDone
 }
 
-function drawGameObject(
-  ctx: CanvasRenderingContext2D,
-  art: LoadedArt | undefined,
-  drawing: ObjectDrawing,
-  fallback: ArtAdapter,
-): boolean | void {
+function drawGameObject(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: ObjectDrawing): boolean {
   if (!art?.replay.objects) {
-    return fallback.drawObject?.(ctx, drawing)
+    return true
   }
 
   const pose = objectPoseOf(drawing, art.objectAnimations, art.objectLooks)
@@ -202,7 +180,7 @@ function drawGameObject(
 
 // the game draws no second view of a player out of view: it moves their own sprite into the bubble and draws the
 // bubble's art over it. bubbleArtOf is that art's animation while it can be drawn whole; an export made before the
-// art existed has none, and until its sheet arrives the plain ring is drawn under the player instead
+// art existed has none, and until its sheet arrives a ring is drawn under the player instead
 function bubbleArtOf(art: LoadedArt | undefined): number | undefined {
   const animationIndex = art?.replay.manifest.offscreenBubble
   const objects = art?.replay.objects
@@ -214,14 +192,9 @@ function bubbleArtOf(art: LoadedArt | undefined): number | undefined {
   return isReady(art.replay, objects, animationIndex, '-') ? animationIndex : undefined
 }
 
-function drawBubbleUnder(
-  ctx: CanvasRenderingContext2D,
-  art: LoadedArt | undefined,
-  drawing: BubbleDrawing,
-  fallback: ArtAdapter,
-): void {
+function drawBubbleUnder(ctx: CanvasRenderingContext2D, art: LoadedArt | undefined, drawing: BubbleDrawing): void {
   if (bubbleArtOf(art) === undefined) {
-    fallback.drawBubble?.(ctx, drawing)
+    drawBubbleRing(ctx, drawing)
   }
 }
 
@@ -237,17 +210,16 @@ function stageSourceOf(replay: Replay) {
   return { assetUrl: replay.assetUrl, mapPath: replay.manifest.map.layout, background: replay.manifest.background }
 }
 
-// brawltomeArt draws a match with the art BrawlTome drew for it. manifestUrl and baseUrl come from the parse's art
-// endpoint, once its state is ready. a load that fails rejects preload, which the viewer passes to onError, and
-// playback goes on with the plain art in its place
+// brawltomeArt draws a match with the art BrawlTome drew for it, from the manifest the replay's answer names. until
+// the level arrives the stage is left to the viewer's background. a load that fails rejects preload, which the
+// viewer passes to onError
 export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
-  const fallback = plainArt()
   const changes = redraws()
   let art: LoadedArt | undefined
   let stage: StageArt = noStageArt
 
   const preload = async (timeline: ReplayTimelineInput, signal: AbortSignal) => {
-    // a second match starts from nothing, so one whose art fails plays plain instead of in the last match's art
+    // a second match starts from nothing, so one whose art fails is never drawn in the last match's art
     art = undefined
     stage = noStageArt
 
@@ -262,11 +234,10 @@ export function brawltomeArt(options: BrawltomeArtOptions): ArtAdapter {
   return {
     preload,
     frameCount: (animation, kind) => (art ? frameCountOf(art, animation, kind) : undefined),
-    drawStage: (ctx, drawing) =>
-      isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : fallback.drawStage?.(ctx, drawing),
-    drawPlayer: (ctx, drawing) => (art ? drawLegend(ctx, art, drawing, fallback) : fallback.drawPlayer(ctx, drawing)),
-    drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing, fallback),
-    drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing, fallback),
+    drawStage: (ctx, drawing) => (isStageDrawn(stage) ? drawStageArt(ctx, stage, drawing) : undefined),
+    drawPlayer: (ctx, drawing) => (art ? drawLegend(ctx, art, drawing) : false),
+    drawObject: (ctx, drawing) => drawGameObject(ctx, art, drawing),
+    drawBubble: (ctx, drawing) => drawBubbleUnder(ctx, art, drawing),
     drawBubbleCover: (ctx, drawing) => drawBubbleOver(ctx, art, drawing),
     subscribe: changes.listen,
   }

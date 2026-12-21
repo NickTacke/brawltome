@@ -1,0 +1,274 @@
+import type { ReplayTimelineInput } from '@brawltome/replay-core'
+import { stepAt, stepMsOf } from '@brawltome/replay-core'
+import type { CSSProperties, Ref } from 'react'
+import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
+import type { ArtAdapter } from '../art-adapter'
+import type { OverlayFrame } from '../draw/draw-frame'
+import type { KeyAction } from '../hooks/keyboard'
+import { useCanvasSize } from '../hooks/use-canvas-size'
+import { useControllable } from '../hooks/use-controllable'
+import { useFrameDrawing } from '../hooks/use-frame-drawing'
+import type { Playback } from '../hooks/use-playback'
+import { nextSpeed, usePlayback } from '../hooks/use-playback'
+import { usePreload } from '../hooks/use-preload'
+import { useViewerKeys } from '../hooks/use-viewer-keys'
+import type { PlayerInfo } from '../match'
+import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
+import type { Overlays } from '../overlays'
+import { overlaysWith } from '../overlays'
+import type { CameraMode } from '../ui/Controls'
+import { Controls } from '../ui/Controls'
+import { Hud } from '../ui/Hud'
+import { InputDisplay } from '../ui/InputDisplay'
+import { ViewerShell } from '../ui/ViewerShell'
+
+// everything a page sets about how the match plays and what it shows
+export type ViewOptions = {
+  // the step shown: controlled with onStepChange, or uncontrolled from defaultStep (the match's first step)
+  step?: number
+  defaultStep?: number
+  onStepChange?: (step: number) => void
+  playing?: boolean
+  defaultPlaying?: boolean
+  onPlayingChange?: (playing: boolean) => void
+  // 0.25 to 2
+  speed?: number
+  defaultSpeed?: number
+  onSpeedChange?: (speed: number) => void
+  // start again at the end instead of stopping
+  loop?: boolean
+  camera?: CameraMode
+  defaultCamera?: CameraMode
+  onCameraChange?: (camera: CameraMode) => void
+  // overlays left out keep their defaults: damage and stocks on, the rest off
+  overlays?: Partial<Overlays>
+  defaultOverlays?: Partial<Overlays>
+  onOverlaysChange?: (overlays: Overlays) => void
+  // how far back the trail reaches, in steps (62.5 a second)
+  trailSteps?: number
+  // draws over everything each frame, in level units
+  drawOverlay?: (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void
+  // the control bar under the stage
+  controls?: boolean
+  // keyboard shortcuts while the viewer has focus
+  keyboard?: boolean
+  // the stage's width over its height
+  aspectRatio?: number
+  // the replay failing to load, the art failing, or a draw call throwing
+  onError?: (error: Error) => void
+  className?: string
+  style?: CSSProperties
+}
+
+export type MatchPlayerProps = ViewOptions & {
+  timeline: ReplayTimelineInput
+  // keep it the same object between renders
+  art: ArtAdapter
+  players: PlayerInfo[]
+  // how much of the art has arrived, 0 to 1, while it loads
+  artLoaded?: number
+}
+
+export type ReplayViewerHandle = {
+  play(): void
+  pause(): void
+  toggle(): void
+  // to a step of the timeline, clamped to the match
+  seek(step: number): void
+  // to a time from the match's first step
+  seekTime(ms: number): void
+  // a whole number of steps forwards or back; pauses
+  stepBy(steps: number): void
+  getStep(): number
+  getCanvas(): HTMLCanvasElement | null
+}
+
+const defaultTrailSteps = 60
+
+export const GAME_ASPECT_RATIO = 16 / 9
+
+function runKeyAction(action: KeyAction, playback: Playback, stepsPerSecond: number, toggleCamera: () => void): void {
+  switch (action.type) {
+    case 'toggle': {
+      playback.toggle()
+
+      return
+    }
+
+    case 'step': {
+      playback.stepBy(action.steps)
+
+      return
+    }
+
+    case 'second': {
+      playback.stepBy(Math.round(action.seconds * stepsPerSecond))
+
+      return
+    }
+
+    case 'start': {
+      playback.seek(-Infinity)
+
+      return
+    }
+
+    case 'end': {
+      playback.seek(Infinity)
+
+      return
+    }
+
+    case 'speed': {
+      playback.setSpeed(nextSpeed(playback.speed, action.direction))
+
+      return
+    }
+
+    case 'camera': {
+      toggleCamera()
+    }
+  }
+}
+
+function playersKey(players: PlayerInfo[]): string {
+  return JSON.stringify(players)
+}
+
+function readPlayers(key: string): PlayerInfo[] {
+  const parsed: unknown = JSON.parse(key)
+
+  return Array.isArray(parsed) ? parsed.filter(isPlayerInfo) : []
+}
+
+function isPlayerInfo(value: unknown): value is PlayerInfo {
+  return typeof value === 'object' && value !== null && 'slot' in value && typeof value.slot === 'number'
+}
+
+function useViewState(props: ViewOptions) {
+  const [camera, setCamera] = useControllable(props.camera, props.defaultCamera ?? 'game', props.onCameraChange)
+  const controlledOverlays = props.overlays === undefined ? undefined : overlaysWith(props.overlays)
+
+  const [overlays, setOverlays] = useControllable(
+    controlledOverlays,
+    overlaysWith(props.defaultOverlays),
+    props.onOverlaysChange,
+  )
+
+  return { camera, setCamera, overlays, setOverlays }
+}
+
+function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
+  const preparedMatch = useMemo(() => prepareMatch(timeline), [timeline])
+  // read back from its key, so a new array with the same players keeps the match
+  const key = playersKey(players)
+
+  return useMemo(() => withPlayers(preparedMatch, readPlayers(key)), [preparedMatch, key])
+}
+
+function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle>) {
+  const { timeline, art, controls = true, keyboard = true } = props
+  const rootRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const size = useCanvasSize(stageRef)
+  const match = useMatch(timeline, props.players)
+  const preload = usePreload(art, timeline, props.onError)
+  const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
+
+  const playback = usePlayback({
+    ...props,
+    timeline: match.timeline,
+    resetKey: timeline,
+    isLoading: preload === 'loading',
+  })
+
+  const { camera, setCamera, overlays, setOverlays } = useViewState(props)
+  const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
+  const cameraTrack = useMemo(() => cameraFor(match, playback.speed, aspectRatio), [match, playback.speed, aspectRatio])
+
+  useFrameDrawing({
+    canvasRef,
+    size,
+    match,
+    art,
+    step: playback.step,
+    camera,
+    cameraTrack,
+    overlays,
+    paths,
+    trailSteps: props.trailSteps ?? defaultTrailSteps,
+    drawOverlay: props.drawOverlay,
+    isReady: preload === 'ready',
+    onWaitingChange: playback.setWaiting,
+    onError: props.onError,
+  })
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      play: () => playback.setPlaying(true),
+      pause: () => playback.setPlaying(false),
+      toggle: playback.toggle,
+      seek: playback.seek,
+      seekTime: (ms) => playback.seek(stepAt(match.timeline, ms)),
+      stepBy: playback.stepBy,
+      getStep: () => playback.step,
+      getCanvas: () => canvasRef.current,
+    }),
+    [playback, match],
+  )
+
+  useViewerKeys(rootRef, keyboard, (action) => {
+    const stepsPerSecond = 1000 / stepMsOf(match.timeline)
+
+    runKeyAction(action, playback, stepsPerSecond, () => setCamera(camera === 'game' ? 'stage' : 'game'))
+  })
+
+  const isArtLoading = props.artLoaded !== undefined && props.artLoaded < 1 && preload !== 'failed'
+
+  const stage = (
+    <>
+      <canvas ref={canvasRef} className="btv-canvas" aria-label="Match replay" />
+      {preload === 'failed' ? (
+        <div className="btv-state">
+          <div className="btv-state-line" role="status">
+            Couldn't draw this match.
+          </div>
+        </div>
+      ) : null}
+      {isArtLoading ? <div className="btv-progress" style={{ width: `${(props.artLoaded ?? 0) * 100}%` }} /> : null}
+      {overlays.hud && preload === 'ready' ? <Hud match={match} step={playback.step} /> : null}
+      {/* over the stage's bottom edge, so the page never grows when they are turned on */}
+      {overlays.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
+    </>
+  )
+
+  const bar = controls ? (
+    <Controls
+      match={match}
+      playback={playback}
+      camera={camera}
+      onCameraChange={setCamera}
+      overlays={overlays}
+      onOverlaysChange={setOverlays}
+    />
+  ) : null
+
+  return (
+    <ViewerShell
+      rootRef={rootRef}
+      stageRef={stageRef}
+      className={props.className}
+      style={props.style}
+      aspectRatio={aspectRatio}
+      stage={stage}
+      bar={bar}
+    />
+  )
+}
+
+// MatchPlayer plays a replay's timeline on a canvas, in the art it is given
+export const MatchPlayer = forwardRef(MatchPlayerWithRef)
+
+MatchPlayer.displayName = 'MatchPlayer'

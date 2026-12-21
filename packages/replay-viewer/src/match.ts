@@ -1,13 +1,14 @@
-import type {
-  CameraTrack,
-  PathPoint,
-  Rect,
-  ReplayTimelineInput,
-  StageGeometry,
-  Stock,
-  Timeline,
+import type { CameraTrack, PathPoint, Rect, ReplayTimelineInput, Stock, Timeline } from '@brawltome/replay-core'
+import {
+  CAMERA,
+  cameraBoundsOf,
+  cameraTrack,
+  collisionBoundsOf,
+  pathBetween,
+  slotsOf,
+  stocksOf,
+  timelineFromReplay,
 } from '@brawltome/replay-core'
-import { cameraBoundsOf, cameraTrack, pathBetween, slotsOf, stocksOf, timelineFromReplay } from '@brawltome/replay-core'
 import { slotColor } from './slot-colors'
 
 export type PlayerInfo = { slot: number; name?: string; color?: string }
@@ -22,6 +23,8 @@ export type Match = {
   has: { inputs: boolean; hitboxes: boolean; hurtboxes: boolean; launches: boolean; stun: boolean }
   colors: Map<number, string>
   names: Map<number, string>
+  // the box around the level's collision lines, which the camera takes as its floor
+  floor: Rect | undefined
 }
 
 // the match page draws at one frame per display refresh, and the game's camera updates once per drawn frame
@@ -31,20 +34,12 @@ function hasSeries(timeline: Timeline, series: 'input' | 'hitstun'): boolean {
   return Object.values(timeline.state).some((state) => (state[series]?.length ?? 0) > 0)
 }
 
-// the level from the viewer's stage prop until the timeline's own is read
-function withStage(timeline: Timeline, stage: StageGeometry | undefined): Timeline {
-  if (timeline.stage || !stage) {
-    return timeline
-  }
-
-  return { ...timeline, stage }
-}
-
-// prepareMatch does the work that only changes with the timeline or the level
-export function prepareMatch(source: ReplayTimelineInput, stage: StageGeometry | undefined): Match {
-  const timeline = withStage(timelineFromReplay(source), stage)
+// prepareMatch does the work that only changes with the timeline
+export function prepareMatch(source: ReplayTimelineInput): Match {
+  const timeline = timelineFromReplay(source)
   const slots = slotsOf(timeline)
   const bounds = cameraBoundsOf(timeline)
+  const floor = timeline.stage ? collisionBoundsOf(timeline.stage) : undefined
 
   const has = {
     inputs: hasSeries(timeline, 'input'),
@@ -54,36 +49,47 @@ export function prepareMatch(source: ReplayTimelineInput, stage: StageGeometry |
     stun: hasSeries(timeline, 'hitstun'),
   }
 
-  return withPlayers({ source, timeline, slots, bounds, has, colors: new Map(), names: new Map() }, [])
+  const prepared = { source, timeline, slots, bounds, has, colors: new Map(), names: new Map(), floor }
+
+  return withPlayers(prepared, [])
 }
 
-const cameras = new WeakMap<Timeline, Map<number, CameraTrack>>()
+const cameras = new WeakMap<Timeline, Map<string, CameraTrack>>()
 
 // a slider can ask for a new speed every frame, and each track covers the whole match
 const keptCameraSpeeds = 4
 
-// cameraFor plays the camera through the whole match at a speed: the game eases it once per drawn frame, and a frame
-// runs more steps the faster the replay plays, so each speed has its own track, built once and kept
-export function cameraFor(match: Match, speed: number): CameraTrack {
-  const bySpeed = cameras.get(match.timeline) ?? new Map<number, CameraTrack>()
-  const track = bySpeed.get(speed) ?? cameraTrack(match.timeline, match.bounds, { fps: framesPerSecond, speed })
+// the game's camera fits its view to the screen's shape; the viewer's frame stands in for a 1080p screen of that shape
+function screenOf(aspectRatio: number) {
+  const { width } = CAMERA.screen
 
-  // the map keeps insertion order, so the first key is the speed used longest ago
-  bySpeed.delete(speed)
-  bySpeed.set(speed, track)
+  return { width, height: Math.round(width / aspectRatio) }
+}
 
-  const oldest = bySpeed.keys().next().value
+// cameraFor plays the camera through the whole match at a speed and frame shape: the game eases it once per drawn
+// frame, and a frame runs more steps the faster the replay plays, so each speed has its own track, built once and kept
+export function cameraFor(match: Match, speed: number, aspectRatio: number): CameraTrack {
+  const key = `${speed}:${aspectRatio}`
+  const kept = cameras.get(match.timeline) ?? new Map<string, CameraTrack>()
+  const options = { fps: framesPerSecond, speed, floor: match.floor, screen: screenOf(aspectRatio) }
+  const track = kept.get(key) ?? cameraTrack(match.timeline, match.bounds, options)
 
-  if (bySpeed.size > keptCameraSpeeds && oldest !== undefined) {
-    bySpeed.delete(oldest)
+  // the map keeps insertion order, so the first key is the one used longest ago
+  kept.delete(key)
+  kept.set(key, track)
+
+  const oldest = kept.keys().next().value
+
+  if (kept.size > keptCameraSpeeds && oldest !== undefined) {
+    kept.delete(oldest)
   }
 
-  cameras.set(match.timeline, bySpeed)
+  cameras.set(match.timeline, kept)
 
   return track
 }
 
-// withPlayers names and colours each slot from the viewer's players prop, else P1, P2 in the viewer's palette
+// withPlayers names and colours each slot from the replay's players, else P1, P2 in the viewer's palette
 export function withPlayers(match: Match, players: PlayerInfo[]): Match {
   const infoOf = (slot: number) => players.find((player) => player.slot === slot)
   const colors = new Map(match.slots.map((slot) => [slot, infoOf(slot)?.color ?? slotColor(slot)]))

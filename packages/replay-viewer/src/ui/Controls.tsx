@@ -5,17 +5,10 @@ import type { Match } from '../match'
 import type { OverlayName, Overlays } from '../overlays'
 import { OVERLAY_LABELS, OVERLAY_NAMES } from '../overlays'
 
-export type CameraMode = 'follow' | 'stage'
+import { formatClock } from './format'
 
-// m:ss.cc from the match's first step
-export function formatClock(ms: number): string {
-  const centiseconds = Math.max(0, Math.floor(ms / 10))
-  const minutes = Math.floor(centiseconds / 6000)
-  const seconds = Math.floor(centiseconds / 100) % 60
-  const fraction = centiseconds % 100
-
-  return `${minutes}:${String(seconds).padStart(2, '0')}.${String(fraction).padStart(2, '0')}`
-}
+// game: the game's own camera, as a player saw the match. stage: the whole level at once
+export type CameraMode = 'game' | 'stage'
 
 // an overlay for a field the timeline doesn't carry has nothing to show, so it isn't offered
 export function availableOverlays(match: Match): OverlayName[] {
@@ -120,9 +113,9 @@ function CameraSelect({ camera, onCameraChange }: Pick<ControlsProps, 'camera' |
       className="btv-select"
       value={camera}
       aria-label="Camera"
-      onChange={(event) => onCameraChange(event.currentTarget.value === 'stage' ? 'stage' : 'follow')}
+      onChange={(event) => onCameraChange(event.currentTarget.value === 'stage' ? 'stage' : 'game')}
     >
-      <option value="follow">Follow</option>
+      <option value="game">Game</option>
       <option value="stage">Whole stage</option>
     </select>
   )

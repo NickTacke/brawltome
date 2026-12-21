@@ -1,252 +1,96 @@
-import type { ReplayTimelineInput, StageGeometry } from '@brawltome/replay-core'
-import { stepAt, stepMsOf } from '@brawltome/replay-core'
-import type { CSSProperties, Ref } from 'react'
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react'
-import type { ArtAdapter } from './art-adapter'
-import type { OverlayFrame } from './draw/draw-frame'
-import type { KeyAction } from './hooks/keyboard'
-import { useCanvasSize } from './hooks/use-canvas-size'
-import { useControllable } from './hooks/use-controllable'
-import { useFrameDrawing } from './hooks/use-frame-drawing'
-import type { Playback } from './hooks/use-playback'
-import { nextSpeed, usePlayback } from './hooks/use-playback'
-import { usePreload } from './hooks/use-preload'
-import { useViewerKeys } from './hooks/use-viewer-keys'
+import type { Ref } from 'react'
+import { forwardRef, useEffect, useMemo, useState } from 'react'
+import type { ArtProgress } from './brawltome-art/art-options'
+import { brawltomeArt } from './brawltome-art/brawltome-art'
+import { lateErrors } from './late-errors'
 import type { PlayerInfo } from './match'
-import { cameraFor, prepareMatch, stockPaths, withPlayers } from './match'
-import type { Overlays } from './overlays'
-import { overlaysWith } from './overlays'
-import { plainArt } from './plain-art/plain-art'
-import type { CameraMode } from './ui/Controls'
-import { Controls } from './ui/Controls'
-import { Hud } from './ui/Hud'
-import { InputDisplay } from './ui/InputDisplay'
-import { VIEWER_CSS } from './ui/styles'
+import type { ReplayViewerHandle, ViewOptions } from './player/MatchPlayer'
+import { GAME_ASPECT_RATIO, MatchPlayer } from './player/MatchPlayer'
+import { playerColors } from './slot-colors'
+import { frameMessageOf } from './source/frame-message'
+import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/replay-answer'
+import { useReplaySource } from './source/use-replay-source'
+import { FrameState } from './ui/FrameState'
+import { IdleBar } from './ui/IdleBar'
+import { ViewerShell } from './ui/ViewerShell'
 
-export type ReplayViewerProps = {
-  // what @brawltome/api-client's getTimeline returns
-  timeline: ReplayTimelineInput
-  // draws the players, objects and stage; plainArt() when left out. keep it the same object between renders
-  art?: ArtAdapter
-  // the level's camera bounds, platforms and blast zones, if the page has them. the timeline's own stage isn't read yet
-  stage?: StageGeometry
-  // names and colours by slot, for the HUD, the inputs and plainArt
-  players?: PlayerInfo[]
-  // the step shown: controlled with onStepChange, or uncontrolled from defaultStep (the match's first step)
-  step?: number
-  defaultStep?: number
-  onStepChange?: (step: number) => void
-  playing?: boolean
-  defaultPlaying?: boolean
-  onPlayingChange?: (playing: boolean) => void
-  // 0.25 to 2
-  speed?: number
-  defaultSpeed?: number
-  onSpeedChange?: (speed: number) => void
-  // start again at the end instead of stopping
-  loop?: boolean
-  camera?: CameraMode
-  defaultCamera?: CameraMode
-  onCameraChange?: (camera: CameraMode) => void
-  // overlays left out keep their defaults: the HUD, and the planned hitboxes and launches once a timeline has them
-  overlays?: Partial<Overlays>
-  defaultOverlays?: Partial<Overlays>
-  onOverlaysChange?: (overlays: Overlays) => void
-  // how far back the trail reaches, in steps (62.5 a second)
-  trailSteps?: number
-  // draws over everything each frame, in level units
-  drawOverlay?: (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => void
-  // the control bar under the stage
-  controls?: boolean
-  // keyboard shortcuts while the viewer has focus
-  keyboard?: boolean
-  // the stage's width over its height
-  aspectRatio?: number
-  // the art's preload failing, or a draw call throwing
-  onError?: (error: Error) => void
-  className?: string
-  style?: CSSProperties
+export type ReplayViewerProps = ViewOptions & {
+  // your route that answers with @brawltome/api-client's getReplay(id). the viewer asks it again while the replay is
+  // parsed or drawn
+  src?: string
+  // that same answer, for a page that has it already. with src too, the viewer asks src again until it is ready
+  replay?: ReplayAnswer
 }
 
-export type ReplayViewerHandle = {
-  play(): void
-  pause(): void
-  toggle(): void
-  // to a step of the timeline, clamped to the match
-  seek(step: number): void
-  // to a time from the match's first step
-  seekTime(ms: number): void
-  // a whole number of steps forwards or back; pauses
-  stepBy(steps: number): void
-  getStep(): number
-  getCanvas(): HTMLCanvasElement | null
+type ReadyAnswer = Extract<ReplayAnswer, { state: 'ready' }>
+
+function playersOf(match: ReplayMatchInput): PlayerInfo[] {
+  const colors = playerColors(match.players, match.hasTeams)
+
+  return match.players.map((player) => ({ slot: player.slot, name: player.name, color: colors.get(player.slot) }))
 }
 
-const defaultTrailSteps = 60
-const gameAspectRatio = 16 / 9
-const defaultArt = plainArt()
+// the art adapter for a replay's art, made again only when the art moves
+function useReplayArt(art: ReplayArtInput, onError: ((error: Error) => void) | undefined) {
+  const [progress, setProgress] = useState<ArtProgress | null>(null)
+  const { manifestUrl, baseUrl } = art
+  // the page may pass a new onError each render, which must not load the art again
+  const [errors] = useState(lateErrors)
 
-function runKeyAction(action: KeyAction, playback: Playback, stepsPerSecond: number, toggleCamera: () => void): void {
-  switch (action.type) {
-    case 'toggle': {
-      playback.toggle()
+  useEffect(() => errors.listen(onError), [errors, onError])
 
-      return
-    }
-
-    case 'step': {
-      playback.stepBy(action.steps)
-
-      return
-    }
-
-    case 'second': {
-      playback.stepBy(Math.round(action.seconds * stepsPerSecond))
-
-      return
-    }
-
-    case 'start': {
-      playback.seek(-Infinity)
-
-      return
-    }
-
-    case 'end': {
-      playback.seek(Infinity)
-
-      return
-    }
-
-    case 'speed': {
-      playback.setSpeed(nextSpeed(playback.speed, action.direction))
-
-      return
-    }
-
-    case 'camera': {
-      toggleCamera()
-    }
-  }
-}
-
-function playersKey(players: PlayerInfo[] | undefined): string {
-  return JSON.stringify(players ?? [])
-}
-
-function readPlayers(key: string): PlayerInfo[] {
-  const parsed: unknown = JSON.parse(key)
-
-  return Array.isArray(parsed) ? parsed.filter(isPlayerInfo) : []
-}
-
-function isPlayerInfo(value: unknown): value is PlayerInfo {
-  return typeof value === 'object' && value !== null && 'slot' in value && typeof value.slot === 'number'
-}
-
-function useViewState(props: ReplayViewerProps) {
-  const [camera, setCamera] = useControllable(props.camera, props.defaultCamera ?? 'follow', props.onCameraChange)
-  const controlledOverlays = props.overlays === undefined ? undefined : overlaysWith(props.overlays)
-
-  const [overlays, setOverlays] = useControllable(
-    controlledOverlays,
-    overlaysWith(props.defaultOverlays),
-    props.onOverlaysChange,
+  const adapter = useMemo(
+    () => brawltomeArt({ manifestUrl, baseUrl, onProgress: setProgress, onError: errors.report }),
+    [manifestUrl, baseUrl, errors],
   )
 
-  return { camera, setCamera, overlays, setOverlays }
+  const loaded = progress && progress.total > 0 ? progress.loaded / progress.total : 0
+
+  return { adapter, loaded }
+}
+
+function ReadyPlayer(props: ViewOptions & { answer: ReadyAnswer; viewerRef: Ref<ReplayViewerHandle> }) {
+  const { answer, viewerRef, ...view } = props
+  const { adapter, loaded } = useReplayArt(answer.art, props.onError)
+  const players = useMemo(() => playersOf(answer.match), [answer.match])
+
+  return (
+    <MatchPlayer
+      ref={viewerRef}
+      {...view}
+      timeline={answer.timeline}
+      art={adapter}
+      players={players}
+      artLoaded={loaded}
+    />
+  )
 }
 
 function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHandle>) {
-  const { timeline, stage, art = defaultArt, controls = true, keyboard = true } = props
-  const rootRef = useRef<HTMLDivElement>(null)
-  const stageRef = useRef<HTMLDivElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const size = useCanvasSize(stageRef)
-  const preparedMatch = useMemo(() => prepareMatch(timeline, stage), [timeline, stage])
-  // read back from its key, so a new array with the same players keeps the match
-  const players = playersKey(props.players)
-  const match = useMemo(() => withPlayers(preparedMatch, readPlayers(players)), [preparedMatch, players])
-  const preload = usePreload(art, timeline, props.onError)
+  const { src, replay, ...view } = props
+  const { source, retry } = useReplaySource({ src, replay, onError: props.onError })
+  const message = frameMessageOf(source)
 
-  const playback = usePlayback({
-    ...props,
-    timeline: match.timeline,
-    resetKey: timeline,
-    isLoading: preload === 'loading',
-  })
+  if (!message && source.status === 'answered' && source.answer.state === 'ready') {
+    return <ReadyPlayer {...view} answer={source.answer} viewerRef={ref} />
+  }
 
-  const { camera, setCamera, overlays, setOverlays } = useViewState(props)
-  const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
-
-  const cameraTrack = useMemo(() => cameraFor(match, playback.speed), [match, playback.speed])
-
-  useFrameDrawing({
-    canvasRef,
-    size,
-    match,
-    art,
-    step: playback.step,
-    camera,
-    cameraTrack,
-    overlays,
-    paths,
-    trailSteps: props.trailSteps ?? defaultTrailSteps,
-    drawOverlay: props.drawOverlay,
-    isReady: preload !== 'loading',
-    onWaitingChange: playback.setWaiting,
-    onError: props.onError,
-  })
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      play: () => playback.setPlaying(true),
-      pause: () => playback.setPlaying(false),
-      toggle: playback.toggle,
-      seek: playback.seek,
-      seekTime: (ms) => playback.seek(stepAt(match.timeline, ms)),
-      stepBy: playback.stepBy,
-      getStep: () => playback.step,
-      getCanvas: () => canvasRef.current,
-    }),
-    [playback, match],
-  )
-
-  useViewerKeys(rootRef, keyboard, (action) => {
-    const stepsPerSecond = 1000 / stepMsOf(match.timeline)
-
-    runKeyAction(action, playback, stepsPerSecond, () => setCamera(camera === 'follow' ? 'stage' : 'follow'))
-  })
-
-  const aspectRatio = props.aspectRatio ?? gameAspectRatio
-  const className = props.className ? `btv ${props.className}` : 'btv'
+  const match = message?.match ?? null
+  const bar = view.controls === false ? null : <IdleBar durationMs={match?.durationMs ?? null} />
 
   return (
-    <div ref={rootRef} className={className} style={props.style}>
-      <style>{VIEWER_CSS}</style>
-      <div ref={stageRef} className="btv-stage" style={{ aspectRatio: String(aspectRatio) }}>
-        <canvas ref={canvasRef} className="btv-canvas" aria-label="Match replay" />
-        {preload === 'loading' ? <div className="btv-status">Loading art</div> : null}
-        {overlays.hud ? <Hud match={match} step={playback.step} /> : null}
-      </div>
-      {controls ? (
-        <Controls
-          match={match}
-          playback={playback}
-          camera={camera}
-          onCameraChange={setCamera}
-          overlays={overlays}
-          onOverlaysChange={setOverlays}
-        />
-      ) : null}
-      {/* under the controls, so the panels never cover the level and the toggle never moves when they appear */}
-      {overlays.inputs ? <InputDisplay match={match} step={playback.step} /> : null}
-    </div>
+    <ViewerShell
+      className={view.className}
+      style={view.style}
+      aspectRatio={view.aspectRatio ?? GAME_ASPECT_RATIO}
+      stage={message ? <FrameState message={message} onRetry={retry} /> : null}
+      bar={bar}
+    />
   )
 }
 
-// ReplayViewer plays a match back from a replay api timeline on a canvas, with the partner's art
+// ReplayViewer plays a match back from the BrawlTome replay API, in the game's own art. give it src, your route that
+// answers with getReplay, or the answer itself as replay
 export const ReplayViewer = forwardRef(ReplayViewerWithRef)
 
 ReplayViewer.displayName = 'ReplayViewer'

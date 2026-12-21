@@ -37,9 +37,6 @@ export function speedOptions(speed: number): number[] {
 // a hidden tab gets no animation frames, so the first one back can come minutes later
 const longestFrameMs = 100
 
-// how long the clock waits for art that isn't loaded before it plays on without it
-export const longestHoldMs = 3000
-
 export type PlaybackOptions = {
   timeline: Timeline
   step?: number
@@ -67,7 +64,7 @@ export type Playback = {
   setPlaying: (playing: boolean) => void
   toggle: () => void
   setSpeed: (speed: number) => void
-  // the frame drawing says whether the art for the shown step is still loading; the clock waits while it is
+  // the frame drawing says whether the art for the shown step is still on its way; the clock waits while it is
   setWaiting: (isWaiting: boolean) => void
 }
 
@@ -136,7 +133,6 @@ export function usePlayback(options: PlaybackOptions): Playback {
   // moves when the page passes it back, so the clock never runs ahead of it
   const stepRef = useRef(step)
   const isStepControlled = options.step !== undefined
-  const heldMsRef = useRef(0)
   const isWaitingRef = useRef(false)
 
   useIsomorphicLayoutEffect(() => {
@@ -144,17 +140,12 @@ export function usePlayback(options: PlaybackOptions): Playback {
   }, [step])
 
   useIsomorphicLayoutEffect(() => {
-    heldMsRef.current = 0
     isWaitingRef.current = false
   }, [resetKey])
 
+  // art the shown step still waits for holds the clock: the art says when it has stopped waiting for good
   useFrameLoop(playing && !options.isLoading, (elapsedMs) => {
-    // once the hold runs out, art that is still missing no longer stops the clock until some art arrives
-    if (!isWaitingRef.current) {
-      heldMsRef.current = 0
-    } else if (heldMsRef.current < longestHoldMs) {
-      heldMsRef.current += elapsedMs
-
+    if (isWaitingRef.current) {
       return
     }
 
