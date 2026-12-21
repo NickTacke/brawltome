@@ -125,7 +125,9 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `trail` | the last `trailSteps` of each player's path |
 | `path` | each player's path through their current stock, from their latest spawn up to the step shown. Its toggle reads "Stock path" |
 | `stun` | a ring on players in hitstun |
-| `hitboxes`, `hurtboxes` | attack and body shapes |
+| `hitboxes` | each attack's hit shapes while they are out, in the attacker's colour |
+| `stage` | the collision lines, soft platforms dashed, and the blast zones: solid where a player in hitstun is knocked out, faint and dashed where one who isn't is. With it on, the whole-stage camera widens to the blast zones. Its toggle reads "Collision and blast zones" |
+| `hurtboxes` | body shapes |
 | `launches` | the launch angle, the angle after DI, and the stun left |
 
 The View menu in the control bar shows a toggle for each overlay the replay has data for, with the camera, and the

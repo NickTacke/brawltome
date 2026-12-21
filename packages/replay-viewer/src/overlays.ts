@@ -1,6 +1,6 @@
-// what the viewer can draw over the match. the last four read fields bh-native doesn't record yet, so they draw only
-// once a timeline carries them (stun also reads the hitstun the timeline has now)
-export type OverlayName = 'hud' | 'inputs' | 'trail' | 'path' | 'hitboxes' | 'hurtboxes' | 'launches' | 'stun'
+// what the viewer can draw over the match. hurtboxes, launches and stun read fields bh-native doesn't record yet, so
+// they draw only once a timeline carries them (stun also reads the hitstun the timeline has now)
+export type OverlayName = 'hud' | 'inputs' | 'trail' | 'path' | 'hitboxes' | 'stage' | 'hurtboxes' | 'launches' | 'stun'
 
 export type Overlays = Record<OverlayName, boolean>
 
@@ -10,6 +10,7 @@ export const OVERLAY_NAMES: readonly OverlayName[] = [
   'trail',
   'path',
   'hitboxes',
+  'stage',
   'hurtboxes',
   'launches',
   'stun',
@@ -21,6 +22,7 @@ export const DEFAULT_OVERLAYS: Overlays = {
   trail: false,
   path: false,
   hitboxes: false,
+  stage: false,
   hurtboxes: false,
   launches: false,
   stun: false,
@@ -32,6 +34,7 @@ export const OVERLAY_LABELS: Record<OverlayName, string> = {
   trail: 'Trail',
   path: 'Stock path',
   hitboxes: 'Hitboxes',
+  stage: 'Collision and blast zones',
   hurtboxes: 'Hurtboxes',
   launches: 'Launch and DI',
   stun: 'Stun',

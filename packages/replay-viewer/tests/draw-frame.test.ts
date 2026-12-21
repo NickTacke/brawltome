@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import type { ReplayStage, StageGeometry } from '@brawltome/replay-core'
 import type { ArtAdapter, ObjectDrawing, PlayerDrawing } from '../src/art-adapter'
 import type { FrameInput } from '../src/draw/draw-frame'
 import { drawFrame } from '../src/draw/draw-frame'
+import { drawBlastZones, drawCollisions, drawHitboxParts } from '../src/draw/draw-stage-lines'
 import { prepareMatch, stockPaths } from '../src/match'
 import { DEFAULT_OVERLAYS } from '../src/overlays'
-import { arcsOf, fakeContext, movesOf, saveDepthOf, textsOf } from './fake-canvas'
+import { arcsOf, fakeContext, movesOf, rectsOf, saveDepthOf, textsOf } from './fake-canvas'
 import { viewerTimeline } from './fixture'
 
 type Call = { kind: string; drawing?: PlayerDrawing | ObjectDrawing }
@@ -238,5 +240,104 @@ describe('damage tags', () => {
     drawFrame(off)
 
     expect(textsOf(off.ctx)).toEqual([])
+  })
+})
+
+// a context with nothing drawn on it yet
+function blankContext(): CanvasRenderingContext2D {
+  return frameAt(0, recordingArt([])).ctx
+}
+
+describe('the stage overlay', () => {
+  test('draws the hard and soft collision lines and leaves out triggers', () => {
+    const stage: ReplayStage = {
+      step: 0,
+      collisionTypes: [
+        [1, 'HardCollision'],
+        [2, 'SoftCollision'],
+        [4, 'TriggerCollision'],
+      ],
+      collisions: [
+        { type: 1, line: [0, 400, 1000, 400] },
+        { type: 2, line: [100, 200, 300, 200] },
+        { type: 4, line: [700, 50, 900, 50] },
+      ],
+      respawns: [],
+      cameraBounds: [-1000, -800, 3000, 1600],
+    }
+
+    const match = prepareMatch({ ...viewerTimeline(), stage })
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, stage: true }
+    const frame = { ...frameAt(0, recordingArt([])), match, overlays }
+
+    drawFrame(frame)
+
+    expect(movesOf(frame.ctx)).toEqual([
+      [0, 400],
+      [100, 200],
+    ])
+  })
+
+  test('draws a moving line where it is at the step, and a timed line only while it is there', () => {
+    const stage: StageGeometry = {
+      cameraBounds: { x: 0, y: 0, width: 1000, height: 1000 },
+      platforms: [
+        {
+          fromX: 0,
+          fromY: 500,
+          toX: 100,
+          toY: 500,
+          isSoft: false,
+          moves: [
+            [10, 0, 500, 100, 500],
+            [20, 200, 500, 300, 500],
+          ],
+        },
+        { fromX: 400, fromY: 600, toX: 500, toY: 600, isSoft: true, fromStep: 0, toStep: 14 },
+      ],
+    }
+
+    const ctx = blankContext()
+
+    drawCollisions(ctx, stage, 15, 1)
+
+    expect(movesOf(ctx)).toEqual([[100, 500]])
+  })
+
+  test('draws the inner blast zone, and the outer one past each side that is not hard', () => {
+    const zones = { x: -100, y: -50, width: 200, height: 100, extra: 20 }
+
+    const drawn = (extra: Partial<typeof zones> & { hardLeft?: boolean; softTop?: boolean }) => {
+      const ctx = blankContext()
+
+      drawBlastZones(ctx, { ...zones, ...extra }, 1)
+
+      return rectsOf(ctx).map((rect) => rect.box)
+    }
+
+    expect(drawn({})).toEqual([
+      [-100, -50, 200, 100],
+      [-120, -50, 240, 100],
+    ])
+
+    expect(drawn({ hardLeft: true, softTop: true })).toEqual([
+      [-100, -50, 200, 100],
+      [-100, -70, 220, 120],
+    ])
+
+    expect(drawn({ extra: 0 })).toEqual([[-100, -50, 200, 100]])
+  })
+
+  test('draws each hitbox part as the capsule that fits it, in its owner colour', () => {
+    const ctx = blankContext()
+
+    const parts = [
+      { slot: 1, x: 100, y: 200, radiusX: 40, radiusY: 10 },
+      { slot: 2, x: 0, y: 0, radiusX: 0, radiusY: 10 },
+    ]
+
+    drawHitboxParts(ctx, parts, new Map([[1, '#ff0000']]), 1)
+
+    expect(rectsOf(ctx)).toEqual([{ kind: 'roundRect', box: [60, 190, 80, 20, 10], color: '#ff0000' }])
   })
 })

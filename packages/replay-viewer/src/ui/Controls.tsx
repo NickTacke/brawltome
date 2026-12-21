@@ -22,6 +22,7 @@ export function availableOverlays(match: Match): OverlayName[] {
     trail: true,
     path: true,
     hitboxes: match.has.hitboxes,
+    stage: match.has.stage,
     hurtboxes: match.has.hurtboxes,
     launches: match.has.launches,
     stun: match.has.stun || match.has.launches,

@@ -83,8 +83,6 @@ function traceShape(ctx: CanvasRenderingContext2D, shape: BoxShape): void {
 
 export type BoxStyle = { fill: string; stroke: string }
 
-export const HITBOX_STYLE: BoxStyle = { fill: 'rgba(229, 72, 77, 0.25)', stroke: '#e5484d' }
-
 export const HURTBOX_STYLE: BoxStyle = { fill: 'rgba(48, 164, 108, 0.2)', stroke: '#30a46c' }
 
 export function drawBoxes(ctx: CanvasRenderingContext2D, frames: BoxFrame[], style: BoxStyle, scale: number): void {

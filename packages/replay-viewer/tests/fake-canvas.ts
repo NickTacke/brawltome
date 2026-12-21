@@ -5,6 +5,9 @@ export type Drawn = { image: unknown; box: number[]; transform: Matrix }
 
 export type Written = { text: string; x: number; y: number; color: string }
 
+// a roundRect() or strokeRect() call: its box, and the fill or stroke colour that drew it
+export type Outlined = { kind: 'roundRect' | 'strokeRect'; box: number[]; color: string }
+
 type Counter = {
   depth: number
   moves: Array<[number, number]>
@@ -13,6 +16,7 @@ type Counter = {
   stack: Matrix[]
   images: Drawn[]
   texts: Written[]
+  rects: Outlined[]
 }
 
 const counters = new WeakMap<CanvasRenderingContext2D, Counter>()
@@ -30,7 +34,16 @@ function composed(current: Matrix, then: Matrix): Matrix {
 // a 2d context that draws nothing: it counts save() against restore(), keeps where each line and arc started, and
 // carries the transform the way a real canvas does, so a test can read back where a drawing landed
 export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  const counter: Counter = { depth: 0, moves: [], arcs: [], transform: IDENTITY, stack: [], images: [], texts: [] }
+  const counter: Counter = {
+    depth: 0,
+    moves: [],
+    arcs: [],
+    transform: IDENTITY,
+    stack: [],
+    images: [],
+    texts: [],
+    rects: [],
+  }
 
   const state: Record<string | symbol, unknown> = {
     canvas,
@@ -76,6 +89,12 @@ export function fakeContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D
     },
     // every letter 6 px wide, so text has a width to centre by
     measureText: (text: string) => ({ width: text.length * 6 }),
+    roundRect: (...box: number[]) => {
+      counter.rects.push({ kind: 'roundRect', box, color: String(state.fillStyle ?? state.strokeStyle) })
+    },
+    strokeRect: (...box: number[]) => {
+      counter.rects.push({ kind: 'strokeRect', box, color: String(state.strokeStyle) })
+    },
     fillText: (text: string, x: number, y: number) => {
       counter.texts.push({ text, x, y, color: String(state.fillStyle) })
     },
@@ -137,4 +156,9 @@ export function cornerOf(drawn: Drawn, alongX: number, alongY: number): [number,
 // every fillText() call, in order, with the fill it was drawn in
 export function textsOf(ctx: CanvasRenderingContext2D): Written[] {
   return counters.get(ctx)?.texts ?? []
+}
+
+// every roundRect() and strokeRect() call, in order
+export function rectsOf(ctx: CanvasRenderingContext2D): Outlined[] {
+  return counters.get(ctx)?.rects ?? []
 }

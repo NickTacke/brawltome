@@ -6,6 +6,7 @@ import type { OverlayFrame } from '../draw/draw-frame'
 import { drawFrame } from '../draw/draw-frame'
 import { reportError, toError } from '../errors'
 import type { Match, StockPath } from '../match'
+import { wholeStageView } from '../match'
 import type { Overlays } from '../overlays'
 import type { CameraMode } from '../ui/Controls'
 import type { CanvasSize } from './use-canvas-size'
@@ -80,7 +81,7 @@ export function useFrameDrawing(options: FrameDrawingOptions): void {
       return
     }
 
-    const view = camera === 'game' ? (cameraTrack.at(step) ?? match.bounds) : match.bounds
+    const view = camera === 'game' ? (cameraTrack.at(step) ?? match.bounds) : wholeStageView(match, overlays.stage)
     let isWhole = true
 
     const onError = (error: Error) => {

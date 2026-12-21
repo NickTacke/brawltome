@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'bun:test'
-import type { Matrix, ReplayHitboxRun } from '@brawltome/replay-core'
+import type { Matrix, ReplayHitboxRun, ReplayStage } from '@brawltome/replay-core'
 import { cameraTrack, timelineFromReplay } from '@brawltome/replay-core'
 import { damageColor, stackTags, tagPointOf, tagSizeFor } from '../src/draw/draw-tags'
+import { hitboxPartsAt } from '../src/hitbox-runs'
 import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../src/knockouts'
 import { lateErrors } from '../src/late-errors'
-import { cameraFor, prepareMatch, runsUntil, withPlayers } from '../src/match'
+import { cameraFor, prepareMatch, runsUntil, wholeStageView, withPlayers } from '../src/match'
 import { moveNotation } from '../src/move-notation'
 import { playerColors, slotColor } from '../src/slot-colors'
 import { availableOverlays } from '../src/ui/Controls'
@@ -68,7 +69,15 @@ describe('prepareMatch', () => {
   })
 
   test('offers the overlays the timeline has data for', () => {
-    expect(match.has).toEqual({ inputs: true, hitboxes: false, hurtboxes: false, launches: false, stun: true })
+    expect(match.has).toEqual({
+      inputs: true,
+      hitboxes: false,
+      stage: false,
+      hurtboxes: false,
+      launches: false,
+      stun: true,
+    })
+
     expect(availableOverlays(match)).toEqual(['hud', 'inputs', 'trail', 'path', 'stun'])
 
     const withBoxes = prepareMatch({
@@ -79,26 +88,63 @@ describe('prepareMatch', () => {
     expect(availableOverlays(withBoxes)).toContain('hurtboxes')
   })
 
-  test("offers no hitbox overlay for the api's hitboxes, which it doesn't draw yet", () => {
-    const hitboxes: ReplayHitboxRun[] = [{ player: 1, move: 'BaseNeutral', from: 1, steps: [[[0, 160, 60.5, 45, 33]]] }]
+  test("offers the hitbox overlay for the api's hitboxes, and finds each part out at a step", () => {
+    const hitboxes: ReplayHitboxRun[] = [
+      { player: 1, move: 'BaseNeutral', from: 10, steps: [[[0, 160, 60.5, 45, 33]], [], [[1, 170, 60, 40, 30]]] },
+    ]
+
     const withHitboxes = prepareMatch({ ...viewerTimeline(), hitboxes })
 
-    expect(availableOverlays(withHitboxes)).not.toContain('hitboxes')
+    expect(availableOverlays(withHitboxes)).toContain('hitboxes')
+    expect(hitboxPartsAt(hitboxes, 10.6)).toEqual([{ slot: 1, x: 160, y: 60.5, radiusX: 45, radiusY: 33 }])
+    expect(hitboxPartsAt(hitboxes, 11)).toEqual([])
+    expect(hitboxPartsAt(hitboxes, 12)).toEqual([{ slot: 1, x: 170, y: 60, radiusX: 40, radiusY: 30 }])
+    expect(hitboxPartsAt(hitboxes, 13)).toEqual([])
+    expect(hitboxPartsAt(hitboxes, 9)).toEqual([])
   })
 
   test("takes the timeline's own camera bounds, and the box around its collision lines as the camera's floor", () => {
-    const stage = {
+    const stage: ReplayStage = {
       step: 0,
-      collisionTypes: [[1, 'HardCollision']] as Array<[number, string]>,
-      collisions: [{ type: 1, line: [0, 400, 1000, 400] as [number, number, number, number] }],
+      collisionTypes: [[1, 'HardCollision']],
+      collisions: [{ type: 1, line: [0, 400, 1000, 400] }],
       respawns: [],
-      cameraBounds: [-1000, -800, 3000, 1600] as [number, number, number, number],
+      cameraBounds: [-1000, -800, 3000, 1600],
     }
 
     const withStage = prepareMatch({ ...viewerTimeline(), stage })
 
     expect(withStage.bounds).toEqual({ x: -1000, y: -800, width: 3000, height: 1600 })
     expect(withStage.floor).toEqual({ x: 0, y: 400, width: 1000, height: 0 })
+    expect(availableOverlays(withStage)).toContain('stage')
+    expect(availableOverlays(prepareMatch(viewerTimeline()))).not.toContain('stage')
+  })
+
+  test('the whole stage camera widens to the blast zones while they are drawn', () => {
+    const blastZones = {
+      left: -2000,
+      top: -1500,
+      right: 3000,
+      bottom: 1500,
+      extra: 100,
+      hardLeft: false,
+      hardRight: false,
+      softTop: false,
+    }
+
+    const stage: ReplayStage = {
+      step: 0,
+      collisionTypes: [[1, 'HardCollision']],
+      collisions: [{ type: 1, line: [0, 400, 1000, 400] }],
+      respawns: [],
+      cameraBounds: [-1000, -800, 3000, 1600],
+      blastZones,
+    }
+
+    const withStage = prepareMatch({ ...viewerTimeline(), stage })
+
+    expect(wholeStageView(withStage, false)).toEqual(withStage.bounds)
+    expect(wholeStageView(withStage, true)).toEqual({ x: -2140, y: -1640, width: 5280, height: 3280 })
   })
 })
 
