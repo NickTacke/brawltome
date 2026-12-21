@@ -108,6 +108,8 @@ function bubblesIn({ timeline, camera }: ReadMatch, step: number) {
   return view && bubblesAt(view, offscreenPlayersAt(timeline, step))
 }
 
+export const firstStepOf = (call: CoreCall): number => call.step ?? firstStep
+
 export const calls: readonly CoreCall[] = [
   {
     name: 'poseAt',
@@ -177,9 +179,10 @@ export const calls: readonly CoreCall[] = [
   },
 ]
 
-// the camera as the viewer runs it: 60 frames a second, with the level's collision as its floor
-export function readMatch(timeline: Timeline): ReadMatch {
+// the camera as the viewer runs it: 60 frames a second, with the level's collision as its floor, and a track of its
+// own for each speed
+export function readMatch(timeline: Timeline, speed: number): ReadMatch {
   const floor = timeline.stage && collisionBoundsOf(timeline.stage)
 
-  return { timeline, camera: cameraTrack(timeline, cameraBoundsOf(timeline), { fps: 60, floor }) }
+  return { timeline, camera: cameraTrack(timeline, cameraBoundsOf(timeline), { fps: 60, speed, floor }) }
 }

@@ -54,7 +54,7 @@ The match on them (`player/`) is a React component drawn on the server over a st
 `Inspector.tsx` for the core. The browser gets the same component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first
 rendered, so the image needs no build step. The match, about 13 MB with its art, loads on the first click. It is the
 viewer demo's 1v1 with stand-in names, and `firstStep` in `settings.ts` has to be the step of the `viewer` still. A
-new match also needs new steps in `moments`. The code beside the viewer says what a page would write to get it as it
+new match also needs new steps in `moments`, and a new `slot`, `platform` and `step` in `calls.ts`. The code beside the viewer says what a page would write to get it as it
 is set, with only what differs from the defaults. The code beside the core is one of its calls and what it answers at
 the step on screen (`calls.ts`); the answers shown before the match loads are worked out on the server.
 

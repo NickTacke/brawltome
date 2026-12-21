@@ -19,7 +19,7 @@ describe('the replay-core page', () => {
 
     expect(html).toContain('Play the match</span></button>')
     expect(html).toContain('aria-pressed="true">poseAt</button>')
-    expect(html).toContain('Scythe')
+    expect(html.slice(html.indexOf('<div id="inspector">'))).toContain('Scythe')
   })
 
   test('has something to answer for every call before the match loads', async () => {

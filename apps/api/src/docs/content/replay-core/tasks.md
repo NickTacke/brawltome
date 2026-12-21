@@ -1,6 +1,6 @@
 ## Draw the players
 
-A pose says which frame of which animation to draw, and where. It is undefined while a player is out of play.
+A pose says which frame of which animation to draw, and where. A step the replay has nothing for gives none.
 
 ```ts draw.ts
 for (const slot of slotsOf(timeline)) {
@@ -20,15 +20,19 @@ for (const slot of slotsOf(timeline)) {
 
 ## Follow the game's camera
 
-A track holds the whole match, for one frame rate and one speed. Make another when the speed changes.
+A track holds the whole match, so make it once. Another speed needs another track.
 
 ```ts draw.ts
-const { width, height } = ctx.canvas
+// once
+const { stage } = timeline
 const bounds = cameraBoundsOf(timeline)
 const camera = cameraTrack(timeline, bounds, {
   fps: 60,
-  speed: 0.5,
+  floor: stage && collisionBoundsOf(stage),
 })
+
+// every frame
+const { width, height } = ctx.canvas
 const view = camera.at(step)
 
 if (view) {
@@ -72,10 +76,11 @@ for (const platform of platforms) {
 
 ## Trace where a player went
 
-One run of points for each time they were in play, so a line never crosses a KO.
+Here since their last spawn. A longer path comes in runs, cut at each KO.
 
 ```ts draw.ts
-const from = timeline.startStep
+const stocks = stocksOf(timeline, 1)
+const from = stockAt(stocks, step)?.fromStep ?? 0
 
 for (const run of pathBetween(timeline, 1, from, step)) {
   ctx.moveTo(run[0].x, run[0].y)
@@ -110,7 +115,7 @@ for (const { launch, progress } of launchesAt(timeline, step)) {
 
 ## Tint a player like the game
 
-A pose carries the colour the game adds, and none most of the time.
+A pose has a `tint` while the game colours the player. Most of the time there is none.
 
 ```ts draw.ts
 if (pose.tint) {

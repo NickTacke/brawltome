@@ -3,9 +3,8 @@ import { DEFAULT_OVERLAYS } from '@brawltome/replay-viewer'
 import { useCallback, useRef, useState } from 'react'
 import { CodePanel } from './CodePanel'
 import type { CoreCall, ReadMatch } from './calls'
-import { calls, readMatch } from './calls'
+import { calls, firstStepOf, readMatch } from './calls'
 import { formatValue } from './format-value'
-import { firstStep } from './settings'
 import { useViewerOnDemand, ViewerStage } from './ViewerStage'
 
 // each call's answer before the match has loaded, at the step it is shown at then
@@ -13,32 +12,30 @@ export type FirstAnswers = Record<string, string>
 
 type Shown = { match: ReadMatch; step: number }
 
-export const firstStepOf = (call: CoreCall): number => call.step ?? firstStep
-
 function overlaysFor(call: CoreCall): Overlays {
   return call.overlay ? { ...DEFAULT_OVERLAYS, [call.overlay]: true } : DEFAULT_OVERLAYS
 }
 
 // the step on screen and the match it is in, for the calls to read, and the call's own drawing over it
-function useShownStep(call: CoreCall) {
+function useShownStep(call: CoreCall, speed: number) {
   const [shown, setShown] = useState<Shown>()
-  const read = useRef<ReadMatch | undefined>(undefined)
+  const read = useRef<{ match: ReadMatch; speed: number } | undefined>(undefined)
 
   const drawOverlay = useCallback(
     (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => {
       const { timeline } = frame.match
 
-      if (read.current?.timeline !== timeline) {
-        read.current = readMatch(timeline)
+      if (read.current?.match.timeline !== timeline || read.current.speed !== speed) {
+        read.current = { match: readMatch(timeline, speed), speed }
       }
 
-      const match = read.current
+      const { match } = read.current
       const step = Math.floor(frame.step)
 
       call.draw?.(ctx, match, frame.step, frame.scale)
       setShown((current) => (current?.match === match && current.step === step ? current : { match, step }))
     },
-    [call],
+    [call, speed],
   )
 
   return { shown, drawOverlay }
@@ -79,19 +76,26 @@ export function Inspector({ firstAnswers }: { firstAnswers: FirstAnswers }) {
   const [call, setCall] = useState<CoreCall>(calls[0])
   const [overlays, setOverlays] = useState<Overlays>(DEFAULT_OVERLAYS)
   const [camera, setCamera] = useState<CameraMode>('game')
+  const [speed, setSpeed] = useState(1)
   const onDemand = useViewerOnDemand()
-  const { shown, drawOverlay } = useShownStep(call)
+  const { shown, drawOverlay } = useShownStep(call, speed)
 
   const pick = (picked: CoreCall) => {
     setCall(picked)
     setOverlays(overlaysFor(picked))
     setCamera(picked.camera ?? 'game')
 
+    const { step } = picked
+
+    if (step === undefined) {
+      onDemand.start()
+
+      return
+    }
+
     onDemand.run((viewer) => {
-      if (picked.step !== undefined) {
-        viewer.pause()
-        viewer.seek(picked.step)
-      }
+      viewer.pause()
+      viewer.seek(step)
     })
   }
 
@@ -99,7 +103,14 @@ export function Inspector({ firstAnswers }: { firstAnswers: FirstAnswers }) {
     <div className="player">
       <ViewerStage
         onDemand={onDemand}
-        viewer={{ overlays, onOverlaysChange: setOverlays, camera, onCameraChange: setCamera }}
+        viewer={{
+          overlays,
+          onOverlaysChange: setOverlays,
+          camera,
+          onCameraChange: setCamera,
+          speed,
+          onSpeedChange: setSpeed,
+        }}
         drawOverlay={drawOverlay}
       />
       <CallPicker picked={call} onPick={pick} />

@@ -1,7 +1,7 @@
 ## The match
 
 ```ts
-timelineFromReplay(replayTimeline) // the timeline every other call reads
+timelineFromReplay(replayTimeline) // a timeline, for the calls below
 slotsOf(timeline) // the players' slots, in order
 ```
 
@@ -11,7 +11,7 @@ slotsOf(timeline) // the players' slots, in order
 poseAt(timeline, slot, step) // the frame to draw, and where
 positionAt(timeline, slot, step) // only their feet
 playerStateAt(timeline, slot, step) // damage, stocks, weapon, move, buttons
-tintAt(timeline, slot, step) // the colour the game adds
+tintAt(timeline, slot, step) // the colour the game draws them in
 pathBetween(timeline, slot, from, to) // where they went
 ```
 
@@ -55,7 +55,7 @@ viewToCanvas(rect, width, height) // the matrix that fits it on a canvas
 const options = {
   fps: 60, // the frame rate you draw at
   speed: 0.5, // how fast the match plays
-  floor: collisionBoundsOf(stage), // keeps the ground in view
+  floor: collisionBoundsOf(stage), // a far item can't pull the view off the stage
 }
 ```
 
