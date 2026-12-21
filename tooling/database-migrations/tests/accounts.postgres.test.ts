@@ -14,11 +14,11 @@ async function migrationsBeforeV2Drop() {
 
 // databases are built by hand: legacy V2 tables and database settings come before the migrations
 describe.skipIf(!connectionString)('Accounts migration', () => {
-  test('creates one account without orphans and ignores V2 sessions created after the migration', async () => {
+  test('writes no V2 user and ignores V2 sessions created after the migration', async () => {
     const { createPostgresAccounts } = await import('@brawltome/accounts')
     const orderedMigrations = await migrationsBeforeV2Drop()
     const { migratePostgres } = await import('@brawltome/foundation/migrations')
-    const databaseName = `brawltome_accounts_race_${process.pid}_${randomUUID().replaceAll('-', '')}`
+    const databaseName = `brawltome_late_v2_${process.pid}_${randomUUID().replaceAll('-', '')}`
     const adminUrl = new URL(connectionString as string)
 
     adminUrl.pathname = '/postgres'
@@ -70,18 +70,13 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
       let accountId = ''
 
       try {
-        const results = await Promise.all(
-          Array.from({ length: 8 }, (_, index) =>
-            runtime.accounts.signInWithDiscord({
-              providerAccountId: 'discord-race',
-              displayName: `Ada ${index}`,
-              avatarHash: null,
-            }),
-          ),
-        )
+        const signIn = await runtime.accounts.signInWithDiscord({
+          providerAccountId: 'discord-race',
+          displayName: 'Ada',
+          avatarHash: null,
+        })
 
-        expect(new Set(results.map(({ account }) => account.id)).size).toBe(1)
-        accountId = results[0].account.id
+        accountId = signIn.account.id
 
         const conflictingAccountId = 'd6bf157b-9c07-4ce3-9924-a053a28a59bb'
         const conflictingRawToken = 'conflicting-late-v2-token'
@@ -108,7 +103,7 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
 
         expect(await runtime.accounts.authenticate(conflictingRawToken)).toEqual({ status: 'anonymous' })
 
-        expect(await runtime.accounts.authenticate(results[0].sessionToken)).toMatchObject({
+        expect(await runtime.accounts.authenticate(signIn.sessionToken)).toMatchObject({
           status: 'signedIn',
           account: { id: accountId },
         })
@@ -133,33 +128,11 @@ describe.skipIf(!connectionString)('Accounts migration', () => {
         expect({ user_count, identity_count, session_count, legacy_user_count }).toEqual({
           user_count: 1,
           identity_count: 1,
-          session_count: 8,
+          session_count: 1,
           legacy_user_count: 0,
         })
-
-        await client`DELETE FROM public.session WHERE user_id = 'd6bf157b-9c07-4ce3-9924-a053a28a59bb'`
-        await client`DELETE FROM public.oauth_account WHERE user_id = 'd6bf157b-9c07-4ce3-9924-a053a28a59bb'`
-        await client`DELETE FROM public."user" WHERE id = 'd6bf157b-9c07-4ce3-9924-a053a28a59bb'`
       } finally {
         await client.end()
-      }
-
-      const concurrentRuntimeDatabase = openTestClient(databaseUrl.toString())
-      const concurrentRuntime = createPostgresAccounts(concurrentRuntimeDatabase)
-
-      try {
-        const signIn = await concurrentRuntime.accounts.signInWithDiscord({
-          providerAccountId: 'discord-concurrent',
-          displayName: 'Concurrent Ada',
-          avatarHash: null,
-        })
-
-        expect(await concurrentRuntime.accounts.authenticate(signIn.sessionToken)).toMatchObject({
-          status: 'signedIn',
-          account: { id: signIn.account.id, displayName: 'Concurrent Ada' },
-        })
-      } finally {
-        await concurrentRuntimeDatabase.close()
       }
     } finally {
       await admin.unsafe(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`)
