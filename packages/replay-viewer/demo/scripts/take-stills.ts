@@ -21,6 +21,8 @@ type Still = {
   isWholeStage?: boolean
   hasControls?: boolean
   state?: 'parsing' | 'drawing' | 'failed'
+  // more of the demo's own query
+  demo?: Record<string, string>
 }
 
 const demoDirectory = fileURLToPath(new URL('..', import.meta.url))
@@ -34,6 +36,9 @@ const hitCrop: Crop = { left: 0.33, top: 0.38, width: 0.42 }
 
 // the middle of the stage, where the viewer says why there is no match yet
 const messageCrop: Crop = { left: 0.2, top: 0.2, width: 0.6 }
+
+// the start of the bar, with some of the stage over it
+const barCrop: Crop = { left: 0, top: 0.5, width: 0.5 }
 
 const stills: Record<string, Still> = {
   viewer: { step: 1910, hasControls: true },
@@ -54,6 +59,9 @@ const stills: Record<string, Still> = {
   'tint-dodge': { step: 560, crop: { left: 0.46, top: 0.36, width: 0.32 } },
   'tint-hit': { step: 1908, crop: { left: 0.31, top: 0.42, width: 0.32 } },
   'tint-jumps': { step: 2700, crop: { left: 0.17, top: 0.42, width: 0.32 } },
+  markers: { step: 2900, hasControls: true, crop: barCrop, demo: { markers: '1910:Axe hit,3592:KO:#e66767' } },
+  buttons: { step: 3420, hasControls: true, crop: barCrop, demo: { buttons: '' } },
+  colours: { step: 2900, hasControls: true, crop: barCrop, demo: { theme: 'cream' } },
   parsing: { state: 'parsing', crop: messageCrop },
   drawing: { state: 'drawing', crop: messageCrop },
   failed: { state: 'failed', crop: messageCrop },
@@ -82,6 +90,7 @@ function addressOf(still: Still): string {
     match: 'duel',
     step: String(still.step ?? 0),
     overlays: (still.overlays ?? []).join(','),
+    ...still.demo,
   })
 
   if (still.state) {

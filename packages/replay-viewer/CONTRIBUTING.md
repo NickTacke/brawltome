@@ -11,6 +11,8 @@ a recorded ranked 2v2 through a stand-in for a partner's route, in the art on ar
 - `?state=parsing`, `drawing` or `failed` (with `&reason=no-timeline` and the like) holds a state; `missing` and
   `broken` show a route that answers 404 or 500
 - `?overlays=trail,path,inputs`, `?step=2400` and `?play` set up playback
+- `?markers=1910:Axe hit,3592:KO:#e66767` marks steps, `?buttons` adds a button of the page's own and `?theme=cream`
+  gives the viewer other colours
 
 `bun demo/scripts/fetch-fixture.ts` fetches the recorded matches again from the live API, with the key in
 `BRAWLTOME_KEY_FILE`.
