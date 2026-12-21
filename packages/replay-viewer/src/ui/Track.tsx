@@ -1,11 +1,11 @@
 import type { Timeline } from '@brawltome/replay-core'
 import { stepAt, timeAt } from '@brawltome/replay-core'
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Playback } from '../hooks/use-playback'
 import type { Knockout } from '../knockouts'
 import type { ReplayMarker } from '../markers'
-import { markerAt } from '../markers'
+import { markerAt, PICK_RADIUS_PX } from '../markers'
 import type { Match } from '../match'
 import { formatClock, formatDuration } from './format'
 
@@ -65,8 +65,17 @@ export function trackKeyStep(timeline: Timeline, key: string, step: number): num
 
 type Hover = { step: number; marker: ReplayMarker | undefined }
 
+// a marker pressed stays picked while the pointer keeps within the pick radius, so a shaky press or a finger never
+// drags off it
+type Press = { pointerPx: number; marker: ReplayMarker | undefined }
+
+function isOnPressedMarker(press: Press | null, pointerPx: number): boolean {
+  return press?.marker !== undefined && Math.abs(pointerPx - press.pointerPx) <= PICK_RADIUS_PX
+}
+
 function useTrackPointer(timeline: Timeline, playback: Playback, marked: TrackMarkers) {
   const [hover, setHover] = useState<Hover | null>(null)
+  const pressRef = useRef<Press | null>(null)
 
   const pointOf = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -76,7 +85,7 @@ function useTrackPointer(timeline: Timeline, playback: Playback, marked: TrackMa
     const step = Math.round(timeline.startStep + Math.min(Math.max(ratio, 0), 1) * span)
     const marker = markerAt(marked.markers, pointerPx, (each) => fractionOf(timeline, each.step) * box.width)
 
-    return { step, marker }
+    return { step, marker, pointerPx }
   }
 
   // a press on a marker lands on it exactly and tells the page; anywhere else it seeks to the point
@@ -87,7 +96,9 @@ function useTrackPointer(timeline: Timeline, playback: Playback, marked: TrackMa
 
     event.currentTarget.setPointerCapture(event.pointerId)
 
-    const { step, marker } = pointOf(event)
+    const { step, marker, pointerPx } = pointOf(event)
+
+    pressRef.current = { pointerPx, marker }
 
     if (!marker) {
       playback.seek(step)
@@ -105,14 +116,21 @@ function useTrackPointer(timeline: Timeline, playback: Playback, marked: TrackMa
 
     setHover(isDragging ? { step: point.step, marker: undefined } : point)
 
-    if (isDragging) {
-      playback.seek(point.step)
+    if (!isDragging || isOnPressedMarker(pressRef.current, point.pointerPx)) {
+      return
     }
+
+    pressRef.current = null
+    playback.seek(point.step)
+  }
+
+  const onPointerUp = () => {
+    pressRef.current = null
   }
 
   const onPointerLeave = () => setHover(null)
 
-  return { hover, onPointerDown, onPointerMove, onPointerLeave }
+  return { hover, onPointerDown, onPointerMove, onPointerUp, onPointerLeave }
 }
 
 function KnockoutTicks({ match, knockouts }: Pick<TrackProps, 'match' | 'knockouts'>) {

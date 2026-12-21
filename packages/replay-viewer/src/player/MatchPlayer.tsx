@@ -16,7 +16,7 @@ import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
 import type { ReplayMarker } from '../markers'
-import { nextMarker, previousMarker, sortMarkers } from '../markers'
+import { markersIn, nextMarker, previousMarker } from '../markers'
 import type { Match, PlayerInfo } from '../match'
 import { cameraFor, prepareMatch, stockPaths, withPlayers } from '../match'
 import type { Overlays } from '../overlays'
@@ -59,11 +59,13 @@ export type ViewOptions = {
   controls?: boolean
   // keyboard shortcuts while the viewer has focus
   keyboard?: boolean
-  // moments the page marks on the track. N and P move between them instead of the KOs
-  markers?: ReplayMarker[]
+  // moments the page marks on the track, each with its own id; ones outside the match are left out. N and P move
+  // between them instead of the KOs, also with the controls off
+  markers?: readonly ReplayMarker[]
   // the marker drawn stronger, such as the moment the page is showing
   activeMarker?: string
-  // a marker picked on the track or with N and P; the viewer has already moved to its step
+  // a marker picked on the track or with N and P, once the viewer has moved to its step (or asked to, through
+  // onStepChange, when the page controls the step)
   onMarkerSelect?: (id: string) => void
   // the stage's width over its height
   aspectRatio?: number
@@ -101,6 +103,8 @@ export type ReplayViewerHandle = {
 const defaultTrailSteps = 60
 const noRetry = () => undefined
 const noMarkers: ReplayMarker[] = []
+// within this much after landing on a marker, previous goes to the one before it, as it does for KOs
+const watchingMs = 1000
 
 export const GAME_ASPECT_RATIO = 16 / 9
 
@@ -116,7 +120,10 @@ type KeyContext = {
 
 function jumpToMarker(context: KeyContext, direction: -1 | 1): void {
   const { playback, markers } = context
-  const marker = direction === 1 ? nextMarker(markers, playback.step) : previousMarker(markers, playback.step)
+  const watchingSteps = watchingMs / stepMsOf(context.timeline)
+
+  const marker =
+    direction === 1 ? nextMarker(markers, playback.step) : previousMarker(markers, playback.step, watchingSteps)
 
   if (marker) {
     playback.seek(marker.step)
@@ -325,7 +332,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
   const { camera, setCamera, overlays, setOverlays } = useViewState(props)
   const knockouts = useMemo(() => knockoutsOf(match.timeline, match.slots), [match])
-  const markers = useMemo(() => sortMarkers(props.markers ?? noMarkers), [props.markers])
+  const markers = useMemo(() => markersIn(match.timeline, props.markers ?? noMarkers), [match, props.markers])
   const fullscreen = useFullscreen(rootRef)
   const paths = useMemo(() => (overlays.path ? stockPaths(match) : undefined), [match, overlays.path])
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, aspectRatio), [match, playback.speed, aspectRatio])

@@ -7,7 +7,7 @@ import { actionOfHeldKey, actionOfKey } from '../src/hooks/keyboard'
 import { clampSpeed, nextSpeed, nextStep, speedOptions } from '../src/hooks/use-playback'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../src/knockouts'
 import { lateErrors } from '../src/late-errors'
-import { markerAt, nextMarker, previousMarker, sortMarkers } from '../src/markers'
+import { markerAt, markersIn, nextMarker, previousMarker } from '../src/markers'
 import { cameraFor, prepareMatch, runsUntil, wholeStageView, withPlayers } from '../src/match'
 import { moveNotation } from '../src/move-notation'
 import { playerColors, slotColor } from '../src/slot-colors'
@@ -464,30 +464,39 @@ describe('keys', () => {
 })
 
 describe('markers', () => {
-  const markers = sortMarkers([
+  const markers = markersIn({ startStep: 0, endStep: 625 }, [
     { id: 'b', step: 300 },
     { id: 'a', step: 100 },
     { id: 'c', step: 500 },
+    { id: 'late', step: 700 },
+    { id: 'early', step: -5 },
+    { id: 'broken', step: Number.NaN },
   ])
 
-  test('run in match order', () => {
+  test('keep the ones inside the match, in match order', () => {
     expect(markers.map((marker) => marker.id)).toEqual(['a', 'b', 'c'])
   })
 
-  test('next is the first after the shown step, previous the last before it', () => {
+  test('next is the first after the shown step', () => {
     expect(nextMarker(markers, 0)?.id).toBe('a')
     expect(nextMarker(markers, 100)?.id).toBe('b')
     expect(nextMarker(markers, 500)).toBeUndefined()
-    expect(previousMarker(markers, 300)?.id).toBe('a')
-    expect(previousMarker(markers, 320)?.id).toBe('b')
-    expect(previousMarker(markers, 100)).toBeUndefined()
   })
 
-  test('a press picks the nearest marker within six pixels', () => {
+  test('previous is the one being watched, or the one before it just after landing', () => {
+    expect(previousMarker(markers, 300, 62.5)?.id).toBe('a')
+    expect(previousMarker(markers, 340, 62.5)?.id).toBe('a')
+    expect(previousMarker(markers, 400, 62.5)?.id).toBe('b')
+    expect(previousMarker(markers, 100, 62.5)).toBeUndefined()
+    expect(previousMarker(markers, 50, 62.5)).toBeUndefined()
+  })
+
+  test('a press picks the nearest marker within six pixels, the earlier of two as near', () => {
     const pxOf = (marker: { step: number }) => marker.step / 10
 
     expect(markerAt(markers, 34, pxOf)?.id).toBe('b')
     expect(markerAt(markers, 37, pxOf)).toBeUndefined()
     expect(markerAt([...markers, { id: 'd', step: 340 }], 33, pxOf)?.id).toBe('d')
+    expect(markerAt([...markers, { id: 'twin', step: 300 }], 30, pxOf)?.id).toBe('b')
   })
 })
