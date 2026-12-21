@@ -1,26 +1,25 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
+import { brawlhallaV0WindowMs } from '@brawltome/bhapi'
 import { createPostgresDiscovery, discoveryModule } from '@brawltome/discovery'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
+  createPlayerNameVerificationExecutor,
   createPlayerNameVerificationJob,
+  createPlayerNameVerificationPlanner,
   createPlayerRefreshReservations,
   createPostgresPlayerDiscoverySource,
   createPostgresPlayerNameVerifications,
   createPostgresRankedPlayers,
   playerModule,
+  readPlayerNameVerificationConfig,
   refreshCanonicalRankedPlayer,
 } from '@brawltome/player'
 import type { PostgresRefreshOperations } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import postgres from 'postgres'
-import {
-  createPlayerNameVerificationExecutor,
-  createPlayerNameVerificationPlanner,
-  readPlayerNameVerificationConfig,
-} from '../src/player-name-verification'
 import { createTestQueue, runOneWithJobs } from './fixtures/queue'
 
 let database: TestDatabase
@@ -150,7 +149,7 @@ describe('A teammate renamed since their last refresh', () => {
     const verifications = createPostgresPlayerNameVerifications(database)
     const discoverySource = createPostgresPlayerDiscoverySource(database)
     const discovery = createPostgresDiscovery(database)
-    const config = readPlayerNameVerificationConfig({})
+    const config = readPlayerNameVerificationConfig({}, brawlhallaV0WindowMs)
     const names = async (query: string) => (await discovery.search(query)).players.map(({ name }) => name)
 
     await control`

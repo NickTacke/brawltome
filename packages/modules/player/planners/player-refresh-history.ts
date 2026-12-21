@@ -1,4 +1,4 @@
-import { interactivePlayerRefreshContract } from '@brawltome/player'
+import { interactivePlayerRefreshContract } from '../jobs/interactive-player-refresh-contract'
 
 // the planners read back over finished player refreshes, and the retention planner deletes succeeded ones after the
 // contract's window, so a longer read would quietly see fewer attempts than there were

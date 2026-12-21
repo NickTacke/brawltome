@@ -1,18 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import { brawlhallaV0WindowMs } from '@brawltome/bhapi'
 import { parseBoundedInteger } from '@brawltome/foundation'
-import type {
-  NameVerificationOutcome,
-  PlayerNameVerificationPayload,
-  PostgresPlayerNameVerifications,
-  PostgresRankedPlayers,
-  V0RankedSource,
-} from '@brawltome/player'
-import { playerNameVerificationContract, refreshCanonicalRankedPlayer } from '@brawltome/player'
-import type { AcceptOperationInput, AcceptOperationResult, Lease } from '@brawltome/queue'
+import type { AcceptOperationInput, AcceptOperationResult, Lease, SourceAdmitter } from '@brawltome/queue'
 import { SourceAdmissionLimitedError } from '@brawltome/queue'
-import type { SourceDomain } from '@brawltome/request-admission'
 import type { Telemetry } from '@brawltome/telemetry'
+import type { PlayerNameVerificationPayload } from '../jobs/player-name-verification-contract'
+import { playerNameVerificationContract } from '../jobs/player-name-verification-contract'
+import type { NameVerificationOutcome, PostgresPlayerNameVerifications } from '../name-verification'
+import type { PostgresRankedPlayers } from '../ranked/postgres'
+import type { V0RankedSource } from '../ranked/refresh'
+import { refreshCanonicalRankedPlayer } from '../ranked/refresh'
 
 // V1 leaderboard names can be stale upstream caches or newer than a months-old V0 name. a capped trickle of V0 ranked
 // calls settles which. it stops when visitors push V0 usage up, so it never competes with them
@@ -43,7 +39,11 @@ function ratio(value: string | undefined, fallback: number, name: string): numbe
   return parsed
 }
 
-export function readPlayerNameVerificationConfig(env: NodeJS.ProcessEnv): PlayerNameVerificationConfig {
+// the caller passes the V0 admission window, a fact of the Brawlhalla API
+export function readPlayerNameVerificationConfig(
+  env: NodeJS.ProcessEnv,
+  sourceWindowMs: number,
+): PlayerNameVerificationConfig {
   return {
     // background V0 admission tops out at 150 of 180 calls per window
     perWindow: parseBoundedInteger(env.PLAYER_NAME_VERIFICATION_PER_WINDOW, {
@@ -79,7 +79,7 @@ export function readPlayerNameVerificationConfig(env: NodeJS.ProcessEnv): Player
       minimum: 5_000,
       maximum: 15 * 60 * 1000,
     }),
-    windowMs: brawlhallaV0WindowMs,
+    windowMs: sourceWindowMs,
   }
 }
 
@@ -274,13 +274,10 @@ export function createPlayerNameVerificationExecutor(deps: {
   readSourceUsage: () => Promise<SourceUsage>
   verifications: Pick<PostgresPlayerNameVerifications, 'prepare' | 'release' | 'recordChecked' | 'recordFailed'>
   rankedPlayers: PostgresRankedPlayers
-  rankedSource(admitSourceCall: (domain: SourceDomain) => Promise<void>): V0RankedSource
+  rankedSource(admitSourceCall: SourceAdmitter): V0RankedSource
   telemetry?: Telemetry
 }) {
-  return async (
-    lease: Lease<PlayerNameVerificationPayload>,
-    admitSourceCall: (domain: SourceDomain) => Promise<void>,
-  ) => {
+  return async (lease: Lease<PlayerNameVerificationPayload>, admitSourceCall: SourceAdmitter) => {
     const source = deps.rankedSource(admitSourceCall)
 
     return executePlayerNameVerification({

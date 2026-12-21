@@ -1,26 +1,25 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import { accountsModule, createPostgresAccounts } from '@brawltome/accounts'
+import { brawlhallaV0WindowMs } from '@brawltome/bhapi'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import {
+  createPlayerNameVerificationExecutor,
   createPlayerNameVerificationJob,
+  createPlayerNameVerificationPlanner,
   createPostgresPlayerDiscoverySource,
   createPostgresPlayerNameVerifications,
   createPostgresRankedPlayers,
   playerModule,
   playerNameVerificationContract,
+  readPlayerNameVerificationConfig,
 } from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
 import { createTelemetry } from '@brawltome/telemetry'
 import postgres from 'postgres'
-import {
-  createPlayerNameVerificationExecutor,
-  createPlayerNameVerificationPlanner,
-  readPlayerNameVerificationConfig,
-} from '../src/player-name-verification'
 import { runOneWithJobs } from './fixtures/queue'
 
 let database: TestDatabase
@@ -102,7 +101,7 @@ describe('Player name verification through durable operations', () => {
       [502, 'Old B'],
     ])
 
-    const config = readPlayerNameVerificationConfig({})
+    const config = readPlayerNameVerificationConfig({}, brawlhallaV0WindowMs)
     const accounts = createPostgresAccounts(database)
 
     const signedIn = await accounts.accounts.signInWithDiscord({

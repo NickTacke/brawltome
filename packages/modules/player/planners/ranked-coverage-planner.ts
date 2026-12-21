@@ -1,13 +1,14 @@
 import { parseBoundedInteger } from '@brawltome/foundation'
-import type { DueCoverageRefresh, FreshnessAttempt, RankedCoverageCandidate } from '@brawltome/player'
+import type { Telemetry } from '@brawltome/telemetry'
+import type { FreshnessAttempt } from '../jobs/recently-viewed-refreshes'
+import type { DueCoverageRefresh, RankedCoverageCandidate } from '../ranked/coverage-policy'
 import {
   dueCoverageRefreshes,
   rankedCoverageBands,
   rankedCoverageMinimumRating,
   rankedCoveragePolicy,
   summarizeCoverage,
-} from '@brawltome/player'
-import type { Telemetry } from '@brawltome/telemetry'
+} from '../ranked/coverage-policy'
 import type { SourceUsage } from './player-name-verification'
 import { sourceBudgetOpen } from './player-name-verification'
 import { requirePlayerRefreshHistory } from './player-refresh-history'

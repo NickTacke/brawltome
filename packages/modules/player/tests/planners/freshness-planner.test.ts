@@ -4,7 +4,7 @@ import {
   dueRefreshes,
   mergeViewDemand,
   readFreshnessPlannerConfig,
-} from '../src/freshness-planner'
+} from '../../planners/freshness-planner'
 
 const hour = 60 * 60 * 1000
 const now = Date.parse('2026-10-07T12:00:00Z')

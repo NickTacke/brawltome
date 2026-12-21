@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { requirePlayerRefreshHistory } from '../src/player-refresh-history'
+import { requirePlayerRefreshHistory } from '../../planners/player-refresh-history'
 
 describe('requirePlayerRefreshHistory', () => {
   test('accepts a look-back up to the refresh window', () => {
