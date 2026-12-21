@@ -124,7 +124,7 @@ const viewer = useRef<ReplayViewerHandle>(null)
 | `inputs` | the buttons each player holds and their move, along the bottom of the stage |
 | `trail` | the last `trailSteps` of each player's path |
 | `path` | each player's path through their current stock, from their latest spawn up to the step shown. Its toggle reads "Stock path" |
-| `stun` | a ring round players in hitstun, which runs down with the stun of their last launch |
+| `stun` | a ring round players in the stun of their last launch, running down as the stun does. For a replay without launches, a dashed ring while a player is in hitstun |
 | `hitboxes` | each attack's hit shapes while they are out, in the attacker's colour |
 | `stage` | the collision lines, soft platforms dashed, and the blast zones: solid where a player in hitstun is knocked out, faint and dashed where one who isn't is. With it on, the whole-stage camera widens to the blast zones. Its toggle reads "Collision and blast zones" |
 | `hurtboxes` | the capsule the game tests hits against, at the steps it tested the player, mostly while a move is near them |

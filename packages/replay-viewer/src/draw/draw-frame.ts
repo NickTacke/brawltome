@@ -235,7 +235,7 @@ function drawLaunches(frame: Frame, poses: Map<number, PlayerPose>): void {
   }
 }
 
-// the hitstun the timeline records, for players no launch covers
+// the hitstun the timeline records, for timelines without launches
 function drawHitstun(frame: Frame, poses: Map<number, PlayerPose>): void {
   const { match, step, scale } = frame
   const launched = new Set(launchesAt(match.timeline, step).map(({ launch }) => launch.victim))
@@ -373,7 +373,8 @@ function drawBoxOverlays(frame: Frame, poses: Map<number, PlayerPose>): void {
 
   drawLaunches(frame, poses)
 
-  if (overlays.stun) {
+  // the game's hitstun often outlasts a launch's stun, so with launches the ring follows them alone
+  if (overlays.stun && !match.has.launches) {
     drawHitstun(frame, poses)
   }
 }

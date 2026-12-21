@@ -216,6 +216,32 @@ describe('drawFrame', () => {
     expect(linesOf(frame.ctx)[0]).toEqual([240, -160])
   })
 
+  test("the stun ring ends with the launch's stun, though the hitstun the timeline records goes on", () => {
+    // 160 ms of stun is 10 steps; player 1's hitstun runs from 300 to 320
+    const match = prepareMatch({ ...viewerTimeline(), launches: [launchOf({ stunMs: 160 })] })
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, stun: true }
+    const during = { ...frameAt(310, recordingArt([])), match, overlays }
+    const after = { ...frameAt(312, recordingArt([])), match, overlays }
+
+    drawFrame(during)
+    drawFrame(after)
+
+    expect(arcsOf(during.ctx)).toHaveLength(1)
+    expect(arcsOf(after.ctx)).toEqual([])
+  })
+
+  test('without launches, a dashed ring shows while a player is in hitstun', () => {
+    const overlays = { ...DEFAULT_OVERLAYS, hud: false, stun: true }
+    const during = { ...frameAt(310, recordingArt([])), overlays }
+    const after = { ...frameAt(321, recordingArt([])), overlays }
+
+    drawFrame(during)
+    drawFrame(after)
+
+    expect(arcsOf(during.ctx)).toEqual([[248, -80]])
+    expect(arcsOf(after.ctx)).toEqual([])
+  })
+
   test('a launch DI turned draws its angle before DI too, and the stun ring goes once the stun ends', () => {
     const launch = launchOf({ angle: 0, angleBeforeDi: 90, di: 'right' })
     const match = prepareMatch({ ...viewerTimeline(), launches: [launch] })
@@ -252,7 +278,15 @@ describe('drawFrame', () => {
 
   test("draws each tested player's hurtbox, a capsule with a round end at each end of its line", () => {
     const hurtboxes: ReplayHurtbox[] = [
-      { slot: 1, from: 310, x: [2480], y: [-500], lineX: [0], lineY: [-600], radius: [600] },
+      {
+        slot: 1,
+        from: 310,
+        x: [2480, null],
+        y: [-500, null],
+        lineX: [0, null],
+        lineY: [-600, null],
+        radius: [600, null],
+      },
     ]
 
     const match = prepareMatch({ ...viewerTimeline(), hurtboxes })
