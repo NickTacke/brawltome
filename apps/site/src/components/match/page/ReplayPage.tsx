@@ -18,6 +18,7 @@ import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
 import { useStageView } from './replay/use-stage-view'
 import { MatchTimeline } from './timeline/MatchTimeline'
+import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
 
 // the clock moves every frame, and what follows it reads the time store, so the viewer isn't drawn again for it
@@ -47,7 +48,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
   const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
   const story = useMemo(() => readMatchStory(insights, teamHits), [insights, teamHits])
-  const replay = useMemo(() => readMatchReplay(clock, readTimeline), [clock, readTimeline])
+  const replay = useMemo(() => readMatchReplay(story, clock, readTimeline), [story, clock, readTimeline])
   // state, not a ref, so the pictures are drawn once the replay is there to draw them
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
   const [isArtMissing, setArtMissing] = useState(false)
@@ -57,6 +58,8 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments })
   const isSeen = useStageView({ stageRef, onLeave: () => viewer?.pause() })
+
+  const isWide = useIsWide()
 
   useStepKeys(drive, isSeen)
 
@@ -110,7 +113,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
           {/* the list is as tall as the replay beside it, however many openings it holds */}
           <aside className="relative min-w-0 border-line/50 bg-rail lg:border-x">
             <div className="flex flex-col lg:absolute lg:inset-0">
-              <MomentsPanel story={story} drive={drive} time={time} />
+              <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} />
             </div>
           </aside>
         </div>
