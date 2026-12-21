@@ -20,7 +20,8 @@ const cameras: Array<{ mode: CameraMode; label: string }> = [
   { mode: 'stage', label: 'Whole stage' },
 ]
 
-// closes on a click outside it, or on Escape inside it, which hands focus back to the View button
+// closes on a click outside it or on Escape. focus inside the menu goes back to the View button, and that Escape is
+// the menu's alone, so a dialog the viewer sits in stays open
 function useDismiss(isOpen: boolean, menuRef: RefObject<HTMLElement | null>, close: () => void): void {
   useEffect(() => {
     const menu = menuRef.current
@@ -40,17 +41,21 @@ function useDismiss(isOpen: boolean, menuRef: RefObject<HTMLElement | null>, clo
         return
       }
 
-      event.stopPropagation()
       close()
-      menu.querySelector<HTMLButtonElement>('.btv-view-button')?.focus()
+
+      if (menu.contains(document.activeElement)) {
+        event.stopPropagation()
+        menu.querySelector<HTMLButtonElement>('.btv-view-button')?.focus()
+      }
     }
 
     window.addEventListener('pointerdown', onPointerDown)
-    menu.addEventListener('keydown', onKeyDown)
+    // capture, so it runs before a host dialog's own Escape handler
+    window.addEventListener('keydown', onKeyDown, true)
 
     return () => {
       window.removeEventListener('pointerdown', onPointerDown)
-      menu.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keydown', onKeyDown, true)
     }
   }, [isOpen, menuRef, close])
 }

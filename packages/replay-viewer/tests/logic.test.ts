@@ -301,6 +301,18 @@ describe('knockouts', () => {
     expect(previousKnockoutStep(timeline, knockouts, watching)).toBe(300 - leadIn)
   })
 
+  test('previous from just after landing on one of two close KOs goes to the earlier one', () => {
+    const leadIn = 2000 / 16
+
+    const knockouts = [
+      { step: 1000, slot: 1 },
+      { step: 1040, slot: 2 },
+    ]
+
+    expect(previousKnockoutStep(timeline, knockouts, 1040 - leadIn)).toBe(1000 - leadIn)
+    expect(previousKnockoutStep(timeline, knockouts, 1040 - leadIn + 200)).toBe(1040 - leadIn)
+  })
+
   test('next skips a KO whose lead-in is already playing', () => {
     const knockouts = [
       { step: timeline.startStep + 50, slot: 1 },
@@ -362,7 +374,16 @@ test('tags of players standing together stack, the lower one staying put', () =>
     { x: 400, y: 300, width: 80 },
   ]
 
-  expect(stackTags(together, 40).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
+  expect(stackTags(together, 40, 2).map((box) => box.y)).toEqual([310 - 40 - 2, 310, 300])
+})
+
+test('tags held at the top edge stack downwards instead of off the stage', () => {
+  const atTop = [
+    { x: 100, y: 40, width: 80 },
+    { x: 120, y: 40, width: 80 },
+  ]
+
+  expect(stackTags(atTop, 40, 2).map((box) => box.y)).toEqual([40, 40 + 40 + 2])
 })
 
 describe('keys', () => {

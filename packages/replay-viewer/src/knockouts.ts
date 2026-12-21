@@ -46,10 +46,19 @@ export function nextKnockoutStep(timeline: Timeline, knockouts: Knockout[], step
   return next === undefined ? undefined : landingOf(timeline, next)
 }
 
-// the step to jump to for the KO before the one being watched, so pressing it while playing keeps going back
+// the step to jump to for the KO before the one being watched: just after landing on a KO, the one before it, so
+// pressing it while playing keeps going back
 export function previousKnockoutStep(timeline: Timeline, knockouts: Knockout[], step: number): number | undefined {
-  const watching = stepsIn(timeline, watchingMs)
-  const previous = [...knockouts].reverse().find((knockout) => landingOf(timeline, knockout) + watching < step)
+  const landings = [...new Set(knockouts.map((knockout) => landingOf(timeline, knockout)))]
+  // landings run in match order, so the ones reached so far come first
+  const watchedIndex = landings.filter((landing) => landing <= step + 0.5).length - 1
+  const watched = landings[watchedIndex]
 
-  return previous === undefined ? undefined : landingOf(timeline, previous)
+  if (watched === undefined) {
+    return undefined
+  }
+
+  const hasJustLanded = step - watched <= stepsIn(timeline, watchingMs)
+
+  return hasJustLanded ? landings[watchedIndex - 1] : watched
 }

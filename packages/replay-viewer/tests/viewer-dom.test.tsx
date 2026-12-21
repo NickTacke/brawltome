@@ -578,6 +578,30 @@ describe('the control bar', () => {
     expect(document.activeElement).toBe(button('View'))
   })
 
+  test('Escape closes the view menu with focus outside it', () => {
+    render()
+    act(() => button('View').click())
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    })
+
+    expect(button('View').getAttribute('aria-expanded')).toBe('false')
+  })
+
+  test('an arrow on the focused track moves exactly a second, with the viewer keys on', () => {
+    const { handle } = render()
+    const track = container.querySelector<HTMLElement>('[role="slider"]')
+
+    track?.focus()
+
+    act(() => {
+      track?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    })
+
+    expect(stepOf(handle)).toBe(1000 / 16)
+  })
+
   test('the track takes slider keys, even with the viewer keys off', () => {
     const { handle } = render({ keyboard: false })
     const track = container.querySelector<HTMLElement>('[role="slider"]')
