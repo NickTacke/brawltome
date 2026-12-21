@@ -187,7 +187,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       summary: 'Get a parse',
       description:
         'Poll until `status` is `done`, `failed` or `expired`. `expired`: the data is deleted; upload the file ' +
-        'again. A `done` parse has `art`.',
+        'again.',
       tags,
     })
     .errors({ NOT_FOUND: notFound })
@@ -246,9 +246,9 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       operationId: 'replayApi.timeline',
       summary: 'Get the full timeline',
       description:
-        'Every step of the players and game objects, with the animations and looks they are drawn in. ' +
-        'Gzipped with `Accept-Encoding: gzip`: about 200 KB for a 2.5-minute 1v1, 400 KB for a 2v2, six to seven ' +
-        "times that without. Version 1 only adds fields; ignore ones you don't know.",
+        'Every step of the players and game objects. Gzipped with `Accept-Encoding: gzip`: about 200 KB for a ' +
+        '2.5-minute 1v1, 400 KB for a 2v2, six to seven times that without. Version 1 only adds fields; ignore ' +
+        "ones you don't know.",
       tags,
       outputStructure: 'detailed',
       spec: (operation) => ({
@@ -291,8 +291,7 @@ export function createReplayApiProcedures(runtime: ModuleRuntime) {
       operationId: 'replayApi.art',
       summary: 'Get the art of a parse',
       description:
-        'Where the legend and map art of this match is served; the same as `art` on a done parse. Poll while ' +
-        '`state` is `queued`.',
+        'The legend and map art of the match; the same as `art` on a done parse. Poll while `state` is `queued`.',
       tags,
     })
     .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })

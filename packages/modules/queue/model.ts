@@ -100,7 +100,6 @@ export type OperationFailure = {
   retryable: boolean
 }
 
-export type FencedResult = 'applied' | 'already-applied' | 'effect-conflict' | 'lease-lost'
 export type SectionCheckpointResult = 'execute' | 'already-applied' | 'lease-lost'
 export type TransitionResult = 'transitioned' | 'lease-lost'
 export type RenewResult = 'renewed' | 'lease-lost'

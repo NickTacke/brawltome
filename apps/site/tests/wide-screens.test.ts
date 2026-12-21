@@ -5,8 +5,8 @@ import { compile } from 'tailwindcss'
 
 const sourceRoot = join(import.meta.dir, '../src')
 const tailwindStylesheet = Bun.resolveSync('tailwindcss/index.css', import.meta.dir)
-// the design is 1920 wide on any magnified 16:9 screen, however many real px that screen has
-const widestDesignPx = 1920
+// a magnified design is never narrower than 1696, however many real px the screen has
+const widestDesignPx = 1696
 const browserFontSizePx = 16
 
 async function compileClasses(classNames: string[]): Promise<string> {
@@ -39,10 +39,10 @@ function breakpointsPastTheDesign(path: string): string[] {
 }
 
 describe('ultrawide variant', () => {
-  test('applies from 2200 wide on a window at least 2.2 times as wide as it is high', async () => {
+  test('applies from 2200 wide on a window at least 55/24 times as wide as it is high', async () => {
     const css = await compileClasses(['ultrawide:hidden'])
 
-    expect(css).toContain('@media (min-width: 137.5rem) and (min-aspect-ratio: 11 / 5)')
+    expect(css).toContain('@media (min-width: 137.5rem) and (min-aspect-ratio: 55 / 24)')
   })
 
   test('comes after the widest breakpoint, so it wins over it', async () => {
@@ -51,7 +51,7 @@ describe('ultrawide variant', () => {
     expect(css.indexOf('ultrawide')).toBeGreaterThan(css.indexOf('2xl'))
   })
 
-  test('is the only way to style past the 1920 design, a wider breakpoint would read the real screen', () => {
+  test('is the only way to style past the 1696 design, a wider breakpoint would read the real screen', () => {
     expect(sourceFiles().flatMap(breakpointsPastTheDesign)).toEqual([])
   })
 })

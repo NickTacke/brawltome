@@ -1,4 +1,5 @@
-import { proofEffectStore } from '@brawltome/accounts'
+import type { AccountsJobDependencies } from '@brawltome/accounts'
+import { createAccountsJobs } from '@brawltome/accounts'
 import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { EsportsJobDependencies } from '@brawltome/esports'
 import type { Database } from '@brawltome/foundation'
@@ -6,9 +7,7 @@ import type { InteractivePlayerRefreshJobDependencies } from '@brawltome/player'
 import { createInteractivePlayerRefreshJob } from '@brawltome/player'
 import type {
   JobDefinition,
-  JobTools,
   Lease,
-  ProofEffectStore,
   QueueWorker,
   RefreshOperationsDatabases,
   RunOneJobOptions,
@@ -22,7 +21,7 @@ import {
   runOneJob,
   waitForRenewal,
 } from '@brawltome/queue'
-import { testJobContract } from '@brawltome/queue/testing'
+import { proofTestContract, testJobContract } from '@brawltome/queue/testing'
 import type { LeaderboardOperationKind, RankingJobDependencies } from '@brawltome/ranking'
 import { createLeaderboardCollectionJob, defaultDeepCrawlSlicePages } from '@brawltome/ranking'
 import type { StatisticsJobDependencies } from '@brawltome/statistics'
@@ -46,10 +45,19 @@ const noDiscoveryEffects: DiscoveryEffectChecks = {
 
 const idleTelemetry = createTelemetry({ service: 'worker', drainIntervalMs: 0 })
 
+type ProofEffects = AccountsJobDependencies['proofEffects']
+
+const idleProofEffects: ProofEffects = {
+  commit: async () => {
+    throw new Error('this test never commits a proof effect')
+  },
+}
+
 const idleAccounts: WorkerAccountsDependencies = {
   accounts: { resolvePrimaryPlayerVerification: async () => ({}) as never },
   createEvidenceResolver: () => ({ resolve: async () => null }),
   primaryMonitoring: { readSnapshot: async () => ({ observedAt: new Date(0), targets: [] }) },
+  proofEffects: idleProofEffects,
 }
 
 export const idleClanWeeklySnapshotDependencies: WorkerClanDependencies['weeklySnapshot'] = {
@@ -168,38 +176,19 @@ export const testJob = defineJob({
   },
 })
 
-// the worker's proof job, with its effect write swapped so a test can make it throw or run long
-export function createProofJob(commitEffect?: QueueWorker['commitProofEffect']): JobDefinition<unknown> {
-  const proof = createIdleWorkerJobs(noDiscoveryEffects).find((job) => job.kind === 'proof') as JobDefinition<unknown>
+// the verification job under the old proof kind, a job any work class can run that writes one fenced effect row; give
+// it accounts' own effect write, or one that throws or runs long
+export function createProofJob(proofEffects: ProofEffects): JobDefinition<unknown> {
+  const [verification] = createAccountsJobs({ ...idleAccounts, proofEffects })
 
-  if (!commitEffect) {
-    return proof
-  }
-
-  return { ...proof, run: (lease, tools) => proof.run(lease, withEffect(tools, commitEffect)) }
-}
-
-function withEffect(tools: JobTools, commitProofEffect: QueueWorker['commitProofEffect']): JobTools {
-  return { ...tools, queue: { ...tools.queue, commitProofEffect } }
-}
-
-const testProofEffectStore: ProofEffectStore = {
-  ...proofEffectStore,
-  async readRows(database, operationId) {
-    const [{ table }] = await database.sql<
-      Array<{ table: string | null }>
-    >`SELECT to_regclass('accounts.proof_effects') AS table`
-
-    return table ? proofEffectStore.readRows(database, operationId) : []
-  },
+  return { ...verification, ...proofTestContract }
 }
 
 // built the way the worker builds it, so expired leases read the same effect tables
 export function createTestQueue(databases: RefreshOperationsDatabases, discovery = noDiscoveryEffects) {
   return createPostgresRefreshOperations(databases, {
     contracts: jobContracts,
-    jobs: [...createIdleWorkerJobs(discovery), testJob],
-    proofEffects: testProofEffectStore,
+    jobs: [...createIdleWorkerJobs(discovery), testJob, createProofJob(idleProofEffects)],
   })
 }
 
@@ -210,7 +199,7 @@ export function createTestDeadLetters(database: Database) {
 
 // the worker's job list with no dependencies wired, for tests about which jobs exist rather than what they do
 export function createTestJobs(): Array<JobDefinition<unknown>> {
-  return [...createIdleWorkerJobs(noDiscoveryEffects), testJob]
+  return [...createIdleWorkerJobs(noDiscoveryEffects), testJob, createProofJob(idleProofEffects)]
 }
 
 // the worker's dispatch, claiming the next due operation and running the job of its kind from the given list

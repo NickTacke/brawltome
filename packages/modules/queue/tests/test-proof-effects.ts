@@ -1,27 +1,34 @@
-import type { Database, Queryable } from '@brawltome/foundation'
-import type { ProofEffectPayload, ProofEffectStore, ProofEffectWrite, Transaction } from '@brawltome/queue'
+import type { Database } from '@brawltome/foundation'
+import type { Lease, Transaction } from '@brawltome/queue'
+import { acquireActiveLease } from '@brawltome/queue'
+import type { TestJobPayload } from '@brawltome/queue/testing'
 import { sql as sqlFragment } from 'drizzle-orm'
 
 // a queue-only test database keeps this table in the queue's schema; only accounts' migration moves it
 
-async function testWriteProofEffect(sql: Queryable, effect: ProofEffectWrite) {
-  const inserted = await sql<Array<{ operation_key: string }>>`
-    INSERT INTO queue.proof_effects (operation_key, operation_id, lease_token, effect_value)
-    VALUES (${effect.operationKey}, ${effect.effectOperationId}, ${effect.leaseToken}, ${sql.json(effect.payload)})
-    ON CONFLICT (operation_key) DO NOTHING
-    RETURNING operation_key
-  `
+// writes the proof effect under the lease fence, the way accounts writes its own
+export async function commitTestProofEffect(database: Database, lease: Lease<unknown>) {
+  const payload = lease.payload as TestJobPayload
 
-  return inserted[0] ? ('applied' as const) : ('already-applied' as const)
+  return database.sql.begin(async (sql) => {
+    const isLeaseHeld = await acquireActiveLease(sql, lease)
+
+    if (!isLeaseHeld) {
+      return 'lease-lost' as const
+    }
+
+    const inserted = await sql<Array<{ operation_key: string }>>`
+      INSERT INTO queue.proof_effects (operation_key, operation_id, lease_token, effect_value)
+      VALUES (${lease.operationKey}, ${lease.effectOperationId}, ${lease.leaseToken}, ${sql.json(payload)})
+      ON CONFLICT (operation_key) DO NOTHING
+      RETURNING operation_key
+    `
+
+    return inserted[0] ? ('applied' as const) : ('already-applied' as const)
+  })
 }
 
-async function readTestRows(database: Database, operationId: string) {
-  return database.sql`SELECT * FROM queue.proof_effects WHERE operation_id = ${operationId}`
-}
-
-export const testProofEffects: ProofEffectStore = { write: testWriteProofEffect, readRows: readTestRows }
-
-type TestProofEffectRow = { operationKey: string; effectValue: ProofEffectPayload; createdAt: string }
+type TestProofEffectRow = { operationKey: string; effectValue: TestJobPayload; createdAt: string }
 
 export async function readTestProofEffects(
   transaction: Transaction,

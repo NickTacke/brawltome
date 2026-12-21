@@ -6,10 +6,10 @@ import { interactivePlayerRefreshContract } from '@brawltome/player'
 import {
   createPostgresRefreshOperations,
   interactiveRefreshMaxAttempts,
-  proofContract,
   queueModule,
   reserveForAdmission,
 } from '@brawltome/queue'
+import { proofTestContract } from '@brawltome/queue/testing'
 import { playerModule } from '../../index'
 import {
   activateAdmittedInteractivePlayerRefresh,
@@ -31,7 +31,7 @@ beforeAll(async () => {
 
   queue = createPostgresRefreshOperations(
     { database },
-    { contracts: [], jobs: [interactivePlayerRefreshContract, proofContract] },
+    { contracts: [], jobs: [interactivePlayerRefreshContract, proofTestContract] },
   )
 })
 
@@ -66,7 +66,7 @@ async function reserveOtherKind() {
   const key = randomUUID()
 
   const reserved = await reserveForAdmission(database, {
-    job: proofContract,
+    job: proofTestContract,
     dedupeKey: `proof:${key}`,
     operationKey: `proof:${key}`,
     workClass: 'interactive',

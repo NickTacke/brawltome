@@ -1,16 +1,10 @@
 import type { Database, Queryable } from '@brawltome/foundation'
 import { jsonb } from '@brawltome/foundation'
-import type {
-  EffectState,
-  ProofEffectPayload,
-  ProofEffectStore,
-  ProofEffectWrite,
-  ProofEffectWriteResult,
-  Transaction,
-} from '@brawltome/queue'
+import type { EffectState, Lease, Transaction } from '@brawltome/queue'
+import { acquireActiveLease } from '@brawltome/queue'
 import { asc, eq, sql as sqlFragment } from 'drizzle-orm'
 import { bigint, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core'
-import type postgres from 'postgres'
+import type { ProofEffectPayload } from '../jobs/primary-player-verification-contract'
 
 const accountsSchema = pgSchema('accounts')
 
@@ -27,6 +21,12 @@ export const proofEffects = accountsSchema.table('proof_effects', {
 type EffectLookup = { effectOperationId: string }
 
 type ProofEffectRow = { operationKey: string; effectValue: ProofEffectPayload; createdAt: string }
+
+type ProofEffectWrite = Pick<Lease<ProofEffectPayload>, 'operationKey' | 'effectOperationId' | 'leaseToken' | 'payload'>
+
+type ProofEffectWriteResult = 'applied' | 'already-applied' | 'effect-conflict'
+
+export type ProofEffectCommitResult = ProofEffectWriteResult | 'lease-lost'
 
 export async function proofEffectState(sql: Queryable, lease: EffectLookup): Promise<EffectState> {
   const [effect] = await sql<Array<{ operation_id: string }>>`
@@ -74,8 +74,19 @@ async function writeProofEffect(sql: Queryable, effect: ProofEffectWrite): Promi
     : 'effect-conflict'
 }
 
-async function readRows(database: Database, operationId: string): Promise<postgres.Row[]> {
-  return database.sql`SELECT * FROM accounts.proof_effects WHERE operation_id = ${operationId}`
-}
+// the fence locks the operation row in this transaction, so a worker whose lease ran out writes nothing. while one
+// lease holds the row, its kind, key, effect id and payload can't change, so the lease's copies of them are current
+export async function commitProofEffect(
+  database: Database,
+  lease: Lease<ProofEffectPayload>,
+): Promise<ProofEffectCommitResult> {
+  return database.sql.begin(async (sql) => {
+    const isLeaseHeld = await acquireActiveLease(sql, lease)
 
-export const proofEffectStore: ProofEffectStore = { write: writeProofEffect, readRows }
+    if (!isLeaseHeld) {
+      return 'lease-lost' as const
+    }
+
+    return writeProofEffect(sql, lease)
+  })
+}

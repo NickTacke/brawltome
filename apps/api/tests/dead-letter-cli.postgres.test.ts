@@ -3,13 +3,14 @@ import { createHash, randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { accountsModule, proofEffectStore } from '@brawltome/accounts'
+import { accountsModule, createPostgresAccounts, primaryPlayerVerificationContract } from '@brawltome/accounts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { playerModule } from '@brawltome/player'
-import type { AdmissionConfig, JobContract, Lease, ProofEffectPayload } from '@brawltome/queue'
-import { createPostgresRefreshOperations, proofContract, queueModule } from '@brawltome/queue'
-import { testJobContract } from '@brawltome/queue/testing'
+import type { AdmissionConfig, JobContract, Lease, WorkClass } from '@brawltome/queue'
+import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
+import type { TestJobPayload } from '@brawltome/queue/testing'
+import { proofTestContract, testJobContract } from '@brawltome/queue/testing'
 import { rankingModule } from '@brawltome/ranking'
 import { createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
@@ -61,17 +62,18 @@ afterAll(async () => {
   await database?.drop()
 })
 
-async function createDeadLetter(value = 'sensitive-payload', job: JobContract<ProofEffectPayload> = proofContract) {
-  const operations = createPostgresRefreshOperations(
-    { database },
-    { contracts: [], jobs: createTestJobs(), proofEffects: proofEffectStore },
-  )
+async function createDeadLetter(
+  value = 'sensitive-payload',
+  job: JobContract<TestJobPayload> = proofTestContract,
+  workClass: WorkClass = 'maintenance',
+) {
+  const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: createTestJobs() })
 
   const accepted = await operations.accept({
     job,
     dedupeKey: `dead-letter:${randomUUID()}`,
     operationKey: `effect:${randomUUID()}`,
-    workClass: 'maintenance',
+    workClass,
     payload: { value },
     provenance: { source: 'integration-test', requestedBy: 'issue-193' },
     maxAttempts: 1,
@@ -88,7 +90,7 @@ async function createDeadLetter(value = 'sensitive-payload', job: JobContract<Pr
     }
 
     if (candidate.kind === 'proof') {
-      await operations.commitProofEffect(candidate as Lease<ProofEffectPayload>)
+      await createPostgresAccounts(database).proofEffects.commit(candidate as Lease<TestJobPayload>)
     }
 
     await operations.complete(candidate)
@@ -104,10 +106,7 @@ async function createDeadLetter(value = 'sensitive-payload', job: JobContract<Pr
 }
 
 async function createCollectionDeadLetter() {
-  const operations = createPostgresRefreshOperations(
-    { database },
-    { contracts: [], jobs: createTestJobs(), proofEffects: proofEffectStore },
-  )
+  const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: createTestJobs() })
 
   const reservations = createStatisticsReservations(database)
   const cohortId = randomUUID()
@@ -402,7 +401,7 @@ describe('dead-letter CLI', () => {
   test('inspect prints every effect field, in one order, for a kind with or without effects', async () => {
     const rawToken = `raw-secret-${randomUUID()}`
     const undescribed = await createDeadLetter('no-describer', testJobContract)
-    const described = await createDeadLetter('described')
+    const described = await createDeadLetter('described', primaryPlayerVerificationContract, 'interactive')
 
     await database.sql`
       INSERT INTO queue.interactive_refresh_effects (operation_id, section, lease_token)

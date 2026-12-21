@@ -1,5 +1,5 @@
 import { hostname } from 'node:os'
-import { createPostgresAccounts, proofEffectStore } from '@brawltome/accounts'
+import { createPostgresAccounts } from '@brawltome/accounts'
 import type { BhApiClientOptions, RequestQueue } from '@brawltome/bhapi'
 import {
   BhApiClient,
@@ -255,6 +255,7 @@ const workerJobs = createWorkerJobs({
     accounts: accounts.accounts,
     createEvidenceResolver: createPrimaryPlayerEvidenceResolver,
     primaryMonitoring: accounts.primaryMonitoring,
+    proofEffects: accounts.proofEffects,
   },
   player: {
     rankedPlayers,
@@ -283,7 +284,6 @@ const operations = createPostgresRefreshOperations(
     jobs: workerJobs,
     onInvalidRow: ({ operationId, kind, reason }) =>
       telemetry.logger.error('operation.claim.invalid_row', new Error(reason), { operationId, kind }),
-    proofEffects: proofEffectStore,
   },
 )
 
