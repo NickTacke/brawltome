@@ -13,7 +13,7 @@ import {
   createPostgresRankedPlayers,
   playerModule,
   playerNameVerificationContract,
-  readPlayerNameVerificationConfig,
+  readPlayerConfig,
 } from '@brawltome/player'
 import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { testJobContract } from '@brawltome/queue/testing'
@@ -101,7 +101,7 @@ describe('Player name verification through durable operations', () => {
       [502, 'Old B'],
     ])
 
-    const config = readPlayerNameVerificationConfig({}, brawlhallaV0WindowMs)
+    const config = readPlayerConfig({}, { sourceWindowMs: brawlhallaV0WindowMs }).nameVerification
     const accounts = createPostgresAccounts(database)
 
     const signedIn = await accounts.accounts.signInWithDiscord({
