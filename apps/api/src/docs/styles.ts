@@ -228,6 +228,9 @@ main a code { color: var(--primary); }
 .row-aside { margin-top: var(--space-16); }
 .row .row-aside > * { margin: 0; }
 .row .row-aside > * + * { margin-top: var(--space-12); }
+.readme .row-subsection { margin-top: var(--space-32); }
+.readme .row .row-aside > * + * { margin-top: var(--space-24); }
+.readme .row > .table { max-width: none; }
 
 .steps { counter-reset: step; }
 .steps .row-section h2::before { counter-increment: step; content: counter(step); display: inline-block; min-width: var(--space-24); font: 500 var(--text-subheading) var(--mono); color: var(--soft); }
@@ -275,6 +278,17 @@ th { border-bottom-color: var(--line); padding: 0 var(--space-24) var(--space-8)
 td { padding: var(--space-8) var(--space-24) var(--space-8) 0; }
 td:first-child code { white-space: nowrap; }
 th:last-child, td:last-child { padding-right: 0; }
+
+main img { display: block; width: 100%; height: auto; border-radius: var(--radius-control); }
+main p:has(> img) { max-width: none; }
+
+/* pictures side by side, each under its name and over what it shows. every column keeps its gap, so they stay one
+   size, and the table is wider by the last one */
+.table-pictures { overflow-x: clip; }
+.table-pictures table { width: calc(100% + var(--space-24)); table-layout: fixed; }
+.table-pictures :is(th, td) { padding: 0 var(--space-24) var(--space-8) 0; border: 0; }
+.table-pictures tr:last-child td { padding-bottom: 0; }
+.row:has(img) + .row:not(.row-section, .row-subsection) { margin-top: var(--space-24); }
 
 .method { font-family: var(--mono); font-weight: 600; color: var(--soft); }
 .method-get { color: var(--green); }
@@ -401,6 +415,18 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .opening-request { position: sticky; top: var(--below-bar); margin-top: 0; }
 }
 
+/* a readme is mostly text and tables: a narrow text column keeps a section's heading beside its tables and code */
+@media (min-width: 1440px) {
+  .readme .row-split { grid-template-columns: clamp(320px, 31%, 440px) minmax(0, 1fr); }
+  .readme .row-text { position: sticky; top: var(--below-bar); }
+  .readme .row-aside { position: static; }
+}
+
+@media (min-width: 1180px) and (max-width: 1439px) {
+  .readme .row-split { display: block; }
+  .readme .row-aside { position: static; margin-top: var(--space-16); }
+}
+
 @media (min-width: 1280px) {
   .endpoint, .area-introduction { display: grid; grid-template-columns: minmax(0, 1fr) var(--examples-width); column-gap: var(--examples-gap); }
   .endpoint { grid-template-rows: auto 1fr; grid-template-areas: "head examples" "details examples"; }
@@ -426,6 +452,8 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   body { display: block; }
   /* a narrow table scrolls sideways rather than squeezing a column to a word per line */
   .table table { min-width: 560px; }
+  .table-pictures { overflow-x: auto; }
+  .table-pictures table { min-width: 760px; }
   .top-bar { justify-content: space-between; padding: 0 var(--space-8) 0 var(--space-16); border-right: 0; border-bottom: 1px solid var(--line); }
   .top-bar::after { display: none; }
   .search-open { flex: none; height: auto; border: 0; }

@@ -1,7 +1,9 @@
 # @brawltome/replay-viewer
 
 A React component that plays a Brawlhalla match back from the [BrawlTome replay API](https://api.brawltome.app/docs),
-in the game's own art, with the game's camera, scrubbing, speeds from 0.25x to 4x and overlays.
+in the game's own art, with the game's camera, scrubbing, speeds from 0.25x to 4x and [overlays](#overlays).
+
+![A ranked 1v1 in the viewer: Teros hits Volkov with an axe, over the control bar](https://api.brawltome.app/docs/stills/viewer.webp)
 
 ## Install
 
@@ -43,9 +45,9 @@ import { ReplayViewer } from '@brawltome/replay-viewer'
 <ReplayViewer src={`/replays/${parseId}`} />
 ```
 
-Until the replay is ready the viewer asks the route again: after 3, 8 and 13 seconds, then every 10 seconds for two
-minutes and every 30 seconds after that, for ten minutes in all. It doesn't ask while the tab is hidden. A 429, 502,
-503 or 504, or a request that fails once the match is known, is asked again on the same schedule.
+Until the replay is ready the viewer asks the route again, for up to ten minutes and only while the tab is visible:
+after 3, 8 and 13 seconds, every 10 seconds for two minutes, then every 30. A 429, 502, 503 or 504, or a request that
+fails once the match is known, is asked again on the same schedule.
 
 A server-rendered page passes the answer it has as `replay`. With `src` too, the viewer asks `src` until the replay
 is ready:
@@ -56,14 +58,16 @@ is ready:
 
 ## What it shows
 
-The viewer keeps one size in every state.
+| `parsing` | `drawing` | `failed` |
+| --- | --- | --- |
+| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match. About a minute."](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
+| the file is being read | the art is being made | why, with the players when known |
+
+After ten minutes of `parsing` or `drawing` the viewer shows Try again. It keeps one size in every state.
 
 | Answer | Shows |
 | --- | --- |
-| `parsing` | "Reading replay", and Try again after ten minutes |
-| `drawing` | the players, map and length, with "Drawing the match. About a minute.", and Try again after ten minutes |
 | `ready` | the match, once the art for its first seconds has loaded. A player whose art is still loading holds the clock |
-| `failed` | why, in a line, with the players when known |
 | a 404 from the route | "Replay not found." |
 | another error before the match is known, or art that fails to load | a line and Try again |
 
@@ -73,7 +77,7 @@ The viewer keeps one size in every state.
 | --- | --- | --- | --- |
 | `src` | `string` | | your route that answers with `getReplay(id)` |
 | `replay` | `ReplayAnswer` | | that same answer, for a page that has it already |
-| `playerColors` | `Record<number, string>` | | a colour per `slot`, everywhere a player's colour shows, the `color` and `ownerColor` an art adapter gets included. Plain colours such as `#3987e5` or `rgb(…)`; `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects renders differently on the server and the client |
+| `playerColors` | `Record<number, string>` | | a plain colour per `slot`, such as `#3987e5` or `rgb(…)`. `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects differs between the server and the client |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown, 16 ms each; fractional between two |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
 | `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 4 |
@@ -82,15 +86,15 @@ The viewer keeps one size in every state.
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
 | `trailSteps` | `number` | `60` | how far back the trail reaches |
 | `drawOverlay` | `(ctx, frame) => void` | | draws over everything each frame, in level units |
-| `markers` | `ReplayMarker[]` | | `{ id, step, color?, label? }` to mark on the track. A marker outside the match, or with an `id` already used, is left out. N and P move between markers instead of KOs, also with `controls` off |
+| `markers` | `ReplayMarker[]` | | `{ id, step, color?, label? }` to mark on the track. One outside the match or with an `id` already used is left out. N and P move between markers instead of KOs, also with `controls` off |
 | `activeMarker` | `string` | | the marker to draw stronger, by `id` |
 | `onMarkerSelect` | `(id: string) => void` | | a marker picked on the track or with N and P, after the move to its step |
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `aspectRatio` | `number` | `16 / 9` | stage width over height; the width follows the parent. The control bar adds 48 px, and `children` their own height |
-| `onSeek` | `(step: number) => void` | | a seek from the viewer's own controls or keys, a marker and play restarting at the end included. Before `onMarkerSelect`. Not playback, nor the handle's calls |
+| `onSeek` | `(step: number) => void` | | a seek from the viewer's own controls, keys or markers, or play starting over at the end, but not playback or the handle's calls. Before `onMarkerSelect` |
 | `onError` | `(error: Error) => void` | `reportError` | a route that fails, art that fails to load, or a draw call that throws |
-| `children` | `ReactNode` | | the page's own content, under the control bar inside the viewer, so it goes fullscreen with it. In fullscreen the stage shrinks to leave room for it, and content taller than 40% of the screen scrolls. It mounts again when the viewer changes state (waiting, playing, failed, Try again, a new `src`), so keep state that must last in the page |
+| `children` | `ReactNode` | | the page's own content, under the control bar, also in fullscreen, where it scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
 | `className`, `style` | | | on the outer element |
 
 To own a value that has a `default…` prop, pass it with its `on…Change`: the viewer then only moves when the page
@@ -127,17 +131,20 @@ Playing on or changing the speed keeps it going.
 
 ## Overlays
 
-| Name | Shows |
-| --- | --- |
-| `hud` | name, damage and stocks left over each player |
-| `inputs` | the buttons each player holds and their move, along the bottom |
-| `trail` | the last `trailSteps` of each player's path |
-| `path` | each player's path this stock, up to the step shown |
-| `stun` | a ring round a launched player, running down with the stun. Without launches in the replay, a dashed ring during hitstun |
-| `hitboxes` | each attack's hit shapes, in the attacker's colour |
-| `stage` | collision lines, soft platforms dashed, and blast zones: solid for a player in hitstun, faint and dashed for one who isn't. Widens the whole-stage camera to the blast zones |
-| `hurtboxes` | the capsule hits are tested against, at the steps the game tested the player |
-| `launches` | through the stun, an arrow from the hit along the launch, longer the stronger it is, and a faint one for the angle before DI |
+| `hud` | `inputs` | `trail` |
+| --- | --- | --- |
+| ![Name, damage and stocks over Volkov and Teros](https://api.brawltome.app/docs/stills/hud.webp) | ![Each player's move and held buttons in a bar along the bottom](https://api.brawltome.app/docs/stills/inputs.webp) | ![A line behind each player, in their colour](https://api.brawltome.app/docs/stills/trail.webp) |
+| name, damage and stocks left | the buttons each player holds and their move | the last `trailSteps` of each path |
+
+| `hitboxes` | `hurtboxes` | `launches` |
+| --- | --- | --- |
+| ![Circles along the swing of an axe](https://api.brawltome.app/docs/stills/hitboxes.webp) | ![A capsule around the player who is hit](https://api.brawltome.app/docs/stills/hurtboxes.webp) | ![An arrow from the hit through the launched player](https://api.brawltome.app/docs/stills/launches.webp) |
+| each attack's hit shapes, in the attacker's colour | the capsule hits are tested against, at the steps the game tested it | through the stun, the launch, longer the stronger it is, and a faint arrow for the angle before DI |
+
+| `stun` | `path` | `stage` |
+| --- | --- | --- |
+| ![A ring around the launched player, partly run down](https://api.brawltome.app/docs/stills/stun.webp) | ![Lines over the stage where both players went](https://api.brawltome.app/docs/stills/path.webp) | ![The whole stage with its collision lines and blast zones](https://api.brawltome.app/docs/stills/stage.webp) |
+| the stun left after a launch. Without launches in the replay, a dashed ring during hitstun | each path this stock, up to the step shown | collision lines, soft platforms dashed, and blast zones: solid for a player in hitstun, faint and dashed for one who isn't. Widens the whole-stage camera to the blast zones |
 
 The View menu has a toggle for each overlay the replay has data for. The viewer doesn't draw `casts` yet.
 

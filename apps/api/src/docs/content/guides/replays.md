@@ -4,6 +4,8 @@ Upload a Brawlhalla `.replay` file from your server and play the match back on y
 
 You need a [key](/docs#authentication). Keep it on your server.
 
+![A ranked 1v1 in the viewer: Teros hits Volkov with an axe, over the control bar](https://api.brawltome.app/docs/stills/viewer.webp)
+
 ## Install the packages
 
 `@brawltome/api-client` runs on your server, `@brawltome/replay-viewer` on the page. The viewer needs React 18.2

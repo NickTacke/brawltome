@@ -71,8 +71,57 @@ describe('docs rows', () => {
     expect(html).toContain('<div class="row row-split"><div class="row-text"><md>and point the viewer at it:</md>')
   })
 
+  test('in sections, puts a table beside its text and a subsection in a row of its own', () => {
+    const text = ['## API', 'Text.', '| a |', '| - |', '| 1 |', '### The stage', 'More.', '| b |', '| - |', '| 2 |']
+    const { html } = renderRows(text.join('\n'), markdown, {}, 'sections')
+
+    expect(html.startsWith('<div class="readme">')).toBe(true)
+    expect(html).toContain('<div class="row-text"><md>## API\nText.</md></div><div class="row-aside"><md>| a |')
+
+    expect(html).toContain(
+      '<div class="row row-split row-subsection"><div class="row-text"><md>### The stage\nMore.</md>',
+    )
+  })
+
+  test('in sections, puts the text of a section with nothing beside it in the wide column', () => {
+    const { html } = renderRows(['## Styling', 'Plain text.'].join('\n'), markdown, {}, 'sections')
+
+    expect(html).toContain('<div class="row-text"><md>## Styling</md></div><div class="row-aside"><md>Plain text.</md>')
+  })
+
+  test('in sections, puts a table under a heading that has no text', () => {
+    const { html } = renderRows(['## API', '| a |', '| - |', '| 1 |'].join('\n'), markdown, {}, 'sections')
+
+    expect(html).toContain('<div class="row row-section"><md>## API</md>\n<md>| a |\n| - |\n| 1 |</md></div>')
+  })
+
   test('refuses an embed that no part answers and a fence that never closes', () => {
     expect(() => renderRows([`${fence}embed missing`, fence].join('\n'), markdown)).toThrow('missing')
     expect(() => renderRows(`${fence}sh\nnpm i`, markdown)).toThrow('never closes')
+  })
+
+  test('puts a picture beside the text before it, over the code tabs', () => {
+    const text = ['Text', '', '![A match](a.webp)', '', `${fence}sh`, 'a', fence, `${fence}ts`, 'b', fence]
+    const { html } = renderRows(text.join('\n'), markdown)
+
+    expect(html).toContain('<div class="row-aside"><md>![A match](a.webp)</md><div class="code-tabs">')
+  })
+
+  test('in sections, gives three pictures in a row the page under the text, and two the wide column', () => {
+    const rowOf = (count: number) => ['| a |', '| - |', `|${' ![x](x.webp) |'.repeat(count)}`].join('\n')
+    const wide = renderRows(['## Overlays', 'Text', '', rowOf(3)].join('\n'), markdown, {}, 'sections')
+    const narrow = renderRows(['## Overlays', 'Text', '', rowOf(2)].join('\n'), markdown, {}, 'sections')
+
+    expect(wide.html).toContain('<div class="row row-section"><md>## Overlays\nText\n</md>')
+    expect(narrow.html).toContain('class="row row-split row-section"')
+  })
+
+  test('in sections, keeps text that introduces a second table under the first one', () => {
+    const table = (cell: string) => ['| a |', '| - |', `| ${cell} |`, '']
+    const text = ['## Types', ...table('first'), 'Their parts have names too:', '', ...table('second')]
+    const { html } = renderRows(text.join('\n'), markdown, {}, 'sections')
+
+    expect(html.indexOf('first')).toBeLessThan(html.indexOf('Their parts'))
+    expect(html.indexOf('Their parts')).toBeLessThan(html.indexOf('second'))
   })
 })

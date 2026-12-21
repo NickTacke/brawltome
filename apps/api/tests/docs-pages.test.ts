@@ -5,6 +5,7 @@ import type { OpenApiDocument } from '../src/docs/openapi'
 import { listEndpoints } from '../src/docs/openapi'
 import { fixedPageSlugs, pathOf } from '../src/docs/paths'
 import { clientCalls } from '../src/docs/reference'
+import { stillAt, stills } from '../src/docs/stills'
 import { createPublicApiApp } from './fixtures/public-api-app'
 
 const app = createPublicApiApp()
@@ -51,6 +52,34 @@ describe('docs pages', () => {
       expect(html).not.toMatch(/<link[^>]+href="https?:/)
       expect(html).not.toMatch(/<img[^>]+src="https?:/)
     }
+  })
+
+  test('serves every picture a page shows, and shows every still it serves', async () => {
+    const shown = new Set<string>()
+
+    for (const path of await listPagePaths()) {
+      const { html } = await fetchPage(path)
+
+      for (const [, picture] of html.matchAll(
+        /<img src="(\/docs\/stills\/[^"]+)" alt="[^"]+" width="\d+" height="\d+"/g,
+      )) {
+        shown.add(picture)
+      }
+    }
+
+    for (const picture of shown) {
+      const response = await app.fetch(new Request(`http://api.test${picture}`))
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toBe('image/webp')
+    }
+
+    expect([...shown].sort()).toEqual(stills.map((still) => still.path).sort())
+  })
+
+  test('refuses a picture there is no still for', () => {
+    expect(() => stillAt('https://api.brawltome.app/docs/stills/missing.webp')).toThrow('no still for the picture')
+    expect(() => stillAt('https://example.com/viewer.webp')).toThrow('no still for the picture')
   })
 
   test('starts with the overview and links to every page', async () => {
