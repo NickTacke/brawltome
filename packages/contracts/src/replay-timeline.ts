@@ -182,23 +182,23 @@ const stageSchema = z.object({
 })
 
 // a value at every step as bh-native writes it: whole numbers of 1/perUnit, each the change from the last number
-function deltasOf(what: string, perUnit: number) {
+function deltasOf(what: string, perUnit: number, sum: string) {
   return z
     .array(z.number().int().nullable())
     .describe(
-      `${what}, one per step from \`from\`. Each number is the change from the last number before it, the first ` +
-        `from 0: add them up and divide by ${perUnit}. Null for a step the game held no number, which the next ` +
-        'change skips',
+      `${what}, one per step from \`from\`. Each number is the change since the last step that had a value, the ` +
+        `first from 0; the running sum, divided by ${perUnit}, is ${sum} at that step. Null for a step the game held ` +
+        'no number for',
     )
 }
 
 const motionSchema = z.object({
   slot,
   from: step.describe('Step of the first value'),
-  x: deltasOf('Where the player is, as `positions`, in tenths of a level unit', 10),
-  y: deltasOf('Where the player is, as `positions`, in tenths of a level unit, y down', 10),
-  vx: deltasOf('Velocity in hundredths of a level unit per 1/24 s', 100),
-  vy: deltasOf('Velocity in hundredths of a level unit per 1/24 s, y down', 100),
+  x: deltasOf('Where the player is: the same point as `positions` (the feet)', 10, 'the place in level units'),
+  y: deltasOf('Where the player is: the same point as `positions` (the feet), y down', 10, 'the place in level units'),
+  vx: deltasOf('Velocity', 100, 'the velocity in level units per 1/24 s'),
+  vy: deltasOf('Velocity, y down', 100, 'the velocity in level units per 1/24 s'),
   fastFall: seriesOf(z.boolean()).describe(
     'True while the game asks for the fast fall animation (down held in the air). It plays only when no other ' +
       'animation takes over',
@@ -219,7 +219,10 @@ const hitboxRunSchema = z.object({
   from: step.describe('Step of the first entry in `steps`'),
   steps: z
     .array(z.array(hitboxPartSchema))
-    .describe('One entry per step from `from`, in a row: the parts the game asked about at that step'),
+    .describe(
+      'One entry per step from `from`, in a row: the parts the game asked about at that step. A part whose numbers ' +
+        'the parser could not read is left out, which can leave an empty step',
+    ),
 })
 
 const trackSchema = z.object({
@@ -264,8 +267,8 @@ export const replayTimelineSchema = z
       .nullable()
       .describe(
         "Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level " +
-          'units per 1/24 s (the sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a ' +
-          'step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. ' +
+          'units per 1/24 s (the running sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level ' +
+          'units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. ' +
           'A player the game stopped listing gets no values after that, so the lists can end before the match does. ' +
           'Null from older parser versions',
       ),

@@ -3419,7 +3419,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Where the player is, as `positions`, in tenths of a level unit, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 10. Null for a step the game held no number, which the next change skips"
+                                "description": "Where the player is: the same point as `positions` (the feet), one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for"
                               },
                               "y": {
                                 "type": "array",
@@ -3433,7 +3433,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Where the player is, as `positions`, in tenths of a level unit, y down, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 10. Null for a step the game held no number, which the next change skips"
+                                "description": "Where the player is: the same point as `positions` (the feet), y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for"
                               },
                               "vx": {
                                 "type": "array",
@@ -3447,7 +3447,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Velocity in hundredths of a level unit per 1/24 s, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 100. Null for a step the game held no number, which the next change skips"
+                                "description": "Velocity, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for"
                               },
                               "vy": {
                                 "type": "array",
@@ -3461,7 +3461,7 @@
                                     }
                                   ]
                                 },
-                                "description": "Velocity in hundredths of a level unit per 1/24 s, y down, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 100. Null for a step the game held no number, which the next change skips"
+                                "description": "Velocity, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for"
                               },
                               "fastFall": {
                                 "type": "array",
@@ -3495,7 +3495,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level units per 1/24 s (the sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. A player the game stopped listing gets no values after that, so the lists can end before the match does. Null from older parser versions"
+                      "description": "Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level units per 1/24 s (the running sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. A player the game stopped listing gets no values after that, so the lists can end before the match does. Null from older parser versions"
                     },
                     "hitboxes": {
                       "anyOf": [
@@ -3544,7 +3544,7 @@
                                     "description": "`[part, x, y, radiusX, radiusY]`: `part` the index of the part in the move's per-part lists in the game's power data, the centre `x`, `y` in level units (y down), and half the width and half the height, to a tenth. The game tests the capsule that fits this box, its radius the smaller of the two"
                                   }
                                 },
-                                "description": "One entry per step from `from`, in a row: the parts the game asked about at that step"
+                                "description": "One entry per step from `from`, in a row: the parts the game asked about at that step. A part whose numbers the parser could not read is left out, which can leave an empty step"
                               }
                             },
                             "required": [

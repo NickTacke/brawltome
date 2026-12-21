@@ -1220,18 +1220,18 @@ export interface operations {
                                 softTop: boolean;
                             };
                         } | null;
-                        /** @description Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level units per 1/24 s (the sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. A player the game stopped listing gets no values after that, so the lists can end before the match does. Null from older parser versions */
+                        /** @description Each player's place and velocity at every step, and when fast fall is on. With `v` the velocity in level units per 1/24 s (the running sum divided by 100), a free player moves `v × stepMs × 24 / 1000` level units a step, 0.384 v at 16 ms; a wall or a grab moves them otherwise. A player the game stopped listing gets no values after that, so the lists can end before the match does. Null from older parser versions */
                         motion: {
                             slot: number;
                             /** @description Step of the first value */
                             from: number;
-                            /** @description Where the player is, as `positions`, in tenths of a level unit, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 10. Null for a step the game held no number, which the next change skips */
+                            /** @description Where the player is: the same point as `positions` (the feet), one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for */
                             x: (number | null)[];
-                            /** @description Where the player is, as `positions`, in tenths of a level unit, y down, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 10. Null for a step the game held no number, which the next change skips */
+                            /** @description Where the player is: the same point as `positions` (the feet), y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 10, is the place in level units at that step. Null for a step the game held no number for */
                             y: (number | null)[];
-                            /** @description Velocity in hundredths of a level unit per 1/24 s, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 100. Null for a step the game held no number, which the next change skips */
+                            /** @description Velocity, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for */
                             vx: (number | null)[];
-                            /** @description Velocity in hundredths of a level unit per 1/24 s, y down, one per step from `from`. Each number is the change from the last number before it, the first from 0: add them up and divide by 100. Null for a step the game held no number, which the next change skips */
+                            /** @description Velocity, y down, one per step from `from`. Each number is the change since the last step that had a value, the first from 0; the running sum, divided by 100, is the velocity in level units per 1/24 s at that step. Null for a step the game held no number for */
                             vy: (number | null)[];
                             /** @description True while the game asks for the fast fall animation (down held in the air). It plays only when no other animation takes over */
                             fastFall: [
@@ -1247,7 +1247,7 @@ export interface operations {
                             move: string;
                             /** @description Step of the first entry in `steps` */
                             from: number;
-                            /** @description One entry per step from `from`, in a row: the parts the game asked about at that step */
+                            /** @description One entry per step from `from`, in a row: the parts the game asked about at that step. A part whose numbers the parser could not read is left out, which can leave an empty step */
                             steps: [
                                 number,
                                 number,
