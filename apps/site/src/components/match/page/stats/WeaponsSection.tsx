@@ -7,12 +7,13 @@ import { clipOfSwing } from '../clips/clip'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import type { Swings } from '../replay/swings'
 import { MarkKey } from './MarkKey'
 import { MoreButton } from './MoreButton'
 import type { MarkLook } from './mark-look'
 import { markPress, markStyle } from './mark-look'
 import type { MoveUse, UsedMove, UsedWeapon } from './move-uses'
-import { readUsedWeapons } from './move-uses'
+import { itemDamageOf, readUsedWeapons } from './move-uses'
 import { StatSection } from './StatSection'
 
 // a weapon's moves beyond these are folded away, and so are the ones that never hit
@@ -22,16 +23,16 @@ const tallestMark = 40
 // a hit of this much damage gets the tallest mark
 const mostDamage = 40
 
-function heightOf({ target, damage }: MoveUse): number {
-  return target === null ? missHeight : 12 + Math.min(damage / mostDamage, 1) * (tallestMark - 12)
+function heightOf({ targets, damage }: MoveUse): number {
+  return targets.length === 0 ? missHeight : 12 + Math.min(damage / mostDamage, 1) * (tallestMark - 12)
 }
 
-function lookOf({ target, isKo }: MoveUse): MarkLook {
-  if (target === null) {
+function lookOf({ targets, victim }: MoveUse): MarkLook {
+  if (targets.length === 0) {
     return 'miss'
   }
 
-  return isKo ? 'ko' : 'hit'
+  return victim === null ? 'hit' : 'ko'
 }
 
 type Swinger = { story: MatchStory; slot: number; weapon: string }
@@ -41,13 +42,13 @@ type UseMarkProps = Swinger & { use: MoveUse; code: string; isTabStop: boolean }
 // one press: a bar as tall as its damage, or a stub for a miss
 function UseMark({ use, code, isTabStop, story, slot, weapon }: UseMarkProps) {
   const mark = useClipMarks()
-  const outcome = use.target === null ? 'missed' : `hit for ${formatDamage(use.damage)}`
+  const outcome = use.targets.length === 0 ? 'missed' : `hit for ${formatDamage(use.damage)}`
 
   return (
     <button
       type="button"
       tabIndex={isTabStop ? 0 : -1}
-      aria-label={`${momentClock(use.timeMs)}, ${code} ${outcome}${use.isKo ? ', KO' : ''}`}
+      aria-label={`${momentClock(use.timeMs)}, ${code} ${outcome}${use.victim === null ? '' : ', KO'}`}
       className={`flex h-full max-w-8 min-w-0 flex-1 items-end px-px ${markPress}`}
       {...mark([clipOfSwing(story, { ...use, attacker: slot, code, weapon })])}
     >
@@ -66,7 +67,7 @@ function MoveLine({ move, ...swinger }: Swinger & { move: UsedMove }) {
   const { slot, weapon, story } = swinger
   const { code, uses, landed, damage } = move
   // the name stands for every hit of the move, or for its misses when it never hit
-  const hits = uses.filter((use) => use.target !== null)
+  const hits = uses.filter((use) => use.targets.length > 0)
 
   const clips = (hits.length > 0 ? hits : uses).map((use) =>
     clipOfSwing(story, { ...use, attacker: slot, code, weapon }),
@@ -139,22 +140,49 @@ function WeaponBlock({ weapon, total, story, slot }: WeaponBlockProps) {
 
 const columnsFor: Record<number, string> = { 1: '', 2: 'xl:grid-cols-2' }
 
+type WeaponsProps = { story: MatchStory; swings: Swings; picked: MatchPlayer }
+
+function Weapons({ story, swings, picked }: WeaponsProps) {
+  const { slot, player } = picked
+  const totals = new Map(player.weapons.filter((entry) => entry.isWeapon).map((entry) => [entry.weapon, entry.damage]))
+  const weapons = useMemo(() => readUsedWeapons(swings, story, slot), [swings, story, slot])
+  const used = weapons.filter(({ weapon, damage }) => damage > 0 && totals.has(weapon))
+  const itemDamage = itemDamageOf(swings, slot, new Set(totals.keys()))
+
+  return (
+    <>
+      <div className={`grid gap-x-14 gap-y-10 ${columnsFor[used.length] ?? 'xl:grid-cols-3'}`}>
+        {used.map((weapon) => (
+          // the replay rounds each hit, so the match's own total is the one shown, as in the first numbers
+          <WeaponBlock
+            key={`${slot}-${weapon.weapon}`}
+            weapon={weapon}
+            total={totals.get(weapon.weapon) ?? weapon.damage}
+            story={story}
+            slot={slot}
+          />
+        ))}
+      </div>
+      {itemDamage > 0 ? (
+        <p className="mt-8 text-soft tabular-nums">
+          <span className="font-bold text-strong">{formatDamage(itemDamage)}</span> more damage with items
+        </p>
+      ) : null}
+      {used.length === 0 && itemDamage === 0 ? <p className="text-soft">Nothing landed</p> : null}
+    </>
+  )
+}
+
 type WeaponsSectionProps = { story: MatchStory; replay: MatchReplay | null; picked: MatchPlayer }
 
 // every press of every move, by weapon. left out when the replay didn't record them
 export function WeaponsSection({ story, replay, picked }: WeaponsSectionProps) {
-  const { slot, player } = picked
+  const { slot } = picked
   const swings = replay?.swings ?? null
-  const weapons = useMemo(() => (swings ? readUsedWeapons(swings, story, slot) : []), [swings, story, slot])
-  const used = weapons.filter((weapon) => weapon.damage > 0)
 
-  if (used.length === 0) {
+  if (!swings) {
     return null
   }
-
-  // the replay rounds each hit, so the match's own total is the one shown, as in the first numbers
-  const totalOf = ({ weapon, damage }: UsedWeapon) =>
-    player.weapons.find((entry) => entry.weapon === weapon)?.damage ?? damage
 
   return (
     <StatSection
@@ -171,17 +199,7 @@ export function WeaponsSection({ story, replay, picked }: WeaponsSectionProps) {
         />
       }
     >
-      <div className={`grid gap-x-14 gap-y-10 ${columnsFor[used.length] ?? 'xl:grid-cols-3'}`}>
-        {used.map((weapon) => (
-          <WeaponBlock
-            key={`${slot}-${weapon.weapon}`}
-            weapon={weapon}
-            total={totalOf(weapon)}
-            story={story}
-            slot={slot}
-          />
-        ))}
-      </div>
+      <Weapons story={story} swings={swings} picked={picked} />
     </StatSection>
   )
 }

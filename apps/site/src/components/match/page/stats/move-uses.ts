@@ -1,16 +1,17 @@
 import { timeAt } from '@brawltome/replay-core'
-import { sameHitMs } from '../clips/clip'
 import type { MatchStory } from '../match-story'
-import type { Landing } from '../replay/landings'
+import type { Blow } from '../replay/landings'
 import type { Swings } from '../replay/swings'
+import { koOfBlow } from '../strings/string-run'
 
 // one time a move was pressed, and what came of it
 export type MoveUse = {
   timeMs: number
-  // who it hit; null for a miss
-  target: number | null
+  // every enemy it hit, nobody for a miss
+  targets: number[]
   damage: number
-  isKo: boolean
+  // whose stock it took
+  victim: number | null
 }
 
 export type UsedMove = { code: string; uses: MoveUse[]; landed: number; damage: number }
@@ -26,32 +27,25 @@ export type UsedWeapon = {
 
 type Pressed = { weapon: string; code: string; use: MoveUse }
 
-// the killing hit is known from the insights, and the landing from the replay
-function tookStock({ timeline }: Swings, story: MatchStory, slot: number, landing: Landing): boolean {
-  const fromMs = timeAt(timeline, landing.step) - sameHitMs
-  const toMs = timeAt(timeline, landing.lastStep) + sameHitMs
-
-  return story.kos.some(
-    ({ killer, victim, flightFromMs }) =>
-      killer === slot && victim === landing.target && flightFromMs >= fromMs && flightFromMs <= toMs,
-  )
+function victimOf(swings: Swings, blows: Blow[]): number | null {
+  return blows.find((blow) => koOfBlow(swings, blow) !== null)?.target ?? null
 }
 
-function readPressed(swings: Swings, story: MatchStory, slot: number): Pressed[] {
-  const { timeline, presses, landings, weaponAt } = swings
-  const own = presses.filter((press) => press.player === slot)
+function readPressed(swings: Swings, slot: number): Pressed[] {
+  const own = swings.presses.filter((press) => press.player === slot)
 
   return own.map((press) => {
-    const landing = landings.get(press)
+    const landing = swings.landings.get(press)
+    const blows = landing?.blows ?? []
 
     const use = {
-      timeMs: timeAt(timeline, landing?.step ?? press.step),
-      target: landing?.target ?? null,
+      timeMs: timeAt(swings.timeline, landing?.step ?? press.step),
+      targets: blows.map(({ target }) => target),
       damage: landing?.damage ?? 0,
-      isKo: landing !== undefined && tookStock(swings, story, slot, landing),
+      victim: victimOf(swings, blows),
     }
 
-    return { weapon: weaponAt(slot, press.step), code: press.code, use }
+    return { weapon: press.weapon, code: press.code, use }
   })
 }
 
@@ -61,7 +55,7 @@ function moveOf(code: string, pressed: Pressed[]): UsedMove {
   return {
     code,
     uses,
-    landed: uses.filter((use) => use.target !== null).length,
+    landed: uses.filter((use) => use.targets.length > 0).length,
     damage: uses.reduce((total, use) => total + use.damage, 0),
   }
 }
@@ -70,9 +64,9 @@ function countOpenings(story: MatchStory, slot: number, weapon: string): number 
   return story.openings.filter((opening) => opening.attacker === slot && opening.hits[0]?.weapon === weapon).length
 }
 
-// everything a player pressed, by the weapon in their hands, the one that did the most damage first
+// everything a player pressed, by the weapon it was swung or thrown with, the one that did the most damage first
 export function readUsedWeapons(swings: Swings, story: MatchStory, slot: number): UsedWeapon[] {
-  const pressed = readPressed(swings, story, slot)
+  const pressed = readPressed(swings, slot)
   const weapons = [...new Set(pressed.map((entry) => entry.weapon))]
 
   const used = weapons.map((weapon) => {
@@ -89,4 +83,11 @@ export function readUsedWeapons(swings: Swings, story: MatchStory, slot: number)
   })
 
   return used.toSorted((left, right) => right.damage - left.damage)
+}
+
+// what a player did with items: bombs and other gadgets they threw, and what a sidekick did for them
+export function itemDamageOf({ blows }: Swings, slot: number, weapons: Set<string>): number {
+  return blows
+    .filter(({ attacker, press }) => attacker === slot && !weapons.has(press?.weapon ?? ''))
+    .reduce((total, blow) => total + blow.damage, 0)
 }
