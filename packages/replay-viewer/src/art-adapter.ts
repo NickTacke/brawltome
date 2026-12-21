@@ -19,7 +19,7 @@ export type AnimationFrame = AnimationName & {
 
 export type PlayerDrawing = {
   slot: number
-  // the side's colour the match gives the slot
+  // the player's colour: the page's `playerColors` for the slot, else the viewer's by side or slot
   color: string
   animation: AnimationFrame
   // the skin, colours and weapon skin, from the timeline's `playerLooks`, when it records them

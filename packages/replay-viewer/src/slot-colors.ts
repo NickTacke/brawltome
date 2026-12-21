@@ -36,3 +36,40 @@ export function playerColors(players: SidedPlayer[], hasTeams: boolean): Map<num
 
   return colors
 }
+
+// a colour per slot a page gives, over the viewer's own
+export type PageColors = Readonly<Record<number, string>>
+
+// CSS takes these as colours but the canvas can't resolve them, and keeps the last colour it drew with when given one;
+// light-dark() follows the canvas's scheme, which need not be the page's where the names are
+const UNRESOLVED_COLOR =
+  /var\(|env\(|attr\(|light-dark\(|currentcolor|^-webkit-|^(inherit|initial|unset|revert|revert-layer)$/i
+
+// isPlainColor is a colour the canvas and the page both draw the same: hex, rgb(), hsl(), a name and the like
+export function isPlainColor(value: unknown): value is string {
+  if (typeof value !== 'string' || value.trim() === '' || UNRESOLVED_COLOR.test(value.trim())) {
+    return false
+  }
+
+  // without CSS (a server render) the colour is checked again in the browser, where it is drawn
+  if (typeof CSS === 'undefined') {
+    return true
+  }
+
+  return CSS.supports('color', value)
+}
+
+// matchColors is the page's colour for each slot it names, and the viewer's for the rest
+export function matchColors(players: SidedPlayer[], hasTeams: boolean, pageColors?: PageColors): Map<number, string> {
+  const colors = playerColors(players, hasTeams)
+
+  for (const player of players) {
+    const pageColor = pageColors?.[player.slot]
+
+    if (isPlainColor(pageColor)) {
+      colors.set(player.slot, pageColor)
+    }
+  }
+
+  return colors
+}

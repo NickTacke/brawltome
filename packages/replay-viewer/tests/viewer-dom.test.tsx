@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
@@ -7,8 +8,8 @@ import type { ArtAdapter, PlayerDrawing } from '../src/art-adapter'
 import type { PlayToOptions, PlayToResult } from '../src/hooks/play-to'
 import type { MatchPlayerProps, ReplayViewerHandle } from '../src/player/MatchPlayer'
 import { MatchPlayer } from '../src/player/MatchPlayer'
-import type { ReplayViewerProps } from '../src/ReplayViewer'
 import { ReplayViewer } from '../src/ReplayViewer'
+import { slotColor } from '../src/slot-colors'
 import type { ReplayAnswer, ReplayMatchInput } from '../src/source/replay-answer'
 import { fakeContext } from './fake-canvas'
 import { viewerTimeline } from './fixture'
@@ -1132,7 +1133,7 @@ describe('the public viewer', () => {
     globalThis.fetch = fetchBefore
   })
 
-  async function show(props: ReplayViewerProps): Promise<void> {
+  async function show(props: ComponentProps<typeof ReplayViewer>): Promise<void> {
     container = document.createElement('div')
     document.body.append(container)
     root ??= createRoot(container)
@@ -1156,6 +1157,39 @@ describe('the public viewer', () => {
     expect(container.textContent).toContain('Wu Shang')
     expect(container.textContent).toContain('Ranked 1v1 · Shadowscar Landing · 0:10')
     expect(asked).toEqual([])
+  })
+
+  test('names show in the colours the page gives, the viewer colours for the rest', async () => {
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, playerColors: { 1: '#3987e5' } })
+
+    const colors = [...container.querySelectorAll<HTMLElement>('.btv-lineup-name')].map((name) => name.style.color)
+
+    expect(colors).toEqual(['#3987e5', slotColor(2)])
+  })
+
+  test('a ready replay draws the KO ticks and input names in the colours the page gives', async () => {
+    // the art never answers, so the player stays up with its bar
+    answerWith(() => new Promise<Response>(() => {}))
+
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+    const replay: ReplayAnswer = { state: 'ready', id: 'a', match: lineupMatch, timeline, art }
+    const handle = createRef<ReplayViewerHandle>()
+    const overlays = { inputs: true }
+
+    await show({ replay, ref: handle, playerColors: { 1: '#3987e5' }, defaultOverlays: overlays })
+
+    const tick = container.querySelector<HTMLElement>('.btv-track-ko')
+    const names = [...container.querySelectorAll<HTMLElement>('.btv-input-name')].map((name) => name.style.color)
+
+    expect(tick?.style.background).toBe('#3987e5')
+    expect(names).toEqual(['#3987e5', slotColor(2)])
+
+    act(() => handle.current?.seek(300))
+
+    // the same colours in a new object keep the match where it is
+    await show({ replay, ref: handle, playerColors: { 1: '#3987e5' }, defaultOverlays: overlays })
+
+    expect(handle.current?.getStep()).toBe(300)
   })
 
   test('a failed replay says why, in the same frame', async () => {
