@@ -1,5 +1,6 @@
 import {
   dayClimbersSchema,
+  hourlyGamesSchema,
   leaderboardOutputSchema,
   leaderboardPageInputSchema,
   leaderboardPageSize,
@@ -14,6 +15,7 @@ import {
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { createPostgresPlayerReferences, readPlayerRankedProfile } from '@brawltome/player'
+import { readHourlyGames } from '../db/hourly-games'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { withOfficialValhallanTier } from '../domain/official-tier'
@@ -22,7 +24,7 @@ import { readNamedLeaderboard } from './read-named-leaderboard'
 import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-recent-activity'
 
 // the boards are scanned this often
-const dayClimbersLifetimeMs = 15 * 60 * 1000
+const dayScansLifetimeMs = 15 * 60 * 1000
 
 export function createRankingProcedures(runtime: ModuleRuntime) {
   const { queries } = createPostgresRanking(runtime.database)
@@ -30,8 +32,10 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
 
   const cachedDayClimbers = createReadCache(
     () => readNamedDayClimbers(runtime.database.sql, references),
-    dayClimbersLifetimeMs,
+    dayScansLifetimeMs,
   )
+
+  const cachedHourlyGames = createReadCache(() => readHourlyGames(runtime.database.sql), dayScansLifetimeMs)
 
   const rankedById = internalProcedure
     .route({
@@ -120,5 +124,24 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     .output(dayClimbersSchema)
     .handler(() => cachedDayClimbers())
 
-  return { rankedById, boardRanksById, leaderboardPage, recentActivityPage, recentActivityMovers, dayClimbers }
+  const hourlyGames = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/hourly-games',
+      operationId: 'ranking.hourlyGames',
+      summary: "1v1 games the players on each region's board played per hour of the last day",
+      tags: ['ranking'],
+    })
+    .output(hourlyGamesSchema)
+    .handler(() => cachedHourlyGames())
+
+  return {
+    rankedById,
+    boardRanksById,
+    leaderboardPage,
+    recentActivityPage,
+    recentActivityMovers,
+    dayClimbers,
+    hourlyGames,
+  }
 }

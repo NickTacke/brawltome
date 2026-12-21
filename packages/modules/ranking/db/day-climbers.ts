@@ -1,6 +1,7 @@
 import type { Queryable, Sql } from '@brawltome/foundation'
 import type { RegionalLeaderboardScope } from '../domain/leaderboard-source'
 import { cutOffRating } from './cut-off-rating'
+import { dayScans } from './day-scans'
 import { rowsByRating } from './rows-by-rating'
 
 export const dayClimberCount = 8
@@ -33,34 +34,16 @@ type ClimberRow = {
   to_place: number
 }
 
-// retention keeps a day of scans, so the oldest one left is a bit less than a day back
-const longestDay = '24 hours'
-const shortestDay = '20 hours'
-
-// each region's newest 1v1 scan and its oldest of the day before that. a region that scanned for less than most of a
-// day is left out
+// each region's oldest and newest scan of the day
 function readComparedBoards(sql: Queryable) {
   return sql<ComparedBoards[]>`
-    WITH scans AS (
-      SELECT snapshot.id, snapshot.scope, generation.schedule_window_at, generation.observed_at,
-             max(generation.schedule_window_at) OVER (PARTITION BY snapshot.scope) AS newest_window_at
-      FROM rankings.snapshots snapshot
-      JOIN rankings.generations generation
-        ON generation.id = snapshot.generation_id AND generation.mode = snapshot.mode
-      WHERE generation.finalized
-        AND generation.source = 'brawlhalla-v1-ranked-leaderboard'
-        AND snapshot.mode = '1v1'
-        AND snapshot.scope <> 'all'
-    )
     SELECT scope,
            (array_agg(id ORDER BY schedule_window_at))[1] AS first_id,
            (array_agg(id ORDER BY schedule_window_at DESC))[1] AS last_id,
            min(observed_at) AS "from",
            max(observed_at) AS "to"
-    FROM scans
-    WHERE schedule_window_at >= newest_window_at - ${longestDay}::interval
+    FROM (${dayScans(sql)}) scan
     GROUP BY scope
-    HAVING max(schedule_window_at) - min(schedule_window_at) >= ${shortestDay}::interval
   `
 }
 

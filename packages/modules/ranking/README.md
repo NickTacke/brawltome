@@ -24,7 +24,8 @@ runtime code uses them, but the retention function `rankings.expire_v1_generatio
   - reads: `leaderboard-page.ts`, `recent-activity.ts`, `recent-movers.ts`, `valhallan-evidence.ts` and
     `regional-boards.ts`
   - writes: `publish-generation.ts`, `collection-failures.ts` and `expire-generations.ts`
-- `db/player-board-ranks.ts`, `db/leaderboard-effects.ts` and `db/deep-crawl-progress.ts` are called directly
+- `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/hourly-games.ts`, `db/leaderboard-effects.ts` and
+  `db/deep-crawl-progress.ts` are called directly
 - `api/`: the oRPC procedures, which put current player names on the boards
 - `jobs/`: the queue jobs, their contracts and schedules
 
@@ -36,7 +37,7 @@ can't delete a board halfway through a read.
 The main groups in `index.ts`:
 
 - `rankingModule`: the module object (name, migrations and the oRPC procedures under `/players/{id}/ranked`,
-  `/players/{id}/board-ranks`, `/climbers` and `/leaderboards/...`)
+  `/players/{id}/board-ranks`, `/climbers`, `/hourly-games` and `/leaderboards/...`)
 - `readRankingConfig`, `createPostgresRanking` and `createRankingJobs`, for the operations worker, and
   `rankingJobContracts`, for the app's list of job kinds
 - `fetchLeaderboardPage` and `createLeaderboardDeepCrawlProgress`, which the worker passes to those jobs
