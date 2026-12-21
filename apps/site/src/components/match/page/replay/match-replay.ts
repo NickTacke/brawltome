@@ -5,6 +5,8 @@ import type { MatchStory } from '../match-story'
 import type { KoExit } from './ko-exits'
 import { readKoExits } from './ko-exits'
 import type { Point } from './point'
+import type { Swings } from './swings'
+import { readSwings } from './swings'
 import type { TeamHit } from './team-hits'
 import { readTeamHits } from './team-hits'
 
@@ -19,6 +21,8 @@ export type MatchReplay = {
   hits: LiveHit[]
   // moves that hit a teammate, in the order they happened
   teamHits: TeamHit[]
+  // null for a replay that recorded no casts
+  swings: Swings | null
 }
 
 // the box a player is out past; a level without blast lines ends where its camera does
@@ -58,5 +62,6 @@ export function readMatchReplay(
     exits: blast ? readKoExits(story.kos, timeline, source, blast) : [],
     hits: [...readEnemyHits(insights), ...teamHits],
     teamHits,
+    swings: readSwings(source, story.players),
   }
 }

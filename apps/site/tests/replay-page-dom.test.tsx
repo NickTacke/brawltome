@@ -90,6 +90,7 @@ async function open(shown: MatchDetailContract, timeline: Partial<ReplayTimeline
   })
 }
 
+const hasSection = (id: string) => container.querySelector(`section[aria-labelledby="${id}"]`) !== null
 const seekLine = () => container.querySelector('[aria-label="Seek"]')
 
 describe('the match page with ?page=new', () => {
@@ -117,6 +118,15 @@ describe('the match page with ?page=new', () => {
     await open(match, { casts: null, hitboxes: null, hurtboxes: null, launches: null, motion: null, stage: null })
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
+    // what was pressed isn't known
+    expect(hasSection('string-tree')).toBe(false)
+  })
+
+  test('shows what followed what in a replay that recorded it', async () => {
+    await open(match)
+
+    expect(hasSection('string-tree')).toBe(true)
+    expect(container.querySelectorAll('button[aria-label*=" then "]').length).toBeGreaterThan(0)
   })
 
   test('has a picture of every KO in the list', async () => {
@@ -142,6 +152,7 @@ describe('the match page with ?page=new', () => {
     // only the time: no picture that never comes, and no damage read from nowhere
     expect(seekLine()?.textContent).toContain('0:00')
     expect(container.querySelector('canvas')).toBeNull()
+    expect(hasSection('string-tree')).toBe(false)
   })
 
   test('says so while the match is drawn, and when that failed', async () => {

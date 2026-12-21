@@ -4,6 +4,7 @@ import {
   clipOfHit,
   clipOfKo,
   clipOfOpening,
+  clipOfString,
   landedAt,
   loopOf,
 } from '../src/components/match/page/clips/clip'
@@ -55,6 +56,19 @@ describe('a clip', () => {
   test('runs on to the KO when it took the stock', () => {
     expect(clipOfOpening(story, opening).endMs).toBe(7000)
     expect(clipOfKo(story, ko)).toEqual(clipOfOpening(story, opening))
+  })
+
+  test('of a string plays from its first hit, a few steps off what the replay says', () => {
+    expect(clipOfString(story, 1, 4980)).toMatchObject({ startMs: 4980, endMs: 7000, damage: 30, ko })
+    expect(clipOfString(story, 2, 5000)).toBeNull()
+    expect(clipOfString(story, 1, 9000)).toBeNull()
+  })
+
+  test('of a string that began in the middle of an opening leaves out the hits before it', () => {
+    const clip = clipOfString(story, 1, 5410)
+
+    expect(clip?.hits.map((hit) => hit.offsetMs)).toEqual([0, 490])
+    expect(clip?.damage).toBe(20)
   })
 
   test('starts at the last hit for a KO no opening is credited with', () => {
