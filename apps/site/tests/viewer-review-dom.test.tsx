@@ -222,6 +222,23 @@ describe('a review on the viewer', () => {
     expect(review.explained).toBeNull()
   })
 
+  test('a step back after a pause on the way to a stop goes to the stop before it', async () => {
+    shownStep = 20_000 / 16
+    act(() => review.switchMode(true))
+    await settleLast('interrupted')
+    act(() => review.step(-1))
+
+    expect(review.stop?.key).not.toBe('punish-11')
+    expect(review.index).toBeLessThan(3)
+  })
+
+  test('a pause on the way to the first stop leaves nothing to step back to', async () => {
+    act(() => review.switchMode(true))
+    await settleLast('interrupted')
+
+    expect(review.canStepBack).toBe(false)
+  })
+
   test('a marker picked on the track heads for its stop', () => {
     act(() => review.switchMode(true))
     act(() => review.pickMarker('punish-12'))

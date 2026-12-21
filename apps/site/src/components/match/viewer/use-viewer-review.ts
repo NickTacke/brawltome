@@ -42,8 +42,10 @@ function useStopDrive({ viewer, clock }: ReviewDrive) {
   const [status, statusRef, setStatus] = useShownRef<StopStatus>('free')
   const ticketRef = useRef(0)
 
-  function headFor(target: number, moment: Moment, fromMs: number | undefined) {
-    if (!viewer || !clock) {
+  function headFor(stops: Moment[], target: number, fromMs: number | undefined) {
+    const moment = stops[target]
+
+    if (!viewer || !clock || !moment) {
       return
     }
 
@@ -54,10 +56,17 @@ function useStopDrive({ viewer, clock }: ReviewDrive) {
     setIndex(target)
     setStatus('heading')
 
+    // a seek or another stop takes the ticket first, so an interruption that reaches here is a pause on the way
     void viewer.playTo(stepOfTime(clock, moment.timeMs + holdMs), { from, slowMs: easeMs }).then((result) => {
-      if (ticketRef.current === ticket) {
-        setStatus(result === 'arrived' ? 'stopped' : 'free')
+      if (ticketRef.current !== ticket) {
+        return
       }
+
+      if (result === 'arrived') {
+        return setStatus('stopped')
+      }
+
+      letGo(stops, timeOfStep(clock, viewer.getStep()))
     })
   }
 
@@ -129,7 +138,7 @@ export function useViewerReview({ insights, selectedSlot, viewer, clock }: Viewe
     const moment = from[target]
 
     if (moment) {
-      drive.headFor(target, moment, moment.timeMs - leadInMs)
+      drive.headFor(from, target, moment.timeMs - leadInMs)
     }
   }
 
@@ -153,11 +162,8 @@ export function useViewerReview({ insights, selectedSlot, viewer, clock }: Viewe
   // playing on heads for the next stop from where the clock is, without the run-up
   function headOn(atMs: number, fromMs: number | undefined) {
     const ahead = stops.findIndex((moment) => moment.timeMs + holdMs > atMs)
-    const moment = stops[ahead]
 
-    if (moment) {
-      drive.headFor(ahead, moment, fromMs)
-    }
+    drive.headFor(stops, ahead, fromMs)
   }
 
   useOnArrival(selectedSlot, viewer, (isNewSlot) => {
