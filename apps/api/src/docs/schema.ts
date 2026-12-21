@@ -18,6 +18,11 @@ export type Schema = {
 
 export type InlineRenderer = (markdown: string) => string
 
+// what a request needs is marked `required`; an answer only marks what may be missing
+export type FieldKind = 'request' | 'answer'
+
+type FieldContext = { inline: InlineRenderer; kind: FieldKind }
+
 function variantsOf(schema: Schema): Schema[] {
   return schema.anyOf ?? schema.oneOf ?? []
 }
@@ -30,11 +35,17 @@ function withoutNull(schema: Schema): { schema: Schema; isNullable: boolean } {
   const variants = variantsOf(schema)
   const others = variants.filter((variant) => !isNull(variant))
 
-  if (variants.length === 2 && others.length === 1) {
+  if (others.length === variants.length) {
+    return { schema, isNullable: false }
+  }
+
+  if (others.length === 1) {
     return { schema: { ...others[0], description: schema.description ?? others[0].description }, isNullable: true }
   }
 
-  return { schema, isNullable: false }
+  const rest = schema.anyOf ? { ...schema, anyOf: others } : { ...schema, oneOf: others }
+
+  return { schema: rest, isNullable: true }
 }
 
 function isObject(schema: Schema): boolean {
@@ -156,72 +167,133 @@ function countLabel(count: number, noun: string): string {
   return count === 1 ? `1 ${noun}` : `${count} ${noun}s`
 }
 
-function renderChildren(label: string, children: string): string {
-  return `<details class="field-children"><summary>${label}</summary>${children}</details>`
+// a number counts only where a value starts, so the 8601 in "iso-8601" stays part of the type
+const literalValue = /("(?:[^"\\]|\\.)*"|(?<=^|[\s|[(])-?\d+(?:\.\d+)?\b|\b(?:true|false|null)\b)/
+
+// literal values get their own colour, apart from the type names around them
+function renderType(label: string): string {
+  const parts = label.split(literalValue).map((part, index) => {
+    const isLiteral = index % 2 === 1
+
+    if (isLiteral) {
+      return `<span class="literal">${escapeHtml(part)}</span>`
+    }
+
+    return escapeHtml(part).replaceAll(' | ', '<span class="type-or"> | </span>')
+  })
+
+  return `<span class="field-type">${parts.join('')}</span>`
 }
 
-function renderFieldChildren(schema: Schema, inline: InlineRenderer): string {
+// both labels are in the page and the open state picks one, so the toggle reads right without the script
+function renderChildren(count: string, children: string): string {
+  const summary = `<summary><span class="when-closed">Show ${count}</span><span class="when-open">Hide ${count}</span></summary>`
+
+  return `<details class="field-children">${summary}${children}</details>`
+}
+
+function renderFieldChildren(schema: Schema, context: FieldContext): string {
   const union = nestedUnionOf(schema)
 
   if (union) {
-    return renderChildren(countLabel(union.length, 'variant'), renderUnion(union, inline))
+    return renderChildren(countLabel(union.length, 'variant'), renderUnion(union, context))
   }
 
   const nested = nestedObjectOf(schema)
 
   if (nested) {
-    const count = Object.keys(nested.properties ?? {}).length
-
-    return renderChildren(countLabel(count, 'field'), renderFields(nested, inline))
+    return renderChildren(countLabel(countFields(nested), 'field'), renderFieldList(nested, context))
   }
 
   return ''
 }
 
-function renderField(name: string, schema: Schema, isRequired: boolean, inline: InlineRenderer): string {
-  const type = nestedUnionOf(schema) ? arrayOf(schema, 'object') : typeLabel(schema)
-  const optional = isRequired ? '' : ' <span class="field-optional">optional</span>'
-  const description = schema.description ? `<div class="field-description">${inline(schema.description)}</div>` : ''
-  const head = `<div class="field-head"><code class="field-name">${escapeHtml(name)}</code> <span class="field-type">${escapeHtml(type)}</span>${optional}</div>`
-
-  return `<li>${head}${description}${renderFieldChildren(schema, inline)}</li>`
+function countFields(schema: Schema): number {
+  return Object.keys(schema.properties ?? {}).length
 }
 
-export function renderFields(schema: Schema, inline: InlineRenderer): string {
+function renderFlags(isRequired: boolean, isNullable: boolean, kind: FieldKind): string {
+  const flags: string[] = []
+
+  if (isRequired && kind === 'request') {
+    flags.push('<span class="field-flag is-required">required</span>')
+  }
+
+  if (!isRequired) {
+    flags.push('<span class="field-flag">optional</span>')
+  }
+
+  if (isNullable) {
+    flags.push('<span class="field-flag">nullable</span>')
+  }
+
+  return flags.join(' ')
+}
+
+function renderField(name: string, schema: Schema, isRequired: boolean, context: FieldContext): string {
+  const { schema: inner, isNullable } = withoutNull(schema)
+  const type = nestedUnionOf(inner) ? arrayOf(inner, 'object') : typeLabel(inner)
+  const flags = renderFlags(isRequired, isNullable, context.kind)
+  const head = `<div class="field-head"><code class="field-name">${escapeHtml(name)}</code> ${renderType(type)} ${flags}</div>`
+
+  const description = inner.description
+    ? `<div class="field-description">${context.inline(inner.description)}</div>`
+    : ''
+
+  return `<li>${head}${description}${renderFieldChildren(schema, context)}</li>`
+}
+
+function renderFieldList(schema: Schema, context: FieldContext): string {
   const required = new Set(schema.required ?? [])
 
   const fields = Object.entries(schema.properties ?? {}).map(([name, field]) =>
-    renderField(name, field, required.has(name), inline),
+    renderField(name, field, required.has(name), context),
   )
 
   return `<ul class="fields">${fields.join('')}</ul>`
 }
 
-function renderUnion(variants: Schema[], inline: InlineRenderer): string {
+export function renderFields(schema: Schema, inline: InlineRenderer, kind: FieldKind = 'answer'): string {
+  return renderFieldList(schema, { inline, kind })
+}
+
+function renderVariantLabel(variant: Schema, discriminator: string | undefined, index: number): string {
+  const value = discriminator ? variant.properties?.[discriminator] : undefined
+
+  if (!discriminator || !value) {
+    return `<code class="field-name">variant ${index + 1}</code>`
+  }
+
+  return `<code class="field-name">${escapeHtml(discriminator)}</code><span class="type-or">: </span>${renderType(typeLabel(value))}`
+}
+
+function renderUnion(variants: Schema[], context: FieldContext): string {
   const discriminator = discriminatorOf(variants)
 
   const items = variants.map((variant, index) => {
-    const discriminatorValue = discriminator ? variant.properties?.[discriminator] : undefined
-    const label = discriminatorValue ? `${discriminator}: ${typeLabel(discriminatorValue)}` : `variant ${index + 1}`
+    const label = renderVariantLabel(variant, discriminator, index)
+    const count = countLabel(countFields(variant), 'field')
+    const summary = `<summary><span class="variant-label">${label}</span> <span class="variant-count">${count}</span></summary>`
 
-    return `<li><details class="variant"><summary><code class="field-name">${escapeHtml(label)}</code></summary>${renderFields(variant, inline)}</details></li>`
+    return `<li><details class="variant">${summary}${renderFieldList(variant, context)}</details></li>`
   })
 
-  return `<ul class="fields">${items.join('')}</ul>`
+  return `<ul class="fields variants">${items.join('')}</ul>`
 }
 
 export function renderSchema(schema: Schema, inline: InlineRenderer): string {
+  const context: FieldContext = { inline, kind: 'answer' }
   const union = nestedUnionOf(schema)
 
   if (union) {
-    return renderUnion(union, inline)
+    return renderUnion(union, context)
   }
 
   const nested = nestedObjectOf(schema)
 
   if (nested) {
-    return renderFields(nested, inline)
+    return renderFieldList(nested, context)
   }
 
-  return `<p class="field-type">${escapeHtml(typeLabel(schema))}</p>`
+  return `<p class="answer-type">${renderType(typeLabel(schema))}</p>`
 }

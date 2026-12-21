@@ -129,8 +129,25 @@ describe('docs pages', () => {
   test('names each kind of event instead of numbering them', async () => {
     const { html } = await fetchPage(areaPath)
 
-    expect(html).toContain('type: &quot;dash&quot; | &quot;respawn&quot;')
+    expect(html.replaceAll(/<[^>]+>/g, '')).toContain('type: &quot;dash&quot; | &quot;respawn&quot;')
     expect(html).not.toContain('variant 1')
+  })
+
+  test('colours methods and status codes by what they are', async () => {
+    const { html } = await fetchPage(areaPath)
+
+    expect(html).toContain('<span class="method method-post">POST</span>')
+    expect(html).toContain('<span class="status status-4xx">404</span>')
+    expect(html).toContain('<span class="status status-2xx">200</span>')
+  })
+
+  test('lists sections in the sidebar only for the page you are on', async () => {
+    const overview = await fetchPage('/docs')
+    const area = await fetchPage(areaPath)
+    const sidebarOf = (html: string) => html.slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
+
+    expect(sidebarOf(overview.html)).not.toContain(`${areaPath}#`)
+    expect(sidebarOf(area.html)).toContain(`${areaPath}#upload-a-replay`)
   })
 
   test('has an api-client example for every public operation', async () => {

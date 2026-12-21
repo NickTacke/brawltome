@@ -1,4 +1,5 @@
 import { escapeHtml } from './markdown'
+import { renderMethod } from './method'
 import type { Endpoint, OpenApiDocument } from './openapi'
 import { listEndpoints } from './openapi'
 import type { AreaPageSlug } from './paths'
@@ -22,7 +23,7 @@ export function listAreas(document: OpenApiDocument): Area[] {
 function renderEndpointLink(area: Area, endpoint: Endpoint): string {
   const href = `${pathOf(area.slug)}#${endpoint.id}`
 
-  return `<li><a href="${href}"><span class="method">${endpoint.method}</span><span class="endpoint-path">${escapeHtml(endpoint.path)}</span><span class="endpoint-summary">${escapeHtml(endpoint.title)}</span></a></li>`
+  return `<li><a href="${href}">${renderMethod(endpoint.method)}<span class="endpoint-path">${escapeHtml(endpoint.path)}</span><span class="endpoint-summary">${escapeHtml(endpoint.title)}</span></a></li>`
 }
 
 export function renderEndpointIndex(area: Area): string {

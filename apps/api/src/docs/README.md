@@ -26,6 +26,14 @@ under them. A fence can name its label after the language: ` ```ts server.ts `. 
 stands for a part made in code, here the list of areas. In a guide, the sections before the first `---` line are
 numbered steps.
 
+Colour says what a thing is, and nothing else is coloured: the HTTP method (`method.ts`, the same in the sidebar,
+headings, endpoint lists and search), a status code by its class, and in a field list the type, a literal value and
+`required`. The colours are the variables at the top of `styles.ts`.
+
+A field list (`schema.ts`) is one row per field: name, type, then `required`, `optional` or `nullable`. A request
+marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
+field. The sidebar lists sections only for the page you are on.
+
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
 the search. The pages read and navigate the same without it.
 

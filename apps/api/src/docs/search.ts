@@ -1,9 +1,11 @@
 import { escapeHtml } from './markdown'
+import { renderMethod } from './method'
 
-export type SearchEntry = { href: string; title: string; context: string; detail?: string }
+export type SearchEntry = { href: string; title: string; context: string; method?: string; detail?: string }
 
 function renderEntry(entry: SearchEntry): string {
-  const detail = entry.detail ? `<span class="search-detail">${escapeHtml(entry.detail)}</span>` : ''
+  const method = entry.method ? `${renderMethod(entry.method)} ` : ''
+  const detail = entry.detail ? `<span class="search-detail">${method}${escapeHtml(entry.detail)}</span>` : ''
 
   return `<li><a href="${entry.href}"><span class="search-title">${escapeHtml(entry.title)}</span>${detail}<span class="search-context">${escapeHtml(entry.context)}</span></a></li>`
 }

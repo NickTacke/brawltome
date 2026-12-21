@@ -15,7 +15,8 @@ function listPageEntries(group: NavigationGroup, page: NavigationPage): SearchEn
     href: `${path}#${section.id}`,
     title: section.text,
     context: title,
-    detail: section.route,
+    method: section.method,
+    detail: section.path,
   }))
 
   return [{ href: path, title, context: group.title }, ...sectionEntries]

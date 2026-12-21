@@ -1,4 +1,5 @@
 import { escapeHtml } from './markdown'
+import { renderMethod } from './method'
 import type { NavigationGroup, NavigationPage } from './navigation'
 import type { PageSection } from './page'
 import { pathOf } from './paths'
@@ -15,14 +16,15 @@ type LayoutInput = {
 }
 
 function renderSectionLink(path: string, section: PageSection): string {
-  const method = section.method ? `<span class="method">${section.method}</span>` : ''
+  const method = section.method ? renderMethod(section.method, 'short') : ''
+  const kind = section.method ? ' class="is-endpoint"' : ''
 
-  return `<li><a href="${path}#${section.id}">${method}${escapeHtml(section.text)}</a></li>`
+  return `<li${kind}><a href="${path}#${section.id}">${method}<span>${escapeHtml(section.text)}</span></a></li>`
 }
 
-// the page you're on lists its sections; an area's endpoints are listed from every page, one click away
-function renderSectionLinks(page: NavigationPage, isCurrent: boolean): string {
-  const sections = isCurrent ? page.content.sections : page.content.sections.filter((section) => section.method)
+// only the page you're on lists its sections, so the menu stays short as areas are added
+function renderSectionLinks(page: NavigationPage): string {
+  const { sections } = page.content
 
   if (sections.length === 0) {
     return ''
@@ -35,9 +37,9 @@ function renderSectionLinks(page: NavigationPage, isCurrent: boolean): string {
 
 function renderPageLink(page: NavigationPage, currentPage: NavigationPage): string {
   const isCurrent = page.slug === currentPage.slug
-  const current = isCurrent ? ' aria-current="page"' : ''
+  const link = `<a href="${pathOf(page.slug)}"${isCurrent ? ' aria-current="page"' : ''}>${escapeHtml(page.content.title)}</a>`
 
-  return `<li><a href="${pathOf(page.slug)}"${current}>${escapeHtml(page.content.title)}</a>${renderSectionLinks(page, isCurrent)}</li>`
+  return isCurrent ? `<li>${link}${renderSectionLinks(page)}</li>` : `<li>${link}</li>`
 }
 
 function renderNavigation(input: LayoutInput): string {

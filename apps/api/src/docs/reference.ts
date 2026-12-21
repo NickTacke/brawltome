@@ -2,6 +2,7 @@ import type { Area } from './areas'
 import { renderEndpointIndex } from './areas'
 import type { MarkdownRenderer } from './markdown'
 import { escapeHtml, renderHeading } from './markdown'
+import { renderMethod } from './method'
 import type { Endpoint, Operation, Parameter, Response } from './openapi'
 import type { PageContent } from './page'
 import type { InlineRenderer, Schema } from './schema'
@@ -77,7 +78,7 @@ function renderParameters(allParameters: Parameter[], inline: InlineRenderer): s
     required: parameters.filter((parameter) => parameter.required).map((parameter) => parameter.name),
   }
 
-  return `<h3>Path parameters</h3>${renderFields(fields, inline)}`
+  return `<h3>Path parameters</h3>${renderFields(fields, inline, 'request')}`
 }
 
 function renderRequestBody(operation: Operation, inline: InlineRenderer): string {
@@ -87,7 +88,7 @@ function renderRequestBody(operation: Operation, inline: InlineRenderer): string
     return ''
   }
 
-  return `<h3>Form fields</h3>${renderFields(form, inline)}`
+  return `<h3>Form fields</h3>${renderFields(form, inline, 'request')}`
 }
 
 function renderResponse(operation: Operation, inline: InlineRenderer): string {
@@ -97,7 +98,14 @@ function renderResponse(operation: Operation, inline: InlineRenderer): string {
     return ''
   }
 
-  return `<h3>Answer</h3>${renderSchema(schema, inline)}`
+  return `<h3>Answer ${renderStatus('200')}</h3>${renderSchema(schema, inline)}`
+}
+
+// coloured by class: 2xx worked, 4xx is the caller's to fix, 5xx is ours
+function renderStatus(status: string): string {
+  const statusClass = /^[1-5]/.test(status) ? ` status-${status.charAt(0)}xx` : ''
+
+  return `<span class="status${statusClass}">${escapeHtml(status)}</span>`
 }
 
 // error messages are plain text, such as "Bearer <key>", so they're escaped rather than read as markdown
@@ -105,7 +113,7 @@ function renderErrorRow(error: ErrorCode): string {
   const data = error.dataFields.map((field) => `<code>${escapeHtml(field)}</code>`).join(', ')
   const dataNote = data === '' ? '' : `. Has ${data}`
 
-  return `<tr><td>${error.status}</td><td><code>${escapeHtml(error.code)}</code></td><td>${escapeHtml(error.message)}${dataNote}</td></tr>`
+  return `<tr><td>${renderStatus(error.status)}</td><td><code>${escapeHtml(error.code)}</code></td><td>${escapeHtml(error.message)}${dataNote}</td></tr>`
 }
 
 function renderErrors(operation: Operation): string {
@@ -134,7 +142,7 @@ function renderEndpoint(
   return `<section class="endpoint">
 <div class="endpoint-head">
 ${renderHeading(2, endpoint.id, escapeHtml(endpoint.title))}
-<p class="route"><span class="method">${endpoint.method}</span> ${escapeHtml(endpoint.path)}</p>
+<p class="route">${renderMethod(endpoint.method)} ${escapeHtml(endpoint.path)}</p>
 ${markdown(operation.description ?? '').html}
 </div>
 ${renderExamples(endpoint, baseUrl, markdown)}
@@ -169,7 +177,7 @@ export function renderArea(
     id: endpoint.id,
     text: endpoint.title,
     method: endpoint.method,
-    route: `${endpoint.method} ${endpoint.path}`,
+    path: endpoint.path,
   }))
 
   return { title: area.title, html, sections: [...text.headings, ...endpointSections] }
