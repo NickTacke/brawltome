@@ -8,8 +8,8 @@ describe('the match page with ?player=viewer on the server', () => {
     const art = { state: 'ready' as const, manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test/' }
     const page = <MatchByKind match={matchDetailOf('duel-a', art)} isViewer />
 
-    // the first render asks for the viewer, which a streamed page would wait for
-    renderToString(page)
+    // the first render asks for the viewer, which a streamed page would wait for, and keeps its place meanwhile
+    expect(renderToString(page)).toContain('data-viewer-room')
     await import('../src/components/match/viewer/ViewerReplay')
     await Bun.sleep(0)
 
