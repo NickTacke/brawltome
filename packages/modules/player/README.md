@@ -20,6 +20,12 @@ A background player refresh names its cohort in the payload: `recently-viewed` f
 telemetry splits the kind's dead letters by cohort. A new cohort also goes in `operationCohort` in
 `packages/telemetry`, or its series are dropped.
 
+## Primary monitoring schedules
+
+Each verified Primary player has a queue schedule that refreshes them once a day. The refresh contract sets
+`satisfiedBySections` to ranked and stats, so a due window starts no run when a refresh of that player committed both
+sections since the window came due. The window's occurrence points at that refresh instead.
+
 ## Refresh settled notification
 
 When a player refresh succeeds or is dead-lettered, a trigger on `queue.operations` sends

@@ -105,4 +105,5 @@ export const interactivePlayerRefreshContract: JobContract<InteractivePlayerRefr
   reservesAdmission: true,
   scheduled: true,
   cohorts: [recentlyViewedCohort, rankedCoverageCohort],
+  satisfiedBySections: playerRefreshSections,
 }

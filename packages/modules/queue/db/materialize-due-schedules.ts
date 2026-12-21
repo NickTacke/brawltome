@@ -4,6 +4,7 @@ import { and, asc, eq, lte, sql } from 'drizzle-orm'
 import { isLeaderboardKind } from '../domain/operation-kinds'
 import type { DueWindows } from '../domain/schedule-windows'
 import { describeDueWindows, scheduledDedupeKey } from '../domain/schedule-windows'
+import type { JobContract } from '../jobs/job-definition'
 import type { MaterializeSchedulesResult } from '../model'
 import { operations, scheduleOccurrences, schedules } from './tables'
 import type { Transaction } from './transaction'
@@ -12,6 +13,8 @@ import { notifyWakeup } from './wakeup'
 type Occurrence = MaterializeSchedulesResult['occurrences'][number]
 
 type DueSchedule = Awaited<ReturnType<typeof lockDueSchedules>>[number]
+
+type ScheduleContract = Pick<JobContract<unknown>, 'activeScheduleKey' | 'satisfiedBySections'>
 
 // ranking owns the effect table; run inside the materialize transaction, after the operation rows are locked
 export type AppliedLeaderboardEffects = (
@@ -152,17 +155,17 @@ async function supersedeLeaderboardOperations(
   `)
 }
 
-// a player whose ranked and stats sections both finished since the window opened needs no second refresh
-async function findCompletedFullRefresh(
+async function findSatisfyingOperation(
   transaction: Transaction,
   schedule: DueSchedule,
   windowDueAt: Date,
+  sections: readonly string[] | undefined,
 ): Promise<string | undefined> {
-  if (schedule.kind !== 'interactive-player-refresh' || !schedule.resourceKey) {
+  if (!sections?.length || !schedule.resourceKey) {
     return undefined
   }
 
-  const [completed] = await transaction.execute<{ id: string }>(sql`
+  const [satisfying] = await transaction.execute<{ id: string }>(sql`
     SELECT operation.id
     FROM queue.operations operation
     JOIN queue.interactive_refresh_effects effect
@@ -170,14 +173,15 @@ async function findCompletedFullRefresh(
     WHERE operation.resource_key = ${schedule.resourceKey}
       AND operation.status = 'succeeded'
       AND operation.completed_at >= ${windowDueAt}
+      AND effect.section IN ${sections}
+      AND effect.completed_at >= ${windowDueAt}
     GROUP BY operation.id, operation.completed_at
-    HAVING bool_or(effect.section = 'ranked' AND effect.completed_at >= ${windowDueAt})
-       AND bool_or(effect.section = 'stats' AND effect.completed_at >= ${windowDueAt})
+    HAVING count(DISTINCT effect.section) = ${sections.length}
     ORDER BY operation.completed_at DESC, operation.id
     LIMIT 1
   `)
 
-  return completed?.id
+  return satisfying?.id
 }
 
 async function insertScheduledOperation(
@@ -270,7 +274,7 @@ async function materializeSchedule(
   schedule: DueSchedule,
   materializedAt: Date,
   readAppliedEffects: AppliedLeaderboardEffects | undefined,
-  activeScheduleKey: string | undefined,
+  contract: ScheduleContract | undefined,
 ): Promise<Occurrence | null> {
   const windows = describeDueWindows({
     nextWindowNumber: schedule.nextWindowNumber,
@@ -290,13 +294,18 @@ async function materializeSchedule(
     await supersedeLeaderboardOperations(transaction, schedule.id, materializedAt, readAppliedEffects)
   }
 
-  const completedRefreshId = await findCompletedFullRefresh(transaction, schedule, windowDueAt)
+  const satisfyingOperationId = await findSatisfyingOperation(
+    transaction,
+    schedule,
+    windowDueAt,
+    contract?.satisfiedBySections,
+  )
 
-  const insertedOperationId = completedRefreshId
+  const insertedOperationId = satisfyingOperationId
     ? undefined
-    : await insertScheduledOperation(transaction, schedule, windows, materializedAt, activeScheduleKey)
+    : await insertScheduledOperation(transaction, schedule, windows, materializedAt, contract?.activeScheduleKey)
 
-  const operationId = insertedOperationId ?? completedRefreshId
+  const operationId = insertedOperationId ?? satisfyingOperationId
 
   if (!operationId) {
     return null
@@ -309,7 +318,7 @@ async function materializeSchedule(
     windowDueAt,
     materializedAt,
     operationId: insertedOperationId,
-    deduplicatedToOperationId: completedRefreshId,
+    deduplicatedToOperationId: satisfyingOperationId,
   })
 
   await advanceSchedule(transaction, schedule.id, windows.nextWindowNumber, materializedAt)
@@ -334,12 +343,12 @@ export async function materializeDueSchedules(
   {
     limit,
     readAppliedLeaderboardEffects,
-    activeScheduleKeys,
+    contractsByKind,
   }: {
     limit: number
     readAppliedLeaderboardEffects?: AppliedLeaderboardEffects
-    // by kind; a kind missing here gets one dedupe key per window
-    activeScheduleKeys: ReadonlyMap<string, string>
+    // a kind missing here gets one dedupe key per window and is never satisfied by another run
+    contractsByKind: ReadonlyMap<string, ScheduleContract>
   },
 ): Promise<MaterializeSchedulesResult> {
   if (!Number.isInteger(limit) || limit < 1 || limit > maximumLimit) {
@@ -360,7 +369,7 @@ export async function materializeDueSchedules(
         schedule,
         clock.materialized_at,
         readAppliedLeaderboardEffects,
-        activeScheduleKeys.get(schedule.kind),
+        contractsByKind.get(schedule.kind),
       )
 
       if (occurrence) {
