@@ -100,7 +100,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
               </div>
             </aside>
           </div>
-          <MatchStats insights={insights} story={story} />
+          <MatchStats insights={insights} story={story} replay={replay} />
         </div>
         {viewer ? <MiniPlayer shown={mini.shown} story={story} replay={replay} onClip={mini.onClip} /> : null}
       </ClipMarksContext>

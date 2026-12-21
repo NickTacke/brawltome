@@ -6,8 +6,8 @@ import { impactSteps, koPictureOf } from './ko-picture'
 import type { MatchReplay } from './match-replay'
 import type { Picture } from './StillPicture'
 
-// both players at a moment, close enough to see what they are doing
-function closeUpAt({ source, timeline }: MatchReplay, timeMs: number, slots: Array<number | null>): Picture {
+// the players at a moment, close enough to see what they are doing
+export function closeUpAt({ source, timeline }: MatchReplay, timeMs: number, slots: Array<number | null>): Picture {
   const step = stepOfTime(source, timeMs) + impactSteps
 
   const players = slots.flatMap((slot) => {

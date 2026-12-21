@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { matchPlayersOf } from '../src/components/match/match-players'
-import { readMatchStory } from '../src/components/match/page/match-story'
+import { killingHitsOf, readMatchStory } from '../src/components/match/page/match-story'
+import type { MatchReplay } from '../src/components/match/page/replay/match-replay'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
+import { killDiOf, readStockEnds } from '../src/components/match/page/stats/stock-ends'
 import { readInsights } from './match-fixtures'
 
 const insights = readInsights('duel-a')
@@ -45,5 +47,46 @@ describe('the match in numbers', () => {
     ]
 
     expect(bestStringOf({ ...story, openings }, 1)).toEqual({ opening, targets: [2, 4], damage: 110 })
+  })
+})
+
+describe('the stocks', () => {
+  test('end in the KO that took them, with the string that did', () => {
+    const ends = players.flatMap((player) => readStockEnds(player, story))
+    const taken = ends.filter((end) => end.ko !== null)
+
+    expect(taken).toHaveLength(story.kos.length)
+    expect(taken.every((end) => end.hits.length > 0)).toBe(true)
+  })
+
+  test('name the one move when no opening is credited', () => {
+    const [ko] = story.kos
+
+    if (!ko) {
+      throw new Error('the fixture has no KO')
+    }
+
+    expect(killingHitsOf({ ...ko, opening: null, code: 'sair', weapon: 'Sword' })).toMatchObject([
+      { code: 'sair', weapon: 'Sword' },
+    ])
+  })
+
+  test('say how the player held the stick on the hit that sent them out', () => {
+    const [ko] = story.kos
+
+    if (!ko) {
+      throw new Error('the fixture has no KO')
+    }
+
+    const launch = { step: 101, victim: ko.victim, di: 'in' }
+
+    const replayOf = (launches: unknown) =>
+      ({ source: { startStep: 0, stepMs: 10, launches } }) as unknown as MatchReplay
+
+    const own = { ...ko, flightFromMs: 1000 }
+
+    expect(killDiOf(own, replayOf([{ ...launch, step: 50, di: 'out' }, launch]))).toBe('in')
+    expect(killDiOf(own, replayOf([{ ...launch, victim: 99 }]))).toBeNull()
+    expect(killDiOf(own, replayOf(null))).toBeNull()
   })
 })
