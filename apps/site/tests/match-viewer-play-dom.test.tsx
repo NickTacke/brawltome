@@ -8,6 +8,8 @@ import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
 import { MatchByKind } from '../src/components/match/MatchByKind'
+// the page loads the viewer on demand; importing it here first keeps its download out of these tests' timing
+import '../src/components/match/viewer/ViewerReplay'
 import { matchDetailOf } from './match-fixtures'
 
 type Art = MatchDetailContract['art']

@@ -4,11 +4,16 @@ import { MatchByKind } from '../src/components/match/MatchByKind'
 import { matchDetailOf } from './match-fixtures'
 
 describe('the match page with ?player=viewer on the server', () => {
-  test('renders the viewer frame without a browser', () => {
+  test('renders the viewer frame without a browser', async () => {
     const art = { state: 'ready' as const, manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test/' }
-    const html = renderToString(<MatchByKind match={matchDetailOf('duel-a', art)} isViewer />)
+    const page = <MatchByKind match={matchDetailOf('duel-a', art)} isViewer />
+
+    // the first render asks for the viewer, which a streamed page would wait for, and keeps its place meanwhile
+    expect(renderToString(page)).toContain('data-viewer-room')
+    await import('../src/components/match/viewer/ViewerReplay')
+    await Bun.sleep(0)
 
     expect(typeof window).toBe('undefined')
-    expect(html).toContain('class="btv"')
+    expect(renderToString(page)).toContain('class="btv"')
   })
 })

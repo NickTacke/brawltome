@@ -1,5 +1,5 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
-import { useRef } from 'react'
+import { lazy, Suspense, useRef } from 'react'
 import { MatchIdentity } from './MatchIdentity'
 import { columnPiece, mainColumn, modulesColumn, pageColumns, sideColumn } from './match-layout'
 import { MatchModules } from './modules/MatchModules'
@@ -13,12 +13,25 @@ import { useLegends } from './stage/use-legends'
 import { useMatchArt } from './stage/use-match-art'
 import { usePickedPlayer } from './use-picked-player'
 import { useStickyTop } from './use-sticky-top'
-import { ViewerReplay } from './viewer/ViewerReplay'
 import { WatchProvider } from './watch-moment'
+
+// only ?player=viewer plays in the replay viewer, so nobody else downloads it
+const ViewerReplay = lazy(() => import('./viewer/ViewerReplay').then((module) => ({ default: module.ViewerReplay })))
 
 // past the content column on wide screens, as the replay wants the room; the rail is 3.5625rem
 const widePage =
   'xl:relative xl:left-1/2 xl:w-[min(calc(100vw-3.5625rem-8rem),102.5rem)] xl:-translate-x-1/2 ultrawide:w-[min(calc(100vw-3.5625rem-8rem),127.5rem)]'
+
+// as tall as the replay with its tools, its bar and the lead beside or under it, so the page doesn't move when they come
+function ViewerRoom() {
+  return (
+    <div className="@container">
+      <div data-viewer-room className="pb-[14.4rem] @[40rem]:pb-[5.5rem]">
+        <div className="aspect-video" />
+      </div>
+    </div>
+  )
+}
 
 type MatchPageProps = { match: MatchDetailContract; insights: MatchInsights; isViewer?: boolean }
 
@@ -63,7 +76,9 @@ export function MatchPage({ match, insights, isViewer = false }: MatchPageProps)
         <div className={mainColumn}>
           <div data-column-piece="replay" className={`${columnPiece} max-xl:order-2`}>
             {isViewer ? (
-              <ViewerReplay match={match} insights={insights} art={art} selectedSlot={picked.slot} />
+              <Suspense fallback={<ViewerRoom />}>
+                <ViewerReplay match={match} insights={insights} art={art} selectedSlot={picked.slot} />
+              </Suspense>
             ) : (
               <ReviewReplay insights={insights} legends={legends} selectedSlot={picked.slot} />
             )}
