@@ -264,6 +264,8 @@ pre.code code { background: none; padding: 0; font-size: inherit; line-height: i
 .answer-example { margin-top: var(--space-12); }
 .answer-example .code-block { margin: 0; }
 .answer-example .code-label { color: var(--green); }
+.answer-foot { display: block; width: 100%; height: var(--space-32); font-size: var(--text-meta); line-height: var(--leading-small); color: var(--soft); border-top: 1px solid var(--hairline); }
+.answer-foot:hover { color: var(--strong); background: var(--raised); }
 
 .table { overflow-x: auto; margin: var(--space-16) 0; }
 table { border-collapse: collapse; font-size: var(--text-small); line-height: var(--leading-small); font-variant-numeric: tabular-nums; width: 100%; }
@@ -327,7 +329,7 @@ main .area-endpoints-title { display: flex; align-items: center; max-width: none
 .route { display: flex; flex-wrap: wrap; gap: 0 var(--space-8); margin: 0 0 var(--space-12); font: var(--mono-code) / var(--leading-body) var(--mono); color: var(--strong); overflow-wrap: anywhere; }
 .route + p { margin-top: 0; }
 
-.fields { list-style: none; margin: 0; padding: 0; }
+.fields { list-style: none; margin: 0; padding: 0; container-type: inline-size; }
 main .fields > li { max-width: none; margin: 0; padding: var(--space-12) 0; }
 .fields > li + li { border-top: 1px solid var(--hairline); }
 .endpoint-details > .fields { border-top: 1px solid var(--line); }
@@ -340,6 +342,13 @@ main .field-name { font-weight: 600; background: none; padding: 0; }
 .field-flag.is-required { color: var(--amber); }
 .field-description { max-width: 72ch; margin-top: var(--space-4); font-size: var(--text-small); line-height: var(--leading-small); text-wrap: pretty; }
 .answer-type { margin: 0; }
+
+/* with room, a field's name and type take a column and its description the next, so the names scan as a list */
+@container (min-width: 560px) {
+  main .fields > li:has(> .field-head) { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: var(--space-24); align-items: baseline; padding: var(--space-8) 0; }
+  .fields > li > .field-description { grid-column: 2; margin-top: 0; }
+  .fields > li > .field-children { grid-column: 1 / -1; }
+}
 
 .fields summary { cursor: pointer; list-style: none; border-radius: var(--radius-small); }
 .fields summary::-webkit-details-marker { display: none; }
@@ -402,7 +411,7 @@ dialog.search::backdrop { background: hsl(226 19% 6% / 0.7); }
   .endpoint-examples { grid-area: examples; position: sticky; top: var(--below-bar); align-self: start; }
   .endpoint-examples .code-tabs { margin: 0; }
   /* in the sticky column the answer scrolls in place, so the column stays on screen */
-  .answer-example pre.code { max-height: var(--answer-height); overflow: auto; }
+  .answer-example:not(.is-open) pre.code { max-height: var(--answer-height); overflow: auto; }
 }
 
 @media (max-width: 1539px) {
