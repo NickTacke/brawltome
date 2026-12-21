@@ -3,15 +3,25 @@ import type { CreateLeaderboardDeepCrawlSchedule, CreateLeaderboardSchedule } fr
 import { disableFixedSchedule, reconcileFixedSchedule } from '@brawltome/queue'
 import { leaderboardCollectionContract, leaderboardDeepCrawlContract } from './leaderboard-job-contracts'
 
-export function reconcileLeaderboardSchedule(database: Database, schedule: CreateLeaderboardSchedule) {
+function assertPayloadIntervalMatches(schedule: CreateLeaderboardSchedule | CreateLeaderboardDeepCrawlSchedule): void {
+  if (schedule.payload.intervalMs !== schedule.intervalMs) {
+    throw new Error(`reconcile schedule ${schedule.scheduleKey}: payload intervalMs must match the schedule intervalMs`)
+  }
+}
+
+export async function reconcileLeaderboardSchedule(database: Database, schedule: CreateLeaderboardSchedule) {
+  assertPayloadIntervalMatches(schedule)
+
   return reconcileFixedSchedule(database, { job: leaderboardCollectionContract(schedule.kind), schedule })
 }
 
 // deep crawl is switched by worker configuration, so turning it back on re-enables a paused schedule
-export function reconcileLeaderboardDeepCrawlSchedule(
+export async function reconcileLeaderboardDeepCrawlSchedule(
   database: Database,
   schedule: CreateLeaderboardDeepCrawlSchedule,
 ) {
+  assertPayloadIntervalMatches(schedule)
+
   return reconcileFixedSchedule(database, { job: leaderboardDeepCrawlContract, schedule, reenable: true })
 }
 

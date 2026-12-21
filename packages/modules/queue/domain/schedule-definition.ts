@@ -1,11 +1,3 @@
-import type { WorkClass } from '../model'
-import {
-  validateLeaderboardDeepCrawlPayload,
-  validateLeaderboardOperationPayload,
-  validateRankingRetentionPayload,
-} from '../model'
-import { isLeaderboardKind } from './operation-kinds'
-
 const utcDateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/
 
 function parseFirstDueAt(value: string): Date {
@@ -46,49 +38,4 @@ export function validateScheduleIdentity(input: {
   }
 
   return parseFirstDueAt(input.firstDueAt)
-}
-
-export type ScheduleToValidate = {
-  kind: string
-  scheduleKey: string
-  operationKeyPrefix: string
-  workClass: WorkClass
-  intervalMs: number
-  firstDueAt: string
-  payload: unknown
-}
-
-export function validateSchedule(input: ScheduleToValidate): Date {
-  const firstDueAt = validateScheduleIdentity(input)
-  const { kind } = input
-
-  if (isLeaderboardKind(kind)) {
-    const payload = validateLeaderboardOperationPayload(input.payload)
-
-    if (payload.intervalMs !== input.intervalMs) {
-      throw new Error('leaderboard payload intervalMs must match the schedule intervalMs')
-    }
-  }
-
-  if (kind === 'ranking-retention') {
-    if (input.workClass !== 'maintenance') {
-      throw new Error('ranking retention requires maintenance work class')
-    }
-
-    validateRankingRetentionPayload(input.payload)
-  }
-
-  if (kind === 'leaderboard-deep-crawl') {
-    if (input.workClass !== 'leaderboard') {
-      throw new Error('leaderboard deep crawl requires leaderboard work class')
-    }
-
-    const payload = validateLeaderboardDeepCrawlPayload(input.payload)
-
-    if (payload.intervalMs !== input.intervalMs) {
-      throw new Error('leaderboard deep crawl payload intervalMs must match the schedule intervalMs')
-    }
-  }
-
-  return firstDueAt
 }

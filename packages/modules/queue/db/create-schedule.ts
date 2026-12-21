@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
 import { and, eq, isNull, sql } from 'drizzle-orm'
-import { validateSchedule } from '../domain/schedule-definition'
+import { validateScheduleIdentity } from '../domain/schedule-definition'
 import { assertValidJobInput } from '../jobs/job-input'
 import type { CreateSchedule, CreateScheduleResult } from '../model'
 import type { ScheduleDefinition } from './schedule-definition-matches'
@@ -13,7 +13,7 @@ const defaultMaxAttempts = 3
 export async function createSchedule(database: Database, input: CreateSchedule): Promise<CreateScheduleResult> {
   assertValidJobInput(input.job, input.workClass, input.payload)
 
-  const firstDueAt = validateSchedule({ ...input, kind: input.job.kind })
+  const firstDueAt = validateScheduleIdentity(input)
 
   const definition: ScheduleDefinition = {
     kind: input.job.kind,

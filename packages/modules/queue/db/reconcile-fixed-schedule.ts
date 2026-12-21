@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Database } from '@brawltome/foundation'
 import { eq, sql } from 'drizzle-orm'
-import { validateSchedule } from '../domain/schedule-definition'
+import { validateScheduleIdentity } from '../domain/schedule-definition'
 import type { JobContract } from '../jobs/job-definition'
 import { assertValidJobInput } from '../jobs/job-input'
 import type {
@@ -71,7 +71,7 @@ export async function reconcileFixedSchedule(
 ): Promise<CreateScheduleResult> {
   assertValidJobInput(job, schedule.workClass, schedule.payload)
 
-  const firstDueAt = validateSchedule(schedule)
+  const firstDueAt = validateScheduleIdentity(schedule)
 
   const definition: ScheduleDefinition = {
     kind: schedule.kind,
