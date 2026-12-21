@@ -1,3 +1,4 @@
+import type { Mock } from 'bun:test'
 import { describe, expect, mock, test } from 'bun:test'
 import type { ReplayUploadResultContract } from '@brawltome/contracts'
 import { loadMatchesPage } from '../src/server/load-matches-page'
@@ -8,6 +9,7 @@ import {
   serveReplayFile,
   uploadForVisitor,
 } from '../src/server/replay-data'
+import { siteTelemetry } from '../src/server/telemetry'
 import { apiUrl, useApiSettings } from './api-stub'
 
 type Call = { path: string; method: string; headers: Headers; body: BodyInit | null | undefined }
@@ -164,6 +166,25 @@ describe('serving a match timeline for the replay viewer', () => {
     stubApi(() => new Response(JSON.stringify({ code: 'NOT_FOUND' }), { status: 404 }))
 
     expect((await serveMatchTimeline(matchDetail.id, 'dev-1', '5')).status).toBe(404)
+  })
+
+  test('keeps it private while replays are closed', async () => {
+    stubApi(() => new Response(gzipped, { headers: { 'x-replays-open': 'false' } }))
+
+    expect((await serveMatchTimeline(matchDetail.id, 'dev-1', '5')).headers.get('cache-control')).toBe(
+      'private, no-store',
+    )
+  })
+
+  test('answers 502 for any other api failure and logs it as a match timeline failure', async () => {
+    stubApi(() => new Response('secret detail', { status: 500 }))
+
+    const answer = await serveMatchTimeline(matchDetail.id, 'dev-1', '5')
+    const logError = siteTelemetry.logger.error as Mock<typeof siteTelemetry.logger.error>
+    const events = logError.mock.calls.map(([event]) => event)
+
+    expect(answer.status).toBe(502)
+    expect(events).toContain('site.replays.match_timeline_failed')
   })
 })
 

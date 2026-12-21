@@ -138,6 +138,11 @@ export function serveMatchTimeline(
 
 type TimelineFile = { matchId: string; kind: 'playback' | 'timeline'; build: string; version: string }
 
+const failureEvents = {
+  playback: 'site.replays.playback_timeline_failed',
+  timeline: 'site.replays.match_timeline_failed',
+} as const
+
 // the api's gzip bytes pass through for the browser to unpack; the version is in the address, so a cached answer
 // never goes stale
 async function serveTimelineFile(file: TimelineFile, sessionToken: string | undefined): Promise<Response> {
@@ -160,7 +165,7 @@ async function serveTimelineFile(file: TimelineFile, sessionToken: string | unde
       return new Response('No such timeline.', { status: 404 })
     }
 
-    logFailure(`site.replays.${kind}_timeline_failed`, error)
+    logFailure(failureEvents[kind], error)
 
     return new Response('The timeline could not be loaded.', { status: 502 })
   }
