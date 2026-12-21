@@ -205,17 +205,18 @@ test('moves read as players write them', () => {
   expect(moveNotation('BaseLight')).toBe('clash')
 })
 
-test('speeds stay between 0.25x and 2x, and step to the listed neighbours of any speed', () => {
-  expect(clampSpeed(5)).toBe(2)
+test('speeds stay between 0.25x and 4x, and step to the listed neighbours of any speed', () => {
+  expect(clampSpeed(5)).toBe(4)
   expect(clampSpeed(0.1)).toBe(0.25)
   expect(clampSpeed(Number.NaN)).toBe(1)
   expect(nextSpeed(0.75, 1)).toBe(1)
   expect(nextSpeed(0.75, -1)).toBe(0.5)
   expect(nextSpeed(1, 1)).toBe(1.5)
-  expect(nextSpeed(2, 1)).toBe(2)
+  expect(nextSpeed(2, 1)).toBe(4)
+  expect(nextSpeed(4, 1)).toBe(4)
   expect(nextSpeed(0.25, -1)).toBe(0.25)
-  expect(speedOptions(0.75)).toEqual([0.25, 0.5, 0.75, 1, 1.5, 2])
-  expect(speedOptions(1)).toEqual([0.25, 0.5, 1, 1.5, 2])
+  expect(speedOptions(0.75)).toEqual([0.25, 0.5, 0.75, 1, 1.5, 2, 4])
+  expect(speedOptions(1)).toEqual([0.25, 0.5, 1, 1.5, 2, 4])
 })
 
 test('the game camera fits its view to the frame shape', () => {

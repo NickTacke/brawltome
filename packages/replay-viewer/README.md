@@ -2,7 +2,7 @@
 
 A React component that plays a Brawlhalla match back from the [BrawlTome replay API](https://api.brawltome.app/docs),
 in the game's own art: the legends in their skins, the objects and effects, and the level. It plays at game speed with
-the game's camera, scrubbing, frame steps, speeds from 0.25x to 2x, keyboard shortcuts and overlays.
+the game's camera, scrubbing, frame steps, speeds from 0.25x to 4x, keyboard shortcuts and overlays.
 
 ## Install
 
@@ -89,7 +89,7 @@ fails to load shows "Couldn't draw this match." with Try again. Errors go to `on
 | `playerColors` | `Record<number, string>` | | a colour per slot (the key is the player's `slot`), over the viewer's own, everywhere a player's colour shows: names, tags, inputs, KO ticks, hitboxes, hurtboxes, launches, stun, paths, trails, bubbles, and the `color` and `ownerColor` an art adapter gets. Give plain colours such as `#3987e5` or `rgb(…)`; `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's, as do slots left out. A server render can't check a colour, so one the browser rejects renders differently on the server and the client |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown. A step lasts 16 ms; between two steps it's fractional |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
-| `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 2 |
+| `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 4 |
 | `loop` | `boolean` | `false` | start again at the end |
 | `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see below |

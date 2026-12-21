@@ -6,12 +6,12 @@ import { rateTowards, reachesTarget } from './play-to'
 import { useControllable } from './use-controllable'
 import { useIsomorphicLayoutEffect, useLatest } from './use-latest'
 
-export const SPEEDS = [0.25, 0.5, 1, 1.5, 2] as const
+export const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 4] as const
 
 const slowest = Math.min(...SPEEDS)
 const fastest = Math.max(...SPEEDS)
 
-// clampSpeed keeps a speed between 0.25x and 2x
+// clampSpeed keeps a speed between 0.25x and 4x
 export function clampSpeed(speed: number): number {
   if (Number.isNaN(speed)) {
     return 1
