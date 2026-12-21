@@ -19,17 +19,32 @@ function store(key, value) {
   }
 }
 
+// the icons are templates in the page, drawn on the server like every other icon
+function showCopyState(button, state, label) {
+  button.replaceChildren(document.getElementById(`icon-${state}`).content.cloneNode(true))
+  button.dataset.state = state
+  button.ariaLabel = label
+  button.title = label
+}
+
+// a second click restarts the wait, so the tick doesn't flip back early
+const copyResets = new WeakMap()
+
 async function copyCode(block, button) {
   try {
     await navigator.clipboard.writeText(block.querySelector('pre').textContent)
-    button.textContent = 'Copied'
+    showCopyState(button, 'copied', 'Copied')
   } catch {
-    button.textContent = 'Copy failed'
+    showCopyState(button, 'failed', 'Copy failed')
   }
 
-  setTimeout(() => {
-    button.textContent = 'Copy'
+  clearTimeout(copyResets.get(button))
+
+  const reset = setTimeout(() => {
+    showCopyState(button, 'copy', 'Copy')
   }, copiedLabelMs)
+
+  copyResets.set(button, reset)
 }
 
 function addCopyButton(block) {
@@ -37,7 +52,7 @@ function addCopyButton(block) {
 
   button.type = 'button'
   button.className = 'copy'
-  button.textContent = 'Copy'
+  showCopyState(button, 'copy', 'Copy')
 
   button.addEventListener('click', () => {
     void copyCode(block, button)

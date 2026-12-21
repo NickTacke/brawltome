@@ -1,6 +1,6 @@
 import { escapeHtml } from './markdown'
 
-// the sidebar's method column is narrow, so the one long method is cut there
+// the method column in the sidebar and search is narrow, so the one long method is cut there
 const shortLabels: Record<string, string> = { DELETE: 'DEL' }
 
 // one look for a method wherever it shows: sidebar, endpoint heading, endpoint lists and search

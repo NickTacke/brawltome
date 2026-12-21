@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { listAreas } from '../src/docs/areas'
+import { renderIcon } from '../src/docs/icons'
 import type { OpenApiDocument } from '../src/docs/openapi'
 import { listEndpoints } from '../src/docs/openapi'
 import { fixedPageSlugs, pathOf } from '../src/docs/paths'
@@ -156,6 +157,37 @@ describe('docs pages', () => {
     const iconLinks = sidebar.match(/<a href="\/docs[^"#]*"[^>]*><svg class="icon"/g) ?? []
 
     expect(iconLinks).toEqual([`<a href="${areaPath}" aria-current="page"><svg class="icon"`])
+  })
+
+  test('marks a search entry by its method, its area, a document or a hash', async () => {
+    const { html } = await fetchPage(areaPath)
+    const search = html.slice(html.indexOf('<dialog class="search"'), html.indexOf('</dialog>'))
+
+    const markOf = (href: string) =>
+      search.split(`<a href="${href}"><span class="search-mark">`)[1]?.split('</span>')[0]
+
+    expect(markOf('/docs')).toBe(renderIcon('documentText'))
+    expect(markOf(areaPath)).toBe(renderIcon('filePlay'))
+    expect(markOf('/docs#limits')).toBe(renderIcon('hashtag'))
+    expect(markOf(`${areaPath}#upload-a-replay`)).toStartWith('<span class="method method-post">POST')
+  })
+
+  test('points the pager arrows the way each link goes', async () => {
+    const { html } = await fetchPage('/docs/guides/replays')
+    const pager = html.slice(html.indexOf('<nav class="pager"'))
+    const previous = pager.slice(pager.indexOf('class="pager-previous"'), pager.indexOf('class="pager-next"'))
+    const next = pager.slice(pager.indexOf('class="pager-next"'), pager.indexOf('</nav>'))
+
+    expect(previous).toContain(`<span class="pager-title">${renderIcon('arrowLeft')}<span>`)
+    expect(next).toContain(`</span>${renderIcon('arrowRight')}</span>`)
+  })
+
+  test('ships the copy, copied and failed icons for the script to swap in', async () => {
+    const { html } = await fetchPage('/docs')
+
+    expect(html).toContain(`<template id="icon-copy">${renderIcon('copy')}</template>`)
+    expect(html).toContain(`<template id="icon-copied">${renderIcon('check')}</template>`)
+    expect(html).toContain(`<template id="icon-failed">${renderIcon('danger')}</template>`)
   })
 
   test('puts the menu checkbox before the bar and the menu it opens', async () => {
