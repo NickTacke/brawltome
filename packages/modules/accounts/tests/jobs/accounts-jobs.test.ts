@@ -147,7 +147,7 @@ describe('createAccountsJobs', () => {
     expect(verificationQueue.steps).toEqual(['commit effect', 'complete'])
   })
 
-  test('the proof job reads the proof effect table on an expired lease', async () => {
+  test('the proof job reads the proof effect table on an expired lease', () => {
     const jobs = createAccountsJobs(idleDependencies)
     const proof = jobOfKind(jobs, 'proof')
 
