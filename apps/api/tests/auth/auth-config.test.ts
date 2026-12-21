@@ -39,6 +39,10 @@ describe('readAuthConfig', () => {
     })
   }
 
+  test('refuses to start when the allowed origins list has no origins', () => {
+    expect(() => readAuthConfig({ ...productionEnv, CORS_ORIGIN: ' , ' })).toThrow('CORS_ORIGIN lists no origins')
+  })
+
   test('falls back to local values outside production', () => {
     expect(readAuthConfig({ NODE_ENV: 'development' })).toEqual({
       corsOrigins: ['http://localhost:3001'],

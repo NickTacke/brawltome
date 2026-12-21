@@ -7,7 +7,11 @@ describe('verifyTurnstileResult', () => {
   const originalFetch = globalThis.fetch
 
   function stubFetch(respond: () => Promise<Response>) {
-    globalThis.fetch = mock(respond) as unknown as typeof fetch
+    const fetchMock = mock(respond)
+
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+
+    return fetchMock
   }
 
   beforeEach(() => {
@@ -31,9 +35,7 @@ describe('verifyTurnstileResult', () => {
   })
 
   test('sends the configured secret to the verifier', async () => {
-    const fetchMock = mock(() => Promise.resolve(new Response(JSON.stringify({ success: true }), { status: 200 })))
-
-    globalThis.fetch = fetchMock as unknown as typeof fetch
+    const fetchMock = stubFetch(() => Promise.resolve(new Response(JSON.stringify({ success: true }), { status: 200 })))
 
     await verifyTurnstileResult('token', '1.2.3.4', options)
 
@@ -59,9 +61,7 @@ describe('verifyTurnstileResult', () => {
   })
 
   test('passes every challenge without a secret, without calling the verifier', async () => {
-    const fetchMock = mock(() => Promise.reject(new Error('should not be called')))
-
-    globalThis.fetch = fetchMock as unknown as typeof fetch
+    const fetchMock = stubFetch(() => Promise.reject(new Error('should not be called')))
 
     expect(await verifyTurnstileResult('any-token', '1.2.3.4', { secret: null, logger })).toBe('valid')
     expect(fetchMock).not.toHaveBeenCalled()

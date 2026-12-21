@@ -1,5 +1,7 @@
 import type { AuthConfig } from './routes'
 
+type Env = Record<string, string | undefined>
+
 export type ApiAuthConfig = AuthConfig & {
   corsOrigins: string[]
   // null only outside production, where every challenge passes
@@ -17,7 +19,7 @@ type SettingName =
   | 'TURNSTILE_SECRET_KEY'
 
 // production refuses to start without a setting, anywhere else it falls back to the local dev value
-function setting(env: NodeJS.ProcessEnv, name: SettingName, localFallback: string): string {
+function readSetting(env: Env, name: SettingName, localFallback: string): string {
   const value = env[name]
 
   if (value) {
@@ -31,22 +33,26 @@ function setting(env: NodeJS.ProcessEnv, name: SettingName, localFallback: strin
   return localFallback
 }
 
-export function readAuthConfig(env: NodeJS.ProcessEnv): ApiAuthConfig {
-  const corsOrigins = setting(env, 'CORS_ORIGIN', 'http://localhost:3001')
+export function readAuthConfig(env: Env): ApiAuthConfig {
+  const corsOrigins = readSetting(env, 'CORS_ORIGIN', 'http://localhost:3001')
     .split(',')
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0)
 
-  const turnstileSecretKey = setting(env, 'TURNSTILE_SECRET_KEY', '')
+  if (corsOrigins.length === 0) {
+    throw new Error('CORS_ORIGIN lists no origins')
+  }
+
+  const turnstileSecretKey = readSetting(env, 'TURNSTILE_SECRET_KEY', '')
 
   return {
     corsOrigins,
-    discordClientId: setting(env, 'DISCORD_CLIENT_ID', ''),
-    discordClientSecret: setting(env, 'DISCORD_CLIENT_SECRET', ''),
-    discordRedirectUri: setting(env, 'DISCORD_REDIRECT_URI', 'http://localhost:3000/auth/discord/callback'),
-    webOrigin: setting(env, 'WEB_ORIGIN', corsOrigins[0] ?? 'http://localhost:3001'),
-    steamReturnUrl: setting(env, 'STEAM_RETURN_URL', 'http://localhost:3000/auth/steam/callback'),
-    steamRealm: setting(env, 'STEAM_REALM', 'http://localhost:3000'),
+    discordClientId: readSetting(env, 'DISCORD_CLIENT_ID', ''),
+    discordClientSecret: readSetting(env, 'DISCORD_CLIENT_SECRET', ''),
+    discordRedirectUri: readSetting(env, 'DISCORD_REDIRECT_URI', 'http://localhost:3000/auth/discord/callback'),
+    webOrigin: readSetting(env, 'WEB_ORIGIN', corsOrigins[0] ?? 'http://localhost:3001'),
+    steamReturnUrl: readSetting(env, 'STEAM_RETURN_URL', 'http://localhost:3000/auth/steam/callback'),
+    steamRealm: readSetting(env, 'STEAM_REALM', 'http://localhost:3000'),
     turnstileSecretKey: turnstileSecretKey === '' ? null : turnstileSecretKey,
   }
 }
