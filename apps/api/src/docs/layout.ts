@@ -91,7 +91,7 @@ function renderPager(input: LayoutInput): string {
 }
 
 function renderPageGroup(input: LayoutInput): string {
-  const group = input.navigation.find((candidate) => candidate.pages.includes(input.page))
+  const group = input.navigation.find((candidate) => candidate.pages.some((page) => page.slug === input.page.slug))
 
   return group ? `<p class="page-group">${escapeHtml(group.title)}</p>` : ''
 }

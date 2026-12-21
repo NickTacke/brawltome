@@ -268,8 +268,7 @@ pre.code code { background: none; padding: 0; font-size: inherit; line-height: i
 .table { overflow-x: auto; margin: var(--space-16) 0; }
 table { border-collapse: collapse; font-size: var(--text-small); line-height: var(--leading-small); font-variant-numeric: tabular-nums; width: 100%; }
 th, td { text-align: left; border-bottom: 1px solid var(--hairline); vertical-align: top; }
-th { border-bottom-color: var(--line); }
-th { padding: 0 var(--space-24) var(--space-8) 0; font-size: var(--text-meta); font-weight: 500; color: var(--soft); white-space: nowrap; }
+th { border-bottom-color: var(--line); padding: 0 var(--space-24) var(--space-8) 0; font-size: var(--text-meta); font-weight: 500; color: var(--soft); white-space: nowrap; }
 td { padding: var(--space-8) var(--space-24) var(--space-8) 0; }
 td:first-child code { white-space: nowrap; }
 th:last-child, td:last-child { padding-right: 0; }

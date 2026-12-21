@@ -32,8 +32,8 @@ numbered steps.
 
 Colour says what a thing is, and nothing else is coloured: the HTTP method (`method.ts`, the same in the sidebar,
 headings, endpoint lists and search), a status code by its class, and in a field list a literal value and `required`.
-The colours are the variables at the top of `styles.ts`. Lines are the quiet `--hairline`; only a table's head and the
-rail's edge take the stronger `--line`.
+The colours are the variables at the top of `styles.ts`. Code panels, rows and inline code are drawn quiet, with
+`--hairline`, so the code and the names are the loudest things on a page.
 
 A field list (`schema.ts`) is one row per field: name, type, then `required`, `optional` or `nullable`. A request
 marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its

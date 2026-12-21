@@ -230,16 +230,31 @@ describe('docs pages', () => {
       expect(font.headers.get('content-type')).toBe('font/woff2')
     }
 
-    expect(html).toContain('<link rel="preload" href="/docs/fonts/golos-text-latin.woff2" as="font"')
+    expect(html).toContain(
+      '<link rel="preload" href="/docs/fonts/golos-text-latin.woff2" as="font" type="font/woff2" crossorigin>',
+    )
+  })
+
+  test('serves the same font files the site ships', async () => {
+    for (const name of ['golos-text-latin.woff2', 'golos-text-latin-ext.woff2']) {
+      const docsFont = Bun.file(new URL(`../src/docs/assets/${name}`, import.meta.url))
+      const siteFont = Bun.file(new URL(`../../site/src/fonts/${name}`, import.meta.url))
+
+      expect(Bun.hash(await docsFont.arrayBuffer())).toBe(Bun.hash(await siteFont.arrayBuffer()))
+    }
   })
 
   test('names the group a page sits in above its title', async () => {
-    const groups = { '/docs': 'Get started', '/docs/guides/replays': 'Guides', [areaPath]: 'API reference' }
+    const groups = {
+      '/docs': 'Get started',
+      '/docs/guides/replays': 'Guides',
+      [areaPath]: 'API reference',
+      '/docs/api-client': 'Packages',
+    }
 
     for (const [path, group] of Object.entries(groups)) {
       const { html } = await fetchPage(path)
 
-      expect(html).toContain(`<main id="content"`)
       expect(html.slice(html.indexOf('<main'), html.indexOf('<h1'))).toContain(`<p class="page-group">${group}</p>`)
     }
   })
