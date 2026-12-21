@@ -217,6 +217,45 @@ function addSearch(dialog) {
   button.addEventListener('click', () => openSearch(dialog))
 }
 
+function showAllLabel(pre) {
+  return `Show all ${pre.textContent.trimEnd().split('\n').length} lines`
+}
+
+// matches the media query that caps an answer's height in styles.ts
+const wideLayout = window.matchMedia('(min-width: 1280px)')
+
+// in the wide layout a long answer is cut to the panel's height; the foot says so and opens it
+function addAnswerFoot(example) {
+  const pre = example.querySelector('pre.code')
+  const foot = document.createElement('button')
+
+  foot.type = 'button'
+  foot.className = 'answer-foot'
+  foot.textContent = showAllLabel(pre)
+  foot.ariaExpanded = 'false'
+
+  foot.addEventListener('click', () => {
+    const isOpen = example.classList.toggle('is-open')
+
+    foot.textContent = isOpen ? 'Show less' : showAllLabel(pre)
+    foot.ariaExpanded = String(isOpen)
+
+    if (!isOpen) {
+      example.scrollIntoView({ block: 'nearest' })
+    }
+  })
+
+  const showFootWhenCut = () => {
+    const isCut = pre.scrollHeight > pre.clientHeight
+
+    foot.hidden = !wideLayout.matches || (!example.classList.contains('is-open') && !isCut)
+  }
+
+  new ResizeObserver(showFootWhenCut).observe(pre)
+  wideLayout.addEventListener('change', showFootWhenCut)
+  example.querySelector('.code-block').append(foot)
+}
+
 function closeMenuOnLinkClick() {
   const toggle = document.querySelector('.menu-toggle')
 
@@ -232,6 +271,7 @@ if (navigator.clipboard) {
 }
 
 document.querySelectorAll('.code-tabs').forEach(addTabs)
+document.querySelectorAll('.answer-example').forEach(addAnswerFoot)
 watchSections()
 addSearch(document.querySelector('dialog.search'))
 closeMenuOnLinkClick()
