@@ -60,7 +60,7 @@ async function remainingIds(ids: readonly string[]): Promise<string[]> {
   return rows.map(({ id }) => id).sort()
 }
 
-const operations = () => createPostgresRefreshOperations({ database }, { operationKinds: [] })
+const operations = () => createPostgresRefreshOperations({ database }, { contracts: [] })
 
 describe('pruneSucceededOperations', () => {
   test('deletes succeeded operations older than their kind window and counts them per kind', async () => {
@@ -154,7 +154,7 @@ describe('pruneSucceededOperations', () => {
     await database.sql`ANALYZE queue.operations`
 
     const [statement] = await captureStatements(database.connectionString, (capturing) =>
-      createPostgresRefreshOperations({ database: capturing }, { operationKinds: [] }).pruneSucceededOperations(
+      createPostgresRefreshOperations({ database: capturing }, { contracts: [] }).pruneSucceededOperations(
         [{ kind: planFixtureKind, keepDays: 7 }],
         2_000,
       ),

@@ -124,7 +124,7 @@ describe('Recently viewed freshness operations', () => {
 
     const operations = createPostgresRefreshOperations(
       { database },
-      { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+      { contracts: [], jobs: [interactivePlayerRefreshContract] },
     )
 
     try {

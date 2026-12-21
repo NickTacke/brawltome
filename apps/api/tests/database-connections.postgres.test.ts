@@ -136,7 +136,7 @@ describe('one database client per process', () => {
   test('the worker stays within its main, renewal and discovery pools while it works', async () => {
     const port = await allocatePort()
     const sizes = workerPoolSizes(workerConfig.admission.totalConcurrency)
-    const operations = createPostgresRefreshOperations({ database }, { operationKinds: [] })
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [] })
 
     const accepted = await Promise.all(
       Array.from({ length: 20 }, () =>
@@ -219,7 +219,7 @@ describe('one database client per process', () => {
 
     const operations = createPostgresRefreshOperations(
       { database: databases.main, renewals: databases.renewals },
-      { operationKinds: [], jobs: [proofContract] },
+      { contracts: [], jobs: [proofContract] },
     )
 
     const holdSeconds = 3

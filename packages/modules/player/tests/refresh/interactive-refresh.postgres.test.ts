@@ -106,7 +106,7 @@ async function startOnWorker(operationId: string): Promise<void> {
 
   const operations = createPostgresRefreshOperations(
     { database },
-    { operationKinds: [], jobs: [interactivePlayerRefreshContract] },
+    { contracts: [], jobs: [interactivePlayerRefreshContract] },
   )
 
   const lease = await operations.claim('worker', 30_000, admission)

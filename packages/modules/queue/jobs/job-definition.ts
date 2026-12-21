@@ -91,6 +91,7 @@ export type JobContract<Payload> = {
   parsePayload(value: unknown, workClass: WorkClass): Payload
   // days a succeeded operation of this kind is kept before the retention planner deletes it; absent keeps it forever
   keepSucceededDays?: number
+  reservesAdmission?: true
 }
 
 export type JobDefinition<Payload> = JobContract<Payload> & {

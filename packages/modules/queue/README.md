@@ -42,8 +42,8 @@ that owns the job, not to this schema.
 Everything other packages may import is exported from `index.ts`:
 
 - `queueModule`: the module object (name and migrations)
-- `createPostgresRefreshOperations`: the queue bound to a database, for the API and the worker. It takes the kinds
-  the app has jobs for, and its telemetry reports a dead-letter series for each
+- `createPostgresRefreshOperations`: the queue bound to a database, for the API and the worker. It takes the app's
+  job contracts, and its telemetry reports a dead-letter series for each kind
 - `createPostgresDeadLetterOperations` and `authenticateDeadLetterOperator`: for the dead-letter CLI, with the
   `DeadLetterHooks` types the owners fill in
 - `defineJob`, `JobContract`, `JobDefinition`, `Lease` and `JobTools`: for writing a job
@@ -88,7 +88,9 @@ A job needs no queue migration. The database doesn't check kinds or payloads, so
 If the job saves results of its own, those tables go in the owner's migrations.
 
 1. Add the contract in `packages/modules/<owner>/jobs/<kind>-contract.ts`: the kind, its work classes and
-   `parsePayload`.
+   `parsePayload`. If a request reserves the job with `reserveForAdmission` before it is admitted, also set
+   `reservesAdmission: true`. The worker then activates a reservation whose request died after admission, and the
+   kind's admission dead-letter series are always reported.
 2. Add the job in `jobs/<kind>-job.ts`, as `create<Name>Job(dependencies)` returning `defineJob({ ...contract,
    failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
    result, give it `effectState` and return `acknowledged` once the result is final, so the next claim finishes the job

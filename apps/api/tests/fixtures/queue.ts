@@ -36,7 +36,7 @@ import { createStatisticsJobs } from '@brawltome/statistics'
 import { createTelemetry } from '@brawltome/telemetry'
 import { sql } from 'drizzle-orm'
 import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
-import { operationKinds } from '../../src/job-contracts'
+import { jobContracts } from '../../src/job-contracts'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
@@ -213,7 +213,7 @@ const testProofEffectStore: ProofEffectStore = {
 // built the way the worker builds it, so expired leases read the same effect tables
 export function createTestQueue(databases: RefreshOperationsDatabases, discovery = noDiscoveryEffects) {
   return createPostgresRefreshOperations(databases, {
-    operationKinds,
+    contracts: jobContracts,
     jobs: [...createIdleWorkerJobs(discovery), testJob],
     proofEffects: testProofEffectStore,
     readAppliedLeaderboardEffects: testReadAppliedLeaderboardEffects,

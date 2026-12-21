@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'bun:test'
+import type { TelemetryContract } from '../domain/queue-telemetry'
 import { buildTelemetrySnapshot, cohortOf } from '../domain/queue-telemetry'
+import type { OperationsTelemetrySnapshot } from '../model'
+import { workClasses } from '../model'
 
 const emptyReadings = {
   observedAt: new Date('2026-11-09T12:00:00.000Z'),
@@ -8,11 +11,21 @@ const emptyReadings = {
   scheduleLateness: [],
 }
 
-const operationKinds = ['clan-weekly-snapshot', 'interactive-player-refresh', 'leaderboard-1v1']
+const contracts: TelemetryContract[] = [
+  { kind: 'clan-weekly-snapshot' },
+  { kind: 'interactive-player-refresh', reservesAdmission: true },
+  { kind: 'leaderboard-1v1' },
+]
+
+function admissionSeries(deadLetters: OperationsTelemetrySnapshot['deadLetters']): string[] {
+  return deadLetters
+    .filter(({ reason }) => reason === 'admission_rejected')
+    .map(({ kind, count }) => `${kind}:${count}`)
+}
 
 describe('queue telemetry snapshot', () => {
   test('reports a zero dead letter series for the clan weekly snapshot in every work class', () => {
-    const { deadLetters } = buildTelemetrySnapshot(emptyReadings, operationKinds)
+    const { deadLetters } = buildTelemetrySnapshot(emptyReadings, contracts)
     const snapshotSeries = deadLetters.filter(({ kind }) => kind === 'clan-weekly-snapshot')
 
     expect(snapshotSeries).toHaveLength(6)
@@ -25,16 +38,38 @@ describe('queue telemetry snapshot', () => {
         ...emptyReadings,
         deadLetters: [{ workClass: 'maintenance', kind: 'proof', reason: 'execution', cohort: 'none', count: 2 }],
       },
-      operationKinds,
+      contracts,
     )
 
-    expect(new Set(deadLetters.map(({ kind }) => kind))).toEqual(new Set(operationKinds))
+    expect(new Set(deadLetters.map(({ kind }) => kind))).toEqual(new Set(contracts.map(({ kind }) => kind)))
+  })
+
+  test('always reports admission rejections of a kind that reserves admission, and of others once they have some', () => {
+    const quiet = buildTelemetrySnapshot(emptyReadings, contracts)
+
+    const rejected = buildTelemetrySnapshot(
+      {
+        ...emptyReadings,
+        deadLetters: [
+          { workClass: 'leaderboard', kind: 'leaderboard-1v1', reason: 'admission_rejected', cohort: 'none', count: 2 },
+        ],
+      },
+      contracts,
+    )
+
+    const playerRefreshSeries = workClasses.map(() => 'interactive-player-refresh:0')
+
+    expect(admissionSeries(quiet.deadLetters)).toEqual(playerRefreshSeries)
+
+    expect(admissionSeries(rejected.deadLetters).toSorted()).toEqual(
+      [...playerRefreshSeries, 'leaderboard-1v1:2'].toSorted(),
+    )
   })
 
   test('reports the lateness of the clan weekly snapshot schedule', () => {
     const { scheduleLateness } = buildTelemetrySnapshot(
       { ...emptyReadings, scheduleLateness: [{ kind: 'clan-weekly-snapshot', latenessMs: 40 }] },
-      operationKinds,
+      contracts,
     )
 
     expect(scheduleLateness).toContainEqual({ kind: 'clan-weekly-snapshot', latenessMs: 40 })
@@ -61,7 +96,7 @@ describe('queue telemetry snapshot', () => {
           },
         ],
       },
-      operationKinds,
+      contracts,
     )
 
     const monitoring = deadLetters.filter(

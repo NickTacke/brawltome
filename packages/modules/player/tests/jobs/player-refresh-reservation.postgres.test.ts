@@ -31,7 +31,7 @@ beforeAll(async () => {
 
   queue = createPostgresRefreshOperations(
     { database },
-    { operationKinds: [], jobs: [interactivePlayerRefreshContract, proofContract] },
+    { contracts: [], jobs: [interactivePlayerRefreshContract, proofContract] },
   )
 })
 

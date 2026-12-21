@@ -35,10 +35,7 @@ describe('materializeDueSchedules', () => {
       },
     })
 
-    const operations = createPostgresRefreshOperations(
-      { database },
-      { operationKinds: [], jobs: [leaderboardContract] },
-    )
+    const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: [leaderboardContract] })
 
     await expect(operations.materializeDueSchedules()).rejects.toThrow('no applied effect reader was configured')
   })
