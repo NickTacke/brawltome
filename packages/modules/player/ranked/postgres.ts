@@ -2,6 +2,9 @@ import type { Database, Queryable } from '@brawltome/foundation'
 import { legendSlug } from '@brawltome/game-data'
 import { getLegendById } from '@brawltome/game-data/legends'
 import { acquireActiveLease, commitInteractiveSection } from '@brawltome/queue'
+import type { RankedObservation, RankedValues } from '../domain/ranked-observation'
+import { withNewerObservation, withNewerOneVsOneObservation } from '../domain/ranked-observation'
+import { isNewerUpdate } from '../domain/update-order'
 import { selectCanonicalPlayerName } from '../reference'
 import { readTeammateNames, recordTeammateNameSignals } from '../teammate-name-signals'
 import type { MainLegend, RankedPlayerProfile, RankedPlayerQueries } from './model'
@@ -67,14 +70,13 @@ type HistoryRow = Omit<ValuesRow, 'tier'> & {
   history_source: 'v0-player-snapshot' | 'v2-legacy'
 }
 
-type UpdateOrder = { createdAt: string | null; operationId: string | null }
 const RANKED_PLAYER_LOCK_NAMESPACE = 196
 
 async function lockRankedPlayer(sql: Queryable, brawlhallaId: number): Promise<void> {
   await sql`SELECT pg_advisory_xact_lock(${RANKED_PLAYER_LOCK_NAMESPACE}, ${brawlhallaId})`
 }
 
-function values(row: ValuesRow) {
+function values(row: ValuesRow): RankedValues {
   return {
     rating: row.rating,
     peakRating: row.peak_rating,
@@ -82,22 +84,6 @@ function values(row: ValuesRow) {
     wins: row.wins,
     games: row.games,
   }
-}
-
-function isNewer(left: UpdateOrder, right: UpdateOrder): boolean {
-  if (!left.createdAt) {
-    return false
-  }
-
-  if (!right.createdAt) {
-    return true
-  }
-
-  if (left.createdAt !== right.createdAt) {
-    return left.createdAt > right.createdAt
-  }
-
-  return (left.operationId ?? '') > (right.operationId ?? '')
 }
 
 type ObservationValuesRow = {
@@ -109,64 +95,14 @@ type ObservationValuesRow = {
   observation_observed_at: Date | null
 }
 
-// solo queue and fixed team numbers from a leaderboard observation newer than the values shown; names, regions
-// and ranks stay with the V0 snapshot
-function withNewerObservation(
-  current: ReturnType<typeof values>,
-  row: ObservationValuesRow,
-  refreshedAt: number,
-): ReturnType<typeof values> {
-  if (
-    !row.observation_observed_at ||
-    row.observation_observed_at.getTime() <= refreshedAt ||
-    row.observation_rating === null ||
-    row.observation_peak_rating === null ||
-    row.observation_wins === null ||
-    row.observation_games === null
-  ) {
-    return current
-  }
-
+function observation(row: ObservationValuesRow): RankedObservation {
   return {
     rating: row.observation_rating,
     peakRating: row.observation_peak_rating,
-    tier: row.observation_tier ?? current.tier,
+    tier: row.observation_tier,
     wins: row.observation_wins,
     games: row.observation_games,
-  }
-}
-
-// the leaderboard re-observes ranked 1v1 standings every scan, so a player's numbers can be newer there than in
-// the last V0 refresh. only those numbers move; ranks, legends and teams stay with the V0 snapshot
-function withLeaderboardObservation(
-  profile: ProfileRow,
-  current: ReturnType<typeof values> & { region: string },
-  refreshedAt: number,
-): ReturnType<typeof values> & { region: string } {
-  const observedAt = profile.observation_observed_at
-
-  if (
-    !observedAt ||
-    profile.observation_rating === null ||
-    profile.observation_peak_rating === null ||
-    profile.observation_wins === null ||
-    profile.observation_games === null ||
-    !profile.observation_region
-  ) {
-    return current
-  }
-
-  if (observedAt.getTime() <= refreshedAt) {
-    return current
-  }
-
-  return {
-    rating: profile.observation_rating,
-    peakRating: profile.observation_peak_rating,
-    tier: profile.observation_tier ?? current.tier,
-    wins: profile.observation_wins,
-    games: profile.observation_games,
-    region: profile.observation_region,
+    observedAt: row.observation_observed_at,
   }
 }
 
@@ -440,11 +376,11 @@ export function createPostgresRankedPlayers(
         `,
         ])
 
-        const v0RefreshedAt = profile.last_success_at.getTime()
+        const v0RefreshedAt = profile.last_success_at
 
-        const oneVsOne = withLeaderboardObservation(
-          profile,
+        const oneVsOne = withNewerOneVsOneObservation(
           { ...values(profile), region: profile.region },
+          { ...observation(profile), region: profile.observation_region },
           v0RefreshedAt,
         )
 
@@ -532,7 +468,7 @@ export function createPostgresRankedPlayers(
                 teamName: row.team_name,
                 region: row.region,
                 globalRank: row.global_rank,
-                ...withNewerObservation(values(row), row, v0RefreshedAt),
+                ...withNewerObservation(values(row), observation(row), v0RefreshedAt),
               })),
               ...crawlOnlyFixedTeams,
             ],
@@ -542,7 +478,7 @@ export function createPostgresRankedPlayers(
                 teamName: row.team_name,
                 region: row.region,
                 globalRank: row.global_rank,
-                ...withNewerObservation(values(row), row, v0RefreshedAt),
+                ...withNewerObservation(values(row), observation(row), v0RefreshedAt),
               })),
               ...crawlOnlySoloQueue,
             ],
@@ -617,7 +553,7 @@ export function createPostgresRankedPlayers(
 
         if (
           current &&
-          !isNewer(
+          !isNewerUpdate(
             { createdAt: effect.effectCreatedAt, operationId: effect.effectOperationId ?? effect.operationId },
             { createdAt: current.v0_effect_created_at, operationId: current.v0_effect_operation_id },
           )
