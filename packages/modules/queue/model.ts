@@ -152,7 +152,7 @@ export type DeadLetterAuditAction = {
   replayOperationId: string | null
 }
 
-// the effect rows a kind's owner lists for a dead letter, by name. the queue passes them on without reading them
+// the effect rows a kind's owner lists for a dead letter, by field name; the queue passes them on unread
 export type OwnerEffects = Record<string, unknown[]>
 
 export type DeadLetterInspection = {

@@ -13,8 +13,7 @@ import { testJobContract } from '@brawltome/queue/testing'
 import { rankingModule } from '@brawltome/ranking'
 import { createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
-import { toOperatorInspection } from '../src/dead-letter-hooks'
-import { createTestDeadLetters, createTestJobs } from './fixtures/queue'
+import { createTestJobs } from './fixtures/queue'
 
 const repositoryRoot = resolve(import.meta.dir, '../../..')
 
@@ -465,29 +464,5 @@ describe('dead-letter CLI', () => {
       statisticsEffects: [],
       statisticsPublicationEffects: [],
     })
-  })
-
-  test('an owner listing section rows never replaces the queue section rows', async () => {
-    const { operationId, lease } = await createDeadLetter('sections', testJobContract)
-
-    await database.sql`
-      INSERT INTO queue.interactive_refresh_effects (operation_id, section, lease_token)
-      VALUES (${lease.effectOperationId}, 'profile', ${lease.leaseToken})
-    `
-
-    const inspection = await createTestDeadLetters(database).inspectDeadLetter(operationId)
-
-    if (!inspection) {
-      throw new Error('Expected a dead letter')
-    }
-
-    const printed = toOperatorInspection({
-      ...inspection,
-      ownerEffects: { interactiveEffects: [{ section: 'forged' }] },
-    })
-
-    expect(printed.interactiveEffects).toEqual([
-      { section: 'profile', leaseToken: lease.leaseToken, completedAt: expect.any(String) },
-    ])
   })
 })

@@ -6,14 +6,8 @@ import { statisticsDeadLetterHooks } from '@brawltome/statistics/dead-letter-hoo
 // each owner's narrow entry, not its package root: the operator CLI must not load the API server's dependencies
 const ownerHooks = [accountsDeadLetterHooks, rankingDeadLetterHooks, statisticsDeadLetterHooks]
 
-// an inspection always has these fields, in this order; a field no one fills stays empty
-const noEffects = {
-  proofEffects: [],
-  interactiveEffects: [],
-  leaderboardEffects: [],
-  statisticsEffects: [],
-  statisticsPublicationEffects: [],
-}
+// a describer's field missing here would print after every other field, so the layout refuses it
+const ownerEffectFields = ['proofEffects', 'leaderboardEffects', 'statisticsEffects', 'statisticsPublicationEffects']
 
 export function createDeadLetterHooks(): DeadLetterHooks {
   return {
@@ -25,6 +19,23 @@ export function createDeadLetterHooks(): DeadLetterHooks {
 export function toOperatorInspection(inspection: DeadLetterInspection) {
   const { operation, attempts, interactiveEffects, ownerEffects, schedule, auditActions } = inspection
 
-  // the queue's section rows go after the owners', so an owner's rows can never replace them
-  return { operation, attempts, ...noEffects, ...ownerEffects, interactiveEffects, schedule, auditActions }
+  const unknownFields = Object.keys(ownerEffects).filter((field) => !ownerEffectFields.includes(field))
+
+  if (unknownFields.length > 0) {
+    throw new Error(
+      `lay out dead letter ${operation.operationId} (${operation.kind}): unknown effect fields ${unknownFields.join(', ')}`,
+    )
+  }
+
+  return {
+    operation,
+    attempts,
+    proofEffects: ownerEffects.proofEffects ?? [],
+    interactiveEffects,
+    leaderboardEffects: ownerEffects.leaderboardEffects ?? [],
+    statisticsEffects: ownerEffects.statisticsEffects ?? [],
+    statisticsPublicationEffects: ownerEffects.statisticsPublicationEffects ?? [],
+    schedule,
+    auditActions,
+  }
 }

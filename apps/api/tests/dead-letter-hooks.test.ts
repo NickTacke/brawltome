@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { createDeadLetterHooks } from '../src/dead-letter-hooks'
+import type { DeadLetterInspection } from '@brawltome/queue'
+import { createDeadLetterHooks, toOperatorInspection } from '../src/dead-letter-hooks'
 
 const repositoryRoot = resolve(import.meta.dir, '../../..')
 
@@ -77,5 +78,48 @@ describe('dead letter hooks', () => {
 
     expect(reached.filter((file) => ownerRoots.has(file))).toEqual([])
     expect(reached.filter((file) => file.startsWith('packages/bhapi/'))).toEqual([])
+  })
+})
+
+describe('operator inspection layout', () => {
+  const sectionRow = { section: 'profile' as const, leaseToken: 7, completedAt: '2026-12-21T00:00:00.000Z' }
+
+  function inspectionWith(ownerEffects: DeadLetterInspection['ownerEffects']): DeadLetterInspection {
+    return {
+      operation: { operationId: 'operation-1', kind: 'test-job' } as DeadLetterInspection['operation'],
+      attempts: [],
+      interactiveEffects: [sectionRow],
+      ownerEffects,
+      schedule: null,
+      auditActions: [],
+    }
+  }
+
+  test('an owner listing section rows is refused, so it can never replace the queue section rows', () => {
+    expect(() => toOperatorInspection(inspectionWith({ interactiveEffects: [{ section: 'forged' }] }))).toThrow(
+      'unknown effect fields interactiveEffects',
+    )
+  })
+
+  test('a field the layout does not know is refused instead of printed out of place', () => {
+    expect(() => toOperatorInspection(inspectionWith({ leaderbordEffects: [{}] }))).toThrow(
+      'lay out dead letter operation-1 (test-job): unknown effect fields leaderbordEffects',
+    )
+  })
+
+  test('every effect field is present, empty when no owner filled it', () => {
+    const printed = toOperatorInspection(inspectionWith({ leaderboardEffects: [{ operationKey: 'key' }] }))
+
+    expect(printed).toEqual({
+      operation: { operationId: 'operation-1', kind: 'test-job' },
+      attempts: [],
+      proofEffects: [],
+      interactiveEffects: [sectionRow],
+      leaderboardEffects: [{ operationKey: 'key' }],
+      statisticsEffects: [],
+      statisticsPublicationEffects: [],
+      schedule: null,
+      auditActions: [],
+    })
   })
 })
