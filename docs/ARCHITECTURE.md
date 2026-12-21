@@ -57,7 +57,8 @@ Modules are rebuilt one at a time. Until then a module keeps its old layout; see
 - `BrawltomeModule`, `ModuleRuntime` and `checkModuleList`
 - `publicProcedure` and `internalProcedure`, the oRPC bases for a module's procedures
 - `@brawltome/foundation/migrations`, the migration runner: `orderMigrations`, `runMigrations`, `migratePostgres`,
-  `deployedOrder`, `checkDeployedMigrationsPresent` and the plan and checksum helpers. Only tooling and tests use it.
+  `deployedOrder`, `checkDeployedMigrationsPresent` and the plan and checksum helpers. Only tooling packages and test
+  files may import it, so production migrates only through `tooling/database-migrations`.
 - `@brawltome/foundation/testing`, which has `createTestDatabase` and `expectTablesMatchDatabase`. The latter checks
   a module's drizzle tables against its migrated schema. Only test files may import it.
 
@@ -127,6 +128,8 @@ Migrations still have to be backward compatible with the release that serves dur
 
 - A module's `package.json` exports only `.`, which is its `index.ts`. Other packages can't import deeper paths.
 - `@brawltome/foundation/testing` is test-only.
+- `@brawltome/foundation/migrations` is for tooling and tests only (`toolingOnlyExports` in the policy). No app or
+  module can order or run migrations.
 - A module may import only the modules the policy lists for it (`capabilityDependencies` in
   `tooling/architecture/src/current-policy.ts`).
 - A module may import `@brawltome/contracts` for the schemas of its procedures. Contracts may not import a module.

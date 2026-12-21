@@ -11,6 +11,7 @@ export const policy: ArchitecturePolicy = {
     '@fixture/replay-art': 'browser',
     '@fixture/api-client': 'published',
     '@fixture/replay-viewer': 'published',
+    '@fixture/database-migrations': 'tooling',
   },
   moduleSchemas: {
     players: '@fixture/players',
@@ -23,13 +24,17 @@ export const policy: ArchitecturePolicy = {
     '@fixture/players': ['.'],
     '@fixture/rankings': ['.'],
     '@fixture/contracts': ['.'],
-    '@fixture/game-data': ['.', './testing'],
+    '@fixture/game-data': ['.', './migrations', './testing'],
     '@fixture/replay-art': ['.'],
     '@fixture/api-client': ['.'],
     '@fixture/replay-viewer': ['.'],
+    '@fixture/database-migrations': [],
   },
   testOnlyExports: {
     '@fixture/game-data': ['./testing'],
+  },
+  toolingOnlyExports: {
+    '@fixture/game-data': ['./migrations'],
   },
   capabilityDependencies: {
     '@fixture/players': [],
@@ -109,6 +114,13 @@ const base: ArchitectureRepository = {
       dependencies: [],
       exports: ['.'],
       sourceFiles: [{ path: 'packages/replay-viewer/src/index.ts', imports: [], source: '' }],
+    },
+    {
+      name: '@fixture/database-migrations',
+      path: 'tooling/database-migrations',
+      dependencies: [],
+      exports: [],
+      sourceFiles: [{ path: 'tooling/database-migrations/src/cli.ts', imports: [], source: '' }],
     },
   ],
 }
