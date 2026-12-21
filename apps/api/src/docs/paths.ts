@@ -10,6 +10,12 @@ export const referenceIndexPath = '/docs/reference'
 
 export const logoPath = '/docs/logo.png'
 
+// the site's own typeface; the cyrillic file is left out, the docs have no cyrillic text
+export const fontPaths = {
+  latin: '/docs/fonts/golos-text-latin.woff2',
+  latinExtended: '/docs/fonts/golos-text-latin-ext.woff2',
+} as const
+
 export function pathOf(slug: PageSlug): string {
   return slug === '' ? '/docs' : `/docs/${slug}`
 }

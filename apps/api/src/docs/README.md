@@ -31,8 +31,9 @@ stands for a part made in code, here the list of areas. In a guide, the sections
 numbered steps.
 
 Colour says what a thing is, and nothing else is coloured: the HTTP method (`method.ts`, the same in the sidebar,
-headings, endpoint lists and search), a status code by its class, and in a field list the type, a literal value and
-`required`. The colours are the variables at the top of `styles.ts`.
+headings, endpoint lists and search), a status code by its class, and in a field list a literal value and `required`.
+The colours are the variables at the top of `styles.ts`. Code panels, rows and inline code are drawn quiet, with
+`--hairline`, so the code and the names are the loudest things on a page.
 
 A field list (`schema.ts`) is one row per field: name, type, then `required`, `optional` or `nullable`. A request
 marks what it needs; an answer only marks what may be missing. A nested object or union opens in place under its
@@ -44,7 +45,9 @@ The sidebar starts with the logo and the search field on one row, then lists the
 one for what it is about (`icons.ts`), so a long list of areas stays easy to scan. Sections show only for the page
 you are on, hanging off a line under where the icon sits.
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
-so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`.
+so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`, and
+so is the typeface, Golos Text (SIL OFL, `assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the
+system monospace.
 
 An area page opens with the area's text next to a box of its endpoints: title, then method and path. The overview
 lists the same endpoints as rows under each area. Both come from `renderEndpointIndex` in `areas.ts`.
@@ -53,7 +56,8 @@ Sizes come from two scales at the top of `styles.ts`, and a rule uses those inst
 Type: `--text-title` 28, `--text-heading` 20, `--text-subheading` 16, `--text-body` 15, `--text-small` 14,
 `--text-meta` 13, and for code `--mono-code` 13, `--mono-small` 12, `--mono-micro` 11, each on a line height of 36,
 28, 24 or 20. Space: `--space-4` to `--space-64` (4, 8, 12, 16, 24, 32, 48, 64). A heading has more room above it
-than below, and its bottom margin alone sets the gap to what follows. The page title and the panel next to it start
+than below, and its bottom margin alone sets the gap to what follows. Every page names its sidebar group above its
+title, for whoever lands there from search. The page title and the panel next to it line up under that name,
 `--page-top` from the top, and every page starts on the same left edge.
 
 `script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
