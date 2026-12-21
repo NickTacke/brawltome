@@ -7,6 +7,7 @@ import type { MatchReplay } from '../src/components/match/page/replay/match-repl
 import type { TeamHit } from '../src/components/match/page/replay/team-hits'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
 import { costliestHabitOf, habitAnswer } from '../src/components/match/page/stats/costly-habits'
+import { punishOf } from '../src/components/match/page/stats/habit-punish'
 import { chanceCountOf, earlyKosOf, killDamage, readKillChances } from '../src/components/match/page/stats/kill-chances'
 import { rangeEndOf, readRangeRows } from '../src/components/match/page/stats/kill-range'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
@@ -304,5 +305,26 @@ describe('what to fix', () => {
 
     expect(costliestHabitOf({ ...player.insight, habits: [] })).toBeNull()
     expect(habitAnswer('Ann', null)).toBe('Ann never got hit for a habit')
+  })
+
+  test('shows each time with the opening the insights name, not another one close by', () => {
+    const { insights: read } = readTeamKoMatch()
+    const own = readMatchStory(read)
+    const picked = matchPlayersOf(read).find(({ slot }) => slot === 4)
+    const moments = picked?.insight.habits.flatMap((habit) => habit.moments).filter((moment) => moment.costDamage > 0)
+
+    expect(moments?.length).toBeGreaterThan(0)
+
+    for (const moment of moments ?? []) {
+      const { opening } = punishOf(moment, own, 4)
+
+      expect(opening).toMatchObject({ target: 4, damage: moment.costDamage, startStep: moment.costStep ?? -1 })
+    }
+  })
+
+  test('has no opening for a hit that belongs to none', () => {
+    const moment = { timeMs: 2000, option: 'attack', costDamage: 4, costStep: 7 }
+
+    expect(punishOf(moment, story, 1)).toEqual({ opening: null, hitMs: 2000 })
   })
 })

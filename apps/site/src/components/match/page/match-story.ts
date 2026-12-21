@@ -14,6 +14,8 @@ export type StoryOpening = {
   endMs: number
   damage: number
   cause: PunishCause
+  // the replay's step of the first hit, which the insights know an opening by
+  startStep: number
   // the target's damage before the first hit
   damageFrom: number
   hits: StoryHit[]
@@ -81,6 +83,7 @@ function readOpenings(insights: Insights): StoryOpening[] {
     endMs: punish.endMs,
     damage: punish.damage,
     cause: punish.cause,
+    startStep: punish.startStep,
     damageFrom: punish.targetDamageFrom,
     hits: punish.hits.map((hit) => ({
       code: insightCode(hit.move),
