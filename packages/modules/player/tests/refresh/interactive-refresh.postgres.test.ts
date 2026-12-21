@@ -44,6 +44,7 @@ afterAll(async () => {
 
 type VisitorOptions = {
   staleSections?: Array<'ranked' | 'stats'>
+  hasAdmission?: Parameters<typeof requestInteractivePlayerRefresh>[0]['hasAdmission']
   resolveRequester?: Parameters<typeof requestInteractivePlayerRefresh>[0]['resolveRequester']
   admission?: RequesterAdmission
   // collects the reservation keys the requester was charged under
@@ -62,7 +63,7 @@ function visitorRefresh(brawlhallaId: number, options: VisitorOptions = {}) {
     staleSections,
     provenance: { source: 'interactive-api' },
     playerRefreshReservations: options.reservations ?? createPlayerRefreshReservations(database),
-    hasAdmission: async () => false,
+    hasAdmission: options.hasAdmission ?? (async () => false),
     resolveRequester:
       options.resolveRequester ??
       (() => ({
@@ -195,6 +196,33 @@ describe('a visitor refresh beside a ranked coverage refresh', () => {
     })
 
     expect(outcome).toMatchObject({ outcome: 'alreadyRefreshing', operationId: coverageId })
+  })
+
+  test('activates an expired reservation the visitor was charged for, and leaves a live one to its request', async () => {
+    const reservations = createPlayerRefreshReservations(database)
+
+    for (const [brawlhallaId, reservationTtlSeconds, status] of [
+      [1010, 30, 'awaiting_admission'],
+      [1011, 0, 'pending'],
+    ] as const) {
+      const held = await reservations.reserveInteractivePlayerRefresh({
+        dedupeKey: `player:${brawlhallaId}:visit:ranked,stats`,
+        operationKey: `player:${brawlhallaId}:visit:ranked,stats`,
+        brawlhallaId,
+        staleSections: ['ranked', 'stats'],
+        provenance: { source: 'interactive-api' },
+        reservationTtlSeconds,
+      })
+
+      const operationId = held.outcome === 'reserved' ? held.operationId : ''
+
+      const outcome = await visitorRefresh(brawlhallaId, {
+        hasAdmission: async (reservationKey) => reservationKey === operationId,
+      })
+
+      expect(outcome).toMatchObject({ outcome: 'alreadyRefreshing', operationId })
+      expect(await readOperation(operationId)).toMatchObject({ status })
+    }
   })
 
   test('asks the visitor to come back when another visitor reservation misses their sections', async () => {

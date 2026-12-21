@@ -47,7 +47,9 @@ function rateLimited(retryAfterSeconds: number): RefreshOutcomeContract {
   return { outcome: 'rateLimited', retry: { kind: 'after', afterSeconds: retryAfterSeconds } }
 }
 
-// false only for an expired reservation nobody was charged for: it's rejected, so this request can make its own
+// false only for an expired reservation nobody was charged for: it's rejected, so this request can make its own.
+// an expired one the requester was charged for never got activated, because its request died in between, so it is
+// activated here. a live one is left alone: its request may still be activating it
 async function isStillActive(request: InteractivePlayerRefreshRequest, active: ActivePlayerRefresh): Promise<boolean> {
   const reservations = request.playerRefreshReservations
 
@@ -55,13 +57,14 @@ async function isStillActive(request: InteractivePlayerRefreshRequest, active: A
     return true
   }
 
-  if (await request.hasAdmission(active.operationId)) {
-    await reservations.activateAdmittedInteractivePlayerRefresh(active.operationId)
-
+  if (!active.reservationExpired) {
     return true
   }
 
-  if (!active.reservationExpired) {
+  if (await request.hasAdmission(active.operationId)) {
+    // lease-lost only means it already left awaiting admission
+    await reservations.activateAdmittedInteractivePlayerRefresh(active.operationId)
+
     return true
   }
 
