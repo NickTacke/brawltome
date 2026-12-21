@@ -3,12 +3,8 @@ import { createPrimaryPlayerVerificationJob, proofEffectState } from '@brawltome
 import type { BhApiClient, BhApiClientOptions } from '@brawltome/bhapi'
 import type { ClanJobDependencies, ClanSource } from '@brawltome/clan'
 import { createClanJobs } from '@brawltome/clan'
-import type { ClanProjectionSource, PlayerProjectionSource, PostgresDiscovery } from '@brawltome/discovery'
-import {
-  createClanDiscoveryProjectionJob,
-  createDiscoveryReconciliationJob,
-  createPlayerDiscoveryProjectionJob,
-} from '@brawltome/discovery'
+import type { DiscoveryJobDependencies } from '@brawltome/discovery'
+import { createDiscoveryJobs } from '@brawltome/discovery'
 import {
   createBrawltoolsClient,
   createEsportsRefreshJob,
@@ -28,7 +24,7 @@ import {
   createPlayerNameVerificationJob,
   createRankedPlayerPulseJob,
 } from '@brawltome/player'
-import type { JobDefinition, Lease, ProofEffectPayload, SourceAdmitter } from '@brawltome/queue'
+import type { JobDefinition, ProofEffectPayload, SourceAdmitter } from '@brawltome/queue'
 import { completeWithProofEffect, defineJob, leaderboardOperationKinds, proofContract } from '@brawltome/queue'
 import type {
   LeaderboardCollectionJobDependencies,
@@ -53,16 +49,6 @@ import {
 } from '@brawltome/statistics'
 import type { Telemetry } from '@brawltome/telemetry'
 import { telemetryFetch } from '@brawltome/telemetry'
-
-export type WorkerDiscoveryDependencies = {
-  // projection and reconciliation work, on the discovery client
-  work: Pick<PostgresDiscovery, 'deliverPendingPlayers' | 'deliverPendingClans' | 'reconcilePlayers' | 'reconcileClans'>
-  // the quick checks claim makes, on the main client so they never queue behind a reconciliation
-  checks: Pick<PostgresDiscovery, 'projectionEffectState' | 'reconciliationEffectApplied'>
-  playerSource: PlayerProjectionSource
-  clanSource: ClanProjectionSource
-  leaseActive: (lease: Lease<unknown>) => Promise<boolean>
-}
 
 type BrawlhallaClientFactory<Client> = (beforeRequest: BhApiClientOptions['beforeRequest']) => Client
 
@@ -111,41 +97,12 @@ export type WorkerJobDependencies = {
   leaderboards: WorkerLeaderboardDependencies
   isRankingRetentionEnabled: boolean
   telemetry: Telemetry
-  discovery: WorkerDiscoveryDependencies
+  discovery: DiscoveryJobDependencies
   clan: WorkerClanDependencies
   accounts: WorkerAccountsDependencies
   player: WorkerPlayerDependencies
   statistics: WorkerStatisticsDependencies
   esports: WorkerEsportsDependencies
-}
-
-function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): Array<JobDefinition<unknown>> {
-  const { work, checks, playerSource, clanSource, leaseActive } = discovery
-
-  const playerProjection = createPlayerDiscoveryProjectionJob({
-    deliverPending: (batchSize, effectOperationId, isLeaseActive) =>
-      work.deliverPendingPlayers(playerSource, batchSize, effectOperationId, isLeaseActive),
-    projectionEffectState: (effectOperationId) => checks.projectionEffectState('player', effectOperationId),
-    leaseActive,
-  })
-
-  const clanProjection = createClanDiscoveryProjectionJob({
-    deliverPending: (batchSize, effectOperationId, isLeaseActive) =>
-      work.deliverPendingClans(clanSource, batchSize, effectOperationId, isLeaseActive),
-    projectionEffectState: (effectOperationId) => checks.projectionEffectState('clan', effectOperationId),
-    leaseActive,
-  })
-
-  const reconciliation = createDiscoveryReconciliationJob({
-    reconcile: (owner, effectOperationId, isLeaseActive) =>
-      owner === 'player'
-        ? work.reconcilePlayers(playerSource, effectOperationId, isLeaseActive)
-        : work.reconcileClans(clanSource, effectOperationId, isLeaseActive),
-    reconciliationEffectApplied: (effectOperationId) => checks.reconciliationEffectApplied(effectOperationId),
-    leaseActive,
-  })
-
-  return [playerProjection, clanProjection, reconciliation]
 }
 
 function createClanWorkerJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {

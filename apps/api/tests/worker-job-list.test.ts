@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { proofEffectState } from '@brawltome/accounts'
+import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { JobDefinition, Lease } from '@brawltome/queue'
 import { workClasses } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
-  WorkerDiscoveryDependencies,
   WorkerPlayerDependencies,
   WorkerStatisticsDependencies,
 } from '../src/worker/job-list'
@@ -18,8 +18,8 @@ import {
   idleStatisticsDependencies,
 } from './fixtures/queue'
 
-const playerSource = { name: 'player source' } as unknown as WorkerDiscoveryDependencies['playerSource']
-const clanSource = { name: 'clan source' } as unknown as WorkerDiscoveryDependencies['clanSource']
+const playerSource = { name: 'player source' } as unknown as DiscoveryJobDependencies['playerSource']
+const clanSource = { name: 'clan source' } as unknown as DiscoveryJobDependencies['clanSource']
 
 const idleClanDependencies: WorkerClanDependencies = {
   clans: {} as WorkerClanDependencies['clans'],
@@ -70,7 +70,7 @@ function createRecordingJobs(
         deliverPendingClans: record('deliverPendingClans'),
         reconcilePlayers: record('reconcilePlayers'),
         reconcileClans: record('reconcileClans'),
-      } as unknown as WorkerDiscoveryDependencies['work'],
+      } as unknown as DiscoveryJobDependencies['work'],
       checks: {
         projectionEffectState: async (owner, operationId) => {
           calls.push(['projectionEffectState', owner, operationId])

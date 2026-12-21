@@ -1,4 +1,5 @@
 import { proofEffectStore } from '@brawltome/accounts'
+import type { DiscoveryJobDependencies } from '@brawltome/discovery'
 import type { Database } from '@brawltome/foundation'
 import type { InteractivePlayerRefreshJobDependencies } from '@brawltome/player'
 import { createInteractivePlayerRefreshJob } from '@brawltome/player'
@@ -34,7 +35,6 @@ import { createDeadLetterHooks } from '../../src/dead-letter-hooks'
 import type {
   WorkerAccountsDependencies,
   WorkerClanDependencies,
-  WorkerDiscoveryDependencies,
   WorkerEsportsDependencies,
   WorkerLeaderboardDependencies,
   WorkerPlayerDependencies,
@@ -42,7 +42,7 @@ import type {
 } from '../../src/worker/job-list'
 import { createStatisticsJobs, createWorkerJobs } from '../../src/worker/job-list'
 
-type DiscoveryEffectChecks = WorkerDiscoveryDependencies['checks']
+type DiscoveryEffectChecks = DiscoveryJobDependencies['checks']
 
 const noDiscoveryEffects: DiscoveryEffectChecks = {
   projectionEffectState: async () => 'none',
@@ -138,10 +138,10 @@ function createIdleWorkerJobs(discoveryChecks: DiscoveryEffectChecks): Array<Job
     isRankingRetentionEnabled: true,
     telemetry: idleTelemetry,
     discovery: {
-      work: {} as WorkerDiscoveryDependencies['work'],
+      work: {} as DiscoveryJobDependencies['work'],
       checks: discoveryChecks,
-      playerSource: {} as WorkerDiscoveryDependencies['playerSource'],
-      clanSource: {} as WorkerDiscoveryDependencies['clanSource'],
+      playerSource: {} as DiscoveryJobDependencies['playerSource'],
+      clanSource: {} as DiscoveryJobDependencies['clanSource'],
       leaseActive: async () => true,
     },
     clan: {
