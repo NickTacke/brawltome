@@ -1,11 +1,11 @@
 import type { MatchInsights } from '@brawltome/contracts'
 import type { Rect, ReplayTimelineInput, Timeline } from '@brawltome/replay-core'
-import { moveCode } from '../../review/move-notation'
 import type { MatchStory } from '../match-story'
+import { insightCode } from './cast-code'
 import type { KoExit } from './ko-exits'
 import { readKoExits } from './ko-exits'
 import type { Point } from './point'
-import { readTeamHits } from './team-hits'
+import type { TeamHit } from './team-hits'
 
 // a move that landed, on an enemy or on a teammate
 export type LiveHit = { timeMs: number; attacker: number; code: string; damage: number; at: Point }
@@ -30,18 +30,21 @@ function readEnemyHits({ insights }: MatchInsights): LiveHit[] {
   return marks.hits.map(({ timeMs, attacker, move, damage, x, y }) => ({
     timeMs,
     attacker,
-    code: moveCode(move),
+    code: insightCode(move),
     damage,
     at: { x: box.minX + x * box.width, y: box.minY + y * box.height },
   }))
 }
 
-export function readMatchReplay(
-  insights: MatchInsights,
-  story: MatchStory,
-  source: ReplayTimelineInput | null,
-  timeline: Timeline | null,
-): MatchReplay | null {
+type ReplaySources = {
+  insights: MatchInsights
+  story: MatchStory
+  teamHits: TeamHit[]
+  source: ReplayTimelineInput | null
+  timeline: Timeline | null
+}
+
+export function readMatchReplay({ insights, story, teamHits, source, timeline }: ReplaySources): MatchReplay | null {
   if (!source || !timeline) {
     return null
   }
@@ -52,6 +55,6 @@ export function readMatchReplay(
     source,
     timeline,
     exits: blast ? readKoExits(story.kos, timeline, source, blast) : [],
-    hits: [...readEnemyHits(insights), ...readTeamHits(source)],
+    hits: [...readEnemyHits(insights), ...teamHits],
   }
 }

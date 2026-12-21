@@ -21,7 +21,8 @@ export function useElementHeight(element: HTMLElement | null): number {
 
     const observer = new ResizeObserver(measure)
 
-    observer.observe(element)
+    // with its padding, which fullscreen changes while the content keeps its size
+    observer.observe(element, { box: 'border-box' })
 
     return () => observer.disconnect()
   }, [element])

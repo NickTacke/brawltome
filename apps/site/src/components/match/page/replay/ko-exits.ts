@@ -56,6 +56,7 @@ export function readKoExits(kos: StoryKo[], timeline: Timeline, clock: ViewerClo
   return kos.flatMap((ko) => {
     const runs = pathBetween(timeline, ko.victim, stepOfTime(clock, ko.flightFromMs), stepOfTime(clock, ko.timeMs))
 
-    return exitOf(ko, runs.flat(), blast)
+    // an earlier run is the life before, when they went out again soon after coming back
+    return exitOf(ko, runs.at(-1) ?? [], blast)
   })
 }

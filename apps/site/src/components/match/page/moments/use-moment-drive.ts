@@ -9,25 +9,31 @@ import { useReplayRun } from './use-replay-run'
 // so what led up to a moment is seen
 const leadInMs = 1100
 
-// the moment asked for, until the replay reaches it. the ref is for the viewer's callbacks, which can fire before the
-// page has drawn the new state
-function useTarget() {
-  const [target, setShownTarget] = useState<number | null>(null)
-  const targetRef = useRef<StoryMoment | null>(null)
+// state with a ref beside it for the viewer's callbacks, which can fire before the page has drawn the new state
+function useNowState<Value>(initial: Value) {
+  const [shown, setShown] = useState(initial)
+  const ref = useRef(initial)
 
-  const setTarget = (moment: StoryMoment | null) => {
-    targetRef.current = moment
-    setShownTarget(moment?.index ?? null)
+  const set = (next: Value) => {
+    ref.current = next
+    setShown(next)
   }
 
+  return [shown, set, ref] as const
+}
+
+// the moment asked for, until the replay reaches it
+function useTarget() {
+  const [target, setMoment, momentRef] = useNowState<StoryMoment | null>(null)
+
   // once the clock is at the moment asked for, that is simply the current one
-  const onTime = (timeMs: number) => {
-    if (targetRef.current && timeMs >= targetRef.current.startMs) {
-      setTarget(null)
+  const reachTarget = (timeMs: number) => {
+    if (momentRef.current && timeMs >= momentRef.current.startMs) {
+      setMoment(null)
     }
   }
 
-  return { target, setTarget, onTime }
+  return { target: target?.index ?? null, setTarget: setMoment, reachTarget }
 }
 
 type Drive = ReplayAccess & { moments: StoryMoment[] }
@@ -35,33 +41,56 @@ type Drive = ReplayAccess & { moments: StoryMoment[] }
 // how the page plays the match moment by moment: a click plays one, and with stops on the replay halts after each
 export function useMomentDrive({ viewer, clock, moments }: Drive) {
   const [filter, setFilter] = useState<MomentFilter>({ slot: null, isKosOnly: false })
-  const [isStopping, setIsStopping] = useState(false)
-  const isStoppingRef = useRef(false)
+  const [isStopping, setStopping, isStoppingRef] = useNowState(false)
   const [hasStarted, setHasStarted] = useState(false)
-  const { target, setTarget, onTime } = useTarget()
+  const { target, setTarget, reachTarget } = useTarget()
+  // the moment the replay halts after, on the way there and once it has
+  const [stop, setStop, stopRef] = useNowState<number | null>(null)
   const run = useReplayRun({ viewer, clock })
   const shown = moments.filter((moment) => isShown(moment, filter))
 
-  const goTo = (moment: StoryMoment) => {
-    setTarget(moment)
+  const headFor = (moment: StoryMoment, fromMs?: number) => {
+    setStop(moment.index)
+    run.headFor(moment.endMs, fromMs)
+  }
 
+  const goTo = (moment: StoryMoment) => {
     if (!viewer || !clock) {
       return
     }
 
     const fromMs = Math.max(moment.startMs - leadInMs, 0)
 
+    setTarget(moment)
     setHasStarted(true)
 
-    return isStoppingRef.current ? run.headFor(moment.endMs, fromMs) : run.playFrom(fromMs)
+    if (isStoppingRef.current) {
+      return headFor(moment, fromMs)
+    }
+
+    setStop(null)
+    run.playFrom(fromMs)
   }
 
-  // on to the next stop from where the clock is
+  // on to the next stop from where the clock is, or to the end when there is none
   const headOn = () => {
     const ahead = shown.find((moment) => run.isAhead(moment.endMs))
 
     if (ahead) {
-      run.headFor(ahead.endMs)
+      headFor(ahead)
+    } else {
+      setStop(null)
+    }
+  }
+
+  // the clock was moved: whatever was asked for before is over, and with stops on a playing replay heads for the next
+  const leaveStop = () => {
+    setTarget(null)
+    setStop(null)
+    run.forgetStop()
+
+    if (isStoppingRef.current && run.isPlaying()) {
+      headOn()
     }
   }
 
@@ -70,13 +99,9 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
       return
     }
 
-    setTarget(null)
     setHasStarted(true)
     viewer.seek(stepOfTime(clock, timeMs))
-
-    if (isStoppingRef.current && run.isPlaying()) {
-      headOn()
-    }
+    leaveStop()
   }
 
   const onPlaying = (isPlaying: boolean) => {
@@ -96,10 +121,11 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
   const switchStopping = () => {
     const isOn = !isStoppingRef.current
 
-    isStoppingRef.current = isOn
-    setIsStopping(isOn)
+    setStopping(isOn)
 
     if (!isOn) {
+      setStop(null)
+
       return run.letGo()
     }
 
@@ -109,9 +135,9 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
   }
 
   const currentIndex = () => {
-    const nowMs = viewer && clock ? timeOfStep(clock, viewer.getStep()) : 0
+    const nowMs = clock ? timeOfStep(clock, run.stepNow()) : 0
 
-    return target ?? progressAt(moments, nowMs).index
+    return target ?? progressAt(moments, nowMs, stopRef.current).index
   }
 
   const step = (direction: -1 | 1) => {
@@ -126,12 +152,15 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
     return current ? goTo(current) : undefined
   }
 
-  const togglePlay = () => (run.isPlaying() ? viewer?.pause() : viewer?.play())
+  // at the end it starts the match again, as the viewer's own button does
+  const togglePlay = () => viewer?.toggle()
 
-  // the viewer's own keys and controls moved the clock
-  const onSeek = () => {
-    setTarget(null)
-    run.forgetStop()
+  const onStep = (step: number) => {
+    run.onStep(step)
+
+    if (clock) {
+      reachTarget(timeOfStep(clock, step))
+    }
   }
 
   return {
@@ -141,6 +170,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
     isStopping,
     switchStopping,
     target,
+    stop,
     hasStarted,
     goTo,
     step,
@@ -148,8 +178,9 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
     togglePlay,
     seekTo,
     onPlaying,
-    onTime,
-    onSeek,
+    onStep,
+    // the viewer's own keys and controls moved the clock
+    onSeek: leaveStop,
   }
 }
 
