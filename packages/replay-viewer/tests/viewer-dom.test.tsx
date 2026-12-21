@@ -250,6 +250,30 @@ describe('the handle', () => {
     expect(button('Play')).toBeDefined()
     expect(handle.current?.getCanvas()).toBeInstanceOf(HTMLCanvasElement)
   })
+
+  test('stays the same while it plays, so a page can keep it in state', () => {
+    const handles: Array<ReplayViewerHandle | null> = []
+
+    function Page() {
+      const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
+
+      handles.push(viewer)
+
+      return <MatchPlayer ref={setViewer} timeline={timeline} art={defaultArt} players={[]} defaultPlaying />
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root ??= createRoot(container)
+    act(() => root?.render(<Page />))
+    runFrames(5)
+
+    const shown = new Set(handles.filter((viewer) => viewer !== null))
+    const [viewer] = shown
+
+    expect(shown.size).toBe(1)
+    expect(viewer?.getStep()).toBeGreaterThan(0)
+  })
 })
 
 describe('playTo', () => {
@@ -358,6 +382,44 @@ describe('playTo', () => {
     const arrival = playTo(handle, 300)
 
     rerender({ ...props, step: 500 })
+
+    expect(await arrival).toBe('interrupted')
+  })
+
+  test('a page that steps back from a half step it shows rounded interrupts it', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+    let setPageStep: (step: number) => void = () => {}
+
+    function RoundingPage() {
+      const [step, setStep] = useState(50)
+
+      setPageStep = setStep
+
+      return (
+        <MatchPlayer
+          ref={handle}
+          timeline={timeline}
+          art={defaultArt}
+          players={[]}
+          step={step}
+          onStepChange={(next) => setStep(Math.round(next))}
+        />
+      )
+    }
+
+    container = document.createElement('div')
+    document.body.append(container)
+    root ??= createRoot(container)
+    act(() => root?.render(<RoundingPage />))
+
+    const arrival = playTo(handle, 100)
+
+    // 8 ms is half a step: the viewer is at 50.5 and the page shows 51
+    runFrames(2, 8)
+
+    expect(stepOf(handle)).toBe(51)
+
+    act(() => setPageStep(50))
 
     expect(await arrival).toBe('interrupted')
   })
@@ -737,7 +799,7 @@ test('a new timeline starts from its first step, paused', () => {
   expect(button('Play')).toBeDefined()
 })
 
-test('a speed the page sets off the list shows in the select, and one past 2x plays at 2x', () => {
+test('a speed the page sets off the list shows in the select, and one past 4x plays at 4x', () => {
   const { handle, rerender } = render({ speed: 0.75 })
   const select = container.querySelector<HTMLSelectElement>('select[aria-label="Speed"]')
 
@@ -747,8 +809,8 @@ test('a speed the page sets off the list shows in the select, and one past 2x pl
   act(() => handle.current?.play())
   runFrames(3)
 
-  expect(select?.value).toBe('2')
-  expect(stepOf(handle)).toBe(4)
+  expect(select?.value).toBe('4')
+  expect(stepOf(handle)).toBe(8)
 })
 
 test('a controlled step the page never moves stays where it is', () => {

@@ -1,7 +1,7 @@
 # @brawltome/replay-viewer
 
 A React component that plays a Brawlhalla match back from the [BrawlTome replay API](https://api.brawltome.app/docs),
-in the game's own art, with the game's camera, scrubbing, speeds from 0.25x to 2x and overlays.
+in the game's own art, with the game's camera, scrubbing, speeds from 0.25x to 4x and overlays.
 
 ## Install
 
@@ -76,7 +76,7 @@ The viewer keeps one size in every state.
 | `playerColors` | `Record<number, string>` | | a colour per `slot`, everywhere a player's colour shows, the `color` and `ownerColor` an art adapter gets included. Plain colours such as `#3987e5` or `rgb(…)`; `var(…)`, `currentColor`, `light-dark(…)` and values that don't parse keep the viewer's. A server render can't check a colour, so one the browser rejects renders differently on the server and the client |
 | `step`, `defaultStep`, `onStepChange` | `number` | first step | the step shown, 16 ms each; fractional between two |
 | `playing`, `defaultPlaying`, `onPlayingChange` | `boolean` | `false` | |
-| `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 2 |
+| `speed`, `defaultSpeed`, `onSpeedChange` | `number` | `1` | 0.25 to 4 |
 | `loop` | `boolean` | `false` | start again at the end |
 | `camera`, `defaultCamera`, `onCameraChange` | `'game' \| 'stage'` | `'game'` | the game's own camera, or the whole stage |
 | `overlays`, `defaultOverlays`, `onOverlaysChange` | `Partial<Overlays>` | `hud` on | see [Overlays](#overlays) |
@@ -101,7 +101,8 @@ them.
 ## Handle
 
 A ref gives the handle once the replay is ready to play, and `null` before: `play()`, `pause()`, `toggle()`,
-`seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `playTo(step, options)`, `getStep()` and `getCanvas()`.
+`seek(step)`, `seekTime(ms)`, `stepBy(steps)`, `playTo(step, options)`, `getStep()` and `getCanvas()`. It stays the same
+object until the ref is given `null`, so a page can keep it in state.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
@@ -118,7 +119,7 @@ is there. A step behind where it starts is landed on at once.
 It resolves `'arrived'` on the step, or `'interrupted'` when one of these comes first:
 
 - a seek, a pause, a frame step, another `playTo`, a new replay or the viewer going away;
-- a `step` or `playing` the page owns and moves by itself. The step passed back rounded to a whole step counts as
+- a `step` or `playing` the page owns and moves by itself. The step passed back through `Math.round` counts as
   the viewer's;
 - a `NaN` step, which moves nothing and also ends a `playTo` already running.
 
