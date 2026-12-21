@@ -1,7 +1,7 @@
 import type { MatchDetailContract, MatchInsights, Moment } from '@brawltome/contracts'
-import type { ReplayMarker, ReplayViewerHandle } from '@brawltome/replay-viewer'
+import type { ReplayAnswer, ReplayMarker, ReplayViewerHandle } from '@brawltome/replay-viewer'
 import { ReplayViewer } from '@brawltome/replay-viewer'
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
 import { PickedLead } from '../lead/PickedLead'
 import { slotColour } from '../match-styles'
@@ -12,13 +12,12 @@ import { ReviewTools } from '../review/ReviewTools'
 import { reviewMarksOf } from './review-marks'
 import type { TimeStore } from './time-store'
 import { createTimeStore, useStoreTime } from './time-store'
+import { useReplayAnswer } from './use-replay-answer'
 import { useReviewKeys } from './use-review-keys'
-import type { ViewerClock } from './use-viewer-review'
+import type { ViewerClock, ViewerReviewMode } from './use-viewer-review'
 import { stepOfTime, timeOfStep, useViewerReview } from './use-viewer-review'
-import { useViewerTimeline } from './use-viewer-timeline'
 import { useViewerWatch } from './use-viewer-watch'
-import { ViewerReviewCard } from './ViewerReviewCard'
-import { viewerAnswerOf, viewerMatchOf } from './viewer-answer'
+import { ViewerPanel } from './ViewerPanel'
 import { viewerTheme } from './viewer-theme'
 
 const besideStage = 'shrink-0 @max-[40rem]:hidden'
@@ -55,34 +54,13 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
   // state, not a ref, so a watch asked for before the replay is ready plays once it is
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
   const [time] = useState(createTimeStore)
-  const timeline = useViewerTimeline(match.timelinePath)
-  const matchInput = useMemo(() => viewerMatchOf(insights, match), [insights, match])
-  const clock = timeline.state === 'ready' ? timeline.timeline : null
+  const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
   const review = useViewerReview({ insights, selectedSlot, viewer, clock })
   const lanes = useMemo(() => lanePlayersOf(insights), [insights])
 
-  const answer = useMemo(
-    () => viewerAnswerOf(match.id, matchInput, timeline, art),
-    [match.id, matchInput, timeline, art],
-  )
-
-  const playerColors = useMemo(
-    () => Object.fromEntries(insights.summary.players.map((player) => [player.slot, slotColour(player.slot)])),
-    [insights],
-  )
-
-  const followStep = useCallback(
-    (step: number) => (clock ? time.set(timeOfStep(clock, step)) : undefined),
-    [clock, time],
-  )
-
-  const markers = useMemo(() => markersOf(review.stops, clock), [review.stops, clock])
-  const { release, stop, explained } = review
-  const drawOverlay = useMemo(() => reviewMarksOf(insights, stop, explained), [insights, stop, explained])
-
   const seekByHand = (timeMs: number) => {
     viewer?.seekTime(timeMs)
-    release(timeMs)
+    review.release(timeMs)
   }
 
   // play first, so the seek after it settles which stop a review heads for
@@ -96,16 +74,32 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
   useViewerWatch(frameRef, playFrom)
   useReviewKeys(frameRef, review)
 
-  const tools = (
-    <ReviewTools
-      isReview={review.isReview}
-      onReview={review.switchMode}
-      choices={review.choices}
-      scope={review.scope}
-      onScope={review.pickScope}
-      cameraMode={null}
-      onCameraMode={noCameraChange}
+  const panel = (
+    <ViewerPanel
+      insights={insights}
+      timeline={readTimeline}
+      selectedSlot={selectedSlot}
+      time={time}
+      review={review}
+      lanes={lanes}
+      onSeek={seekByHand}
     />
+  )
+
+  const stage = (
+    <div ref={frameRef}>
+      <ViewerStage
+        ref={setViewer}
+        answer={answer}
+        playerColors={playerColors}
+        insights={insights}
+        clock={clock}
+        time={time}
+        review={review}
+      >
+        {panel}
+      </ViewerStage>
+    </div>
   )
 
   const lead = (isUpright: boolean) => (
@@ -118,30 +112,64 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
     />
   )
 
-  const stage = (
-    <div ref={frameRef}>
-      <Viewer
-        ref={setViewer}
-        replay={answer}
-        playerColors={playerColors}
-        onStepChange={followStep}
-        markers={markers}
-        activeMarker={stop?.key}
-        drawOverlay={drawOverlay}
-        onMarkerSelect={review.pickMarker}
-        onSeek={(step) => (clock ? release(timeOfStep(clock, step)) : undefined)}
-        onPlayingChange={review.onPlaying}
-        style={viewerTheme}
-      >
-        {review.isReview ? <ViewerReviewCard review={review} lanes={lanes} /> : null}
-      </Viewer>
-    </div>
+  return (
+    <ReplaySection tools={<ViewerTools review={review} />}>
+      <StageBesideLead stage={stage} lead={lead} />
+    </ReplaySection>
+  )
+}
+
+type ViewerStageProps = {
+  ref: Ref<ReplayViewerHandle>
+  answer: ReplayAnswer | undefined
+  playerColors: Record<number, string>
+  insights: MatchInsights
+  clock: ViewerClock | null
+  time: TimeStore
+  review: ViewerReviewMode
+  children: ReactNode
+}
+
+function ViewerStage({ ref, answer, playerColors, insights, clock, time, review, children }: ViewerStageProps) {
+  const { release, stop, explained } = review
+  const markers = useMemo(() => markersOf(review.stops, clock), [review.stops, clock])
+  const drawOverlay = useMemo(() => reviewMarksOf(insights, stop, explained), [insights, stop, explained])
+
+  const followStep = useCallback(
+    (step: number) => (clock ? time.set(timeOfStep(clock, step)) : undefined),
+    [clock, time],
   )
 
   return (
-    <ReplaySection tools={tools}>
-      <StageBesideLead stage={stage} lead={lead} />
-    </ReplaySection>
+    <Viewer
+      ref={ref}
+      replay={answer}
+      playerColors={playerColors}
+      onStepChange={followStep}
+      markers={markers}
+      activeMarker={stop?.key}
+      drawOverlay={drawOverlay}
+      onMarkerSelect={review.pickMarker}
+      onSeek={(step) => (clock ? release(timeOfStep(clock, step)) : undefined)}
+      onPlayingChange={review.onPlaying}
+      style={viewerTheme}
+    >
+      {children}
+    </Viewer>
+  )
+}
+
+function ViewerTools({ review }: { review: ViewerReviewMode }) {
+  return (
+    <ReviewTools
+      isReview={review.isReview}
+      onReview={review.switchMode}
+      choices={review.choices}
+      scope={review.scope}
+      onScope={review.pickScope}
+      cameraMode={null}
+      onCameraMode={noCameraChange}
+    />
   )
 }
 
