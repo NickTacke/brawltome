@@ -1,6 +1,6 @@
 // the game's camera (Camera.hx in its code, the class `_-M2v` in 11.00), worked out from a replay line: the rectangle of
-// the level it shows at each step. no Node APIs. the README's "The camera" lists each rule with where it is in the
-// game's code; the offsets below are into `_-M2v._-452`, its update, as `bhnative dump --code` prints it
+// the level it shows at each step. no Node APIs. CAMERA below has each rule with where it is in the game's code; the
+// offsets are into `_-M2v._-452`, its update, as `bhnative dump --code` prints it
 //
 // the update runs once per drawn frame, after that frame's steps, and only when a step ran (`_-D5k._-F4J` calls it
 // with the last step's time; it returns at once for a time it has seen, 0x0149). its rates are per update, not per
