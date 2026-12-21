@@ -116,8 +116,8 @@ A ref gives the handle once the replay is ready to play, and `null` before: `pla
 with the last `options.slowMs` of match time at 0.3 of the speed. Both steps are clamped to the match, and `loop` waits
 until it is there. It resolves `'arrived'` on the step, or `'interrupted'` when a seek, a pause, a frame step, another
 `playTo`, a new replay or the viewer going away comes first; so does a `step` or `playing` the page owns and moves by
-itself (a step passed back within one step, such as rounded, counts as the viewer's). Playing on or changing the
-speed keeps it going. A step behind where it starts is landed on at once. A `NaN` step moves nothing and resolves
+itself (the step passed back rounded to a whole step counts as the viewer's). Playing on or changing the speed
+keeps it going. A step behind where it starts is landed on at once. A `NaN` step moves nothing and resolves
 `'interrupted'`, ending a `playTo` already running.
 
 ```tsx

@@ -135,6 +135,12 @@ function usePlayTarget(resetKey: unknown) {
   return { targetRef, settle }
 }
 
+// the step a page shows is the one the viewer moved to, as is, or rounded as a page that keeps whole steps passes it
+// back; any other is one the page moved to itself
+function isOwnStep(shown: number, movedTo: number): boolean {
+  return Math.abs(shown - movedTo) <= 0.5
+}
+
 export function usePlayback(options: PlaybackOptions): Playback {
   const { timeline, loop = false, resetKey = timeline } = options
   const defaultStep = options.defaultStep ?? timeline.startStep
@@ -162,8 +168,7 @@ export function usePlayback(options: PlaybackOptions): Playback {
   useIsomorphicLayoutEffect(() => {
     stepRef.current = step
 
-    // a page may pass the step back rounded; a whole step off is one it moved itself
-    if (!(Math.abs(step - movedToRef.current) < 1)) {
+    if (!isOwnStep(step, movedToRef.current)) {
       settle('interrupted')
     }
   }, [step, settle])
@@ -197,13 +202,16 @@ export function usePlayback(options: PlaybackOptions): Playback {
       return
     }
 
+    // a page that passes the step back rounded would hold the clock on the rounded step, so it counts on from the
+    // step it moved to
+    const from = isOwnStep(stepRef.current, movedToRef.current) ? movedToRef.current : stepRef.current
     const target = targetRef.current
-    const pace = speed * rateTowards(target, stepRef.current)
+    const pace = speed * rateTowards(target, from)
     // heading for a target, the clock stops at the end instead of wrapping past it
-    const next = nextStep(timeline, stepRef.current, elapsedMs, pace, loop && target === null)
+    const next = nextStep(timeline, from, elapsedMs, pace, loop && target === null)
 
     // the first frame after play has no time behind it
-    if (next.step === stepRef.current && !next.isAtEnd) {
+    if (next.step === from && !next.isAtEnd) {
       return
     }
 

@@ -361,7 +361,7 @@ describe('playTo', () => {
     expect(await arrival).toBe('interrupted')
   })
 
-  test('a page that passes its step back rounded still arrives', async () => {
+  test('a page that passes its step back rounded plays at the real speed and still arrives', async () => {
     const handle = createRef<ReplayViewerHandle>()
 
     function RoundingPage() {
@@ -384,12 +384,21 @@ describe('playTo', () => {
     root ??= createRoot(container)
     act(() => root?.render(<RoundingPage />))
 
-    const arrival = playTo(handle, 100)
+    // 7 ms frames move under half a step each, which rounding alone would throw away
+    act(() => handle.current?.play())
+    runFrames(161, 7)
 
-    runFrames(80, 10)
+    // 160 frames of 7 ms are 70 steps
+    expect(stepOf(handle)).toBe(120)
+
+    act(() => handle.current?.pause())
+
+    const arrival = playTo(handle, 170, { slowMs: 500 })
+
+    runFrames(300, 7)
 
     expect(await arrival).toBe('arrived')
-    expect(stepOf(handle)).toBe(100)
+    expect(stepOf(handle)).toBe(170)
   })
 
   test('a page that owns playing and pauses interrupts it', async () => {
