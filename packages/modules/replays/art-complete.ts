@@ -165,7 +165,7 @@ async function readPredrawIndex(
 
   if (missing.length > 0) {
     return {
-      reason: `the art bucket lacks ${missing.length} sets or merged groups ${path} names, such as ${missing[0]}`,
+      reason: `the art bucket lacks ${missing.length} files ${path} names, such as ${missing[0]}`,
     }
   }
 

@@ -63,6 +63,24 @@ describe('readSetIndex', () => {
     })
   })
 
+  test('names each effect drawn ahead, so the index waits for them as for its sets', () => {
+    const effect = `art/${'f'.repeat(32)}.json`
+    const index = fakeSetIndex('11.00', [skinSet, classSet])
+
+    expect(readSetIndex({ ...index, effects: { 'SFX_Fists.swf:a_Punch': effect } })).toMatchObject({
+      sets: [skinSet, classSet, effect],
+    })
+  })
+
+  test('refuses effects that are not art files by symbol', () => {
+    const index = fakeSetIndex('11.00', [skinSet, classSet])
+
+    expect(readSetIndex({ ...index, effects: [skinSet] })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, effects: { a_Punch: 'sets/x.json' } })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, effects: { a_Punch: 'nothing to draw' } })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, effects: { a_Punch: 7 } })).toHaveProperty('reason')
+  })
+
   test('refuses merged groups that are not groups of its own class sets', () => {
     const merge = `art/${'e'.repeat(32)}.json`
     const index = fakeSetIndex('11.00', [skinSet, classSet])
