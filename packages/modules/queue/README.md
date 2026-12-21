@@ -90,7 +90,8 @@ If the job saves results of its own, those tables go in the owner's migrations.
 1. Add the contract in `packages/modules/<owner>/jobs/<kind>-contract.ts`: the kind, its work classes and
    `parsePayload`. If a request reserves the job with `reserveForAdmission` before it is admitted, also set
    `reservesAdmission: true`. The worker then activates a reservation whose request died after admission, and the
-   kind's admission dead-letter series are always reported.
+   kind's admission dead-letter series are always reported. If the payload's `cohort` field names background groups
+   that alerts must tell apart, list them in `cohorts` and in `operationCohort` in `packages/telemetry`.
 2. Add the job in `jobs/<kind>-job.ts`, as `create<Name>Job(dependencies)` returning `defineJob({ ...contract,
    failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If the job can die after saving its
    result, give it `effectState` and return `acknowledged` once the result is final, so the next claim finishes the job
@@ -101,13 +102,13 @@ If the job saves results of its own, those tables go in the owner's migrations.
    The worker refuses to start when its jobs and the contracts differ. If the owner doesn't use the queue yet, add
    `queue` to its `dependsOn` and to `capabilityDependencies` in `tooling/architecture/src/current-policy.ts`.
 4. Make sure the kind fits in the dead-letter metric. `operation_dead_letters` is at 148 of its 256 series (22 kinds
-   across 6 work classes, 12 admission series, and 4 for the player refresh cohorts) and a kind adds 6. Dropped series
-   break the dead-letter alert, so check the limit in `createTelemetry` first. A test in
-   `apps/api/tests/refresh-operations.postgres.test.ts` fails when the API and worker telemetry drops a contract's
-   series.
+   across 6 work classes, 12 admission series, and 4 for the player refresh cohorts). A kind adds 6, plus one for each
+   of its `cohorts` in each of its work classes. Dropped series break the dead-letter alert, so check the limit in
+   `createTelemetry` first. A test in `apps/api/tests/refresh-operations.postgres.test.ts` fails when the API and
+   worker telemetry drops a contract's series.
 5. Test it with `runJobOnce` from `@brawltome/queue/testing`.
 6. Ship that. A new kind's job has to ship one release before anything writes that kind. During a deploy the old worker
    is still claiming, and it dead-letters a kind it doesn't know.
 7. In the next release, start writing it: a call to `acceptOperation`, or a planner in
-   `apps/api/src/worker/planners.ts` if it runs on a schedule. A scheduled job also goes in `scheduledKinds` in
-   `domain/queue-telemetry.ts`, or `schedule_lateness_ms` never reports it.
+   `apps/api/src/worker/planners.ts` if it runs on a schedule. A scheduled job's contract also sets
+   `scheduled: true`, or `schedule_lateness_ms` never reports it.

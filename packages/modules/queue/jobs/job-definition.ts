@@ -92,6 +92,10 @@ export type JobContract<Payload> = {
   // days a succeeded operation of this kind is kept before the retention planner deletes it; absent keeps it forever
   keepSucceededDays?: number
   reservesAdmission?: true
+  // runs on a schedule, so telemetry reports its schedule lateness
+  scheduled?: true
+  // the background groups a payload's cohort field may name; telemetry splits the kind's dead letters by them
+  cohorts?: readonly string[]
 }
 
 export type JobDefinition<Payload> = JobContract<Payload> & {

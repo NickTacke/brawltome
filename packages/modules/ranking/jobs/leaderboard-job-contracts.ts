@@ -9,7 +9,13 @@ import { validateLeaderboardDeepCrawlPayload, validateLeaderboardOperationPayloa
 export function leaderboardCollectionContract(
   kind: LeaderboardOperationKind,
 ): JobContract<LeaderboardOperationPayload> {
-  return { kind, workClasses: ['leaderboard'], parsePayload: validateLeaderboardOperationPayload, keepSucceededDays: 7 }
+  return {
+    kind,
+    workClasses: ['leaderboard'],
+    parsePayload: validateLeaderboardOperationPayload,
+    keepSucceededDays: 7,
+    scheduled: true,
+  }
 }
 
 export const leaderboardDeepCrawlContract: JobContract<LeaderboardDeepCrawlPayload> = {
@@ -17,4 +23,5 @@ export const leaderboardDeepCrawlContract: JobContract<LeaderboardDeepCrawlPaylo
   workClasses: ['leaderboard'],
   parsePayload: validateLeaderboardDeepCrawlPayload,
   keepSucceededDays: 7,
+  scheduled: true,
 }

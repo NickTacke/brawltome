@@ -153,7 +153,7 @@ const workClass = [
   'maintenance',
 ] as const
 
-// the background group an operation's payload names, the queue's operationCohorts, so alerts can tell them apart
+// the player refresh contract's cohorts and 'none', so alerts can tell the background groups apart
 const operationCohort = ['none', 'recently-viewed', 'ranked-coverage'] as const
 
 // the coverage bands of the player module's rankedCoveragePolicy
