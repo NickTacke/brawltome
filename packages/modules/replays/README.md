@@ -30,7 +30,8 @@ match somebody waits on.
 ## What it exposes
 
 - Site uploads and the match pages' procedures (`api/procedures.ts`), and the worker's claim and complete through
-  `createReplayJobs`.
+  `createReplayJobs`. A match page gets its match's full timeline in the replay API's shape (`match-timeline.ts`),
+  the same copy the replay API keeps for that file and build, for the replay viewer to play.
 - For the replay API: `readReplayFile`, `storeReplayFile`, `queueExtract` and `trackReplayFile` to take a file,
   `listPendingExtracts` and `readExtract` to say where files stand, `readReplayData` for the trimmed result and
   `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. Both

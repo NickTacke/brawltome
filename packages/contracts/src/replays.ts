@@ -107,6 +107,8 @@ export const matchDetailSchema = matchSummarySchema
     art: matchArtSchema,
     // where the site serves the match's trimmed timeline for playback; null whenever insights are
     playbackPath: z.string().nullable(),
+    // where the site serves the match's full timeline in the replay api's shape; null for a match without one
+    timelinePath: z.string().nullable(),
   })
   .strict()
   .meta({ id: 'MatchDetail' })

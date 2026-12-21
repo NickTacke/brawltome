@@ -101,6 +101,7 @@ describe('oRPC router built from a module list', () => {
       'myMatches',
       'replayFile',
       'playback',
+      'timeline',
       'mine',
     ])
 

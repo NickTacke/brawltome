@@ -8,6 +8,7 @@ import { call, ORPCError } from '@orpc/server'
 import { createReplayProcedures } from '../api/procedures'
 import { replaysModule } from '../index'
 import { claimJob, completeJob } from '../jobs'
+import { REPLAY_TIMELINE_TRIM } from '../keys'
 import { uploadReplays } from '../upload'
 import { insightLine } from './fixtures/insight-lines'
 import { makeLine } from './fixtures/lines'
@@ -338,6 +339,49 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(await errorCode(call(procedures.playback, olderInput, visitor()))).toBe('NOT_FOUND')
   })
 
+  test('timeline gives the full timeline in the replay api shape, kept with the replay api copy', async () => {
+    const matchId = await insightMatch()
+
+    const match = await call(procedures.match, { id: matchId }, visitor())
+
+    expect(match.timelinePath).toBe(`/match/${matchId}/timeline/dev-1/${REPLAY_TIMELINE_TRIM}`)
+
+    const input = { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM }
+    const answer = await call(procedures.timeline, input, visitor())
+    const timeline = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(await answer.body.bytes())))
+
+    const [row] = await database.sql<
+      Array<{ digest: string }>
+    >`SELECT digest FROM replays.matches WHERE id = ${matchId}`
+
+    expect(answer.headers).toEqual({ 'x-replays-open': 'true' })
+    expect(timeline).toMatchObject({ build: 'dev-1', stepMs: 16, startStep: 375 })
+    expect(timeline).toHaveProperty('events')
+
+    const key = `replay-timeline/${row?.digest.replace(/^sha256:/, '')}/dev-1/${REPLAY_TIMELINE_TRIM}.json.gz`
+
+    expect(objectStore.keys()).toContain(key)
+  })
+
+  test('timeline answers NOT_FOUND for another build or trim, and a match without one has no path', async () => {
+    const matchId = await insightMatch()
+
+    for (const input of [
+      { id: matchId, build: 'dev-0', version: REPLAY_TIMELINE_TRIM },
+      { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM - 1 },
+    ]) {
+      expect(await errorCode(call(procedures.timeline, input, visitor()))).toBe('NOT_FOUND')
+    }
+
+    await database.sql`UPDATE replays.matches SET has_timeline = false WHERE id = ${matchId}`
+
+    expect((await call(procedures.match, { id: matchId }, visitor())).timelinePath).toBeNull()
+
+    const input = { id: matchId, build: 'dev-1', version: REPLAY_TIMELINE_TRIM }
+
+    expect(await errorCode(call(procedures.timeline, input, visitor()))).toBe('NOT_FOUND')
+  })
+
   test('mine lists the visitor’s uploads with their state', async () => {
     const { account, sessionToken } = await signIn()
 
@@ -383,6 +427,14 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(await errorCode(call(closed.playback, playable, visitor(visitorSession)))).toBe('NOT_FOUND')
 
     expect((await call(closed.playback, playable, visitor(operator.sessionToken))).headers).toEqual({
+      'x-replays-open': 'false',
+    })
+
+    const fullTimeline = { ...playable, version: REPLAY_TIMELINE_TRIM }
+
+    expect(await errorCode(call(closed.timeline, fullTimeline, visitor(visitorSession)))).toBe('NOT_FOUND')
+
+    expect((await call(closed.timeline, fullTimeline, visitor(operator.sessionToken))).headers).toEqual({
       'x-replays-open': 'false',
     })
 

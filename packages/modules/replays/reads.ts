@@ -11,6 +11,7 @@ import { winningSlots } from './match-result'
 import type { StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import { summaryOf } from './match-summary'
+import { matchTimelinePathOf } from './match-timeline'
 import type { ReplaysDeps } from './model'
 import { playbackPathOf } from './playback'
 import { storedRejection } from './rejection'
@@ -69,6 +70,8 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
   const insights = await insightsOrNull(deps, row)
   // the page only plays back the matches it has insights for
   const playbackPath = insights ? playbackPathOf(row) : null
+  // the replay viewer plays any match with a timeline, insights or not
+  const timelinePath = row.timelineKey && row.hasTimeline ? matchTimelinePathOf(row) : null
 
   const winners = winningSlots(players, row.hasTeams)
   const pictures = await deps.mapPictures([row])
@@ -87,6 +90,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
     insights,
     art: await artFor(deps, row),
     playbackPath,
+    timelinePath,
   }
 }
 

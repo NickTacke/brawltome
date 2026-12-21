@@ -401,26 +401,38 @@ export async function readReplayTimeline(
     return { status: 'not-done' }
   }
 
-  const key = replayTimelineKey(digest, stored.build, REPLAY_TIMELINE_TRIM)
+  const gzipped = await readTrimmedTimeline(deps, { digest, build: stored.build, lineKey: stored.lineKey })
+
+  return gzipped ? { status: 'done', gzipped } : { status: 'no-timeline' }
+}
+
+export type TimelineLine = { digest: string; build: string; lineKey: string }
+
+// the timeline of one stored line, trimmed on the first read and kept per build; null when the line has none
+export async function readTrimmedTimeline(
+  deps: Pick<ReplaysDeps, 'objectStore' | 'logger'>,
+  line: TimelineLine,
+): Promise<Uint8Array | null> {
+  const key = replayTimelineKey(line.digest, line.build, REPLAY_TIMELINE_TRIM)
   const kept = await deps.objectStore.get(key)
 
   if (kept) {
-    return { status: 'done', gzipped: kept }
+    return kept
   }
 
   // a custom room's line is small, so reading it again on each request costs little
-  const logDropped = droppedLogger(deps.logger, { digest, build: stored.build })
-  const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, stored.lineKey), stored.build, logDropped)
+  const logDropped = droppedLogger(deps.logger, { digest: line.digest, build: line.build })
+  const timeline = trimReplayTimeline(await readStoredLine(deps.objectStore, line.lineKey), line.build, logDropped)
 
   if (!timeline) {
-    return { status: 'no-timeline' }
+    return null
   }
 
   const gzipped = gzipJson(timeline)
 
   await deps.objectStore.put(key, gzipped, 'application/gzip')
 
-  return { status: 'done', gzipped }
+  return gzipped
 }
 
 // a partner reads a null field as an older parser, a missing launch as no hit and a missing cast as no move, so what
