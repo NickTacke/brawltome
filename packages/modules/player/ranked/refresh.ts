@@ -1,4 +1,5 @@
-import type { CanonicalRankedEffect, PostgresRankedPlayers } from './postgres'
+import type { PostgresRankedPlayers } from '../db/postgres-ranked-players'
+import type { CanonicalRankedEffect } from '../db/ranked-write'
 import type { V0RankedSnapshot } from './source'
 import { decodeV0RankedSnapshot } from './source'
 
