@@ -5,24 +5,46 @@ import { join } from 'node:path'
 const sourceRoot = join(import.meta.dir, '../src')
 
 // small uppercase is only for labels that sit on numbers: column headers, stat labels, tags and hex values
-const filesWithSmallCaps = [
+// these files hold those label styles, and code that wants small caps imports smallCaps or statLabel from player-styles
+const filesWithSmallCaps = new Set([
   'components/guild/MemberTable.tsx',
   'components/home/RankedTable.tsx',
   'components/match/lead/LeadPanel.tsx',
   'components/MobileMenu.tsx',
   'components/player/player-styles.ts',
   'components/theme/ThemeEditor.tsx',
+])
+
+const casePatterns = [
+  // the class inside a string, so a comment that mentions the word is fine
+  /['"`][^'"`]*\buppercase\b[^'"`]*['"`]/,
+  /text-transform:\s*uppercase/,
+  // capitals typed into jsx text, such as >WIN RATE:<, acronyms of three letters stay allowed
+  />\s*[A-Z]{2,}(?: [A-Z]{2,})+:?\s*</,
+  />\s*[A-Z]{4,}:?\s*</,
 ]
 
-function filesUsingUppercase(): string[] {
+function sourceFiles(): string[] {
   const entries = readdirSync(sourceRoot, { recursive: true, encoding: 'utf8' })
-  const sourceFiles = entries.filter((entry) => /\.tsx?$/.test(entry))
 
-  return sourceFiles.filter((entry) => /\buppercase\b/.test(readFileSync(join(sourceRoot, entry), 'utf8'))).sort()
+  return entries.filter((entry) => /\.(tsx?|css)$/.test(entry))
+}
+
+function uppercaseOutsideLabels(path: string): string[] {
+  if (filesWithSmallCaps.has(path)) {
+    return []
+  }
+
+  const lines = readFileSync(join(sourceRoot, path), 'utf8').split('\n')
+
+  return lines
+    .map((line, index) => ({ line, lineNumber: index + 1 }))
+    .filter(({ line }) => casePatterns.some((pattern) => pattern.test(line)))
+    .map(({ line, lineNumber }) => `${path}:${lineNumber}: ${line.trim()}`)
 }
 
 describe('letter case', () => {
   test('keeps small uppercase to labels on numbers, everything else is sentence case', () => {
-    expect(filesUsingUppercase()).toEqual([...filesWithSmallCaps].sort())
+    expect(sourceFiles().flatMap(uppercaseOutsideLabels)).toEqual([])
   })
 })
