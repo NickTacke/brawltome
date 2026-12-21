@@ -84,10 +84,10 @@ export function readArtFormat(animsPath: string): number | null {
   return format === undefined ? null : Number(format)
 }
 
-// null for a bundle from before render --sets and predraw merge, whose worker then gets no predraw job and no set
-// index: its predraw would end before the merged class groups an index names
+// null for a bundle from before render --sets, predraw merge and the effects drawn ahead, whose worker then gets no
+// predraw job and no set index: its predraw would end before the files an index names
 export function readSetFormat(animsPath: string): number | null {
-  const names = ['predraw-draw.ts', 'predraw-merge.ts', 'export-sets.ts']
+  const names = ['predraw-draw.ts', 'predraw-merge.ts', 'predraw-effects.ts', 'export-sets.ts']
   const scripts = names.map((name) => join(animsPath, 'scripts', name))
 
   if (!scripts.every((script) => existsSync(script))) {

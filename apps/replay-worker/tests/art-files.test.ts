@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { isSetIndexPath, readIndexMerges, readIndexSets } from '../src/art-files'
-import { fakeMerge, fakeSetIndex, fakeSets } from './fake-export'
+import { fakeDrawnAhead, fakeMerge, fakeSetIndex, fakeSets } from './fake-export'
 
 describe('a set index', () => {
   let root: string
@@ -24,12 +24,18 @@ describe('a set index', () => {
     return path
   }
 
-  test('names every set once, without the rows that need none', () => {
+  test('names every set and effect once, without the rows that need none', () => {
     const index = JSON.parse(fakeSetIndex('11.00').text)
 
     index.weaponSkins['5'] = fakeSets[0]
 
-    expect(readIndexSets(indexFile(JSON.stringify(index)))).toEqual(fakeSets)
+    expect(readIndexSets(indexFile(JSON.stringify(index)))).toEqual(fakeDrawnAhead)
+  })
+
+  test('names no effects when it was named before them', () => {
+    const index = JSON.parse(fakeSetIndex('11.00').text)
+
+    expect(readIndexSets(indexFile(JSON.stringify({ ...index, effects: undefined })))).toEqual(fakeSets)
   })
 
   test('is refused when it is not an index, or names a set outside the store layout', () => {
@@ -37,6 +43,8 @@ describe('a set index', () => {
 
     expect(readIndexSets(indexFile('not json'))).toBeNull()
     expect(readIndexSets(indexFile(JSON.stringify({ ...index, classes: undefined })))).toBeNull()
+    expect(readIndexSets(indexFile(JSON.stringify({ ...index, effects: 'none' })))).toBeNull()
+    expect(readIndexSets(indexFile(JSON.stringify({ ...index, effects: { a_Punch: 'nothing to draw' } })))).toBeNull()
     expect(readIndexSets(indexFile(JSON.stringify({ ...index, skins: { '1': '../../etc/passwd' } })))).toBeNull()
     expect(readIndexSets(indexFile(JSON.stringify({ ...index, classes: { Unarmed: 'Idle' } })))).toBeNull()
     expect(readIndexSets(indexFile(JSON.stringify({ ...index, classes: { Unarmed: { Idle: 7 } } })))).toBeNull()

@@ -8,6 +8,7 @@ import { createExporter } from '../src/art-export'
 import type { ArtRunnerDeps } from '../src/art-runner'
 import { ArtRunner } from '../src/art-runner'
 import {
+  fakeDrawnAhead,
   fakeGameFile,
   fakeGroups,
   fakeMap,
@@ -844,7 +845,7 @@ describe('the art runner', () => {
         'predraw draw',
         'unlimit',
         'missing',
-        ...setFiles(fakeSets).map(() => 'put'),
+        ...setFiles(fakeDrawnAhead).map(() => 'put'),
         'missing',
         'predraw merge',
         'missing',
@@ -855,24 +856,25 @@ describe('the art runner', () => {
       ])
 
       expect(argsOf('predraw name')).toContain('11.00')
+      expect(argsOf('predraw name').join(' ')).toContain('--effect-pixels-per-unit 0.6')
       expect(argsOf('predraw draw')).not.toContain('--check')
       expect(argsOf('predraw draw').join(' ')).toContain('--shard 1/1')
 
       const folders = received.puts.map((path) => path.slice(0, path.indexOf('/')))
 
-      const sheets = setFiles(fakeSets)
+      const sheets = setFiles(fakeDrawnAhead)
         .filter((path) => path.startsWith('sheets/'))
         .map(() => 'sheets')
 
-      expect(folders).toEqual([...sheets, ...fakeSets.map(() => 'art'), 'art', 'sets'])
+      expect(folders).toEqual([...sheets, ...fakeDrawnAhead.map(() => 'art'), 'art', 'sets'])
       expect(received.puts.slice(-2)).toEqual([fakeMerge, index.path])
-      expect(received.puts.sort()).toEqual([...setFiles(fakeSets), fakeMerge, index.path].sort())
+      expect(received.puts.sort()).toEqual([...setFiles(fakeDrawnAhead), fakeMerge, index.path].sort())
       expect(new TextDecoder().decode(bucket.get(index.path))).toBe(index.text)
       expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
     })
 
     test('run again, draws and sends only the sets the art bucket lacks', async () => {
-      const [drawnSet, ...rest] = fakeSets as [string, ...string[]]
+      const [drawnSet, ...rest] = fakeDrawnAhead as [string, ...string[]]
 
       for (const path of setFiles([drawnSet])) {
         storedJson(path, {})
@@ -889,7 +891,7 @@ describe('the art runner', () => {
     test('run again after the class sets were sent, merges from them and sends only the merged group', async () => {
       const classSets = fakeSets.slice(2)
 
-      for (const path of setFiles(fakeSets)) {
+      for (const path of setFiles(fakeDrawnAhead)) {
         storedJson(path, { sheets: [path] })
       }
 
@@ -904,7 +906,7 @@ describe('the art runner', () => {
     })
 
     test('a merged group already in the art bucket is not merged again, and its class sets stay up there', async () => {
-      for (const path of [...setFiles(fakeSets), fakeMerge]) {
+      for (const path of [...setFiles(fakeDrawnAhead), fakeMerge]) {
         storedJson(path, {})
       }
 
@@ -918,7 +920,7 @@ describe('the art runner', () => {
     })
 
     test('a draw that fails some sets sends the ones it drew, but no merged group or index, and fails the job', async () => {
-      const [failed, ...drawn] = [...fakeSets].reverse() as [string, ...string[]]
+      const [failed, ...drawn] = [...fakeDrawnAhead].reverse() as [string, ...string[]]
 
       nextJob = { kind: 'predraw', patch: '11.03' }
 
@@ -929,7 +931,7 @@ describe('the art runner', () => {
       expect(received.results).toEqual([])
 
       expect(received.failures).toEqual([
-        { code: 'export-failed', message: `predraw draw failed 1 sets: failed ${failed} a piece needs 24 colours` },
+        { code: 'export-failed', message: `predraw draw failed 1 files: failed ${failed} a piece needs 24 colours` },
       ])
     })
 
@@ -938,13 +940,13 @@ describe('the art runner', () => {
 
       await runner({ setFormat: 4 }).runOnce()
 
-      expect(received.puts.sort()).toEqual(setFiles(fakeSets).sort())
+      expect(received.puts.sort()).toEqual(setFiles(fakeDrawnAhead).sort())
       expect(received.results).toEqual([])
 
       expect(received.failures).toEqual([
         {
           code: 'export-failed',
-          message: `predraw merge failed 1 merged groups: failed ${fakeMerge} a_Body is in two of its class sets`,
+          message: `predraw merge failed 1 files: failed ${fakeMerge} a_Body is in two of its class sets`,
         },
       ])
     })
@@ -964,7 +966,7 @@ describe('the art runner', () => {
     })
 
     test('a draw past its timeout sends the set it finished, but no index, and fails the job', async () => {
-      const [finished] = fakeSets as [string, string, string]
+      const [finished] = fakeDrawnAhead as [string, string, string]
 
       nextJob = { kind: 'predraw', patch: '11.01' }
 

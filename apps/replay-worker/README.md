@@ -15,16 +15,16 @@ packs first and map files last, since the api refuses a map file before the shee
 the export draws, only `REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export has the memory. The worker
 never holds storage keys.
 
-With a bundle that has `render --sets` and `predraw merge` (brawlhalla-anims cc00fda or later), the worker reports
-the sets' format with each claim, and the api hands it two more things:
+With a bundle that has `render --sets`, `predraw merge` and effects drawn ahead (brawlhalla-anims a6915aa or
+later), the worker reports the sets' format with each claim, and the api hands it two more things:
 
-- A predraw job draws a patch's pre-drawn sets. It runs `predraw name`, asks which sets the art bucket lacks, runs
-  `predraw draw --shard 1/1` with those in `--have`, and sends the sheets, then the set files. Then `predraw merge`
-  writes the index's merged class groups from the class sets, after downloading those an earlier run sent, and the
-  worker sends them and the index once every set and merged group it names is stored. A match's manifest names a
-  merged group in place of its class sets, so a merge that exits 3 fails the job and the patch gets no index. A draw
-  that fails some sets or runs out of time still sends the sets it finished, so running the job again draws only the
-  rest. The api keeps the index as the patch's once the job ends.
+- A predraw job draws a patch's pre-drawn sets and effects. It runs `predraw name`, with the class sets and effects at
+  half a skin's pixels, asks which files the art bucket lacks, runs `predraw draw --shard 1/1` with those it has in
+  `--have`, and sends the sheets, then the set and effect files. Then `predraw merge` writes the index's merged class
+  groups from the class sets, after downloading those an earlier run sent, and the worker sends them and the index once
+  every file it names is stored. A merge that exits 3 fails the job and the patch gets no index. A draw that fails some
+  files or runs out of time still sends those it finished, so running the job again draws only the rest. The api keeps
+  the index as the patch's once the job ends.
 - A match job of a patch with an index in the worker's set format, switched on for that patch, carries the index's
   path. The worker downloads it and runs `plan --sets` and `render --sets`, which name the players' sets instead of
   drawing them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Otherwise the worker

@@ -91,7 +91,8 @@ export function readStoreMaps(store: string): ArtMap[] {
 // the index's words for a row that needs no set of its own
 const NOT_A_SET: ReadonlySet<unknown> = new Set(['nothing to draw', 'draw per look'])
 
-// SetIndex in the export's src/format.ts; null when the file isn't an index or names a set outside the store layout
+// every set and effect the index names (SetIndex in the export's src/format.ts); an index named before effects has
+// none. null when the file isn't an index or names one outside the store layout
 export function readIndexSets(indexFile: string): string[] | null {
   let index: unknown
 
@@ -105,8 +106,14 @@ export function readIndexSets(indexFile: string): string[] | null {
     return null
   }
 
+  const effects = index.effects ?? {}
+
+  if (!isRecord(effects)) {
+    return null
+  }
+
   const names = [...Object.values(index.skins), ...Object.values(index.weaponSkins), ...classSetNames(index.classes)]
-  const sets = names.filter((name) => !NOT_A_SET.has(name))
+  const sets = [...names.filter((name) => !NOT_A_SET.has(name)), ...Object.values(effects)]
 
   if (!sets.every(isSetPath)) {
     return null
