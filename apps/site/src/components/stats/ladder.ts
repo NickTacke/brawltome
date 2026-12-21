@@ -1,5 +1,11 @@
 import { ratingBands } from '../player/player-format'
-import type { Ladder } from './stats-data'
+import type { Ladders, RegionChoice } from './stats-regions'
+
+type RegionLadder = Ladders['ladders'][number]
+export type LadderMode = RegionLadder['mode']
+
+// one entry per 10 elo from 200 up, the last one holds everyone above
+export type Ladder = Pick<RegionLadder, 'players' | 'games' | 'wins'>
 
 export const lowestRating = 200
 
@@ -16,6 +22,20 @@ export type LadderTier = { name: string; colour: string; players: number; winRat
 
 export function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0)
+}
+
+function addUp(columns: number[][]): number[] {
+  return (columns[0] ?? []).map((_, step) => sum(columns.map((column) => column[step] ?? 0)))
+}
+
+export function ladderOf({ ladders }: Ladders, mode: LadderMode, choice: RegionChoice): Ladder {
+  const shown = ladders.filter(({ mode: of, region }) => of === mode && (choice === 'all' || region === choice))
+
+  return {
+    players: addUp(shown.map(({ players }) => players)),
+    games: addUp(shown.map(({ games }) => games)),
+    wins: addUp(shown.map(({ wins }) => wins)),
+  }
 }
 
 export function tierAt(rating: number): (typeof ratingBands)[number] {

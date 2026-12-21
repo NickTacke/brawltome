@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { RankedRegion } from './regions'
+import type { RankedRegion } from './stats-regions'
 import { likelyRegion } from './visitor-region'
 
 const minutesPerHour = 60

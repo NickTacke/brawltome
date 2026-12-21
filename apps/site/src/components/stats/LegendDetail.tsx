@@ -1,11 +1,12 @@
 import { CloseCircle } from '@solar-icons/react'
 import type { ReactNode } from 'react'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
+import { legendDisplayName } from '../home/legend-display-name'
 import { statLabel } from '../player/player-styles'
 import { regionOption } from '../regions'
-import { hasOneTrickShare, oneTrickShare } from './legend-metrics'
-import type { LegendStats, RegionChoice } from './stats-data'
-import { coveredRegions, hasEnoughGames, isChangeClear, legendShare, percent, winRateNote } from './stats-data'
+import type { LegendStats } from './season-legends'
+import { hasEnoughGames, legendShare, percent, pickRateNote, winRateNote } from './season-legends'
+import type { RegionChoice } from './stats-regions'
 
 function wholePercent(share: number): string {
   return `${Math.round(share * 100)}%`
@@ -22,23 +23,30 @@ function Figure({ label, note, children }: { label: string; note: string; childr
 }
 
 function RegionShares({ legend }: { legend: LegendStats }) {
-  const regions = coveredRegions.toSorted((left, right) => legend.regionShare[right] - legend.regionShare[left])
-  const highest = Math.max(...regions.map((key) => legend.regionShare[key]), 0.001)
+  const regions = legend.picks
+    .filter(({ scope }) => scope !== 'all')
+    .toSorted((left, right) => right.share - left.share)
+
+  const highest = Math.max(...regions.map(({ share }) => share), 0.001)
+
+  if (regions.length === 0) {
+    return null
+  }
 
   return (
     <div className="w-full max-w-80">
       <div className={`${statLabel} mb-1`}>Pick rate in the biggest regions</div>
-      {regions.map((key) => (
-        <div key={key} className="flex h-6 items-center gap-3 text-sm">
-          {regionOption(key)?.flag}
-          <span className="w-20 font-semibold text-text">{regionOption(key)?.label}</span>
+      {regions.map(({ scope, share }) => (
+        <div key={scope} className="flex h-6 items-center gap-3 text-sm">
+          {regionOption(scope)?.flag}
+          <span className="w-20 font-semibold text-text">{regionOption(scope)?.label}</span>
           <span className="h-2 flex-1">
             <span
               className="block h-full rounded-[0.125rem] bg-primary/70"
-              style={{ width: `${(legend.regionShare[key] / highest) * 100}%` }}
+              style={{ width: `${(share / highest) * 100}%` }}
             />
           </span>
-          <span className="numeric w-12 text-right font-bold text-strong">{percent(legend.regionShare[key])}</span>
+          <span className="numeric w-12 text-right font-bold text-strong">{percent(share)}</span>
         </div>
       ))}
     </div>
@@ -48,14 +56,12 @@ function RegionShares({ legend }: { legend: LegendStats }) {
 type LegendDetailProps = { legend: LegendStats; region: RegionChoice; onClose: () => void }
 
 export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
-  const last = percent(legend.lastSeason[region].last)
-
   return (
     <div className="relative flex flex-wrap items-start gap-x-10 gap-y-4 pr-8">
       <div className="flex items-center gap-3">
-        <img src={legendAvatarUrl(legend.key)} alt="" className="size-16 rounded-md bg-raised object-cover" />
+        <img src={legendAvatarUrl(legend.legendNameKey)} alt="" className="size-16 rounded-md bg-raised object-cover" />
         <div>
-          <div className="text-lg leading-tight font-bold text-strong">{legend.name}</div>
+          <div className="text-lg leading-tight font-bold text-strong">{legendDisplayName(legend.legendNameKey)}</div>
           <div className="mt-1 flex gap-1">
             {legend.weapons.map((weapon) => (
               <img key={weapon} src={`/images/weapons/${weapon}.svg`} alt={weapon} title={weapon} className="size-7" />
@@ -63,17 +69,12 @@ export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
           </div>
         </div>
       </div>
-      <Figure label="Pick rate" note={isChangeClear(legend, region) ? `was ${last}` : 'same as last season'}>
+      <Figure label="Pick rate" note={pickRateNote(legend, region)}>
         {percent(legendShare(legend, region))}
       </Figure>
       <Figure label="Win rate" note={winRateNote(legend)}>
         <span className={hasEnoughGames(legend) ? '' : 'text-soft'}>{wholePercent(legend.winRate)}</span>
       </Figure>
-      {hasOneTrickShare(legend) && (
-        <Figure label="One-tricks" note={`of ${legend.mains} mains`}>
-          {wholePercent(oneTrickShare(legend))}
-        </Figure>
-      )}
       <RegionShares legend={legend} />
       <button
         type="button"

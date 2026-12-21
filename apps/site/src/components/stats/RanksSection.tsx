@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { formatGrouped } from '../player/player-format'
 import { regionOption } from '../regions'
-import type { LadderBar, LadderTier } from './ladder'
+import type { LadderBar, LadderMode, LadderTier } from './ladder'
 import {
   chartStartRating,
   countsFromTop,
   hasTopPlace,
   ladderBars,
+  ladderOf,
   ladderTiers,
   lowestRating,
   placeText,
@@ -19,8 +20,7 @@ import {
   topPlace,
 } from './ladder'
 import { Choices, StatsSection } from './StatsSection'
-import type { LadderMode, RegionChoice } from './stats-data'
-import { ladderOf } from './stats-data'
+import type { Ladders, RegionChoice } from './stats-regions'
 
 const startRating = 1600
 const fewestForWinRate = 20
@@ -35,7 +35,7 @@ const highestTypedRating = 3000
 const modeOptions = [
   { value: '1v1', label: '1v1' },
   { value: '2v2', label: '2v2' },
-  { value: 'solo', label: 'Solo 2v2' },
+  { value: 'solo2v2', label: 'Solo 2v2' },
 ] as const
 
 type RatingProps = { rating: number; onPick: (rating: number) => void }
@@ -230,11 +230,11 @@ function Tiers({ tiers, total }: { tiers: LadderTier[]; total: number }) {
   )
 }
 
-export function RanksSection({ region }: { region: RegionChoice }) {
+export function RanksSection({ ladders, region }: { ladders: Ladders; region: RegionChoice }) {
   const [mode, setMode] = useState<LadderMode>('1v1')
   const [picked, setPicked] = useState(startRating)
   const [previewed, setPreviewed] = useState<number | null>(null)
-  const ladder = ladderOf(mode, region)
+  const ladder = ladderOf(ladders, mode, region)
   const total = sum(ladder.players)
   const marked = previewed ?? picked
   const noun = mode === '2v2' ? 'teams' : 'players'

@@ -1,0 +1,68 @@
+import { describe, expect, test } from 'bun:test'
+import { createStatsLoader } from '../src/server/load-stats'
+import type { StubAnswer } from './api-stub'
+import { apiUrl, stubFetch, useApiSettings } from './api-stub'
+import { climberOf, climbersIn, hoursOf, laddersOf, legendOf, regionLadder, seasonOf } from './stats-fixtures'
+
+const ladders = laddersOf([regionLadder('1v1', 'EU', { 1500: 40 })])
+const legends = seasonOf([legendOf('teros')])
+const hours = [hoursOf('EU')]
+const climbers = [climbersIn('EU', [climberOf(1, 100)])]
+
+const answers: Record<string, unknown> = {
+  '/ladders': ladders,
+  '/legends/season': legends,
+  '/hourly-games': hours,
+  '/climbers': climbers,
+}
+
+function answerWith(changes: Record<string, StubAnswer> = {}) {
+  return stubFetch((url) => {
+    const path = url.replace(`${apiUrl}/v1`, '')
+
+    return changes[path] ?? { status: 200, body: answers[path] }
+  })
+}
+
+describe('loadStats', () => {
+  useApiSettings()
+
+  test('reads the four parts of the page, and once for visitors close together', async () => {
+    const urls = answerWith()
+    const load = createStatsLoader()
+
+    expect(await load()).toEqual({ ladders, legends, hours, climbers })
+
+    await load()
+
+    expect(urls.toSorted()).toEqual(['/climbers', '/hourly-games', '/ladders', '/legends/season'])
+  })
+
+  test.each([
+    ['/legends/season', 'legends'],
+    ['/hourly-games', 'hours'],
+    ['/climbers', 'climbers'],
+  ])('leaves a section out when %s fails', async (path, section) => {
+    answerWith({ [path]: { status: 500, body: {} } })
+
+    expect(await createStatsLoader()()).toEqual({ ladders, legends, hours, climbers, [section]: null })
+  })
+
+  test('has no page without the ladders', async () => {
+    answerWith({ '/ladders': { status: 500, body: {} } })
+
+    await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
+  })
+
+  test('has no page before a season start is known', async () => {
+    answerWith({ '/ladders': { status: 200, body: null } })
+
+    await expect(createStatsLoader()()).rejects.toThrow('load the stats page: no ladders')
+  })
+
+  test('leaves out legends that are still about the season before', async () => {
+    answerWith({ '/legends/season': { status: 200, body: { ...legends, season: 42 } } })
+
+    expect((await createStatsLoader()()).legends).toBeNull()
+  })
+})

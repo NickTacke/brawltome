@@ -1,5 +1,6 @@
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
-import type { LegendStats } from './stats-data'
+import { legendDisplayName } from '../home/legend-display-name'
+import type { LegendStats } from './season-legends'
 
 const barColours = { pick: 'bg-primary/65', rise: 'bg-emerald-500/80', fall: 'bg-red-500/75' }
 
@@ -32,13 +33,13 @@ export function LegendColumn({ legend, text, barRem, kind, isSelected }: LegendC
         />
       </span>
       <img
-        src={legendAvatarUrl(legend.key)}
+        src={legendAvatarUrl(legend.legendNameKey)}
         alt=""
         loading="lazy"
         className={`block aspect-square w-full rounded-md bg-raised object-cover object-top transition-[filter] group-hover:brightness-115 ${isSelected ? 'ring-2 ring-primary' : ''}`}
       />
       <span className="mt-1 block w-full truncate text-center text-xs font-semibold text-text xl:max-2xl:text-[0.6875rem]">
-        {shortName(legend.name)}
+        {shortName(legendDisplayName(legend.legendNameKey))}
       </span>
     </span>
   )

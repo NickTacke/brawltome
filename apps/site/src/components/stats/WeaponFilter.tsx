@@ -1,16 +1,15 @@
 import { useState } from 'react'
-import { stats } from './stats-data'
 
-type WeaponFilterProps = { weapon: string | null; onWeapon: (weapon: string | null) => void }
+type WeaponFilterProps = { weapons: string[]; weapon: string | null; onWeapon: (weapon: string | null) => void }
 
-export function WeaponFilter({ weapon, onWeapon }: WeaponFilterProps) {
+export function WeaponFilter({ weapons, weapon, onWeapon }: WeaponFilterProps) {
   const [pointed, setPointed] = useState<string | null>(null)
   const named = weapon ?? pointed
 
   return (
     <fieldset aria-label="Weapon" className="flex flex-wrap items-center gap-x-2 gap-y-2">
       <span className="mr-2 text-sm text-soft max-sm:w-full">Weapon:</span>
-      {stats.weapons.map((name) => {
+      {weapons.map((name) => {
         const isSelected = weapon === name
         const isShown = weapon === null || isSelected
 

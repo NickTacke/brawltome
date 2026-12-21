@@ -1,22 +1,41 @@
 export const hoursPerDay = 24
 const windowHours = 3
 
+// null for an hour we know too little about
+export type HourGames = number | null
+
 // games by the visitor's own hours, from midnight on
-export function toLocalHours(byUtcHour: readonly number[], offsetHours: number): number[] {
-  return byUtcHour.map((_, hour) => byUtcHour[(hour - offsetHours + 2 * hoursPerDay) % hoursPerDay] ?? 0)
+export function toLocalHours(byUtcHour: readonly HourGames[], offsetHours: number): HourGames[] {
+  return byUtcHour.map((_, hour) => byUtcHour[(hour - offsetHours + 2 * hoursPerDay) % hoursPerDay] ?? null)
 }
 
-function gamesInWindow(hours: readonly number[], start: number): number {
-  return Array.from({ length: windowHours }, (_, step) => hours[(start + step) % hoursPerDay] ?? 0).reduce(
-    (total, games) => total + games,
-    0,
-  )
+// a stretch with an unknown hour in it can't be compared with the others
+function gamesInWindow(hours: readonly HourGames[], start: number): HourGames {
+  let total = 0
+
+  for (let step = 0; step < windowHours; step += 1) {
+    const games = hours[(start + step) % hoursPerDay] ?? null
+
+    if (games === null) {
+      return null
+    }
+
+    total += games
+  }
+
+  return total
 }
 
 // a stretch and not one hour, as a single day has too few games to tell neighbouring hours apart
-export function busiestStretch(hours: readonly number[]): { from: number; to: number } {
-  const totals = hours.map((_, start) => gamesInWindow(hours, start))
-  const from = totals.indexOf(Math.max(...totals))
+export function busiestStretch(hours: readonly HourGames[]): { from: number; to: number } | null {
+  const totals = hours.map((_, start) => gamesInWindow(hours, start) ?? 0)
+  const most = Math.max(...totals)
+
+  if (most <= 0) {
+    return null
+  }
+
+  const from = totals.indexOf(most)
 
   return { from, to: (from + windowHours) % hoursPerDay }
 }

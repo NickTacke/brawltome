@@ -1,12 +1,14 @@
+import type { DayClimbersContract } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import { fixEncoding } from '../../lib'
 import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { nameLinkStyle } from '../home/RankedTable'
 import { formatChange } from '../queue/queue-format'
 import { regionOption } from '../regions'
+import type { Climber } from './biggest-climbers'
+import { biggestClimbers } from './biggest-climbers'
 import { StatsSection } from './StatsSection'
-import type { Climber, RegionChoice } from './stats-data'
-import { biggestClimbers } from './stats-data'
+import type { RegionChoice } from './stats-regions'
 
 const shownClimbers = 6
 
@@ -16,7 +18,7 @@ function ClimberRow({ climber, isRegionShown }: { climber: Climber; isRegionShow
   return (
     <li className="group relative flex h-12 items-center gap-3 border-b border-line/25 last:border-b-0">
       <img
-        src={legendAvatarUrl(climber.legend)}
+        src={legendAvatarUrl(climber.bestLegendNameKey)}
         alt=""
         loading="lazy"
         className="size-9 shrink-0 rounded-md bg-raised object-cover object-top"
@@ -24,7 +26,7 @@ function ClimberRow({ climber, isRegionShown }: { climber: Climber; isRegionShow
       <div className="min-w-0 flex-1">
         <Link
           to="/player/$id"
-          params={{ id: String(climber.id) }}
+          params={{ id: String(climber.brawlhallaId) }}
           preload={false}
           title={name}
           className={`${nameLinkStyle} leading-tight`}
@@ -46,15 +48,17 @@ function ClimberRow({ climber, isRegionShown }: { climber: Climber; isRegionShow
   )
 }
 
-export function ClimbersSection({ region }: { region: RegionChoice }) {
-  const climbers = biggestClimbers(region, shownClimbers)
+type ClimbersSectionProps = { climbers: DayClimbersContract; region: RegionChoice }
+
+export function ClimbersSection({ climbers: regions, region }: ClimbersSectionProps) {
+  const climbers = biggestClimbers(regions, region, shownClimbers)
 
   return (
     <StatsSection id="climbers" title="Biggest climbers" note="Top 1,000, last 24 hours">
       {climbers.length > 0 ? (
         <ol>
           {climbers.map((climber) => (
-            <ClimberRow key={climber.id} climber={climber} isRegionShown={region === 'all'} />
+            <ClimberRow key={climber.brawlhallaId} climber={climber} isRegionShown={region === 'all'} />
           ))}
         </ol>
       ) : (

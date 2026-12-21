@@ -1,13 +1,25 @@
 import { useState } from 'react'
+import { legendDisplayName } from '../home/legend-display-name'
 import { formatGrouped } from '../player/player-format'
 import { TileGrid } from '../player/TileGrid'
 import { regionOption } from '../regions'
 import { LegendColumn } from './LegendColumn'
 import { LegendDetail } from './LegendDetail'
-import { movedLegends, risesAndFalls } from './legend-metrics'
 import { Choices, StatsSection } from './StatsSection'
-import type { LegendStats, RegionChoice } from './stats-data'
-import { fromTo, legendShare, legendsByShare, percent, pickRegion, shareChange, stats } from './stats-data'
+import type { LegendStats, SeasonLegends } from './season-legends'
+import {
+  fromTo,
+  hasLastSeason,
+  legendShare,
+  legendsByShare,
+  percent,
+  pickScope,
+  playersIn,
+  risesAndFalls,
+  shareChange,
+  weaponsOf,
+} from './season-legends'
+import type { RegionChoice } from './stats-regions'
 import { WeaponFilter } from './WeaponFilter'
 
 type View = 'change' | 'picks'
@@ -21,14 +33,12 @@ const tileRem = 4.25
 const collapsedRows = 2
 const tallestBarRem = 5
 
-function sampleNote(region: RegionChoice, shown: RegionChoice): string {
+function sampleNote(season: SeasonLegends, region: RegionChoice, shown: RegionChoice): string {
   if (shown !== region) {
     return `Global, too few players from ${regionOption(region)?.label} yet`
   }
 
-  const players = shown === 'all' ? stats.players : stats.regionPlayers[shown]
-
-  return `${formatGrouped(players)} Plat and Diamond players`
+  return `${formatGrouped(playersIn(season, shown))} Diamond players`
 }
 
 type LegendTilesProps = {
@@ -46,8 +56,8 @@ function LegendTiles({ legends, region, kind, sizeOf }: LegendTilesProps) {
   return (
     <TileGrid
       items={legends}
-      keyOf={(legend) => legend.key}
-      labelOf={(legend) => `${legend.name}, ${textOf(legend)}`}
+      keyOf={(legend) => legend.legendNameKey}
+      labelOf={(legend) => `${legendDisplayName(legend.legendNameKey)}, ${textOf(legend)}`}
       // both halves share one tile size, however many legends each holds
       {...(isPick ? { minimumTileRem: tileRem, collapsedRows } : { columnsClass: 'grid-cols-4 sm:grid-cols-8' })}
       renderTile={(legend, isSelected) => (
@@ -76,10 +86,11 @@ function Half({ title, measure, ...tiles }: LegendTilesProps & { title: string; 
   )
 }
 
-function ChangeView({ region }: { region: RegionChoice }) {
-  const moved = movedLegends(region)
-  const { rises, falls } = risesAndFalls(moved, region)
-  const biggest = Math.max(...moved.map((legend) => Math.abs(shareChange(legend, region))), 0.001)
+type ViewProps = { season: SeasonLegends; region: RegionChoice }
+
+function ChangeView({ season, region }: ViewProps) {
+  const { rises, falls } = risesAndFalls(season, region)
+  const biggest = Math.max(...[...rises, ...falls].map((legend) => Math.abs(shareChange(legend, region))), 0.001)
   const sizeOf = (legend: LegendStats) => Math.abs(shareChange(legend, region)) / biggest
 
   return (
@@ -104,15 +115,15 @@ function ChangeView({ region }: { region: RegionChoice }) {
   )
 }
 
-function PickView({ region }: { region: RegionChoice }) {
+function PickView({ season, region }: ViewProps) {
   const [weapon, setWeapon] = useState<string | null>(null)
-  const everyone = legendsByShare(region)
+  const everyone = legendsByShare(season, region)
   // the weapon filter keeps the scale, so bars stay comparable between weapons
   const highest = Math.max(...everyone.map((legend) => legendShare(legend, region)), 0.001)
 
   return (
     <>
-      <WeaponFilter weapon={weapon} onWeapon={setWeapon} />
+      <WeaponFilter weapons={weaponsOf(season)} weapon={weapon} onWeapon={setWeapon} />
       <div className="mt-6">
         <LegendTiles
           key={weapon}
@@ -126,25 +137,34 @@ function PickView({ region }: { region: RegionChoice }) {
   )
 }
 
-export function LegendsSection({ region }: { region: RegionChoice }) {
+export function LegendsSection({ season, region }: ViewProps) {
   const [view, setView] = useState<View>('change')
-  const shown = pickRegion(region)
-  const isChange = view === 'change'
+  const shown = pickScope(season, region)
+  const isComparable = hasLastSeason(season)
+  const isChange = isComparable && view === 'change'
   const ViewShown = isChange ? ChangeView : PickView
+
+  if (season.legends.length === 0) {
+    return (
+      <StatsSection id="legends" title="Legends">
+        <p className="py-6 text-soft">Too few Diamond players this season yet.</p>
+      </StatsSection>
+    )
+  }
 
   return (
     <StatsSection
       id="legends"
       title="Legends"
-      note={`${isChange ? '1v1 pick rate vs last season' : '1v1 pick rate this season'} · ${sampleNote(region, shown)}`}
+      note={`${isChange ? '1v1 pick rate vs last season' : '1v1 pick rate this season'} · ${sampleNote(season, region, shown)}`}
       controls={
         <>
           <span className="text-sm text-soft">Open a legend for its win rate</span>
-          <Choices label="Show" value={view} options={viewOptions} onChange={setView} />
+          {isComparable && <Choices label="Show" value={view} options={viewOptions} onChange={setView} />}
         </>
       }
     >
-      <ViewShown key={shown} region={shown} />
+      <ViewShown key={shown} season={season} region={shown} />
     </StatsSection>
   )
 }

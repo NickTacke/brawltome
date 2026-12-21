@@ -2,25 +2,14 @@ import { describe, expect, test } from 'bun:test'
 import { busiestStretch, busyStep, hourText, stretchText, toLocalHours } from '../src/components/stats/busiest-hours'
 import {
   ladderBars,
+  ladderOf,
   ladderTiers,
-  lowestRating,
   placeText,
   playersFrom,
   ratingOfPlace,
 } from '../src/components/stats/ladder'
 import { likelyRegion } from '../src/components/stats/visitor-region'
-
-const ladderSteps = 230
-
-function ladderWith(playersByRating: Record<number, number>) {
-  const players = Array.from({ length: ladderSteps }, () => 0)
-
-  for (const [rating, count] of Object.entries(playersByRating)) {
-    players[(Number(rating) - lowestRating) / 10] = count
-  }
-
-  return { players, games: players.map((count) => count * 10), wins: players.map((count) => count * 5) }
-}
+import { laddersOf, ladderWith, regionLadder } from './stats-fixtures'
 
 describe('ladder', () => {
   test.each([
@@ -52,6 +41,18 @@ describe('ladder', () => {
     expect(ladderTiers(ladder)[0]).toMatchObject({ name: 'Tin', players: 10, winRate: 0.5 })
   })
 
+  test('adds up the regions of one mode', () => {
+    const ladders = laddersOf([
+      regionLadder('1v1', 'EU', { 1500: 4 }),
+      regionLadder('1v1', 'BRZ', { 1500: 6 }),
+      regionLadder('2v2', 'EU', { 1500: 9 }),
+    ])
+
+    expect(ladderOf(ladders, '1v1', 'all')).toEqual(ladderWith({ 1500: 10 }))
+    expect(ladderOf(ladders, '1v1', 'BRZ')).toEqual(ladderWith({ 1500: 6 }))
+    expect(ladderOf(ladders, 'solo2v2', 'all').players).toEqual([])
+  })
+
   test('a place no one holds yet has no rating', () => {
     const ladder = ladderWith({ 1500: 60, 2000: 40 })
 
@@ -75,6 +76,14 @@ describe('busiest hours', () => {
     const hours = quietDay.with(23, 50).with(0, 60).with(1, 50)
 
     expect(busiestStretch(hours)).toEqual({ from: 23, to: 2 })
+  })
+
+  test('skips a stretch with an unknown hour in it', () => {
+    const hours = quietDay.with(4, 99).with(5, 99).with(18, 50)
+
+    expect(busiestStretch([...hours.slice(0, 4), null, ...hours.slice(5)])).toEqual({ from: 5, to: 8 })
+    expect(busiestStretch(quietDay.map(() => null))).toBeNull()
+    expect(toLocalHours([null, ...quietDay.slice(1)], 1)[1]).toBeNull()
   })
 
   test('is not thrown off by one odd hour', () => {

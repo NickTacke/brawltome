@@ -1,12 +1,12 @@
+import type { HourlyGamesContract } from '@brawltome/contracts'
 import { useState } from 'react'
 import { formatGrouped } from '../player/player-format'
 import { statLabel } from '../player/player-styles'
 import { regionOption } from '../regions'
+import type { HourGames } from './busiest-hours'
 import { busiestStretch, busyStep, hoursPerDay, hourText, stretchText, toLocalHours } from './busiest-hours'
-import type { RankedRegion } from './regions'
 import { StatsSection } from './StatsSection'
-import type { RegionChoice } from './stats-data'
-import { regionsBySize, stats } from './stats-data'
+import type { RankedRegion, RegionChoice, RegionOption } from './stats-regions'
 import { useLocalHour } from './use-local-hour'
 
 const hoursPerLabel = 3
@@ -15,6 +15,8 @@ const hoursPerPhoneLabel = 6
 const wordRoom = { before: 1, after: 3 }
 const phoneWordRoom = { before: 2, after: 5 }
 const stepColours = ['bg-primary/10', 'bg-primary/35', 'bg-primary/65', 'bg-primary'] as const
+
+const unknownColour = 'border border-dashed border-line'
 
 const rowColumns = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_7.5rem]'
 const cellColumns = 'grid grid-cols-[repeat(24,minmax(0,1fr))] gap-0.5 max-sm:col-span-2 max-sm:row-start-2'
@@ -35,9 +37,17 @@ function BusyKey() {
   )
 }
 
+function gamesText(games: HourGames): string {
+  return games === null ? 'not measured' : `${formatGrouped(games)} games by the top 1,000`
+}
+
+function hourColour(games: HourGames, most: number): string {
+  return games === null ? unknownColour : stepColours[busyStep(games, most)]
+}
+
 type HourCellProps = {
   time: string
-  games: number
+  games: HourGames
   colour: string
   isNow: boolean
   isAfterGap: boolean
@@ -55,19 +65,21 @@ function HourCell({ time, games, colour, isNow, isAfterGap, isMain }: HourCellPr
     >
       {isHovered && (
         <div className="numeric pointer-events-none absolute bottom-full left-1/2 z-20 mb-1 -translate-x-1/2 rounded-control border border-line bg-ink px-2 py-1 text-xs whitespace-nowrap text-soft">
-          <span className="font-bold text-strong">{time}</span> {formatGrouped(games)} games by the top 1,000
+          <span className="font-bold text-strong">{time}</span> {gamesText(games)}
         </div>
       )}
     </div>
   )
 }
 
-type RegionRowProps = { region: RankedRegion; clock: Clock; isMain?: boolean; hint?: string }
+type RegionHours = HourlyGamesContract[number]
+type RegionRowProps = { entry: RegionHours; clock: Clock; isMain?: boolean; hint?: string }
 
-function RegionRow({ region, clock, isMain = false, hint }: RegionRowProps) {
-  const hours = toLocalHours(stats.hours[region], clock.offsetHours).map((games, hour) => ({ games, hour }))
-  const games = hours.map((entry) => entry.games)
-  const most = Math.max(...games)
+function RegionRow({ entry: { region, games: byUtcHour }, clock, isMain = false, hint }: RegionRowProps) {
+  const games = toLocalHours(byUtcHour, clock.offsetHours)
+  const hours = games.map((played, hour) => ({ games: played, hour }))
+  const most = Math.max(...games.map((played) => played ?? 0))
+  const busiest = busiestStretch(games)
 
   return (
     <li className={`${rowColumns} gap-y-1.5 ${isMain ? 'mb-3' : ''}`}>
@@ -88,7 +100,7 @@ function RegionRow({ region, clock, isMain = false, hint }: RegionRowProps) {
             key={entry.hour}
             time={hourText(entry.hour, clock.isTwelveHourClock)}
             games={entry.games}
-            colour={stepColours[busyStep(entry.games, most)]}
+            colour={hourColour(entry.games, most)}
             isNow={entry.hour === clock.currentHour}
             isAfterGap={isFirstOfYesterday(entry.hour, clock.currentHour)}
             isMain={isMain}
@@ -99,7 +111,7 @@ function RegionRow({ region, clock, isMain = false, hint }: RegionRowProps) {
         className={`numeric text-right font-bold whitespace-nowrap ${isMain ? 'text-lg leading-none text-strong' : 'text-sm text-text'}`}
       >
         {isMain && <span className="mr-2 text-xs font-normal text-soft sm:hidden">busiest</span>}
-        {stretchText(busiestStretch(games), clock.isTwelveHourClock)}
+        {busiest ? stretchText(busiest, clock.isTwelveHourClock) : '–'}
       </span>
     </li>
   )
@@ -156,12 +168,14 @@ function HourAxis({ clock }: { clock: Clock }) {
   )
 }
 
-const rankedRegionsBySize = regionsBySize.flatMap(({ value }) => (value === 'all' ? [] : [value]))
+type HoursSectionProps = { hours: HourlyGamesContract; regions: RegionOption[]; region: RegionChoice }
 
-export function HoursSection({ region }: { region: RegionChoice }) {
+export function HoursSection({ hours, regions, region }: HoursSectionProps) {
   const clock = useLocalHour()
-  const main = region === 'all' ? clock.region : region
-  const others = rankedRegionsBySize.filter((entry) => entry !== main)
+  const mainRegion: RankedRegion = region === 'all' ? clock.region : region
+  const bySize = regions.flatMap(({ value }) => hours.find((entry) => entry.region === value) ?? [])
+  const main = bySize.find((entry) => entry.region === mainRegion)
+  const others = bySize.filter((entry) => entry !== main)
 
   return (
     <StatsSection
@@ -174,9 +188,9 @@ export function HoursSection({ region }: { region: RegionChoice }) {
       <div className={`transition-opacity duration-200 ease-out ${clock.currentHour === null ? 'opacity-0' : ''}`}>
         <HourAxis clock={clock} />
         <ul className="flex flex-col gap-1.5 max-sm:gap-3">
-          <RegionRow region={main} clock={clock} isMain hint={region === 'all' ? 'near you' : undefined} />
+          {main && <RegionRow entry={main} clock={clock} isMain hint={region === 'all' ? 'near you' : undefined} />}
           {others.map((entry) => (
-            <RegionRow key={entry} region={entry} clock={clock} />
+            <RegionRow key={entry.region} entry={entry} clock={clock} />
           ))}
         </ul>
       </div>
