@@ -17,7 +17,7 @@ function close(swings: Swings, { run, path }: OpenString) {
 
   for (const node of path) {
     node.stringDamage += run.damage
-    node.kos += run.ko ? 1 : 0
+    node.kos += run.kos.length
   }
 }
 
@@ -41,12 +41,19 @@ function goesOn(swings: Swings, { run }: OpenString, press: Press, landing: Land
   return landing ? goesOnWith(swings, run, landing) : isTryAt(swings, run, press)
 }
 
+// in the order they landed, or were pressed when they missed: a thrown item can land long after the next attack
+function pressesOf({ presses, landings }: Swings, slot: number): Press[] {
+  const stepOf = (press: Press) => landings.get(press)?.step ?? press.step
+
+  return presses.filter(({ player }) => player === slot).toSorted((left, right) => stepOf(left) - stepOf(right))
+}
+
 // what a player started their strings with, each with everything that followed it
 export function readStarters(swings: Swings, slot: number): FollowUpNode[] {
   const root = emptyNode('', '')
   let open: OpenString | null = null
 
-  for (const press of swings.presses.filter((entry) => entry.player === slot)) {
+  for (const press of pressesOf(swings, slot)) {
     const landing = swings.landings.get(press)
 
     if (open && !goesOn(swings, open, press, landing)) {

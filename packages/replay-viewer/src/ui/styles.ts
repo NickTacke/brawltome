@@ -81,7 +81,9 @@ export const VIEWER_CSS = withFallbacks(`
 }
 /* the muted colour is made for the plain background, not for a stage that shows through it */
 .btv:fullscreen .btv-time-total { color: color-mix(in srgb, var(--btv-text), var(--btv-muted)); }
-.btv:fullscreen .btv-inputs { bottom: calc(var(--btv-reserved) - 40px); transition: bottom 180ms ease-out; }
+.btv:fullscreen .btv-inputs {
+  bottom: max(0px, calc(var(--btv-reserved) - 40px)); transition: bottom 180ms ease-out;
+}
 .btv:fullscreen[data-idle='true'] { cursor: none; }
 .btv:fullscreen[data-idle='true'] .btv-canvas { cursor: none; }
 .btv:fullscreen[data-idle='true'] .btv-under { opacity: 0; }
