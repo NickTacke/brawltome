@@ -17,6 +17,7 @@ import { drawLive } from './replay/live-drawing'
 import { readMatchReplay } from './replay/match-replay'
 import { StillsContext } from './replay/stills'
 import { useStageView } from './replay/use-stage-view'
+import { MatchStats } from './stats/MatchStats'
 import { MatchTimeline } from './timeline/MatchTimeline'
 import { useIsWide } from './use-is-wide'
 import { useLatest } from './use-latest'
@@ -42,7 +43,7 @@ const stageLook = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]
 type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
 // the match page round its replay: the stage first, with who played over it, their stocks as its timeline
-// and every opening beside it
+// and every opening beside it. what the match says about each player follows below
 export function ReplayPage({ match, insights }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
   const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
@@ -61,7 +62,6 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments })
   const isSeen = useStageView({ stageRef, onLeave: () => viewer?.pause() })
-
   const isWide = useIsWide()
 
   useStepKeys(drive, isSeen)
@@ -124,6 +124,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
             </div>
           </aside>
         </div>
+        <MatchStats insights={insights} story={story} />
       </div>
     </StillsContext>
   )

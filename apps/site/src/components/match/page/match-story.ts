@@ -19,6 +19,7 @@ export type StoryKo = {
   timeMs: number
   victim: number
   killer: number | null
+  isByTeammate: boolean
   damage: number
   // the move's code, or sd when nobody is credited
   code: string
@@ -94,6 +95,7 @@ function readKos(insights: Insights, openings: StoryOpening[]): StoryKo[] {
     timeMs: knockout.timeMs,
     victim: knockout.victim,
     killer: knockout.killer,
+    isByTeammate: knockout.isByTeammate,
     damage: knockout.damage,
     code: knockout.move ? moveCode(knockout.move) : 'sd',
     weapon: knockout.weapon,
