@@ -291,11 +291,6 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     operationId?: string,
     authorizeEffect?: () => Promise<boolean>,
   ): Promise<{ appliedEvents: number }>
-  applyClanEvents(
-    events: ClanProjectionEvent[],
-    operationId?: string,
-    authorizeEffect?: () => Promise<boolean>,
-  ): Promise<{ appliedEvents: number }>
   deliverPendingPlayers(
     source: PlayerProjectionSource,
     limit: number,
@@ -749,8 +744,6 @@ export function createPostgresDiscovery(database: Database): DiscoveryQueries & 
     },
     applyPlayerEvents: (events, operationId, authorizeEffect) =>
       applyEvents('player', playerChanges(events), operationId, authorizeEffect),
-    applyClanEvents: (events, operationId, authorizeEffect) =>
-      applyEvents('clan', clanChanges(events), operationId, authorizeEffect),
     deliverPendingPlayers: (source, limit, operationId, authorizeEffect) =>
       deliver({ owner: 'player', source }, limit, operationId, authorizeEffect),
     deliverPendingClans: (source, limit, operationId, authorizeEffect) =>

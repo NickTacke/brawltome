@@ -14,7 +14,7 @@ export { createDiscoveryJobs, type DiscoveryJobDependencies, discoveryJobContrac
 export { discoveryReconciliationContract } from './jobs/discovery-reconciliation-contract'
 export { createPlayerDiscoveryProjectionJob } from './jobs/player-discovery-projection-job'
 export { clanDiscoveryProjectionContract, playerDiscoveryProjectionContract } from './jobs/projection-contract'
-export * from './model'
+export type { ClanProjectionSource, PlayerProjectionSnapshot, PlayerProjectionSource } from './model'
 export { createDiscoveryPlanner } from './planners/discovery-planner'
 export { createPostgresDiscovery, type PostgresDiscovery } from './postgres'
 
