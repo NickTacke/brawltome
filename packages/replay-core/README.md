@@ -78,14 +78,22 @@ their feet.
 | `viewToCanvas(rect, width, height)` | the matrix that shows a rectangle of the level on a canvas, fitted and centred |
 | `offscreenPlayersAt(timeline, step)`, `bubblesAt(view, players)`, `bubbleMatrix(bubble)` | the bubbles at the screen's edge for players out of view, see [Off screen](#off-screen) |
 | `stepAt`, `timeAt`, `durationMsOf`, `clampStep`, `stepMsOf` | between steps and milliseconds from the match's first step |
+| `stageFromReplay`, `segmentAt`, `collisionBoundsOf` | the level, see [The stage](#the-stage) |
 | `hitboxesAt`, `hurtboxesAt`, `launchesAt` | the planned fields at a step, see below; empty until a timeline carries them |
 
 ### The stage
 
 Timelines from newer parser versions carry `stage`, typed `ReplayStage`: the level as the game uses it, with its
 collision lines (moving ones with their keys), respawns, camera bounds and blast zones, in level units. It is null for
-replays parsed before the parser recorded it. `timelineFromReplay` doesn't read it yet, so `cameraBoundsOf` still works
-the bounds out from where the players went.
+replays parsed before the parser recorded it. `timelineFromReplay` reads it into `timeline.stage` (`StageGeometry`):
+the camera bounds, the collision lines as `StageSegment`s and the blast zones. For a timeline without one,
+`cameraBoundsOf` works the bounds out from where the players went.
+
+| Function | Gives |
+| --- | --- |
+| `stageFromReplay(stage)` | the `StageGeometry` of a `ReplayStage` |
+| `segmentAt(segment, step)` | where a collision line is at a step, or undefined while it isn't there |
+| `collisionBoundsOf(stage)` | the box around the collision lines, the camera's `floor` option |
 
 ### Motion and hitboxes
 
@@ -99,7 +107,6 @@ doesn't read them yet, so `hitboxesAt` still finds none.
 Timelines will carry more than they do now: hit boxes in the shape `hitboxesAt` reads, hurtboxes, and launches with
 their knockback, stun and DI. Their shapes are exported as types (`BoxFrame`, `BoxShape`, `Launch`) and `Timeline` has
 room for them, so code can be written for them now. They are a plan and may change before the API carries them.
-`StageGeometry` and `StageSegment` are the shape `Timeline.stage` reads, which the viewer's `stage` prop fills.
 
 ## Tints
 

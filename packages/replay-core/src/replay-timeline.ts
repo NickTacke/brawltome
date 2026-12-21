@@ -2,6 +2,7 @@
 // the rest of this package reads. the api lists players and tracks by slot and names animations as objects; a line
 // keys them by slot and names animations as [class, name]. no Node APIs
 import type { BoxFrame, Launch } from './planned.ts'
+import { stageFromReplay } from './stage.ts'
 import type { LineObject, Timeline } from './timeline.ts'
 
 type Series<Value> = Array<[number, Value]>
@@ -123,7 +124,7 @@ export type ReplayTimelineInput = {
   objects?: ReplayObject[]
   objectAnimations?: AnimationName[]
   objectLooks?: ReplayLook[]
-  // null from older parser versions. not read into the Timeline yet, so cameraBoundsOf still works from the players
+  // null from older parser versions, whose camera bounds cameraBoundsOf guesses from the players
   stage?: ReplayStage | null
   // null from older parser versions. neither is read into the Timeline yet: Timeline.hitboxes is the planned BoxFrame
   // shape, and 0.2.0 read this key as that
@@ -209,6 +210,10 @@ export function timelineFromReplay(replay: ReplayTimelineInput): Timeline {
     objectAnimations: (replay.objectAnimations ?? []).map(nameOf),
     objects: (replay.objects ?? []).map(objectOf),
     ...plannedOf(replay),
+  }
+
+  if (replay.stage) {
+    timeline.stage = stageFromReplay(replay.stage)
   }
 
   // tints are worked out only when the clock is known at all (src/tint.ts)
