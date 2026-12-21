@@ -68,8 +68,8 @@ value and the shared client encodes it again, so the database would store a JSON
 
 `@brawltome/bhapi` is the Brawlhalla API client. `@brawltome/s3` is the S3 client: the api keeps replay files and art
 in R2 through its `createS3ObjectStore`, and hands the stores to the modules on their runtime, since a module may
-not import an adapter. The store fills replays' `ObjectStore` port. `@brawltome/game-data`, `@brawltome/telemetry` and `@brawltome/contracts` hold static data,
-metrics helpers and the generated contracts.
+not import an adapter. The store fills replays' `ObjectStore` port. `@brawltome/game-data`, `@brawltome/telemetry`
+and `@brawltome/contracts` hold static data, metrics helpers and the generated contracts.
 
 ## How processes load modules
 
@@ -130,7 +130,8 @@ Migrations still have to be backward compatible with the release that serves dur
 
 - A module's `package.json` exports `.`, which is its `index.ts`, and only the subpaths the policy lists for it
   (`allowedExports`). Other packages can't import deeper paths.
-- `@brawltome/foundation/testing` and a module's `./testing`, such as `@brawltome/replays/testing`, are test-only.
+- `@brawltome/foundation/testing` and the `./testing` exports the policy lists in `testOnlyExports`, such as
+  `@brawltome/replays/testing`, are test-only.
 - `@brawltome/foundation/migrations` is for tooling and tests only (`toolingOnlyExports` in the policy). No app or
   module can order or run migrations.
 - A module may import only the modules the policy lists for it (`capabilityDependencies` in
