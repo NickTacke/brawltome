@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { BhApiHttpError } from '@brawltome/bhapi'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import type { AdmissionConfig } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
@@ -59,7 +60,7 @@ let sql: ReturnType<typeof postgres>
 beforeEach(async () => {
   database = await createTestDatabase({
     label: 'statistics_collection_retry',
-    modules: [queueModule, requestAdmissionModule, statisticsModule],
+    modules: [queueModule, requestAdmissionModule, playerModule, statisticsModule],
   })
 
   sql = postgres(database.connectionString, { max: 1 })
