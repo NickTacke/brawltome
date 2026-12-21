@@ -1,10 +1,8 @@
 # @brawltome/api-client
 
-A typed client for the [BrawlTome replay API](https://api.brawltome.app/docs): upload a Brawlhalla `.replay` file,
-wait for the parse, read the match.
+Uploads a Brawlhalla `.replay` file and reads the match back, with types for everything in it.
 
-Keys are per site: ask for one on [Discord](https://discord.gg/ft5CJyjkkS). Server only: a key never belongs in a
-browser.
+A typed client for the [BrawlTome replay API](https://api.brawltome.app/docs).
 
 ## Install
 
@@ -12,27 +10,40 @@ browser.
 npm i @brawltome/api-client
 ```
 
-Works anywhere with `fetch`: Node 20.3+, Bun, Deno and edge runtimes. No dependencies.
+You need a key: ask for one on [Discord](https://discord.gg/ft5CJyjkkS). Use it on your server only, never in a
+browser. Works anywhere with `fetch`: Node 20.3+, Bun, Deno and edge runtimes. No dependencies.
 
 ## Example
 
+`brawltome.ts` makes the client:
+
 ```ts
-import { readFile } from 'node:fs/promises'
 import { createClient } from '@brawltome/api-client'
 
-const brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })
+export const brawltome = createClient({
+  key: process.env.BRAWLTOME_KEY!,
+})
+```
 
-const uploaded = await brawltome.uploadReplay(await readFile('match.replay'), 'match.replay')
-const parse = await brawltome.waitForParse(uploaded.id, { timeoutMs: 5 * 60_000 })
+`upload.ts` sends a file and reads the match:
+
+```ts
+import { readFile } from 'node:fs/promises'
+import { brawltome } from './brawltome'
+
+const file = await readFile('match.replay')
+const { id } = await brawltome.uploadReplay(file)
+
+// about 10 seconds
+const parse = await brawltome.waitForParse(id, { timeoutMs: 5 * 60_000 })
 
 if (parse.status !== 'done') {
-  throw new Error(`parse ${parse.id} ended as ${parse.status} (${parse.failure ?? 'no reason'})`)
+  throw new Error(`parse ${id} ended as ${parse.status} (${parse.failure ?? 'no reason'})`)
 }
 
-const data = await brawltome.getData(parse.id)
-const timeline = await brawltome.getTimeline(parse.id)
+const { match } = await brawltome.getData(id)
 
-console.log(data.match.mapName, timeline.events.length)
+console.log(match.mapName, match.result.winningSlots)
 ```
 
 ## A replay for a viewer
@@ -41,8 +52,6 @@ console.log(data.match.mapName, timeline.events.length)
 needs. Serve it from a route of your own:
 
 ```ts
-const brawltome = createClient({ key: process.env.BRAWLTOME_KEY! })
-
 // POST /api/replays, with the .replay file as the body
 export const upload = async (request: Request) => Response.json(await brawltome.uploadReplay(await request.blob()))
 // GET /api/replays/:id
