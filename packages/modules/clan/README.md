@@ -54,8 +54,8 @@ Everything other packages may import is exported from `index.ts`, and only what 
 - `createClanWeeklySnapshotJob`, `createPostgresWeeklySnapshots` and `reconcileClanWeeklySnapshotSchedule`, for the
   operations worker, and `clanWeeklySnapshotContract`, for the API's contract tests
 - `createClanRefreshReservations`, for the API's clan refresh, and `reserveClanRefresh`, for the API's queue tests
-- `planClanRefresh` and `requestInteractiveClanRefresh`, for the API's clan refresh. The API passes in how to verify
-  and charge the requester, since this module doesn't use request admission
+- `planClanRefresh`, `requestInteractiveClanRefresh` and the `ClanRequesterResolution` type, for the API's clan
+  refresh. The API passes in how to verify and charge the requester, since this module doesn't use request admission
 - the `ClanProvenance` type, for the API's test fixtures
 
 ## oRPC procedures
@@ -82,7 +82,7 @@ Discord bot, both in `apps/api/src/orpc`. The refresh runs on the queue as the `
 `jobs/clan-refresh-job.ts`.
 
 1. The API reads the clan and asks `planClanRefresh` for its stale sections. `requestInteractiveClanRefresh` waits on
-   a refresh with the same key, or verifies and charges the caller and reserves and activates a new one.
+   a refresh with the same key, or verifies the caller, reserves a new one, charges the caller and activates it.
    A reservation the caller was charged for whose request died before activating it is activated by the operations
    worker's `interactive-admissions` planner.
 2. The operations worker leases the operation. `prepareRefreshEffect` records the lease in `refresh_effects`.
