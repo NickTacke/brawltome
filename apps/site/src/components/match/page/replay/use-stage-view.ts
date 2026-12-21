@@ -81,5 +81,9 @@ export function useStageView({ stageRef, onLeave }: StageView) {
     [isSeen],
   )
 
-  return { isSeen, whenSeen }
+  const forgetWaiting = useCallback(() => {
+    waitingRef.current = null
+  }, [])
+
+  return { isSeen, whenSeen, forgetWaiting }
 }
