@@ -64,7 +64,7 @@ function readHourRows(sql: Queryable) {
   `
 }
 
-// the hour the day begins and ends in is never scanned in full, so every hour is brought to sixty minutes
+// the hour the day begins and ends in is usually not scanned in full, so every hour is brought to sixty minutes
 function gamesPerHour(row: HourRow | undefined): number | null {
   if (!row || row.scanned_minutes < fewestScannedMinutes) {
     return null

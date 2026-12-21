@@ -5,7 +5,7 @@ const longestDay = '24 hours'
 const shortestDay = '20 hours'
 
 // each region's 1v1 scans of the last day, counted back from its newest one. a region that scanned for less than most
-// of a day is left out
+// of a day is left out, and an empty board says nothing about who plays
 export function dayScans(sql: Queryable) {
   return sql`
     SELECT id, scope, schedule_window_at, observed_at
@@ -21,6 +21,7 @@ export function dayScans(sql: Queryable) {
           AND generation.source = 'brawlhalla-v1-ranked-leaderboard'
           AND snapshot.mode = '1v1'
           AND snapshot.scope <> 'all'
+          AND snapshot.row_count > 0
       ) scan
       WHERE schedule_window_at >= newest_window_at - ${longestDay}::interval
     ) day_scan

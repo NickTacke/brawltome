@@ -36,6 +36,10 @@ async function hoursApartFrom(usual: number | null, region: string) {
   return games?.flatMap((count, hour) => (count === usual ? [] : [[hour, count]]))
 }
 
+function quarterlyTimes(fromIso: string, count: number): string[] {
+  return Array.from({ length: count }, (_, step) => new Date(Date.parse(fromIso) + (step * hourMs) / 4).toISOString())
+}
+
 function hourlyTimes(fromIso: string, count: number): string[] {
   return Array.from({ length: count }, (_, hour) => new Date(Date.parse(fromIso) + hour * hourMs).toISOString())
 }
@@ -66,6 +70,17 @@ beforeAll(async () => {
     ])
   }
 
+  // scanned every quarter like production, from 12:15 to 12:00 a day later, with a game more in each quarter of an
+  // evening hour. some of the scans came back empty
+  let games = 1000
+
+  for (const time of quarterlyTimes('2026-12-20T12:15:00.000Z', 96)) {
+    const hour = new Date(Date.parse(time) - 1).getUTCHours()
+
+    games += hour >= 18 ? 2 : 1
+    await publish('SA', time, hour === 3 ? [] : [playerWith(51, games)])
+  }
+
   // no scans between 20:00 and 02:00
   for (const [hour, time] of hourlyTimes('2026-12-20T12:00:00.000Z', 25).entries()) {
     if (hour <= 8 || hour >= 14) {
@@ -91,6 +106,18 @@ afterAll(async () => {
 describe('readHourlyGames', () => {
   test('counts wins and losses, also in the hour the day begins and ends in', async () => {
     expect(await hoursApartFrom(4, 'EU')).toEqual([])
+  })
+
+  test('reads a day of scans fifteen minutes apart, and says nothing about an hour of empty boards', async () => {
+    expect(await hoursApartFrom(4, 'SA')).toEqual([
+      [3, null],
+      [18, 8],
+      [19, 8],
+      [20, 8],
+      [21, 8],
+      [22, 8],
+      [23, 8],
+    ])
   })
 
   test('counts a player who was off the board only when they came back within two hours', async () => {
