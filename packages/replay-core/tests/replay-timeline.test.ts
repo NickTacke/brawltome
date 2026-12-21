@@ -78,11 +78,22 @@ describe('timelineFromReplay', () => {
     expect(hitboxesAt(timeline, 20)).toEqual([])
   })
 
-  test("leaves the api's stage out of the timeline, so the camera bounds still come from the players", () => {
-    const plain = timelineFromReplay(replayTimeline())
-    const withStage = timelineFromReplay({ ...replayTimeline(), stage: replayStage() })
+  test("reads the api's stage, so the camera stays inside the level's own bounds", () => {
+    const timeline = timelineFromReplay({ ...replayTimeline(), stage: replayStage() })
 
-    expect('stage' in withStage).toBe(false)
-    expect(cameraBoundsOf(withStage)).toEqual(cameraBoundsOf(plain))
+    expect(cameraBoundsOf(timeline)).toEqual({ x: -1280, y: -546.35, width: 4800, height: 2700 })
+
+    expect(timeline.stage?.blastZones).toEqual({
+      x: -2000,
+      y: -1046.35,
+      width: 6240,
+      height: 3700,
+      extra: 200,
+      hardLeft: true,
+      hardRight: false,
+      softTop: true,
+    })
+
+    expect(timeline.stage?.platforms?.map((platform) => platform.isSoft)).toEqual([false, true])
   })
 })

@@ -1,5 +1,5 @@
-// the camera needs the level's camera bounds. until the api's stage is read into Timeline.stage, a timeline without a
-// stage from elsewhere has its bounds guessed from where the players went while in play. no Node APIs
+// the camera needs the level's camera bounds. a timeline from before the api recorded the stage has its bounds
+// guessed from where the players went while in play. no Node APIs
 import { CAMERA } from './camera.ts'
 import type { Rect } from './geometry.ts'
 import { pathBetween } from './path.ts'

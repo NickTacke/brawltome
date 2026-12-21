@@ -1,17 +1,31 @@
-// what bh-native will record later and the replay api will then carry: hit and hurt boxes as shapes, and launches.
-// none of it is in the timeline yet. these shapes are the plan, so a viewer can be built for them now; they may still
-// change before the api ships them, each as a new timeline field. StageGeometry is the level as cameraBoundsOf and a
-// viewer read it. the api's own stage (ReplayStage) and hitboxes (ReplayHitboxRun) aren't read into these yet
+// what bh-native will record later and the replay api will then carry: hurt boxes as shapes, and launches. these
+// shapes are the plan, so a viewer can be built for them now; they may still change before the api ships them, each
+// as a new timeline field. StageGeometry is the level as cameraBoundsOf and a viewer read it, from the api's stage
+// (src/stage.ts). the api's hitboxes (ReplayHitboxRun) aren't read into BoxFrame
 import type { Rect } from './geometry.ts'
 
-// a collision line of the level, in level units, y down. a soft one is a platform a player can drop through
-export type StageSegment = { fromX: number; fromY: number; toX: number; toY: number; isSoft: boolean }
+// a collision line of the level, in level units, y down. a soft one is a platform a player can drop through. a line
+// that comes and goes has the steps it is there between; a moving one has [step, fromX, fromY, toX, toY] keys,
+// straight between them and held at the last
+export type StageSegment = {
+  fromX: number
+  fromY: number
+  toX: number
+  toY: number
+  isSoft: boolean
+  fromStep?: number
+  toStep?: number
+  moves?: Array<[number, number, number, number, number]>
+}
+
+// past the rectangle a player in hitstun is knocked out. one not in hitstun has `extra` more past each side that
+// isn't hard, and past the top only when softTop
+export type BlastZones = Rect & { extra?: number; hardLeft?: boolean; hardRight?: boolean; softTop?: boolean }
 
 export type StageGeometry = {
   // the rectangle the game's camera stays inside
   cameraBounds: Rect
-  // past these a player is knocked out
-  blastZones?: Rect
+  blastZones?: BlastZones
   platforms?: StageSegment[]
 }
 
