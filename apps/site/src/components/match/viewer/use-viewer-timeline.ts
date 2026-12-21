@@ -10,20 +10,85 @@ function isTimeline(value: unknown): value is ReplayTimelineInput {
   return typeof value.stepMs === 'number' && Array.isArray(value.state)
 }
 
-export async function fetchViewerTimeline(path: string, signal: AbortSignal): Promise<ReplayTimelineInput> {
-  const response = await fetch(path, { signal })
+// a dropped connection, a busy server or a rate limit often passes, so those are tried again after these waits
+const retryDelaysMs = [1000, 3000]
+
+class TimelineDownloadError extends Error {
+  readonly isPassing: boolean
+
+  constructor(message: string, isPassing: boolean) {
+    super(message)
+    this.isPassing = isPassing
+  }
+}
+
+function parsedJson(body: string): unknown {
+  try {
+    return JSON.parse(body)
+  } catch {
+    return undefined
+  }
+}
+
+async function fetchTimelineOnce(path: string, signal: AbortSignal): Promise<ReplayTimelineInput> {
+  const response = await fetch(path, { signal }).catch((error: unknown) => {
+    throw new TimelineDownloadError(`load the timeline at ${path}: ${String(error)}`, !signal.aborted)
+  })
 
   if (!response.ok) {
-    throw new Error(`load the timeline at ${path}: HTTP ${response.status}`)
+    const isPassing = response.status >= 500 || response.status === 429
+
+    throw new TimelineDownloadError(`load the timeline at ${path}: HTTP ${response.status}`, isPassing)
   }
 
-  const timeline: unknown = await response.json()
+  // a connection dropped during the body fails the read; a body that arrives whole but isn't json fails the parse
+  const body = await response.text().catch((error: unknown) => {
+    throw new TimelineDownloadError(`load the timeline at ${path}: ${String(error)}`, !signal.aborted)
+  })
+
+  const timeline = parsedJson(body)
 
   if (!isTimeline(timeline)) {
-    throw new Error(`load the timeline at ${path}: not a timeline`)
+    throw new TimelineDownloadError(`load the timeline at ${path}: not a timeline`, false)
   }
 
   return timeline
+}
+
+function pause(delayMs: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, delayMs)
+
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer)
+        resolve()
+      },
+      { once: true },
+    )
+  })
+}
+
+export async function fetchViewerTimeline(
+  path: string,
+  signal: AbortSignal,
+  delaysMs: readonly number[] = retryDelaysMs,
+): Promise<ReplayTimelineInput> {
+  try {
+    return await fetchTimelineOnce(path, signal)
+  } catch (error) {
+    const [delayMs, ...laterDelaysMs] = delaysMs
+    const isPassing = error instanceof TimelineDownloadError && error.isPassing
+
+    if (delayMs === undefined || !isPassing || signal.aborted) {
+      throw error
+    }
+
+    await pause(delayMs, signal)
+
+    return fetchViewerTimeline(path, signal, laterDelaysMs)
+  }
 }
 
 type Answer = { path: string; timeline: ViewerTimeline }
