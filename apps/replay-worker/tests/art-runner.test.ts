@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createArtClient } from '../src/art-client'
@@ -9,6 +9,7 @@ import type { ArtRunnerDeps } from '../src/art-runner'
 import { ArtRunner } from '../src/art-runner'
 import {
   fakeDrawnAhead,
+  fakeEffect,
   fakeGameFile,
   fakeGroups,
   fakeMap,
@@ -41,6 +42,8 @@ type Received = {
   calls: string[]
   // each export run's arguments after the command
   exports: string[][]
+  // the paths each command's --have listed
+  haves: Map<string, string[]>
   claims: unknown[]
   puts: string[]
   // the paths of each missing request
@@ -69,6 +72,8 @@ describe('the art runner', () => {
   let heldUploads: Map<string, number>
   // how many more times an upload of each path fails: 'stall' answers after the client gave up, 'error' answers 503
   let failedUploads: Map<string, { kind: 'stall' | 'error'; count: number }>
+  // uploads the api answers but the bucket never gets
+  let lostUploads: Set<string>
   // how long the api takes to answer a result
   let resultDelayMs: number
   // what the runner logged as a warning
@@ -104,12 +109,14 @@ describe('the art runner', () => {
     isLeaseGoneInRender = false
     heldUploads = new Map()
     failedUploads = new Map()
+    lostUploads = new Set()
     resultDelayMs = 0
     bucket = new Map()
 
     received = {
       calls: [],
       exports: [],
+      haves: new Map(),
       claims: [],
       puts: [],
       asked: [],
@@ -255,7 +262,9 @@ describe('the art runner', () => {
       return new Response(null, { status: 423, headers: { 'retry-after': '5' } })
     }
 
-    testBucket.set(path, bytes)
+    if (!lostUploads.has(path)) {
+      testBucket.set(path, bytes)
+    }
 
     return new Response(null, { status: 204 })
   }
@@ -266,10 +275,22 @@ describe('the art runner', () => {
       run: (args, options) => {
         received.calls.push(commandOf(args))
         received.exports.push(args)
+        received.haves.set(commandOf(args), haveOf(args))
 
         return exporter.run(args, options)
       },
     }
+  }
+
+  // the paths in a call's --have file, which the runner deletes with the job
+  function haveOf(args: string[]): string[] {
+    const haveFile = args[args.indexOf('--have') + 1]
+
+    if (!args.includes('--have') || !haveFile) {
+      return []
+    }
+
+    return readFileSync(haveFile, 'utf8').split('\n').filter(Boolean)
   }
 
   function commandOf(args: string[]): string {
@@ -873,20 +894,24 @@ describe('the art runner', () => {
       expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
     })
 
-    test('run again, draws and sends only the sets the art bucket lacks', async () => {
-      const [drawnSet, ...rest] = fakeDrawnAhead as [string, ...string[]]
+    test.each(fakeDrawnAhead)(
+      'run again with %s in the art bucket, draws and sends only the others',
+      async (stored) => {
+        const rest = fakeDrawnAhead.filter((path) => path !== stored)
 
-      for (const path of setFiles([drawnSet])) {
-        storedJson(path, {})
-      }
+        for (const path of setFiles([stored])) {
+          storedJson(path, {})
+        }
 
-      nextJob = { kind: 'predraw' }
+        nextJob = { kind: 'predraw' }
 
-      await runner({ setFormat: 4 }).runOnce()
+        await runner({ setFormat: 4 }).runOnce()
 
-      expect(received.puts.sort()).toEqual([...setFiles(rest), fakeMerge, index.path].sort())
-      expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
-    })
+        expect(received.haves.get('predraw draw')).toEqual([stored])
+        expect(received.puts.sort()).toEqual([...setFiles(rest), fakeMerge, index.path].sort())
+        expect(received.results).toEqual([{ manifest: null, maps: [], artFormat: 3, setIndex: index.path }])
+      },
+    )
 
     test('run again after the class sets were sent, merges from them and sends only the merged group', async () => {
       const classSets = fakeSets.slice(2)
@@ -951,9 +976,12 @@ describe('the art runner', () => {
       ])
     })
 
-    test('no index is sent while the art bucket lacks a merged group it names', async () => {
+    test.each([
+      ['a merged group', fakeMerge],
+      ['an effect', fakeEffect],
+    ])('no index is sent while the art bucket lacks %s it names', async (_, lacking) => {
       nextJob = { kind: 'predraw' }
-      extraMissing = [fakeMerge]
+      lostUploads = new Set([lacking])
 
       await runner({ setFormat: 4 }).runOnce()
 
@@ -961,7 +989,7 @@ describe('the art runner', () => {
       expect(received.results).toEqual([])
 
       expect(received.failures).toEqual([
-        { code: 'export-failed', message: `the art bucket lacks 1 files ${index.path} names: ${fakeMerge}` },
+        { code: 'export-failed', message: `the art bucket lacks 1 files ${index.path} names: ${lacking}` },
       ])
     })
 

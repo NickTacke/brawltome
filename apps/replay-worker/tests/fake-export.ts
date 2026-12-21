@@ -115,6 +115,10 @@ async function main(): Promise<void> {
     },
   })
 
+  if (values['effect-pixels-per-unit'] && positionals.slice(0, 2).join(' ') !== 'predraw name') {
+    fail('--effect-pixels-per-unit is for predraw name')
+  }
+
   if (positionals[0] === 'predraw') {
     return predraw(positionals.slice(1), values)
   }
