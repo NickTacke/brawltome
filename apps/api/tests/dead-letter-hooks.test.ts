@@ -83,10 +83,11 @@ describe('dead letter hooks', () => {
 
 describe('operator inspection layout', () => {
   const sectionRow = { section: 'profile' as const, leaseToken: 7, completedAt: '2026-12-21T00:00:00.000Z' }
+  const operation = { operationId: 'operation-1', kind: 'test-job' } as DeadLetterInspection['operation']
 
   function inspectionWith(ownerEffects: DeadLetterInspection['ownerEffects']): DeadLetterInspection {
     return {
-      operation: { operationId: 'operation-1', kind: 'test-job' } as DeadLetterInspection['operation'],
+      operation,
       attempts: [],
       interactiveEffects: [sectionRow],
       ownerEffects,
@@ -111,7 +112,7 @@ describe('operator inspection layout', () => {
     const printed = toOperatorInspection(inspectionWith({ leaderboardEffects: [{ operationKey: 'key' }] }))
 
     expect(printed).toEqual({
-      operation: { operationId: 'operation-1', kind: 'test-job' },
+      operation,
       attempts: [],
       proofEffects: [],
       interactiveEffects: [sectionRow],
