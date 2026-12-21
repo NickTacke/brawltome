@@ -5,10 +5,10 @@
 import { gzipSync } from 'node:zlib'
 import { createClient } from '@brawltome/api-client'
 
-// parse ids of the sample key: a 2v2 and a 1v1 on Shadowscar Landing
+// parse ids of the sample key: a 2v2 on Shadowscar Landing and a 1v1 on Small Fortress of Wolves
 const fixtures = {
   doubles: '808d0785-e2d1-43f0-9ccd-c144dba154d0',
-  duel: '4563f339-7ef5-426a-8255-72006a82b6e9',
+  duel: '61b102f0-78c0-4a2f-a51e-c71885c9bc5c',
 }
 
 const keyFile = process.env.BRAWLTOME_KEY_FILE

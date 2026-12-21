@@ -14,7 +14,7 @@ const state = params.get('state')
 
 const abouts = {
   doubles: 'A ranked 2v2 on Shadowscar Landing. Add ?match=duel for a 1v1.',
-  duel: 'A ranked 1v1 on Shadowscar Landing. Drop ?match=duel for a 2v2.',
+  duel: 'A ranked 1v1 on Small Fortress of Wolves. Drop ?match=duel for a 2v2.',
 }
 
 function isOverlayName(value: string): value is OverlayName {
