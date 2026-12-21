@@ -9,6 +9,7 @@ import { lanePlayersOf } from '../review/lane-players'
 import { classLabels } from '../review/moment-class'
 import { ReplaySection } from '../review/ReplaySection'
 import { ReviewTools } from '../review/ReviewTools'
+import { reviewMarksOf } from './review-marks'
 import type { TimeStore } from './time-store'
 import { createTimeStore, useStoreTime } from './time-store'
 import { useReviewKeys } from './use-review-keys'
@@ -76,7 +77,8 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
   )
 
   const markers = useMemo(() => markersOf(review.stops, clock), [review.stops, clock])
-  const { release } = review
+  const { release, stop, explained } = review
+  const drawOverlay = useMemo(() => reviewMarksOf(insights, stop, explained), [insights, stop, explained])
 
   const seekByHand = (timeMs: number) => {
     viewer?.seekTime(timeMs)
@@ -124,7 +126,8 @@ export function ViewerReplay({ match, insights, art, selectedSlot }: ViewerRepla
         playerColors={playerColors}
         onStepChange={followStep}
         markers={markers}
-        activeMarker={review.stop?.key}
+        activeMarker={stop?.key}
+        drawOverlay={drawOverlay}
         onMarkerSelect={review.pickMarker}
         onSeek={(step) => (clock ? release(timeOfStep(clock, step)) : undefined)}
         onPlayingChange={review.onPlaying}
