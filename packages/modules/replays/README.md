@@ -49,3 +49,5 @@ match somebody waits on.
   accounts and whether replays are open, as `replays` on their runtime (`ReplaysRuntime`, in `api/runtime.ts`). A
   bucket the process has none of is null there. Without the object store the procedures that read or store a file
   fail, and the rest still answer.
+- `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and `REPLAYS_OPEN` (`true` opens replays to everyone),
+  read by `readReplaysConfig` in `config.ts`. The buckets and the worker token are read by the app.

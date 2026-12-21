@@ -20,7 +20,7 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
-import { createReplayJobs, inspectReplayQueue } from '@brawltome/replays'
+import { createReplayJobs, inspectReplayQueue, readReplaysConfig } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
 import { Hono } from 'hono'
@@ -108,6 +108,7 @@ const clanRefreshReservations = createClanRefreshReservations(database)
 const playerRefreshReservations = createPlayerRefreshReservations(database)
 const dailySalts = createPostgresDailySalts(database)
 const replayConfig = readReplayConfig(process.env)
+const replaysConfig = readReplaysConfig(process.env)
 const replayFiles = replayConfig.storage ? createS3ObjectStore(replayConfig.storage) : null
 
 const replayArt = replayConfig.art
@@ -123,8 +124,8 @@ const moduleRuntime: ApiRuntime = {
   replays: {
     files: replayFiles,
     art: replayArt,
-    operatorAccountIds: replayConfig.operatorAccountIds,
-    isOpen: replayConfig.isOpen,
+    operatorAccountIds: replaysConfig.operatorAccountIds,
+    isOpen: replaysConfig.isOpen,
   },
   replayApi: {
     admitApiClient: ({ clientId, requestLimitPerWindow }) =>

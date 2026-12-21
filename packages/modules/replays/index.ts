@@ -18,6 +18,7 @@ export type { ArtFailure, ArtFailureCode, ArtJobKind } from './art-lease'
 export { parseArtPath } from './art-paths'
 export { type ArtReadDeps, readParseArt } from './art-read'
 export type { StoreArtOutcome } from './art-upload'
+export { type ReplaysConfig, readReplaysConfig } from './config'
 export { type ExtractState, listPendingExtracts, queueExtract, readExtract } from './extracts'
 export { readMatchInsightsFor } from './insights'
 export {
