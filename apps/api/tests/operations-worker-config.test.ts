@@ -19,7 +19,7 @@ import {
 } from '../src/runtime-config'
 
 describe('operations worker configuration', () => {
-  test('schedules one staggered deep crawl per region and bounds its interval', () => {
+  test('schedules one staggered deep crawl per region', () => {
     const config = readRankingConfig({ DEEP_CRAWL_INTERVAL_MS: String(2 * 60 * 60 * 1000) }).deepCrawl
     const all = leaderboardDeepCrawlScheduleDefinitions(config)
 
