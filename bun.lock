@@ -40,7 +40,6 @@
         "@orpc/zod": "1.16.2",
         "drizzle-orm": "0.45.4",
         "hono": "^4.13.17",
-        "lucide": "1.94.0",
         "marked": "18.4.2",
         "postgres": "^3.4.0",
         "shiki": "4.7.0",
@@ -1322,8 +1321,6 @@
     "lodash.snakecase": ["lodash.snakecase@4.1.1", "", {}, "sha512-QZ1d4xoBHYUeuouhEq3lk3Uq7ldgyFXGBhg04+oRLnIz8o9T65Eh+8YdroUwn846zchkA9yDsDl5CVVaV2nqYw=="],
 
     "lru-cache": ["lru-cache@5.1.1", "", { "dependencies": { "yallist": "^3.0.2" } }, "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w=="],
-
-    "lucide": ["lucide@1.94.0", "", {}, "sha512-6a4rhydWOAAtbpOF2hZ8ngxpKsTk7Cy6M7KUcDVp+FZgSp13HvSsOAr8DMZoboFz4rwC/PnDe2A8LCsLkiV53A=="],
 
     "lucide-react": ["lucide-react@0.577.0", "", { "peerDependencies": { "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0" } }, "sha512-4LjoFv2eEPwYDPg/CUdBJQSDfPyzXCRrVW1X7jrx/trgxnxkHFjnVZINbzvzxjN70dxychOfg+FTYwBiS3pQ5A=="],
 

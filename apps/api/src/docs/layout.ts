@@ -1,4 +1,4 @@
-import { renderIcon } from './icons'
+import { iconCredit, renderIcon } from './icons'
 import { escapeHtml } from './markdown'
 import { renderMethod } from './method'
 import type { NavigationGroup, NavigationPage } from './navigation'
@@ -51,7 +51,7 @@ function renderNavigation(input: LayoutInput): string {
     return `<h2>${escapeHtml(group.title)}</h2><ul>${links.join('')}</ul>`
   })
 
-  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}<p class="sidebar-foot"><a href="/docs/openapi.json">${renderIcon('openapi')}<span>OpenAPI document</span></a></p></nav>`
+  return `<nav id="navigation" class="sidebar" aria-label="Docs">${groups.join('')}${iconCredit}<p class="sidebar-foot"><a href="/docs/openapi.json">${renderIcon('openapi')}<span>OpenAPI document</span></a></p></nav>`
 }
 
 // the checkbox opens the menu on a phone without script, so it sits before the header and the menu it styles;
