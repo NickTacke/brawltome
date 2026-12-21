@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-import type { AcceptOperationResult } from '@brawltome/queue'
 import { createTelemetry } from '@brawltome/telemetry'
 import type { PlannerDependencies } from '../src/worker/planners'
 import { createPlanners, runPlanners } from '../src/worker/planners'
@@ -11,10 +10,6 @@ type Call = [string, ...unknown[]]
 type FakeOptions = {
   awaitingRefreshes?: string[]
   reservedRefreshes?: string[]
-  playerLag?: number
-  clanLag?: number
-  reconciliationDue?: boolean
-  backoffAllows?: boolean
   monitoring?: { created: number; retired: number }
   failMonitoring?: boolean
   failFirstSchedule?: boolean
@@ -26,7 +21,6 @@ type FakeOptions = {
 function createFakes(options: FakeOptions = {}) {
   const calls: Call[] = []
   const logs: Array<{ event: string; fields: unknown }> = []
-  let operationNumber = 0
   let scheduleFailures = options.failFirstSchedule ? 1 : 0
 
   const scheduleStore = (name: string) => async (argument: unknown) => {
@@ -48,12 +42,6 @@ function createFakes(options: FakeOptions = {}) {
 
         return 'transitioned'
       },
-      accept: async (input): Promise<AcceptOperationResult> => {
-        calls.push(['accept', input.job.kind, input.dedupeKey, input.payload, input.provenance])
-        operationNumber++
-
-        return { outcome: 'accepted', operationId: `operation-${operationNumber}` }
-      },
     },
     actorAdmission: {
       hasActorReservation: async (operationId) => (options.reservedRefreshes ?? []).includes(operationId),
@@ -71,22 +59,11 @@ function createFakes(options: FakeOptions = {}) {
       },
     },
     discovery: {
-      sources: {
-        player: { lag: async () => options.playerLag ?? 0 },
-        clan: { lag: async () => options.clanLag ?? 0 },
-      },
-      checks: {
-        reconciliationDue: async (owner) => {
-          calls.push(['reconciliation-due', owner])
+      tick: async () => {
+        calls.push(['discovery'])
 
-          return options.reconciliationDue ?? false
-        },
+        return 19
       },
-      reconciliationBackoff: {
-        shouldEnqueue: async () => options.backoffAllows ?? true,
-        recordEnqueued: (owner, operationId) => calls.push(['record-enqueued', owner, operationId]),
-      },
-      config: { projectionBatchSize: 25, reconciliationIntervalMs: 60_000 },
     },
     statisticsCohort: {
       reconcile: async () => {
@@ -178,10 +155,11 @@ describe('worker planners', () => {
       'operation-retention',
     ])
 
-    // 2 activated + 7 monitoring + 5 cohort + 7 name verification + 11 freshness + 13 coverage + 5 schedules + 17 pruned
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 5 + 7 + 11 + 13 + 5 + 17)
+    // 2 activated + 7 monitoring + 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage
+    // + 5 schedules + 17 pruned
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 5 + 17)
     // the schedules are already in place on the second tick
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 5 + 7 + 11 + 13 + 17)
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 17)
   })
 
   test('runs the planners in a fixed order', async () => {
@@ -192,8 +170,7 @@ describe('worker planners', () => {
     expect(callNames(calls)).toEqual([
       'activate',
       'reconcile-primary-monitoring',
-      'reconciliation-due',
-      'reconciliation-due',
+      'discovery',
       'statistics-cohort',
       'name-verification',
       'freshness',
@@ -228,8 +205,9 @@ describe('worker planners', () => {
       errors.push({ event, fields })
     }
 
-    // 5 cohort + 7 name verification + 11 freshness + 13 coverage + 5 schedules + 17 pruned, without primary monitoring
-    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(5 + 7 + 11 + 13 + 5 + 17)
+    // 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage + 5 schedules
+    // + 17 pruned, without primary monitoring
+    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 5 + 7 + 11 + 13 + 5 + 17)
     expect(callNames(calls)).toContain('clan-weekly-snapshot-schedule')
     expect(errors).toEqual([{ event: 'worker.planner.failed', fields: { planner: 'primary-monitoring' } }])
 
@@ -324,78 +302,6 @@ describe('worker planners', () => {
           fields: { outcome: 'already-disabled', firstDueAt: '2026-11-19T10:30:00.000Z' },
         },
       ])
-    })
-  })
-
-  describe('discovery', () => {
-    function discoveryPlanner(fakes: ReturnType<typeof createFakes>) {
-      const planner = createPlanners(fakes.dependencies).find(({ name }) => name === 'discovery')
-
-      if (!planner) {
-        throw new Error('discovery planner is missing')
-      }
-
-      return planner
-    }
-
-    test('enqueues a projection only when lag is above zero', async () => {
-      const idle = createFakes({ playerLag: 0, clanLag: 0 })
-
-      expect(await discoveryPlanner(idle).tick()).toBe(0)
-      expect(callNames(idle.calls)).not.toContain('accept')
-
-      const lagging = createFakes({ playerLag: 3, clanLag: 0 })
-
-      expect(await discoveryPlanner(lagging).tick()).toBe(1)
-
-      expect(lagging.calls.filter(([name]) => name === 'accept')).toEqual([
-        [
-          'accept',
-          'player-discovery-projection',
-          'discovery:player:pending',
-          { batchSize: 25 },
-          { source: 'projection-delivery', requestedBy: 'issue-200' },
-        ],
-      ])
-    })
-
-    test('enqueues a projection for each owner that lags, player first', async () => {
-      const fakes = createFakes({ playerLag: 1, clanLag: 2 })
-
-      expect(await discoveryPlanner(fakes).tick()).toBe(2)
-
-      expect(fakes.calls.filter(([name]) => name === 'accept').map(([, kind]) => kind)).toEqual([
-        'player-discovery-projection',
-        'clan-discovery-projection',
-      ])
-    })
-
-    test('enqueues a reconciliation when due and the backoff allows it', async () => {
-      const fakes = createFakes({ reconciliationDue: true })
-
-      expect(await discoveryPlanner(fakes).tick()).toBe(2)
-
-      expect(fakes.calls).toEqual([
-        ['reconciliation-due', 'player'],
-        [
-          'accept',
-          'discovery-reconciliation',
-          'discovery:player:reconciliation',
-          { owner: 'player' },
-          expect.anything(),
-        ],
-        ['record-enqueued', 'player', 'operation-1'],
-        ['reconciliation-due', 'clan'],
-        ['accept', 'discovery-reconciliation', 'discovery:clan:reconciliation', { owner: 'clan' }, expect.anything()],
-        ['record-enqueued', 'clan', 'operation-2'],
-      ])
-    })
-
-    test('holds off the reconciliation while the backoff says to wait', async () => {
-      const fakes = createFakes({ reconciliationDue: true, backoffAllows: false })
-
-      expect(await discoveryPlanner(fakes).tick()).toBe(0)
-      expect(callNames(fakes.calls)).not.toContain('accept')
     })
   })
 })

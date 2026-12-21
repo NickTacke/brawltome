@@ -114,7 +114,9 @@ failureCode, run })`. `clan/jobs/clan-refresh-job.ts` is a good one to copy. If 
 6. Ship that. A new kind's job has to ship one release before anything writes that kind. During a deploy the old worker
    is still claiming, and it dead-letters a kind it doesn't know.
 7. In the next release, start writing it: a call to `acceptOperation`, or a planner in
-   `apps/api/src/worker/planners.ts` if it runs on a schedule. A fixed schedule's type is the owner's own, built on
+   `packages/modules/<owner>/planners/` if the worker decides on each tick whether to write it. The planner's `tick()`
+   returns how many operations it enqueued, and `apps/api/src/worker/planners.ts` lists it.
+   For a job on a fixed schedule, the schedule's type is the owner's own, built on
    `FixedSchedule<Payload>`, and the owner reconciles it with `reconcileFixedSchedule` and the job's contract, which
    gives the schedule its kind. A scheduled job's contract also sets `scheduled: true`, or `schedule_lateness_ms`
    never reports it. If a window must not start a second run while one is still active, set `activeScheduleKey`:
