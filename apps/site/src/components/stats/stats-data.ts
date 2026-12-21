@@ -28,6 +28,18 @@ export type LegendStats = {
   oneTricks: number
 }
 
+export type Climber = {
+  id: number
+  name: string
+  legend: string | null
+  region: RankedRegion
+  fromRating: number
+  toRating: number
+  // places on the region's own ladder
+  fromPlace: number
+  toPlace: number
+}
+
 type Stats = {
   season: number
   players: number
@@ -37,6 +49,8 @@ type Stats = {
   modes: Record<LadderMode, Record<RankedRegion, Ladder>>
   // ranked 1v1 games by utc hour over the last day, among the top 1,000
   hours: Record<RankedRegion, number[]>
+  // most elo gained over the last day, by those in a region's top 1,000 at both ends of it
+  climbers: Record<RankedRegion, Climber[]>
 }
 
 export const stats = sample as unknown as Stats
@@ -68,6 +82,15 @@ export function ladderOf(mode: LadderMode, region: RegionChoice): Ladder {
     games: addUp(ladders.map(({ games }) => games)),
     wins: addUp(ladders.map(({ wins }) => wins)),
   }
+}
+
+export function biggestClimbers(region: RegionChoice, count: number): Climber[] {
+  const gainOf = ({ fromRating, toRating }: Climber) => toRating - fromRating
+
+  return regionsIn(region)
+    .flatMap((key) => stats.climbers[key])
+    .sort((left, right) => gainOf(right) - gainOf(left))
+    .slice(0, count)
 }
 
 export const regionsBySize = regionOptions

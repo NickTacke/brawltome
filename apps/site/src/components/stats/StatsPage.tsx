@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FilterSelect } from '../FilterSelect'
+import { ClimbersSection } from './ClimbersSection'
 import { HoursSection } from './HoursSection'
 import { LegendsSection } from './LegendsSection'
 import { RanksSection } from './RanksSection'
@@ -21,7 +22,10 @@ export function StatsPage() {
       </div>
       <RanksSection region={region} />
       <LegendsSection region={region} />
-      <HoursSection region={region} />
+      <div className="grid xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-x-14">
+        <HoursSection region={region} />
+        <ClimbersSection region={region} />
+      </div>
     </div>
   )
 }
