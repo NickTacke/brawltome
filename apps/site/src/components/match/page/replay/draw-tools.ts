@@ -1,8 +1,11 @@
 import type { OverlayFrame } from '@brawltome/replay-viewer'
 import type { Point } from './point'
 
-// the site's ink, as the canvas can't read the page's variables
+// the site's ink, text colour and font, as the canvas can't read the page's variables
 const ink = 'hsl(224 19.5% 13.5%)'
+const font = '"Golos Text", system-ui, sans-serif'
+
+export const strong = 'hsl(207 26% 95%)'
 
 // 1 on a desktop's stage, smaller on a phone's
 export function sizeOf(frame: OverlayFrame): number {
@@ -132,4 +135,22 @@ function paintFaded(
   ctx.globalAlpha = opacity
   ctx.drawImage(layer.canvas, 0, 0)
   ctx.restore()
+}
+
+type StageText = { text: string; at: Point; px: number; colour: string; weight?: number }
+
+// text straight on the art, with a rim of ink as the game's own numbers have
+export function drawText(ctx: CanvasRenderingContext2D, scale: number, look: StageText): void {
+  const { text, at, px, colour, weight = 800 } = look
+  const size = px / scale
+
+  ctx.font = `${weight} ${size}px ${font}`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = Math.max(size * 0.22, 4 / scale)
+  ctx.strokeStyle = ink
+  ctx.strokeText(text, at.x, at.y)
+  ctx.fillStyle = colour
+  ctx.fillText(text, at.x, at.y)
 }
