@@ -57,6 +57,32 @@ export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
   }
 }
 
+type LoneHit = {
+  timeMs: number
+  // when its last hit landed, for a move that hits more than once
+  lastMs: number
+  attacker: number
+  target: number
+  code: string
+  weapon: string
+  damage: number
+}
+
+// a hit that belongs to no opening, such as one on a teammate
+export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, damage }: LoneHit): Clip {
+  return {
+    key: `hit-${attacker}-${timeMs}-${code}`,
+    startMs: timeMs,
+    endMs: lastMs,
+    slots: [attacker, target],
+    attacker,
+    hits: [{ code, weapon, damage, offsetMs: 0, isTrue: false }],
+    damage,
+    ko: null,
+    label: null,
+  }
+}
+
 export function clipOfLastMoments(stock: Stock): Clip {
   return {
     key: `up-${stock.slot}`,

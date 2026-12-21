@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { matchPlayersOf } from '../src/components/match/match-players'
+import type { StoryOpening } from '../src/components/match/page/match-story'
 import { killingHitsOf, readMatchStory } from '../src/components/match/page/match-story'
 import type { MatchReplay } from '../src/components/match/page/replay/match-replay'
+import type { TeamHit } from '../src/components/match/page/replay/team-hits'
+import { chanceCountOf, earlyKosOf, killDamage, readKillChances } from '../src/components/match/page/stats/kill-chances'
+import { rangeEndOf, readRangeRows } from '../src/components/match/page/stats/kill-range'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
 import { killDiOf, readStockEnds } from '../src/components/match/page/stats/stock-ends'
 import { readInsights } from './match-fixtures'
@@ -88,5 +92,95 @@ describe('the stocks', () => {
     expect(killDiOf(own, replayOf([{ ...launch, step: 50, di: 'out' }, launch]))).toBe('in')
     expect(killDiOf(own, replayOf([{ ...launch, victim: 99 }]))).toBeNull()
     expect(killDiOf(own, replayOf(null))).toBeNull()
+  })
+})
+
+describe('kill range', () => {
+  const rows = readRangeRows(players, story, [])
+  const [opening] = story.openings
+
+  if (!opening) {
+    throw new Error('the fixture has no opening')
+  }
+
+  const blocksOf = (openings: StoryOpening[], teamHits: TeamHit[] = []) => {
+    const own = players.map((player) => ({
+      ...player,
+      insight: { ...player.insight, stocks: player.insight.stocks.slice(0, 1) },
+    }))
+
+    const read = readRangeRows(own, { ...story, openings }, teamHits)
+
+    return read
+      .flatMap((row) => row.blocks)
+      .map(({ attacker, from, to, look }) => ({ attacker, from: Math.round(from), to: Math.round(to), look }))
+  }
+
+  const strike = (attacker: number, startMs: number, hits: Array<[offsetMs: number, damage: number]>) => ({
+    ...opening,
+    attacker,
+    target: 1,
+    startMs,
+    isKo: false,
+    damageFrom: 0,
+    hits: hits.map(([offsetMs, damage]) => ({ code: 'nair', weapon: 'Sword', damage, offsetMs, isTrue: false })),
+  })
+
+  test('marks an opening that began past it as lived, unless it took the stock', () => {
+    const looks = [
+      { ...strike(2, 100, [[0, 10]]), damageFrom: killDamage - 1 },
+      { ...strike(2, 200, [[0, 10]]), damageFrom: killDamage },
+      { ...strike(2, 300, [[0, 10]]), damageFrom: killDamage, isKo: true },
+    ]
+
+    expect(blocksOf(looks).map(({ look }) => look)).toEqual(['early', 'lived', 'took'])
+  })
+
+  test('stacks two openings at once hit by hit, with a teammate in between', () => {
+    const openings = [
+      strike(2, 100, [
+        [0, 10],
+        [300, 5],
+      ]),
+      strike(4, 200, [[0, 20]]),
+    ]
+
+    const teamHit: TeamHit = {
+      timeMs: 600,
+      lastMs: 600,
+      attacker: 3,
+      target: 1,
+      code: 'dair',
+      weapon: 'Axe',
+      damage: 7,
+      at: { x: 0, y: 0 },
+    }
+
+    expect(blocksOf(openings, [teamHit])).toEqual([
+      { attacker: 2, from: 0, to: 10, look: 'early' },
+      { attacker: 4, from: 10, to: 30, look: 'early' },
+      { attacker: 2, from: 30, to: 35, look: 'early' },
+      { attacker: 3, from: 35, to: 42, look: 'team' },
+    ])
+  })
+
+  test('has room for the stock that lived the longest', () => {
+    expect(rangeEndOf(rows)).toBeGreaterThan(Math.max(killDamage, ...rows.map((row) => row.endDamage)))
+  })
+
+  test('counts a chance as taken when it ended in the KO', () => {
+    const count = chanceCountOf(readKillChances(story))
+
+    expect(count.taken).toBeLessThanOrEqual(story.kos.length)
+    expect(count.chances).toBeGreaterThanOrEqual(count.taken)
+  })
+
+  test('counts every other KO of an opening as one from under it', () => {
+    for (const { slot } of players) {
+      const own = story.kos.filter(({ killer, opening: from }) => killer === slot && from !== null)
+      const chances = readKillChances(story).filter(({ opening: from }) => from.attacker === slot)
+
+      expect(earlyKosOf(story, slot) + chanceCountOf(chances).taken).toBe(own.length)
+    }
   })
 })

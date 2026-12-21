@@ -12,6 +12,9 @@ export type StoryOpening = {
   startMs: number
   endMs: number
   damage: number
+  isKo: boolean
+  // the target's damage before the first hit
+  damageFrom: number
   hits: StoryHit[]
 }
 
@@ -73,6 +76,8 @@ function readOpenings(insights: Insights): StoryOpening[] {
     startMs: punish.startMs,
     endMs: punish.endMs,
     damage: punish.damage,
+    isKo: punish.isKo,
+    damageFrom: punish.targetDamageFrom,
     hits: punish.hits.map((hit) => ({
       code: moveCode(hit.move),
       weapon: hit.weapon,

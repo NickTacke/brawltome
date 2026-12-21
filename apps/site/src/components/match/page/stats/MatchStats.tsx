@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react'
 import { matchPlayersOf } from '../../match-players'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
+import { KillChancesSection } from './KillChancesSection'
 import { NumbersSection } from './NumbersSection'
 import { StocksSection } from './StocksSection'
 
@@ -16,6 +17,7 @@ export const MatchStats = memo(function MatchStats({ insights, story, replay }: 
     <>
       <NumbersSection story={story} players={players} />
       <StocksSection story={story} players={players} replay={replay} />
+      <KillChancesSection story={story} players={players} replay={replay} />
     </>
   )
 })
