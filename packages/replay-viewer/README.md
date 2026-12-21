@@ -127,7 +127,8 @@ them.
 | `controls` | `boolean` | `true` | the control bar, the play button over the stage and click to play |
 | `keyboard` | `boolean` | `true` | the [shortcuts](#keyboard) |
 | `children` | `ReactNode` | | the page's own content, under the control bar, also in fullscreen, where it scrolls past 40% of the screen. It mounts again when the viewer changes state, so keep state that must last in the page |
-| `className`, `style` | | | on the outer element |
+| `className` | `string` | | on the outer element |
+| `style` | `CSSProperties` | | on the outer element |
 
 ## Handle
 
@@ -146,12 +147,12 @@ given `null`, so a page can keep it in state.
 
 ```tsx
 const viewer = useRef<ReplayViewerHandle>(null)
+const watchKnockout = () =>
+  viewer.current?.playTo(knockoutStep, { from: knockoutStep - 125, slowMs: 400 })
 
 <ReplayViewer ref={viewer} src={src} />
 <button onClick={() => viewer.current?.seekTime(83_000)}>Jump to 1:23</button>
-<button onClick={() => viewer.current?.playTo(knockoutStep, { slowMs: 400 })}>
-  Watch the KO
-</button>
+<button onClick={watchKnockout}>Watch the KO</button>
 ```
 
 `playTo` plays from `options.from` (else the step shown) to `step` and pauses exactly on it, with the last
