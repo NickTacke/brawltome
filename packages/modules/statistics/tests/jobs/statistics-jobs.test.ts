@@ -4,7 +4,7 @@ import { createStatisticsJobs } from '../../jobs/statistics-jobs'
 import { statisticsLease } from './job-fixtures'
 
 describe('createStatisticsJobs', () => {
-  test('builds the four jobs, all reaching the given source admission and evidence collector', async () => {
+  test('builds the four jobs, and collection reaches the given source admission and evidence collector', async () => {
     const collected: string[] = []
     const reservationKeys: string[] = []
 
