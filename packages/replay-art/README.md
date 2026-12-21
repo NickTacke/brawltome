@@ -83,6 +83,11 @@ README describes their rules: tints, the camera and the bubbles.
 | `src/placement.ts` | finds the piece each draw of a frame shows, and where (no DOM) |
 | `src/pack.ts` | reads animation packs |
 
+Every published `@brawltome/replay-viewer` bundles `src`, and partner sites keep running old versions. `src` is still
+the reader of 0.3.0, the oldest one: `tests/published-reader.test.ts` fails when a file changes, so that the art
+tests keep covering what those sites run. Before changing `src`, copy the 0.3.0 reader into
+`tests/published-reader/` and run the format 4 tests against that copy too.
+
 The files import each other with their `.ts` extension and use only TypeScript that erases to JavaScript, so the
 export's own checks can run them unbundled, under Node and in a plain browser. A workspace that imports the package
 needs `"allowImportingTsExtensions": true` (with `"noEmit": true`) in its tsconfig, or tsc rejects those imports.
