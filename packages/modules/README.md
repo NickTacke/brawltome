@@ -11,7 +11,9 @@ is in [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md).
   README.md       what the module owns and what it needs from others
   domain/         types and rules, no database or HTTP code
   db/             queries and stores for the module's schema
+  source/         clients for the outside APIs the module reads
   jobs/           background work the operations worker runs
+  planners/       decides on each worker tick which jobs to queue
   api/            what the module offers the API process (the router calls this)
   migrations/     one file per migration, plus the module's migration list
   tests/          tests for the module
@@ -46,9 +48,13 @@ another one:
 
 ## Modules that aren't rebuilt yet
 
-A module that hasn't been rebuilt keeps its old layout. They all have `index.ts` and
-`migrations/` already, and most have `tests/`; the rest of each folder is still arranged the way it grew. Only `clan`
-and `queue` are rebuilt so far. `analytics` is newer than the layout and started on it.
+A module that hasn't been rebuilt keeps its old layout, arranged the way it grew.
+
+- `statistics` and `request-admission` still have their old layout.
+- `player` is halfway: its ranked profile reads and writes are in `db/`, but its career, names, leaderboard
+  observations and discovery facts are not.
+- `replays` and `replay-api` keep most of their files next to `index.ts`.
+- `match-insights` keeps its code in `src/`, and `analytics` keeps its rules in `visits/`.
 
 ## Adding a background job
 
