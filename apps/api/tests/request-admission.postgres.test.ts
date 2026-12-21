@@ -317,6 +317,9 @@ describe('PostgreSQL interactive refresh admission', () => {
 
     expect(await reconcileInteractiveAdmissions(operations, admission)).toBe(0)
     expect((await operations.inspect(reserved.operationId)).operation.status).toBe('awaiting_admission')
+    expect(
+      await playerRefreshes().activateInteractivePlayerRefresh(reserved.operationId, reserved.reservationToken),
+    ).toBe('transitioned')
   })
 
   test('deduplicates actor charging by stable operation reservation', async () => {
