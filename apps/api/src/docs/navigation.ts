@@ -4,25 +4,25 @@ import type { PageSlug } from './paths'
 import { pathOf } from './paths'
 import type { SearchEntry } from './search'
 
-// only an API area has an icon, so a long list of areas stays easy to scan
-export type NavigationPage = { slug: PageSlug; icon?: IconName; content: PageContent }
+export type NavigationPage = { slug: PageSlug; icon: IconName; content: PageContent }
 
-export type NavigationGroup = { title: string; pages: NavigationPage[] }
+// a group at the end sits at the bottom of the sidebar, apart from the areas
+export type NavigationGroup = { title: string; pages: NavigationPage[]; isAtEnd?: boolean }
 
 function listPageEntries(group: NavigationGroup, page: NavigationPage): SearchEntry[] {
   const path = pathOf(page.slug)
-  const { title, sections } = page.content
+  const { title, sections, searchOnly = [] } = page.content
 
-  const sectionEntries = sections.map((section) => ({
+  const sectionEntries = [...sections, ...searchOnly].map((section) => ({
     href: `${path}#${section.id}`,
     title: section.text,
     context: title,
     icon: 'hashtag' as const,
     method: section.method,
-    detail: section.path,
+    detail: section.path ?? section.names?.join(' '),
   }))
 
-  return [{ href: path, title, context: group.title, icon: page.icon ?? 'documentText' }, ...sectionEntries]
+  return [{ href: path, title, context: group.title, icon: page.icon }, ...sectionEntries]
 }
 
 // one entry per page and per section; an endpoint also says its method and path, so "POST" or "/art" finds it

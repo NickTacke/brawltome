@@ -9,9 +9,9 @@ import {
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { internalProcedure } from '@brawltome/foundation'
 import { ORPCError } from '@orpc/server'
-import type { Account, Accounts } from '../src/accounts'
-import { createAccounts, InvalidPinnedPlayerError } from '../src/accounts'
-import { createPostgresAccountsStore } from '../src/postgres-store'
+import { createPostgresAccountsStore } from '../db/postgres-accounts-store'
+import type { Account, Accounts } from '../domain/accounts'
+import { createAccounts, InvalidPinnedPlayerError } from '../domain/accounts'
 import { toAccountPinnedPlayers, toAccountSession, toVerificationState } from './account-contracts'
 
 // the site never names an account: every call carries the visitor's session token, and this checks it each time

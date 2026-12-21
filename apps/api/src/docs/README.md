@@ -8,12 +8,15 @@ The public docs at `/docs`: plain HTML pages, rendered once from the OpenAPI doc
   - `/docs/guides/replays`: `content/guides/replays.md`.
   - `/docs/reference/<area>`: one page per tag of the OpenAPI document, with the tag's text and its endpoints.
     `/docs/reference` goes to the only area, or to the list on the overview once there are more.
-  - `/docs/api-client`, `/docs/replay-viewer`, `/docs/replay-core`: `packages/*/README.md` as they are in this
-    repository.
+  - `/docs/api-client`, `/docs/replay-core`: `packages/*/README.md` as they are in this repository.
+  - `/docs/replay-viewer`: a player you can try, how to set it up, `content/viewer/tasks.md` and
+    `content/viewer/options.md`.
 - Exposes: `createDocsRoutes`, mounted next to `/docs/openapi.json` by `orpc/reference.ts`.
 - Depends on: the OpenAPI document it is handed, `marked` for markdown, `shiki` for code, both on the server.
   The icons are Solar's (CC BY 4.0), copied into `icons.ts` and credited in each page's source.
-  The pages load nothing from another host.
+  The pages load nothing from another host, but for the match on the viewer's page: its art comes from
+  `art.brawltome.app` once a reader plays it.
+- Depends, for that page only, on `@brawltome/replay-viewer` and React.
 
 A module that adds a public section gets its page, its sidebar entry, its search entries and its place on the
 overview with no change here. A new area needs an icon in `areaIcons` in `icons.ts`, or the render fails. A new
@@ -31,6 +34,30 @@ its own block under them. A fence can name its label after the language: ` ```ts
 ` ```embed areas ` stands for a part made in code, here the list of areas. A table ends the row and takes one of its own, wider than
 the text. On a wide screen the code stays in view while a long text scrolls past. In a guide, the sections before the
 first `---` line are numbered steps.
+
+The viewer's page (`viewer-page.ts`) has four parts, split by lines. The title, the lead under it and the code under
+"Set it up" are cut from the package's README (`readme-sections.ts`), so a new code block in its Install or Example
+needs a label there, or the render fails.
+
+"What do you want to do?" (`viewer-tasks.ts`) is a list of tasks: a sentence, then code with a picture of the result
+or whatever else shows it best. The script shows one at a time; without it they stand under each other. The search
+finds a task, and a link to one picks it.
+
+"Every option" (`viewer-options.ts`) is one line of code and a few words for each prop, call and colour. In
+`options.md` the words follow `//` on the code's own line; a line without them only completes the code and isn't
+shown. The `---` line starts the second column. The search finds a group by its name and by the options in it. Types,
+defaults and exceptions stay in the README, which the page links to. A test fails when the README has a prop, call or
+colour the page doesn't show.
+
+The player on it (`player/`) is a React component drawn on the server over a still. The browser gets the same
+component as `/docs/player/<hash>.js`, which `bundle.ts` builds from source with `Bun.build` when the pages are first
+rendered, so the image needs no build step. The match, about 13 MB with its art, loads on the first click. It is the
+viewer demo's 1v1 with stand-in names, and `firstStep` in `settings.ts` has to be the step of the `viewer` still. A
+new match also needs new steps in `moments`. The code beside it says what a page would write to get the viewer as it
+is set, with only what differs from the defaults.
+
+A table with Call over its first column is a list of things to look up (`entry-table.ts`): the call on the left, what
+it does on the right.
 
 A package page is mostly text and tables, so it uses section rows (`readme` in the styles): each `##` and `###`
 heading starts a row, with its text in a narrow column and its tables and code stacked in a wide one. Text that
@@ -60,9 +87,11 @@ column and the description the next, so the names scan down the page.
 The sidebar sits on a darker rail, split from the page by one line; the page runs to the window's edges.
 
 The sidebar starts with the logo and the search field on one row, both `--control-height` tall with the bar's 16px
-around them, then lists the pages. Only an API area has an icon, one for what it is about (`icons.ts`), so a long
-list of areas stays easy to scan. Sections show only for the page you are on, hanging off a line under where the icon
-sits.
+around them, then lists the pages. Every page has an icon: a compass for the overview, a book for a guide, a box for a
+package, and for an API area one for what it is about (`icons.ts`). The packages and the OpenAPI document sit at the
+bottom while there is room, and follow the list of areas when it fills the sidebar. Sections show only for the page
+you are on, hanging off a line under its icon.
+
 On a phone the logo and search become a bar across the top, and the sidebar a menu the bar opens with a checkbox,
 so it works without script. The logo is the site's own, scaled down in `assets/` and served at `/docs/logo.png`, and
 so is the typeface, Golos Text (SIL OFL, `assets/golos-text-OFL.txt`), served under `/docs/fonts/`. Code keeps the
@@ -75,16 +104,15 @@ Sizes come from two scales at the top of `styles.ts`, and a rule uses those inst
 Type: `--text-title` 28, `--text-heading` 20, `--text-subheading` 16, `--text-body` 15, `--text-small` 14,
 `--text-meta` 13, and for code `--mono-code` 13, `--mono-small` 12, `--mono-micro` 11, each on a line height of 36,
 28, 24 or 20. Space: `--space-4` to `--space-64` (4, 8, 12, 16, 24, 32, 48, 64). A heading has more room above it
-than below, and its bottom margin alone sets the gap to what follows. Every page names its sidebar group above its
-title, for whoever lands there from search. The page title and the panel next to it line up under that name,
+than below, and its bottom margin alone sets the gap to what follows. The page title and the panel next to it line up
 `--page-top` from the top, and every page starts on the same left edge.
 
-`script.js` is inlined into every page and adds the copy buttons, the tabs, the current section in the sidebar and
-the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick, or a warning
-when copying fails, from the `icon-*` templates in the page, so the script draws no icons of its own.
+`script.js` is inlined into every page and adds the copy buttons, the tabs, the task list, the current section in the
+sidebar and the search. The pages read and navigate the same without it. A copy button swaps its icon for a tick, or a
+warning when copying fails, from the `icon-*` templates in the page, so the script draws no icons of its own.
 
-Controls carry an icon where it says what they do: the search marks an endpoint by its method, an area by its icon,
-any other page by a document and a section by a hash, and the pager points its arrow the way the link goes.
+Controls carry an icon where it says what they do: the search marks an endpoint by its method, a page by its icon
+and a section by a hash, and the pager points its arrow the way the link goes.
 
 To change what a page says, edit the markdown it comes from: the overview, the guide, a package README, an
 endpoint's description in its contract, or a public section's description in its module.

@@ -7,7 +7,8 @@ import { readReplayAnswer } from '../src/source/replay-answer'
 // ?match=duel plays the 1v1 instead of the 2v2. ?wait=<seconds> has the route answer drawing that long first.
 // ?state=parsing|drawing|failed|missing|broken shows a replay that can't play; ?reason=<failure reason> picks the
 // failure. ?overlays=trail,path,inputs turns overlays on, ?step=<n> starts there and ?play starts playing.
-// ?markers=3000:Opening,5200:Edgeguard marks steps on the track, and ?page puts a block of page content in the frame
+// ?markers=3000:Opening,5200:Edgeguard:green marks steps on the track. ?page puts a block of page content in the
+// frame, ?buttons a button of the page's own, and ?theme=cream gives the viewer a page's colours
 const params = new URLSearchParams(window.location.search)
 const name = params.get('match') === 'duel' ? 'duel' : 'doubles'
 const state = params.get('state')
@@ -29,9 +30,9 @@ const overlays = Object.fromEntries(
 )
 
 function markerOf(written: string, index: number): ReplayMarker {
-  const [step, label] = written.split(':')
+  const [step, label, color] = written.split(':')
 
-  return { id: String(index), step: Number(step), label }
+  return { id: String(index), step: Number(step), label, color }
 }
 
 const markers = (params.get('markers') ?? '').split(',').filter(Boolean).map(markerOf)
@@ -88,11 +89,26 @@ async function stuckAnswer(wanted: string): Promise<ReplayAnswer> {
 // stands in for what a page puts under the bar, such as notes on the moment shown
 function PageBlock() {
   return (
-    <div style={{ padding: '12px 16px', borderTop: '1px solid #2a2d33' }}>
-      <strong>Page content</strong>
-      <p style={{ margin: '4px 0 0', color: '#9a9ea8' }}>It sits under the bar and goes fullscreen with the viewer.</p>
+    <div style={{ padding: 12 }}>
+      <button type="button">Watch the KO</button>
     </div>
   )
+}
+
+function PageButtons() {
+  return (
+    <div style={{ padding: 12 }}>
+      <button type="button">Watch the KO</button>
+    </div>
+  )
+}
+
+function pageContent() {
+  if (params.has('buttons')) {
+    return <PageButtons />
+  }
+
+  return params.has('page') ? <PageBlock /> : undefined
 }
 
 const isStuck = state === 'parsing' || state === 'drawing' || state === 'failed'
@@ -114,7 +130,8 @@ function Demo() {
     markers,
     activeMarker,
     onMarkerSelect: setActiveMarker,
-    children: params.has('page') ? <PageBlock /> : undefined,
+    children: pageContent(),
+    className: params.get('theme') ?? undefined,
   }
 
   if (isStuck) {

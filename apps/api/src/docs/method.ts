@@ -1,4 +1,4 @@
-import { escapeHtml } from './markdown'
+import { escapeHtml } from './html'
 
 // the method column in the sidebar and search is narrow, so the one long method is cut there
 const shortLabels: Record<string, string> = { DELETE: 'DEL' }
