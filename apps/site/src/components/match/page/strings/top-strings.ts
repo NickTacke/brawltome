@@ -1,4 +1,5 @@
 import type { FollowUpNode } from './follow-up-node'
+import type { StringRun } from './string-run'
 
 // a string as a player writes it, with how often every move of it landed and what it did on average
 export type TopString = {
@@ -8,8 +9,8 @@ export type TopString = {
   count: number
   damage: number
   kos: number
-  // where in the match each of them began
-  startsMs: number[]
+  // each time it happened
+  runs: StringRun[]
 }
 
 function stringsUnder(node: FollowUpNode, before: FollowUpNode[]): TopString[] {
@@ -32,7 +33,7 @@ function stringsUnder(node: FollowUpNode, before: FollowUpNode[]): TopString[] {
     count: node.landed,
     damage: node.stringDamage / node.landed,
     kos: node.kos,
-    startsMs: node.startsMs,
+    runs: node.runs,
   }
 
   return [string, ...deeper]

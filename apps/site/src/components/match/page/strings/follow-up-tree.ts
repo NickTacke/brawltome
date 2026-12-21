@@ -1,73 +1,44 @@
-import { timeAt } from '@brawltome/replay-core'
 import type { Landing } from '../replay/landings'
 import type { Press } from '../replay/presses'
 import type { Swings } from '../replay/swings'
 import type { FollowUpNode } from './follow-up-node'
 import { childOf, emptyNode, sortChildren } from './follow-up-node'
-import { koStepAfter } from './knockouts'
-import { isStunnedAt, trueLinkSteps } from './stun'
+import type { StringRun } from './string-run'
+import { closeRun, extendRun, goesOnWith, isOnWayOut, isTryAt, openRun } from './string-run'
 
-// a player's strings as a tree. a string starts with a press that lands on an enemy not being hit by them already,
-// and each attack pressed after a landed one is a follow-up, until one misses, the attacker is hit, the target is
-// knocked out or the reset gap passes without a press
+// a player's strings as a tree. a string starts with a press that lands on an enemy not being hit by them already, and
+// each attack pressed after a landed one is a follow-up, until one misses or hits somebody else, the attacker is hit,
+// the target is knocked out or the reset gap passes without a hit
 
-// 1.5 s without a hit and the game is back in neutral; the same gap the match insights end a punish on
-const resetSteps = 90
+type OpenString = { run: StringRun; path: FollowUpNode[] }
 
-type OpenString = { path: FollowUpNode[]; lastHitStep: number; target: number; startMs: number; damage: number }
+function close(swings: Swings, { run, path }: OpenString) {
+  closeRun(swings, run)
 
-function wasHitBetween({ enemyHits }: Swings, player: number, afterStep: number, untilStep: number): boolean {
-  return enemyHits.some((hit) => hit.target === player && hit.step > afterStep && hit.step <= untilStep)
-}
-
-function wasKnockedOut({ timeline }: Swings, { target, lastHitStep }: OpenString): boolean {
-  return koStepAfter(timeline, target, lastHitStep) <= lastHitStep + resetSteps
-}
-
-function isTrueLink({ timeline }: Swings, open: OpenString, { target, step }: Landing): boolean {
-  const stepBefore = step - 1
-
-  return (
-    target === open.target &&
-    (isStunnedAt(timeline, target, stepBefore) || isStunnedAt(timeline, target, stepBefore - trueLinkSteps))
-  )
-}
-
-function closeString(open: OpenString, isKo: boolean) {
-  for (const node of open.path) {
-    node.stringDamage += open.damage
-    node.kos += isKo ? 1 : 0
+  for (const node of path) {
+    node.stringDamage += run.damage
+    node.kos += run.ko ? 1 : 0
   }
 }
 
-function landOn(swings: Swings, open: OpenString | null, node: FollowUpNode, landing: Landing): OpenString {
-  const path = open ? [...open.path, node] : [node]
-  const startMs = open?.startMs ?? timeAt(swings.timeline, landing.step)
+function landOn(swings: Swings, open: OpenString | null, node: FollowUpNode, press: Press, landing: Landing) {
+  const run = open?.run ?? openRun(swings, press, landing)
+  const isTrue = open ? extendRun(swings, run, press, landing) : false
+  const path = [...(open?.path ?? []), node]
 
   node.landed += 1
-  node.startsMs.push(startMs)
-
-  if (open && isTrueLink(swings, open, landing)) {
-    node.trueLinks += 1
-  }
+  node.trueLinks += isTrue ? 1 : 0
+  node.runs.push(run)
 
   for (const passed of path) {
     passed.damageFrom += landing.damage
   }
 
-  return {
-    path,
-    lastHitStep: landing.lastStep,
-    target: landing.target,
-    startMs,
-    damage: (open?.damage ?? 0) + landing.damage,
-  }
+  return { run, path }
 }
 
-function goesOn(swings: Swings, open: OpenString, press: Press): boolean {
-  const isInTime = press.step - open.lastHitStep <= resetSteps
-
-  return isInTime && !wasHitBetween(swings, press.player, open.lastHitStep, press.step)
+function goesOn(swings: Swings, { run }: OpenString, press: Press, landing: Landing | undefined): boolean {
+  return landing ? goesOnWith(swings, run, landing) : isTryAt(swings, run, press)
 }
 
 // what a player started their strings with, each with everything that followed it
@@ -78,29 +49,29 @@ export function readStarters(swings: Swings, slot: number): FollowUpNode[] {
   for (const press of swings.presses.filter((entry) => entry.player === slot)) {
     const landing = swings.landings.get(press)
 
-    if (open && !goesOn(swings, open, press)) {
-      closeString(open, wasKnockedOut(swings, open))
+    if (open && !goesOn(swings, open, press, landing)) {
+      close(swings, open)
       open = null
     }
 
     // the target is on its way out: a swing after the killing hit is no follow-up
-    if (open && !landing && wasKnockedOut(swings, open)) {
+    if (open && !landing && isOnWayOut(swings, open.run)) {
       continue
     }
 
-    const node = childOf(open?.path.at(-1) ?? root, swings.weaponAt(slot, press.step), press.code)
+    const node = childOf(open?.path.at(-1) ?? root, press.weapon, press.code)
 
     node.tries += 1
 
     if (open && !landing) {
-      closeString(open, false)
+      close(swings, open)
     }
 
-    open = landing ? landOn(swings, open, node, landing) : null
+    open = landing ? landOn(swings, open, node, press, landing) : null
   }
 
   if (open) {
-    closeString(open, wasKnockedOut(swings, open))
+    close(swings, open)
   }
 
   sortChildren(root)

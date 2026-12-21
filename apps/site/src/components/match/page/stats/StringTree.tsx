@@ -16,6 +16,7 @@ import {
 import type { FollowUpNode } from '../strings/follow-up-node'
 import type { PlacedEnd, PlacedMove, Strand, StrandLayout } from '../strings/strand-layout'
 import { layoutStrands } from '../strings/strand-layout'
+import type { StringRun } from '../strings/string-run'
 import { useBoxWidth } from '../strings/use-box-width'
 import { markPress, markStyle } from './mark-look'
 
@@ -101,10 +102,10 @@ function layoutFor(starter: FollowUpNode, boxWidth: number): StrandLayout {
   return fits ? roomy : layoutStrands(starter, tightTreeSizes, measureChip)
 }
 
-type StringTreeProps = { starter: FollowUpNode; slot: number; clipsAt: (startsMs: number[]) => Clip[] }
+type StringTreeProps = { starter: FollowUpNode; slot: number; clipsOf: (runs: StringRun[]) => Clip[] }
 
 // everything that followed one starter: each string is a ribbon through the moves it went through
-export function StringTree({ starter, slot, clipsAt }: StringTreeProps) {
+export function StringTree({ starter, slot, clipsOf }: StringTreeProps) {
   const [box, setBox] = useState<HTMLDivElement | null>(null)
   const boxWidth = useBoxWidth(box)
   const { width, height, strands, moves, ends } = layoutFor(starter, boxWidth)
@@ -123,7 +124,7 @@ export function StringTree({ starter, slot, clipsAt }: StringTreeProps) {
           ))}
         </svg>
         {moves.map((move) => (
-          <Move key={`${move.x}-${move.y}`} move={move} slot={slot} clips={clipsAt(move.node.startsMs)} />
+          <Move key={`${move.x}-${move.y}`} move={move} slot={slot} clips={clipsOf(move.node.runs)} />
         ))}
         {ends.map((end) => (
           <End key={`${end.x}-${end.y}`} end={end} />

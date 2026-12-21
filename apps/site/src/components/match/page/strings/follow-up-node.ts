@@ -1,3 +1,5 @@
+import type { StringRun } from './string-run'
+
 // one move at one place in a player's strings: every time they pressed it there. a starter's tries are its swings in
 // neutral; a follow-up's are the times it was pressed after the move above it landed
 export type FollowUpNode = {
@@ -16,8 +18,8 @@ export type FollowUpNode = {
   stringDamage: number
   // strings through here that ended in a KO
   kos: number
-  // where in the match each string through here began
-  startsMs: number[]
+  // the strings through here, in the order they happened
+  runs: StringRun[]
   children: FollowUpNode[]
 }
 
@@ -32,7 +34,7 @@ export function emptyNode(weapon: string, code: string): FollowUpNode {
     damageFrom: 0,
     stringDamage: 0,
     kos: 0,
-    startsMs: [],
+    runs: [],
     children: [],
   }
 }

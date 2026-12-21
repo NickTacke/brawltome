@@ -1,6 +1,7 @@
 import type { HabitMoment, Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf } from '../match-story'
+import type { StringRun } from '../strings/string-run'
 
 // a stretch of the match a figure stands for: what the mini player loops and the replay plays on a click
 export type Clip = {
@@ -21,8 +22,6 @@ export type Clip = {
 
 // a stock that never ended is shown in its last moments
 const stillUpMs = 2500
-// the replay and the insights can place one hit a few steps apart
-const sameHitMs = 60
 
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   const ko = story.kos.find((entry) => entry.opening === opening) ?? null
@@ -40,30 +39,22 @@ export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   }
 }
 
-// an opening from a hit in the middle of it to its end
-function clipFrom(story: MatchStory, opening: StoryOpening, fromMs: number): Clip {
-  const hits = opening.hits
-    .map((hit) => ({ ...hit, offsetMs: opening.startMs + hit.offsetMs - fromMs }))
-    .filter((hit) => hit.offsetMs >= -sameHitMs)
-    .map((hit) => ({ ...hit, offsetMs: Math.max(hit.offsetMs, 0) }))
+// a string read from the replay
+export function clipOfRun(story: MatchStory, run: StringRun): Clip {
+  const { attacker, startMs, endMs, targets, hits, damage } = run
+  const ko = story.kos.find(({ victim, timeMs }) => victim === run.ko?.victim && timeMs === run.ko.timeMs) ?? null
 
   return {
-    ...clipOfOpening(story, opening),
-    key: `opening-${opening.index}-${fromMs}`,
-    startMs: fromMs,
+    key: `string-${attacker}-${startMs}`,
+    startMs,
+    endMs: ko?.timeMs ?? endMs,
+    slots: [attacker, ...targets],
+    attacker,
     hits,
-    damage: hits.reduce((total, hit) => total + hit.damage, 0),
+    damage,
+    ko,
+    label: null,
   }
-}
-
-// a string read from the replay, by its first hit; null when the insights hold no opening there
-export function clipOfString(story: MatchStory, attacker: number, startMs: number): Clip | null {
-  const opening = story.openings.find(
-    (entry) =>
-      entry.attacker === attacker && entry.startMs - sameHitMs <= startMs && startMs <= entry.endMs + sameHitMs,
-  )
-
-  return opening ? clipFrom(story, opening, startMs) : null
 }
 
 // an opening on to the KO that came of it, also one so late that no opening is credited with it
