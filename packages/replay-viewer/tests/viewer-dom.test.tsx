@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import type { ComponentProps } from 'react'
 import { act, createRef, useState } from 'react'
@@ -1095,6 +1095,246 @@ describe('the control bar', () => {
     runFrames(2)
 
     expect(stepOf(handle)).toBe(0)
+  })
+})
+
+describe('the page inside the frame', () => {
+  // happy-dom lays nothing out and never calls a ResizeObserver, so the area under the stage is as tall as the test
+  // says and resizes when the test says
+  let underHeightPx = 0
+  let observing: Array<() => void> = []
+  let rectBefore: HTMLElement['getBoundingClientRect']
+  let observerBefore: typeof ResizeObserver
+
+  beforeEach(() => {
+    rectBefore = HTMLElement.prototype.getBoundingClientRect
+    observerBefore = globalThis.ResizeObserver
+    underHeightPx = 0
+    observing = []
+
+    HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+      const height = this.classList.contains('btv-under') ? underHeightPx : 360
+
+      return DOMRect.fromRect({ width: 640, height })
+    }
+
+    globalThis.ResizeObserver = class {
+      constructor(private readonly callback: () => void) {}
+
+      observe() {
+        observing.push(this.callback)
+      }
+
+      unobserve() {}
+
+      disconnect() {
+        observing = observing.filter((callback) => callback !== this.callback)
+      }
+    } as unknown as typeof ResizeObserver
+  })
+
+  afterEach(() => {
+    HTMLElement.prototype.getBoundingClientRect = rectBefore
+    globalThis.ResizeObserver = observerBefore
+  })
+
+  const reserved = () => container.querySelector<HTMLElement>('.btv')?.style.getPropertyValue('--btv-reserved')
+
+  function resizeUnder(heightPx: number): void {
+    underHeightPx = heightPx
+
+    act(() => {
+      for (const callback of observing) {
+        callback()
+      }
+    })
+  }
+
+  test('sits under the bar, and the stage leaves room for both in fullscreen', () => {
+    underHeightPx = 110
+    render({ children: <p className="page-card">Big punish</p> })
+
+    const page = container.querySelector('.btv-page')
+
+    expect(page?.textContent).toBe('Big punish')
+    expect(page?.previousElementSibling?.className).toBe('btv-controls')
+    expect(reserved()).toBe('110px')
+  })
+
+  test('content that comes later, grows or goes is measured again', () => {
+    underHeightPx = 48
+    const { rerender } = render()
+
+    expect(reserved()).toBe('48px')
+
+    rerender({ children: <p>Big punish</p> })
+    resizeUnder(110)
+
+    expect(reserved()).toBe('110px')
+
+    resizeUnder(160)
+
+    expect(reserved()).toBe('160px')
+
+    rerender({})
+    resizeUnder(48)
+
+    expect(reserved()).toBe('48px')
+  })
+
+  test('with the controls off and no content, nothing is left under the stage', () => {
+    render({ controls: false })
+
+    expect(reserved()).toBe('0px')
+    expect(container.querySelector('.btv-under')?.childElementCount).toBe(0)
+  })
+
+  test('a field inside it keeps the keys typed into it', () => {
+    const { handle } = render({ children: <input aria-label="Note" /> })
+    const field = container.querySelector('input[aria-label="Note"]')
+
+    if (!(field instanceof HTMLInputElement)) {
+      throw new Error('no field')
+    }
+
+    field.focus()
+    press('k')
+    press('l')
+
+    expect(stepOf(handle)).toBe(0)
+    expect(button('Play')).toBeDefined()
+  })
+
+  test('a range, a date, a radio or a widget that handles a key keeps it; a checkbox passes the shortcuts on', () => {
+    const { handle } = render({
+      children: (
+        <>
+          <input type="range" aria-label="Zoom" />
+          <input type="date" aria-label="Day" />
+          <div role="tablist" tabIndex={0} onKeyDown={(event) => event.preventDefault()} />
+          <input type="radio" aria-label="Lane" />
+          <input type="checkbox" aria-label="Lanes" />
+        </>
+      ),
+    })
+
+    const focusOn = (selector: string) => {
+      const element = container.querySelector<HTMLElement>(selector)
+
+      if (!element) {
+        throw new Error(`no ${selector}`)
+      }
+
+      element.focus()
+    }
+
+    for (const selector of ['input[type="range"]', 'input[type="date"]', '[role="tablist"]', 'input[type="radio"]']) {
+      focusOn(selector)
+      press('ArrowRight')
+    }
+
+    expect(stepOf(handle)).toBe(0)
+
+    focusOn('input[type="checkbox"]')
+    press('ArrowRight')
+
+    expect(stepOf(handle)).toBeGreaterThan(0)
+  })
+
+  test('a key the page blocks outside the viewer still reaches the viewer, also from its own content', () => {
+    const { handle } = render({ children: <button type="button">Next lane</button> })
+    const blockScroll = (event: KeyboardEvent) => event.preventDefault()
+
+    document.addEventListener('keydown', blockScroll, { capture: true })
+
+    try {
+      button('Play').focus()
+      press('ArrowRight')
+
+      const afterBar = stepOf(handle) ?? 0
+
+      expect(afterBar).toBeGreaterThan(0)
+
+      button('Next lane').focus()
+      press('ArrowRight')
+
+      expect(stepOf(handle)).toBeGreaterThan(afterBar)
+    } finally {
+      document.removeEventListener('keydown', blockScroll, { capture: true })
+    }
+  })
+
+  test('a plain listener inside the content that handles a key keeps it', () => {
+    const { handle } = render({ children: <div className="plain-widget" role="listbox" tabIndex={0} /> })
+    const widget = container.querySelector<HTMLElement>('.plain-widget')
+
+    widget?.addEventListener('keydown', (event) => event.preventDefault())
+    widget?.focus()
+    press('ArrowRight')
+
+    expect(stepOf(handle)).toBe(0)
+  })
+
+  test('a widget inside it keeps a key the page also blocks on the document', () => {
+    const { handle } = render({
+      children: <div className="tabs" role="tablist" tabIndex={0} onKeyDown={(event) => event.preventDefault()} />,
+    })
+
+    const blockScroll = (event: KeyboardEvent) => event.preventDefault()
+
+    document.addEventListener('keydown', blockScroll, { capture: true })
+
+    try {
+      container.querySelector<HTMLElement>('.tabs')?.focus()
+      press('ArrowRight')
+
+      expect(stepOf(handle)).toBe(0)
+    } finally {
+      document.removeEventListener('keydown', blockScroll, { capture: true })
+    }
+  })
+
+  test('a viewer that failed takes no keys after a click outside it', async () => {
+    const { art } = recordingArt({ preload: () => Promise.reject(new Error('down')) })
+
+    render({ art, onError: () => undefined })
+    await act(async () => undefined)
+
+    const outside = document.createElement('p')
+
+    document.body.append(outside)
+
+    act(() => {
+      outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    })
+
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+
+    act(() => {
+      document.body.dispatchEvent(space)
+    })
+
+    outside.remove()
+
+    expect(space.defaultPrevented).toBe(false)
+  })
+
+  test('a viewer inside another one takes its keys alone', () => {
+    const inner = createRef<ReplayViewerHandle>()
+
+    const { handle: outer } = render({
+      children: (
+        <div className="inner">
+          <MatchPlayer ref={inner} timeline={timeline} art={defaultArt} players={[]} />
+        </div>
+      ),
+    })
+
+    container.querySelector<HTMLButtonElement>('.inner .btv-play')?.focus()
+    press('ArrowRight')
+
+    expect(stepOf(inner)).toBe(1)
+    expect(stepOf(outer)).toBe(0)
   })
 })
 

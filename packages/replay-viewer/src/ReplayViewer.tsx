@@ -116,7 +116,9 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       aspectRatio={view.aspectRatio ?? GAME_ASPECT_RATIO}
       stage={message ? <FrameState message={message} playerColors={pageColors} onRetry={retry} /> : null}
       bar={bar}
-    />
+    >
+      {view.children}
+    </ViewerShell>
   )
 }
 
