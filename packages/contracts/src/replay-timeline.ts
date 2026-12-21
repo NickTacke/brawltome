@@ -227,8 +227,9 @@ const castSchema = z.object({
     .nonnegative()
     .nullable()
     .describe(
-      'Index in `casts` of the move this one follows up. Null for a move started on its own, or when that move ' +
-        'was left out',
+      'Index in `casts` of the earlier part of the same attack, such as `SpearNeutral` before ' +
+        '`SpearNeutralCombo`. Null for the first part, or when that part was left out. Not the previous attack ' +
+        'pressed',
     ),
 })
 

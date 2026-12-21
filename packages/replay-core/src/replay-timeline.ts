@@ -137,7 +137,7 @@ export type ReplayLaunch = {
 }
 
 // a move a player started. flags are the game's 32 bits for it, unsigned and unnamed; parent is the index in casts of
-// the earlier move the game asked for a follow-up just before this one started
+// the earlier part of the same attack (SpearNeutral before SpearNeutralCombo), not the previous attack pressed
 export type ReplayCast = {
   step: number
   player: number

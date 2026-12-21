@@ -1282,7 +1282,7 @@ export interface operations {
                             flags: number;
                             /** @description The spent version, such as a recovery used again before landing */
                             exhausted: boolean;
-                            /** @description Index in `casts` of the move this one follows up. Null for a move started on its own, or when that move was left out */
+                            /** @description Index in `casts` of the earlier part of the same attack, such as `SpearNeutral` before `SpearNeutralCombo`. Null for the first part, or when that part was left out. Not the previous attack pressed */
                             parent: number | null;
                         }[] | null;
                     };
