@@ -1,8 +1,8 @@
 import type { PrimaryPlayerVerificationJobDependencies } from '@brawltome/accounts'
 import { createPrimaryPlayerVerificationJob, proofEffectState } from '@brawltome/accounts'
 import type { BhApiClient, BhApiClientOptions } from '@brawltome/bhapi'
-import type { ClanRefreshJobDependencies, ClanSource, ClanWeeklySnapshotJobDependencies } from '@brawltome/clan'
-import { createClanRefreshJob, createClanWeeklySnapshotJob } from '@brawltome/clan'
+import type { ClanJobDependencies, ClanSource } from '@brawltome/clan'
+import { createClanJobs } from '@brawltome/clan'
 import type { ClanProjectionSource, PlayerProjectionSource, PostgresDiscovery } from '@brawltome/discovery'
 import {
   createClanDiscoveryProjectionJob,
@@ -28,7 +28,7 @@ import {
   createPlayerNameVerificationJob,
   createRankedPlayerPulseJob,
 } from '@brawltome/player'
-import type { JobDefinition, Lease, ProofEffectPayload } from '@brawltome/queue'
+import type { JobDefinition, Lease, ProofEffectPayload, SourceAdmitter } from '@brawltome/queue'
 import { completeWithProofEffect, defineJob, leaderboardOperationKinds, proofContract } from '@brawltome/queue'
 import type {
   LeaderboardCollectionJobDependencies,
@@ -64,21 +64,16 @@ export type WorkerDiscoveryDependencies = {
   leaseActive: (lease: Lease<unknown>) => Promise<boolean>
 }
 
-export type WorkerClanDependencies = {
-  clans: ClanRefreshJobDependencies['clans']
+type BrawlhallaClientFactory<Client> = (beforeRequest: BhApiClientOptions['beforeRequest']) => Client
+
+// every request the client makes first passes the running job's admission for its domain
+function admitEachRequest<Client>(createClient: BrawlhallaClientFactory<Client>) {
+  return (admitSource: SourceAdmitter) => createClient(({ domain }) => admitSource(domain))
+}
+
+export type WorkerClanDependencies = Omit<ClanJobDependencies, 'createAdmittedSource'> & {
   // the worker's Brawlhalla client, built around one section's source admission
-  createBrawlhallaClient: (beforeRequest: BhApiClientOptions['beforeRequest']) => ClanSource
-  weeklySnapshot: Pick<
-    ClanWeeklySnapshotJobDependencies,
-    | 'snapshots'
-    | 'sliceGuilds'
-    | 'guildDelayMs'
-    | 'waitBetweenGuilds'
-    | 'waitBeforeGuildRetry'
-    | 'retryTimings'
-    | 'now'
-    | 'telemetry'
-  >
+  createBrawlhallaClient: BrawlhallaClientFactory<ClanSource>
 }
 
 export type WorkerAccountsDependencies = PrimaryPlayerVerificationJobDependencies & {
@@ -153,16 +148,10 @@ function createDiscoveryJobs(discovery: WorkerDiscoveryDependencies): Array<JobD
   return [playerProjection, clanProjection, reconciliation]
 }
 
-function createClanJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {
-  const { clans, createBrawlhallaClient, weeklySnapshot } = clan
+function createClanWorkerJobs(clan: WorkerClanDependencies): Array<JobDefinition<unknown>> {
+  const { createBrawlhallaClient, ...dependencies } = clan
 
-  const createAdmittedSource: ClanRefreshJobDependencies['createAdmittedSource'] = (admitSource) =>
-    createBrawlhallaClient(({ domain }) => admitSource(domain))
-
-  const clanRefresh = createClanRefreshJob({ clans, createAdmittedSource })
-  const clanWeeklySnapshot = createClanWeeklySnapshotJob({ ...weeklySnapshot, createAdmittedSource })
-
-  return [clanRefresh, clanWeeklySnapshot]
+  return createClanJobs({ ...dependencies, createAdmittedSource: admitEachRequest(createBrawlhallaClient) })
 }
 
 function createPlayerJobs(
@@ -270,7 +259,7 @@ export function createWorkerJobs(dependencies: WorkerJobDependencies): Array<Job
     rankingRetention,
     ...createLeaderboardJobs(dependencies.leaderboards),
     ...createDiscoveryJobs(dependencies.discovery),
-    ...createClanJobs(dependencies.clan),
+    ...createClanWorkerJobs(dependencies.clan),
     ...createPlayerJobs(dependencies.player, dependencies.accounts.primaryMonitoring),
     ...createStatisticsJobs(dependencies.statistics),
     ...createEsportsJobs(dependencies.esports, dependencies.telemetry),
