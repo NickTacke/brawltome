@@ -25,6 +25,7 @@ type Stats = {
   weapons: string[]
   // players per 10 elo from 700 up, the last one holds everyone above
   ladder: Record<RankedRegion, number[]>
+  ladderGames: Record<RankedRegion, number>
 }
 
 export const stats = sample as unknown as Stats
@@ -50,10 +51,9 @@ export function weaponShare(weapon: string, region: RegionChoice): number {
     .reduce((sum, legend) => sum + legendShare(legend, region), 0)
 }
 
-export function picksNote(region: RegionChoice): string {
-  const players = region === 'all' ? stats.players : stats.regionPlayers[region]
-
-  return `Season ${stats.season} so far, ${players.toLocaleString('en-GB')} Platinum and Diamond players`
+// a region with too few players shows the global picks instead
+export function pickRegion(region: RegionChoice): RegionChoice {
+  return region === 'all' || coveredRegions.includes(region) ? region : 'all'
 }
 
 export function percent(share: number): string {

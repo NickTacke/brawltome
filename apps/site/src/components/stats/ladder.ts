@@ -1,4 +1,5 @@
 import { ratingBands } from '../player/player-format'
+import type { RankedRegion } from './regions'
 import { statsRegions } from './regions'
 import type { RegionChoice } from './stats-data'
 import { stats } from './stats-data'
@@ -9,7 +10,7 @@ const stepsPerBar = 2
 export const ratingPerBar = ratingStep * stepsPerBar
 
 export type LadderBar = { rating: number; players: number; colour: string }
-export type LadderTier = { name: string; colour: string; share: number; from: number; to: number }
+export type LadderTier = { name: string; colour: string; players: number; from: number; to: number }
 
 export function ladderCounts(region: RegionChoice): number[] {
   if (region !== 'all') {
@@ -33,12 +34,34 @@ export function ladderBars(counts: number[]): LadderBar[] {
   })
 }
 
-// the part of the ladder at or above a rating
-export function shareAbove(counts: number[], rating: number): number {
-  const total = counts.reduce((sum, count) => sum + count, 0)
+export function playerCount(counts: number[]): number {
+  return counts.reduce((sum, count) => sum + count, 0)
+}
+
+export function playersAbove(counts: number[], rating: number): number {
   const firstStep = Math.max(0, Math.floor((rating - lowestRating) / ratingStep))
 
-  return counts.slice(firstStep).reduce((sum, count) => sum + count, 0) / total
+  return playerCount(counts.slice(firstStep))
+}
+
+export function medianRating(counts: number[]): number {
+  const half = playerCount(counts) / 2
+  let seen = 0
+
+  const middleStep = counts.findIndex((count) => {
+    seen += count
+
+    return seen >= half
+  })
+
+  return lowestRating + middleStep * ratingStep
+}
+
+export function gamesPerPlayer(region: RegionChoice): number {
+  const regions: readonly RankedRegion[] = region === 'all' ? statsRegions : [region]
+  const games = regions.reduce((sum, key) => sum + stats.ladderGames[key], 0)
+
+  return Math.round(games / playerCount(ladderCounts(region)))
 }
 
 export function ladderTiers(counts: number[]): LadderTier[] {
@@ -54,8 +77,18 @@ export function ladderTiers(counts: number[]): LadderTier[] {
         colour: band.colour,
         from,
         to,
-        share: shareAbove(counts, from) - shareAbove(counts, to),
+        players: playersAbove(counts, from) - playersAbove(counts, to),
       }
     })
     .reverse()
+}
+
+export function roundedShare(share: number): string {
+  const value = share * 100
+
+  if (value >= 10) {
+    return `${Math.round(value)}%`
+  }
+
+  return value < 0.1 ? '<0.1%' : `${value.toFixed(1)}%`
 }

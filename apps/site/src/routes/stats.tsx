@@ -1,24 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { LegendsView } from '../components/stats/LegendsView'
-import { RanksView } from '../components/stats/RanksView'
-import type { StatsView } from '../components/stats/StatsHeader'
-import { statsViews } from '../components/stats/StatsHeader'
-import { WeaponsView } from '../components/stats/WeaponsView'
-
-const views = { ranks: RanksView, legends: LegendsView, weapons: WeaponsView }
+import { StatsPage } from '../components/stats/StatsPage'
 
 export const Route = createFileRoute('/stats')({
-  validateSearch: (search: Record<string, unknown>): { view?: StatsView } => {
-    const view = statsViews.find((name) => name === search.view)
-
-    return view && view !== 'ranks' ? { view } : {}
-  },
   head: () => ({ meta: [{ title: 'Statistics | BrawlTome' }] }),
-  component: Stats,
+  component: StatsPage,
 })
-
-function Stats() {
-  const View = views[Route.useSearch().view ?? 'ranks']
-
-  return <View />
-}
