@@ -3,7 +3,7 @@ import type { Clip } from '../clips/clip'
 import { clipOfHit, clipOfOpening } from '../clips/clip'
 import type { MatchStory, StoryOpening } from '../match-story'
 import type { TeamHit } from '../replay/team-hits'
-import { killDamage } from './kill-chances'
+import { killDamage, koAfter } from './kill-chances'
 import { readStockEnds } from './stock-ends'
 
 // early: before kill range. lived: they were past it and survived. took: the stock. team: a teammate's hit
@@ -25,26 +25,36 @@ export type RangeRow = {
   blocks: RangeBlock[]
 }
 
-type Dealt = { timeMs: number; damage: number; source: Source }
+// damageFrom is what the target had taken before it, where that is known
+type Dealt = { timeMs: number; damage: number; damageFrom: number | null; source: Source }
 
-function lookOf(opening: StoryOpening): RangeLook {
-  if (opening.isKo) {
-    return 'took'
+function sourceOf(story: MatchStory, opening: StoryOpening): Source {
+  const { attacker, damageFrom } = opening
+  const clip = clipOfOpening(story, opening)
+  const ko = koAfter(story, opening)
+
+  if (ko) {
+    return { attacker, look: 'took', clip: { ...clip, ko, endMs: ko.timeMs } }
   }
 
-  return opening.damageFrom >= killDamage ? 'lived' : 'early'
+  return { attacker, look: damageFrom >= killDamage ? 'lived' : 'early', clip }
 }
 
 function dealtByOpening(story: MatchStory, opening: StoryOpening): Dealt[] {
-  const source = { attacker: opening.attacker, look: lookOf(opening), clip: clipOfOpening(story, opening) }
+  const source = sourceOf(story, opening)
 
-  return opening.hits.map(({ offsetMs, damage }) => ({ timeMs: opening.startMs + offsetMs, damage, source }))
+  return opening.hits.map(({ offsetMs, damage }, index) => ({
+    timeMs: opening.startMs + offsetMs,
+    damage,
+    damageFrom: index === 0 ? opening.damageFrom : null,
+    source,
+  }))
 }
 
 function dealtByTeammate(hit: TeamHit): Dealt {
   const source: Source = { attacker: hit.attacker, look: 'team', clip: clipOfHit(hit) }
 
-  return { timeMs: hit.timeMs, damage: hit.damage, source }
+  return { timeMs: hit.timeMs, damage: hit.damage, damageFrom: null, source }
 }
 
 function dealtTo(slot: number, story: MatchStory, teamHits: TeamHit[]): Dealt[] {
@@ -55,13 +65,14 @@ function dealtTo(slot: number, story: MatchStory, teamHits: TeamHit[]): Dealt[] 
 }
 
 // two enemies can be hitting at once, so the damage is stacked hit by hit, and hits of one opening in a row are one
-// block
+// block. an opening begins at what its target had taken, so one after a teammate's hit is in its place before the replay
+// with that hit has arrived
 function stack(dealt: Dealt[]): RangeBlock[] {
   const blocks: RangeBlock[] = []
 
-  for (const [index, { timeMs, damage, source }] of dealt.entries()) {
+  for (const [index, { timeMs, damage, damageFrom, source }] of dealt.entries()) {
     const last = blocks.at(-1)
-    const from = last?.to ?? 0
+    const from = Math.max(last?.to ?? 0, damageFrom ?? 0)
 
     if (last && dealt[index - 1]?.source === source) {
       last.to += damage
