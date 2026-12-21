@@ -2,9 +2,14 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { queueModule } from '@brawltome/queue'
-import { createPostgresStatistics, createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
+import {
+  createPostgresStatistics,
+  createStatisticsReservations,
+  MAX_QUEUED_STATISTICS_COLLECTIONS,
+  reconcileStatisticsCohort,
+  statisticsModule,
+} from '@brawltome/statistics'
 import postgres from 'postgres'
-import { MAX_QUEUED_STATISTICS_COLLECTIONS, reconcileStatisticsCohort } from '../src/statistics-cohort-reconciliation'
 import { STATISTICS_COLLECTION_SPACING_MS } from '../src/statistics-collection-source'
 
 let database: TestDatabase
@@ -45,7 +50,7 @@ describe('Statistics collection backlog', () => {
       candidates: Array.from({ length: 40 }, (_, index) => ({ brawlhallaId: index + 1, rating: 2000 })),
     })
 
-    const tick = () => reconcileStatisticsCohort(statistics, reservations, noLeaderboard as never)
+    const tick = () => reconcileStatisticsCohort(statistics, reservations, noLeaderboard)
 
     try {
       await tick()

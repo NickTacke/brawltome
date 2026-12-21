@@ -1,15 +1,17 @@
 import { describe, expect, test } from 'bun:test'
-import type { RankingQueries } from '@brawltome/ranking'
-import type { CohortCandidateSnapshot, StatisticsReservations, StatisticsTracer } from '@brawltome/statistics'
-import { launchCohortRegions, selectFullLaunchCohort } from '@brawltome/statistics'
+import type { CohortCandidateSnapshot } from '../cohort'
+import { launchCohortRegions, selectFullLaunchCohort } from '../cohort'
+import type { CohortBoards } from '../cohort-reconciliation'
 import {
   loadFullLaunchCohortCandidates,
   loadLaunchCohortCandidates,
   MAX_QUEUED_STATISTICS_COLLECTIONS,
   reconcileStatisticsCohort,
-} from '../src/statistics-cohort-reconciliation'
+} from '../cohort-reconciliation'
+import type { StatisticsTracer } from '../index'
+import type { StatisticsReservations } from '../jobs/statistics-reservations'
 
-type LeaderboardQueries = Pick<RankingQueries, 'getLeaderboard'>
+type LeaderboardQueries = CohortBoards
 
 const snapshotId = '00000000-0000-4000-8000-000000000001'
 const generationId = '10000000-0000-4000-8000-000000000001'
@@ -82,17 +84,17 @@ describe('Statistics immutable Ranking adapter', () => {
     const ranking: LeaderboardQueries = {
       async getLeaderboard(input) {
         calls.push(`${input.region}:${input.page}`)
-        const regionIndex = launchCohortRegions.indexOf(input.region as (typeof launchCohortRegions)[number])
+        const regionIndex = launchCohortRegions.indexOf(input.region)
         const regionalSnapshotId = `00000000-0000-4000-8000-${String(regionIndex + 1).padStart(12, '0')}`
         const regional = view(1, [regionIndex + 1], false)
 
         return {
           ...regional,
           snapshotId: regionalSnapshotId,
-          region: input.region as (typeof launchCohortRegions)[number],
+          region: input.region,
           entries: regional.entries.map((entry) => ({
             ...entry,
-            region: input.region as (typeof launchCohortRegions)[number],
+            region: input.region,
           })),
         }
       },
@@ -151,13 +153,13 @@ describe('Statistics immutable Ranking adapter', () => {
 
     const ranking: LeaderboardQueries = {
       async getLeaderboard(input) {
-        const regionIndex = launchCohortRegions.indexOf(input.region as (typeof launchCohortRegions)[number])
+        const regionIndex = launchCohortRegions.indexOf(input.region)
         const regional = view(1, [regionIndex + 1], false)
 
         return {
           ...regional,
           snapshotId: `00000000-0000-4000-8000-${String(regionIndex + 1).padStart(12, '0')}`,
-          region: input.region as (typeof launchCohortRegions)[number],
+          region: input.region,
         }
       },
     }
@@ -260,13 +262,13 @@ describe('Statistics immutable Ranking adapter', () => {
       const ranking: LeaderboardQueries = {
         async getLeaderboard(input) {
           requests.push({ pageSize: input.pageSize })
-          const regionIndex = launchCohortRegions.indexOf(input.region as (typeof launchCohortRegions)[number])
+          const regionIndex = launchCohortRegions.indexOf(input.region)
 
           return {
             ...view(1, [regionIndex + 1], false),
             generationId: scenario.current,
             snapshotId: `00000000-0000-4000-8000-${String(regionIndex + 1).padStart(12, '0')}`,
-            region: input.region as (typeof launchCohortRegions)[number],
+            region: input.region,
           }
         },
       }
@@ -322,7 +324,7 @@ describe('Statistics immutable Ranking adapter', () => {
     const ranking: LeaderboardQueries = {
       async getLeaderboard(input) {
         requests.push({ pageSize: input.pageSize })
-        const regionIndex = launchCohortRegions.indexOf(input.region as (typeof launchCohortRegions)[number])
+        const regionIndex = launchCohortRegions.indexOf(input.region)
         const position = String(regionIndex + 1).padStart(2, '0')
 
         return {
@@ -330,7 +332,7 @@ describe('Statistics immutable Ranking adapter', () => {
           generationId: `10000000-0000-4000-8000-0000000001${position}`,
           snapshotId: `00000000-0000-4000-8000-0000000001${position}`,
           observedAt: `2026-08-10T00:${position}:00.000Z`,
-          region: input.region as (typeof launchCohortRegions)[number],
+          region: input.region,
         }
       },
     }
@@ -380,7 +382,7 @@ describe('Statistics immutable Ranking adapter', () => {
       async getLeaderboard() {
         leaderboardRequests++
 
-        return { status: 'unavailable' } as Awaited<ReturnType<LeaderboardQueries['getLeaderboard']>>
+        return { status: 'unavailable' }
       },
     }
 
@@ -502,13 +504,13 @@ describe('Statistics immutable Ranking adapter', () => {
 
     const ranking: LeaderboardQueries = {
       async getLeaderboard(input) {
-        const regionIndex = launchCohortRegions.indexOf(input.region as (typeof launchCohortRegions)[number])
+        const regionIndex = launchCohortRegions.indexOf(input.region)
         const regional = view(1, [regionIndex + 1], false)
 
         return {
           ...regional,
           generationId: newerGenerationId,
-          region: input.region as (typeof launchCohortRegions)[number],
+          region: input.region,
           snapshotId: `00000000-0000-4000-8000-${String(regionIndex + 1).padStart(12, '0')}`,
         }
       },

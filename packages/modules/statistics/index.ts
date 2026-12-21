@@ -46,6 +46,7 @@ export {
   selectLaunchCohort,
   selectLaunchCohortCell,
 } from './cohort'
+export { MAX_QUEUED_STATISTICS_COLLECTIONS, reconcileStatisticsCohort } from './cohort-reconciliation'
 export {
   createStatisticsLifetimeCollectionJob,
   createStatisticsRankedCollectionJob,

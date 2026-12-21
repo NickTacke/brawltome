@@ -5,9 +5,13 @@ import { createTestDatabase } from '@brawltome/foundation/testing'
 import type { AdmissionConfig } from '@brawltome/queue'
 import { queueModule } from '@brawltome/queue'
 import { createPostgresRequestAdmission, requestAdmissionModule } from '@brawltome/request-admission'
-import { createPostgresStatistics, createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
+import {
+  createPostgresStatistics,
+  createStatisticsReservations,
+  reconcileStatisticsCohort,
+  statisticsModule,
+} from '@brawltome/statistics'
 import postgres from 'postgres'
-import { reconcileStatisticsCohort } from '../src/statistics-cohort-reconciliation'
 import {
   collectStatisticsEvidence,
   createStatisticsCollection,

@@ -1,21 +1,49 @@
-import type { RankingQueries } from '@brawltome/ranking'
-import type {
-  CohortCandidateSnapshot,
-  LaunchCohortRegion,
-  StatisticsReservations,
-  StatisticsTracer,
-} from '@brawltome/statistics'
-import { launchCohortRegions, launchSourceGenerationId } from '@brawltome/statistics'
+import type { CohortCandidateSnapshot, LaunchCohortRegion } from './cohort'
+import { launchCohortRegions, launchSourceGenerationId } from './cohort'
+import type { StatisticsTracer } from './index'
+import type { StatisticsReservations } from './jobs/statistics-reservations'
+
+// the published ranking boards a launch cohort is drawn from; the app fills this with ranking's leaderboard reads
+export type CohortBoardIdentity =
+  | { type: 'one-vs-one-player'; player: { brawlhallaId: number } }
+  | { type: 'fixed-two-vs-two-team' }
+  | { type: 'solo-two-vs-two-player' }
+  | { type: 'three-vs-three-player' }
+
+export type CohortBoardPage =
+  | { status: 'unavailable' }
+  | {
+      status: 'fresh' | 'stale'
+      snapshotId: string
+      generationId: string
+      mode: string
+      region: string
+      observedAt: string
+      page: number
+      pageSize: number
+      hasMore: boolean
+      entries: ReadonlyArray<{ rating: number; identity: CohortBoardIdentity }>
+    }
+
+export type CohortBoards = {
+  getLeaderboard(input: {
+    mode: '1v1'
+    region: LaunchCohortRegion
+    page: number
+    pageSize: number
+    snapshotId?: string
+  }): Promise<CohortBoardPage>
+}
 
 // two minutes of work at one call per 6 seconds. it outlasts the gap between ticks and stays far under the 15 minutes
 // the oldest-runnable alert allows, so that alert keeps meaning something while a collection runs for a day
 export const MAX_QUEUED_STATISTICS_COLLECTIONS = 20
 
 export async function loadLaunchCohortCandidates(
-  ranking: Pick<RankingQueries, 'getLeaderboard'>,
+  boards: CohortBoards,
   region: LaunchCohortRegion = 'EU',
 ): Promise<CohortCandidateSnapshot | null> {
-  const first = await ranking.getLeaderboard({ mode: '1v1', region, page: 1, pageSize: 100 })
+  const first = await boards.getLeaderboard({ mode: '1v1', region, page: 1, pageSize: 100 })
 
   if (first.status === 'unavailable') {
     return null
@@ -50,7 +78,7 @@ export async function loadLaunchCohortCandidates(
       break
     }
 
-    const next = await ranking.getLeaderboard({
+    const next = await boards.getLeaderboard({
       mode: '1v1',
       region,
       page: page.page + 1,
@@ -75,10 +103,8 @@ export async function loadLaunchCohortCandidates(
   }
 }
 
-export async function loadFullLaunchCohortCandidates(
-  ranking: Pick<RankingQueries, 'getLeaderboard'>,
-): Promise<CohortCandidateSnapshot[] | null> {
-  const snapshots = await Promise.all(launchCohortRegions.map((region) => loadLaunchCohortCandidates(ranking, region)))
+export async function loadFullLaunchCohortCandidates(boards: CohortBoards): Promise<CohortCandidateSnapshot[] | null> {
+  const snapshots = await Promise.all(launchCohortRegions.map((region) => loadLaunchCohortCandidates(boards, region)))
 
   const loadedSnapshots = snapshots.filter((snapshot) => snapshot !== null)
 
@@ -88,13 +114,13 @@ export async function loadFullLaunchCohortCandidates(
 // a full candidate load pages through every launch region's 1v1 leaderboard (~900 queries). reconciliation runs on
 // every worker tick, so it reads one row per region first and only reloads when a region published a new generation
 async function launchSourceMayHaveChanged(
-  ranking: Pick<RankingQueries, 'getLeaderboard'>,
+  boards: CohortBoards,
   sourceGenerationId: string | undefined,
 ): Promise<boolean> {
   const heads = await Promise.all(
     launchCohortRegions.map(async (region) => ({
       region,
-      head: await ranking.getLeaderboard({ mode: '1v1', region, page: 1, pageSize: 1 }),
+      head: await boards.getLeaderboard({ mode: '1v1', region, page: 1, pageSize: 1 }),
     })),
   )
 
@@ -113,7 +139,7 @@ async function launchSourceMayHaveChanged(
 export async function reconcileStatisticsCohort(
   statistics: StatisticsTracer,
   reservations: StatisticsReservations,
-  ranking: Pick<RankingQueries, 'getLeaderboard'>,
+  boards: CohortBoards,
 ): Promise<number> {
   let reconciled = 0
   const state = await statistics.reconciliationState()
@@ -122,10 +148,10 @@ export async function reconcileStatisticsCohort(
 
   if (
     !state.legacyCohortExists ||
-    (needsLaunchSnapshot && (await launchSourceMayHaveChanged(ranking, launchState?.sourceGenerationId)))
+    (needsLaunchSnapshot && (await launchSourceMayHaveChanged(boards, launchState?.sourceGenerationId)))
   ) {
     const candidates = await Promise.all(
-      launchCohortRegions.map((region) => loadLaunchCohortCandidates(ranking, region)),
+      launchCohortRegions.map((region) => loadLaunchCohortCandidates(boards, region)),
     )
 
     const euSnapshot = candidates.find((snapshot) => snapshot?.region === 'EU')
