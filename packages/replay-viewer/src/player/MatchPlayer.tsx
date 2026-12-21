@@ -260,7 +260,9 @@ function useMatch(timeline: ReplayTimelineInput, players: PlayerInfo[]) {
 // art that failed to load: the same frame, with a way to load it again
 function DrawFailed(props: MatchPlayerProps) {
   const message = { copy: "Couldn't draw this match.", match: null, canRetry: props.onRetry !== undefined }
-  const bar = props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} />
+
+  const bar =
+    props.controls === false ? null : <IdleBar durationMs={null} isOnItsWay={false} hasTrack={props.track ?? true} />
 
   return (
     <ViewerShell

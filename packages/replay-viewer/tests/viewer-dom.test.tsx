@@ -1726,6 +1726,28 @@ describe('the public viewer', () => {
     expect(asked).toEqual([])
   })
 
+  test('a page without the seek line has none while the match is drawn either', async () => {
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, track: false })
+
+    expect(container.querySelector('.btv-controls')).not.toBeNull()
+    expect(container.querySelector('.btv-track')).toBeNull()
+  })
+
+  test('nor when its art failed to load', async () => {
+    answerWith(() => new Response('', { status: 500 }))
+
+    const art = { manifestUrl: 'https://art.test/m.json', baseUrl: 'https://art.test' }
+
+    const replay: ReplayAnswer = { state: 'ready', id: 'a', match: lineupMatch, timeline, art }
+
+    await show({ replay, track: false, onError: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(statusText()).toContain("Couldn't draw this match.")
+    expect(container.querySelector('.btv-controls')).not.toBeNull()
+    expect(container.querySelector('.btv-track')).toBeNull()
+  })
+
   test('names show in the colours the page gives, the viewer colours for the rest', async () => {
     await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch }, playerColors: { 1: '#3987e5' } })
 
