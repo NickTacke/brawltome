@@ -139,8 +139,8 @@ export function fakeSetIndex(patch: string, sets: string[], format = 4) {
   }
 }
 
-// in the order the worker sends them: the sets' sheets, then the two set files (a skin's with a weighted sheet, a
-// class's with a plain one), then the index naming them
+// in the order the worker sends them: the sets' sheets, then the three set files (a skin's with a weighted sheet, two
+// of a class's with a plain one), then the merged group of the class sets, then the index naming them
 export function fakeSetsExport(patch = '11.00', seed = 'one', format = 4) {
   const files = new Map<string, Uint8Array>()
   const json = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
@@ -157,7 +157,7 @@ export function fakeSetsExport(patch = '11.00', seed = 'one', format = 4) {
   const [base, weights, plain] = [sheet('base'), sheet('weights'), sheet('plain')]
 
   // a set is named by its recipe, which the seed stands for
-  const sets = ['skin', 'class'].map(
+  const sets = ['skin', 'class', 'walk'].map(
     (kind) => `art/${createHash('sha256').update(`${kind}-${seed}`).digest('hex').slice(0, 32)}.json`,
   )
 
@@ -167,11 +167,19 @@ export function fakeSetsExport(patch = '11.00', seed = 'one', format = 4) {
   files.set(sets[0], setFile('skin', [{ src: base, w: 4, h: 4, bytes: 10, weights: [{ src: weights, bytes: 8 }] }]))
 
   files.set(sets[1], setFile('class', [{ src: plain, w: 4, h: 4, bytes: 10 }]))
+  files.set(sets[2], setFile('class', [{ src: plain, w: 4, h: 4, bytes: 10 }]))
 
-  const indexBytes = json(fakeSetIndex(patch, sets, format))
+  const merge = `art/${createHash('sha256').update(`merge-${seed}`).digest('hex').slice(0, 32)}.json`
+  const plainSheet = { src: plain, w: 4, h: 4, bytes: 10 }
+
+  files.set(merge, json({ format: 4, sheets: [plainSheet, plainSheet], pieces: [], bones: {}, weapons: {} }))
+
+  const classes = { Unarmed: { Idle: { set: sets[1], bones: ['a_Body'] }, Walk: { set: sets[2], bones: ['a_Leg'] } } }
+  const index = { ...fakeSetIndex(patch, sets, format), classes, merges: { [merge]: sets.slice(1) } }
+  const indexBytes = json(index)
   const indexPath = `sets/${createHash('sha256').update(indexBytes).digest('hex').slice(0, 32)}.json`
 
   files.set(indexPath, indexBytes)
 
-  return { files, sets, sheets: [base, weights, plain], indexPath }
+  return { files, sets, merge, sheets: [base, weights, plain], indexPath }
 }

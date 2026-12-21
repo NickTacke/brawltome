@@ -164,7 +164,7 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   test('a set file is refused until its sheets and weight sheets are stored', async () => {
     const claimed = await claimedPredrawJob()
     const sets = fakeSetsExport()
-    const [skinSet] = sets.sets as [string, string]
+    const [skinSet] = sets.sets as [string, string, string]
     const [base, weights] = sets.sheets as [string, string, string]
 
     const upload = (path: string) =>
@@ -199,13 +199,30 @@ describe.skipIf(!connectionString)('predraw jobs and set indexes', () => {
   test('an index naming a set the bucket lacks fails the predraw job and becomes no patch index', async () => {
     const claimed = await claimedPredrawJob()
     const sets = fakeSetsExport()
-    const [, classSet] = sets.sets as [string, string]
+    const [, classSet] = sets.sets as [string, string, string]
 
     sets.files.delete(classSet)
 
     expect(await predraw(claimed, sets)).toBe('failed')
     expect(await setIndexes()).toEqual([])
     expect((await jobOf(claimed.jobId))?.status).toBe('failed')
+  })
+
+  test('an index naming a merged group the bucket lacks fails the predraw job and becomes no patch index', async () => {
+    const claimed = await claimedPredrawJob()
+    const sets = fakeSetsExport()
+
+    sets.files.delete(sets.merge)
+
+    const outcome = await predraw(claimed, sets)
+
+    const [job] = await database.sql<Array<{ failure: { message: string } }>>`
+      SELECT failure FROM replays.art_jobs WHERE id = ${claimed.jobId}
+    `
+
+    expect(outcome).toBe('failed')
+    expect(job?.failure.message).toContain(sets.merge)
+    expect(await setIndexes()).toEqual([])
   })
 
   test('an index of another patch, or one the bucket lacks, fails the predraw job', async () => {

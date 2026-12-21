@@ -49,4 +49,39 @@ describe('readSetIndex', () => {
       readSetIndex({ ...index, classes: { Unarmed: { Idle: { set: 'sets/x.json', bones: [] } } } }),
     ).toHaveProperty('reason')
   })
+
+  test('names each merged group as a set, so the index waits for them as for its sets', () => {
+    const walkSet = `art/${'c'.repeat(32)}.json`
+    const merge = `art/${'e'.repeat(32)}.json`
+    const index = fakeSetIndex('11.00', [skinSet, classSet])
+    const classes = { Unarmed: { Idle: { set: classSet, bones: [] }, Walk: { set: walkSet, bones: [] } } }
+
+    expect(readSetIndex({ ...index, classes, merges: { [merge]: [classSet, walkSet] } })).toEqual({
+      patch: '11.00',
+      format: 4,
+      sets: [skinSet, classSet, walkSet, merge],
+    })
+  })
+
+  test('refuses merged groups that are not groups of its own class sets', () => {
+    const merge = `art/${'e'.repeat(32)}.json`
+    const index = fakeSetIndex('11.00', [skinSet, classSet])
+
+    expect(readSetIndex({ ...index, merges: [merge] })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, merges: { 'sets/x.json': [classSet] } })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, merges: { [merge]: classSet } })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, merges: { [merge]: [] } })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, merges: { [merge]: [skinSet, classSet] } })).toHaveProperty('reason')
+    expect(readSetIndex({ ...index, merges: { [merge]: [42] } })).toHaveProperty('reason')
+  })
+
+  test('refuses a merged group of the words an index writes for an animation without a set', () => {
+    const merge = `art/${'e'.repeat(32)}.json`
+    const index = fakeSetIndex('11.00', [skinSet, classSet])
+    const classes = { Unarmed: { Idle: { set: classSet, bones: [] }, Fall: { set: 'nothing to draw', bones: [] } } }
+
+    expect(readSetIndex({ ...index, classes, merges: { [merge]: ['nothing to draw', classSet] } })).toHaveProperty(
+      'reason',
+    )
+  })
 })
