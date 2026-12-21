@@ -61,8 +61,9 @@ describe('the art runner', () => {
   let extraMissing: string[]
   // the job id a claim answers with
   let claimedJobId: string
-  // whether renew answers that the lease is gone
-  let isLeaseGone: boolean
+  // whether renew answers that the lease is gone once the render started; a slow runner may still be planning when the
+  // first renew comes
+  let isLeaseGoneInRender: boolean
   // how many more times an upload of each path answers that another attempt holds it
   let heldUploads: Map<string, number>
   // how many more times an upload of each path fails: 'stall' answers after the client gave up, 'error' answers 503
@@ -99,7 +100,7 @@ describe('the art runner', () => {
     nextJob = null
     extraMissing = []
     claimedJobId = jobId
-    isLeaseGone = false
+    isLeaseGoneInRender = false
     heldUploads = new Map()
     failedUploads = new Map()
     resultDelayMs = 0
@@ -169,7 +170,7 @@ describe('the art runner', () => {
 
     received.calls.push(action ?? '')
 
-    if (action === 'renew' && isLeaseGone) {
+    if (action === 'renew' && isLeaseGoneInRender && received.calls.includes('render')) {
       return new Response(null, { status: 409 })
     }
 
@@ -568,7 +569,7 @@ describe('the art runner', () => {
   })
 
   test('a lease lost during the export stops it, sends nothing more and leaves no files', async () => {
-    isLeaseGone = true
+    isLeaseGoneInRender = true
     nextJob = { kind: 'match', fake: 'hang-render' }
 
     const startedMs = Date.now()
