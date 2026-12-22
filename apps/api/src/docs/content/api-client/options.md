@@ -10,6 +10,8 @@ createClient({ key, fetch }) // your own `fetch`
 
 ```ts
 uploadReplay(file) // send a `Blob` or bytes, and get the parse
+uploadReplay(file, { visibility: 'private' }) // the same, kept off BrawlTome
+setVisibility(id, 'public') // show it on BrawlTome after all, or hide it
 getParse(id) // how far it is
 waitForParse(id, options) // the parse, once it is done, failed or expired
 ```
@@ -82,6 +84,7 @@ error.data // what else the API said
 'FILE_TOO_LARGE' // 413, the file is over 2 MiB
 'NOT_A_REPLAY' // 422, the file isn't a Brawlhalla replay
 'INVALID_ID' // 400, the id isn't a parse id
+'INVALID_VISIBILITY' // 400, it isn't `public` or `private`
 'NOT_FOUND' // 404, you have no parse with this id
 'NOT_DONE' // 409, the parse isn't done yet
 'NO_TIMELINE' // 404, a custom room records none

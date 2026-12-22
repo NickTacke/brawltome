@@ -2,6 +2,7 @@
   "replayApi.submit": {
     "id": "6f1c2a9e-3b4d-4e8a-9c71-2d5f8b0e4a13",
     "status": "queued",
+    "visibility": "public",
     "patch": null,
     "build": null,
     "isReliable": null,
@@ -11,6 +12,7 @@
   "replayApi.parse": {
     "id": "6f1c2a9e-3b4d-4e8a-9c71-2d5f8b0e4a13",
     "status": "done",
+    "visibility": "public",
     "patch": "11.02",
     "build": "main-394e4ac-pgo",
     "isReliable": true,
@@ -20,6 +22,10 @@
       "manifestUrl": "https://art.brawltome.app/matches/0b7e5d21-94c3-4f6a-8e12-c5a9d3f07b68/main-394e4ac-pgo-1d4b8f3a-6e2c-4a97-b5d0-8c3e7f19a264/manifest.json",
       "baseUrl": "https://art.brawltome.app"
     }
+  },
+  "replayApi.setVisibility": {
+    "id": "6f1c2a9e-3b4d-4e8a-9c71-2d5f8b0e4a13",
+    "visibility": "private"
   },
   "replayApi.data": {
     "version": 1,

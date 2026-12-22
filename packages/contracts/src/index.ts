@@ -218,6 +218,7 @@ export {
   type ReplayParseContract,
   type ReplayParseFailure,
   type ReplayStateContract,
+  type ReplayVisibility,
   replayArtSchema,
   replayDataSchema,
   replayEndings,
@@ -226,6 +227,9 @@ export {
   replayParseIdSchema,
   replayParseInputSchema,
   replayParseSchema,
+  replayVisibilities,
+  replayVisibilityAnswerSchema,
+  replayVisibilityInputSchema,
 } from './replay-api'
 export { type ReplayArtState, replayArtStates } from './replay-art'
 export {

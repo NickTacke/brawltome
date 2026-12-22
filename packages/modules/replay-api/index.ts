@@ -6,11 +6,12 @@ import { createReplayApi } from './migrations/0001-create-replay-api'
 import { addParses } from './migrations/0002-add-parses'
 import { addClientRequestLimits } from './migrations/0003-add-client-request-limits'
 import { addPublicClients } from './migrations/0004-add-public-clients'
+import { addVisibility } from './migrations/0005-add-visibility'
 
 export { acceptsGzip } from './accept-encoding'
 export type { ApiClientAdmission, ReplayApiRuntime } from './api/runtime'
 
-const migrations = [createReplayApi, addParses, addClientRequestLimits, addPublicClients] as const
+const migrations = [createReplayApi, addParses, addClientRequestLimits, addPublicClients, addVisibility] as const
 
 export const replayApiModule = {
   name: 'replay-api' as const,

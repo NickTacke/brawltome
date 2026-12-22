@@ -54,6 +54,7 @@ describe('replay parse contract', () => {
   const queued: ReplayParseContract = {
     id: '0b7e7f1c-2b1e-4c1a-9d3e-5f6a7b8c9d0e',
     status: 'queued',
+    visibility: 'public',
     patch: null,
     build: null,
     isReliable: null,

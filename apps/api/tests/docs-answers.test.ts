@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'bun:test'
-import { replayArtSchema, replayDataSchema, replayParseSchema, replayTimelineSchema } from '@brawltome/contracts'
+import {
+  replayArtSchema,
+  replayDataSchema,
+  replayParseSchema,
+  replayTimelineSchema,
+  replayVisibilityAnswerSchema,
+} from '@brawltome/contracts'
 import type { z } from 'zod'
 import { answerExamples, formatAnswer } from '../src/docs/answers'
 import type { OpenApiDocument } from '../src/docs/openapi'
@@ -12,6 +18,7 @@ const app = createPublicApiApp()
 const answerSchemas: Record<string, z.ZodType> = {
   'replayApi.submit': replayParseSchema,
   'replayApi.parse': replayParseSchema,
+  'replayApi.setVisibility': replayVisibilityAnswerSchema,
   'replayApi.data': replayDataSchema,
   'replayApi.timeline': replayTimelineSchema,
   'replayApi.art': replayArtSchema,

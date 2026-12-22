@@ -1,3 +1,4 @@
+import type { ReplayVisibility } from '@brawltome/contracts'
 import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { PENDING_WINDOW_DAYS } from './limits'
 
@@ -52,26 +53,35 @@ export async function countPublicParsesToday(sql: Sql | TransactionSql): Promise
   return row?.count ?? 0
 }
 
-// a file sent before keeps its parse id
-export async function recordParse(transaction: TransactionSql, clientId: string, digest: string): Promise<string> {
-  const [parse] = await transaction<Array<{ id: string }>>`
-    INSERT INTO replay_api.parses (client_id, digest) VALUES (${clientId}, ${digest})
-    ON CONFLICT (client_id, digest) DO UPDATE SET requested_at = clock_timestamp()
-    RETURNING id
+export type Parse = { id: string; digest: string; visibility: ReplayVisibility }
+
+// a file sent before keeps its parse id, and its visibility unless the client names one now
+export async function recordParse(
+  transaction: TransactionSql,
+  clientId: string,
+  digest: string,
+  visibility: ReplayVisibility | null = null,
+): Promise<Parse> {
+  const [parse] = await transaction<Parse[]>`
+    INSERT INTO replay_api.parses AS parse (client_id, digest, visibility)
+    VALUES (${clientId}, ${digest}, coalesce(${visibility}, 'public'))
+    ON CONFLICT (client_id, digest) DO UPDATE SET requested_at = clock_timestamp(),
+      visibility = coalesce(${visibility}, parse.visibility)
+    RETURNING id, digest, visibility
   `
 
   if (!parse) {
     throw new Error(`record the parse of ${digest} for replay-api client ${clientId}: no row came back`)
   }
 
-  return parse.id
+  return parse
 }
 
 // null when the client has no parse with this id
-export async function findParseDigest(sql: Sql, clientId: string, parseId: string): Promise<string | null> {
-  const [parse] = await sql<Array<{ digest: string }>>`
-    SELECT digest FROM replay_api.parses WHERE id = ${parseId} AND client_id = ${clientId}
+export async function findParse(sql: Sql, clientId: string, parseId: string): Promise<Parse | null> {
+  const [parse] = await sql<Parse[]>`
+    SELECT id, digest, visibility FROM replay_api.parses WHERE id = ${parseId} AND client_id = ${clientId}
   `
 
-  return parse?.digest ?? null
+  return parse ?? null
 }

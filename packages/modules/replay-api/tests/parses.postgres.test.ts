@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import type { ReplayVisibility } from '@brawltome/contracts'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
 import { createClient } from '../clients'
-import { countPublicParsesToday, findParseDigest, isSentToday, readParseCounts, recordParse } from '../parses'
+import { countPublicParsesToday, findParse, isSentToday, readParseCounts, recordParse } from '../parses'
 import { replayApiTablesOnly } from './own-tables'
 
 const connectionString = process.env.DATABASE_URL
@@ -30,8 +31,10 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
       .client.id
   })
 
-  function record(clientId: string, digest: string): Promise<string> {
-    return database.sql.begin((transaction) => recordParse(transaction, clientId, digest))
+  async function record(clientId: string, digest: string, visibility?: ReplayVisibility): Promise<string> {
+    const parse = await database.sql.begin((transaction) => recordParse(transaction, clientId, digest, visibility))
+
+    return parse.id
   }
 
   async function sentAgo(digest: string, interval: string): Promise<void> {
@@ -50,8 +53,19 @@ describe.skipIf(!connectionString)('replay-api parses', () => {
   test('a parse belongs to the client that sent it', async () => {
     const id = await record(siteA, 'sha256:aa')
 
-    expect(await findParseDigest(database.sql, siteA, id)).toBe('sha256:aa')
-    expect(await findParseDigest(database.sql, siteB, id)).toBeNull()
+    expect(await findParse(database.sql, siteA, id)).toEqual({ id, digest: 'sha256:aa', visibility: 'public' })
+    expect(await findParse(database.sql, siteB, id)).toBeNull()
+  })
+
+  test('a file sent again keeps its visibility until the client names another', async () => {
+    const id = await record(siteA, 'sha256:aa', 'private')
+    const visibility = async () => (await findParse(database.sql, siteA, id))?.visibility
+
+    await record(siteA, 'sha256:aa')
+    expect(await visibility()).toBe('private')
+
+    await record(siteA, 'sha256:aa', 'public')
+    expect(await visibility()).toBe('public')
   })
 
   test('the counts leave out the file being sent and files older than the pending window', async () => {
