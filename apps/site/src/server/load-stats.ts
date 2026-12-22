@@ -1,5 +1,5 @@
-import type { DayClimbersContract, HourlyGamesContract, SeasonLegendsContract } from '@brawltome/contracts'
-import { dayClimbersSchema, hourlyGamesSchema, rankedLaddersSchema, seasonLegendsSchema } from '@brawltome/contracts'
+import type { BusiestHoursContract, DayClimbersContract, SeasonLegendsContract } from '@brawltome/contracts'
+import { busiestHoursSchema, dayClimbersSchema, rankedLaddersSchema, seasonLegendsSchema } from '@brawltome/contracts'
 import { lowestRating, ratingStep, regionLadderOf } from '../components/stats/ladder'
 import type { Ladders } from '../components/stats/stats-regions'
 import { readApi } from './api'
@@ -10,7 +10,7 @@ export type StatsPageData = {
   ladders: Ladders
   // each of these is one section, which stays away when its read failed
   legends: SeasonLegendsContract
-  hours: HourlyGamesContract | null
+  hours: BusiestHoursContract
   climbers: DayClimbersContract | null
 }
 
@@ -42,7 +42,7 @@ export function createStatsLoader(): () => Promise<StatsPageData> {
   )
 
   const loadHours = cachedRead(
-    () => readApi('/hourly-games', hourlyGamesSchema, 'load the hourly games', optionalRead),
+    () => readApi('/busiest-hours', busiestHoursSchema, 'load the busiest hours', optionalRead),
     cacheTimes,
   )
 

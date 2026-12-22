@@ -36,7 +36,7 @@ function gamesInWindow(hours: readonly HourGames[], start: number): HourGames {
   return total
 }
 
-// a stretch and not one hour, as a single day has too few games to tell neighbouring hours apart
+// a stretch and not one hour, as neighbouring hours are too close to tell apart
 export function busiestStretch(hours: readonly HourGames[]): { from: number; to: number } | null {
   const totals = hours.map((_, start) => gamesInWindow(hours, start) ?? 0)
   const most = Math.max(...totals)

@@ -1,7 +1,7 @@
 import type {
+  BusiestHoursContract,
   DayClimberContract,
   DayClimbersContract,
-  HourlyGamesContract,
   RankedLadderContract,
   RankedLaddersContract,
   SeasonLegendContract,
@@ -11,6 +11,7 @@ import type { Ladder } from '../src/components/stats/ladder'
 import { regionLadderOf } from '../src/components/stats/ladder'
 import type { Ladders } from '../src/components/stats/stats-regions'
 
+type Hours = NonNullable<BusiestHoursContract>
 type SeasonLegends = NonNullable<SeasonLegendsContract>
 
 const ladderSteps = 230
@@ -96,6 +97,10 @@ export function climbersIn(
   return { region, from: '2026-12-20T20:00:00.000Z', to: '2026-12-21T20:00:00.000Z', climbers }
 }
 
-export function hoursOf(region: HourlyGamesContract[number]['region']): HourlyGamesContract[number] {
+export function hoursOf(regions: Array<Hours['regions'][number]['region']>, days = 7): Hours {
+  return { days, regions: regions.map(regionHoursOf) }
+}
+
+function regionHoursOf(region: Hours['regions'][number]['region']): Hours['regions'][number] {
   return { region, games: Array.from({ length: 24 }, (_, hour) => hour * 10) }
 }
