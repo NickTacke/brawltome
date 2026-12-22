@@ -18,7 +18,7 @@ function ownWords(lead: Lead): string {
     case 'swing':
       return `${codeOf(lead.action)} got beaten`
     case 'trade':
-      return `Traded with ${codeOf(lead.action)}`
+      return 'Traded hits'
     case 'dodge':
       return lead.action === 'on the spot' ? 'Spot dodged' : `Dodged ${lead.action ?? ''}`.trim()
     case 'landing':
@@ -37,7 +37,7 @@ function theirWords(lead: Lead): string {
     case 'swing':
       return `Beat their ${codeOf(lead.action)}`
     case 'trade':
-      return `Traded with their ${codeOf(lead.action)}`
+      return 'Traded hits'
     case 'dodge':
       return 'Read their dodge'
     case 'landing':

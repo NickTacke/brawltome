@@ -50,6 +50,9 @@ function Page() {
       <button type="button" id="next" onClick={() => wayBack.step(1)}>
         {wayBack.index + 1} of {wayBack.count}
       </button>
+      <button type="button" id="again" onClick={wayBack.replay}>
+        again
+      </button>
       <button type="button" id="previous" onClick={() => wayBack.step(-1)}>
         previous
       </button>
@@ -169,6 +172,16 @@ describe('a pressed mark', () => {
     show(1)
     expect(calls).toEqual(['scroll to 0', 'play nair'])
     expect(box.querySelector('#back')).not.toBeNull()
+  })
+
+  test('is watched again as itself, wherever the replay has got to', () => {
+    press('#mark')
+    show(1)
+    press('#next')
+    calls.length = 0
+
+    press('#again')
+    expect(calls).toEqual(['play sair'])
   })
 
   test('is over with the way back, also when the replay was never reached', () => {

@@ -27,14 +27,14 @@ function stepsOf({ tape, startMs, endMs }: Stock): DamageStep[] {
 }
 
 function lifeOf(stock: Stock, { kos, durationMs }: MatchStory): Life {
-  const { slot, startMs, endMs } = stock
+  const { slot, startMs, endMs, knockout } = stock
 
   return {
     key: `${slot}-${startMs}`,
     from: shareOf(startMs, durationMs),
     to: shareOf(endMs, durationMs),
     steps: stepsOf(stock),
-    ko: kos.find(({ victim, timeMs }) => victim === slot && timeMs === endMs) ?? null,
+    ko: kos.find(({ victim, timeMs }) => victim === slot && timeMs === knockout?.timeMs) ?? null,
   }
 }
 

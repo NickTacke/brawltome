@@ -64,10 +64,16 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const { isSeen, wayBack, mini } = useClipPlayback({ stageRef, viewer, playClip: drive.playClip })
   const isWide = useIsWide()
 
-  const isInSet = wayBack.title !== null && wayBack.count > 1
+  const isFromMark = wayBack.title !== null
 
-  // the keys N and P go through the clips of the mark that was pressed, or else through the list
-  useStepKeys({ ...drive, step: isInSet ? wayBack.step : drive.step }, isSeen)
+  // the keys go through the clips of the mark that was pressed, or else through the list
+  const keys = {
+    step: isFromMark && wayBack.count > 1 ? wayBack.step : drive.step,
+    replay: isFromMark ? wayBack.replay : drive.replay,
+    togglePlay: drive.togglePlay,
+  }
+
+  useStepKeys(keys, isSeen)
 
   // the seek line stays the same between renders, so the viewer isn't drawn again with the page
   const driveRef = useLatest(drive)
@@ -100,7 +106,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                   >
                     {timeline}
                   </MatchStage>
-                  {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} replay={drive.replay} />}
+                  {wayBack.title === null ? null : <WayBack {...wayBack} title={wayBack.title} />}
                 </div>
               </div>
               {/* the list is as tall as the replay beside it, however many openings it holds */}

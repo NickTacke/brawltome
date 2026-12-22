@@ -1,4 +1,6 @@
 import { AltArrowDown, AltArrowLeft, AltArrowRight, Restart } from '@solar-icons/react'
+import { useRef } from 'react'
+import { useFocusRelease } from '../moments/use-focus-release'
 
 type WayBackProps = {
   title: string
@@ -19,9 +21,14 @@ const arrival =
 
 // over the foot of the picture, or over the page's end on a phone, where the picture is too small for it
 export function WayBack({ title, goBack, index, count, step, replay }: WayBackProps) {
+  const barRef = useRef<HTMLDivElement>(null)
+
+  useFocusRelease(barRef)
+
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex aspect-video items-end justify-center pb-6">
       <div
+        ref={barRef}
         className={`pointer-events-auto flex shrink-0 items-center overflow-hidden rounded-md border border-line bg-raised font-bold text-strong shadow-xl max-lg:fixed max-lg:bottom-4 max-lg:left-1/2 max-lg:z-30 max-lg:-translate-x-1/2 ${arrival}`}
       >
         {count > 1 ? (

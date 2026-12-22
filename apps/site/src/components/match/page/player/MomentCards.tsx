@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { formatDamage, momentClock } from '../../match-format'
 import { damageTextColour } from '../../match-styles'
+import type { Clip } from '../clips/clip'
+import type { ClipSet } from '../clips/clip-marks'
 import { useClipMarks, walkMarks } from '../clips/clip-marks'
-import type { MatchStory, StoryMoment } from '../match-story'
-import { killingHitsOf } from '../match-story'
+import type { MatchStory, StoryHit, StoryMoment } from '../match-story'
+import { isFall, killingHitsOf } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
 import type { MatchReplay } from '../replay/match-replay'
 import { closeUpAt } from '../replay/moment-picture'
@@ -18,16 +20,36 @@ type MomentCardProps = {
   moment: StoryMoment
   // what led to it, in a few words
   caption: string
-  story: MatchStory
+  clip: Clip | null
+  // every time it happened, so the replay can step on to the others
+  clips: Clip[]
   replay: MatchReplay | null
   isTabStop: boolean
 }
 
+function spokenOf({ startMs, damage, ko }: StoryMoment, hits: StoryHit[], caption: string): string {
+  if (ko && isFall(ko)) {
+    return `${momentClock(startMs)}, fell out at ${formatDamage(ko.damage)}`
+  }
+
+  const parts = [momentClock(startMs), caption, hits.map(({ code }) => code).join(', ')]
+
+  if (damage > 0) {
+    parts.push(`${formatDamage(damage)} damage`)
+  }
+
+  if (ko) {
+    parts.push(`KO at ${formatDamage(ko.damage)}`)
+  }
+
+  return parts.filter(Boolean).join(', ')
+}
+
 // one time it happened: the first hit as the replay drew it, what it cost and the string that did it
-function MomentCard({ moment, caption, story, replay, isTabStop }: MomentCardProps) {
+function MomentCard({ moment, caption, clip, clips, replay, isTabStop }: MomentCardProps) {
   const mark = useClipMarks()
   const { attacker, victim, startMs, damage, ko } = moment
-  const clip = useMemo(() => clipOfMoment(story, moment), [story, moment])
+  const set: ClipSet | undefined = clip ? { clips, index: clips.indexOf(clip) } : undefined
   const hits = moment.hits.length > 0 || !ko ? moment.hits : killingHitsOf(ko)
 
   const picture = useMemo(
@@ -39,9 +61,9 @@ function MomentCard({ moment, caption, story, replay, isTabStop }: MomentCardPro
     <button
       type="button"
       tabIndex={isTabStop ? 0 : -1}
-      aria-label={`${momentClock(startMs)}, ${hits.map(({ code }) => code).join(', ')}, ${formatDamage(damage)} damage${ko ? ', KO' : ''}`}
+      aria-label={spokenOf(moment, hits, caption)}
       className={`group min-w-0 self-start text-left max-sm:w-64 max-sm:shrink-0 max-sm:snap-start ${cardPress}`}
-      {...mark(clip ? [clip] : [])}
+      {...mark(clip ? [clip] : [], set)}
     >
       <StillPicture
         picture={picture}
@@ -88,6 +110,13 @@ type MomentCardsProps = {
 export function MomentCards({ label, moments, captionOf, story, replay }: MomentCardsProps) {
   const [isWhole, setIsWhole] = useState(false)
   const shown = isWhole ? moments : moments.slice(0, cardsShown)
+
+  const clipBy = useMemo(
+    () => new Map(moments.map((moment) => [moment, clipOfMoment(story, moment)])),
+    [story, moments],
+  )
+
+  const clips = useMemo(() => [...clipBy.values()].filter((clip) => clip !== null), [clipBy])
   const columns = columnsBy[moments.length] ?? 'sm:grid-cols-2 xl:grid-cols-4'
 
   return (
@@ -104,7 +133,8 @@ export function MomentCards({ label, moments, captionOf, story, replay }: Moment
             key={moment.key}
             moment={moment}
             caption={captionOf(moment)}
-            story={story}
+            clip={clipBy.get(moment) ?? null}
+            clips={clips}
             replay={replay}
             isTabStop={index === 0}
           />

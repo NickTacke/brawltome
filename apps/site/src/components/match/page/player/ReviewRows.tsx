@@ -50,7 +50,7 @@ export function ReviewRows({ rows, openKey, onOpen }: ReviewRowsProps) {
             key={key}
             type="button"
             aria-pressed={isOpen}
-            aria-label={`${spoken}, ${count === 1 ? 'once' : `${count} times`}`}
+            aria-label={`${spoken}, ${count === 1 ? 'once' : `${count} times`}${aside === null ? '' : `, ${aside} damage`}`}
             onClick={() => onOpen(key)}
             className={`flex w-full gap-4 px-3 text-left ${press} ${isOpen ? 'items-start bg-raised py-4' : 'h-12 items-center hover:bg-white/[0.04]'}`}
           >

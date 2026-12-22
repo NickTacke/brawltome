@@ -32,7 +32,7 @@ function momentOf(index: number, attacker: number, ko: StoryKo | null = null): S
 }
 
 function clipFrom(attacker: number, startMs: number): Clip {
-  return { key: '', startMs, endMs: startMs + 500, slots: [1, 2], attacker, hits: [], damage: 5, ko: null, label: null }
+  return { key: '', startMs, endMs: startMs + 500, slots: [1, 2], attacker, hits: [], damage: 5, ko: null }
 }
 
 const moments = [momentOf(0, 1), momentOf(1, 2), momentOf(2, 1, {} as StoryKo)]

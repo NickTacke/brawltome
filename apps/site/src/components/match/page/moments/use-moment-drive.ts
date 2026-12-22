@@ -3,6 +3,7 @@ import { stepOfTime, timeOfStep } from '../../viewer/use-viewer-review'
 import type { Clip } from '../clips/clip'
 import { haltOf } from '../clips/clip'
 import type { StoryMoment } from '../match-story'
+import { haltOfMoment } from '../match-story'
 import type { MomentFilter } from './moment-progress'
 import { isShown, momentOf, neighbourOf, progressAt } from './moment-progress'
 import type { ReplayAccess } from './use-replay-run'
@@ -72,7 +73,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
     run.headFor(asked.haltMs, Math.max(asked.startMs - leadInMs, 0))
   }
 
-  const goTo = (moment: StoryMoment) => play({ startMs: moment.startMs, haltMs: moment.startMs, moment })
+  const goTo = (moment: StoryMoment) => play({ startMs: moment.startMs, haltMs: haltOfMoment(moment), moment })
 
   // the list goes along when the clip is one of its moments
   const playClip = (clip: Clip) => {
@@ -87,11 +88,14 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
 
   // on to the next stop from where the clock is, or to the end when there is none
   const headOn = () => {
-    const ahead = shown.find((moment) => run.isAhead(moment.startMs))
+    // a fall is halted on where it ends, which can be after the hits of the next moment
+    const [ahead] = shown
+      .filter((moment) => run.isAhead(haltOfMoment(moment)))
+      .toSorted((left, right) => haltOfMoment(left) - haltOfMoment(right))
 
     if (ahead) {
       setStop(ahead.index)
-      run.headFor(ahead.startMs)
+      run.headFor(haltOfMoment(ahead))
     } else {
       setStop(null)
     }
@@ -158,7 +162,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
       return run.letGo()
     }
 
-    const next = shown.find((moment) => run.isAhead(moment.startMs)) ?? shown[0]
+    const next = shown.find((moment) => run.isAhead(haltOfMoment(moment))) ?? shown[0]
 
     return next ? goTo(next) : undefined
   }

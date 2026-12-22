@@ -148,17 +148,15 @@ function earlyStockFixes(story: MatchStory, slot: number): Fix[] {
 
 // openings on an enemy in the red that took no stock
 function missedKillFixes(story: MatchStory, slot: number): Fix[] {
-  const chances = momentsWonBy(story, slot).filter((moment) => {
+  const chances = momentsWonBy(story, slot).flatMap((moment) => {
     const opening = story.openings.find(({ index }) => `punish-${index}` === moment.key)
 
-    return opening !== undefined && opening.damageFrom >= redFromDamage
+    return opening && opening.damageFrom >= redFromDamage ? [{ moment, opening }] : []
   })
 
-  const missed = chances.filter((moment) => {
-    const opening = story.openings.find(({ index }) => `punish-${index}` === moment.key)
-
-    return moment.ko === null && (!opening || koAfter(story, opening) === null)
-  })
+  const missed = chances
+    .filter(({ moment, opening }) => moment.ko === null && koAfter(story, opening) === null)
+    .map(({ moment }) => moment)
 
   if (missed.length < fewestTimes) {
     return []

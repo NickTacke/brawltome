@@ -45,6 +45,19 @@ export function useStageView({ stageRef, onLeave }: StageView) {
       return
     }
 
+    const arrive = () => {
+      isSeenRef.current = true
+      waitingRef.current?.()
+      waitingRef.current = null
+    }
+
+    // the last pixels to the top of a low window may cross no threshold, so nothing else would tell of them
+    const onScroll = () => {
+      if (waitingRef.current && window.scrollY <= 0 && !isOffScreen(stage)) {
+        arrive()
+      }
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries.at(-1)
@@ -57,9 +70,7 @@ export function useStageView({ stageRef, onLeave }: StageView) {
         const wasSeen = isSeenRef.current
 
         if (share >= seenShare || isAtTop(share)) {
-          isSeenRef.current = true
-          waitingRef.current?.()
-          waitingRef.current = null
+          arrive()
         } else if (share === 0) {
           isSeenRef.current = false
 
@@ -72,8 +83,12 @@ export function useStageView({ stageRef, onLeave }: StageView) {
     )
 
     observer.observe(stage)
+    window.addEventListener('scroll', onScroll, { passive: true })
 
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
   }, [stageRef, onLeaveRef, isFullscreen])
 
   const isSeen = useCallback(() => isFullscreen() || isSeenRef.current, [isFullscreen])
