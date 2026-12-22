@@ -20,8 +20,9 @@ import { isWideTree, StringTree } from './StringTree'
 
 const stringsShown = 4
 
-function timesText(count: number): string {
-  return count === 1 ? 'once' : `${count} times`
+// said only of what happened more than once
+function Times({ count }: { count: number }) {
+  return count > 1 ? <span>{count} times</span> : null
 }
 
 function StringCard({ string, slot, story }: { string: TopString; slot: number; story: MatchStory }) {
@@ -40,7 +41,8 @@ function StringCard({ string, slot, story }: { string: TopString; slot: number; 
       </span>
       <span className="flex items-baseline gap-2 text-sm text-soft tabular-nums">
         <span className="text-2xl leading-none font-bold tracking-tight text-strong">{formatDamage(damage)}</span>
-        <span>damage, {timesText(times.length)}</span>
+        <span>damage</span>
+        <Times count={times.length} />
         {kos > 0 ? <span className="font-bold text-strong">{kos > 1 ? `${kos} KOs` : 'KO'}</span> : null}
       </span>
     </button>
@@ -70,7 +72,7 @@ function DroppedLine({ story, drops, slot }: { story: MatchStory; drops: Dropped
           {drop.code}
         </span>
       </span>
-      {timesText(drops.length)}
+      <Times count={drops.length} />
     </button>
   )
 }
