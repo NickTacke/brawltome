@@ -14,6 +14,13 @@ describe('the rank in the wreath', () => {
     expect(html).toContain('<span class="sr-only">370</span>')
   })
 
+  test('puts the digits side by side on one line', () => {
+    const html = renderToStaticMarkup(<WeeklyRank rank={370} />)
+    const places = [...html.matchAll(/translate\(([^)]+)\)/g)].map((match) => match[1])
+
+    expect(places).toEqual(['22.49 41', '45.10 41', '68.88 41'])
+  })
+
   test('every digit has its own shape', () => {
     const shapes = Array.from({ length: 10 }, (_, digit) => placeDigits(digit, 0)[0]?.path)
 

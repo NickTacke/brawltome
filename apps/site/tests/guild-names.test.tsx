@@ -95,7 +95,7 @@ describe('guild names', () => {
     [{ tier: 5, weekRank: null }, null],
     [{ tier: 4, weekRank: 1 }, null],
     [{}, null],
-  ])('%j has the rank %p beside its name', (guild, rank) => {
+  ])('%j has the rank %p in the wreath', (guild, rank) => {
     expect(rankInWreath(guild)).toBe(rank)
   })
 
