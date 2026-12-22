@@ -22,12 +22,13 @@ import { ORPCError, ValidationError } from '@orpc/server'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
 import { acceptsGzip } from '../accept-encoding'
+import type { ApiClient } from '../clients'
 import { authenticateClient } from '../clients'
 import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
 import { findParseDigest } from '../parses'
 import type { SubmitRefusal } from '../submit'
-import { submitParse } from '../submit'
+import { reviveParse, submitParse } from '../submit'
 import type { ReplayApiRuntime } from './runtime'
 
 const tags = ['replay-api']
@@ -124,8 +125,13 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
 
   // a done parse carries its art once somebody asked for it. reading the parse asks for nothing: a site polls every
   // parse it sent, and watches few of them
-  async function readParse(parseId: string, digest: string) {
-    const state = await readExtract(database.sql, digest)
+  async function readParse(client: ApiClient, parseId: string, digest: string) {
+    let state = await readExtract(database.sql, digest)
+
+    if (state.status === 'gone' && (await reviveParse(database, client, digest))) {
+      state = { status: 'queued' }
+    }
+
     const art = state.status === 'done' ? await peekParseArt(artDeps, digest) : null
 
     return describeParse(parseId, state, art)
@@ -187,7 +193,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw refusalError(errors, outcome.refusal)
       }
 
-      return readParse(outcome.parseId, outcome.digest)
+      return readParse(context.client, outcome.parseId, outcome.digest)
     })
 
   const parse = parseIdProcedure
@@ -211,7 +217,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw errors.NOT_FOUND()
       }
 
-      return readParse(input.id, digest)
+      return readParse(context.client, input.id, digest)
     })
 
   const data = parseIdProcedure
