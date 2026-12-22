@@ -30,13 +30,11 @@ function PunishCards({ story, replay, slot, moments }: PunishCardsProps) {
         ))}
       </div>
       {moments.length > picturesShown ? (
-        <div className="mt-5">
-          <MoreButton
-            isWhole={isWhole}
-            label={`${moments.length - picturesShown} more`}
-            onPress={() => setIsWhole(!isWhole)}
-          />
-        </div>
+        <MoreButton
+          isWhole={isWhole}
+          label={`${moments.length - picturesShown} more`}
+          onPress={() => setIsWhole(!isWhole)}
+        />
       ) : null}
     </>
   )
@@ -48,7 +46,7 @@ export function FixSection({ story, replay, picked }: FixSectionProps) {
 
   return (
     <StatSection id="fix" title="What to fix">
-      <p className="mb-7 max-w-[44rem] text-2xl leading-snug font-semibold tracking-tight text-strong max-lg:text-xl">
+      <p className="mb-5 max-w-[44rem] text-2xl leading-snug font-semibold tracking-tight text-strong max-lg:text-xl">
         {habitAnswer(picked.player.name, costly)}
         {costly ? <span className="text-soft">, for {formatDamage(costly.costDamage)} damage</span> : null}
       </p>
