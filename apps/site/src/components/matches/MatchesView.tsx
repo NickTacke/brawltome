@@ -1,14 +1,16 @@
+import { getMatchesPage } from '../../server/replays'
 import { ComingSoonPage } from '../coming-soon/ComingSoonPage'
 import { HeadAction, UploadAction } from './head/HeadActions'
 import { MatchesHead } from './head/MatchesHead'
 import { PagedMatches } from './list/PagedMatches'
 import type { ListName, MatchesPage, Queue } from './matches-model'
-import { isUnfinished, uploadsInView } from './matches-model'
+import { uploadsInView } from './matches-model'
 import { DropHere } from './upload/DropHere'
 import { DropZone } from './upload/DropZone'
 import { PendingUploads } from './upload/PendingUploads'
-import { useRefreshWhileReading } from './upload/use-refresh-while-reading'
+import { useChecksWhileReading } from './upload/use-checks-while-reading'
 import { useReplayUpload } from './upload/use-replay-upload'
+import { useFreshPage } from './use-fresh-page'
 
 // as wide as the stats page and the leaderboards, centred by margin: a translate would hold fixed children in the page
 const widePage =
@@ -19,7 +21,9 @@ type VisitorPage = Exclude<MatchesPage, { kind: 'comingSoon' }>
 
 type MatchesViewProps<Page> = { page: Page; list?: ListName | undefined; queue?: Queue | undefined }
 
-export function MatchesView({ page, list, queue }: MatchesViewProps<MatchesPage>) {
+export function MatchesView({ page: routePage, list, queue }: MatchesViewProps<MatchesPage>) {
+  const { page, refresh } = useFreshPage(routePage, queue, getMatchesPage)
+
   if (page.kind === 'comingSoon') {
     return <ComingSoonPage slug="matches" />
   }
@@ -27,7 +31,7 @@ export function MatchesView({ page, list, queue }: MatchesViewProps<MatchesPage>
   return (
     <div className={widePage}>
       {page.kind === 'signedIn' && page.canUpload ? (
-        <UploaderMatches page={page} list={list} queue={queue} />
+        <UploaderMatches page={page} list={list} queue={queue} refresh={refresh} />
       ) : (
         <VisitorMatches page={page} queue={queue} />
       )}
@@ -45,15 +49,17 @@ function VisitorMatches({ page, queue }: MatchesViewProps<VisitorPage>) {
   )
 }
 
-function UploaderMatches({ page, list, queue }: MatchesViewProps<SignedInPage>) {
-  const upload = useReplayUpload()
+type UploaderMatchesProps = MatchesViewProps<SignedInPage> & { refresh: () => Promise<void> }
+
+function UploaderMatches({ page, list, queue, refresh }: UploaderMatchesProps) {
+  const upload = useReplayUpload(refresh)
   const uploads = uploadsInView(page.replays, new Date(page.loadedAt))
   const { record, player } = page.mine
   const hasOwn = (record?.games ?? 0) > 0 && player !== null
   const current = hasOwn ? (list ?? 'yours') : 'everyone'
   const isYours = current === 'yours'
 
-  useRefreshWhileReading(page.replays.some(isUnfinished))
+  useChecksWhileReading(page.replays, refresh)
 
   return (
     <DropZone upload={upload}>

@@ -1,14 +1,12 @@
 import { MAX_REPLAYS_PER_UPLOAD } from '@brawltome/contracts'
-import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { uploadReplays } from '../../../server/replays'
 import { writeReplayForm } from './replay-form'
 
 export type ReplayUpload = { isUploading: boolean; message: string | null; upload: (files: File[]) => Promise<void> }
 
-// sends in batches the api takes, then reloads the page to show them
-export function useReplayUpload(): ReplayUpload {
-  const router = useRouter()
+// sends in batches the api takes, then refreshes the page to show them
+export function useReplayUpload(refresh: () => Promise<void>): ReplayUpload {
   const [isUploading, setIsUploading] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -38,7 +36,7 @@ export function useReplayUpload(): ReplayUpload {
     }
 
     setIsUploading(false)
-    await router.invalidate()
+    await refresh()
   }
 
   return { isUploading, message, upload }
