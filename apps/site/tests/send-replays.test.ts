@@ -50,7 +50,7 @@ describe('sending replays', () => {
     const files = filesOf(70)
     const api = queueingApi(15)
 
-    expect(await sendReplays(files, api)).toEqual({ refusals: [], stoppedBy: null })
+    expect(await sendReplays(files, api)).toEqual({ refusals: [], unsentCount: 0, stoppedBy: null })
     expect(api.taken).toEqual(files.map((file) => file.name))
   })
 
@@ -83,9 +83,19 @@ describe('sending replays', () => {
     ])
   })
 
-  test('a failed send stops the rest', async () => {
-    const api = { ...queueingApi(0), send: async (): Promise<UploadAnswer> => ({ kind: 'failed' }) }
+  test('a failed send stops the rest, and says how many that were', async () => {
+    let sends = 0
 
-    expect(await sendReplays(filesOf(30), api)).toEqual({ refusals: [], stoppedBy: 'failed' })
+    const send = async (files: File[]): Promise<UploadAnswer> => {
+      sends += 1
+
+      return sends === 1 ? answerOf(files, () => null) : { kind: 'failed' }
+    }
+
+    expect(await sendReplays(filesOf(60), { ...queueingApi(0), send })).toEqual({
+      refusals: [],
+      unsentCount: 40,
+      stoppedBy: 'failed',
+    })
   })
 })

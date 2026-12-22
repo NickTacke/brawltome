@@ -8,6 +8,7 @@ export type Refusal = { fileName: string; rejection: Rejection }
 
 export type SendResult = {
   refusals: Refusal[]
+  unsentCount: number
   // why the rest wasn't sent; null when all of it was
   stoppedBy: Exclude<UploadAnswer['kind'], 'uploaded'> | null
 }
@@ -34,7 +35,7 @@ export async function sendReplays(files: File[], { send, waitForRoom, onTaken }:
     const answer = await send(batch)
 
     if (answer.kind !== 'uploaded') {
-      return { refusals, stoppedBy: answer.kind }
+      return { refusals, unsentCount: unsent.length, stoppedBy: answer.kind }
     }
 
     const { turnedAway, refused } = sortOut(batch, answer.outcomes)
@@ -54,14 +55,14 @@ export async function sendReplays(files: File[], { send, waitForRoom, onTaken }:
     if (waits === mostWaitsInARow) {
       const leftOver = unsent.map(({ name }) => ({ fileName: name, rejection: 'too-many-pending' as const }))
 
-      return { refusals: [...refusals, ...leftOver], stoppedBy: null }
+      return { refusals: [...refusals, ...leftOver], unsentCount: 0, stoppedBy: null }
     }
 
     waits += 1
     await waitForRoom()
   }
 
-  return { refusals, stoppedBy: null }
+  return { refusals, unsentCount: 0, stoppedBy: null }
 }
 
 // the outcomes come in the order of the files

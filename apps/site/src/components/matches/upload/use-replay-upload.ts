@@ -15,10 +15,16 @@ export type ReplayUpload = {
 
 const waitForRoomMs = 5000
 
-const stopTexts: Record<NonNullable<SendResult['stoppedBy']>, string> = {
-  notVerified: 'Link your account with Steam first.',
-  signedOut: 'The upload didn’t go through.',
-  failed: 'The upload didn’t go through.',
+function stopTextOf({ stoppedBy, unsentCount }: SendResult): string | null {
+  if (stoppedBy === null) {
+    return null
+  }
+
+  if (stoppedBy === 'notVerified') {
+    return 'Link your account with Steam first.'
+  }
+
+  return unsentCount === 1 ? 'The upload didn’t go through.' : `${unsentCount} replays didn’t go through.`
 }
 
 function send(files: File[]) {
@@ -54,7 +60,7 @@ export function useReplayUpload(refresh: () => Promise<void>): ReplayUpload {
     const result = await sendReplays(replays, { send, waitForRoom, onTaken: () => void refresh() })
 
     setRefusals(result.refusals)
-    setMessage(result.stoppedBy && stopTexts[result.stoppedBy])
+    setMessage(stopTextOf(result))
     setIsUploading(false)
     await refresh()
   }
