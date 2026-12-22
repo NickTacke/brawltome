@@ -29,18 +29,20 @@ export function playbackKey(matchId: string, build: string, version: number): st
   return `playback/${matchId}/${build}/${version}.json.gz`
 }
 
-// the trims of the replay api's data and timeline go up one whenever they keep something new, apart from the versions
-// the contracts carry, which only change when a field changes. 1 was the first trim of each
-export const REPLAY_DATA_TRIM = 2
+// goes up one whenever the replay api's timeline keeps something new, apart from the version its contract carries,
+// which only changes when a field changes. 1 was the first trim
 export const REPLAY_TIMELINE_TRIM = 6
 
-// trimmed from the line of one build by one trim. a new trim gives a new key, so data trimmed the old way is never
-// read again
+// the replay api's data was kept like its timeline until 22 december 2026, in trims 1 and 2. nothing reads those
+// copies, but they still go with their extract
+export const KEPT_DATA_TRIMS = [1, 2]
+
 export function replayDataKey(digest: string, build: string, trim: number): string {
   return `replay-data/${digest.replace(/^sha256:/, '')}/${build}/${trim}.json.gz`
 }
 
-// the full timeline, kept like the data
+// trimmed from the line of one build by one trim. a new trim gives a new key, so a timeline trimmed the old way is
+// never read again
 export function replayTimelineKey(digest: string, build: string, trim: number): string {
   return `replay-timeline/${digest.replace(/^sha256:/, '')}/${build}/${trim}.json.gz`
 }
