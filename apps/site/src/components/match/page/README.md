@@ -7,7 +7,7 @@ before it is still there at `/match/<id>?page=old`.
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
   as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
   damage everyone carried and the KOs as the replay's seek line (`timeline/`), the small player that shows what a mark
-  stands for (`clips/`), the sections about everybody (`stats/`), and the two about one player (`player/`).
+  stands for (`clips/`), the sections about everybody (`stats/`), and the part about one player (`player/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
@@ -29,24 +29,35 @@ The timeline is a lane for each player: their lives, each climbing in the game's
 ended it, with who took it. A KO there opens the small player like any other mark.
 
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
-a key. A section shows the few rows that matter most and keeps the rest behind "N more".
+a key.
 
 The numbers under the replay give each player a bar made of their openings, the biggest first, and draw what they did
-to a teammate as the same pieces in outline (`stats/NumbersSection.tsx`). The trees behind "All strings" and the dropped follow-ups come from the
-replay's presses; a match without its timeline leaves those out.
+to a teammate as the same pieces in outline (`stats/NumbersSection.tsx`). The trees behind "Every follow-up" and the
+dropped follow-ups come from the replay's presses; a match without its timeline leaves those out.
 
 ## Watching one hit
 
 A press on anything that stands for a part of the match plays it and halts on its hit, slowed just before it: the first
-hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in `match-story.ts`). Play goes on from there. A
-mark that is one of a set (`ClipSet`) lets the replay step through the others.
+hit of an opening, and for a KO the one that took the stock (`haltOf` in `clips/clip.ts`, `haltOfMoment` in
+`match-story.ts`). Play goes on from there. A mark that is one of a set (`ClipSet`) lets the replay step through the
+others.
 
 ## One player
 
-Under the player switch every opening is read twice (`player/`). The ones the player lost are grouped by what they were
-doing when the first hit came, which the insights record as its lead: attacking, in the air, on the ground, landing,
-dodging. With a stock lost early and kill chances that took no stock they are "What to fix", ranked by the damage they
-cost. The ones the player won are grouped by the move that got in: "What worked".
+Under the player switch every opening is read twice (`player/`), into findings: one thing about the player's match with
+every time it happened (`player/finding.ts`). The openings the player lost are grouped by what they were doing when the
+first hit came, which the insights record as its lead: attacking, in the air, on the ground, landing, dodging. With a
+stock lost early and kill chances that took no stock they are "What to fix", ranked by the damage they cost
+(`player/fixes.ts`). The openings the player won are grouped the same way by what the enemy was doing, each with the
+moves that got in, and the stocks taken come last: "What worked" (`player/wins.ts`). Every opening is listed, also a
+way that happened once, so the two add up to the player's neutral.
 
-Both are a list with one row open and every time it happened beside it as pictures. A row needs to have happened twice,
-as once says nothing; only a stock lost early stands alone.
+Every finding is one line in one list, what to fix over what worked, and the times of the picked one stand large beside
+it, or under its line on a narrow page (`player/FindingBoard.tsx`). A picture plays its time in the replay as one of the
+finding's times, so the replay steps on to the others, and "Watch all" plays them from the hardest. The line that is
+pressed stays under the pointer, however tall its times are, and on a wide page the times show from their start
+(`player/hold-place.ts`).
+
+Under the findings is what the player's hands did (`player/MovesSection.tsx`): every move by its weapon as a chip
+filled as far as it landed, with how often of how many tries and its damage, and the strings that did the most. These
+come from the match summary and the openings, so a match without its timeline has them too.

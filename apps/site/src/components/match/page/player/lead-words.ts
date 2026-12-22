@@ -49,7 +49,7 @@ function theirWords(lead: Lead): string {
   }
 }
 
-export type LeadSide = 'own' | 'theirs'
+type LeadSide = 'own' | 'theirs'
 
 export function leadWords(lead: Lead | null, side: LeadSide): string {
   if (!lead) {

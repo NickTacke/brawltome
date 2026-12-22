@@ -26,6 +26,10 @@ export function damageOf(moments: StoryMoment[]): number {
   return moments.reduce((total, moment) => total + moment.damage, 0)
 }
 
+export function countOpenings(count: number): string {
+  return `${count} ${count === 1 ? 'opening' : 'openings'}`
+}
+
 export function hardestFirst(moments: StoryMoment[]): StoryMoment[] {
   return moments.toSorted((left, right) => right.damage - left.damage)
 }

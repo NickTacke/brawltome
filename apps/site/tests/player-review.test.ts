@@ -5,10 +5,12 @@ import type { MatchStory, StoryKo, StoryMoment, StoryOpening } from '../src/comp
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { readFixes } from '../src/components/match/page/player/fixes'
 import { leadWords } from '../src/components/match/page/player/lead-words'
+import { captionOf } from '../src/components/match/page/player/moment-caption'
 import { clipOfMoment } from '../src/components/match/page/player/moment-clip'
-import { momentsLostBy } from '../src/components/match/page/player/own-moments'
+import { momentsLostBy, momentsWonBy } from '../src/components/match/page/player/own-moments'
 import { situationOf } from '../src/components/match/page/player/situation'
-import { perOpeningOf, readTools } from '../src/components/match/page/player/tools'
+import { readUsedWeapons } from '../src/components/match/page/player/used-moves'
+import { readWins } from '../src/components/match/page/player/wins'
 import type { InsightsFixture } from './match-fixtures'
 import { readInsights } from './match-fixtures'
 
@@ -19,7 +21,7 @@ function leadOf(kind: Lead['kind'], action: string | null = null, wasInAir = fal
 }
 
 const weapons = [{ weapon: 'RocketLance', label: 'Rocket Lance', isWeapon: true, heldMs: 1, damage: 1 }]
-const ann = { slot: 1, side: 1, weapons } as unknown as SummaryPlayer
+const ann = { slot: 1, side: 1, weapons, dodges: 7 } as unknown as SummaryPlayer
 const bob = { slot: 2, side: 2, weapons: [] } as unknown as SummaryPlayer
 
 type Told = { attacker: number; damage: number; lead: Lead; damageFrom?: number; code?: string }
@@ -97,12 +99,13 @@ describe('what to fix', () => {
 
       for (const player of story.players) {
         const fixes = readFixes(story, player)
-        const costs = fixes.map(({ cost }) => cost)
+        const costs = fixes.map(({ damage }) => damage)
 
         expect(costs).toEqual(costs.toSorted((left, right) => right - left))
 
-        for (const { count, moments, isDealt } of fixes) {
+        for (const { count, moments, caption } of fixes) {
           const damages = moments.map(({ damage }) => damage)
+          const isDealt = caption === 'enemy-damage'
 
           expect(moments).toHaveLength(count)
           expect(damages).toEqual(damages.toSorted((left, right) => right - left))
@@ -112,20 +115,19 @@ describe('what to fix', () => {
     }
   })
 
-  test('counts no opening twice, and none a teammate began', () => {
+  test('counts every opening an enemy won once, and none a teammate began', () => {
     const story = readMatchStory(readInsights('doubles-b'))
 
     for (const player of story.players) {
       const lost = momentsLostBy(story, player.slot)
-      const taken = readFixes(story, player).filter(({ isDealt, koDamage }) => !isDealt && koDamage === null)
+      const taken = readFixes(story, player).filter(({ key }) => key.startsWith('lost-'))
       const keys = taken.flatMap(({ moments }) => moments.map(({ key }) => key))
 
-      expect(new Set(keys).size).toBe(keys.length)
-      expect(keys.every((key) => lost.some((moment) => moment.key === key))).toBe(true)
+      expect(keys.toSorted()).toEqual(lost.map(({ key }) => key).toSorted())
     }
   })
 
-  test('names the moves that were punished more than once, and leaves out what happened once', () => {
+  test('names the moves that were punished more than once, and lists what happened once too', () => {
     const gp = leadOf('whiff', 'Rocket Lance ground pound', true)
 
     const story = storyOf([
@@ -137,8 +139,8 @@ describe('what to fix', () => {
 
     const [fix, ...others] = readFixes(story, ann)
 
-    expect(others).toEqual([])
-    expect(fix).toMatchObject({ key: 'attacking', title: 'Hit while attacking', count: 3, cost: 60, note: '60 damage' })
+    expect(others).toMatchObject([{ key: 'lost-air', count: 1, damage: 40, note: null }])
+    expect(fix).toMatchObject({ key: 'lost-attacking', title: 'Hit while attacking', count: 3, damage: 60 })
     expect(fix?.moves).toEqual([{ hit: expect.objectContaining({ code: 'gp', weapon: 'RocketLance' }), count: 2 }])
     expect(fix?.moments.map(({ damage }) => damage)).toEqual([30, 20, 10])
   })
@@ -147,16 +149,22 @@ describe('what to fix', () => {
     const jumped = { attacker: 2, damage: 10, lead: leadOf('free', 'jumped', true) }
     const [fix] = readFixes(storyOf([jumped, jumped, { ...jumped, lead: leadOf('free', null, true) }]), ann)
 
-    expect(fix).toMatchObject({ key: 'air', count: 3, note: '30 damage, 2 after a jump' })
+    expect(fix).toMatchObject({ key: 'lost-air', count: 3, damage: 30, note: '2 after a jump' })
+  })
+
+  test('says how often a player dodged beside the dodges that were read', () => {
+    const [fix] = readFixes(storyOf([{ attacker: 2, damage: 10, lead: leadOf('dodge', 'left') }]), ann)
+
+    expect(fix).toMatchObject({ key: 'lost-dodging', title: 'Dodge read', note: 'of 7 dodges' })
   })
 
   test('puts a stock lost early by what was left in it, and leaves a teammate out of it', () => {
     const hit = { attacker: 2, damage: 40, lead: leadOf('landing') }
     const [first, second] = readFixes(storyOf([hit, hit], [koOf(1, null, 56)]), ann)
 
-    expect(first).toMatchObject({ title: 'Fell out early', koDamage: 56, count: 1, cost: 165 - 56 })
+    expect(first).toMatchObject({ title: 'Fell out early', koDamage: 56, count: 1, damage: 165 - 56 })
     expect(first?.moments).toHaveLength(1)
-    expect(second).toMatchObject({ key: 'landing', cost: 80 })
+    expect(second).toMatchObject({ key: 'lost-landing', damage: 80 })
     expect(readFixes(storyOf([], [koOf(1, 2, 56)]), ann)[0]?.title).toBe('Stock lost early')
     expect(readFixes(storyOf([], [koOf(1, 2, 56, true)]), ann)).toEqual([])
     expect(readFixes(storyOf([], [koOf(1, 2, 120)]), ann)).toEqual([])
@@ -170,7 +178,7 @@ describe('what to fix', () => {
     const ko = { ...koOf(2, 1, 180), opening: last ?? null, lastOpening: last ?? null }
 
     expect(readFixes({ ...story, kos: [ko] }, ann)).toMatchObject([
-      { key: 'kills', count: 2, cost: 24, isDealt: true, note: 'of 3 openings on an enemy in the red' },
+      { key: 'kills', count: 2, damage: 24, caption: 'enemy-damage', note: 'of 3 openings on an enemy in the red' },
     ])
 
     expect(readFixes(storyOf([chance]), ann)).toEqual([])
@@ -178,51 +186,120 @@ describe('what to fix', () => {
 })
 
 describe('what worked', () => {
-  test('is the moves that got in, the one that did so most often first', () => {
-    const got = (code: string, damage: number) => ({ attacker: 1, damage, lead: leadOf('free'), code })
-    const story = storyOf([got('slight', 10), got('dair', 30), got('slight', 12), got('dair', 5), got('rec', 50)])
-    const tools = readTools(story, 1)
+  test('is how the player got in by what the enemy was doing, with the moves that did it', () => {
+    const got = (code: string, damage: number, lead = leadOf('free')) => ({ attacker: 1, damage, lead, code })
 
-    expect(tools.map(({ opener, count, damage }) => [opener.code, count, damage])).toEqual([
-      ['dair', 2, 35],
-      ['slight', 2, 22],
-    ])
-
-    expect(tools[0]?.moments.map(({ damage }) => damage)).toEqual([30, 5])
-  })
-
-  test('keeps the moves that got in once when none got in twice', () => {
     const story = storyOf([
-      { attacker: 1, damage: 10, lead: leadOf('free'), code: 'slight' },
-      { attacker: 1, damage: 30, lead: leadOf('free'), code: 'dair' },
+      got('slight', 10),
+      got('dair', 30),
+      got('slight', 12),
+      got('rec', 60, leadOf('whiff', 'Axe side light')),
     ])
 
-    expect(readTools(story, 1).map(({ opener }) => opener.code)).toEqual(['dair', 'slight'])
+    const [first, second, ...others] = readWins(story, 1)
+
+    expect(others).toEqual([])
+    expect(first).toMatchObject({ key: 'won-attacking', title: 'Punished their attack', count: 1, damage: 60 })
+    expect(second).toMatchObject({ key: 'won-ground', title: 'Caught on the ground', count: 3, damage: 52 })
+
+    expect(second?.moves.map(({ hit, count }) => [hit.code, count])).toEqual([
+      ['slight', 2],
+      ['dair', 1],
+    ])
+
+    expect(second?.moments.map(({ damage }) => damage)).toEqual([30, 12, 10])
   })
 
-  test('counts every opening of the match once, under the move that began it', () => {
+  test('lists the stocks taken last, beside the chances there were', () => {
+    const chance = { attacker: 1, damage: 12, lead: leadOf('free'), damageFrom: 160 }
+    const story = storyOf([chance, chance])
+    const [taken] = story.moments
+    const ko = koOf(2, 1, 180)
+    const moments = story.moments.map((moment) => (moment === taken ? { ...moment, ko } : moment))
+
+    expect(readWins({ ...story, moments, kos: [ko] }, 1).at(-1)).toMatchObject({
+      key: 'kos',
+      title: 'Stock taken',
+      count: 1,
+      note: '2 openings on an enemy in the red',
+      caption: 'theirs',
+    })
+
+    expect(readWins({ ...storyOf([chance]), moments: moments.slice(0, 1) }, 1).at(-1)?.note).toBe(
+      '1 opening on an enemy in the red',
+    )
+
+    expect(readWins(story, 1).map(({ key }) => key)).toEqual(['won-ground'])
+  })
+
+  test('counts every stock the player took, as the match does', () => {
+    for (const name of fixtures) {
+      const story = readMatchStory(readInsights(name))
+
+      for (const { slot, kos } of story.players) {
+        const taken = readWins(story, slot).find(({ key }) => key === 'kos')
+
+        expect(taken?.count ?? 0).toBe(kos)
+        expect(taken?.moments ?? []).toHaveLength(kos)
+      }
+    }
+  })
+
+  test('counts every opening of the match once, under what the enemy was doing', () => {
     for (const name of fixtures) {
       const story = readMatchStory(readInsights(name))
 
       for (const { slot } of story.players) {
-        for (const { opener, count, kos, moments } of readTools(story, slot)) {
-          expect(moments).toHaveLength(count)
-          expect(moments.every(({ attacker, hits }) => attacker === slot && hits[0]?.code === opener.code)).toBe(true)
-          expect(kos).toBe(moments.filter(({ ko }) => ko !== null).length)
+        const ways = readWins(story, slot).filter(({ key }) => key.startsWith('won-'))
+        const keys = ways.flatMap(({ moments }) => moments.map(({ key }) => key))
+
+        expect(keys.toSorted()).toEqual(
+          momentsWonBy(story, slot)
+            .map(({ key }) => key)
+            .toSorted(),
+        )
+      }
+    }
+  })
+})
+
+describe('the moves a player pressed', () => {
+  test('are listed by weapon with how often they landed, and the openings they were part of', () => {
+    for (const name of fixtures) {
+      const story = readMatchStory(readInsights(name))
+
+      for (const player of story.players) {
+        const weapons = readUsedWeapons(story, player)
+        const damages = weapons.map(({ damage }) => damage)
+        const moves = weapons.flatMap((weapon) => weapon.moves)
+
+        expect(damages).toEqual(damages.toSorted((left, right) => right - left))
+        expect(moves.length).toBeGreaterThan(0)
+        expect(moves.every(({ uses, landed }) => uses > 0 && landed <= uses)).toBe(true)
+
+        for (const { hit, moments, damage } of moves) {
+          const isIn = ({ weapon }: { weapon: string }) => weapon === hit.weapon
+
+          expect(moments.every(({ attacker, hits }) => attacker === player.slot && hits.some(isIn))).toBe(true)
+          expect(damage > 0 && moments.length === 0).toBe(false)
         }
       }
     }
   })
 
-  test('compares what an opening gave both ways, and says nothing when a side had none', () => {
-    const story = storyOf([
-      { attacker: 1, damage: 10, lead: leadOf('free') },
-      { attacker: 1, damage: 30, lead: leadOf('free') },
-      { attacker: 2, damage: 15, lead: leadOf('free') },
-    ])
+  test('leave no opening out', () => {
+    for (const name of fixtures) {
+      const story = readMatchStory(readInsights(name))
 
-    expect(perOpeningOf(story, 1)).toEqual({ own: 20, theirs: 15 })
-    expect(perOpeningOf(storyOf([]), 1)).toBeNull()
+      for (const player of story.players) {
+        const weapons = readUsedWeapons(story, player)
+        const played = new Set(weapons.flatMap(({ moves }) => moves.flatMap(({ moments }) => moments)))
+        // a bot flies in on its own, nobody pressed it
+        const won = momentsWonBy(story, player.slot).filter(({ hits }) => hits.some(({ code }) => code !== 'botflyby'))
+
+        expect(won.filter((moment) => !played.has(moment)).map(({ key }) => key)).toEqual([])
+      }
+    }
   })
 })
 
@@ -262,5 +339,12 @@ describe('what led to a hit, in words', () => {
     expect(leadWords(leadOf('whiff', 'Axe neutral air'), 'theirs')).toBe('Punished their nair')
     expect(leadWords(leadOf('swing', 'Axe down light'), 'theirs')).toBe('Beat their dlight')
     expect(leadWords(leadOf('free'), 'theirs')).toBe('Clean hit')
+  })
+
+  test('is the damage of the player who was hit for a kill chance', () => {
+    const story = storyOf([{ attacker: 1, damage: 12, lead: leadOf('free'), damageFrom: 160 }])
+    const [chance] = story.moments
+
+    expect(chance && captionOf('enemy-damage', story, chance)).toBe('Enemy at 160')
   })
 })

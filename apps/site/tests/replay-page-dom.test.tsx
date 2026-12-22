@@ -105,6 +105,25 @@ const buttonOf = (text: string) =>
 
 const koMarks = () => [...container.querySelectorAll<HTMLButtonElement>('[role="toolbar"][aria-label="KOs"] button')]
 
+const labelOf = (element: Element | null | undefined) => element?.getAttribute('aria-label')
+
+const findingLines = () => [
+  ...container.querySelectorAll<HTMLButtonElement>(
+    'section[aria-labelledby="fix"] [aria-pressed], section[aria-labelledby="worked"] [aria-pressed]',
+  ),
+]
+
+const pickedLines = () =>
+  findingLines()
+    .filter((line) => line.getAttribute('aria-pressed') === 'true')
+    .map(labelOf)
+
+const findingTimes = () => container.querySelector<HTMLElement>('section[aria-label][data-title^="What "]')
+const timeCards = () => [...(findingTimes()?.querySelectorAll<HTMLButtonElement>('button[aria-label]') ?? [])]
+
+const watchAll = () =>
+  [...(findingTimes()?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.startsWith('Watch all'))
+
 describe('the match page', () => {
   test('plays the replay with the damage and KOs as its only seek line', async () => {
     await open(match)
@@ -132,7 +151,8 @@ describe('the match page', () => {
     expect(container.querySelector('.btv canvas')).not.toBeNull()
     // what was pressed isn't known, only what landed
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
-    expect(container.textContent).not.toContain('All strings')
+    expect(hasSection('moves')).toBe(true)
+    expect(container.textContent).not.toContain('Every follow-up')
   })
 
   test('shows what was pressed and what followed in a replay that recorded it', async () => {
@@ -140,7 +160,10 @@ describe('the match page', () => {
 
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
 
-    const allStrings = [...container.querySelectorAll('button')].find((button) => button.textContent === 'All strings')
+    const allStrings = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Every follow-up',
+    )
+
     const followed = () => container.querySelectorAll('button[aria-label*=" then "]').length
 
     expect(followed()).toBe(0)
@@ -149,37 +172,102 @@ describe('the match page', () => {
     expect(followed()).toBeGreaterThan(0)
   })
 
-  test('opens one thing to fix at a time, with every time it happened beside it', async () => {
+  test('gives every finding a line, and shows every time the picked one happened', async () => {
     await open(match)
 
-    const rows = () => [
-      ...container.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="fix"] [aria-pressed]'),
-    ]
+    const labels = findingLines().map(labelOf)
 
-    const opened = () => rows().filter((row) => row.getAttribute('aria-pressed') === 'true')
-    const times = () => container.querySelector('section[aria-labelledby="fix"] [role="toolbar"]')
-    const [first, second] = rows()
+    expect(labels.length).toBeGreaterThan(2)
 
-    expect(rows().length).toBeGreaterThan(1)
-    expect(opened()).toEqual(first ? [first] : [])
-    expect(first?.getAttribute('aria-label')).toStartWith(times()?.getAttribute('aria-label') ?? 'none')
+    for (const label of labels) {
+      await act(async () =>
+        findingLines()
+          .find((line) => labelOf(line) === label)
+          ?.click(),
+      )
 
-    await act(async () => second?.click())
+      const count = Number(label?.match(/, (\d+) times,/)?.[1] ?? 1)
 
-    expect(opened()).toHaveLength(1)
-    expect(opened()[0]?.getAttribute('aria-label')).toBe(second?.getAttribute('aria-label') ?? null)
-    expect(second?.getAttribute('aria-label')).toStartWith(times()?.getAttribute('aria-label') ?? 'none')
-    expect(times()?.querySelectorAll('button').length).toBeGreaterThan(0)
+      expect(pickedLines()).toEqual([label])
+      expect(labelOf(findingTimes())).toBe(label)
+      expect(timeCards()).toHaveLength(count)
+      expect(watchAll()?.textContent).toBe(count > 1 ? `Watch all ${count}` : undefined)
+    }
+  })
+
+  test('starts with the costliest thing to fix, and says which list the times are from', async () => {
+    await open(match)
+
+    const worked = container.querySelector<HTMLButtonElement>('section[aria-labelledby="worked"] [aria-pressed]')
+
+    expect(pickedLines()).toEqual([labelOf(findingLines()[0])])
+    expect(findingTimes()?.dataset.title).toBe('What to fix')
+
+    await act(async () => worked?.click())
+    expect(findingTimes()?.dataset.title).toBe('What worked')
+  })
+
+  test('opens the times under their line on a narrow page', async () => {
+    const wide = globalThis.matchMedia
+
+    const narrow = spyOn(globalThis, 'matchMedia').mockImplementation((query) =>
+      query === '(min-width: 64rem)' ? Object.assign(new EventTarget(), wide('(max-width: 0px)')) : wide(query),
+    )
+
+    await open(match)
+    narrow.mockRestore()
+
+    expect(findingTimes()).not.toBeNull()
+
+    expect(container.querySelector('section[aria-labelledby="fix"] section[data-title="What to fix"]')).toBe(
+      findingTimes(),
+    )
+  })
+
+  test('plays a pressed time as one of its finding, and all of them from the first', async () => {
+    await open(match)
+
+    const count = timeCards().length
+
+    expect(count).toBeGreaterThan(1)
+
+    await act(async () => timeCards()[1]?.click())
+    expect(container.textContent).toContain(`2 of ${count}Back to What to fix`)
+
+    await act(async () => watchAll()?.click())
+    expect(container.textContent).toContain(`1 of ${count}Back to What to fix`)
+  })
+
+  test('walks the times of a finding with the arrow keys', async () => {
+    await open(match)
+
+    const press = (key: string) =>
+      act(async () => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      })
+
+    await act(async () => timeCards()[0]?.focus())
+    await press('ArrowRight')
+    expect(document.activeElement).toBe(timeCards()[1] ?? null)
+
+    await press('ArrowLeft')
+    expect(document.activeElement).toBe(timeCards()[0] ?? null)
+  })
+
+  test('lists every move a player pressed with how often it landed', async () => {
+    await open(match)
+
+    const moves = [...container.querySelectorAll('section[aria-labelledby="moves"] button[aria-label*="landed"]')]
+
+    expect(moves.length).toBeGreaterThan(0)
+    expect(moves.every((move) => /landed \d+ of \d+/.test(move.getAttribute('aria-label') ?? ''))).toBe(true)
   })
 
   test('shows what is read from the openings while the replay loads', async () => {
     await open(match, {}, neverAnswers)
 
     expect(hasSection('fix') && hasSection('worked')).toBe(true)
-
-    expect(
-      container.querySelectorAll('section[aria-labelledby="worked"] [role="toolbar"] button').length,
-    ).toBeGreaterThan(0)
+    expect(timeCards().length).toBeGreaterThan(0)
   })
 
   test('has a picture of every KO in the list', async () => {

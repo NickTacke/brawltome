@@ -1,39 +1,16 @@
 import type { SummaryPlayer } from '@brawltome/contracts'
 import { ADVANTAGE_STOCK_DAMAGE, EARLY_KO_DAMAGE } from '@brawltome/contracts/match-insights-rules'
-import { formatDamage } from '../../match-format'
 import { weaponMoveCode } from '../../review/move-notation'
 import type { MatchStory, StoryHit, StoryKo, StoryMoment } from '../match-story'
-import { koAfter } from '../match-story'
-import { damageOf, hardestFirst, momentsLostBy, momentsWonBy } from './own-moments'
+import type { CountedMove, Finding } from './finding'
+import { countMoves, rankFindings } from './finding'
+import { killChancesOf } from './kill-chances'
+import { countOpenings, damageOf, hardestFirst, momentsLostBy } from './own-moments'
 import type { Situation } from './situation'
 import { situationOf } from './situation'
 
-// one of the player's own moves that got them hit more than once, and how often
-export type PunishedMove = { hit: StoryHit; count: number }
-
-// one thing that cost a player damage or a stock, with every time it did
-export type Fix = {
-  key: string
-  title: string
-  count: number
-  // in damage, what the fixes are ranked by
-  cost: number
-  // what is said under its title, when there is more to say
-  note: string | null
-  // the damage a stock went at, for one that went early
-  koDamage: number | null
-  moves: PunishedMove[]
-  // the worst first
-  moments: StoryMoment[]
-  // whether the player dealt the hits in them, as for a missed kill, or took them
-  isDealt: boolean
-}
-
-const fixesShown = 4
 // once says nothing about a habit
 const fewestTimes = 2
-// from here on the game draws a player's damage in red, and a strong hit takes the stock
-const redFromDamage = 150
 
 const titles: Record<Situation, string> = {
   attacking: 'Hit while attacking',
@@ -70,46 +47,41 @@ function moveOf(action: string, { weapons }: SummaryPlayer): StoryHit {
   return { code, weapon: held?.weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }
 }
 
-function punishedMoves(moments: StoryMoment[], player: SummaryPlayer): PunishedMove[] {
-  const moves: PunishedMove[] = []
+function punishedMoves(moments: StoryMoment[], player: SummaryPlayer): CountedMove[] {
+  const moves = moments.flatMap(({ lead }) => (lead?.action ? [moveOf(lead.action, player)] : []))
 
-  for (const { lead } of moments) {
-    if (!lead?.action) {
-      continue
-    }
-
-    const hit = moveOf(lead.action, player)
-    const known = moves.find((move) => move.hit.code === hit.code && move.hit.weapon === hit.weapon)
-
-    if (known) {
-      known.count += 1
-    } else {
-      moves.push({ hit, count: 1 })
-    }
-  }
-
-  return moves.filter(({ count }) => count >= fewestTimes).toSorted((left, right) => right.count - left.count)
+  return countMoves(moves).filter(({ count }) => count >= fewestTimes)
 }
 
-function situationFix(situation: Situation, moments: StoryMoment[], player: SummaryPlayer): Fix {
-  const cost = damageOf(moments)
-  const isOpen = situation === 'air' || situation === 'ground'
-  const movement = isOpen ? movementNote(moments) : null
+// how often a player dodged at all, beside the dodges that were read
+function dodgeNote({ dodges }: SummaryPlayer): string | null {
+  return dodges > 0 ? `of ${dodges} dodges` : null
+}
 
+function noteOf(situation: Situation, moments: StoryMoment[], player: SummaryPlayer): string | null {
+  if (situation === 'dodging') {
+    return dodgeNote(player)
+  }
+
+  return situation === 'air' || situation === 'ground' ? movementNote(moments) : null
+}
+
+function situationFix(situation: Situation, moments: StoryMoment[], player: SummaryPlayer): Finding {
   return {
-    key: situation,
+    key: `lost-${situation}`,
     title: titles[situation],
     count: moments.length,
-    cost,
-    note: [`${formatDamage(cost)} damage`, movement].filter(Boolean).join(', '),
+    damage: damageOf(moments),
+    note: noteOf(situation, moments, player),
     koDamage: null,
     moves: situation === 'attacking' ? punishedMoves(moments, player) : [],
     moments: hardestFirst(moments),
-    isDealt: false,
+    caption: 'own',
   }
 }
 
-function situationFixes(story: MatchStory, player: SummaryPlayer): Fix[] {
+// every way a player was opened up. one that happened once is listed too, so that no opening goes missing
+function situationFixes(story: MatchStory, player: SummaryPlayer): Finding[] {
   const bySituation = new Map<Situation, StoryMoment[]>()
 
   for (const moment of momentsLostBy(story, player.slot)) {
@@ -120,9 +92,7 @@ function situationFixes(story: MatchStory, player: SummaryPlayer): Fix[] {
     }
   }
 
-  return [...bySituation]
-    .filter(([, moments]) => moments.length >= fewestTimes)
-    .map(([situation, moments]) => situationFix(situation, moments, player))
+  return [...bySituation].map(([situation, moments]) => situationFix(situation, moments, player))
 }
 
 function isEarly({ damage, isByTeammate }: StoryKo): boolean {
@@ -130,60 +100,50 @@ function isEarly({ damage, isByTeammate }: StoryKo): boolean {
 }
 
 // a stock that went early costs the damage it still had in it
-function earlyStockFixes(story: MatchStory, slot: number): Fix[] {
+function earlyStockFixes(story: MatchStory, slot: number): Finding[] {
   const early = story.kos.filter((ko) => ko.victim === slot && isEarly(ko))
 
   return early.map((ko) => ({
     key: `early-${ko.timeMs}`,
     title: ko.killer === null || ko.killer === slot ? 'Fell out early' : 'Stock lost early',
     count: 1,
-    cost: ADVANTAGE_STOCK_DAMAGE - ko.damage,
+    damage: ADVANTAGE_STOCK_DAMAGE - ko.damage,
     note: null,
     koDamage: ko.damage,
     moves: [],
     moments: story.moments.filter((moment) => moment.ko === ko),
-    isDealt: false,
+    caption: 'own' as const,
   }))
 }
 
 // openings on an enemy in the red that took no stock
-function missedKillFixes(story: MatchStory, slot: number): Fix[] {
-  const chances = momentsWonBy(story, slot).flatMap((moment) => {
-    const opening = story.openings.find(({ index }) => `punish-${index}` === moment.key)
-
-    return opening && opening.damageFrom >= redFromDamage ? [{ moment, opening }] : []
-  })
-
-  const missed = chances
-    .filter(({ moment, opening }) => moment.ko === null && koAfter(story, opening) === null)
-    .map(({ moment }) => moment)
+function missedKillFixes(story: MatchStory, slot: number): Finding[] {
+  const { all, missed } = killChancesOf(story, slot)
 
   if (missed.length < fewestTimes) {
     return []
   }
 
-  const fix = {
+  const fix: Finding = {
     key: 'kills',
     title: 'Kill chance missed',
     count: missed.length,
-    cost: damageOf(missed),
-    note: `of ${chances.length} openings on an enemy in the red`,
+    damage: damageOf(missed),
+    note: `of ${countOpenings(all.length)} on an enemy in the red`,
     koDamage: null,
     moves: [],
     moments: hardestFirst(missed),
-    isDealt: true,
+    caption: 'enemy-damage',
   }
 
   return [fix]
 }
 
-// what cost a player the most, the costliest first
-export function readFixes(story: MatchStory, player: SummaryPlayer): Fix[] {
-  const fixes = [
+// what cost a player, the costliest first
+export function readFixes(story: MatchStory, player: SummaryPlayer): Finding[] {
+  return rankFindings([
     ...situationFixes(story, player),
     ...earlyStockFixes(story, player.slot),
     ...missedKillFixes(story, player.slot),
-  ]
-
-  return fixes.toSorted((left, right) => right.cost - left.cost).slice(0, fixesShown)
+  ])
 }
