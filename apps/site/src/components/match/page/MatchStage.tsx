@@ -1,0 +1,87 @@
+import type { OverlayFrame, ReplayViewerHandle, ReplayViewerProps } from '@brawltome/replay-viewer'
+import { ReplayViewer } from '@brawltome/replay-viewer'
+import type { CSSProperties, ReactNode, Ref } from 'react'
+import { memo, useCallback, useMemo } from 'react'
+import type { TimeStore } from '../viewer/time-store'
+import type { ViewerClock } from '../viewer/use-viewer-review'
+import { timeOfStep } from '../viewer/use-viewer-review'
+import { viewerTheme } from '../viewer/viewer-theme'
+import type { MomentDrive } from './moments/use-moment-drive'
+import { drawLive } from './replay/live-drawing'
+import type { MatchReplay } from './replay/match-replay'
+import { useLatest } from './use-latest'
+
+// the clock moves every frame, and what follows it reads the time store, so the viewer isn't drawn again for it
+const Viewer = memo(ReplayViewer)
+
+const gameShape = 16 / 9
+// the stage runs to its column's edges, so it has no corners of its own
+const stageTheme = { ...viewerTheme, '--btv-radius': '0' } as CSSProperties
+// the timeline shows a picture over itself, which the viewer's own scrolling would cut off in fullscreen
+const stageLook = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
+
+type MatchStageProps = {
+  ref: Ref<ReplayViewerHandle>
+  answer: ReplayViewerProps['replay']
+  playerColors: ReplayViewerProps['playerColors']
+  clock: ViewerClock | null
+  replay: MatchReplay | null
+  drive: MomentDrive
+  time: TimeStore
+  onArtStateChange: ReplayViewerProps['onArtStateChange']
+  // the seek line. keep it the same between renders
+  children: ReactNode
+}
+
+// the replay with the match's hits and KOs drawn over it
+export function MatchStage({
+  ref,
+  answer,
+  playerColors,
+  clock,
+  replay,
+  drive,
+  time,
+  onArtStateChange,
+  children,
+}: MatchStageProps) {
+  // the viewer keeps one set of callbacks, so the page drawing again never draws it again
+  const driveRef = useLatest(drive)
+
+  const followStep = useCallback(
+    (step: number) => {
+      if (clock) {
+        time.set(timeOfStep(clock, step))
+        driveRef.current.onStep(step)
+      }
+    },
+    [clock, time, driveRef],
+  )
+
+  const onPlayingChange = useCallback((isPlaying: boolean) => driveRef.current.onPlaying(isPlaying), [driveRef])
+  const onSeek = useCallback(() => driveRef.current.onSeek(), [driveRef])
+
+  const drawOverlay = useMemo(
+    () => (replay ? (ctx: CanvasRenderingContext2D, frame: OverlayFrame) => drawLive(ctx, frame, replay) : undefined),
+    [replay],
+  )
+
+  return (
+    <Viewer
+      ref={ref}
+      replay={answer}
+      playerColors={playerColors}
+      aspectRatio={gameShape}
+      track={false}
+      drawOverlay={drawOverlay}
+      onStepChange={followStep}
+      onArtStateChange={onArtStateChange}
+      onPlayingChange={onPlayingChange}
+      onSeek={onSeek}
+      className={stageLook}
+      style={stageTheme}
+    >
+      {children}
+    </Viewer>
+  )
+}

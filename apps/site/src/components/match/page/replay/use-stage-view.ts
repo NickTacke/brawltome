@@ -17,9 +17,16 @@ function shareInView({ intersectionRect, boundingClientRect, rootBounds }: Inter
   return mostHeight > 0 ? intersectionRect.height / mostHeight : 0
 }
 
-// says whether the replay can be seen, and stops one nobody sees
-export function useStageView({ stageRef, onLeave }: StageView): () => boolean {
+// the header over the stage can leave a low window no room for most of it, and at the top there is no more to come
+function isAtTop(share: number): boolean {
+  return share > 0 && window.scrollY <= 0
+}
+
+// knows whether the replay can be seen. a replay nobody sees is stopped, and one asked for from further down the page
+// begins once the page has got to it
+export function useStageView({ stageRef, onLeave }: StageView) {
   const isSeenRef = useRef(true)
+  const waitingRef = useRef<(() => void) | null>(null)
   const onLeaveRef = useLatest(onLeave)
 
   // a replay in fullscreen is out of the page, which has an empty place left there
@@ -43,8 +50,10 @@ export function useStageView({ stageRef, onLeave }: StageView): () => boolean {
         const share = shareInView(entry)
         const wasSeen = isSeenRef.current
 
-        if (share >= seenShare) {
+        if (share >= seenShare || isAtTop(share)) {
           isSeenRef.current = true
+          waitingRef.current?.()
+          waitingRef.current = null
         } else if (share === 0) {
           isSeenRef.current = false
 
@@ -61,5 +70,25 @@ export function useStageView({ stageRef, onLeave }: StageView): () => boolean {
     return () => observer.disconnect()
   }, [stageRef, onLeaveRef, isFullscreen])
 
-  return useCallback(() => isFullscreen() || isSeenRef.current, [isFullscreen])
+  const isSeen = useCallback(() => isFullscreen() || isSeenRef.current, [isFullscreen])
+
+  const whenSeen = useCallback(
+    (run: () => void) => {
+      if (isSeen()) {
+        waitingRef.current = null
+        run()
+
+        return
+      }
+
+      waitingRef.current = run
+    },
+    [isSeen],
+  )
+
+  const forgetWaiting = useCallback(() => {
+    waitingRef.current = null
+  }, [])
+
+  return { isSeen, whenSeen, forgetWaiting }
 }

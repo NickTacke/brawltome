@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 import { matchPlayersOf } from '../src/components/match/match-players'
+import { landedAt } from '../src/components/match/page/clips/clip'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
+import { clipOfBest } from '../src/components/match/page/stats/NumberFigures'
 import { readInsights } from './match-fixtures'
 
 const insights = readInsights('duel-a')
@@ -75,5 +77,14 @@ describe('the match in numbers', () => {
 
     expect(best?.hits.map(({ code, damage }) => `${code} ${damage}`)).toEqual(['nlight 20', 'dlight 12', 'nsig 20'])
     expect(best?.damage).toBe(52)
+
+    if (!best) {
+      throw new Error('there is a best string')
+    }
+
+    const clip = clipOfBest({ ...story, openings, kos: [] }, best)
+
+    expect(clip).toMatchObject({ startMs: 1000, endMs: 2800, slots: [1, 2, 4], damage: 52 })
+    expect([landedAt(clip, 1000), landedAt(clip, 1900), landedAt(clip, 2800)]).toEqual([1, 2, 3])
   })
 })

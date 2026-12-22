@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react'
 import { stepOfTime, timeOfStep } from '../../viewer/use-viewer-review'
+import type { Clip } from '../clips/clip'
 import type { StoryMoment } from '../match-story'
 import type { MomentFilter } from './moment-progress'
-import { isShown, neighbourOf, progressAt } from './moment-progress'
+import { isShown, momentOf, neighbourOf, progressAt } from './moment-progress'
 import type { ReplayAccess } from './use-replay-run'
 import { useReplayRun } from './use-replay-run'
 
 // so what led up to a moment is seen
 const leadInMs = 1100
+
+const everything: MomentFilter = { slot: null, isKosOnly: false }
 
 // state with a ref beside it for the viewer's callbacks, which can fire before the page has drawn the new state
 function useNowState<Value>(initial: Value) {
@@ -36,11 +39,14 @@ function useTarget() {
   return { target: target?.index ?? null, setTarget: setMoment, reachTarget }
 }
 
+// a part of the match, by its first hit and its last
+type Stretch = { startMs: number; endMs: number }
+
 type Drive = ReplayAccess & { moments: StoryMoment[] }
 
 // how the page plays the match moment by moment: a click plays one, and with stops on the replay halts after each
 export function useMomentDrive({ viewer, clock, moments }: Drive) {
-  const [filter, setFilter] = useState<MomentFilter>({ slot: null, isKosOnly: false })
+  const [filter, setFilter] = useState<MomentFilter>(everything)
   const [isStopping, setStopping, isStoppingRef] = useNowState(false)
   const [hasStarted, setHasStarted] = useState(false)
   const { target, setTarget, reachTarget } = useTarget()
@@ -49,9 +55,19 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
   const run = useReplayRun({ viewer, clock })
   const shown = moments.filter((moment) => isShown(moment, filter))
 
-  const headFor = (moment: StoryMoment, fromMs?: number) => {
-    setStop(moment.index)
-    run.headFor(moment.endMs, fromMs)
+  // from a little before it. with stops on the replay halts after it, and index is the moment it is, if it is one
+  const play = ({ startMs, endMs }: Stretch, index: number | null) => {
+    const fromMs = Math.max(startMs - leadInMs, 0)
+
+    setHasStarted(true)
+
+    if (isStoppingRef.current) {
+      setStop(index)
+      run.headFor(endMs, fromMs)
+    } else {
+      setStop(null)
+      run.playFrom(fromMs)
+    }
   }
 
   const goTo = (moment: StoryMoment) => {
@@ -59,17 +75,25 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
       return
     }
 
-    const fromMs = Math.max(moment.startMs - leadInMs, 0)
-
     setTarget(moment)
-    setHasStarted(true)
+    play(moment, moment.index)
+  }
 
-    if (isStoppingRef.current) {
-      return headFor(moment, fromMs)
+  // the list goes along when the clip is one of its moments
+  const playClip = (clip: Clip) => {
+    if (!viewer || !clock) {
+      return
     }
 
-    setStop(null)
-    run.playFrom(fromMs)
+    const own = momentOf(moments, clip)
+
+    setTarget(own)
+
+    if (own && !isShown(own, filter)) {
+      setFilter(everything)
+    }
+
+    play(clip, own?.index ?? null)
   }
 
   // on to the next stop from where the clock is, or to the end when there is none
@@ -80,7 +104,8 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
       .toSorted((left, right) => left.endMs - right.endMs)
 
     if (ahead) {
-      headFor(ahead)
+      setStop(ahead.index)
+      run.headFor(ahead.endMs)
     } else {
       setStop(null)
     }
@@ -179,6 +204,7 @@ export function useMomentDrive({ viewer, clock, moments }: Drive) {
     step,
     replay,
     togglePlay,
+    playClip,
     seekTo,
     onPlaying,
     onStep,
