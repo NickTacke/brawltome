@@ -34,8 +34,8 @@ The V2 import left `legacy_archive`, `legacy_import_progress`, `legacy_import_le
 - `db/`: `tables.ts` and one file per use case, for example `get-clan-profile.ts` and `publish-roster.ts`.
   `postgres-clans.ts` binds them to a database.
 - `api/`: `procedures.ts` holds the oRPC procedures. `read-clan-profile.ts`, `read-player-clan-membership.ts`,
-  `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and turn the result into
-  the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
+  `read-clan-standing.ts`, `read-ranked-clans.ts` and `read-clan-board.ts` call the `db/` use cases with the database and
+  turn the result into the public shape. `clan-profile-contract.ts` does that mapping for a clan, so the API's refresh can map a clan it has
   already read.
 - `jobs/`: `clan-jobs.ts` builds the module's jobs for the operations worker. `refresh-clan.ts` fetches a section from
   the source and publishes it. `clan-refresh-job.ts` is the queue job that runs it, section by section.
