@@ -70,8 +70,8 @@ async function readPageOnce(read: BoardRead, page: number): Promise<ClanLeaderbo
   return parseGuildLeaderboardPage(payload)
 }
 
-// V1's guild pages drop out for up to half a minute, which is worth waiting out. a rate limit isn't: the next run is
-// soon enough
+// one failed call makes V1 fail every page for the next 10 to 20 seconds, which is worth waiting out. a rate limit isn't:
+// the next run is soon enough
 async function readPage(read: BoardRead, page: number): Promise<ClanLeaderboardEntry[]> {
   for (const delayMs of guildRetryDelaysMs) {
     try {

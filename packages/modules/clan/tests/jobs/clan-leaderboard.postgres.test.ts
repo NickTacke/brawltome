@@ -15,6 +15,7 @@ import {
   clanLeaderboardRefreshGuilds,
   clanLeaderboardRefreshLimitMs,
   createClanLeaderboardRefreshJob,
+  sharedErrorMs,
 } from '../../jobs/clan-leaderboard-refresh-job'
 import {
   reconcileClanLeaderboardRefreshSchedule,
@@ -179,19 +180,23 @@ function guildMembers(clanId: number) {
 type RefreshAnswer = 'found' | 'missing' | 'rate-limited' | 'lease-lost'
 
 async function refresh(
-  answerFor: (clanId: number, section: string) => RefreshAnswer = () => 'found',
+  answerFor: (clanId: number, section: string, nowMs: number) => RefreshAnswer | Promise<RefreshAnswer> = () => 'found',
   at = noon,
   memberRatings: MemberRating[] = [],
   callMs = 0,
+  onWait: (delayMs: number) => unknown = () => {},
 ) {
   const calls: string[] = []
   const failures: unknown[] = []
+  let waitedMs = 0
   let summary: unknown
+
+  const now = () => new Date(Date.parse(at) + waitedMs + calls.length * callMs)
 
   const answer = async (section: string, clanId: number, payload: unknown) => {
     calls.push(`${section} ${clanId}`)
 
-    const kind = answerFor(clanId, section)
+    const kind = await answerFor(clanId, section, now().getTime())
 
     if (kind === 'rate-limited') {
       throw new SourceRateLimitError('slow down')
@@ -215,8 +220,11 @@ async function refresh(
       },
       getGuildMembersV1: (clanId) => answer('roster', clanId, guildMembers(clanId)),
     }),
-    wait: async () => {},
-    now: () => new Date(Date.parse(at) + calls.length * callMs),
+    wait: async (delayMs) => {
+      await onWait(delayMs)
+      waitedMs += delayMs
+    },
+    now,
     logger: {
       info: (_event, fields) => {
         summary = fields
@@ -229,7 +237,7 @@ async function refresh(
 
   const outcome = await runScheduled(job, reconcileClanLeaderboardRefreshSchedule)
 
-  return { outcome, calls, failures, summary }
+  return { outcome, calls, failures, summary, waitedMs }
 }
 
 function saveGuilds(clanIds: number[], collectedOn = '2026-12-22') {
@@ -249,6 +257,12 @@ afterAll(async () => {
 beforeEach(async () => {
   await database.sql`TRUNCATE clans.clans CASCADE`
   await database.sql`UPDATE queue.schedules SET enabled = false`
+
+  // a run that lost its lease stays leased and would keep its slot
+  await database.sql`
+    UPDATE queue.operations SET status = 'succeeded', lease_owner = NULL, lease_expires_at = NULL, completed_at = now()
+    WHERE status = 'leased'
+  `
 }, 20_000)
 
 describe('clan leaderboard job', () => {
@@ -495,19 +509,78 @@ describe('clan leaderboard refresh job', () => {
 
   test('lets a guild that failed rest for an hour and puts it behind the ones not checked yet', async () => {
     await saveGuilds([10])
-    await refresh(() => 'missing')
+    await refresh()
+    await refresh(() => 'missing', hoursAfterNoon(25))
 
     await saveGuilds([10, 20])
-    expect((await refresh(undefined, hoursAfterNoon(0.5))).calls).toEqual(['profile 20', 'roster 20'])
+    expect((await refresh(undefined, hoursAfterNoon(25.5))).calls).toEqual(['profile 20', 'roster 20'])
 
     await saveGuilds([10, 20, 30])
 
-    expect((await refresh(undefined, hoursAfterNoon(2))).calls).toEqual([
+    expect((await refresh(undefined, hoursAfterNoon(27))).calls).toEqual([
       'profile 30',
       'roster 30',
       'profile 10',
       'roster 10',
     ])
+  })
+
+  test('lets a guild that never answered rest for four hours', async () => {
+    await saveGuilds([10])
+    await refresh(() => 'missing')
+
+    expect((await refresh(undefined, hoursAfterNoon(3))).calls).toEqual([])
+    expect((await refresh(undefined, hoursAfterNoon(5))).calls).toEqual(['profile 10', 'roster 10'])
+  })
+
+  test('lets a guild that has not answered for two days rest for four hours', async () => {
+    await saveGuilds([10])
+    await refresh()
+    await refresh(() => 'missing', hoursAfterNoon(49))
+
+    expect((await refresh(undefined, hoursAfterNoon(52))).calls).toEqual([])
+    expect((await refresh(undefined, hoursAfterNoon(54))).calls).toEqual(['profile 10', 'roster 10'])
+  })
+
+  test('refreshes the guilds after a broken one, which get its error until V1 forgets it', async () => {
+    await saveGuilds([1, 2, 3])
+
+    let sharedUntilMs = 0
+
+    const { calls, failures, waitedMs } = await refresh((clanId, section, nowMs) => {
+      if (section === 'roster' || (clanId !== 1 && nowMs >= sharedUntilMs)) {
+        return 'found'
+      }
+
+      // the cache keeps the first error, a call that gets it doesn't make it last longer
+      if (nowMs >= sharedUntilMs) {
+        sharedUntilMs = nowMs + 10_000
+      }
+
+      return 'missing'
+    })
+
+    expect(calls).toEqual(['profile 1', 'profile 1', 'roster 1', 'profile 2', 'roster 2', 'profile 3', 'roster 3'])
+    expect(failures).toEqual([{ error: 'Error: ambiguous guild stats 404', clanId: 1, section: 'profile' }])
+
+    // twice for the error, and the pauses after guilds 2 and 3. the one after guild 1 counts towards the second wait
+    expect(waitedMs).toBe(2 * sharedErrorMs + 2 * 250)
+  })
+
+  test('asks a guild again that only failed once', async () => {
+    await saveGuilds([1])
+
+    let answers = 0
+
+    const { calls, failures, summary } = await refresh(() => {
+      answers += 1
+
+      return answers === 1 ? 'missing' : 'found'
+    })
+
+    expect(calls).toEqual(['profile 1', 'profile 1', 'roster 1'])
+    expect(failures).toEqual([])
+    expect(summary).toMatchObject({ refreshed: 1, failed: 0 })
   })
 
   test('leaves the guilds past the limit to the next run', async () => {
@@ -550,18 +623,19 @@ describe('clan leaderboard refresh job', () => {
   test('only counts guilds that fail in a row', async () => {
     await saveGuilds([1, 2, 3, 4, 5])
 
-    const { calls } = await refresh((clanId) => (clanId === 3 ? 'found' : 'missing'))
+    const { summary } = await refresh((clanId) => (clanId === 3 ? 'found' : 'missing'))
 
-    expect(calls.filter((call) => call.startsWith('profile'))).toHaveLength(5)
+    expect(summary).toMatchObject({ refreshed: 1, failed: 4 })
   })
 
   test('takes V1 to be down after three failing guilds in a row', async () => {
     await saveGuilds([1, 2, 3, 4])
 
-    const { outcome, calls } = await refresh(() => 'missing')
+    const { outcome, calls, summary } = await refresh(() => 'missing')
 
     expect(outcome).toBe('succeeded')
-    expect(calls.filter((call) => call.startsWith('profile'))).toEqual(['profile 1', 'profile 2', 'profile 3'])
+    expect(summary).toMatchObject({ due: 4, refreshed: 0, failed: 3 })
+    expect(calls).not.toContain('profile 4')
   })
 
   test('stops at a rate limit without failing the run', async () => {
@@ -591,9 +665,9 @@ describe('clan leaderboard refresh job', () => {
 
     await saveGuilds([10, 20])
     await refresh()
-    await refresh(() => 'missing', hoursAfterNoon(30), ratings)
 
-    const ratedAt = new Date(hoursAfterNoon(30))
+    const { waitedMs } = await refresh(() => 'missing', hoursAfterNoon(30), ratings)
+    const ratedAt = new Date(Date.parse(hoursAfterNoon(30)) + waitedMs)
     const noTopPlayer = { topPlayerId: null, topRating: null, topLegend: null }
 
     expect(await readRatings()).toEqual([
@@ -636,12 +710,30 @@ describe('clan leaderboard refresh job', () => {
     expect(justRated.at(-1)?.clanId).toBe(clansRatedPerRun + 1)
   })
 
+  test('asks nothing more when another worker takes the run over while it waits', async () => {
+    await saveGuilds([1, 2])
+
+    const takeOver = (delayMs: number) => (delayMs === sharedErrorMs ? takeLeaseOver() : undefined)
+    const { outcome, calls } = await refresh(() => 'missing', noon, [], 0, takeOver)
+
+    expect(outcome).toBe('lease_lost')
+    expect(calls).toEqual(['profile 1'])
+  })
+
+  test('does not ask again once the run is out of time', async () => {
+    await saveGuilds([1, 2])
+
+    const { calls } = await refresh(() => 'missing', noon, [], clanLeaderboardRefreshLimitMs)
+
+    expect(calls).toEqual(['profile 1', 'roster 1'])
+  })
+
   test('stops once another worker has taken the run over', async () => {
     await saveGuilds([1, 2])
 
     const { outcome, calls } = await refresh((clanId) => (clanId === 1 ? 'lease-lost' : 'found'))
 
     expect(outcome).toBe('lease_lost')
-    expect(calls).toEqual(['profile 1', 'roster 1'])
+    expect(calls).toEqual(['profile 1'])
   })
 })

@@ -130,7 +130,10 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   or whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
   by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
-  answer at all end the run, since V1 is down then, and so do four and a half minutes when V1 is slow
+  answer at all end the run, since V1 is down then. A run of four and a half minutes starts no new guild. V1's cache keeps
+  an error for about 10 s and gives it to every guild asked for on the same page, so one guild that is gone fails the
+  healthy ones after it. So the run asks a page nothing for 12 s after a failed call, and then asks for that guild once
+  more. A section that never answered, or not for two days, rests for four hours
 
 After its refreshes, every `clan-leaderboard-refresh` run also rates the 1,500 stored clans rated longest ago, so each
 clan's `ratings` row is about half an hour old at most. That step reads our own data only and goes on when V1 is down.
@@ -154,8 +157,8 @@ the queue's `acquire_active_lease` fence. Marking or clearing an outage and fini
 worker whose lease ran out while it waited on V1 writes nothing, so it can't overwrite the worker that took over.
 
 The run row in `weekly_snapshot_runs` remembers the last clan, so a yield, a failed attempt or a lost lease carries on
-after it. The job yields its slot after 100 clans, or after 20 s unless clans are failing in a row. V1's guild pages
-drop out, mostly for 10 to 30 seconds, and answer 404 or 500 for every clan meanwhile. So a 404 counts as a failed
+after it. The job yields its slot after 100 clans, or after 20 s unless clans are failing in a row. One
+failed call makes V1 answer 404 or 500 for every clan for the next 10 to 20 seconds. So a 404 counts as a failed
 call, and a failed call is retried in place after 2, 10 and 20 s. A clan that still fails, or whose stats don't parse,
 is skipped for that week and gets a failed profile check, as a refresh records one. Once a later clan answers, a
 failed clan is asked for once more before it is skipped. Clans failing at the end of a slice are fetched again by the
