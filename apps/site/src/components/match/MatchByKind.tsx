@@ -5,9 +5,9 @@ import { MatchPage } from './MatchPage'
 import { pageKindOf } from './match-page-model'
 import { LazyReplayPage } from './page/lazy-replay-page'
 
-type MatchByKindProps = { match: MatchDetailContract; isViewer?: boolean; isNewPage?: boolean }
+type MatchByKindProps = { match: MatchDetailContract; isViewer?: boolean; isOldPage?: boolean }
 
-export function MatchByKind({ match, isViewer = false, isNewPage = false }: MatchByKindProps) {
+export function MatchByKind({ match, isViewer = false, isOldPage = false }: MatchByKindProps) {
   const { insights } = match
 
   if (pageKindOf(match) !== 'review' || !insights) {
@@ -15,13 +15,13 @@ export function MatchByKind({ match, isViewer = false, isNewPage = false }: Matc
   }
 
   // keyed by the match, so opening another starts fresh: no art, clock or camera carries over
-  if (isNewPage) {
-    return (
-      <Suspense>
-        <LazyReplayPage key={match.id} match={match} insights={insights} />
-      </Suspense>
-    )
+  if (isOldPage || isViewer) {
+    return <MatchPage key={match.id} match={match} insights={insights} isViewer={isViewer} />
   }
 
-  return <MatchPage key={match.id} match={match} insights={insights} isViewer={isViewer} />
+  return (
+    <Suspense>
+      <LazyReplayPage key={match.id} match={match} insights={insights} />
+    </Suspense>
+  )
 }

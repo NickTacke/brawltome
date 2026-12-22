@@ -10,12 +10,12 @@ function read(search: Record<string, unknown>) {
 describe('the match address', () => {
   test('says nothing extra for the page everyone gets', () => {
     expect(read({})).toEqual({})
-    expect(read({ page: 'old', player: 'other' })).toEqual({})
+    expect(read({ page: 'new', player: 'other' })).toEqual({})
   })
 
-  test('asks for the new page and for the viewer apart from each other', () => {
-    expect(read({ page: 'new' })).toEqual({ page: 'new' })
+  test('asks for the old page and for the viewer apart from each other', () => {
+    expect(read({ page: 'old' })).toEqual({ page: 'old' })
     expect(read({ player: 'viewer' })).toEqual({ player: 'viewer' })
-    expect(read({ page: 'new', player: 'viewer' })).toEqual({ page: 'new', player: 'viewer' })
+    expect(read({ page: 'old', player: 'viewer' })).toEqual({ page: 'old', player: 'viewer' })
   })
 })

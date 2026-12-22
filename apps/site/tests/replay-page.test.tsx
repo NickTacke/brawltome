@@ -17,12 +17,12 @@ async function render(name: InsightsFixture): Promise<string> {
 
   return renderToStaticMarkup(
     <RouterContextProvider router={router}>
-      <MatchByKind match={matchDetailOf(name, art)} isNewPage />
+      <MatchByKind match={matchDetailOf(name, art)} />
     </RouterContextProvider>,
   )
 }
 
-describe('the match page with ?page=new on the server', () => {
+describe('the match page on the server', () => {
   test('has the result, the replay and its timeline without a browser', async () => {
     const html = await render('duel-a')
 
@@ -30,6 +30,10 @@ describe('the match page with ?page=new on the server', () => {
     expect(html).toContain('Player B')
     expect(html).toContain('class="btv')
     expect(html).toContain('aria-label="Seek"')
+  })
+
+  test('says that it is not finished', async () => {
+    expect(await render('duel-a')).toContain('title="Work in progress"')
   })
 
   test('has both teams of a 2v2', async () => {

@@ -3,14 +3,13 @@ import { MatchByKind } from '../components/match/MatchByKind'
 import { NotFound } from '../components/NotFound'
 import { getMatch } from '../server/replays'
 
-type MatchSearch = { player?: 'viewer'; page?: 'new' }
+type MatchSearch = { player?: 'viewer'; page?: 'old' }
 
 export const Route = createFileRoute('/match/$id')({
-  // ?player=viewer plays the match in the replay viewer while it is being built
-  // ?page=new shows the match page built round it
+  // ?page=old shows the page from before the replay came first, and ?player=viewer that page with the replay viewer
   validateSearch: (search: Record<string, unknown>): MatchSearch => ({
     ...(search.player === 'viewer' ? { player: 'viewer' } : {}),
-    ...(search.page === 'new' ? { page: 'new' } : {}),
+    ...(search.page === 'old' ? { page: 'old' } : {}),
   }),
   loader: async ({ params }) => {
     const match = await getMatch({ data: params.id }).catch(() => null)
@@ -30,5 +29,5 @@ function MatchRoute() {
   const match = Route.useLoaderData()
   const { player, page } = Route.useSearch()
 
-  return <MatchByKind match={match} isViewer={player === 'viewer'} isNewPage={page === 'new'} />
+  return <MatchByKind match={match} isViewer={player === 'viewer'} isOldPage={page === 'old'} />
 }

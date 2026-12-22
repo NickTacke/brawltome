@@ -1,7 +1,7 @@
 # page
 
-The match page with its replay first, shown for `/match/<id>?page=new` while it is being built. Without the parameter
-the route shows the page it always has.
+The match page with its replay first. It works but isn't finished, so its header carries the WIP badge. The page from
+before it is still there at `/match/<id>?page=old`.
 
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match

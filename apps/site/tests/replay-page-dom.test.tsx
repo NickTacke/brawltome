@@ -92,7 +92,7 @@ async function open(
   await act(async () => {
     root.render(
       <RouterContextProvider router={router}>
-        <MatchByKind match={shown} isNewPage />
+        <MatchByKind match={shown} />
       </RouterContextProvider>,
     )
 
@@ -103,7 +103,7 @@ async function open(
 const hasSection = (id: string) => container.querySelector(`section[aria-labelledby="${id}"]`) !== null
 const seekLine = () => container.querySelector('[aria-label="Seek"]')
 
-describe('the match page with ?page=new', () => {
+describe('the match page', () => {
   test('plays the replay with the stocks as its only seek line', async () => {
     await open(match)
 

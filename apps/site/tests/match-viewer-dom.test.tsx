@@ -144,8 +144,8 @@ describe('the match page with ?player=viewer', () => {
     await unmount()
   })
 
-  test('without the flag the page plays the old stage', async () => {
-    await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} />)
+  test('without it the old page plays the old stage', async () => {
+    await mount(<MatchByKind match={matchDetailOf('duel-a', readyArt)} isOldPage />)
 
     expect(container.querySelector('.btv')).toBeNull()
     expect(asked).toContain('/match/6f9a7f4e-3c1d-4b2a-9e8f-1a2b3c4d5e6f/playback/main-1/1')
