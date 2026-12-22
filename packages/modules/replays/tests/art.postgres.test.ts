@@ -2,12 +2,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { randomUUID } from 'node:crypto'
 import type { Accounts } from '@brawltome/accounts'
 import { accountsTestModules } from '@brawltome/accounts/testing'
+import type { TransactionSql } from '@brawltome/foundation'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob } from '../art-complete'
-import { queueArtJob, queueWarmJob } from '../art-queue'
+import { queueArtJob, queueMatchArt, queueWarmJob } from '../art-queue'
 import { artFor, peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
@@ -1262,22 +1263,57 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect((await claimArtJob(deps, report))?.matchId).toBe(low)
   })
 
+  // holds a match's row while started runs into it, then does last and lets go
+  async function whileMatchHeld<T>(
+    matchId: string,
+    started: () => Promise<T>,
+    last: (transaction: TransactionSql) => Promise<unknown> = async () => undefined,
+  ): Promise<T> {
+    const { running } = await database.sql.begin(async (transaction) => {
+      await transaction`SELECT 1 FROM replays.matches WHERE id = ${matchId} FOR UPDATE`
+
+      const running = started()
+
+      await Bun.sleep(150)
+      await last(transaction)
+
+      // wrapped, so the transaction doesn't wait for it, which would never end
+      return { running }
+    })
+
+    return running
+  }
+
   test('public keys asking at the same moment queue no more art than the daily total', async () => {
-    const digests: string[] = []
+    const [first, second] = [await apiMatch(), await apiMatch()]
+    const [firstDigest, secondDigest] = [await digestOf(first), await digestOf(second)]
 
-    for (const _ of [1, 2, 3, 4, 5]) {
-      digests.push(await digestOf(await apiMatch()))
-    }
+    // the first has counted but can't queue yet when the second comes
+    const answers = await whileMatchHeld(first, async () => {
+      const firstAnswer = readPublicParseArt(artReadDeps(), firstDigest, 1)
 
-    const answers = await Promise.all(digests.map((digest) => readPublicParseArt(artReadDeps(), digest, 2)))
+      await Bun.sleep(50)
 
-    expect(answers.filter((answer) => answer === 'total-used-up')).toHaveLength(3)
-    expect(await artJobs()).toHaveLength(2)
+      return Promise.all([firstAnswer, readPublicParseArt(artReadDeps(), secondDigest, 1)])
+    })
 
-    // one of the two asked for is still answered
-    const asked = digests[answers.findIndex((answer) => answer !== 'total-used-up')]
+    expect(answers).toEqual([expect.objectContaining({ state: 'queued' }), 'total-used-up'])
+    expect(await artJobs()).toHaveLength(1)
+    expect(await readPublicParseArt(artReadDeps(), firstDigest, 1)).toMatchObject({ state: 'queued' })
+  })
 
-    expect(await readPublicParseArt(artReadDeps(), asked, 2)).toMatchObject({ state: 'queued' })
+  test('a visitor opening a match while a re-parse queues its art waits instead of deadlocking', async () => {
+    const matchId = await apiMatch()
+    const digest = await digestOf(matchId)
+
+    const art = await whileMatchHeld(
+      matchId,
+      () => readParseArt(artReadDeps(), digest),
+      (transaction) => queueMatchArt(transaction, matchId),
+    )
+
+    expect(art.state).toBe('queued')
+    expect(await artJobs()).toHaveLength(1)
   })
 
   test('public art counts for its day, also once a visitor moved it up', async () => {
