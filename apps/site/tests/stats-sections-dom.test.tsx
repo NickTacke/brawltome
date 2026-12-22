@@ -260,6 +260,7 @@ describe('legends', () => {
     expect(textOf('legends')).toContain(
       '1v1 pick rate vs last season · Global, too few players from Europe seen in both',
     )
+
     expect(tileNames(section('legends'))).toEqual(['Teros, 2.0 → 5.0%', 'Diana, 4.0 → 3.0%'])
   })
 
