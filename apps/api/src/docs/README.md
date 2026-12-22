@@ -57,9 +57,9 @@ the image needs no build step. What the server worked out for a component is JSO
 
 The match, about 13 MB with its art, loads on the first click. It is the viewer demo's 1v1 with stand-in names, and
 `firstStep` in `settings.ts` has to be the step of the `viewer` still. Its art moves whenever the match is drawn again,
-so `example-replay.ts` looks the address up by the digest of the replay file. The first play keeps the match for good (`serve.ts`), or its
-art would go once nobody played it for 90 days. A new match also needs its digest there,
-new steps in `moments`, a new `slot`, `platform` and `step` in `calls.ts`, and new KOs in the client's `tasks.md`.
+so `example-replay.ts` looks the address up by the digest of the replay file. The first play keeps the match for good
+(`serve.ts`), or its art would go once nobody played it for 90 days. A new match also needs its digest there, new steps
+in `moments`, a new `slot`, `platform` and `step` in `calls.ts`, and new KOs in the client's `tasks.md`.
 
 The code beside the viewer says what a page would write to get it as it is set, with only what differs from the
 defaults. Beside the core it is one of its calls and what that answers at the step on screen (`calls.ts`), and beside
