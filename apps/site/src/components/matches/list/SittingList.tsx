@@ -12,10 +12,10 @@ import { useKeptKeys } from './use-kept-keys'
 
 const foldedTo = 5
 
-type SittingSectionProps = { id: string; sitting: Sitting; now: Date }
+type SittingSectionProps = { id: string; sitting: Sitting; now: Date; showMoreCount: number }
 
-function SittingSection({ id, sitting, now }: SittingSectionProps) {
-  const { isOpen, toggle } = useFold(sitting.matches)
+function SittingSection({ id, sitting, now, showMoreCount }: SittingSectionProps) {
+  const { isOpen, toggle } = useFold(sitting.matches, showMoreCount)
   const { matches, players, isWhole } = sitting
   const lead = players[0]
 
@@ -60,17 +60,25 @@ type SittingListProps = {
   now: Date
   // more matches wait behind Show more, so the sittings at the end may not be whole
   isCut: boolean
+  // how often the visitor asked for more
+  showMoreCount: number
 }
 
 // everyone's matches, by the players who keep coming back in them, the latest played first
-export function SittingList({ matches, now, isCut }: SittingListProps) {
+export function SittingList({ matches, now, isCut, showMoreCount }: SittingListProps) {
   const sittings = sittingsOf(matches, isCut)
   const keys = useKeptKeys(sittings)
 
   return (
     <>
       {sittings.map((sitting, index) => (
-        <SittingSection key={keys[index]} id={`sitting-${keys[index]}`} sitting={sitting} now={now} />
+        <SittingSection
+          key={keys[index]}
+          id={`sitting-${keys[index]}`}
+          sitting={sitting}
+          now={now}
+          showMoreCount={showMoreCount}
+        />
       ))}
     </>
   )

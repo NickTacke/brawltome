@@ -83,39 +83,46 @@ const foldButton = () => container.querySelector<HTMLButtonElement>('button[aria
 
 describe('a sitting in everyone’s matches', () => {
   test('a sitting’s name leads to the player’s page', async () => {
-    await show(<SittingList matches={matchesOf(1, 3)} now={now} isCut={false} />)
+    await show(<SittingList matches={matchesOf(1, 3)} now={now} isCut={false} showMoreCount={0} />)
 
     expect(container.querySelector('h2 a')?.getAttribute('href')).toBe('/player/10')
     expect(container.querySelector('h2')?.textContent).toBe('player 10')
   })
 
   test('stays open, and the same element, when newer matches come in and older ones are loaded', async () => {
-    await show(<SittingList matches={matchesOf(5, 14)} now={now} isCut />)
+    await show(<SittingList matches={matchesOf(5, 14)} now={now} isCut showMoreCount={0} />)
     await act(async () => foldButton()?.click())
 
     const section = container.querySelector('section')
 
     expect(lines()).toBe(10)
 
-    await show(<SittingList matches={matchesOf(3, 14)} now={now} isCut />)
+    await show(<SittingList matches={matchesOf(3, 14)} now={now} isCut showMoreCount={0} />)
     expect(lines()).toBe(12)
 
-    await show(<SittingList matches={matchesOf(3, 20)} now={now} isCut />)
+    await show(<SittingList matches={matchesOf(3, 20)} now={now} isCut showMoreCount={1} />)
     expect(lines()).toBe(18)
     expect(container.querySelector('section')).toBe(section)
   })
 
   test('folded, it opens once Show more brings older matches of it', async () => {
-    await show(<SittingList matches={matchesOf(1, 10)} now={now} isCut />)
+    await show(<SittingList matches={matchesOf(1, 10)} now={now} isCut showMoreCount={0} />)
     expect(lines()).toBe(5)
 
-    await show(<SittingList matches={matchesOf(1, 20)} now={now} isCut />)
+    await show(<SittingList matches={matchesOf(1, 20)} now={now} isCut showMoreCount={1} />)
     expect(lines()).toBe(20)
   })
 
+  test('folded, it stays so when the list reads on by itself', async () => {
+    await show(<SittingList matches={matchesOf(5, 14)} now={now} isCut showMoreCount={1} />)
+    await show(<SittingList matches={matchesOf(4, 24)} now={now} isCut showMoreCount={1} />)
+
+    expect(lines()).toBe(5)
+  })
+
   test('folded, it stays so while newer matches push its oldest off the page', async () => {
-    await show(<SittingList matches={matchesOf(5, 14)} now={now} isCut />)
-    await show(<SittingList matches={matchesOf(1, 10)} now={now} isCut />)
+    await show(<SittingList matches={matchesOf(5, 14)} now={now} isCut showMoreCount={0} />)
+    await show(<SittingList matches={matchesOf(1, 10)} now={now} isCut showMoreCount={0} />)
 
     expect(lines()).toBe(5)
   })

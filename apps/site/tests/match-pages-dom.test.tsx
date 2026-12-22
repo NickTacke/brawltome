@@ -42,7 +42,7 @@ function Pages({ first, loadPage, onRender }: { first: FirstPage; loadPage: Load
   return (
     <ul ref={list}>
       {latest.list.matches.map((match) => (
-        <li key={match.id} id={match.id} />
+        <li key={match.id} id={match.id} data-match={match.id} />
       ))}
     </ul>
   )
@@ -123,45 +123,97 @@ describe('the pages of a list', () => {
     expect(asked).toEqual([])
   })
 
-  test('keep the first page’s last match for a visitor who scrolled down to it', async () => {
-    Object.defineProperty(window, 'scrollY', { configurable: true, value: 640 })
-
-    await render(pageOf([3, 4], 'old'), async () => pageOf([], null))
-    await render(pageOf([1, 2], 'fresh'), async () => pageOf([3, 4], 'end'))
-
-    expect(shownIds()).toBe('m1 m2 m3 m4')
-
-    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
-  })
-
-  // happy-dom has no layout, so a line is as far down as there are lines before it
-  test('read again leave the line the visitor looks at where it is', async () => {
+  describe('for a visitor who scrolled down', () => {
     const lineHeight = 64
-    let scrolledTo = 3 * lineHeight
+    let scrolledTo = 0
+    let spies: Array<{ mockRestore: () => void }> = []
 
+    // happy-dom has no layout, so a line is as far down as there are lines before it
     const placeOf = (line: Element) => [...(line.parentElement?.children ?? [])].indexOf(line) * lineHeight - scrolledTo
+    const placeOfMatch = (id: string) => placeOf(document.querySelector(`#${id}`) ?? document.body)
 
-    const rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
-      return new DOMRect(0, placeOf(this), 100, lineHeight)
+    beforeEach(() => {
+      scrolledTo = 0
+      Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrolledTo })
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 2 * lineHeight })
+
+      spies = [
+        spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function measure(this: Element) {
+          return new DOMRect(0, placeOf(this), 100, lineHeight)
+        }),
+        spyOn(window, 'scrollBy').mockImplementation((options) => {
+          scrolledTo += typeof options === 'object' ? (options.top ?? 0) : 0
+        }),
+      ]
     })
 
-    const scrolls = spyOn(window, 'scrollBy').mockImplementation((options) => {
-      scrolledTo += typeof options === 'object' ? (options.top ?? 0) : 0
+    afterEach(() => {
+      for (const spy of spies) {
+        spy.mockRestore()
+      }
+
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 })
     })
 
-    await render(pageOf([2, 3], 'old'), async () => pageOf([4, 5, 6], null))
-    await act(async () => pages.showMore())
-    Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrolledTo })
+    test('leave the line they look at where it is', async () => {
+      await render(pageOf([2, 3], 'old'), async () => pageOf([4, 5, 6], null))
+      await act(async () => pages.showMore())
+      scrolledTo = 3 * lineHeight
+      expect(placeOfMatch('m5')).toBe(0)
 
-    const looksAt = document.querySelector('#m5')
+      await render(pageOf([1, 2], 'fresh'), async () => pageOf([3, 4, 5, 6], null))
+      expect(shownIds()).toBe('m1 m2 m3 m4 m5 m6')
+      expect(placeOfMatch('m5')).toBe(0)
+    })
 
-    expect(looksAt && placeOf(looksAt)).toBe(0)
+    // the list as an api with pages of four would give it, the newest match being the highest number
+    const newest = (count: number) => Array.from({ length: 4 }, (_, index) => count - index)
+    const first = (count: number) => pageOf(newest(count), `${count - 4}`)
+    const loadPage = async (cursor: string) => first(Number(cursor))
 
-    await render(pageOf([1, 2], 'fresh'), async () => pageOf([3, 4, 5, 6], null))
-    expect(shownIds()).toBe('m1 m2 m3 m4 m5 m6')
-    expect(looksAt && placeOf(looksAt)).toBe(0)
+    test('keep the matches on screen, however many come in, and load no more than that takes', async () => {
+      await render(first(100), loadPage)
+      scrolledTo = 2 * lineHeight
+      expect(placeOfMatch('m97')).toBe(lineHeight)
 
-    rects.mockRestore()
-    scrolls.mockRestore()
+      const lengths: number[] = []
+
+      for (const count of [101, 102, 103, 104, 105, 106]) {
+        await render(first(count), loadPage)
+        expect(placeOfMatch('m97')).toBe(lineHeight)
+        lengths.push(pages.list.matches.length)
+      }
+
+      expect(lengths).toEqual([8, 8, 8, 8, 12, 12])
+
+      scrolledTo = 0
+      await render(first(107), loadPage)
+      expect(pages.list.matches).toHaveLength(4)
+    })
+
+    test('show the new first page when what was on screen can’t be read again', async () => {
+      await render(first(100), loadPage)
+      scrolledTo = 2 * lineHeight
+
+      await render(first(101), async () => {
+        throw new Error('no answer')
+      })
+
+      expect(shownIds()).toBe('m101 m100 m99 m98')
+      expect(pages.hasFailed).toBe(false)
+    })
+
+    test('never go back to an older list when its pages come in late', async () => {
+      const late = Promise.withResolvers<MatchList>()
+
+      await render(first(100), loadPage)
+      scrolledTo = 2 * lineHeight
+      await render(first(101), () => late.promise)
+
+      scrolledTo = 0
+      await render(first(102), loadPage)
+      await act(async () => late.resolve(first(97)))
+      expect(shownIds()).toBe('m102 m101 m100 m99')
+    })
   })
 })
