@@ -44,7 +44,7 @@ export function markAdmissionFailures(admitSource: SourceAdmitter): SourceAdmitt
   }
 }
 
-async function fetchOnce(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {
+export async function fetchGuildStatsOnce(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {
   try {
     const payload = await fetcher.source.getGuildStatsV1(clanId, { caller: 'background' })
 
@@ -60,7 +60,7 @@ async function fetchOnce(fetcher: GuildStatsFetcher, clanId: number): Promise<Gu
 
 // retries a failed call or a 404 in place and gives the last answer back; a run failure is thrown
 export async function fetchGuildStats(fetcher: GuildStatsFetcher, clanId: number): Promise<GuildStatsFetch> {
-  let fetched = await fetchOnce(fetcher, clanId)
+  let fetched = await fetchGuildStatsOnce(fetcher, clanId)
 
   for (const delayMs of guildRetryDelaysMs) {
     if ('payload' in fetched) {
@@ -73,7 +73,7 @@ export async function fetchGuildStats(fetcher: GuildStatsFetcher, clanId: number
       throw new JobLeaseLostError()
     }
 
-    fetched = await fetchOnce(fetcher, clanId)
+    fetched = await fetchGuildStatsOnce(fetcher, clanId)
   }
 
   return fetched

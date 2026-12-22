@@ -7,7 +7,11 @@ import { runJobOnce } from '@brawltome/queue/testing'
 import { createTelemetry } from '@brawltome/telemetry'
 import { createPostgresWeeklySnapshots } from '../../db/postgres-weekly-snapshots'
 import { clanModule } from '../../index'
-import { clanWeeklySnapshotOutageGuilds, createClanWeeklySnapshotJob } from '../../jobs/clan-weekly-snapshot-job'
+import {
+  clanWeeklySnapshotOutageGuilds,
+  clanWeeklySnapshotSliceLimitMs,
+  createClanWeeklySnapshotJob,
+} from '../../jobs/clan-weekly-snapshot-job'
 import type { CreateClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
 import { reconcileClanWeeklySnapshotSchedule } from '../../jobs/clan-weekly-snapshot-schedule'
 
@@ -540,7 +544,7 @@ describe('clan weekly snapshot job', () => {
     const week = await scheduleWeek(queue, 'failing-guild')
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
-    expect(sourceCalls).toEqual([411, 411, 411, 411, 412])
+    expect(sourceCalls).toEqual([411, 411, 411, 411, 412, 411])
     expect(pauses).toEqual([])
     expect(await readSnapshots(week)).toEqual([{ clanId: 412, guildPoints: '8' }])
     expect(await isWeekCompleted(week)).toBe(true)
@@ -550,6 +554,54 @@ describe('clan weekly snapshot job', () => {
       outcome: 'ambiguous-failure',
       trigger: 'weekly-snapshot',
     })
+  })
+
+  test('asks a failed guild once more when a later one answers', async () => {
+    for (const clanId of [415, 416]) {
+      await storeGuild(clanId)
+    }
+
+    const answers = new Map<number, SourceAnswer>([
+      [415, { notFoundAnswers: 4, guildPoints: '51' }],
+      [416, { guildPoints: '52' }],
+    ])
+
+    const { job, queue, sourceAdmission } = createHarness(answers)
+
+    const week = await scheduleWeek(queue, 'asked-once-more')
+
+    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
+
+    expect(await readSnapshots(week)).toEqual([
+      { clanId: 415, guildPoints: '51' },
+      { clanId: 416, guildPoints: '52' },
+    ])
+  })
+
+  test('gives up the slot when a slice runs long, but not while guilds are failing', async () => {
+    const clanIds = [417, 418, 419, 420]
+    const answers = new Map<number, SourceAnswer>(clanIds.map((clanId) => [clanId, { guildPoints: `${clanId}` }]))
+
+    for (const clanId of clanIds) {
+      await storeGuild(clanId)
+    }
+
+    answers.set(417, 'not-found')
+
+    const { job, queue, hooks, clock, sourceAdmission } = createHarness(answers)
+
+    hooks.afterSourceCall = async () => {
+      clock.offsetMs += clanWeeklySnapshotSliceLimitMs
+    }
+
+    const week = await scheduleWeek(queue, 'long-slice')
+
+    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('retry')
+    expect(await readSnapshots(week)).toEqual([{ clanId: 418, guildPoints: '418' }])
+    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('retry')
+    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
+    expect(await readSnapshots(week)).toHaveLength(3)
+    expect(await isWeekCompleted(week)).toBe(true)
   })
 
   test('skips a failing guild at the end of the run and still finishes the week', async () => {
