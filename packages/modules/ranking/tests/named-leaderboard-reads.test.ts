@@ -20,6 +20,8 @@ function referencesNamingEveryone(lookedUp: number[] = []): PlayerReferenceQueri
   }
 }
 
+const playersNamingEveryone = { references: referencesNamingEveryone(), readGuilds: async () => new Map() }
+
 function boardOf(entries: unknown[]): LeaderboardResult {
   return {
     status: 'fresh',
@@ -35,6 +37,7 @@ function boardOf(entries: unknown[]): LeaderboardResult {
     pageSize: 30,
     hasMore: false,
     totalRows: entries.length,
+    highGames: 30,
     entries,
   } as LeaderboardResult
 }
@@ -66,6 +69,7 @@ const standingValues = {
   losses: 10,
   games: 30,
   tier: 'Diamond',
+  dayChange: null,
 }
 
 const activityValues = { standing: 4, region: 'EU', rating: 2300, ratingDelta: -12, winsDelta: 1, lossesDelta: 2 }
@@ -82,7 +86,7 @@ describe('readNamedLeaderboard', () => {
       getLeaderboard: async () => boardOf([{ ...standingValues, standing: 1, sourceRank: 1, identity: couchTeam }]),
     }
 
-    expect(await readNamedLeaderboard(queries, referencesNamingEveryone(), leaderboardInput)).toMatchObject({
+    expect(await readNamedLeaderboard(queries, playersNamingEveryone, leaderboardInput)).toMatchObject({
       entries: [
         {
           identity: {
@@ -108,7 +112,7 @@ describe('readNamedLeaderboard', () => {
 
     const queries = { getLeaderboard: async () => unavailableWithRows }
 
-    await expect(readNamedLeaderboard(queries, referencesNamingEveryone(), leaderboardInput)).rejects.toThrow()
+    await expect(readNamedLeaderboard(queries, playersNamingEveryone, leaderboardInput)).rejects.toThrow()
   })
 })
 
