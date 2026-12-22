@@ -4,33 +4,13 @@ import { weaponImageUrl } from '../../modules/weapon-image'
 import { weaponLabel } from '../../weapon-label'
 import type { Clip } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
-import {
-  averageOf,
-  chipHeight,
-  chipWidthOf,
-  countOf,
-  measureChip,
-  tightTreeSizes,
-  treeSizes,
-} from '../strings/chip-size'
+import { chipHeight, chipWidthOf, countOf, measureChip, tightTreeSizes, treeSizes } from '../strings/chip-size'
 import type { FollowUpNode } from '../strings/follow-up-node'
-import type { PlacedEnd, PlacedMove, Strand, StrandLayout } from '../strings/strand-layout'
+import type { PlacedEnd, PlacedMove, StrandLayout } from '../strings/strand-layout'
 import { layoutStrands } from '../strings/strand-layout'
 import type { StringRun } from '../strings/string-run'
 import { useBoxWidth } from '../strings/use-box-width'
-import { markPress, markStyle } from './mark-look'
-
-export function ribbonColour(kind: Strand['kind'], slot: number): string {
-  if (kind === 'missed') {
-    return 'rgb(255 255 255 / 0.2)'
-  }
-
-  return kind === 'whole' ? slotColour(slot) : `color-mix(in oklab, ${slotColour(slot)} 38%, var(--color-ink))`
-}
-
-export function ribbonWidthOf(kind: Strand['kind']): number {
-  return kind === 'missed' ? 2 : 5
-}
+import { chipColour, markPress, missColour } from './mark-look'
 
 function spokenMove({ node, codes }: PlacedMove): string {
   const links = node.trueLinks > 0 ? `, ${node.trueLinks} true` : ''
@@ -56,14 +36,13 @@ function Move({ move, slot, clips }: MoveProps) {
     >
       <span
         className={`flex h-full items-center gap-1.5 px-2 text-[15px] font-semibold ${hasLanded ? 'text-strong' : 'text-soft'}`}
-        style={{ width: chipWidthOf(node, hasWeaponIcon), ...markStyle(slot, hasLanded ? 'hit' : 'miss') }}
+        style={{ width: chipWidthOf(node, hasWeaponIcon), background: hasLanded ? chipColour(slot) : missColour }}
       >
         {hasWeaponIcon ? (
           <img src={weaponImageUrl(node.weapon)} alt={weaponLabel(node.weapon)} className="size-4 object-contain" />
         ) : null}
         {node.code}
       </span>
-      {hasLanded ? <span className="font-bold text-strong">{averageOf(node)}</span> : null}
       <span className="text-soft">{countOf(node, depth)}</span>
     </button>
   )
@@ -73,7 +52,7 @@ function Move({ move, slot, clips }: MoveProps) {
 function End({ end }: { end: PlacedEnd }) {
   return (
     <span
-      className="absolute flex items-center gap-1.5 pl-1.5 text-[13px] leading-none whitespace-nowrap text-soft tabular-nums"
+      className="absolute flex items-center gap-1.5 pl-1.5 text-[14px] leading-none whitespace-nowrap text-soft tabular-nums"
       style={{ left: end.x, top: end.y - chipHeight / 2, height: chipHeight }}
     >
       {end.resets ? <span>reset{end.resets > 1 ? ` ×${end.resets}` : ''}</span> : null}
@@ -84,7 +63,7 @@ function End({ end }: { end: PlacedEnd }) {
 
 // a tree wider than its place is drawn smaller, down to this; past it the tree is drawn tighter, and then the place
 // scrolls
-const smallestScale = 0.85
+const smallestScale = 0.93
 
 // a thick bundle of ribbons or a focus ring reaches this far past its row, in px; as the padding round the tree
 const bleed = 6
@@ -119,8 +98,13 @@ export function StringTree({ starter, slot, clipsOf }: StringTreeProps) {
     >
       <div className="relative origin-top-left" style={{ width, height, transform: `scale(${scale})` }}>
         <svg aria-hidden="true" className="absolute inset-0 overflow-visible" width={width} height={height} fill="none">
-          {strands.map(({ path, kind }) => (
-            <path key={path} d={path} stroke={ribbonColour(kind, slot)} strokeWidth={ribbonWidthOf(kind)} />
+          {strands.map(({ path, hasLanded }) => (
+            <path
+              key={path}
+              d={path}
+              stroke={hasLanded ? slotColour(slot) : missColour}
+              strokeWidth={hasLanded ? 5 : 2}
+            />
           ))}
         </svg>
         {moves.map((move) => (

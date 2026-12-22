@@ -1,86 +1,77 @@
-import { use, useMemo, useState } from 'react'
-import { statLabel } from '../../../player/player-styles'
+import { useMemo, useState } from 'react'
 import { formatDamage, momentClock } from '../../match-format'
 import type { MatchPlayer } from '../../match-players'
-import type { Clip } from '../clips/clip'
-import { clipOfDrop, clipOfRun } from '../clips/clip'
+import { clipOfDrop, clipOfRun, clipOfString, kosOfString } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
-import type { MatchStory, StoryHit } from '../match-story'
+import type { MatchStory } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
 import type { MatchReplay } from '../replay/match-replay'
-import { StillsContext } from '../replay/stills'
 import type { Swings } from '../replay/swings'
 import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
-import { readDroppedFollowUps } from '../strings/dropped-follow-ups'
+import { mostDroppedOf, readDroppedFollowUps } from '../strings/dropped-follow-ups'
 import { landedStartersOf, readStarters } from '../strings/follow-up-tree'
-import type { StringRun } from '../strings/string-run'
+import { readStrings } from '../strings/landed-strings'
 import type { TopString } from '../strings/top-strings'
 import { topStringsOf } from '../strings/top-strings'
 import { MoreButton } from './MoreButton'
-import { cardPress } from './mark-look'
+import { cardPress, missColour } from './mark-look'
 import { StatSection } from './StatSection'
-import { isWideTree, ribbonColour, ribbonWidthOf, StringTree } from './StringTree'
+import { isWideTree, StringTree } from './StringTree'
 
-const startersShown = 6
+const stringsShown = 4
 
-type ClipsOf = (runs: StringRun[]) => Clip[]
-
-function hitsOf({ codes, weapon }: TopString): StoryHit[] {
-  return codes.map((code, index) => ({
-    code,
-    weapon: index === 0 ? weapon : '',
-    damage: 0,
-    offsetMs: index,
-    isTrue: false,
-  }))
+function timesText(count: number): string {
+  return count === 1 ? 'once' : `${count} times`
 }
 
-type CalloutProps = { label: string; figure: string; note?: string; string: TopString; slot: number; clipsOf: ClipsOf }
-
-function Callout({ label, figure, note, string, slot, clipsOf }: CalloutProps) {
+function StringCard({ string, slot, story }: { string: TopString; slot: number; story: MatchStory }) {
   const mark = useClipMarks()
-  const { count, kos, codes, runs } = string
-  const koText = kos > 1 ? `${kos} KOs` : 'KO'
+  const { hits, damage, times } = string
+  const kos = times.flatMap((time) => kosOfString(story, time)).length
 
   return (
     <button
       type="button"
-      aria-label={`${label}: ${codes.join(' then ')}, landed ${count} times`}
-      className={`group min-w-0 text-left ${cardPress}`}
-      {...mark(clipsOf(runs))}
+      className={`group flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 self-start text-left md:flex-col md:items-start md:gap-y-3 ${cardPress}`}
+      {...mark(times.flatMap((time) => clipOfString(story, time) ?? []))}
     >
-      <span className={`block ${statLabel}`}>{label}</span>
-      <span className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 transition-[filter] duration-100 group-hover:brightness-125">
-        <span className="text-2xl leading-none font-bold tracking-tight text-strong tabular-nums">{figure}</span>
-        <MoveChips hits={hitsOf(string)} attacker={slot} />
-        <span className="text-[0.8125rem] text-soft tabular-nums">
-          {note}
-          {kos > 0 ? <span className="font-bold text-strong"> {koText}</span> : null}
-        </span>
+      <span className="block transition-[filter] duration-100 group-hover:brightness-125">
+        <MoveChips hits={hits} attacker={slot} look="large" />
+      </span>
+      <span className="flex items-baseline gap-2 text-sm text-soft tabular-nums">
+        <span className="text-2xl leading-none font-bold tracking-tight text-strong">{formatDamage(damage)}</span>
+        <span>damage, {timesText(times.length)}</span>
+        {kos > 0 ? <span className="font-bold text-strong">{kos > 1 ? `${kos} KOs` : 'KO'}</span> : null}
       </span>
     </button>
   )
 }
 
-const ribbons = [
-  { kind: 'whole', label: 'true' },
-  { kind: 'broken', label: 'not true' },
-  { kind: 'missed', label: 'missed' },
-] as const
+// the follow-up the player should have landed and dropped most
+function DroppedLine({ story, drops, slot }: { story: MatchStory; drops: DroppedFollowUp[]; slot: number }) {
+  const mark = useClipMarks()
+  const [drop] = drops
+  const last = drop?.run.hits.at(-1)
 
-function RibbonKey({ slot }: { slot: number }) {
+  if (!drop || !last) {
+    return null
+  }
+
   return (
-    <span className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[0.8125rem] text-soft">
-      {ribbons.map(({ kind, label }) => (
-        <span key={kind} className="flex items-center gap-2">
-          <span className="w-5" style={{ background: ribbonColour(kind, slot), height: ribbonWidthOf(kind) }} />
-          {label}
+    <button
+      type="button"
+      className={`mt-6 flex items-center gap-2.5 text-sm text-soft hover:text-text max-lg:min-h-11 ${cardPress}`}
+      {...mark(drops.map((each) => clipOfDrop(story, each)))}
+    >
+      Dropped
+      <span className="flex gap-1">
+        <MoveChips hits={[last]} attacker={slot} look="plain" />
+        <span className="flex h-7 items-center px-2 font-semibold text-text" style={{ background: missColour }}>
+          {drop.code}
         </span>
-      ))}
-      <span>
-        <span className="font-bold text-strong">25</span> string damage, on average
       </span>
-    </span>
+      {timesText(drops.length)}
+    </button>
   )
 }
 
@@ -89,13 +80,13 @@ function DroppedList({ story, dropped }: { story: MatchStory; dropped: DroppedFo
 
   return (
     <div className="mt-8">
-      <h3 className={statLabel}>Dropped</h3>
+      <h3 className="font-semibold text-strong">Dropped</h3>
       <div className="mt-2 -ml-2.5 flex flex-wrap gap-x-2 gap-y-1">
         {dropped.map((drop) => (
           <button
             key={drop.run.startMs}
             type="button"
-            className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm transition-colors hover:bg-white/[0.06]"
+            className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm transition-colors hover:bg-white/[0.06] max-lg:h-11"
             {...mark([clipOfDrop(story, drop)])}
           >
             <span className="text-soft tabular-nums">{momentClock(drop.run.startMs)}</span>
@@ -110,14 +101,10 @@ function DroppedList({ story, dropped }: { story: MatchStory; dropped: DroppedFo
   )
 }
 
-function moreText(count: number): string {
-  return count === 1 ? '1 more starter' : `${count} more starters`
-}
+type ReplayStringsProps = { story: MatchStory; replay: MatchReplay; swings: Swings; slot: number; isWhole: boolean }
 
-type StringsProps = { story: MatchStory; replay: MatchReplay; swings: Swings; slot: number }
-
-function Strings({ story, replay, swings, slot }: StringsProps) {
-  const [isWhole, setIsWhole] = useState(false)
+// what only the replay knows: the follow-up dropped most, and with the rest open every try after every starter
+function ReplayStrings({ story, replay, swings, slot, isWhole }: ReplayStringsProps) {
   const starters = useMemo(() => landedStartersOf(readStarters(swings, slot)), [swings, slot])
 
   const dropped = useMemo(
@@ -125,77 +112,52 @@ function Strings({ story, replay, swings, slot }: StringsProps) {
     [swings, replay, slot],
   )
 
-  const { mostUsed, mostDamage } = topStringsOf(starters)
-
-  const clipsOf: ClipsOf = (runs) => runs.map((run) => clipOfRun(story, run))
-
-  if (starters.length === 0) {
-    return <p className="text-soft">Nothing landed</p>
+  if (!isWhole) {
+    return <DroppedLine story={story} drops={mostDroppedOf(dropped)} slot={slot} />
   }
 
   return (
-    <>
-      <div className="mb-9 flex flex-wrap gap-x-14 gap-y-5">
-        {mostUsed ? (
-          <Callout
-            label="Most used"
-            figure={`${mostUsed.count}×`}
-            note={`${formatDamage(mostUsed.damage)} damage each`}
-            string={mostUsed}
-            slot={slot}
-            clipsOf={clipsOf}
-          />
-        ) : null}
-        {mostDamage ? (
-          <Callout
-            label="Most damage"
-            figure={formatDamage(mostDamage.damage)}
-            string={mostDamage}
-            slot={slot}
-            clipsOf={clipsOf}
-          />
-        ) : null}
-      </div>
-      <div className="mb-6 grid grid-flow-dense grid-cols-1 gap-x-12 gap-y-9 md:grid-cols-2 xl:grid-cols-3">
-        {(isWhole ? starters : starters.slice(0, startersShown)).map((starter) => (
+    <div className="mt-8">
+      <div className="grid grid-flow-dense grid-cols-1 gap-x-12 gap-y-9 md:grid-cols-2 xl:grid-cols-3">
+        {starters.map((starter) => (
           <div key={starter.key} className={isWideTree(starter) ? 'min-w-0 md:col-span-2' : 'min-w-0'}>
-            <StringTree starter={starter} slot={slot} clipsOf={clipsOf} />
+            <StringTree starter={starter} slot={slot} clipsOf={(runs) => runs.map((run) => clipOfRun(story, run))} />
           </div>
         ))}
       </div>
-      {starters.length > startersShown ? (
-        <MoreButton
-          isWhole={isWhole}
-          label={moreText(starters.length - startersShown)}
-          onPress={() => setIsWhole(!isWhole)}
-        />
-      ) : null}
       {dropped.length > 0 ? <DroppedList story={story} dropped={dropped} /> : null}
-    </>
+    </div>
   )
 }
 
 type StringsSectionProps = { story: MatchStory; replay: MatchReplay | null; picked: MatchPlayer }
 
-// what followed each starter, and the follow-ups that should have landed. it is read from the replay, so its place is
-// kept while that loads, and it is left out when there is none or one that recorded no casts
+// the best strings a player landed
 export function StringsSection({ story, replay, picked }: StringsSectionProps) {
-  const { canDraw } = use(StillsContext)
+  const [isWhole, setIsWhole] = useState(false)
   const { slot } = picked
+  const top = useMemo(() => topStringsOf(readStrings(story, slot), stringsShown), [story, slot])
   const swings = replay?.swings ?? null
-  const isComing = replay === null && canDraw
-
-  if (!swings && !isComing) {
-    return null
-  }
 
   return (
-    <StatSection id="string-tree" title="Strings" side={<RibbonKey slot={slot} />}>
+    <StatSection
+      id="string-tree"
+      title="Strings"
+      action={
+        swings ? (
+          <MoreButton isWhole={isWhole} label="All strings" onPress={() => setIsWhole(!isWhole)} place="title" />
+        ) : null
+      }
+    >
+      {top.length === 0 ? <p className="text-soft">Nothing past one hit</p> : null}
+      <div className="grid gap-x-10 gap-y-6 md:grid-cols-2 xl:grid-cols-4">
+        {top.map((string) => (
+          <StringCard key={string.key} string={string} slot={slot} story={story} />
+        ))}
+      </div>
       {replay && swings ? (
-        <Strings key={slot} story={story} replay={replay} swings={swings} slot={slot} />
-      ) : (
-        <div className="h-96" />
-      )}
+        <ReplayStrings story={story} replay={replay} swings={swings} slot={slot} isWhole={isWhole} />
+      ) : null}
     </StatSection>
   )
 }

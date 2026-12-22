@@ -10,7 +10,6 @@ import type { FollowUpNode } from '../src/components/match/page/strings/follow-u
 import { landedStartersOf, readStarters } from '../src/components/match/page/strings/follow-up-tree'
 import { layoutStrands } from '../src/components/match/page/strings/strand-layout'
 import type { StringRun } from '../src/components/match/page/strings/string-run'
-import { topStringsOf } from '../src/components/match/page/strings/top-strings'
 import { readTeamKoMatch } from './match-fixtures'
 
 type CastRow = [step: number, player: number, move: string, parent?: number]
@@ -571,29 +570,10 @@ test('the starter that landed most comes first, and one that never landed is lef
   expect(landedStartersOf([rec, dair, slight]).map((starter) => starter.code)).toEqual(['slight', 'dair'])
 })
 
-describe('topStringsOf', () => {
-  test('names the string landed most and the one that did most', () => {
-    const top = topStringsOf([slight])
-
-    expect(top.mostUsed).toMatchObject({ codes: ['slight', 'sair'], count: 2, damage: 30 })
-    expect(top.mostDamage).toMatchObject({ codes: ['slight', 'sair', 'nsig'], count: 1, damage: 55, kos: 1 })
-  })
-
-  test('a string landed once is not the most used', () => {
-    expect(
-      topStringsOf([nodeOf('slight', { tries: 1, landed: 1 }, [nodeOf('sair', { tries: 1, landed: 1 })])]).mostUsed,
-    ).toBeNull()
-  })
-
-  test('a lone hit is no string', () => {
-    expect(topStringsOf([nodeOf('slight', { tries: 3, landed: 3 })])).toEqual({ mostUsed: null, mostDamage: null })
-  })
-})
-
 describe('layoutStrands', () => {
   const sizes = { runWidth: 20, curveWidth: 30, endWidth: 30, tailWidth: 100, rowHeight: 26, pitch: 5 }
   const layout = layoutStrands(slight, sizes, () => 80)
-  const kinds = (kind: string) => layout.strands.filter((strand) => strand.kind === kind).length
+  const strandsThat = (hasLanded: boolean) => layout.strands.filter((strand) => strand.hasLanded === hasLanded)
 
   test('draws one strand per string and one link per try', () => {
     expect(layout.moves.map((move) => [move.codes.join('>'), move.x])).toEqual([
@@ -603,10 +583,9 @@ describe('layoutStrands', () => {
       ['slight>dlight', 130],
     ])
 
-    expect(kinds('missed')).toBe(2)
-    expect(kinds('broken')).toBe(2)
-    // 8 runs after the names, the true link to sair, and a string each that went no further than slight and sair
-    expect(kinds('whole')).toBe(11)
+    expect(strandsThat(false)).toHaveLength(2)
+    // 8 runs after the names, 3 links that landed, and a string each that went no further than slight and sair
+    expect(strandsThat(true)).toHaveLength(13)
   })
 
   test('the strings that stopped get a place under the follow-ups', () => {

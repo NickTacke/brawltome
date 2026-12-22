@@ -39,3 +39,8 @@ export const cardPress =
 
 // the picture in one of those
 export const picturePress = 'transition-[filter] duration-150 group-hover:brightness-110'
+
+// behind a move's name, light enough to read it
+export function chipColour(slot: number): string {
+  return `color-mix(in oklab, ${slotColour(slot)} 38%, var(--color-ink))`
+}
