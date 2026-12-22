@@ -4,6 +4,7 @@ import type { ModuleLogger } from '@brawltome/foundation'
 import { INSIGHTS_VERSION, readMatchInsights } from '@brawltome/match-insights'
 import { z } from 'zod'
 import { insightsKey } from './keys'
+import { mapFilePathOf } from './match-map-file'
 import type { StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
@@ -66,11 +67,7 @@ async function layoutPathOf(deps: InsightsDeps, match: InsightsMatch): Promise<s
     return null
   }
 
-  const [mapFile] = await deps.database.sql<Array<{ path: string }>>`
-    SELECT path FROM replays.map_files WHERE patch = ${match.patch} AND map_id = ${match.mapId}
-  `
-
-  return mapFile?.path ?? null
+  return mapFilePathOf(deps.database.sql, match)
 }
 
 // stored null means the match was read and has no insights, so its line isn't read again on every visit

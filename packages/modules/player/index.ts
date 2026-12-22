@@ -51,6 +51,7 @@ export { type PlayerGuild, readPlayerGuilds } from './db/read-player-guilds'
 export { createPostgresRankedCoverage, type PostgresRankedCoverage } from './db/read-ranked-coverage'
 export { countSeasonPlayers, readSeasonPicks, type SeasonPicks } from './db/read-season-picks'
 export { readSeasonStarts } from './db/read-season-starts'
+export { createSeasonRatingsReader } from './db/season-ratings-reader'
 export type {
   PlayerDiscoveryEvent,
   PlayerDiscoveryFact,
