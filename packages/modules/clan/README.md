@@ -112,9 +112,9 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   guilds it didn't know. Ranks have gaps and ties, as the game sends them. Only a complete board is saved. If a page
   still fails after 2, 10 and 20 s, or the pages take over 10 minutes, the last board stands until the next run. With no
   board for a whole day the run fails instead, so the dead-letter alert goes off. The game sets the ranks once a week
-  and they stay put until the next, so a board on which nearly every rank differs from the last saved one starts a new
-  week, and the last ranks become its `previous_rank`. A board in between was read while the week turned over and isn't
-  saved
+  and they stay put until the next. The last page is read before the others too, and a board on which it changed isn't
+  saved, since the week turned over halfway. A guild's `previous_rank` comes from the newest earlier day on which most
+  ranks differ, so from the last board of the week before
 - `clan-leaderboard-refresh` runs every five minutes and refreshes up to 25 guilds whose profile is older than 12 hours or
   whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
   by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
