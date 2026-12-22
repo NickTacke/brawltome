@@ -38,7 +38,6 @@ export type PlannerDependencies = {
     ): Promise<Pick<ReconcileResourceSchedulesResult, 'created' | 'retired'>>
   }
   discovery: Pick<Planner, 'tick'>
-  statisticsCohort: { reconcile(): Promise<number> }
   nameVerification: Pick<Planner, 'tick'>
   freshness: Pick<Planner, 'tick'>
   rankedCoverage: Pick<Planner, 'tick'>
@@ -196,7 +195,6 @@ export function createPlanners(dependencies: PlannerDependencies): readonly Plan
     createInteractiveAdmissionsPlanner(dependencies),
     createPrimaryMonitoringPlanner(dependencies),
     { name: 'discovery', tick: () => dependencies.discovery.tick() },
-    { name: 'statistics-cohort', tick: () => dependencies.statisticsCohort.reconcile() },
     { name: 'player-name-verification', tick: () => dependencies.nameVerification.tick() },
     { name: 'freshness', tick: () => dependencies.freshness.tick() },
     // after freshness: a recently viewed player takes the shared background slot before a coverage refresh does

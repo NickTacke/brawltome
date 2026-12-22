@@ -282,7 +282,6 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
         'interactive-admissions',
         'primary-monitoring',
         'discovery',
-        'statistics-cohort',
         'player-name-verification',
         'freshness',
         'leaderboard-schedules',

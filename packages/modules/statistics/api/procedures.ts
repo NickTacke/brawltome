@@ -3,7 +3,7 @@ import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
 import { readLegendPicks } from './read-legend-picks'
 
-// the collector adds a few hundred players an hour, which barely moves a share
+// season-picks adds a few hundred players an hour, which barely moves a share
 const picksLifetimeMs = 60 * 60 * 1000
 
 export function createStatisticsProcedures({ database, logger }: ModuleRuntime) {
