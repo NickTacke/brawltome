@@ -40,7 +40,7 @@ function Pages({ name, first, queue, yourId, loadedAt }: PagedMatchesProps) {
     <>
       <div ref={listElement}>
         {yourId === null ? (
-          <SittingList matches={matches} now={now} isCut={isCut} />
+          <SittingList matches={matches} now={now} isCut={isCut} showMoreCount={pages.showMoreCount} />
         ) : (
           <SessionList matches={matches} yourId={yourId} now={now} isCut={isCut} />
         )}

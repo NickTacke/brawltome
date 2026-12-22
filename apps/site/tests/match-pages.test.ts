@@ -29,7 +29,7 @@ function loaderOf(pages: Record<string, MatchList>) {
 
 describe('pages loaded with show more', () => {
   test('follow the first page, and continue from the last one loaded', async () => {
-    const { pages } = await openPages(firstPage, [], 1, loaderOf(later).loadPage)
+    const { pages } = await openPages(firstPage, [], { pageCount: 1, ids: [] }, loaderOf(later).loadPage)
     const shown = joinPages(firstPage, pages)
 
     expect(ids(shown.matches)).toBe('a b c d')
@@ -39,10 +39,27 @@ describe('pages loaded with show more', () => {
   test('are read on from the last one open, up to the end of the list', async () => {
     const { asked, loadPage } = loaderOf(later)
     const opened = [pageOf('c d', 'after-d')]
-    const { pages } = await openPages(firstPage, opened, 5, loadPage)
+    const { pages } = await openPages(firstPage, opened, { pageCount: 5, ids: [] }, loadPage)
 
     expect(asked).toEqual(['after-d'])
     expect(joinPages(firstPage, pages).nextCursor).toBeNull()
+  })
+
+  test('are read on to the matches on screen, which new ones pushed further down', async () => {
+    const { asked, loadPage } = loaderOf(later)
+    const { pages } = await openPages(firstPage, [], { pageCount: 0, ids: ['b', 'd'] }, loadPage)
+
+    expect(asked).toEqual(['after-b'])
+    expect(ids(joinPages(firstPage, pages).matches)).toBe('a b c d')
+  })
+
+  test('stop looking for a match that left the list', async () => {
+    let asks = 0
+
+    const endless = async () => pageOf(`x${++asks}`, `after-${asks}`)
+    const { pages } = await openPages(firstPage, [], { pageCount: 2, ids: ['gone'] }, endless)
+
+    expect(pages).toHaveLength(7)
   })
 
   test('without any loaded, the first page is all there is', () => {
