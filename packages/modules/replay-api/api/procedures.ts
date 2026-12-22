@@ -5,6 +5,9 @@ import {
   replayParseInputSchema,
   replayParseSchema,
   replayTimelineSchema,
+  replayVisibilities,
+  replayVisibilityAnswerSchema,
+  replayVisibilityInputSchema,
 } from '@brawltome/contracts'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import type { ObjectStore } from '@brawltome/replays'
@@ -26,9 +29,11 @@ import type { ApiClient } from '../clients'
 import { authenticateClient } from '../clients'
 import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
-import { findParseDigest } from '../parses'
+import type { Parse } from '../parses'
+import { findParse, KeyRevokedError } from '../parses'
 import type { SubmitRefusal } from '../submit'
 import { reviveParse, submitParse } from '../submit'
+import { setParseVisibility } from '../visibility'
 import type { ReplayApiRuntime } from './runtime'
 
 const tags = ['replay-api']
@@ -38,6 +43,7 @@ const retryAfter = z.object({ retryAfterSeconds: z.number().int().positive() })
 const notFound = { status: 404, message: 'You have no parse with this id' }
 
 const invalidId = { status: 400, message: "This isn't a parse id; a parse id is a UUID" }
+const invalidVisibility = { status: 400, message: 'The visibility has to be public or private' }
 
 const wrongKeyMessage = "This key isn't known; check that it was copied whole"
 
@@ -92,9 +98,32 @@ const replayUploadBody = {
     'multipart/form-data': {
       schema: {
         type: 'object' as const,
-        properties: { file: { type: 'string' as const, format: 'binary', description: 'The `.replay` file' } },
+        properties: {
+          file: { type: 'string' as const, format: 'binary', description: 'The `.replay` file' },
+          visibility: {
+            type: 'string' as const,
+            enum: [...replayVisibilities],
+            description:
+              '`private` keeps the match off BrawlTome. Left out, a new file is `public` and one you sent before ' +
+              'stays as it was',
+          },
+        },
         required: ['file'],
       },
+    },
+  },
+}
+
+const visibilityBody = {
+  required: true,
+  content: {
+    'application/json': {
+      schema: {
+        type: 'object' as const,
+        properties: { visibility: { type: 'string' as const, enum: [...replayVisibilities] } },
+        required: ['visibility'],
+      },
+      example: { visibility: 'private' },
     },
   },
 }
@@ -125,7 +154,8 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
 
   // a done parse carries its art once somebody asked for it. reading the parse asks for nothing: a site polls every
   // parse it sent, and watches few of them
-  async function readParse(client: ApiClient, parseId: string, digest: string) {
+  async function readParse(client: ApiClient, sent: Parse) {
+    const { digest } = sent
     let state = await readExtract(database.sql, digest)
 
     if (state.status === 'gone') {
@@ -136,7 +166,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
 
     const art = state.status === 'done' ? await peekParseArt(artDeps, digest) : null
 
-    return describeParse(parseId, state, art)
+    return describeParse(sent, state, art)
   }
 
   // every request of a client counts against the burst budget its key carries, reads included
@@ -161,7 +191,11 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw errors.RATE_LIMITED({ data: { retryAfterSeconds: admission.retryAfterSeconds } })
       }
 
-      return next({ context: { client: authentication.client } })
+      try {
+        return await next({ context: { client: authentication.client } })
+      } catch (error) {
+        throw error instanceof KeyRevokedError ? errors.KEY_REVOKED() : error
+      }
     })
 
   // oRPC checks the input where .input() is called, after these middlewares, so its 400 for a bad id is caught here,
@@ -170,11 +204,19 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     try {
       return await next()
     } catch (error) {
-      throw isInputError(error) ? errors.INVALID_ID() : error
+      throw isInputError(error, 'id') ? errors.INVALID_ID() : error
     }
   })
 
   const submit = keyedProcedure
+    .errors({ ...submitErrors, INVALID_VISIBILITY: invalidVisibility })
+    .use(async ({ next, errors }) => {
+      try {
+        return await next()
+      } catch (error) {
+        throw isInputError(error, 'visibility') ? errors.INVALID_VISIBILITY() : error
+      }
+    })
     .route({
       method: 'POST',
       path: '/replay-api/parses',
@@ -185,17 +227,17 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
       // the file only arrives as a form; the generated document would offer JSON too
       spec: (operation) => ({ ...operation, security: keySecurity, requestBody: replayUploadBody }),
     })
-    .errors(submitErrors)
     .input(replayParseInputSchema)
     .output(replayParseSchema)
     .handler(async ({ context, input, errors }) => {
-      const outcome = await submitParse({ database, objectStore: objectStore() }, context.client, input.file)
+      const deps = { database, objectStore: objectStore() }
+      const outcome = await submitParse(deps, context.client, input.file, input.visibility)
 
       if ('refusal' in outcome) {
         throw refusalError(errors, outcome.refusal)
       }
 
-      return readParse(context.client, outcome.parseId, outcome.digest)
+      return readParse(context.client, outcome.parse)
     })
 
   const parse = parseIdProcedure
@@ -213,13 +255,45 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     .input(replayParseIdSchema)
     .output(replayParseSchema)
     .handler(async ({ context, input, errors }) => {
-      const digest = await findParseDigest(database.sql, context.client.id, input.id)
+      const sent = await findParse(database.sql, context.client.id, input.id)
 
-      if (!digest) {
+      if (!sent) {
         throw errors.NOT_FOUND()
       }
 
-      return readParse(context.client, input.id, digest)
+      return readParse(context.client, sent)
+    })
+
+  const setVisibility = parseIdProcedure
+    .errors({ NOT_FOUND: notFound, INVALID_VISIBILITY: invalidVisibility })
+    .use(async ({ next, errors }) => {
+      try {
+        return await next()
+      } catch (error) {
+        throw isInputError(error, 'visibility') ? errors.INVALID_VISIBILITY() : error
+      }
+    })
+    .route({
+      method: 'PATCH',
+      path: '/replay-api/parses/{id}',
+      operationId: 'replayApi.setVisibility',
+      summary: 'Hide or show a replay',
+      description:
+        '`private` takes the match off BrawlTome, `public` puts a ranked one back. Works for any replay you ever ' +
+        "sent, and doesn't count as an upload.",
+      tags,
+      spec: (operation) => ({ ...operation, security: keySecurity, requestBody: visibilityBody }),
+    })
+    .input(replayVisibilityInputSchema)
+    .output(replayVisibilityAnswerSchema)
+    .handler(async ({ context, input, errors }) => {
+      const parse = await setParseVisibility(database, context.client, input.id, input.visibility)
+
+      if (!parse) {
+        throw errors.NOT_FOUND()
+      }
+
+      return { id: parse.id, visibility: parse.visibility }
     })
 
   const data = parseIdProcedure
@@ -243,13 +317,13 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     .input(replayParseIdSchema)
     .output(gzippedJsonOutput)
     .handler(async ({ context, input, errors }) => {
-      const digest = await findParseDigest(database.sql, context.client.id, input.id)
+      const sent = await findParse(database.sql, context.client.id, input.id)
 
-      if (!digest) {
+      if (!sent) {
         throw errors.NOT_FOUND()
       }
 
-      const gzipped = await readReplayData({ database, objectStore: objectStore() }, digest)
+      const gzipped = await readReplayData({ database, objectStore: objectStore() }, sent.digest)
 
       if (!gzipped) {
         throw errors.NOT_DONE()
@@ -284,13 +358,16 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     .input(replayParseIdSchema)
     .output(gzippedJsonOutput)
     .handler(async ({ context, input, errors }) => {
-      const digest = await findParseDigest(database.sql, context.client.id, input.id)
+      const sent = await findParse(database.sql, context.client.id, input.id)
 
-      if (!digest) {
+      if (!sent) {
         throw errors.NOT_FOUND()
       }
 
-      const read = await readReplayTimeline({ database, objectStore: objectStore(), logger: runtime.logger }, digest)
+      const read = await readReplayTimeline(
+        { database, objectStore: objectStore(), logger: runtime.logger },
+        sent.digest,
+      )
 
       if (read.status === 'not-done') {
         throw errors.NOT_DONE()
@@ -317,21 +394,21 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     .input(replayParseIdSchema)
     .output(replayArtSchema)
     .handler(async ({ context, input, errors }) => {
-      const digest = await findParseDigest(database.sql, context.client.id, input.id)
+      const sent = await findParse(database.sql, context.client.id, input.id)
 
-      if (!digest) {
+      if (!sent) {
         throw errors.NOT_FOUND()
       }
 
-      const state = await readExtract(database.sql, digest)
+      const state = await readExtract(database.sql, sent.digest)
 
       if (state.status !== 'done') {
         throw errors.NOT_DONE()
       }
 
       const art = context.client.isPublic
-        ? await readPublicParseArt(artDeps, digest, PUBLIC_DAILY_ART_TOTAL)
-        : await readParseArt(artDeps, digest)
+        ? await readPublicParseArt(artDeps, sent.digest, PUBLIC_DAILY_ART_TOTAL)
+        : await readParseArt(artDeps, sent.digest)
 
       if (art === 'not-done') {
         throw errors.NOT_DONE()
@@ -340,7 +417,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
       return art === 'total-used-up' ? artOverLimit : art
     })
 
-  return { submit, parse, data, timeline, art }
+  return { submit, parse, setVisibility, data, timeline, art }
 }
 
 // kept gzipped, so it goes out as it is to a caller that takes gzip and unpacked to one that doesn't
@@ -356,9 +433,13 @@ function gzippedJsonBody(gzipped: Uint8Array, parseId: string, acceptEncoding: s
   return { headers: { vary: 'Accept-Encoding', 'content-encoding': 'gzip' }, body } as const
 }
 
-// the error oRPC throws when the input doesn't match its schema, which on these routes can only be the id
-function isInputError(error: unknown): boolean {
-  return error instanceof ORPCError && error.code === 'BAD_REQUEST' && error.cause instanceof ValidationError
+// the error oRPC throws when the input doesn't match its schema, and whether this field is why
+function isInputError(error: unknown, field: 'id' | 'visibility'): boolean {
+  if (!(error instanceof ORPCError) || error.code !== 'BAD_REQUEST' || !(error.cause instanceof ValidationError)) {
+    return false
+  }
+
+  return error.cause.issues.some((issue) => issue.path?.[0] === field)
 }
 
 function untilMidnight() {

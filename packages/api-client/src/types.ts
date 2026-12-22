@@ -7,6 +7,7 @@ type JsonContent<TResponse> = TResponse extends { content: { 'application/json':
 
 export type ReplayParse = JsonContent<Responses<'replayApi.parse'>[200]>
 export type ParseStatus = ReplayParse['status']
+export type ReplayVisibility = ReplayParse['visibility']
 export type ReplayData = JsonContent<Responses<'replayApi.data'>[200]>
 export type ReplayTimeline = JsonContent<Responses<'replayApi.timeline'>[200]>
 export type ReplayArt = JsonContent<Responses<'replayApi.art'>[200]>

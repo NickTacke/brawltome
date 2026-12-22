@@ -185,7 +185,7 @@ describe('serving a match timeline for the replay viewer', () => {
     expect(calls[0]?.path).toBe(`/matches/${matchDetail.id}/timeline/dev%201/5`)
     expect(calls[0]?.headers.get('x-visitor-session')).toBe('raw-session-token')
     expect(answer.headers.get('content-encoding')).toBe('gzip')
-    expect(answer.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    expect(answer.headers.get('cache-control')).toBe('private, max-age=31536000, immutable')
     expect(new Uint8Array(await answer.arrayBuffer())).toEqual(gzipped)
   })
 
@@ -243,7 +243,7 @@ describe('serving a match playback timeline', () => {
 
     const answer = await servePlaybackTimeline(matchDetail.id, 'dev-1', '1')
 
-    expect(answer.headers.get('cache-control')).toBe('public, max-age=31536000, immutable')
+    expect(answer.headers.get('cache-control')).toBe('private, max-age=31536000, immutable')
   })
 
   test('spells a build with odd characters safely in the api address', async () => {

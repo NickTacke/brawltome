@@ -15,6 +15,7 @@ import { addListFields } from './migrations/0011-add-list-fields'
 import { addLowPriority } from './migrations/0012-add-low-priority'
 import { addKeptUntil } from './migrations/0013-add-kept-until'
 import { addListedAt } from './migrations/0014-add-listed-at'
+import { addIsPrivate } from './migrations/0015-add-is-private'
 
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
@@ -40,6 +41,7 @@ export * from './limits'
 export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export { createMatchArt, type MatchArt, type MatchArtFile } from './match-art'
 export { keepMatch, reviveMatch } from './match-expiry'
+export { lockReplayFile, setFilePrivacy } from './match-visibility'
 export type { ReplaysDeps, WorkerReport } from './model'
 export type { ObjectStore } from './object-store'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
@@ -71,6 +73,7 @@ const migrations = [
   addLowPriority,
   addKeptUntil,
   addListedAt,
+  addIsPrivate,
 ] as const
 
 export const replaysModule = {

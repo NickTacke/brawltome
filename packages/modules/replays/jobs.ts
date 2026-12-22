@@ -257,8 +257,9 @@ async function keepLine(
   const owners = await owningUploads(deps, uploads, playerIds)
   const isRequested = job.kind === 'extract' || (await isExtractPending(transaction, job.digest))
 
-  // a ranked game the replay api sent is public, so it becomes a match with nobody as its uploader; settling the
-  // uploads turns away anyone who didn't play in it, as the extract below would
+  // a ranked game the replay api sent becomes a match with nobody as its uploader, a private one too: its art hangs on
+  // the match, and `isHidden` keeps it off every page. settling the uploads turns away anyone who didn't play in it,
+  // as the extract below would
   if (stored.isMatch || owners.size > 0 || (isRequested && line.match.isRanked)) {
     await keepAsMatch(deps, transaction, { job, line, stored, uploads, owners })
     await markCompleted(transaction, job.id)

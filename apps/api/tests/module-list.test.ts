@@ -117,7 +117,7 @@ describe('oRPC router built from a module list', () => {
       'mine',
     ])
 
-    expect(Object.keys(router['replay-api'])).toEqual(['submit', 'parse', 'data', 'timeline', 'art'])
+    expect(Object.keys(router['replay-api'])).toEqual(['submit', 'parse', 'setVisibility', 'data', 'timeline', 'art'])
 
     expect(Object.keys(router.player)).toEqual([
       'rankedSummaries',

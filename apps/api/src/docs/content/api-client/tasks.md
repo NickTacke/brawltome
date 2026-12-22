@@ -37,6 +37,20 @@ if (replay.state === 'failed') {
 patch-not-supported
 ```
 
+## Keep a replay private
+
+A ranked replay becomes a public match on BrawlTome, unless you send it as `private`. `getReplay` still answers
+everything, so your own page shows it as before.
+
+```ts private.ts
+const { id } = await brawltome.uploadReplay(file, {
+  visibility: 'private',
+})
+
+// later, when the player wants to share it
+await brawltome.setVisibility(id, 'public')
+```
+
 ## Show the stats
 
 `stats` has one entry per player, matched by `slot`.

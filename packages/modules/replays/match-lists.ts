@@ -6,6 +6,7 @@ import { mapKey } from './map-picture'
 import { sideOf, winningSlots } from './match-result'
 import type { ListedRow } from './match-summary'
 import { listedMatchOf, listedPlayersOf } from './match-summary'
+import { isHidden } from './match-visibility'
 
 // the match lists: a player's matches, everyone's latest, and a player's record across all of theirs. all go by
 // when they were played (`match-times.ts`), so an old match that just came in is not among the latest
@@ -51,7 +52,7 @@ async function listMatches(
       match.stocks, match.duration_ms AS "durationMs", match.parsed_at AS "parsedAt",
       match.played_at AS "playedAt", (extract(epoch FROM match.listed_at) * 1000000)::bigint::text AS "listedAtMicros"
     FROM replays.matches AS match
-    WHERE match.merged_into IS NULL AND ${isListed}
+    WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND ${isListed}
       ${queue ? sql`AND match.list_queue = ${queue}` : sql``}
       ${cursor ? sql`AND (match.listed_at, match.id) < (${cursorTime(sql, cursor)}, ${cursor.id}::uuid)` : sql``}
     ORDER BY match.listed_at DESC, match.id DESC
@@ -99,7 +100,7 @@ export async function readMatchRecord(sql: Sql, brawlhallaId: number): Promise<M
       player.legend_name AS "legendName"
     FROM replays.match_players AS player
     JOIN replays.matches AS match ON match.id = player.match_id
-    WHERE match.merged_into IS NULL AND player.match_id IN (
+    WHERE match.merged_into IS NULL AND NOT ${isHidden(sql)} AND player.match_id IN (
       SELECT match_id FROM replays.match_players WHERE brawlhalla_id = ${brawlhallaId}
     )
   `

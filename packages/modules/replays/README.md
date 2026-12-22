@@ -9,6 +9,9 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
 
 - `replay_files`: one row per file, by digest (`sha256:<hex>`). The bytes are in the object store, and this row is
   the lock that keeps them in step: whoever deletes the bytes holds it, and so does whoever revives the file.
+  `is_private` says the sites that sent it keep it off BrawlTome. Its match is stored and drawn like any other, but
+  hidden while nobody uploaded it here: no list, record, page or download has it (`match-visibility.ts`). Whatever
+  shows a match to a visitor reads it with `findShownMatchRow` or leaves out `isHidden`.
 - `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
   itself, is queued again when the player sends the file again, and counts as sent then. Any other refusal stays.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay-api parse, `reparse` for a match
@@ -90,6 +93,7 @@ rest, and every ten minutes the job that has waited longest gets its turn instea
   result is trimmed on each read. The timeline takes longer and few are read, so it is trimmed once per build and
   trim, kept in the object store and deleted with its extract. Its trim (`REPLAY_TIMELINE_TRIM` in `keys.ts`) goes
   up one whenever it keeps something new.
+- For the replay API too: `lockReplayFile` and `setFilePrivacy`, to say whether a file is private.
 - `peekParseArt`, a parse's art as it stands, by digest, or null while nobody has asked for it.
 - `readParseArt`, where a parse's art is served, by digest. It is the read the match page does, so both queue the
   export the same way and follow a merge to the match that holds the art. A file that is no BrawlTome match has no

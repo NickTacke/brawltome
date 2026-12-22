@@ -242,12 +242,20 @@ export const replayArtSchema = z
   })
   .meta({ id: 'ReplayArt' })
 
+// whether BrawlTome may show the match a site sent
+export const replayVisibilities = ['public', 'private'] as const
+
+const replayVisibilitySchema = z
+  .enum(replayVisibilities)
+  .describe('`private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same')
+
 // one file a site sent. patch, build and isReliable are set once it's done, failure once it failed. expired: its
 // data was deleted because nobody read or sent it for a while; sending the file again parses it again
 export const replayParseSchema = z
   .object({
     id: z.uuid(),
     status: z.enum(['queued', 'done', 'failed', 'expired']),
+    visibility: replayVisibilitySchema,
     patch: z.string().nullable().describe('Game patch, set when `done`'),
     build: z.string().nullable().describe('Parser version, set when `done`'),
     isReliable: z
@@ -262,11 +270,18 @@ export const replayParseSchema = z
   })
   .meta({ id: 'ReplayParse' })
 
-export const replayParseInputSchema = z.object({ file: z.file() })
+export const replayParseInputSchema = z.object({ file: z.file(), visibility: replayVisibilitySchema.optional() })
 
 export const replayParseIdSchema = z.object({ id: z.uuid() })
 
+export const replayVisibilityInputSchema = replayParseIdSchema.extend({ visibility: replayVisibilitySchema })
+
+export const replayVisibilityAnswerSchema = z
+  .object({ id: z.uuid(), visibility: replayVisibilitySchema })
+  .meta({ id: 'ReplayVisibility' })
+
 export type ReplayParseContract = z.infer<typeof replayParseSchema>
+export type ReplayVisibility = (typeof replayVisibilities)[number]
 export type ReplayParseFailure = (typeof replayParseFailures)[number]
 
 export type ReplayArtContract = z.infer<typeof replayArtSchema>

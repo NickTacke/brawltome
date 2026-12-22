@@ -162,6 +162,17 @@ describe('docs pages', () => {
     expect(html).toContain('Publication and retention')
   })
 
+  test('shows a JSON body, and sends its example in the curl request', async () => {
+    const { html } = await fetchPage(areaPath)
+    const section = html.slice(html.indexOf('id="hide-or-show-a-replay"'), html.indexOf('id="get-the-parsed-replay"'))
+    const text = section.replaceAll(/<[^>]+>/g, '')
+
+    expect(text).toContain('JSON body')
+    expect(text).toContain('curl -X PATCH https://api.brawltome.app/v1/replay-api/parses/$ID')
+    expect(text).toMatch(/Content-Type: application\/json/)
+    expect(text).toMatch(/-d (?:'|&#39;)\{(?:"|&quot;)visibility(?:"|&quot;):(?:"|&quot;)private/)
+  })
+
   test('shows error messages as text, with the data they carry', async () => {
     const { html } = await fetchPage(areaPath)
 

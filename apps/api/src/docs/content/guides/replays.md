@@ -91,6 +91,17 @@ drawing, so call it when somebody opens the replay.
 `reason` is one of `patch-not-supported`, `parse-failed`, `expired`, `no-timeline`, `no-art` or `art-failed`. The
 [api-client page](/docs/api-client#why-a-replay-failed) says what each means.
 
+## Keep a replay private
+
+A ranked replay you upload becomes a public match on BrawlTome, on its players' profiles. Send it as `private` and it
+shows on your site only. `setVisibility` changes it later, also for replays you sent before.
+
+```ts server.ts
+const parse = await brawltome.uploadReplay(file, { visibility: 'private' })
+
+await brawltome.setVisibility(parse.id, 'public')
+```
+
 ## Without the packages
 
 The same calls in plain HTTP.
