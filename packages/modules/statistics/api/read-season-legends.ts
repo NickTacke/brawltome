@@ -2,15 +2,23 @@ import type { SeasonLegendContract, SeasonLegendsContract } from '@brawltome/con
 import type { Database } from '@brawltome/foundation'
 import { legendSlug, normalizeWeaponName } from '@brawltome/game-data'
 import { getLegendById } from '@brawltome/game-data/legends'
-import { countSeasonPlayers, firstDetectedSeason, readSeasonStarts } from '@brawltome/player'
+import { countSeasonPlayers, firstDetectedSeason, readSeasonPicks, readSeasonStarts } from '@brawltome/player'
 import { readCollectedPicks } from '../db/collected-picks'
 import type { SeasonSamples } from '../domain/legend-shares'
 import { legendShares, regionsWithOwnShares } from '../domain/legend-shares'
 import type { LegendWins } from '../domain/legend-wins'
 import { legendWins } from '../domain/legend-wins'
-import { countedPlayers, pickGamesFloor, samplePicks } from '../domain/pick-sample'
+import { countedPlayers, pickGamesFloor, pickRatingFloor, samplePicks } from '../domain/pick-sample'
 import type { SeasonStart } from './read-legend-picks'
-import { pickPlayersFloor, pickRatingFloor, readCurrentPlayers } from './read-legend-picks'
+import { pickPlayersFloor } from './read-legend-picks'
+
+async function readCurrentPlayers(database: Database, startsAt: string) {
+  const collected = await readCollectedPicks(database, { from: startsAt, to: new Date().toISOString() })
+  const knownIds = collected.map(({ brawlhallaId }) => brawlhallaId)
+  const refreshed = await readSeasonPicks(database, { startsAt, ratingFloor: pickRatingFloor, knownIds })
+
+  return countedPlayers(pickRatingFloor, refreshed, collected)
+}
 
 // the player tables only hold a player's newest season, so last season comes from the collector alone
 async function readLastSample(database: Database, last: SeasonStart, endsAt: string) {

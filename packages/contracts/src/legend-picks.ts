@@ -32,8 +32,7 @@ export const legendPicksSchema = z
     startsAt: z.iso.datetime(),
     ratingFloor: z.int().positive(),
     gamesFloor: z.int().positive(),
-    // the players counted, and how many there are on the ladder. the two are read at other times, so somebody counted
-    // can still be under the floor there
+    // how many players on the ladder were counted, out of how many
     scopes: z.array(z.object({ scope, players: z.int().nonnegative(), ladderPlayers: z.int().nonnegative() }).strict()),
     // the players known from both seasons, empty while there are too few to tell a change from
     changeScopes: z.array(z.object({ scope, players: z.int().positive() }).strict()),

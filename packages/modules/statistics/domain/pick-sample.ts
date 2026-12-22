@@ -1,5 +1,9 @@
 import type { RankedRegion } from '@brawltome/game-data/ranked'
-import type { SeasonPicks } from '@brawltome/player'
+import type { LadderPlayer, SeasonPicks } from '@brawltome/player'
+
+// where diamond starts. last season's runs hardly reached platinum in the big regions, and platinum players pick other
+// legends, so there is nothing to compare theirs with
+export const pickRatingFloor = 2000
 
 // with fewer games one legend can be all a player was seen on
 export const pickGamesFloor = 10
@@ -32,6 +36,27 @@ export function countedPlayers(ratingFloor: number, ...sources: SeasonPicks[][])
   }
 
   return [...newestById.values()].filter((picks) => picks.rating >= ratingFloor && gamesOf(picks) >= pickGamesFloor)
+}
+
+// a player counts for the region they stand in now, wherever they were last seen
+export function playersOnLadder(ladder: LadderPlayer[], players: SeasonPicks[]): SeasonPicks[] {
+  const regionById = new Map(ladder.map(({ brawlhallaId, region }) => [brawlhallaId, region]))
+
+  return players.flatMap((picks) => {
+    const region = regionById.get(picks.brawlhallaId)
+
+    return region ? [{ ...picks, region }] : []
+  })
+}
+
+export function countByRegion(ladder: LadderPlayer[]): Map<RankedRegion, number> {
+  const playersByRegion = new Map<RankedRegion, number>()
+
+  for (const { region } of ladder) {
+    playersByRegion.set(region, (playersByRegion.get(region) ?? 0) + 1)
+  }
+
+  return playersByRegion
 }
 
 type PlayerShares = { region: RankedRegion; shares: Map<number, number> }

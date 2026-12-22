@@ -1,4 +1,7 @@
 import type { JobContract, JobDefinition } from '@brawltome/queue'
+import { seasonPicksContract } from './season-picks-contract'
+import type { SeasonPicksJobDependencies } from './season-picks-job'
+import { createSeasonPicksJob } from './season-picks-job'
 import type { StatisticsCollectionJobDependencies } from './statistics-collection-job'
 import { createStatisticsLifetimeCollectionJob, createStatisticsRankedCollectionJob } from './statistics-collection-job'
 import {
@@ -15,6 +18,7 @@ export type StatisticsJobDependencies = Omit<StatisticsCollectionJobDependencies
   statistics: StatisticsCollectionJobDependencies['statistics'] &
     StatisticsPublicationJobDependencies['statistics'] &
     StatisticsLegendMetaPublicationJobDependencies['statistics']
+  seasonPicks: SeasonPicksJobDependencies
 }
 
 export const statisticsJobContracts: ReadonlyArray<JobContract<unknown>> = [
@@ -22,6 +26,7 @@ export const statisticsJobContracts: ReadonlyArray<JobContract<unknown>> = [
   statisticsCollectionContract('statistics-lifetime-collection'),
   statisticsPublicationContract,
   statisticsLegendMetaPublicationContract,
+  seasonPicksContract,
 ]
 
 export function createStatisticsJobs(dependencies: StatisticsJobDependencies): Array<JobDefinition<unknown>> {
@@ -30,5 +35,6 @@ export function createStatisticsJobs(dependencies: StatisticsJobDependencies): A
     createStatisticsLifetimeCollectionJob(dependencies),
     createStatisticsPublicationJob(dependencies),
     createStatisticsLegendMetaPublicationJob(dependencies),
+    createSeasonPicksJob(dependencies.seasonPicks),
   ]
 }

@@ -4,8 +4,17 @@ import { legendAvatarUrl } from '../guild/legend-avatar-url'
 import { legendDisplayName } from '../home/legend-display-name'
 import { statLabel } from '../player/player-styles'
 import { regionOption } from '../regions'
-import type { LegendStats } from './season-legends'
-import { hasEnoughGames, legendShare, percent, pickRateNote, winRateNote } from './season-legends'
+import type { LegendStats, SeasonLegends } from './season-legends'
+import {
+  changeIn,
+  fromTo,
+  hasEnoughGames,
+  isChangeClear,
+  legendShare,
+  percent,
+  scopeFor,
+  winRateNote,
+} from './season-legends'
 import type { RegionChoice } from './stats-regions'
 
 function wholePercent(share: number): string {
@@ -54,9 +63,13 @@ function RegionShares({ legend }: { legend: LegendStats }) {
   )
 }
 
-type LegendDetailProps = { legend: LegendStats; region: RegionChoice; onClose: () => void }
+type LegendDetailProps = { season: SeasonLegends; legend: LegendStats; region: RegionChoice; onClose: () => void }
 
-export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
+export function LegendDetail({ season, legend, region, onClose }: LegendDetailProps) {
+  const pickScope = scopeFor(season.scopes, region)
+  const changeScope = scopeFor(season.changeScopes, region)
+  const change = changeIn(legend, changeScope)
+
   return (
     <div className="relative flex flex-wrap items-start gap-x-10 gap-y-4 pr-8">
       <div className="flex items-center gap-3">
@@ -70,9 +83,17 @@ export function LegendDetail({ legend, region, onClose }: LegendDetailProps) {
           </div>
         </div>
       </div>
-      <Figure label="Pick rate" note={pickRateNote(legend, region)}>
-        {percent(legendShare(legend, region))}
+      <Figure label={pickScope === region ? 'Pick rate' : 'Global pick rate'} note="this season">
+        {percent(legendShare(legend, pickScope))}
       </Figure>
+      {change && (
+        <Figure
+          label={changeScope === region ? 'Since last season' : 'Global since last season'}
+          note={isChangeClear(change) ? 'among the same players' : 'same players, too close to call'}
+        >
+          {fromTo(change)}
+        </Figure>
+      )}
       <Figure label={region === 'all' ? 'Win rate' : 'Global win rate'} note={winRateNote(legend)}>
         <span className={hasEnoughGames(legend) ? '' : 'text-soft'}>{wholePercent(legend.winRate)}</span>
       </Figure>
