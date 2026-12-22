@@ -13,7 +13,7 @@ import { LostLineError } from './stored-json'
 // result, stats, best strings and insights stay, and whoever opens it again has its file played again, while that file
 // is still stored. an uploaded match keeps everything
 
-export const DAYS_KEPT_AFTER_READ = 7
+export const DAYS_KEPT_AFTER_READ = 30
 export const DAYS_KEPT_AFTER_WATCH = 90
 
 // 36,000 a day, more than the replay worker can parse

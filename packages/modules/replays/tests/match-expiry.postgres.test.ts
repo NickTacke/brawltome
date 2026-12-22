@@ -168,13 +168,13 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
   async function expiredMatch(): Promise<StoredMatch> {
     const match = await apiMatch()
 
-    await letDaysPass(8)
+    await letDaysPass(31)
     expect(await expireMatches(deps)).toBe(1)
 
     return match
   }
 
-  test('after 7 days its line, timeline and art go, and its file, stats and insights stay', async () => {
+  test('after 30 days its line, timeline and art go, and its file, stats and insights stay', async () => {
     const match = await apiMatch()
 
     await readReplayTimeline(deps, match.digest)
@@ -205,14 +205,14 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await expireMatches(deps)).toBe(0)
   })
 
-  test('reading its data keeps it 7 days from then, and playing it back 90', async () => {
+  test('reading its data keeps it 30 days from then, and playing it back 90', async () => {
     const match = await apiMatch()
 
-    expect(await daysKept(match)).toBe(7)
+    expect(await daysKept(match)).toBe(30)
 
-    await letDaysPass(5)
+    await letDaysPass(20)
     await readReplayData(deps, match.digest)
-    expect(await daysKept(match)).toBe(7)
+    expect(await daysKept(match)).toBe(30)
 
     await readReplayTimeline(deps, match.digest)
     expect(await daysKept(match)).toBe(90)
@@ -236,14 +236,14 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
   test('a read never waits for a parse that holds the match', async () => {
     const match = await apiMatch()
 
-    await letDaysPass(5)
+    await letDaysPass(20)
 
     await database.sql.begin(async (transaction) => {
       await transaction`SELECT 1 FROM replays.matches WHERE id = ${match.id} FOR UPDATE`
       await noteOpened(database.sql, match.digest, 'watched')
     })
 
-    expect(await daysKept(match)).toBe(2)
+    expect(await daysKept(match)).toBe(10)
   })
 
   test('an uploaded match keeps everything', async () => {
@@ -265,7 +265,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
       INSERT INTO replays.uploads (account_id, digest, byte_size) VALUES (${accountId}, ${match.digest}, 64)
     `
 
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     expect(await expireMatches(deps)).toBe(0)
   })
@@ -275,7 +275,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     const merged = await apiMatch()
 
     await database.sql`UPDATE replays.matches SET merged_into = ${survivor.id} WHERE id = ${merged.id}`
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     expect(await expireMatches(deps)).toBe(0)
   })
@@ -300,7 +300,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     const match = await apiMatch()
 
     await giveArt(match)
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     let reading: Promise<unknown> | undefined
 
@@ -322,7 +322,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
   test('one opened after the cleanup listed it stays', async () => {
     const match = await apiMatch()
 
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     let cleanup: Promise<number> | undefined
 
@@ -345,7 +345,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
     await apiMatch()
     await apiMatch()
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     const failing = {
       ...deps,
@@ -363,7 +363,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
     await queueMatchArt(database.sql, drawn.id)
     await database.sql`INSERT INTO replays.jobs (digest, kind) VALUES (${parsed.digest}, 'reparse')`
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     expect(await expireMatches(deps)).toBe(0)
   })
@@ -418,7 +418,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect(await claimJob(deps, report)).toBeNull()
   })
 
-  test('one read again for a partner is kept another 7 days', async () => {
+  test('one read again for a partner is kept another 30 days', async () => {
     const match = await expiredMatch()
 
     await revive(match)
@@ -427,7 +427,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     const kept = await database.sql`SELECT insights_key FROM replays.matches`
 
     expect(kept.map((row) => row.insights_key)).toEqual([null])
-    expect(await daysKept(match)).toBe(7)
+    expect(await daysKept(match)).toBe(30)
     expect(await expireMatches(deps)).toBe(0)
   })
 
@@ -438,7 +438,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     await readMatchInsightsFor(deps, match.id)
     // the ones from before the map had a layout
     await deps.objectStore.delete(insightKeys(match).find((key) => key.endsWith('-none.json.gz')) as string)
-    await letDaysPass(8)
+    await letDaysPass(31)
     expect(await expireMatches(deps)).toBe(1)
 
     await setMapFile('2')
@@ -453,7 +453,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     const match = await apiMatch()
 
     await setMapFile('1')
-    await letDaysPass(8)
+    await letDaysPass(31)
     expect(await expireMatches(deps)).toBe(1)
 
     expect(insightKeys(match)).toHaveLength(2)
@@ -466,7 +466,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     const broken = await apiMatch()
     const fine = await apiMatch()
 
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     const failing = {
       ...deps,
@@ -495,7 +495,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
       await deps.objectStore.delete(key)
     }
 
-    await letDaysPass(8)
+    await letDaysPass(31)
     expect(await expireMatches(deps)).toBe(1)
     expect((await openPage(match))?.art.state).toBe('queued')
   })
@@ -525,7 +525,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
       await playNext()
     }
 
-    await letDaysPass(8)
+    await letDaysPass(31)
     expect(await expireMatches(deps)).toBe(2)
 
     await database.sql.begin((transaction) => queueExtract(deps.objectStore, transaction, fromPartner))
@@ -556,7 +556,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
 
   test('runs at most once a minute', async () => {
     await apiMatch()
-    await letDaysPass(8)
+    await letDaysPass(31)
 
     await expireMatchesIfDue(deps, new Date())
     expect(await linesLeft()).toBe(1)

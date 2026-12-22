@@ -37,7 +37,7 @@ export const replayApiSection: PublicApiSection = {
     '',
     '| Replay | Published | Data kept |',
     '| --- | --- | --- |',
-    "| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | 7 days after the last read, 90 days after the timeline or the art was read |",
+    "| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | 30 days after the last read, 90 days after the timeline or the art was read |",
     '| Unranked, custom | No | 7 days after the last upload of the file |',
     '',
     'A ranked replay read after that is `queued` and parsed again by itself, for as long as BrawlTome runs its patch.',

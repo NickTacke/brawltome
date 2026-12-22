@@ -162,7 +162,7 @@ try {
 - Requests per 15 minutes and uploads per day are set per key. Uploads reset at 00:00 UTC.
 - At most 50 parses pending at once, and 2 MiB a file.
 - Uploading a file again returns its existing parse and doesn't count toward the daily limit.
-- Ranked replays are kept 7 days after the last read, and 90 days after somebody watched them. Read later, they are
+- Ranked replays are kept 30 days after the last read, and 90 days after somebody watched them. Read later, they are
   parsed again by themselves for as long as BrawlTome runs their patch, then the parse is `expired`.
 - Unranked and custom replays are kept 7 days after the last upload, then the parse is `expired` and the file can be
   uploaded again.

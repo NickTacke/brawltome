@@ -17,7 +17,7 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
   (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`) and when it was
   played.
-  A match nobody uploaded gives up its line, timeline and art at `kept_until`: 7 days after it was stored or its data
+  A match nobody uploaded gives up its line, timeline and art at `kept_until`: 30 days after it was stored or its data
   was read, 90 days after somebody played it back (`match-expiry.ts`). Its result, stats, best strings and insights
   stay, the insights (`insights_key`) until `INSIGHTS_VERSION` goes up. Whoever opens it again has its file parsed again
   (`reviveMatch`), while the file is kept. An uploaded match keeps everything.
