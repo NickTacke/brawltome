@@ -31,7 +31,7 @@ replay analysis). Don't chase parity with other stat sites unless it serves one 
 | --- | --- |
 | #332 Overlay rework | The main differentiator. Needs a Windows machine. Includes the old #101 retry gap |
 | #116 Matches and replays | The backend foundation exists (replay ingestion, R2 storage, bridge). Next is the user-facing match history |
-| #244 Statistics | `/stats` is public and marked WIP. Left: fix the collector's gaps in small regions, keep the numbers of finished seasons |
+| #244 Statistics | `/stats` is public and marked WIP. Left: remove the code of the stopped collector, keep the numbers of finished seasons |
 | #366 Postgres maintenance window | Reclaim bloat after retention (rankings 42 GB, statistics 20 GB); align the image |
 
 ## Later

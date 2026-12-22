@@ -64,12 +64,7 @@ import {
   reconcileRankingRetentionSchedule,
 } from '@brawltome/ranking'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
-import {
-  createPostgresStatistics,
-  createStatisticsReservations,
-  reconcileSeasonPicksSchedule,
-  reconcileStatisticsCohort,
-} from '@brawltome/statistics'
+import { createPostgresStatistics, reconcileSeasonPicksSchedule } from '@brawltome/statistics'
 import { instrumentHttpHandler, renderPrometheus } from '@brawltome/telemetry'
 import { serve } from 'bun'
 import { Hono } from 'hono'
@@ -139,7 +134,6 @@ const discovery = createPostgresDiscovery(databases.discovery)
 const discoveryChecks = createPostgresDiscovery(databases.main)
 
 const statistics = createPostgresStatistics(databases.main)
-const statisticsReservations = createStatisticsReservations(databases.main)
 
 const ranking = createPostgresRanking(databases.main)
 const clans = createPostgresClans(databases.main)
@@ -485,7 +479,6 @@ const planners = createPlanners({
     reconcile: (snapshot) => reconcilePrimaryMonitoring(databases.main, snapshot),
   },
   discovery: discoveryPlanner,
-  statisticsCohort: { reconcile: () => reconcileStatisticsCohort(statistics, statisticsReservations, ranking.queries) },
   nameVerification: nameVerificationPlanner,
   freshness: freshnessPlanner,
   rankedCoverage: rankedCoveragePlanner,

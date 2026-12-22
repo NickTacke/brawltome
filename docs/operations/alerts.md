@@ -299,8 +299,8 @@ Worker logs, filtered by the `kind` label, show what that schedule is doing.
 
 **Meaning:** one of the operations worker's planners (named in the `planner` label) threw more than five times in 15
 minutes, for 15 minutes. Each planner runs on its own, so the others and the schedules keep going, but this planner's
-work is not being done: for example, `statistics-cohort` stops planning statistics collections, `freshness` stops
-refreshing due players, and `leaderboard-schedules` leaves a changed schedule configuration unapplied.
+work is not being done: for example, `freshness` stops refreshing due players, and `leaderboard-schedules` leaves a
+changed schedule configuration unapplied.
 
 **Likely causes:** a bug the planner hits on every tick, often after a change to data it reads from another module; the
 database rejecting one of its queries; a dependency it calls being down.

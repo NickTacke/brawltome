@@ -65,13 +65,6 @@ function createFakes(options: FakeOptions = {}) {
         return 19
       },
     },
-    statisticsCohort: {
-      reconcile: async () => {
-        calls.push(['statistics-cohort'])
-
-        return 5
-      },
-    },
     nameVerification: {
       tick: async () => {
         calls.push(['name-verification'])
@@ -167,7 +160,6 @@ describe('worker planners', () => {
       'interactive-admissions',
       'primary-monitoring',
       'discovery',
-      'statistics-cohort',
       'player-name-verification',
       'freshness',
       'ranked-coverage',
@@ -177,11 +169,11 @@ describe('worker planners', () => {
       'operation-retention',
     ])
 
-    // 2 activated + 7 monitoring + 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage
+    // 2 activated + 7 monitoring + 19 discovery + 7 name verification + 11 freshness + 13 coverage
     // + 8 schedules + 23 recorded hours + 29 ladders + 17 pruned
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
     // the schedules are already in place on the second tick
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 23 + 29 + 17)
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 7 + 11 + 13 + 23 + 29 + 17)
   })
 
   test('runs the planners in a fixed order', async () => {
@@ -193,7 +185,6 @@ describe('worker planners', () => {
       'activate',
       'reconcile-primary-monitoring',
       'discovery',
-      'statistics-cohort',
       'name-verification',
       'freshness',
       'ranked-coverage',
@@ -232,9 +223,9 @@ describe('worker planners', () => {
       errors.push({ event, fields })
     }
 
-    // 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage + 8 schedules
+    // 19 discovery + 7 name verification + 11 freshness + 13 coverage + 8 schedules
     // + 17 pruned, without primary monitoring
-    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 5 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
+    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
     expect(callNames(calls)).toContain('clan-weekly-snapshot-schedule')
     expect(errors).toEqual([{ event: 'worker.planner.failed', fields: { planner: 'primary-monitoring' } }])
 
