@@ -1,6 +1,7 @@
 import type { LeaderboardEntry } from '@brawltome/contracts'
 import { Link } from '@tanstack/react-router'
 import { entryPlayers } from '../../home/entry-players'
+import { isValhallan } from '../../player/player-format'
 import { regionOption } from '../../regions'
 import { dayRecord } from '../board-row'
 import { RegionFlag } from './RegionFlag'
@@ -41,7 +42,7 @@ export function RowPlayers({ entry, isRegionShown, isDayShown, isStacked }: RowP
         <RowFaces players={players} tier={entry.tier} />
       </span>
       <span className="min-w-0 flex-1">
-        <RowNames players={players} isStacked={isStacked} />
+        <RowNames players={players} isValhallan={isValhallan(entry.tier)} isStacked={isStacked} />
         <PhoneRecord entry={entry} isRegionShown={isRegionShown} isDayShown={isDayShown} />
       </span>
     </div>
