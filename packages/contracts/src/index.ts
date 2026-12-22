@@ -58,6 +58,7 @@ export {
 } from './discovery'
 export { type PlayerEsportsContract, playerEsportsSchema } from './esports'
 export {
+  type LeaderboardDayChange,
   type LeaderboardEntry,
   type LeaderboardIdentity,
   type LeaderboardOutput,
