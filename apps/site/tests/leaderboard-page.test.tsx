@@ -133,8 +133,8 @@ describe('leaderboard page', () => {
     expect(renderBoard(coast, { isRegionShown: false })).not.toContain('aria-label="US East"')
   })
 
-  test('a player without a known legend shows their rank instead', () => {
-    expect(renderBoard(boardWith({}))).toContain('/images/banners/Diamond.png')
+  test('a player without a known legend shows the random legend', () => {
+    expect(renderBoard(boardWith({}))).toContain('/images/legends/random.svg')
   })
 
   test('a failed read says so, without a pager', () => {
