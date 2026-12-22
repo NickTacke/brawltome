@@ -212,7 +212,7 @@ describe.skipIf(!connectionString)('match insights', () => {
     await database.sql`INSERT INTO replays.map_files (patch, map_id, path) VALUES ('10.09', 135, 'maps/older.json')`
 
     expect((await getMatch(readDeps, matchId))?.mapFileUrl).toBe(`${artBaseUrl}/${mapPath}`)
-    expect((await getMatch({ ...readDeps, artBaseUrl: null }, matchId))?.mapFileUrl).toBeNull()
+    expect((await getMatch({ ...readDeps, artHosts: null }, matchId))?.mapFileUrl).toBeNull()
   })
 
   test('a failed export keeps the address of the last good manifest', async () => {

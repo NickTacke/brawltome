@@ -15,14 +15,14 @@ export async function mapFilePathOf(sql: Sql, map: MapRef): Promise<string | nul
 
 // null for a map not drawn on the match's patch yet, and without a public art bucket
 export async function mapFileUrlOf(
-  deps: Pick<ArtReadDeps, 'database' | 'artBaseUrl'>,
+  deps: Pick<ArtReadDeps, 'database' | 'artHosts'>,
   map: MapRef,
 ): Promise<string | null> {
-  if (!deps.artBaseUrl) {
+  if (!deps.artHosts) {
     return null
   }
 
   const path = await mapFilePathOf(deps.database.sql, map)
 
-  return path ? `${deps.artBaseUrl}/${path}` : null
+  return path ? `${deps.artHosts.files}/${path}` : null
 }
