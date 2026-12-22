@@ -1,7 +1,7 @@
 import type { RankedGuild } from '../../server/load-guild-ranking'
 import { GuildRow, GuildTableHead, guildColumnCount } from '../home/GuildColumns'
 import { RankedTable, TableMessage } from '../home/RankedTable'
-import { LeaderboardHeader } from '../leaderboard/LeaderboardHeader'
+import { RankingTitle } from '../leaderboard/RankingTitle'
 import { rankWidthStyle } from '../page-number'
 import { RankingPager, RankingTopPager } from '../RankingPager'
 import type { RankedPage } from '../ranked-page'
@@ -57,7 +57,8 @@ export function GuildRanking({ ranking, page, onPage }: GuildRankingProps) {
 
   return (
     <div className={rankingPageStyle}>
-      <LeaderboardHeader tab="Guilds" pager={pager} />
+      <RankingTitle title="Guilds" other="players" />
+      <div className="mt-4 flex justify-end">{pager}</div>
       <RankedTable head={<GuildTableHead rankWidthStyle={rankWidth} />}>
         <TableBody ranking={ranking} page={page} rankWidth={rankWidth} />
       </RankedTable>

@@ -58,12 +58,17 @@ export {
 } from './discovery'
 export { type PlayerEsportsContract, playerEsportsSchema } from './esports'
 export {
+  type LeaderboardDayChange,
   type LeaderboardEntry,
+  type LeaderboardFindOutput,
   type LeaderboardIdentity,
   type LeaderboardOutput,
   type LeaderboardRecentActivityEntry,
   type LeaderboardRecentActivityOutput,
   type LeaderboardRecentMoversOutput,
+  leaderboardFindCount,
+  leaderboardFindInputSchema,
+  leaderboardFindOutputSchema,
   leaderboardOutputSchema,
   leaderboardPageInputSchema,
   leaderboardPageSize,
@@ -76,6 +81,7 @@ export {
   parseLeaderboardRecentActivityOutput,
   playerBoardRanksInputSchema,
   playerBoardRanksSchema,
+  recentActivityPageSize,
 } from './leaderboard'
 export { type LegendPicksContract, legendPicksSchema, type PickedLegendContract } from './legend-picks'
 export { type LevelArt, type LevelBounds, type LevelLayout, type LevelSegment, levelLayoutSchema } from './level-layout'
@@ -236,12 +242,6 @@ export {
   replayUploadRejectionSchema,
   replayUploadResultSchema,
 } from './replays'
-export {
-  type LegendScopeContract,
-  type SeasonLegendContract,
-  type SeasonLegendsContract,
-  seasonLegendsSchema,
-} from './season-legends'
 export { type SeasonStartContract, seasonStartsSchema } from './season-starts'
 export { type SiteEventInputContract, siteEventInputSchema } from './site-event'
 export { type SiteVisitInputContract, siteVisitInputSchema, siteVisitResponseSchema } from './site-visit'

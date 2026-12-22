@@ -27,11 +27,14 @@ runtime code uses them, but the retention function `rankings.expire_v1_generatio
   - reads: `leaderboard-page.ts`, `recent-activity.ts`, `recent-movers.ts`, `valhallan-evidence.ts` and
     `regional-boards.ts`
   - writes: `publish-generation.ts`, `collection-failures.ts` and `expire-generations.ts`
-- `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/busiest-hours.ts`, `db/record-hourly-games.ts`,
+- `db/find-on-board.ts`, `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/busiest-hours.ts`, `db/record-hourly-games.ts`,
   `db/leaderboard-effects.ts` and `db/deep-crawl-progress.ts` are called directly
 - `api/`: the oRPC procedures, which put current player names on the boards
 - `jobs/`: the queue jobs, their contracts and schedules
 - `planners/`: `hourly-games-recorder.ts`, which counts each hour once it is over
+
+The leaderboard page also gives each row's change since the oldest scan of the last 24 hours, or null when the board
+has less than 20 hours of scans, the row wasn't listed then or its season started again since.
 
 The leaderboard page, recent activity and recent movers each read in one repeatable-read transaction, so retention
 can't delete a board halfway through a read.
@@ -56,6 +59,6 @@ The main groups in `index.ts`:
 ## What it depends on
 
 - `queue`: jobs, schedules and the lease fences
-- `player`: player names and ranked profiles for the procedures
+- `player`: player names, guilds and ranked profiles for the procedures, and the search for a current name
 - `game-data`: the ranked regions and modes
 - `contracts`, `foundation` and `telemetry`: the shared API types, database helpers and metrics

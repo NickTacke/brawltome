@@ -416,6 +416,26 @@ describe('biggest climbers', () => {
 })
 
 describe('the rail', () => {
+  test('shows the stage as a badge in the tooltip', async () => {
+    const { RailLink, railItems } = await import('../src/components/AppRail')
+
+    await mount(
+      <>
+        {railItems.map((item) => (
+          <RailLink key={item.to} {...item} />
+        ))}
+      </>,
+    )
+
+    const tooltips = [...container.querySelectorAll('a > span')].map((tooltip) =>
+      [...tooltip.children].map((part) => part.textContent),
+    )
+
+    expect(tooltips).toContainEqual(['Home'])
+    expect(tooltips).toContainEqual(['Statistics', 'WIP'])
+    expect(tooltips).toContainEqual(['Learn', 'Soon'])
+  })
+
   test('dims only the pages that are not there yet', async () => {
     const { RailLink, railItems } = await import('../src/components/AppRail')
 
@@ -427,9 +447,10 @@ describe('the rail', () => {
       </>,
     )
 
-    const linkNamed = (name: string) => container.querySelector(`a[aria-label="${name}"]`)
+    const iconOf = (name: string) => container.querySelector(`a[aria-label="${name}"] > svg`)
 
-    expect(linkNamed('Statistics (WIP)')?.className).not.toContain('opacity-60')
-    expect(linkNamed('Matches (Soon)')?.className).toContain('opacity-60')
+    expect(iconOf('Statistics (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
+    expect(iconOf('Matches (WIP)')?.getAttribute('class')).not.toContain('opacity-60')
+    expect(iconOf('Learn (Soon)')?.getAttribute('class')).toContain('opacity-60')
   })
 })

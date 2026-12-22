@@ -12,7 +12,7 @@ export function readStoredPicks(
   { from, to }: { from: string; to: string },
 ): Promise<SeasonPicks[]> {
   return database.sql<SeasonPicks[]>`
-    SELECT brawlhalla_id AS "brawlhallaId", region, rating, observed_at AS "observedAt", legends
+    SELECT brawlhalla_id AS "brawlhallaId", region, observed_at AS "observedAt", legends
     FROM statistics.season_picks
     WHERE season_starts_at = ${from}
       AND observed_at < ${to}

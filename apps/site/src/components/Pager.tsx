@@ -6,7 +6,7 @@ import { dropFocusBeforePress } from './drop-focus-before-press'
 const defaultPageSize = 30
 
 const arrowStyle =
-  'flex size-8 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-strong aria-disabled:pointer-events-none aria-disabled:opacity-30 sm:size-9'
+  'flex items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-strong aria-disabled:pointer-events-none aria-disabled:opacity-30'
 
 export function pageRange(page: number, pageSize: number, total: number): { first: number; last: number } {
   const first = (page - 1) * pageSize + 1
@@ -32,10 +32,16 @@ export function previousPage(page: number, pages: number): number {
   return Math.min(page - 1, pages)
 }
 
-type ArrowProps = { label: string; isDisabled: boolean; onPress: () => void; children: React.ReactNode }
+type ArrowProps = {
+  label: string
+  isDisabled: boolean
+  sizeStyle?: string
+  onPress: () => void
+  children: React.ReactNode
+}
 
 // aria-disabled, because a disabled button loses focus and a keyboard user would be sent back to the top of the page
-function PagerArrow({ label, isDisabled, onPress, children }: ArrowProps) {
+export function PagerArrow({ label, isDisabled, sizeStyle = 'size-8 sm:size-9', onPress, children }: ArrowProps) {
   function press() {
     if (!isDisabled) {
       onPress()
@@ -49,7 +55,7 @@ function PagerArrow({ label, isDisabled, onPress, children }: ArrowProps) {
       aria-disabled={isDisabled}
       onPointerDown={dropFocusBeforePress}
       onClick={press}
-      className={arrowStyle}
+      className={`${arrowStyle} ${sizeStyle}`}
     >
       {children}
     </button>

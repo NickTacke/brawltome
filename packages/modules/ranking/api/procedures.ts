@@ -1,6 +1,8 @@
 import {
   busiestHoursSchema,
   dayClimbersSchema,
+  leaderboardFindInputSchema,
+  leaderboardFindOutputSchema,
   leaderboardOutputSchema,
   leaderboardPageInputSchema,
   leaderboardPageSize,
@@ -11,14 +13,16 @@ import {
   playerBoardRanksInputSchema,
   playerBoardRanksSchema,
   playerReferenceByIdInputSchema,
+  recentActivityPageSize,
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
-import { createPostgresPlayerReferences, readPlayerRankedProfile } from '@brawltome/player'
+import { createPostgresPlayerReferences, readPlayerGuilds, readPlayerRankedProfile } from '@brawltome/player'
 import { readBusiestHours } from '../db/busiest-hours'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { withOfficialValhallanTier } from '../domain/official-tier'
+import { findNamedRows } from './find-named-rows'
 import { readNamedDayClimbers } from './read-named-day-climbers'
 import { readNamedLeaderboard } from './read-named-leaderboard'
 import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-recent-activity'
@@ -29,6 +33,8 @@ const dayScansLifetimeMs = 15 * 60 * 1000
 export function createRankingProcedures(runtime: ModuleRuntime) {
   const { queries } = createPostgresRanking(runtime.database)
   const references = createPostgresPlayerReferences(runtime.database)
+
+  const readGuilds = (brawlhallaIds: readonly number[]) => readPlayerGuilds(runtime.database.sql, brawlhallaIds)
 
   const cachedDayClimbers = createReadCache(
     () => readNamedDayClimbers(runtime.database.sql, references),
@@ -87,7 +93,21 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     })
     .input(leaderboardPageInputSchema)
     .output(leaderboardOutputSchema)
-    .handler(({ input }) => readNamedLeaderboard(queries, references, { ...input, pageSize: leaderboardPageSize }))
+    .handler(({ input }) =>
+      readNamedLeaderboard(queries, { references, readGuilds }, { ...input, pageSize: leaderboardPageSize }),
+    )
+
+  const leaderboardFind = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/leaderboards/{mode}/{region}/find',
+      operationId: 'ranking.leaderboardFind',
+      summary: 'The rows of a ranked leaderboard with a name, a place or a rating',
+      tags: ['ranking'],
+    })
+    .input(leaderboardFindInputSchema)
+    .output(leaderboardFindOutputSchema)
+    .handler(({ input }) => findNamedRows(runtime.database.sql, references, input))
 
   const recentActivityPage = internalProcedure
     .route({
@@ -99,7 +119,9 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     })
     .input(leaderboardPageInputSchema)
     .output(leaderboardRecentActivityOutputSchema)
-    .handler(({ input }) => readNamedRecentActivity(queries, references, { ...input, pageSize: leaderboardPageSize }))
+    .handler(({ input }) =>
+      readNamedRecentActivity(queries, references, { ...input, pageSize: recentActivityPageSize }),
+    )
 
   const recentActivityMovers = internalProcedure
     .route({
@@ -139,6 +161,7 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     rankedById,
     boardRanksById,
     leaderboardPage,
+    leaderboardFind,
     recentActivityPage,
     recentActivityMovers,
     dayClimbers,

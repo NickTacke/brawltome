@@ -20,7 +20,6 @@ function player(brawlhallaId: number, adaGames: number, region: Region = 'EU'): 
   return {
     brawlhallaId,
     region,
-    rating: 2100,
     observedAt: new Date('2026-12-22T12:00:00.000Z'),
     legends: legends.filter(({ games }) => games > 0),
   }

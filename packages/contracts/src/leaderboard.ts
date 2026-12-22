@@ -24,11 +24,14 @@ const playerNameSchema = z
   .refine((name) => [...name].length <= 256, 'Player name must contain at most 256 Unicode characters')
   .refine((name) => /[^\p{Separator}\p{Format}]/u.test(name), 'Player name must contain a visible character')
 
+const contestantGuildSchema = z.object({ id: positiveInt32, name: z.string().min(1) }).strict()
+
 const contestantSchema = z
   .object({
     brawlhallaId: positiveInt32,
     name: playerNameSchema,
     bestLegendNameKey: z.string().min(1).nullable().optional(),
+    guild: contestantGuildSchema.nullable().optional(),
   })
   .strict()
 
@@ -62,13 +65,19 @@ const leaderboardIdentitySchema = z.discriminatedUnion('type', [
   threeVsThreeIdentitySchema,
 ])
 
-export const leaderboardPageSize = 30
+export const leaderboardPageSize = 50
+export const recentActivityPageSize = 30
 export const leaderboardPageInputSchema = z
   .object({
     mode: leaderboardModeSchema,
     region: leaderboardScopeSchema,
     page: z.int().min(1).max(500),
   })
+  .strict()
+
+// since the oldest scan of the last day. placesClimbed is negative for someone who dropped
+const dayChangeSchema = z
+  .object({ placesClimbed: signedInt32, rating: signedInt32, wins: nonnegativeInt32, losses: nonnegativeInt32 })
   .strict()
 
 const entryMetrics = {
@@ -83,6 +92,8 @@ const entryMetrics = {
   losses: nonnegativeInt32,
   games: nonnegativeInt32,
   tier: z.string().min(1).max(100).nullable(),
+  // null for someone who wasn't on the board a day ago, or whose season started again since
+  dayChange: dayChangeSchema.nullable().optional(),
 } as const
 
 function entrySchema<T extends z.ZodType>(identity: T) {
@@ -137,6 +148,8 @@ const availableFields = {
   pageSize: z.int().min(1).max(100),
   hasMore: z.boolean(),
   totalRows: nonnegativeInt32,
+  // only 2% of the board played more games than this
+  highGames: nonnegativeInt32.optional(),
 } as const
 
 function availableSchema<
@@ -171,6 +184,31 @@ const unavailableSchema = z
   .strict()
 
 export const leaderboardOutputSchema = z.union([availableOutputSchema, unavailableSchema])
+
+export const leaderboardFindCount = 7
+export const leaderboardFindInputSchema = leaderboardPageInputSchema
+  .pick({ mode: true, region: true })
+  .extend({
+    text: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      // postgres refuses the character in any text
+      .refine((text) => !text.includes('\0'), 'Must not contain a NUL character'),
+  })
+  .strict()
+
+const foundRowSchema = z
+  .object({
+    standing: positiveInt32,
+    region: leaderboardRegionSchema,
+    rating: nonnegativeInt32,
+    identity: leaderboardIdentitySchema,
+  })
+  .strict()
+
+export const leaderboardFindOutputSchema = z.array(foundRowSchema).max(leaderboardFindCount)
 
 const activityMetrics = {
   // place on the whole board by rating, as on the leaderboard
@@ -306,6 +344,8 @@ export const playerBoardRanksSchema = z
 
 export type LeaderboardIdentity = z.infer<typeof leaderboardIdentitySchema>
 export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>
+export type LeaderboardDayChange = z.infer<typeof dayChangeSchema>
+export type LeaderboardFindOutput = z.infer<typeof leaderboardFindOutputSchema>
 export type LeaderboardOutput = z.infer<typeof leaderboardOutputSchema>
 export type LeaderboardRecentActivityEntry = z.infer<typeof leaderboardRecentActivityEntrySchema>
 export type LeaderboardRecentActivityOutput = z.infer<typeof leaderboardRecentActivityOutputSchema>

@@ -91,7 +91,7 @@ describe('leaderboard page input', () => {
       page: 2,
     })
 
-    expect(leaderboardPageSize).toBe(30)
+    expect(leaderboardPageSize).toBe(50)
   })
 
   test('rejects a page size, an unknown board and a page out of range', () => {
@@ -115,6 +115,21 @@ describe('leaderboard contract', () => {
     expect(() => leaderboardPageInputSchema.parse({ bracket: '1v1', region: 'all', page: 1 })).toThrow()
     expect(() => leaderboardPageInputSchema.parse({ mode: 'solo_2v2', region: 'all', page: 1 })).toThrow()
     expect(() => leaderboardPageInputSchema.parse({ mode: '1v1', region: 'all', page: 1, extra: true })).toThrow()
+  })
+
+  test("takes a player's guild, their change over a day and the board's high number of games", () => {
+    const guild = { id: 7, name: 'Valhalla' }
+    const dayChange = { placesClimbed: -3, rating: 12, wins: 4, losses: 0 }
+    const identity = { type: 'one-vs-one-player' as const, player: { ...player, guild } }
+    const newcomer = { ...entries['1v1'][0], dayChange: null }
+    const output = { ...common, mode: '1v1' as const, highGames: 900, entries: [{ ...metrics, identity, dayChange }] }
+
+    expect(parseLeaderboardOutput(output)).toEqual(output)
+    expect(parseLeaderboardOutput({ ...output, entries: [newcomer] })).toEqual({ ...output, entries: [newcomer] })
+
+    const lostWins = { ...metrics, identity, dayChange: { ...dayChange, wins: -1 } }
+
+    expect(() => parseLeaderboardOutput({ ...output, entries: [lostWins] })).toThrow()
   })
 
   test('round-trips official same-account couch teams as distinct slots', () => {

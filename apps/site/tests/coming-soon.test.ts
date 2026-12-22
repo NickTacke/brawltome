@@ -14,8 +14,10 @@ function titleOf(head: unknown): string {
 describe('coming soon pages', () => {
   test('cover every rail item marked soon', () => {
     const soonPaths = railItems.filter(({ stage }) => stage === 'soon').map(({ to }) => to)
+    const comingSoonPaths = Object.keys(comingSoonFeatures).map((slug) => `/${slug}`)
 
-    expect(Object.keys(comingSoonFeatures).map((slug) => `/${slug}`)).toEqual(soonPaths)
+    expect(soonPaths).toEqual(['/learn', '/tournaments'])
+    expect(comingSoonPaths).toEqual(expect.arrayContaining(soonPaths))
   })
 
   test.each([

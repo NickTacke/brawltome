@@ -10,11 +10,13 @@ import { createStatisticsProcedures } from '../api/procedures'
 import { readLegendPicks } from '../api/read-legend-picks'
 import { statisticsModule } from '../index'
 import type { CollectedPlayer } from './season-legend-fixtures'
-import { insertCollectedRun, insertRefreshedPlayer, insertReset } from './season-legend-fixtures'
+import { insertCareer, insertCollectedRun, insertRefreshedPlayer, insertReset } from './season-legend-fixtures'
 
 const random = 2
 const bodvar = 3
 const cassidy = 4
+const orion = 5
+const unknownLegend = 9_999
 
 const lastSeasonStart = '2026-03-25T14:00:00.000Z'
 const lastSeason = '2026-04-10T12:00:00.000Z'
@@ -109,6 +111,7 @@ beforeAll(async () => {
   // neither is one of the players the shares are about
   await insertStandings(701, 50, { games: 9 })
   await insertStandings(801, 50, { rating: 1999 })
+  await insertStandings(901, 50, { region: 'MOON' })
 
   firstSeason = await readLegendPicks(database)
 
@@ -119,15 +122,36 @@ beforeAll(async () => {
   // the east coast has enough players this season, but nobody was seen in the last
   await insertCollectedRun(database, { region: 'US-E', players: crowd(8000, 400, cassidy, thisSeason) })
 
+  // played cassidy until the next run saw them on bodvar
+  await insertCollectedRun(database, { players: crowd(7000, 1, cassidy, seasonStart) })
+
+  // refreshed, but not since the season started
+  await insertRefreshedPlayer(database, {
+    brawlhallaId: 1,
+    observedAt: lastSeason,
+    legends: [{ legendId: bodvar, games: 10, wins: 6 }],
+  })
+
   // a quarter of the 400 moved to bodvar, and the 50 who are new play nothing else
   await insertCollectedRun(database, {
     players: [
       ...crowd(5000, 300, cassidy, thisSeason),
       ...crowd(5300, 100, bodvar, thisSeason),
       ...crowd(7000, 50, bodvar, thisSeason),
-      ...crowd(7100, 1, random, thisSeason),
+      {
+        brawlhallaId: 7100,
+        observedAt: thisSeason,
+        legends: [
+          { legendId: random, games: 10, wins: 6 },
+          { legendId: unknownLegend, games: 10, wins: 6 },
+          { legendId: orion, games: 0, wins: 0 },
+        ],
+      },
     ],
   })
+
+  // the runs collect careers too, and those say nothing about the season
+  await insertCareer(database, 5300, laterThisSeason)
 
   oneShort = await readLegendPicks(database)
 
@@ -155,7 +179,10 @@ beforeAll(async () => {
     brawlhallaId: 9500,
     rating: 1990,
     observedAt: thisSeason,
-    legends: [{ legendId: bodvar, games: 10, wins: 6 }],
+    legends: [
+      { legendId: bodvar, games: 10, wins: 6 },
+      { legendId: orion, games: 0, wins: 0 },
+    ],
   })
 
   // no longer on the ladder's top
@@ -248,20 +275,36 @@ describe('readLegendPicks', () => {
     expect(legendIn(withStored, 'bodvar').changes[0]).toMatchObject({ from: 0, to: 103 / 402 })
   })
 
-  test('leaves out what is not a legend', () => {
-    expect(answer?.legends.map(({ legendNameKey }) => legendNameKey).sort()).toEqual(['bodvar', 'cassidy'])
+  test.each([
+    ['a run', () => answer],
+    ['a refresh', () => withStored],
+  ])('leaves out what is not a legend, and legends without games in %s', (_source, read) => {
+    expect(
+      read()
+        ?.legends.map(({ legendNameKey }) => legendNameKey)
+        .sort(),
+    ).toEqual(['bodvar', 'cassidy'])
   })
 })
 
 describe('statistics.legendPicks', () => {
-  test('answers the site, and rejects callers from outside', async () => {
+  test('answers the site and keeps the answer for a while', async () => {
     const { legendPicks } = createStatisticsProcedures({ database, logger: silentLogger })
 
     expect(await call(legendPicks, undefined, internalCaller)).toEqual(withStored)
+
+    await insertStandings(9600, 1)
+
+    expect(await call(legendPicks, undefined, internalCaller)).toEqual(withStored)
+  })
+
+  test('rejects callers from outside', async () => {
+    const { legendPicks } = createStatisticsProcedures({ database, logger: silentLogger })
+
     await expect(call(legendPicks, undefined, outsideCaller)).rejects.toThrow()
   })
 
-  test('says which answer could not be read', async () => {
+  test('does not keep an answer it cannot give', async () => {
     const loggedEvents: string[] = []
     const logger = { ...silentLogger, error: (event: string) => void loggedEvents.push(event) }
     const { legendPicks } = createStatisticsProcedures({ database, logger })
@@ -271,10 +314,14 @@ describe('statistics.legendPicks', () => {
     await insertRefreshedPlayer(database, {
       brawlhallaId: 9001,
       observedAt: thisSeason,
-      legends: [{ legendId: 5, games: 10, wins: 11 }],
+      legends: [{ legendId: orion, games: 10, wins: 11 }],
     })
 
     await expect(call(legendPicks, undefined, internalCaller)).rejects.toThrow()
     expect(loggedEvents).toEqual(['statistics.legend_picks.read_failed'])
+
+    await database.sql`UPDATE players.ranked_legends SET wins = 6 WHERE brawlhalla_id = 9001`
+
+    expect(legendIn(await call(legendPicks, undefined, internalCaller), 'orion').players).toBe(1)
   })
 })
