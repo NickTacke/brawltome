@@ -1,3 +1,4 @@
+import { MAX_REPLAYS_PER_UPLOAD } from '@brawltome/contracts'
 import { UploadMinimalistic } from '@solar-icons/react'
 import type { ReactNode } from 'react'
 import type { MatchesPage } from '../matches-model'
@@ -41,9 +42,10 @@ export function HeadAction({ page }: HeadActionProps) {
   )
 }
 
-// a single file is gone before a count could be read. the count alone fits beside a phone's menu button
+// the count goes up by what the api takes at once, so an upload that fits in one go does without. the count alone fits
+// beside a phone's menu button
 function UploadProgress({ sentCount, totalCount }: Pick<ReplayUpload, 'sentCount' | 'totalCount'>) {
-  if (totalCount === 1) {
+  if (totalCount <= MAX_REPLAYS_PER_UPLOAD) {
     return 'Uploading…'
   }
 

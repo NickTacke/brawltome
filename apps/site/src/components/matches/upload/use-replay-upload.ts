@@ -3,6 +3,7 @@ import { uploadReplays } from '../../../server/replays'
 import { writeReplayForm } from './replay-form'
 import type { UploadRun, UploadState } from './upload-run'
 import { createUploadRun, noUpload } from './upload-run'
+import { warnBeforeClosing } from './warn-before-closing'
 
 export type ReplayUpload = UploadState & Pick<UploadRun, 'upload'>
 
@@ -16,16 +17,6 @@ function waitForRoom(): Promise<void> {
   return new Promise((resolve) => {
     setTimeout(resolve, waitForRoomMs)
   })
-}
-
-function askFirst(event: BeforeUnloadEvent): void {
-  event.preventDefault()
-}
-
-function warnBeforeClosing(): () => void {
-  window.addEventListener('beforeunload', askFirst)
-
-  return () => window.removeEventListener('beforeunload', askFirst)
 }
 
 // the tab's one upload. only an event in the browser starts it, so the server never has one to share between visitors
