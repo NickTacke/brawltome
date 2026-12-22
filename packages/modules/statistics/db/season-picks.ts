@@ -1,9 +1,24 @@
 import type { Database } from '@brawltome/foundation'
-import type { LadderPlayer } from '@brawltome/player'
+import type { LadderPlayer, SeasonPicks } from '@brawltome/player'
 import type { CheckedPlayer } from '../domain/season-picks-plan'
 import type { RankedEvidence } from '../source'
 
 type PicksRead = { startsAt: string; player: LadderPlayer; checkedAt: Date }
+
+// the picks of the season that started at from. rows seen after its end hold games of the next one, and a read without
+// legends must not hide what another source knows
+export function readStoredPicks(
+  database: Database,
+  { from, to }: { from: string; to: string },
+): Promise<SeasonPicks[]> {
+  return database.sql<SeasonPicks[]>`
+    SELECT brawlhalla_id AS "brawlhallaId", region, rating, observed_at AS "observedAt", legends
+    FROM statistics.season_picks
+    WHERE season_starts_at = ${from}
+      AND observed_at < ${to}
+      AND jsonb_array_length(legends) > 0
+  `
+}
 
 export function readCheckedPlayers(database: Database, startsAt: string): Promise<CheckedPlayer[]> {
   return database.sql<CheckedPlayer[]>`

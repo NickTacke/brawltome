@@ -32,22 +32,20 @@ A new season is only noticed some time after it started. Until then its first ga
 with fewer games on any legend never replaces an older one, but players the old season didn't have are added to it. So a
 reader has to leave out the rows of a season whose `observed_at` is after the next one started.
 
-`GET /legends/picks` doesn't read this table yet.
-
 ## The season's legends
 
-`GET /legends/picks` doesn't wait for a publication. It reads every player seen since the season started, from a run or
-from a profile refresh, whichever is newer, and answers for players from 2000 elo with at least ten games, next to how
-many of them the ladder holds. It starts at diamond because last season's runs hardly reached platinum in the big
-regions, and platinum players pick other legends:
+`GET /legends/picks` doesn't wait for a publication. It takes the players who stand on the ladder from 2000 elo with at
+least ten games, and reads the newest picks of each since the season started, from `season_picks`, a run or a profile
+refresh. It answers how many of them were seen next to how many the ladder holds. It starts at diamond because last
+season's runs hardly reached platinum in the big regions, and platinum players pick other legends:
 
 - **Picks**: the average player's share of games on the legend, so somebody who plays a lot doesn't count for more. The
   worldwide share weighs each region by its ladder, because some regions are collected far more fully than others. A
   region gets shares of its own from 400 players.
-- **Changes**: that share last season and now, among the players seen in both, whatever
-  their rating was then. Everybody of last season against everybody
-  now would also show who got to diamond first. Last season comes from its runs, because refreshes only keep a player's
-  newest one. Changes are left out while fewer than 400 players were seen in both, and a region needs 400 for its own.
+- **Changes**: that share last season and now, among the players seen in both, whatever their rating was then. Everybody
+  of last season against everybody now would also show who got to diamond first. Last season comes from `season_picks`
+  and the runs, because refreshes only keep a player's newest one. Changes are left out while fewer than 400 players
+  were seen in both, and a region needs 400 for its own.
 - **Win edge**: how much more the players of a legend win on it than over all their games. A plain win rate mostly says
   who plays the legend.
 - **Margins**: a change or an edge smaller than its margin can be chance.
