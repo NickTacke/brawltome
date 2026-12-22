@@ -15,9 +15,12 @@ import {
   readIndexSets,
   readStoreMaps,
   removeJobFiles,
+  uploadRounds,
   writeHave,
   writeStoreFile,
 } from './art-files'
+import { FileCache } from './file-cache'
+import { inParallel } from './in-parallel'
 import { isRecord, isStringArray } from './json'
 import type { ProcessPool } from './process-pool'
 
@@ -43,7 +46,7 @@ export type ArtRunnerDeps = {
   // the format of the pre-drawn sets the export draws, null when it draws none: the api then hands out no predraw job
   // and no set index
   setFormat: number | null
-  // bh-native processes left running while the export draws
+  // bh-native processes left running while the export draws a match without sets or warms a patch
   processesDuringArt: number
   renewEveryMs: number
   exportTimeoutMs: number
@@ -56,6 +59,10 @@ export type ArtRunnerDeps = {
   isPredrawChecked: boolean
   // the waits between tries of a file another attempt is uploading, or whose send got no answer
   uploadRetryDelaysMs: number[]
+  // how many art files are read or sent at once
+  transfersAtOnce: number
+  // how much of the art files it read the runner keeps in memory
+  cacheBytes: number
 }
 
 // one claimed job as it runs; leaseLost aborts once a renewal hears the lease is gone
@@ -102,7 +109,12 @@ function readExportPlan(stdout: string): ExportPlan | null {
 }
 
 export class ArtRunner {
-  constructor(private readonly deps: ArtRunnerDeps) {}
+  // the runner outlives its jobs, so the next match finds what this one read
+  private readonly cache: FileCache
+
+  constructor(private readonly deps: ArtRunnerDeps) {
+    this.cache = new FileCache(deps.cacheBytes)
+  }
 
   // claims one art job, exports its art and answers
   async runOnce(): Promise<'idle' | 'done'> {
@@ -236,7 +248,11 @@ export class ArtRunner {
 
     const outputArgs = ['--have', files.have, '--manifest', files.manifest]
     const renderArgs = ['render', gameFolder, files.line, files.store, ...outputArgs, ...setsArgs]
-    const rendered = await this.whileLimited(() => this.step(attempt, renderArgs))
+    const render = () => this.step(attempt, renderArgs)
+    // a render from sets took up to 1 GB when measured, and one that has to draw every player after all about 1.5 GB.
+    // either fits beside the game processes, and stopping them leaves replays one process until the others have
+    // started again, about 13 s
+    const rendered = isFromSets ? await render() : await this.whileLimited(render)
 
     if (rendered.kind === 'failure') {
       return rendered
@@ -263,7 +279,7 @@ export class ArtRunner {
       return false
     }
 
-    writeFileSync(files.index, await this.deps.art.readFile(job, job.setIndex))
+    writeFileSync(files.index, await this.readFile(job, job.setIndex))
 
     const refusal = this.setsRefusal(files.index, gameFolder)
 
@@ -496,13 +512,18 @@ export class ArtRunner {
   }
 
   private async download(job: ArtJob, paths: string[], store: string): Promise<void> {
-    for (const path of paths) {
-      writeStoreFile(store, path, await this.deps.art.readFile(job, path))
-    }
+    await inParallel(paths, this.deps.transfersAtOnce, async (path) => {
+      writeStoreFile(store, path, await this.readFile(job, path))
+    })
+  }
+
+  private readFile(job: ArtJob, path: string): Promise<Uint8Array> {
+    return this.cache.read(path, () => this.deps.art.readFile(job, path))
   }
 
   // sends what the export wrote that the bucket still lacks: a sheet shared with another match may be there already.
-  // only a path the export wrote is read, whatever the api answers
+  // only a path the export wrote is read, whatever the api answers. several go at once, but a file only after every
+  // file it may name is stored
   private async upload(attempt: Attempt, downloaded: string[]): Promise<void> {
     const { job, files } = attempt
     const downloadedPaths = new Set(downloaded)
@@ -510,8 +531,10 @@ export class ArtRunner {
     const writtenPaths = new Set(written)
     const missing = await this.deps.art.missing(job, written)
 
-    for (const path of missing.filter((path) => writtenPaths.has(path))) {
-      await this.sendFile(attempt, path)
+    const toSend = missing.filter((path) => writtenPaths.has(path))
+
+    for (const paths of uploadRounds(toSend)) {
+      await inParallel(paths, this.deps.transfersAtOnce, (path) => this.sendFile(attempt, path))
     }
   }
 
@@ -528,6 +551,8 @@ export class ArtRunner {
       const outcome = await this.deps.art.putFile(attempt.job, path, bytes)
 
       if (outcome === 'stored') {
+        this.cache.forget(path)
+
         return
       }
 
@@ -543,7 +568,8 @@ export class ArtRunner {
     }
   }
 
-  // drawing takes memory the game processes would otherwise use, so only a few of them run meanwhile
+  // drawing a match without sets or warming a patch takes memory the game processes would otherwise use, so only a
+  // few of them run meanwhile
   private async whileLimited<T>(work: () => Promise<T>): Promise<T> {
     try {
       // inside the try, so processes a limit that failed halfway already stopped start again
