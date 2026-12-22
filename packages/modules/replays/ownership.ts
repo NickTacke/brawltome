@@ -34,13 +34,16 @@ export async function owningUploads(
   return owners
 }
 
-// all inside the caller's transaction
+// all inside the caller's transaction. the match is updated before its uploads, the order a re-parse takes them in, so
+// neither waits on the other
 export async function settleUploads(
   transaction: TransactionSql,
   uploads: WaitingUpload[],
   owners: Set<string>,
   matchId: string,
 ): Promise<void> {
+  await notePlayedAt(transaction, owners, matchId)
+
   for (const upload of uploads) {
     if (owners.has(upload.id)) {
       await transaction`INSERT INTO replays.match_uploads (match_id, upload_id) VALUES (${matchId}, ${upload.id}) ON CONFLICT DO NOTHING`
@@ -53,6 +56,15 @@ export async function settleUploads(
       WHERE id = ${upload.id}
     `
   }
+}
+
+// the earliest time any of the match's uploads says: a copied or downloaded file only ever has a later one
+async function notePlayedAt(transaction: TransactionSql, owners: Set<string>, matchId: string): Promise<void> {
+  await transaction`
+    UPDATE replays.matches AS match SET played_at = least(match.played_at, owned.played_at)
+    FROM (SELECT min(played_at) AS played_at FROM replays.uploads WHERE id = ANY(${[...owners]}::uuid[])) AS owned
+    WHERE match.id = ${matchId} AND owned.played_at IS NOT NULL
+  `
 }
 
 export async function rejectWaitingUploads(sql: Sql | TransactionSql, digest: string, code: string): Promise<void> {

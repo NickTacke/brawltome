@@ -2,6 +2,7 @@ import type { Sql, TransactionSql } from '@brawltome/foundation'
 import { MAX_PENDING_PER_ACCOUNT, MAX_UPLOADS_PER_DAY } from './limits'
 import type { ReplaysDeps } from './model'
 import { owningUploads, settleUploads, waitingUploads } from './ownership'
+import { believedPlayedAt } from './played-time'
 import type { ReplayRejection } from './rejection'
 import { storedRejection } from './rejection'
 import type { ReplayFile, UploadFile } from './replay-files'
@@ -9,7 +10,7 @@ import { readReplayFile, storeReplayFile, trackReplayFile } from './replay-files
 
 export type { UploadFile } from './replay-files'
 
-type NamedFile = ReplayFile & { name: string }
+type NamedFile = ReplayFile & { name: string; playedAt: Date | null }
 
 export type UploadRejectionCode = 'too-large' | 'not-a-replay' | 'too-many-pending' | 'daily-limit' | 'not-your-match'
 
@@ -24,28 +25,41 @@ export type UploadOutcome = {
 // an upload never exports art
 type UploadDeps = Omit<ReplaysDeps, 'artStore'>
 
-type UploadInput = { accountId: string; isOperator: boolean; files: UploadFile[] }
+type UploadInput = {
+  accountId: string
+  isOperator: boolean
+  files: UploadFile[]
+  // when each file was last changed on the uploader's computer, in the order of the files
+  lastModifiedMs?: number[]
+}
 
 // stores each file once and queues one parse job per distinct file; one outcome per file, in order
 export async function uploadReplays(deps: UploadDeps, input: UploadInput): Promise<UploadOutcome[]> {
   const outcomes: UploadOutcome[] = []
 
   // one at a time, so each file's limit check sees the files before it
-  for (const file of input.files) {
-    outcomes.push(await uploadOne(deps, input, file))
+  for (const [index, file] of input.files.entries()) {
+    const playedAt = believedPlayedAt(input.lastModifiedMs?.[index], new Date())
+
+    outcomes.push(await uploadOne(deps, input, file, playedAt))
   }
 
   return outcomes
 }
 
-async function uploadOne(deps: UploadDeps, input: UploadInput, upload: UploadFile): Promise<UploadOutcome> {
+async function uploadOne(
+  deps: UploadDeps,
+  input: UploadInput,
+  upload: UploadFile,
+  playedAt: Date | null,
+): Promise<UploadOutcome> {
   const read = await readReplayFile(upload)
 
   if ('rejection' in read) {
     return rejected(upload.name, read.rejection)
   }
 
-  const file: NamedFile = { ...read.file, name: upload.name }
+  const file: NamedFile = { ...read.file, name: upload.name, playedAt }
   const { digest } = file
   const existing = await findUpload(deps.database.sql, input.accountId, digest)
 
@@ -180,8 +194,9 @@ async function recordUpload(
     await trackReplayFile(deps.objectStore, transaction, file)
 
     await transaction`
-      INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator)
-      VALUES (${input.accountId}, ${digest}, ${file.bytes.byteLength}, ${file.name.slice(0, 255)}, ${input.isOperator})
+      INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator, played_at)
+      VALUES (${input.accountId}, ${digest}, ${file.bytes.byteLength}, ${file.name.slice(0, 255)}, ${input.isOperator},
+        ${file.playedAt})
     `
 
     // a file that already has a match or an active job doesn't need another parse
