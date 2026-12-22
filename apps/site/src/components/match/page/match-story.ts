@@ -213,3 +213,8 @@ export function killingHitsOf({ opening, code, weapon }: StoryKo): StoryHit[] {
 
   return code === null ? [] : [{ code, weapon: weapon ?? '', damage: 0, offsetMs: 0, isTrue: false }]
 }
+
+// the KO an opening led to. one long after its last hit counts too, as nothing else took the stock
+export function koAfter({ kos }: MatchStory, { index }: StoryOpening): StoryKo | null {
+  return kos.find(({ lastOpening }) => lastOpening?.index === index) ?? null
+}

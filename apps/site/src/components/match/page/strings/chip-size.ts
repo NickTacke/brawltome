@@ -1,4 +1,3 @@
-import { formatDamage } from '../../match-format'
 import type { FollowUpNode } from './follow-up-node'
 import type { MeasureLabel, StrandSizes } from './strand-layout'
 
@@ -27,12 +26,7 @@ const gapPx = 8
 
 export function countOf(node: FollowUpNode, depth: number): string | null {
   // one try at a follow-up is one ribbon, landed or not
-  return depth === 0 || node.tries > 1 ? `${node.landed}/${node.tries}` : null
-}
-
-// what the whole string did on average, for a move that landed
-export function averageOf(node: FollowUpNode): string | null {
-  return node.landed > 0 ? formatDamage(node.stringDamage / node.landed) : null
+  return depth === 0 || node.tries > 1 ? `${node.landed} of ${node.tries}` : null
 }
 
 export function chipWidthOf(node: FollowUpNode, hasWeaponIcon: boolean): number {
@@ -40,8 +34,8 @@ export function chipWidthOf(node: FollowUpNode, hasWeaponIcon: boolean): number 
 }
 
 export const measureChip: MeasureLabel = (node, depth, hasWeaponIcon) => {
-  const beside = [averageOf(node), countOf(node, depth)].filter((text) => text !== null)
-  const besideWidth = beside.reduce((total, text) => total + gapPx + text.length * smallLetterPx, 0)
+  const count = countOf(node, depth)
+  const besideWidth = count === null ? 0 : gapPx + count.length * smallLetterPx
 
   return Math.ceil(chipWidthOf(node, hasWeaponIcon) + besideWidth + gapPx * 1.5)
 }

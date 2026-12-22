@@ -2,7 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { timelineFromReplay } from '@brawltome/replay-core'
 import { readSwings } from '../src/components/match/page/replay/swings'
-import { readDroppedFollowUps } from '../src/components/match/page/strings/dropped-follow-ups'
+import type { DroppedFollowUp } from '../src/components/match/page/strings/dropped-follow-ups'
+import { mostDroppedOf, readDroppedFollowUps } from '../src/components/match/page/strings/dropped-follow-ups'
 
 type Swing = { player: number; step: number; move: string; lengthSteps?: number; hitboxAfterSteps?: number }
 type Hit = { step: number; attacker: number; target: number; move: string; stunSteps: number; weapon?: string }
@@ -221,4 +222,13 @@ describe('a dropped follow-up', () => {
 
     expect(droppedIn([slight, sair(120), nlight], [slightHit, nlightHit])).toMatchObject([{ after: 'slight' }])
   })
+})
+
+test('the follow-up dropped most has every time it was, and the nearest wins when none was dropped more', () => {
+  const dropOf = (after: string, code: string, lateSteps: number) => ({ after, code, lateSteps }) as DroppedFollowUp
+  const [once, late, inTime] = [dropOf('dlight', 'nair', 0), dropOf('slight', 'rec', 4), dropOf('slight', 'rec', 1)]
+
+  expect(mostDroppedOf([once, late, inTime])).toEqual([inTime, late])
+  expect(mostDroppedOf([late, once])).toEqual([once])
+  expect(mostDroppedOf([])).toEqual([])
 })

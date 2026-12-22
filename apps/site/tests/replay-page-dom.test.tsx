@@ -128,15 +128,25 @@ describe('the match page with ?page=new', () => {
     await open(match, { casts: null, hitboxes: null, hurtboxes: null, launches: null, motion: null, stage: null })
 
     expect(container.querySelector('.btv canvas')).not.toBeNull()
-    // what was pressed isn't known
-    expect(hasSection('string-tree') || hasSection('weapons')).toBe(false)
+    // what was pressed isn't known, only what landed
+    expect(hasSection('weapons')).toBe(false)
+    expect(hasSection('string-tree')).toBe(true)
+    expect(container.textContent).not.toContain('All strings')
   })
 
   test('shows what was pressed and what followed in a replay that recorded it', async () => {
     await open(match)
 
     expect(hasSection('string-tree') && hasSection('weapons')).toBe(true)
-    expect(container.querySelectorAll('button[aria-label*=" then "]').length).toBeGreaterThan(0)
+    expect(container.querySelectorAll('button[aria-label$=" hits"]').length).toBeGreaterThan(0)
+
+    const allStrings = [...container.querySelectorAll('button')].find((button) => button.textContent === 'All strings')
+    const followed = () => container.querySelectorAll('button[aria-label*=" then "]').length
+
+    expect(followed()).toBe(0)
+
+    await act(async () => allStrings?.click())
+    expect(followed()).toBeGreaterThan(0)
   })
 
   test('keeps the place of what is read from the replay while that loads', async () => {
@@ -168,7 +178,8 @@ describe('the match page with ?page=new', () => {
     // only the time: no picture that never comes, and no damage read from nowhere
     expect(seekLine()?.textContent).toContain('0:00')
     expect(container.querySelector('canvas')).toBeNull()
-    expect(hasSection('string-tree') || hasSection('weapons')).toBe(false)
+    expect(hasSection('weapons')).toBe(false)
+    expect(hasSection('string-tree')).toBe(true)
   })
 
   test('leaves no room for pictures while the art fails to load', async () => {

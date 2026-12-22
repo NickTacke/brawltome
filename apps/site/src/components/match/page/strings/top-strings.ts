@@ -1,64 +1,52 @@
-import type { FollowUpNode } from './follow-up-node'
-import type { StringRun } from './string-run'
+import type { StoryHit } from '../match-story'
+import type { LandedString } from './landed-strings'
 
-// a string as a player writes it, with how often every move of it landed and what it did on average
+// the same moves in the same order, with every time they landed, the hardest first
 export type TopString = {
   key: string
-  weapon: string
-  codes: string[]
-  count: number
+  hits: StoryHit[]
+  // the most it did in one go
   damage: number
-  kos: number
-  // each time it happened
-  runs: StringRun[]
+  times: LandedString[]
 }
 
-function stringsUnder(node: FollowUpNode, before: FollowUpNode[]): TopString[] {
-  if (node.landed === 0) {
+function keyOf({ hits }: LandedString): string {
+  return hits.map(({ weapon, code }) => `${weapon}.${code}`).join('>')
+}
+
+function totalOf({ times }: TopString): number {
+  return times.reduce((total, { damage }) => total + damage, 0)
+}
+
+function groupByMoves(strings: LandedString[]): TopString[] {
+  const byMoves = new Map<string, LandedString[]>()
+
+  for (const string of strings) {
+    const key = keyOf(string)
+
+    byMoves.set(key, [...(byMoves.get(key) ?? []), string])
+  }
+
+  return [...byMoves].map(([key, landed]) => {
+    const times = landed.toSorted((left, right) => right.damage - left.damage)
+
+    return { key, hits: times[0]?.hits ?? [], damage: times[0]?.damage ?? 0, times }
+  })
+}
+
+// a player's best few: the one that did the most damage and the ones that did the most over the match, the hardest
+// first
+export function topStringsOf(strings: LandedString[], most: number): TopString[] {
+  const [hardest] = strings.toSorted((left, right) => right.damage - left.damage)
+
+  if (!hardest) {
     return []
   }
 
-  const path = [...before, node]
-  const deeper = node.children.flatMap((child) => stringsUnder(child, path))
+  const groups = groupByMoves(strings)
+  const first = groups.filter(({ times }) => times.includes(hardest))
+  const others = groups.filter((group) => !first.includes(group))
+  const kept = others.toSorted((left, right) => totalOf(right) - totalOf(left)).slice(0, most - 1)
 
-  // one move alone is a hit, not a string
-  if (path.length < 2) {
-    return deeper
-  }
-
-  const string = {
-    key: path.map((move) => move.key).join('>'),
-    weapon: path[0]?.weapon ?? node.weapon,
-    codes: path.map((move) => move.code),
-    count: node.landed,
-    damage: node.stringDamage / node.landed,
-    kos: node.kos,
-    runs: node.runs,
-  }
-
-  return [string, ...deeper]
-}
-
-function stringsOf(starters: FollowUpNode[]): TopString[] {
-  return starters.flatMap((starter) => stringsUnder(starter, []))
-}
-
-type TopStrings = { mostUsed: TopString | null; mostDamage: TopString | null }
-
-// the string landed most often, when one landed more than once, and the one that did the most damage. a longer
-// string holds its shorter ones, so of two with the same count the longer says more
-export function topStringsOf(starters: FollowUpNode[]): TopStrings {
-  const strings = stringsOf(starters)
-
-  const byCount = [...strings].sort(
-    (left, right) => right.count - left.count || right.codes.length - left.codes.length || right.damage - left.damage,
-  )
-
-  const mostUsed = byCount[0] && byCount[0].count > 1 ? byCount[0] : null
-
-  const byDamage = strings
-    .filter((string) => string.key !== mostUsed?.key)
-    .sort((left, right) => right.damage - left.damage || right.codes.length - left.codes.length)
-
-  return { mostUsed, mostDamage: byDamage[0] ?? null }
+  return [...first, ...kept.toSorted((left, right) => right.damage - left.damage)]
 }

@@ -1,18 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 import { matchPlayersOf } from '../src/components/match/match-players'
-import { landedAt } from '../src/components/match/page/clips/clip'
-import type { StoryKo, StoryOpening } from '../src/components/match/page/match-story'
+import { clipOfString, landedAt } from '../src/components/match/page/clips/clip'
 import { killingHitsOf, readMatchStory } from '../src/components/match/page/match-story'
-import type { MatchReplay } from '../src/components/match/page/replay/match-replay'
-import type { TeamHit } from '../src/components/match/page/replay/team-hits'
 import { readTeamHits } from '../src/components/match/page/replay/team-hits'
 import { costliestHabitOf, habitAnswer } from '../src/components/match/page/stats/costly-habits'
 import { punishOf } from '../src/components/match/page/stats/habit-punish'
-import { chanceCountOf, earlyKosOf, killDamage, readKillChances } from '../src/components/match/page/stats/kill-chances'
-import { rangeEndOf, readRangeRows } from '../src/components/match/page/stats/kill-range'
+import { killDamage, livedChancesOf } from '../src/components/match/page/stats/kill-chances'
 import { bestStringOf, readMatchNumbers } from '../src/components/match/page/stats/match-numbers'
-import { clipOfBest } from '../src/components/match/page/stats/NumberFigures'
-import { killDiOf, readStockEnds } from '../src/components/match/page/stats/stock-ends'
+import { readStockEnds } from '../src/components/match/page/stats/stock-ends'
 import { readTeamDamage } from '../src/components/match/page/stats/team-damage'
 import { readInsights, readTeamKoMatch } from './match-fixtures'
 
@@ -56,7 +51,7 @@ describe('the match in numbers', () => {
       { ...opening, target: 4, startMs: 5000, endMs: 6000, damage: 70 },
     ]
 
-    expect(bestStringOf({ ...story, openings }, 1)).toMatchObject({ opening, targets: [2, 4], damage: 110 })
+    expect(bestStringOf({ ...story, openings }, 1)).toMatchObject({ openings: openings.slice(0, 2), damage: 110 })
   })
 
   test('shows every move behind its damage, and one that hit both enemies once', () => {
@@ -92,7 +87,11 @@ describe('the match in numbers', () => {
       throw new Error('there is a best string')
     }
 
-    const clip = clipOfBest({ ...story, openings, kos: [] }, best)
+    const clip = clipOfString({ ...story, openings, kos: [] }, best)
+
+    if (!clip) {
+      throw new Error('a string has a clip')
+    }
 
     expect(clip).toMatchObject({ startMs: 1000, endMs: 2800, slots: [1, 2, 4], damage: 52 })
     expect([landedAt(clip, 1000), landedAt(clip, 1900), landedAt(clip, 2800)]).toEqual([1, 2, 3])
@@ -119,147 +118,49 @@ describe('the stocks', () => {
       { code: 'sair', weapon: 'Sword' },
     ])
   })
-
-  test('say how the player held the stick on the hit that sent them out', () => {
-    const [ko] = story.kos
-
-    if (!ko) {
-      throw new Error('the fixture has no KO')
-    }
-
-    const launch = { step: 101, victim: ko.victim, di: 'in' }
-
-    const replayOf = (launches: unknown) =>
-      ({ source: { startStep: 0, stepMs: 10, launches } }) as unknown as MatchReplay
-
-    const own = { ...ko, flightFromMs: 1000 }
-
-    expect(killDiOf(own, replayOf([{ ...launch, step: 50, di: 'out' }, launch]))).toBe('in')
-    expect(killDiOf(own, replayOf([{ ...launch, victim: 99 }]))).toBeNull()
-    expect(killDiOf(own, replayOf(null))).toBeNull()
-  })
 })
 
-describe('kill range', () => {
-  const rows = readRangeRows(players, story, [])
+describe('the kill chances a stock lived through', () => {
   const [opening] = story.openings
+  const [ko] = story.kos
+  const [player] = players
+  const stock = player?.insight.stocks[0]
 
-  if (!opening) {
-    throw new Error('the fixture has no opening')
+  if (!opening || !ko || !player || !stock) {
+    throw new Error('the fixture has no opening, KO or stock')
   }
 
-  const blocksOf = (openings: StoryOpening[], teamHits: TeamHit[] = [], kos: StoryKo[] = []) => {
-    const own = players.map((player) => ({
-      ...player,
-      insight: { ...player.insight, stocks: player.insight.stocks.slice(0, 1) },
-    }))
+  const past = { ...opening, target: player.slot, startMs: stock.startMs + 100, damageFrom: killDamage }
 
-    const read = readRangeRows(own, { ...story, openings, kos }, teamHits)
+  test('are the openings on it that began in kill range and did not take it', () => {
+    const early = { ...past, index: 0, damageFrom: killDamage - 1 }
+    const lived = { ...past, index: 1 }
+    const took = { ...past, index: 2 }
+    const later = { ...past, index: 3, startMs: stock.endMs }
+    const onOther = { ...past, index: 4, target: 99 }
+    const kos = [{ ...ko, opening: took, lastOpening: took }]
 
-    return read
-      .flatMap((row) => row.blocks)
-      .map(({ attacker, from, to, look }) => ({ attacker, from: Math.round(from), to: Math.round(to), look }))
-  }
-
-  const strike = (attacker: number, startMs: number, hits: Array<[offsetMs: number, damage: number]>) => ({
-    ...opening,
-    attacker,
-    target: 1,
-    startMs,
-    damageFrom: 0,
-    hits: hits.map(([offsetMs, damage]) => ({ code: 'nair', weapon: 'Sword', damage, offsetMs, isTrue: false })),
+    expect(livedChancesOf({ ...story, openings: [early, lived, took, later, onOther], kos }, stock)).toEqual([lived])
   })
 
-  test('marks an opening that began past it as lived, unless it took the stock', () => {
-    const [early, lived, took] = [
-      { ...strike(2, 100, [[0, 10]]), index: 0, damageFrom: killDamage - 1 },
-      { ...strike(2, 200, [[0, 10]]), index: 1, damageFrom: killDamage },
-      { ...strike(2, 300, [[0, 10]]), index: 2, damageFrom: killDamage },
-    ]
+  test.each(['duel-a', 'duel-b', 'doubles-a', 'doubles-b'] as const)('leave none out in %s', (name) => {
+    const read = readInsights(name)
+    const own = readMatchStory(read)
+    const lived = matchPlayersOf(read).flatMap((each) => readStockEnds(each, own).flatMap((end) => end.lived))
+    const chances = own.openings.filter(({ damageFrom }) => damageFrom >= killDamage)
+    const taken = chances.filter((chance) => own.kos.some(({ lastOpening }) => lastOpening === chance))
 
-    const kos = story.kos.slice(0, 1).map((ko) => ({ ...ko, opening: took, lastOpening: took }))
-
-    expect(blocksOf([early, lived, took], [], kos).map(({ look }) => look)).toEqual(['early', 'lived', 'took'])
+    expect(lived.length + taken.length).toBe(chances.length)
   })
 
-  test('stacks two openings at once hit by hit, with a teammate in between', () => {
-    const openings = [
-      strike(2, 100, [
-        [0, 10],
-        [300, 5],
-      ]),
-      strike(4, 200, [[0, 20]]),
-    ]
-
-    const teamHit: TeamHit = {
-      timeMs: 600,
-      lastMs: 600,
-      attacker: 3,
-      target: 1,
-      code: 'dair',
-      weapon: 'Axe',
-      damage: 7,
-      at: { x: 0, y: 0 },
-    }
-
-    expect(blocksOf(openings, [teamHit])).toEqual([
-      { attacker: 2, from: 0, to: 10, look: 'early' },
-      { attacker: 4, from: 10, to: 30, look: 'early' },
-      { attacker: 2, from: 30, to: 35, look: 'early' },
-      { attacker: 3, from: 35, to: 42, look: 'team' },
-    ])
-  })
-
-  test('has room for the stock that lived the longest', () => {
-    expect(rangeEndOf(rows)).toBeGreaterThan(Math.max(killDamage, ...rows.map((row) => row.endDamage)))
-  })
-
-  test('counts a chance as taken when it ended in the KO', () => {
-    const count = chanceCountOf(readKillChances(story))
-
-    expect(count.taken).toBeLessThanOrEqual(story.kos.length)
-    expect(count.chances).toBeGreaterThanOrEqual(count.taken)
-  })
-
-  test.each(['duel-a', 'duel-b', 'doubles-a', 'doubles-b'] as const)('explains every KO in %s', (name) => {
-    const own = readMatchStory(readInsights(name))
-
-    for (const { slot } of own.players) {
-      const kos = own.kos.filter(({ killer, isByTeammate }) => killer === slot && !isByTeammate)
-      const chances = readKillChances(own).filter(({ opening: from }) => from.attacker === slot)
-
-      expect(earlyKosOf(own, slot) + chanceCountOf(chances).taken).toBe(kos.length)
-    }
-  })
-
-  test('does not say someone lived when they went out long after the last hit', () => {
+  test('leave out the one they went out of long after its last hit', () => {
     const { insights: read, timeline } = readTeamKoMatch()
     const own = readMatchStory(read, readTeamHits(timeline))
-    const late = own.kos.find((ko) => ko.timeMs === 110_752)
+    const late = own.kos.find((each) => each.timeMs === 110_752)
+    const lived = matchPlayersOf(read).flatMap((each) => readStockEnds(each, own).flatMap((end) => end.lived))
 
     expect(late).toMatchObject({ opening: null, lastOpening: { attacker: 2, target: 3 } })
-
-    const blocks = readRangeRows(matchPlayersOf(read), own, readTeamHits(timeline)).flatMap((row) => row.blocks)
-    const last = blocks.find((block) => block.timeMs === late?.lastOpening?.startMs)
-
-    expect(last?.look).toBe('took')
-    expect(last?.clip).toMatchObject({ ko: late, endMs: 110_752, startMs: late?.lastOpening?.startMs })
-  })
-
-  test('has every opening in its place before the hits by teammates have arrived', () => {
-    const { insights: read, timeline } = readTeamKoMatch()
-    const own = readMatchStory(read)
-
-    for (const teamHits of [[], readTeamHits(timeline)]) {
-      const rows = readRangeRows(matchPlayersOf(read), own, teamHits)
-
-      for (const { startMs, attacker, target, damageFrom } of own.openings) {
-        const blocks = rows.filter(({ slot }) => slot === target).flatMap((row) => row.blocks)
-        const block = blocks.find(({ timeMs, attacker: by }) => timeMs === startMs && by === attacker)
-
-        expect(Math.abs((block?.from ?? 0) - damageFrom)).toBeLessThan(1)
-      }
-    }
+    expect(lived.some((each) => each === late?.lastOpening)).toBe(false)
   })
 })
 
@@ -274,7 +175,6 @@ describe('team damage', () => {
 
     expect(taken).toHaveLength(1)
     expect(taken[0]).toMatchObject({ hit: { attacker: 4, target: 3, timeMs: 38_464, code: 'nlight' }, ko })
-    expect(damage.find(({ player }) => player.slot === 4)?.kos).toEqual(ko ? [ko] : [])
 
     for (const { player, damage: dealt, moves } of damage) {
       expect(dealt).toBe(player.insight.oddities.friendlyDamage)

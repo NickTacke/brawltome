@@ -14,14 +14,11 @@ export type StrandSizes = {
   pitch: number
 }
 
-// how wide a move's name, count and damage are drawn; a starter (depth 0) and a move on another weapon show more
+// how wide a move's name and count are drawn; a starter (depth 0) and a move on another weapon show more
 export type MeasureLabel = (node: FollowUpNode, depth: number, hasWeaponIcon: boolean) => number
 
-// a link drawn whole was true, the target had no way out; a broken one landed but could have been dodged; a missed
-// one whiffed
-export type StrandKind = 'whole' | 'broken' | 'missed'
-
-export type Strand = { path: string; kind: StrandKind }
+// a try at a move that landed or missed
+export type Strand = { path: string; hasLanded: boolean }
 
 export type PlacedMove = {
   node: FollowUpNode
@@ -122,16 +119,8 @@ function bend(fromX: number, fromY: number, toX: number, toY: number): string {
 // a line goes on after a move's name only when the move landed
 function drawRun(drawing: Drawing, node: FollowUpNode, runStart: number, runEnd: number, ys: number[]) {
   for (const y of ys.slice(0, node.landed)) {
-    drawing.strands.push({ path: `M${runStart} ${y}H${runEnd}`, kind: 'whole' })
+    drawing.strands.push({ path: `M${runStart} ${y}H${runEnd}`, hasLanded: true })
   }
-}
-
-function linkKind(child: FollowUpNode, index: number): StrandKind {
-  if (index < child.trueLinks) {
-    return 'whole'
-  }
-
-  return index < child.landed ? 'broken' : 'missed'
 }
 
 // the strings that went no further bend down under the follow-ups and stop
@@ -139,7 +128,7 @@ function drawTail(drawing: Drawing, { node, fromX, fromYs }: Leaving, toX: numbe
   const ys = bundleYs(y, fromYs.length, drawing.sizes.pitch)
 
   for (const [index, fromY] of fromYs.entries()) {
-    drawing.strands.push({ path: bend(fromX, fromY, toX - nameGap, ys[index] ?? y), kind: 'whole' })
+    drawing.strands.push({ path: bend(fromX, fromY, toX - nameGap, ys[index] ?? y), hasLanded: true })
   }
 
   const kosBelow = node.children.reduce((sum, child) => sum + child.kos, 0)
@@ -164,7 +153,7 @@ function placeChildren(drawing: Drawing, leaving: Leaving) {
     for (const [index, childY] of childYs.entries()) {
       const path = bend(fromX, fromYs[taken + index] ?? childY, childX - nameGap, childY)
 
-      drawing.strands.push({ path, kind: linkKind(child, index) })
+      drawing.strands.push({ path, hasLanded: index < child.landed })
     }
 
     taken += child.tries

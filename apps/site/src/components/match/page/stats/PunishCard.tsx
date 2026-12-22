@@ -35,12 +35,14 @@ export function PunishCard({ moment, slot, story, replay }: PunishCardProps) {
         label={`Punished at ${momentClock(moment.timeMs)}`}
         className={`aspect-[2/1] ${picturePress}`}
       />
-      <span className="mt-2.5 flex items-start gap-2.5">
-        <span className="text-2xl leading-6 font-bold tracking-tight text-strong tabular-nums">
+      <span className="mt-2.5 flex items-start gap-3">
+        <span className="text-2xl leading-7 font-bold tracking-tight text-strong tabular-nums">
           {formatDamage(moment.costDamage)}
         </span>
-        <span className="min-w-0 flex-1">{opening ? <MoveChips hits={opening.hits} attacker={attacker} /> : null}</span>
-        <span className="text-[0.8125rem] leading-6 text-soft tabular-nums">{momentClock(moment.timeMs)}</span>
+        <span className="min-w-0 flex-1">
+          {opening ? <MoveChips hits={opening.hits} attacker={attacker} look="plain" /> : null}
+        </span>
+        <span className="text-sm leading-7 text-soft tabular-nums">{momentClock(moment.timeMs)}</span>
       </span>
     </button>
   )

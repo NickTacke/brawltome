@@ -2,14 +2,11 @@ import { describe, expect, test } from 'bun:test'
 import type { ReplayCast, ReplayTimelineInput } from '@brawltome/replay-core'
 import { matchPlayersOf } from '../src/components/match/match-players'
 import { clipOfSwing } from '../src/components/match/page/clips/clip'
-import type { MatchStory } from '../src/components/match/page/match-story'
 import { readMatchStory } from '../src/components/match/page/match-story'
 import type { Swings } from '../src/components/match/page/replay/swings'
 import { readSwings } from '../src/components/match/page/replay/swings'
 import { itemDamageOf, readUsedWeapons } from '../src/components/match/page/stats/move-uses'
-import { readInsights, readTeamKoMatch } from './match-fixtures'
-
-const story: MatchStory = { ...readMatchStory(readInsights('duel-a')), openings: [], kos: [] }
+import { readTeamKoMatch } from './match-fixtures'
 
 const players = [
   { slot: 1, side: 1 },
@@ -72,8 +69,18 @@ function swingsOf(source: ReplayTimelineInput, roster = players): Swings {
 }
 
 describe('the moves used', () => {
-  test('are every press by the weapon in hand, the one with the most damage first', () => {
-    const [sword, spear] = readUsedWeapons(swingsOf(timeline), story, 1)
+  test('of a weapon begin with the one that landed most, whatever its damage', () => {
+    const casts = [...(timeline.casts ?? []), castOf(400, 1, 'SwordAirSide')]
+    const [sword] = readUsedWeapons(swingsOf({ ...withEvents(hitOf(210, 'SwordAirSide', 1)), casts }), 1)
+
+    expect(sword?.moves.map(({ code, landed, uses }) => [code, landed, uses.length])).toEqual([
+      ['sair', 2, 3],
+      ['dlight', 1, 1],
+    ])
+  })
+
+  test('are every press by the weapon in hand, the one that landed most first, then the one with the most damage', () => {
+    const [sword, spear] = readUsedWeapons(swingsOf(timeline), 1)
 
     expect(sword?.moves.map(({ code, landed, uses, damage }) => [code, landed, uses.length, damage])).toEqual([
       ['dlight', 1, 1, 14],
@@ -87,7 +94,7 @@ describe('the moves used', () => {
     const second = hitOf(312, 'SwordDown', 6, 'Sword', 3)
 
     const usesWhenOut = (...kos: LooseEvent[]) =>
-      readUsedWeapons(swingsOf(withEvents(second, ...kos)), story, 1)
+      readUsedWeapons(swingsOf(withEvents(second, ...kos)), 1)
         .flatMap((weapon) => weapon.moves)
         .flatMap(({ code, uses }) => uses.flatMap((use) => (use.victims.length === 0 ? [] : [[code, ...use.victims]])))
 
@@ -117,7 +124,6 @@ describe('the moves used', () => {
 
     const used = readUsedWeapons(
       swingsOf({ ...timeline, casts, events, state: [{ slot: 1, animation: [], weapon }] }),
-      story,
       1,
     )
 
@@ -154,14 +160,11 @@ describe('the weapons of a real 2v2', () => {
   const swings = swingsOf(real, realStory.players)
 
   test.each([1, 2, 3, 4])('add up to what the insights say of player %d', (slot) => {
-    const used = readUsedWeapons(swings, realStory, slot)
+    const used = readUsedWeapons(swings, slot)
     const known = matchPlayersOf(insights).find((entry) => entry.slot === slot)?.player.weapons ?? []
     const uses = used.flatMap(({ moves }) => moves.flatMap((move) => move.uses))
     const kos = realStory.kos.filter((ko) => ko.killer === slot && !ko.isByTeammate)
-    const openings = realStory.openings.filter((opening) => opening.attacker === slot)
 
-    expect(openings.length).toBeGreaterThan(0)
-    expect(used.reduce((total, weapon) => total + weapon.openings, 0)).toBe(openings.length)
     expect(uses.flatMap((use) => use.victims)).toHaveLength(kos.length)
 
     for (const { weapon, damage } of known) {
@@ -172,7 +175,7 @@ describe('the weapons of a real 2v2', () => {
   })
 
   test('play each hit from its place in its opening', () => {
-    for (const { weapon, moves } of readUsedWeapons(swings, realStory, 2)) {
+    for (const { weapon, moves } of readUsedWeapons(swings, 2)) {
       for (const { code, uses } of moves) {
         for (const use of uses.filter(({ targets }) => targets.length > 0)) {
           const clip = clipOfSwing(realStory, { ...use, attacker: 2, code, weapon })

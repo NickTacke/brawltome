@@ -20,9 +20,14 @@ A clip is the stretch of the match a figure stands for: from just before the fir
 figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`, whose props make any button
 
 - open the one small player when it is pointed at or focused, and
-- play the clip in the replay at the top of the page when it is pressed, with a button there that leads back.
+- play the clip in the replay at the top of the page when it is pressed, with a button there that leads back and, for a
+  figure with several clips, a step to the next one.
 
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
 
-Marks look the same in every section (`stats/mark-look.ts`): in the colour of who hit, tinted for a hit, solid for one
-that took a stock, an outline for one past 150 that was lived through, and grey for a miss.
+Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
+a key. A section shows the few rows that matter most and keeps the rest behind "N more".
+
+The strings and the best string in the numbers are both read from the openings (`strings/landed-strings.ts`), so they
+agree. The trees behind "All strings" and the dropped follow-ups come from the replay's presses, and so do the moves; a
+match without its timeline leaves those out.

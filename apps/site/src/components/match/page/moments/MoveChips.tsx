@@ -8,6 +8,8 @@ type MoveChipsProps = {
   attacker: number | null
   // how many have landed in the replay, for the string being played
   landed?: number | null
+  // plain and large chips are only names, for a figure that says the damage in numbers
+  look?: 'sized' | 'plain' | 'large'
 }
 
 // a hit is as wide as its damage, down to what its name needs
@@ -26,22 +28,37 @@ function inOrder(hits: StoryHit[]): Array<{ hit: StoryHit; index: number }> {
   return hits.map((hit, index) => ({ hit, index }))
 }
 
+const rowLooks = {
+  sized: 'gap-y-1 max-lg:flex-nowrap max-lg:overflow-hidden',
+  plain: 'gap-1',
+  large: 'gap-1',
+}
+
+const chipLooks = {
+  sized: 'h-6 px-1.5 text-[0.8125rem]',
+  plain: 'h-7 px-2 text-sm',
+  large: 'h-9 px-3 text-base max-lg:h-8 max-lg:px-2.5 max-lg:text-[0.9375rem]',
+}
+
 // a string in the order it landed. hits the target could do nothing about are joined to the one before
-export function MoveChips({ hits, attacker, landed = null }: MoveChipsProps) {
+export function MoveChips({ hits, attacker, landed = null, look = 'sized' }: MoveChipsProps) {
   const colour = actorColour(attacker)
 
   return (
-    <span className="flex min-w-0 flex-wrap gap-y-1 max-lg:flex-nowrap max-lg:overflow-hidden">
+    <span className={`flex min-w-0 flex-wrap ${rowLooks[look]}`}>
       {inOrder(hits).map(({ hit, index }) => {
         const isNewWeapon = hit.weapon !== '' && hit.weapon !== hits[index - 1]?.weapon
-        const isJoined = index > 0 && hit.isTrue
+        const isApart = index > 0 && !hit.isTrue && look === 'sized'
         const isToCome = landed !== null && index >= landed
 
         return (
           <span
             key={index}
-            className={`flex h-6 shrink-0 items-center gap-1 px-1.5 text-[0.8125rem] leading-none font-semibold transition-[background-color,color] duration-100 ${isJoined || index === 0 ? '' : 'ml-1'} ${isToCome ? 'text-soft' : 'text-strong'}`}
-            style={{ background: fillOf(index, landed, colour), minWidth: `${hit.damage * remPerDamage}rem` }}
+            className={`flex shrink-0 items-center gap-1 leading-none font-semibold transition-[background-color,color] duration-100 ${chipLooks[look]} ${isApart ? 'ml-1' : ''} ${isToCome ? 'text-soft' : 'text-strong'}`}
+            style={{
+              background: fillOf(index, landed, colour),
+              minWidth: look === 'sized' ? `${hit.damage * remPerDamage}rem` : undefined,
+            }}
           >
             {isNewWeapon ? (
               <img src={weaponImageUrl(hit.weapon)} alt={weaponLabel(hit.weapon)} className="size-4 object-contain" />

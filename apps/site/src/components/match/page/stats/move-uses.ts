@@ -1,5 +1,4 @@
 import { timeAt } from '@brawltome/replay-core'
-import type { MatchStory } from '../match-story'
 import type { Blow } from '../replay/landings'
 import type { Swings } from '../replay/swings'
 import { koOfBlow } from '../strings/string-run'
@@ -19,9 +18,7 @@ export type UsedMove = { code: string; uses: MoveUse[]; landed: number; damage: 
 export type UsedWeapon = {
   weapon: string
   damage: number
-  // the openings that began with a hit of this weapon
-  openings: number
-  // the one that did the most damage first
+  // the one that landed most first
   moves: UsedMove[]
 }
 
@@ -66,12 +63,8 @@ function moveOf(code: string, pressed: Pressed[]): UsedMove {
   }
 }
 
-function countOpenings(story: MatchStory, slot: number, weapon: string): number {
-  return story.openings.filter((opening) => opening.attacker === slot && opening.hits[0]?.weapon === weapon).length
-}
-
 // everything a player pressed, by the weapon it was swung or thrown with, the one that did the most damage first
-export function readUsedWeapons(swings: Swings, story: MatchStory, slot: number): UsedWeapon[] {
+export function readUsedWeapons(swings: Swings, slot: number): UsedWeapon[] {
   const pressed = readPressed(swings, slot)
   const weapons = [...new Set(pressed.map((entry) => entry.weapon))]
 
@@ -81,11 +74,11 @@ export function readUsedWeapons(swings: Swings, story: MatchStory, slot: number)
 
     const moves = codes
       .map((code) => moveOf(code, withWeapon))
-      .toSorted((left, right) => right.damage - left.damage || right.uses.length - left.uses.length)
+      .toSorted((left, right) => right.landed - left.landed || right.damage - left.damage)
 
     const damage = moves.reduce((total, move) => total + move.damage, 0)
 
-    return { weapon, damage, openings: countOpenings(story, slot, weapon), moves }
+    return { weapon, damage, moves }
   })
 
   return used.toSorted((left, right) => right.damage - left.damage)
