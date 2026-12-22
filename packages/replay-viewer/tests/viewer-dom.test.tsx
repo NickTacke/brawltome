@@ -2207,25 +2207,57 @@ describe('the public viewer', () => {
     expect(askedFor(storedArt.manifestUrl)).toBe(2)
   })
 
+  // art that loads and has no legend in it
+  const emptyManifest = {
+    format: 3,
+    replay: 'a.replay',
+    patch: '11.02',
+    map: { id: 1, name: 'Shadowscar Landing', layout: 'maps/a.json' },
+    animations: [],
+    objectAnimations: [],
+    start: { from: 0, to: 0 },
+    sheetOrder: [],
+    players: {},
+    bytes: {},
+  }
+
+  const emptyMapFile = { format: 3, layout: { art: [] }, artAssets: {} }
+
+  test('trying again for a legend, after art that was there at once, leaves the match playing', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+
+    let answer: (url: string) => Response | Promise<Response> = (url) =>
+      Response.json(url === storedArt.manifestUrl ? emptyManifest : emptyMapFile)
+
+    answerWith((url) => answer(url))
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      ref: handle,
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+    act(() => handle.current?.play())
+    runFrames(3)
+
+    const stepBefore = stepOf(handle) ?? 0
+
+    answer = never
+    await act(async () => button('Try again').click())
+    runFrames(3)
+
+    // no moment with the level alone and no stopped clock: the portraits play on while the art is read again
+    expect(stepOf(handle)).toBeGreaterThan(stepBefore)
+    expect(statusText()).toContain('Loading legends')
+    // the button went, and the keyboard stays in the viewer
+    expect(document.activeElement).toBe(button('Pause'))
+  })
+
   test('players the art has nothing for keep their portrait, and the stage says so', async () => {
     const handle = createRef<ReplayViewerHandle>()
 
-    const manifest = {
-      format: 3,
-      replay: 'a.replay',
-      patch: '11.02',
-      map: { id: 1, name: 'Shadowscar Landing', layout: 'maps/a.json' },
-      animations: [],
-      objectAnimations: [],
-      start: { from: 0, to: 0 },
-      sheetOrder: [],
-      players: {},
-      bytes: {},
-    }
-
-    const mapFile = { format: 3, layout: { art: [] }, artAssets: {} }
-
-    answerWith((url) => Response.json(url === storedArt.manifestUrl ? manifest : mapFile))
+    answerWith((url) => Response.json(url === storedArt.manifestUrl ? emptyManifest : emptyMapFile))
 
     await show({
       replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
@@ -2284,5 +2316,60 @@ describe('the public viewer', () => {
 
     expect(asked).toEqual(['https://art.test/m.json', 'https://art.test/m.json'])
     expect(states).toEqual(['loading', 'failed', 'loading', 'failed'])
+  })
+
+  test('a picture of a moment is not whole while art of its legends is on its way', async () => {
+    const handle = createRef<ReplayViewerHandle>()
+    const canvas = document.createElement('canvas')
+    // a pack with no animation in it, as the art store writes one: "BHA3", no names, no animations
+    const emptyPack = () => new Response(new Uint8Array([0x42, 0x48, 0x41, 0x33, 0, 0, 0, 0]))
+    let sendTheRest: (response: Response) => void = () => {}
+
+    const theRest = new Promise<Response>((resolve) => {
+      sendTheRest = resolve
+    })
+
+    const emptyGroup = { format: 3, sheets: [], pieces: [], bones: {}, weapons: {} }
+
+    const legend = {
+      slot: 1,
+      name: 'Tule',
+      legend: { id: 3, name: 'Bodvar' },
+      art: ['art/11111111111111111111111111111111.json'],
+      startAnimations: [],
+    }
+
+    const look = { skin: 0, colorScheme: 0, weaponSkins: [] }
+    const player = { ...legend, look, start: 'anims/2222222222222222.bin', rest: 'anims/3333333333333333.bin' }
+    // player 1 runs, in an animation only the rest of the art can have
+    const manifest = { ...emptyManifest, animations: [['a__Animation', 'Run']], players: { '1': player } }
+
+    const files: Record<string, () => Response | Promise<Response>> = {
+      [storedArt.manifestUrl]: () => Response.json(manifest),
+      [`${storedArt.baseUrl}/art/11111111111111111111111111111111.json`]: () => Response.json(emptyGroup),
+      [`${storedArt.baseUrl}/anims/2222222222222222.bin`]: emptyPack,
+      [`${storedArt.baseUrl}/anims/3333333333333333.bin`]: () => theRest,
+    }
+
+    canvas.width = 320
+    canvas.height = 180
+    answerWith((url) => files[url]?.() ?? Response.json(emptyMapFile))
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt },
+      ref: handle,
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+
+    const isWholeBefore = handle.current?.drawStill(canvas, { step: 10 })
+
+    sendTheRest(emptyPack())
+    await act(() => Bun.sleep(5))
+
+    expect(isWholeBefore).toBe(false)
+    // art that never comes leaves a picture that is as whole as it gets
+    expect(handle.current?.drawStill(canvas, { step: 10 })).toBe(true)
   })
 })

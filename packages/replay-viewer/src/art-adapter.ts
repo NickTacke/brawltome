@@ -113,3 +113,12 @@ export interface ArtAdapter {
   // while paused. return a function that stops the calls
   subscribe?(redraw: () => void): () => void
 }
+
+// what the viewer's own art adds for itself
+export interface ViewerArt extends ArtAdapter {
+  // the same art for a picture of one moment on the page's own canvas: it says when art is still on its way, where
+  // the art of a match that plays never does
+  forStills?: ArtAdapter
+  // whether the level is drawn; until then the viewer keeps the map's picture under the canvas
+  hasStage?(): boolean
+}
