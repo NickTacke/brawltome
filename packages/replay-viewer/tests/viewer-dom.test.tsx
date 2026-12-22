@@ -1831,6 +1831,17 @@ describe('a stand-in for the art', () => {
     expect(handle.current?.drawStill(canvas, { step: 200 })).toBe(true)
   })
 
+  test('a frame of a clip is never held for a map or a portrait that is slow', () => {
+    const standIn: ViewerArt = { ...recordingArt().art, arePicturesComing: () => true }
+    const { handle } = render({ art: undefined, standIn })
+    const canvas = document.createElement('canvas')
+
+    canvas.width = 320
+    canvas.height = 180
+
+    expect(handle.current?.drawStill(canvas, { step: 200, isMoving: true })).toBe(true)
+  })
+
   test('keeps playing when the art fails, and says what the page gives it to say', async () => {
     const standIn = recordingArt()
     const failing = recordingArt({ preload: () => Promise.reject(new Error('art server down')) })

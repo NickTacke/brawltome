@@ -443,6 +443,10 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
 
     const isWhole = drawStill(canvas, { match, art, cameraView, onError }, options)
 
+    if (options.isMoving) {
+      return isWhole
+    }
+
     // a match starts without a map or a portrait that is slow, and a picture of it is drawn again once that is there
     return isWhole && !shown.drawn.arePicturesComing?.()
   })

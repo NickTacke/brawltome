@@ -13,6 +13,9 @@ export type StillOptions = {
   // false leaves out the bubbles at the edge for players out of view
   showBubbles?: boolean
   drawOverlay?: FrameInput['drawOverlay']
+  // true for one frame of something that plays on, such as a clip: a map or portrait that is slow never makes it a
+  // picture to draw again, since the next frame is drawn anyway
+  isMoving?: boolean
 }
 
 type StillSource = Pick<FrameInput, 'match' | 'art' | 'onError'> & { cameraView: Rect }

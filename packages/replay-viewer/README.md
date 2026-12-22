@@ -222,6 +222,7 @@ little later. It stays `false` while the canvas has no size. A match whose art f
 | `showPlayers: false` | the stage alone, for a `drawOverlay` that places the players itself |
 | `showBubbles: false` | no bubble at the edge for a player out of view |
 | `drawOverlay` | as on the viewer, for this picture |
+| `isMoving: true` | a frame of a clip you play yourself: a slow map or portrait no longer returns `false`, only the match's art does |
 
 ## Overlays
 
