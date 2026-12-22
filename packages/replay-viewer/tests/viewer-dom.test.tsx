@@ -2063,6 +2063,36 @@ describe('the public viewer', () => {
     expect(container.querySelector('.btv-state-line button')).toBeNull()
   })
 
+  test('try again where nothing can play yet hands the focus to the match once it is there', async () => {
+    const failed: ReplayAnswer = { state: 'failed', id: 'a', reason: 'parse-failed', match: lineupMatch }
+
+    answerWith(() => new Response('', { status: 404 }))
+    await show({ replay: failed, onRetry: () => {} })
+    button('Try again').focus()
+    await act(async () => button('Try again').click())
+
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch, timeline }, onRetry: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(document.activeElement).toBe(button('Play'))
+  })
+
+  test('the focus stays with a reader who went elsewhere on the page meanwhile', async () => {
+    const failed: ReplayAnswer = { state: 'failed', id: 'a', reason: 'parse-failed', match: lineupMatch }
+    const elsewhere = document.createElement('button')
+
+    document.body.append(elsewhere)
+    await show({ replay: failed, onRetry: () => {} })
+    await act(async () => button('Try again').click())
+    elsewhere.focus()
+
+    await show({ replay: { state: 'drawing', id: 'a', match: lineupMatch, timeline }, onRetry: () => {} })
+    await act(() => Bun.sleep(5))
+
+    expect(document.activeElement).toBe(elsewhere)
+    elsewhere.remove()
+  })
+
   test('src that is not found says so', async () => {
     answerWith(() => new Response('', { status: 404 }))
 

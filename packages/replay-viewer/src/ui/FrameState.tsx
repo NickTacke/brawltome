@@ -11,6 +11,8 @@ type FrameStateProps = {
   onRetry: () => void
   // the control bar says what a replay on its way waits for, so the stage needn't
   hasBar: boolean
+  // told when Try again took the keyboard's focus with it and nothing in the frame could take it
+  onFocusLost?: (viewer: Element) => void
 }
 
 function pictureOf(message: FrameMessage): CSSProperties | undefined {
@@ -19,7 +21,7 @@ function pictureOf(message: FrameMessage): CSSProperties | undefined {
   return url ? { backgroundImage: `url(${JSON.stringify(url)})` } : undefined
 }
 
-export function FrameState({ message, playerColors, onRetry, hasBar }: FrameStateProps) {
+export function FrameState({ message, playerColors, onRetry, hasBar, onFocusLost }: FrameStateProps) {
   const picture = pictureOf(message)
   const isPassing = message.isPassing ?? false
   // the map as the match will show it the next moment, so nothing changes but the players taking their places
@@ -36,7 +38,7 @@ export function FrameState({ message, playerColors, onRetry, hasBar }: FrameStat
             <button
               type="button"
               className="btv-button btv-raised"
-              onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry)}
+              onClick={(event) => retryKeepingFocus(event.currentTarget, onRetry, onFocusLost)}
             >
               Try again
             </button>

@@ -8,13 +8,27 @@ export type StageNoteContent = {
 }
 
 // the button goes once it is pressed, and the keyboard's focus with it, so the play button takes that: the viewer's
-// own keys keep working and the next tab starts in the bar
-export function retryKeepingFocus(button: HTMLElement, onRetry: () => void): void {
+// own keys keep working and the next tab starts in the bar. where nothing can play yet there is no button to take
+// it, and onNoFocus is told which viewer lost it
+export function retryKeepingFocus(
+  button: HTMLElement,
+  onRetry: () => void,
+  onNoFocus?: (viewer: Element) => void,
+): void {
   const viewer = button.closest<HTMLElement>('.btv')
+  const play = viewer?.querySelector<HTMLElement>('.btv-play:not(:disabled)')
 
   onRetry()
 
-  viewer?.querySelector<HTMLElement>('.btv-play:not(:disabled)')?.focus()
+  if (play) {
+    play.focus()
+
+    return
+  }
+
+  if (viewer) {
+    onNoFocus?.(viewer)
+  }
 }
 
 // isLate holds the line back for a wait that is usually over before it could be read

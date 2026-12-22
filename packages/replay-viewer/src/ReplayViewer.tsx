@@ -4,6 +4,7 @@ import type { ArtAdapter } from './art-adapter'
 import type { ArtFetch, ArtProgress } from './brawltome-art/art-options'
 import { askingOnce } from './brawltome-art/ask-once'
 import { brawltomeArtOver } from './brawltome-art/brawltome-art'
+import { useFocusReturn } from './hooks/use-focus-return'
 import type { PreloadState } from './hooks/use-preload'
 import { lateErrors } from './late-errors'
 import type { PlayerInfo } from './match'
@@ -222,6 +223,7 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
   const message = playable ? null : frameMessageOf(source, wait, retryByPage !== undefined)
   const hasFailed = source.status === 'answered' && source.answer.state === 'failed'
   const isCompact = useIsCompact(hasFailed && message?.canRetry === false)
+  const returnFocus = useFocusReturn(playable !== null)
 
   if (playable) {
     return <Player {...view} playable={playable} viewerRef={ref} onAskAgain={retry} playerColors={pageColors} />
@@ -247,6 +249,7 @@ function ReplayViewerWithRef(props: ReplayViewerProps, ref: Ref<ReplayViewerHand
       playerColors={pageColors}
       onRetry={(hasFailed && retryByPage) || retry}
       hasBar={hasBar}
+      onFocusLost={returnFocus}
     />
   ) : null
 
