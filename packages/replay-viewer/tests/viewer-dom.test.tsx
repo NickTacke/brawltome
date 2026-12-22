@@ -1779,6 +1779,42 @@ describe('a stand-in for the art', () => {
     expect(container.querySelectorAll('.btv-stage canvas')).toHaveLength(1)
   })
 
+  test('tells art that takes the match over from portraits, before it draws, so it can fade in over them', async () => {
+    const real = lateArt()
+    const calls: string[] = []
+    const drawPlayer = real.art.drawPlayer
+    const standIn = recordingArt().art
+    const { rerender } = render({ art: undefined, standIn, noteFor })
+
+    const art: ViewerArt = {
+      ...real.art,
+      takeOver: () => calls.push('take over'),
+      drawPlayer: (ctx, player) => {
+        calls.push('draw')
+
+        return drawPlayer(ctx, player)
+      },
+    }
+
+    rerender({ art, standIn, noteFor })
+    await real.arrive()
+
+    expect(calls.slice(0, 2)).toEqual(['take over', 'draw'])
+    expect(calls.filter((call) => call === 'take over')).toHaveLength(1)
+  })
+
+  test('tells art that is there as the match opens nothing of a takeover, as no portrait was shown', async () => {
+    const real = lateArt()
+    let takeOvers = 0
+    const art: ViewerArt = { ...real.art, takeOver: () => takeOvers++ }
+
+    render({ art, standIn: recordingArt().art, standInAfterMs: 1000, noteFor })
+    await real.arrive()
+    runFrames(2)
+
+    expect(takeOvers).toBe(0)
+  })
+
   test('holds back for art that may arrive at once, showing the level alone', async () => {
     const standIn = recordingArt()
     const real = lateArt()

@@ -557,9 +557,11 @@ describe('over a stand-in', () => {
 
   const idle = { index: 1, class: 'a__AnimationJaeyun', name: 'Idle', frame: 0 }
 
-  test('fades the art of a player in over their portrait, once', async () => {
+  test('fades the art of a player in over the portrait a stand-in left on the canvas, once', async () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)
+
+    art.takeOver?.()
 
     expect(art.drawPlayer(ctx(), playerDrawing())).toBe(true)
 
@@ -578,6 +580,45 @@ describe('over a stand-in', () => {
 
     expect(fades).toEqual([1, 0.25])
     expect(stoodIn).toEqual([])
+  })
+
+  test('a legend drawn first with no portrait on the canvas is there at once, as in a match that opens whole', async () => {
+    const { drawn, behind } = standIn()
+    const art = await loadedOver(behind)
+
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(drawnPlayers).toHaveLength(1)
+    expect(drawn).toEqual([])
+    expect(fades).toEqual([])
+  })
+
+  test('fades in over the portrait it drew itself the frame before', async () => {
+    const { behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(fades).toEqual([1])
+  })
+
+  test('a legend back after frames without them, as after a respawn, has no portrait to fade over', async () => {
+    const { behind } = standIn()
+    const art = await loadedOver(behind)
+
+    isPlayerDrawn = false
+    art.drawPlayer(ctx(), playerDrawing())
+    isPlayerDrawn = true
+    art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))
+    // a frame with the other player alone
+    art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))
+    art.drawPlayer(ctx(), playerDrawing({ slot: 2 }))
+    art.drawPlayer(ctx(), playerDrawing())
+
+    expect(fades).toEqual([])
   })
 
   test('keeps the portrait of a player whose sheet is still on its way, and holds no clock', async () => {
@@ -611,6 +652,7 @@ describe('over a stand-in', () => {
     const { drawn, stoodIn, behind } = standIn()
     const art = await loadedOver(behind)
 
+    art.takeOver?.()
     art.drawPlayer(ctx(), playerDrawing())
     nowMs += 400
     animationOnItsWay = 1
@@ -729,6 +771,7 @@ describe('over a stand-in', () => {
 
     // the match itself has not shown this player's art yet, so its own fade still starts from the portrait
     nowMs += 400
+    art.takeOver?.()
     art.drawPlayer(ctx(), playerDrawing())
 
     expect(fades).toEqual([1])
@@ -738,6 +781,7 @@ describe('over a stand-in', () => {
     const { drawn, behind } = standIn()
     const art = await loadedOver(behind)
 
+    art.takeOver?.()
     art.drawPlayer(ctx(), playerDrawing())
     nowMs += 400
     animationOnItsWay = 1
@@ -764,6 +808,7 @@ describe('over a stand-in', () => {
     const { drawn, behind } = standIn()
     const art = await loadedOver(behind)
 
+    art.takeOver?.()
     art.drawPlayer(ctx(), playerDrawing())
     nowMs += 400
     await art.preload?.(timeline, new AbortController().signal)

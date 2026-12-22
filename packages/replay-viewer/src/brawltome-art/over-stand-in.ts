@@ -44,6 +44,8 @@ function drawOne(ctx: CanvasRenderingContext2D, draw: () => Drawn | void): Drawn
 
 export type PlayersOver = {
   draw: (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, drawArt: DrawArt) => void
+  // the stand-in drew the frame that is on the canvas, so the players drawn next fade in over it
+  takeOver: () => void
   // a new match starts with every player on the stand-in again
   reset: () => void
 }
@@ -71,9 +73,28 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     onFading()
   }
 
+  // frames are told apart by a player being drawn a second time. a player fades in only over a stand-in that was on
+  // the canvas the frame before: one drawn first as a match opens, or after a respawn or a seek, has nothing to
+  // fade over
+  const drawnThisFrame = new Set<number>()
+  const stoodInFrame = new Map<number, number>()
+  let frame = 0
+  let tookOverFrame = -1
+
+  const isStandInShown = (slot: number) => stoodInFrame.get(slot) === frame - 1 || tookOverFrame === frame
+
   // since when each player has waited for art that is on its way, and whether anyone has for long
   const waits = new Map<number, { sinceMs: number; seenMs: number }>()
   let isLate = false
+
+  const startDraw = (slot: number) => {
+    if (drawnThisFrame.has(slot)) {
+      drawnThisFrame.clear()
+      frame += 1
+    }
+
+    drawnThisFrame.add(slot)
+  }
 
   const noteWaiting = (slot: number, isComing: boolean) => {
     const now = performance.now()
@@ -94,13 +115,16 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
   }
 
   const draw = (ctx: CanvasRenderingContext2D, drawing: PlayerDrawing, drawArt: DrawArt) => {
+    startDraw(drawing.slot)
+
     const before = arrived.get(drawing.slot)
     const drawn = drawOne(ctx, () => drawArt(drawing))
 
     noteWaiting(drawing.slot, drawn === 'coming')
 
     if (drawn === 'drawn') {
-      const now = { atMs: before?.atMs ?? performance.now(), pose: poseOf(drawing) }
+      const fadeFromMs = isStandInShown(drawing.slot) ? performance.now() : Number.NEGATIVE_INFINITY
+      const now = { atMs: before?.atMs ?? fadeFromMs, pose: poseOf(drawing) }
 
       arrived.set(drawing.slot, now)
       fadeStandInOut(ctx, drawing, now.atMs)
@@ -120,16 +144,26 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
       return
     }
 
+    stoodInFrame.set(drawing.slot, frame)
     standIn.art.drawPlayer(ctx, drawing)
+  }
+
+  const takeOver = () => {
+    drawnThisFrame.clear()
+    frame += 1
+    tookOverFrame = frame
   }
 
   const reset = () => {
     arrived.clear()
     waits.clear()
+    drawnThisFrame.clear()
+    stoodInFrame.clear()
+    tookOverFrame = -1
     isLate = false
   }
 
-  return { draw, reset }
+  return { draw, takeOver, reset }
 }
 
 // a picture of one moment, for the page's own canvas: nothing fades and nothing is remembered. false while the

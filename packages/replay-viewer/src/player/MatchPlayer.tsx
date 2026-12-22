@@ -16,10 +16,11 @@ import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
 import { useHasStage } from '../hooks/use-has-stage'
 import { useIdleControls } from '../hooks/use-idle-controls'
-import { useLatest } from '../hooks/use-latest'
+import { useIsomorphicLayoutEffect, useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import type { PreloadState } from '../hooks/use-preload'
+import type { ShownArt } from '../hooks/use-shown-art'
 import { useShownArt } from '../hooks/use-shown-art'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
@@ -371,6 +372,21 @@ function PlayerStage(props: PlayerStageProps) {
   )
 }
 
+// tells art that takes the match over from the stand-in, before its first frame is drawn, that the stand-in's players
+// are what is on the canvas
+function useTakeOver(shown: ShownArt): void {
+  const wasStandInRef = useRef(false)
+  const { drawn, isStandIn } = shown
+
+  useIsomorphicLayoutEffect(() => {
+    if (wasStandInRef.current && !isStandIn) {
+      drawn?.takeOver?.()
+    }
+
+    wasStandInRef.current = isStandIn
+  }, [drawn, isStandIn])
+}
+
 function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle>) {
   const { timeline, art, controls = true, keyboard = true } = props
   const rootRef = useRef<HTMLDivElement>(null)
@@ -404,6 +420,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
   const hasStage = useHasStage(drawingArt)
+
+  useTakeOver(shown)
 
   useArtStateReport(artState, props.onArtStateChange)
 

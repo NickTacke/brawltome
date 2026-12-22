@@ -335,6 +335,7 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
 
       return true
     },
+    takeOver: players.takeOver,
     forStills: { ...shared, drawPlayer: (ctx, drawing) => drawPlayerStill(ctx, standIn, drawing, legendOf(ctx)) },
   }
 }
