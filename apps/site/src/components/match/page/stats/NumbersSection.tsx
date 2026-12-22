@@ -1,28 +1,30 @@
 import { useMemo } from 'react'
 import { statLabel } from '../../../player/player-styles'
+import { LegendMark } from '../../LegendMark'
 import type { MatchPlayer } from '../../match-players'
 import type { MatchStory, StorySide } from '../match-story'
 import type { MatchNumbers, PlayerNumbers } from './match-numbers'
 import { readMatchNumbers } from './match-numbers'
-import { AccuracyFigure, BestFigure, DamageFigure, KosFigure, OpeningsFigure } from './NumberFigures'
-import { PlayerName } from './PlayerName'
+import { AccuracyFigure, BestFigure, DamageBar, KosFigure, OpeningsFigure } from './NumberFigures'
 import { sectionRoom } from './StatSection'
 
-const columns = 'sm:grid-cols-[9rem_minmax(0,1fr)_2.25rem_4.5rem_4.75rem_minmax(0,2.8fr)] sm:items-center sm:gap-x-4'
+const columns =
+  'sm:grid-cols-[minmax(0,1fr)_2.25rem_4.5rem_4.75rem_minmax(0,1.4fr)] sm:items-end sm:gap-x-5 xl:max-2xl:gap-x-4 2xl:grid-cols-[minmax(0,1.05fr)_2.25rem_4.5rem_4.75rem_minmax(0,1fr)]'
 
 const labels = ['Damage', 'KOs', 'Openings', 'Accuracy', 'Best string']
 
 type RowProps = { matchPlayer: MatchPlayer; numbers: PlayerNumbers; most: MatchNumbers['most']; story: MatchStory }
 
-function Row({ matchPlayer, numbers, most, story }: RowProps) {
+function Row({ matchPlayer: { player }, numbers, most, story }: RowProps) {
   return (
-    <div
-      className={`grid gap-x-3 gap-y-3 max-sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)_minmax(0,1.25fr)_minmax(0,1.2fr)] ${columns}`}
-    >
-      <div className="min-w-0 max-sm:col-span-4">
-        <PlayerName player={matchPlayer.player} />
+    <div className={`grid gap-x-3 gap-y-3 max-sm:grid-cols-3 ${columns}`}>
+      <div className="flex min-w-0 items-end gap-3 max-sm:col-span-3">
+        <LegendMark player={player} slot={player.slot} className="size-11 rounded-md" isDecorative />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate leading-tight font-bold text-strong">{player.name}</span>
+          <DamageBar numbers={numbers} most={most.damage} />
+        </span>
       </div>
-      <DamageFigure numbers={numbers} most={most.damage} />
       <KosFigure numbers={numbers} most={most.kos} story={story} />
       <OpeningsFigure numbers={numbers} most={most.openings} story={story} />
       <AccuracyFigure numbers={numbers} most={most.accuracy} />
@@ -35,11 +37,12 @@ type TeamProps = { rows: MatchNumbers['rows']; most: MatchNumbers['most']; story
 
 function Team({ rows, most, story }: TeamProps) {
   return (
-    <div className="grid min-w-0 content-start gap-y-3 max-sm:gap-y-6">
+    <div className="grid min-w-0 content-start gap-y-4 max-sm:gap-y-7">
       <div className={`grid max-sm:hidden ${columns} ${statLabel}`} aria-hidden="true">
-        <span />
         {labels.map((label) => (
-          <span key={label}>{label}</span>
+          <span key={label} className="first:pl-14">
+            {label}
+          </span>
         ))}
       </div>
       {rows.map(({ matchPlayer, numbers }) => (

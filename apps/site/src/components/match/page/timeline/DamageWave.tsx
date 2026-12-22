@@ -3,36 +3,62 @@ import { memo, useMemo } from 'react'
 import { LegendMark } from '../../LegendMark'
 import { slotColour } from '../../match-styles'
 import type { MatchStory } from '../match-story'
-import type { WaveBar, WaveKo } from './damage-wave'
-import { waveBarsOf, waveKosOf } from './damage-wave'
+import type { WaveColumn, WaveKo } from './damage-wave'
+import { waveKosOf, waveOf } from './damage-wave'
 
 // what is still to come is dim, and lit up to the playhead from the timeline's own --played
 const playedOnly: CSSProperties = { clipPath: 'inset(0 calc((1 - var(--played, 0)) * 100%) 0 0)' }
 
-function Bar({ bar }: { bar: WaveBar }) {
-  const place: CSSProperties = {
-    left: `${bar.from * 100}%`,
-    width: `max(${bar.length * 100}%, 5px)`,
-    height: `${bar.height * 50}%`,
-    background: slotColour(bar.attacker),
-  }
+// columns of an even width, so the line reads as one shape however the hits fell
+const wideCount = 120
+const narrowCount = 54
 
+function Column({ column, isUp }: { column: WaveColumn; isUp: boolean }) {
   return (
-    <span className={`absolute ${bar.isUp ? 'bottom-1/2 rounded-t-[2px]' : 'top-1/2 rounded-b-[2px]'}`} style={place} />
+    <span className={`flex min-w-0 flex-1 ${isUp ? 'flex-col-reverse' : 'flex-col'}`}>
+      <span
+        className={`flex min-h-[3px] flex-col overflow-hidden ${isUp ? 'rounded-t-[3px]' : 'rounded-b-[3px]'} ${column.parts.length > 0 ? '' : 'bg-white/15'}`}
+        style={{ height: `${column.height * 100}%` }}
+      >
+        {column.parts.map(({ slot, share }) => (
+          <span key={slot} style={{ height: `${share * 100}%`, background: slotColour(slot) }} />
+        ))}
+      </span>
+    </span>
   )
 }
 
-function Bars({ bars, className, style }: { bars: WaveBar[]; className?: string; style?: CSSProperties }) {
+function Half({ columns, isUp }: { columns: WaveColumn[]; isUp: boolean }) {
   return (
-    <span className={`absolute inset-0 ${className ?? ''}`} style={style}>
-      {bars.map((bar) => (
-        <Bar key={bar.key} bar={bar} />
+    <span className="flex flex-1 gap-[3px] max-lg:gap-0.5">
+      {columns.map((column) => (
+        <Column key={column.stretch} column={column} isUp={isUp} />
       ))}
     </span>
   )
 }
 
-// who went out, on a line down to when
+function Shape({ story, count, className }: { story: MatchStory; count: number; className: string }) {
+  const wave = useMemo(() => waveOf(story, count), [story, count])
+
+  const halves = (
+    <>
+      <Half columns={wave.up} isUp />
+      <Half columns={wave.down} isUp={false} />
+    </>
+  )
+
+  return (
+    <span className={`absolute inset-0 ${className}`}>
+      <span className="absolute inset-0 flex flex-col gap-0.5 opacity-50">{halves}</span>
+      <span className="absolute inset-0 flex flex-col gap-0.5" style={playedOnly}>
+        {halves}
+      </span>
+    </span>
+  )
+}
+
+// who went out, over the moment they did
 function KoFace({ mark }: { mark: WaveKo }) {
   return (
     <span
@@ -42,25 +68,23 @@ function KoFace({ mark }: { mark: WaveKo }) {
       <LegendMark
         player={mark.victim}
         slot={mark.victim.slot}
-        className="size-6 max-w-none rounded max-lg:size-5"
+        className="size-6 max-w-none rounded-md max-lg:size-5 max-lg:rounded"
         isDecorative
       />
-      <span className="w-0.5 flex-1" style={{ background: slotColour(mark.victim.slot) }} />
+      <span className="w-px flex-1 bg-strong" />
     </span>
   )
 }
 
 // the replay moves the playhead only, so this is drawn once
 export const DamageWave = memo(function DamageWave({ story }: { story: MatchStory }) {
-  const bars = useMemo(() => waveBarsOf(story), [story])
   const kos = useMemo(() => waveKosOf(story), [story])
 
   return (
     <span className="absolute inset-0" aria-hidden="true">
       <span className="absolute inset-x-0 inset-y-3">
-        <Bars bars={bars} className="opacity-55" />
-        <Bars bars={bars} style={playedOnly} />
-        <span className="absolute inset-x-0 top-1/2 h-px bg-ink" />
+        <Shape story={story} count={wideCount} className="max-lg:hidden" />
+        <Shape story={story} count={narrowCount} className="lg:hidden" />
       </span>
       {kos.map((mark) => (
         <KoFace key={mark.key} mark={mark} />

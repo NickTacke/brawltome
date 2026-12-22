@@ -101,7 +101,7 @@ export function MatchTimeline({ story, replay, time, onSeek }: MatchTimelineProp
       onKeyDown={onKeyDown}
       {...handlers}
     >
-      <div ref={trackRef} className="pointer-events-none relative h-32 max-lg:h-26">
+      <div ref={trackRef} className="pointer-events-none relative h-30 max-lg:h-26">
         <DamageWave story={story} />
         <span
           className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-strong"

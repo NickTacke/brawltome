@@ -35,19 +35,19 @@ function Big({ isMost, children }: { isMost: boolean; children: ReactNode }) {
 // most is the highest of all players, which stands out
 type OwnFigureProps = { numbers: PlayerNumbers; most: number }
 
-// the line is as long as the damage beside the most of the match
-export function DamageFigure({ numbers, most }: OwnFigureProps) {
+// the bar is as long as the damage beside the most of the match, and leaves the most its number's room
+export function DamageBar({ numbers, most }: OwnFigureProps) {
   const { damage, slot } = numbers
+  const share = damage / Math.max(most, 1)
 
   return (
-    <Figure label="Damage">
-      <Big isMost={damage === most}>{formatDamage(damage)}</Big>
-      {/* under the number on its own line, so it stands level with the others */}
+    <span className="flex items-center gap-2.5">
       <span
-        className="mt-1.5 -mb-2.5 block h-1"
-        style={{ width: `${(damage / Math.max(most, 1)) * 100}%`, background: slotColour(slot) }}
+        className="h-3 rounded-r-[3px]"
+        style={{ width: `calc((100% - 3.75rem) * ${share})`, background: slotColour(slot) }}
       />
-    </Figure>
+      <Big isMost={damage === most}>{formatDamage(damage)}</Big>
+    </span>
   )
 }
 
@@ -65,7 +65,7 @@ function CountFigure({ label, clips, most }: { label: string; clips: Clip[]; mos
       <button
         type="button"
         aria-label={`${label}: ${clips.length}`}
-        className={`-m-2 p-2 transition-[background-color] duration-100 hover:bg-white/[0.06] ${cardPress}`}
+        className={`-m-2 block p-2 transition-[background-color] duration-100 hover:bg-white/[0.06] ${cardPress}`}
         {...mark(clips)}
       >
         {number}
@@ -104,14 +104,14 @@ export function BestFigure({ numbers, most, story }: PlayedFigureProps) {
 
   if (!clip) {
     return (
-      <Figure label="Best string" className="max-sm:col-span-4">
+      <Figure label="Best string" className="max-sm:col-span-3">
         <Big isMost={false}>–</Big>
       </Figure>
     )
   }
 
   return (
-    <Figure label="Best string" className="max-sm:col-span-4">
+    <Figure label="Best string" className="max-sm:col-span-3">
       <button
         type="button"
         aria-label={`Best string, ${formatDamage(clip.damage)} at ${momentClock(clip.startMs)}`}

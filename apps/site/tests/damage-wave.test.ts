@@ -1,27 +1,33 @@
 import { describe, expect, test } from 'bun:test'
 import { readMatchStory } from '../src/components/match/page/match-story'
-import { waveBarsOf, waveKosOf } from '../src/components/match/page/timeline/damage-wave'
+import { waveKosOf, waveOf } from '../src/components/match/page/timeline/damage-wave'
 import { readInsights } from './match-fixtures'
+
+const count = 120
 
 describe.each(['duel-a', 'doubles-a'] as const)('the timeline of %s', (name) => {
   const story = readMatchStory(readInsights(name))
+  const wave = waveOf(story, count)
   const slotsOf = (index: number) => story.sides[index]?.players.map(({ slot }) => slot) ?? []
 
-  test('has every opening on the side of who landed it', () => {
-    const bars = waveBarsOf(story)
+  test('has the damage of each side on its own half', () => {
+    const slotsIn = (columns: typeof wave.up) => new Set(columns.flatMap(({ parts }) => parts.map(({ slot }) => slot)))
+    const [winners, losers] = [new Set(slotsOf(0)), new Set(slotsOf(1))]
 
-    expect(bars).toHaveLength(story.openings.length)
-    expect(bars.every(({ attacker, isUp }) => slotsOf(isUp ? 0 : 1).includes(attacker))).toBe(true)
+    expect([wave.up.length, wave.down.length]).toEqual([count, count])
+    expect(slotsIn(wave.up)).toEqual(winners)
+    expect(slotsIn(wave.down)).toEqual(losers)
   })
 
-  test('is tallest at the most damage and inside the match everywhere', () => {
-    const bars = waveBarsOf(story)
-    const most = Math.max(...story.openings.map(({ damage }) => damage))
-    const tallest = bars.find(({ height }) => height === Math.max(...bars.map((bar) => bar.height)))
+  test('stands between nothing and the top, with every part of a stretch counted', () => {
+    for (const { height, parts } of [...wave.up, ...wave.down]) {
+      expect(height).toBeLessThanOrEqual(1)
+      expect(height > 0).toBe(parts.length > 0)
 
-    expect(story.openings.find(({ index }) => index === tallest?.key)?.damage).toBe(most)
-    expect(tallest?.height).toBeCloseTo(1)
-    expect(bars.every(({ from, length }) => from >= 0 && length >= 0 && from + length <= 1.0001)).toBe(true)
+      if (parts.length > 0) {
+        expect(parts.reduce((sum, { share }) => sum + share, 0)).toBeCloseTo(1)
+      }
+    }
   })
 
   test('has everybody knocked out on the side that took the stock', () => {

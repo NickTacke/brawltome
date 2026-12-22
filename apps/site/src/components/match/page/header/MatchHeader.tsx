@@ -2,7 +2,6 @@ import type { MatchDetailContract, MatchInsights, SummaryPlayer } from '@brawlto
 import { DownloadMinimalistic } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
 import { WipBadge } from '../../../page-stage'
-import { smallCaps } from '../../../player/player-styles'
 import { LegendMark } from '../../LegendMark'
 import { queueName } from '../../queue-name'
 import type { MatchStory, StorySide } from '../match-story'
@@ -14,14 +13,17 @@ type MatchHeaderProps = {
   story: MatchStory
 }
 
-function PlayerLink({ player }: { player: SummaryPlayer }) {
+type SideProps = { side: StorySide; isLeft: boolean }
+
+// the picture stands on the score's side, so both teams face it
+function PlayerLink({ player, isLeft }: { player: SummaryPlayer; isLeft: boolean }) {
   return (
     <Link
       to="/player/$id"
       params={{ id: String(player.brawlhallaId) }}
-      className="group flex max-w-full min-w-0 items-center gap-2.5"
+      className={`group flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right' : ''}`}
     >
-      <LegendMark player={player} slot={player.slot} className="size-8 rounded-md" isDecorative />
+      <LegendMark player={player} slot={player.slot} className="size-9 rounded-md max-lg:size-8" isDecorative />
       <span className="min-w-0 leading-tight">
         <span className="block truncate font-bold text-strong group-hover:underline">{player.name}</span>
         <span className="block truncate text-[0.8125rem] text-soft">{player.legendName}</span>
@@ -30,11 +32,13 @@ function PlayerLink({ player }: { player: SummaryPlayer }) {
   )
 }
 
-function Side({ side }: { side: StorySide }) {
+function Side({ side, isLeft }: SideProps) {
   return (
-    <div className="flex min-w-0 items-center gap-5 max-lg:flex-col max-lg:items-start max-lg:gap-1.5 @max-[58rem]:flex-col @max-[58rem]:items-start @max-[58rem]:gap-1.5">
+    <div
+      className={`flex min-w-0 items-center gap-6 max-lg:flex-col max-lg:gap-1.5 @max-[64rem]:flex-col @max-[64rem]:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end @max-[64rem]:items-end' : 'max-lg:items-start @max-[64rem]:items-start'}`}
+    >
       {side.players.map((player) => (
-        <PlayerLink key={player.slot} player={player} />
+        <PlayerLink key={player.slot} player={player} isLeft={isLeft} />
       ))}
     </div>
   )
@@ -44,17 +48,15 @@ function Score({ story }: { story: MatchStory }) {
   const score = scoreOf(story)
 
   if (!score) {
-    return <h1 className="text-soft">vs</h1>
+    return <h1 className="px-5 text-soft">vs</h1>
   }
 
   return (
-    <h1 className="flex shrink-0 flex-col items-center leading-none">
-      <span className={`${smallCaps} text-record-win`}>Won</span>
-      <span className="text-2xl font-bold tracking-tight text-strong tabular-nums">
-        {score.won}
-        <span className="mx-1 text-soft">–</span>
-        <span className="text-soft">{score.lost}</span>
-      </span>
+    <h1 className="flex shrink-0 items-center gap-2.5 px-5 text-[2rem] leading-none font-bold tracking-tight tabular-nums max-lg:gap-2 max-lg:px-3.5 max-lg:text-2xl">
+      <span className="sr-only">Won</span>
+      <span className="text-record-win">{score.won}</span>
+      <span className="h-6 w-px bg-line max-lg:h-5" aria-hidden="true" />
+      <span className="text-soft">{score.lost}</span>
     </h1>
   )
 }
@@ -62,7 +64,7 @@ function Score({ story }: { story: MatchStory }) {
 // where and how it was played, as a player's name and legend are shown
 function Place({ insights }: { insights: MatchInsights }) {
   return (
-    <span className="min-w-0 leading-tight lg:text-right">
+    <span className="min-w-0 leading-tight">
       <span className="block truncate font-bold text-strong">{insights.summary.mapName}</span>
       <span className="block truncate text-[0.8125rem] text-soft">{queueName(insights)}</span>
     </span>
@@ -83,20 +85,24 @@ function DownloadLink({ match }: { match: MatchDetailContract }) {
   )
 }
 
-// who won, who played and where, in one line over the replay
+// who won and who played, round the score over the middle of the replay, with where it was on the left
 export function MatchHeader({ match, insights, story }: MatchHeaderProps) {
   const [winners, losers] = story.sides
 
   return (
     <header className="lg:@container">
-      <div className="flex min-h-16 items-center gap-6 px-6 py-2 max-lg:flex-wrap max-lg:gap-x-5 max-lg:gap-y-2 max-lg:px-4 max-lg:pt-0">
-        {winners ? <Side side={winners} /> : null}
-        <Score story={story} />
-        {losers ? <Side side={losers} /> : null}
-        <div className="flex min-w-min flex-1 items-center justify-end gap-4 max-lg:basis-full max-lg:justify-start">
-          <WipBadge isSmall />
+      <div className="grid min-h-16 items-center gap-x-6 gap-y-3 px-6 py-2 max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:px-4 max-lg:pt-0 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <div className="min-w-0 max-lg:row-start-2">
           <Place insights={insights} />
-          <span className="max-lg:ml-auto">{match.replay.available ? <DownloadLink match={match} /> : null}</span>
+        </div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center max-lg:col-span-2 max-lg:pr-10">
+          {winners ? <Side side={winners} isLeft /> : null}
+          <Score story={story} />
+          {losers ? <Side side={losers} isLeft={false} /> : null}
+        </div>
+        <div className="flex items-center justify-end gap-3">
+          <WipBadge isSmall />
+          {match.replay.available ? <DownloadLink match={match} /> : null}
         </div>
       </div>
     </header>
