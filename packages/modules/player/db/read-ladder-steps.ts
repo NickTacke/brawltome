@@ -2,6 +2,7 @@ import type { LadderModeContract } from '@brawltome/contracts'
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { ladderResetBy } from '../ranked/season-starts'
 
 // ten elo a step, so the last one starts at 2490
 export const ladderLowestRating = 200
@@ -16,7 +17,7 @@ const observationTables = {
   solo2v2: 'players.leaderboard_solo_queue_observations',
 } as const satisfies Record<LadderModeContract, string>
 
-// only the steps somebody stands on. a row observed before startsAt holds last season's standing
+// only the steps somebody stands on
 export function readLadderSteps(database: Database, mode: LadderModeContract, startsAt: string): Promise<LadderStep[]> {
   const { sql } = database
 
@@ -28,7 +29,7 @@ export function readLadderSteps(database: Database, mode: LadderModeContract, st
            sum(games)::int AS games,
            sum(wins)::int AS wins
     FROM ${sql(observationTables[mode])}
-    WHERE observed_at >= ${startsAt}
+    WHERE observed_at >= ${ladderResetBy(startsAt)}
       AND games > 0
       AND region = ANY(${[...rankedRegions]}::text[])
     GROUP BY 1, 2

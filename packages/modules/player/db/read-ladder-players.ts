@@ -1,6 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { ladderResetBy } from '../ranked/season-starts'
 
 type LadderFilter = { startsAt: string; ratingFloor: number; gamesFloor: number }
 type SampleFilter = LadderFilter & { ratingCeiling: number; playersByRegion: ReadonlyMap<RankedRegion, number> }
@@ -16,7 +17,7 @@ export function readLadderPlayers(
   return database.sql<LadderPlayer[]>`
     SELECT brawlhalla_id::int AS "brawlhallaId", region
     FROM players.leaderboard_ranked_observations
-    WHERE observed_at >= ${startsAt}
+    WHERE observed_at >= ${ladderResetBy(startsAt)}
       AND rating >= ${ratingFloor}
       AND games >= ${gamesFloor}
       AND region = ANY(${[...rankedRegions]}::text[])
@@ -35,7 +36,7 @@ export function sampleLadderPlayers(
       SELECT brawlhalla_id, region,
              row_number() OVER (PARTITION BY region ORDER BY md5(brawlhalla_id::text)) AS position
       FROM players.leaderboard_ranked_observations
-      WHERE observed_at >= ${startsAt}
+      WHERE observed_at >= ${ladderResetBy(startsAt)}
         AND rating >= ${ratingFloor}
         AND rating < ${ratingCeiling}
         AND games >= ${gamesFloor}

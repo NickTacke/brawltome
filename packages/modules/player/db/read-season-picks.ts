@@ -1,6 +1,7 @@
 import type { Database } from '@brawltome/foundation'
 import type { RankedRegion } from '@brawltome/game-data/ranked'
 import { rankedRegions } from '@brawltome/game-data/ranked'
+import { ladderResetBy } from '../ranked/season-starts'
 
 type PicksFilter = { startsAt: string; playerIds: number[] }
 type LadderFilter = { startsAt: string; ratingFloor: number; gamesFloor: number }
@@ -54,7 +55,7 @@ export async function countSeasonPlayers(
   const rows = await database.sql<Array<{ region: RankedRegion; players: number }>>`
     SELECT region, count(*)::int AS players
     FROM players.leaderboard_ranked_observations
-    WHERE observed_at >= ${startsAt}
+    WHERE observed_at >= ${ladderResetBy(startsAt)}
       AND rating >= ${ratingFloor}
       AND games >= ${gamesFloor}
       AND region = ANY(${[...rankedRegions]}::text[])
