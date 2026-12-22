@@ -142,6 +142,32 @@ describe.skipIf(!connectionString)('uploading replays', () => {
     expect(outcomes[20]).toMatchObject({ status: 'rejected', rejection: 'too-many-pending' })
   })
 
+  test('sending a refused file again counts toward the day’s uploads', async () => {
+    const accountId = await newAccount()
+    const replay = fakeReplay()
+    const send = () => upload(accountId, [{ name: 'again.replay', bytes: replay.bytes }])
+
+    await send()
+
+    await database.sql`
+      UPDATE replays.uploads SET status = 'rejected', rejection = '{"code":"patch-not-supported"}'
+      WHERE digest = ${replay.digest}
+    `
+
+    await database.sql`UPDATE replays.jobs SET status = 'completed' WHERE digest = ${replay.digest}`
+
+    expect((await send())[0]).toMatchObject({ status: 'queued' })
+
+    // as after 200 rounds of it
+    await database.sql`
+      INSERT INTO replays.jobs (digest, kind, status) SELECT ${replay.digest}, 'parse', 'completed' FROM generate_series(3, 200)
+    `
+
+    const [other] = await upload(accountId, [{ name: 'other.replay', bytes: fakeReplay().bytes }])
+
+    expect(other).toMatchObject({ status: 'rejected', rejection: 'daily-limit' })
+  })
+
   test('the 201st upload of the day is refused', async () => {
     const accountId = await newAccount()
 

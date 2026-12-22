@@ -185,14 +185,17 @@ async function findUpload(
   }
 }
 
+// a file sent again after a refusal keeps its upload, so today's are counted by the parses they started
 async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promise<UploadRejectionCode | null> {
   const [counts] = await sql<Array<{ pending: number; today: number }>>`
     SELECT
       (SELECT count(*)::int FROM replays.uploads AS upload
         WHERE upload.account_id = ${accountId} AND upload.status = 'queued') AS pending,
-      (SELECT count(*)::int FROM replays.uploads
-        WHERE account_id = ${accountId}
-          AND created_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS today
+      (SELECT count(*)::int FROM replays.uploads AS upload
+        LEFT JOIN replays.jobs AS job
+          ON job.digest = upload.digest AND job.kind = 'parse' AND job.created_at >= day.start
+        WHERE upload.account_id = ${accountId} AND upload.created_at >= day.start) AS today
+    FROM (SELECT date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS start) AS day
   `
 
   if ((counts?.pending ?? 0) >= MAX_PENDING_PER_ACCOUNT) {
