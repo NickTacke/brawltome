@@ -3,6 +3,7 @@ import type { Sql } from '@brawltome/foundation'
 import type { ArtHosts } from './art-addresses'
 import { artAddressesOf } from './art-addresses'
 import { queueMatchArt, queuePublicArt, raiseWaitingArt } from './art-queue'
+import { noteOpened } from './match-expiry'
 import type { ArtState, StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
@@ -56,9 +57,10 @@ async function currentArtOf(deps: ArtReadDeps, row: StoredMatchRow): Promise<Mat
   return artOf(row, current?.artState ?? row.artState, deps.artHosts)
 }
 
-// there is art to draw, and nobody has asked for it
+// there is art to draw, and nobody has asked for it. a match that gave up its line has nothing to draw until its file
+// is played again
 function isArtUnasked(deps: ArtReadDeps, row: StoredMatchRow): boolean {
-  return deps.artStore !== null && row.artState === 'none' && row.hasTimeline
+  return deps.artStore !== null && row.artState === 'none' && row.hasTimeline && row.timelineKey !== null
 }
 
 // a parse's art as it stands, queueing nothing: null while nobody has asked for it. published clients read null as
@@ -87,6 +89,8 @@ export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<M
     return noArt
   }
 
+  await noteOpened(deps.database.sql, row.digest, 'watched')
+
   return withoutEmptyAddresses(await artFor(deps, row))
 }
 
@@ -102,6 +106,8 @@ export async function readPublicParseArt(
   if (!row) {
     return noArt
   }
+
+  await noteOpened(deps.database.sql, row.digest, 'watched')
 
   if (!isArtUnasked(deps, row)) {
     return withoutEmptyAddresses(artOf(row, row.artState, deps.artHosts))

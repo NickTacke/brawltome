@@ -61,6 +61,7 @@ const matchDetail = {
   insights: null,
   art: { state: 'none' as const, manifestUrl: null, baseUrl: null },
   playbackPath: null,
+  isReading: false,
   timelinePath: null,
 }
 

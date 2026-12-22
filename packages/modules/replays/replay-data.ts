@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { findStoredLine } from './extracts'
 import type { PlayedLine } from './line'
 import { readReplayLine } from './line'
+import { noteOpened } from './match-expiry'
 import { resultOf, sideOf } from './match-result'
 import type { ReplaysDeps } from './model'
 import { readEvents } from './replay-events'
@@ -175,6 +176,8 @@ export async function readReplayData(
   if (!stored) {
     return null
   }
+
+  await noteOpened(deps.database.sql, digest, 'read')
 
   const line = await readStoredLine(deps.objectStore, stored.lineKey)
 

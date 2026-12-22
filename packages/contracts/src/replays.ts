@@ -124,6 +124,8 @@ export const matchDetailSchema = matchSummarySchema
     failedChecks: z.array(z.string()),
     players: z.array(matchPlayerSchema),
     replay: z.object({ available: z.boolean(), patch: z.string(), fileName: z.string() }).strict(),
+    // its timeline was deleted after nobody opened it for a while, and is being read from the replay file again
+    isReading: z.boolean(),
     // null for a match the page isn't designed for: anything but a stock 1v1 or 2v2 with a timeline
     insights: matchInsightsSchema.nullable(),
     art: matchArtSchema,

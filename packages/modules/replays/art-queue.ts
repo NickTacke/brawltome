@@ -46,7 +46,7 @@ export async function queueMatchArt(
     WITH queued AS (
       INSERT INTO replays.art_jobs (kind, match_id, patch, is_low_priority, is_public)
       SELECT 'match', id, patch, ${isPublic}::boolean, ${isPublic}::boolean FROM replays.matches
-      WHERE id = ${matchId} AND has_timeline
+      WHERE id = ${matchId} AND has_timeline AND timeline_key IS NOT NULL
       FOR UPDATE
       ON CONFLICT (kind, (coalesce(match_id::text, patch))) WHERE status IN ('pending', 'processing') DO NOTHING
       RETURNING match_id

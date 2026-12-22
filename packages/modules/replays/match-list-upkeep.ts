@@ -56,7 +56,7 @@ async function takeMatchesWithoutStrings(sql: Sql): Promise<string[]> {
     UPDATE replays.matches SET best_string_tried_at = clock_timestamp()
     WHERE id IN (
       SELECT id FROM replays.matches
-      WHERE merged_into IS NULL AND best_string_timeline_key IS DISTINCT FROM timeline_key
+      WHERE merged_into IS NULL AND timeline_key IS NOT NULL AND best_string_timeline_key IS DISTINCT FROM timeline_key
         AND (best_string_tried_at IS NULL OR best_string_tried_at <= clock_timestamp() - interval '1 hour')
       ORDER BY best_string_tried_at NULLS FIRST, parsed_at DESC, id
       LIMIT ${STRINGS_PER_RUN}

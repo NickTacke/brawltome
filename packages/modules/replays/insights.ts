@@ -35,15 +35,16 @@ export async function readMatchInsightsFor(deps: InsightsDeps, matchId: string):
 }
 
 export async function insightsOf(deps: InsightsDeps, match: InsightsMatch): Promise<MatchInsights | null> {
-  if (!match.timelineKey) {
-    return null
-  }
-
   const layoutPath = await layoutPathOf(deps, match)
   const stored = await storedInsights(deps.objectStore, match, layoutPath)
 
   if (stored !== 'missing') {
     return stored
+  }
+
+  // a match that gave up its line keeps the insights worked out before
+  if (!match.timelineKey) {
+    return null
   }
 
   const layout = layoutPath ? await readLayout(deps, layoutPath) : null

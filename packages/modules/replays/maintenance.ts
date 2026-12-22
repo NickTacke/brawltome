@@ -12,7 +12,7 @@ import { comparePatchesNewestFirst } from './patches'
 // deleted, whatever the dates say
 const KEPT_PATCHES = 2
 
-// a build never seen before queues a re-parse of every match whose file is kept; with an art bucket, a patch never
+// a build never seen before queues a re-parse of every match whose file and line are kept; with an art bucket, a patch never
 // warmed queues its warm job and a new art format re-exports the matches drawn in another
 export async function noteWorkerReport(
   deps: Pick<ReplaysDeps, 'database' | 'artStore'>,
@@ -83,6 +83,7 @@ async function queueReparses(transaction: TransactionSql, build: string): Promis
     FROM replays.matches AS match
     JOIN replays.replay_files AS file ON file.digest = match.digest
     WHERE file.deleted_at IS NULL AND match.merged_into IS NULL AND match.build <> ${build}
+      AND match.timeline_key IS NOT NULL
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
 }

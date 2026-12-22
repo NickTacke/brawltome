@@ -11,6 +11,7 @@ import type { PlayedLine } from './line'
 import { candidateKey, parseReplayLine, UnknownFormatError } from './line'
 import { noteListQueues } from './list-queue'
 import { cleanupIfDue, noteWorkerReport } from './maintenance'
+import { startMatchExpiry } from './match-expiry'
 import { startMatchListUpkeep } from './match-list-upkeep'
 import type { ReplaysDeps, WorkerReport } from './model'
 import type { WaitingUpload } from './ownership'
@@ -350,7 +351,8 @@ async function writeMatch(
       is_custom = excluded.is_custom, has_teams = excluded.has_teams, has_team_damage = excluded.has_team_damage,
       stocks = excluded.stocks, duration_ms = excluded.duration_ms, is_reliable = excluded.is_reliable,
       failed_checks = excluded.failed_checks, unchecked = excluded.unchecked, timeline_key = excluded.timeline_key,
-      has_timeline = excluded.has_timeline, best_string_tried_at = NULL
+      has_timeline = excluded.has_timeline, best_string_tried_at = NULL,
+      kept_until = greatest(replays.matches.kept_until, excluded.kept_until)
   `
 
   const bestStrings = await takeOutPlayers(transaction, matchId)
@@ -510,6 +512,7 @@ export function createReplayJobs(deps: ReplaysDeps): ReplayJobs {
   return {
     claim: (report) => {
       startMatchListUpkeep(deps)
+      startMatchExpiry(deps)
 
       return claimJob(deps, report)
     },

@@ -13,6 +13,7 @@ import { restoreParsedAt } from './migrations/0009-restore-parsed-at'
 import { addSetSwitch } from './migrations/0010-add-set-switch'
 import { addListFields } from './migrations/0011-add-list-fields'
 import { addLowPriority } from './migrations/0012-add-low-priority'
+import { addKeptUntil } from './migrations/0013-add-kept-until'
 
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
@@ -37,6 +38,7 @@ export * from './keys'
 export * from './limits'
 export { inspectReplayQueue, type ReplayQueueInspection } from './maintenance'
 export { createMatchArt, type MatchArt, type MatchArtFile } from './match-art'
+export { reviveMatch } from './match-expiry'
 export type { ReplaysDeps, WorkerReport } from './model'
 export type { ObjectStore } from './object-store'
 export { type PlaybackTimeline, trimPlaybackTimeline } from './playback'
@@ -65,6 +67,7 @@ const migrations = [
   addSetSwitch,
   addListFields,
   addLowPriority,
+  addKeptUntil,
 ] as const
 
 export const replaysModule = {

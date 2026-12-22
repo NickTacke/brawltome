@@ -77,6 +77,7 @@ const match: MatchDetailContract = {
   insights: null,
   art: { state: 'none', manifestUrl: null, baseUrl: null },
   playbackPath: null,
+  isReading: false,
   timelinePath: null,
 }
 

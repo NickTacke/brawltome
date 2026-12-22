@@ -80,6 +80,7 @@ describe('match detail', () => {
       insights: null,
       art,
       playbackPath: `/match/${earlierMatch.id}/playback/dev-1/1`,
+      isReading: false,
       timelinePath: `/match/${earlierMatch.id}/timeline/dev-1/5`,
     }
 
@@ -88,7 +89,7 @@ describe('match detail', () => {
 
   test('art without a bucket has no addresses', () => {
     const art = { state: 'none', manifestUrl: null, baseUrl: null }
-    const match = { ...earlierMatch, insights: null, art, playbackPath: null, timelinePath: null }
+    const match = { ...earlierMatch, insights: null, art, playbackPath: null, isReading: false, timelinePath: null }
 
     expect(matchDetailSchema.safeParse(match).success).toBe(true)
   })
@@ -99,6 +100,7 @@ describe('match detail', () => {
       insights: null,
       art: { ...art, state: 'exporting' },
       playbackPath: null,
+      isReading: false,
       timelinePath: null,
     }
 
@@ -201,7 +203,7 @@ describe('the fields a match list gained later', () => {
   })
 
   test('the match page is not sent them', () => {
-    const detail = { ...earlierMatch, insights: null, art, playbackPath: null, timelinePath: null }
+    const detail = { ...earlierMatch, insights: null, art, playbackPath: null, isReading: false, timelinePath: null }
     const withString = { ...detail, players: [{ ...player, bestString }] }
 
     expect(matchDetailSchema.safeParse(detail).success).toBe(true)

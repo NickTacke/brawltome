@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { findStoredLine } from './extracts'
 import { REPLAY_TIMELINE_TRIM, replayTimelineKey } from './keys'
 import { readReplayLine } from './line'
+import { noteOpened } from './match-expiry'
 import type { ReplaysDeps } from './model'
 import { readEvents } from './replay-events'
 import { gzipJson, readStoredLine } from './stored-json'
@@ -400,6 +401,8 @@ export async function readReplayTimeline(
   if (!stored) {
     return { status: 'not-done' }
   }
+
+  await noteOpened(deps.database.sql, digest, 'watched')
 
   const gzipped = await readTrimmedTimeline(deps, { digest, build: stored.build, lineKey: stored.lineKey })
 
