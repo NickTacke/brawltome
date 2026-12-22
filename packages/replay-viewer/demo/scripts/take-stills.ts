@@ -9,8 +9,8 @@ import { createServer } from 'vite'
 import type { OverlayName, ReplayAnswer } from '../../src'
 import { readReplayAnswer } from '../../src/source/replay-answer'
 
-// left, top and width are parts of the stage; the height follows, so a crop keeps the stage's shape
-type Crop = { left: number; top: number; width: number }
+// parts of the stage. without a height it follows the width, so a crop keeps the stage's shape
+type Crop = { left: number; top: number; width: number; height?: number }
 
 type Size = { width: number; height: number }
 
@@ -30,12 +30,18 @@ const stillsDirectory = fileURLToPath(new URL('../../../../apps/api/src/docs/ass
 const port = 3301
 const tabCount = 5
 const webpQuality = 0.82
+// a legend fades in over the tile that stood in for them
+const fadeInMs = 500
+const lateLineMs = 1000
 
 // the steps from 1907 on are one hit, so the overlays show the same moment
 const hitCrop: Crop = { left: 0.33, top: 0.38, width: 0.42 }
 
 // the middle of the stage, where the viewer says why there is no match yet
-const messageCrop: Crop = { left: 0.2, top: 0.2, width: 0.6 }
+const messageCrop: Crop = { left: 0.2, top: 0.15, width: 0.6 }
+
+// a replay that failed for good has a lower frame, which the players and the line fill
+const failedCrop: Crop = { left: 0.2, top: 0, width: 0.6, height: 1 }
 
 // the start of the bar, with some of the stage over it
 const barCrop: Crop = { left: 0, top: 0.5, width: 0.5 }
@@ -62,9 +68,9 @@ const stills: Record<string, Still> = {
   markers: { step: 2900, hasControls: true, crop: barCrop, demo: { markers: '1910:Axe hit,3592:KO:#e66767' } },
   buttons: { step: 3420, hasControls: true, crop: barCrop, demo: { buttons: '' } },
   colours: { step: 2900, hasControls: true, crop: barCrop, demo: { theme: 'cream' } },
-  parsing: { state: 'parsing', crop: messageCrop },
+  parsing: { state: 'parsing', crop: barCrop },
   drawing: { state: 'drawing', crop: messageCrop },
-  failed: { state: 'failed', crop: messageCrop },
+  failed: { state: 'failed', crop: failedCrop },
 }
 
 // the match is a real one, so the players get stand-in names
@@ -130,11 +136,16 @@ async function takeStill(page: Page, name: string, still: Still): Promise<Size> 
   await page.goto(addressOf(still))
 
   if (still.state) {
-    // the line a state shows, which a short wait holds back at first
-    await page.locator('.btv-state-line').waitFor()
+    // the line a state shows, on the stage or in the bar, which a short wait holds back at first
+    await page.locator('.btv-state-line, .btv-bar-note').first().waitFor()
     await page.waitForLoadState('networkidle')
+    await page.waitForTimeout(lateLineMs)
   } else {
     await page.locator('body[data-art="ready"] canvas').first().waitFor()
+    // the match is ready before the art of this step is, and says so until it is
+    await page.waitForLoadState('networkidle')
+    await page.locator('.btv-bar-note, .btv-note').first().waitFor({ state: 'detached' })
+    await page.waitForTimeout(fadeInMs)
   }
 
   if (still.isWholeStage) {
@@ -154,7 +165,7 @@ async function takeStill(page: Page, name: string, still: Still): Promise<Size> 
     x: box.x + box.width * crop.left,
     y: box.y + box.height * crop.top,
     width: box.width * crop.width,
-    height: box.height * crop.width,
+    height: box.height * (crop.height ?? crop.width),
   }
 
   const { bytes, size } = await toWebp(page, await page.screenshot({ clip }))

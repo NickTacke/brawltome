@@ -65,7 +65,7 @@ is ready:
 
 | `parsing` | `drawing` | `failed` |
 | --- | --- | --- |
-| ![The line "Reading replay" on an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
+| ![The line "Reading replay" in the bar, under an empty stage](https://api.brawltome.app/docs/stills/parsing.webp) | ![The map, length and players, over "Drawing the match"](https://api.brawltome.app/docs/stills/drawing.webp) | ![The map, length and players, over "Couldn't draw this match."](https://api.brawltome.app/docs/stills/failed.webp) |
 | the file is being read | the art is being made | why, with the players when known |
 
 A line that is usually gone within a moment, "Loading replay" and "Reading replay", shows only after 0.7 seconds. A
