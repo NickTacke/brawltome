@@ -48,7 +48,7 @@ function assetUrlIn(baseUrl: string): (path: string) => string {
 async function pictureStage(url: string, get: ArtFetch, signal: AbortSignal): Promise<StageArt> {
   const image = await imageAt(url, get, signal)
 
-  return { background: { image, width: image.width, height: image.height }, pieces: [] }
+  return { background: { image, width: image.width, height: image.height }, pieces: [], isMissingArt: false }
 }
 
 async function mapStage(map: StandInMap, stepMs: number, get: ArtFetch, signal: AbortSignal): Promise<StageArt> {

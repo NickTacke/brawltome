@@ -2510,6 +2510,40 @@ describe('the public viewer', () => {
     expect(statusText()).toBe('Loading legends 0%')
   })
 
+  test('names the map once the legends are there and only the map is on its way', async () => {
+    const { files, sendTheRest } = legendStore()
+
+    // the portraits play the match first, as they do once the art takes a while
+    answerWith((url) => files[url]?.() ?? never())
+    sendTheRest()
+
+    const drawing: ReplayAnswer = { state: 'drawing', id: 'a', match: lineupMatch, timeline }
+
+    await show({ replay: drawing })
+    await show({ replay: { state: 'ready', id: 'a', match: lineupMatch, timeline, art: storedArt } })
+    await act(() => Bun.sleep(5))
+
+    expect(statusText()).toBe('Loading the map')
+  })
+
+  test('a map that fails to load says so, and can be tried again', async () => {
+    const { files, sendTheRest } = legendStore()
+    const nobody = { ...timeline, positions: { ...timeline.positions, slots: [] } }
+
+    answerWith((url) => files[url]?.() ?? new Response('', { status: 404 }))
+    sendTheRest()
+
+    await show({
+      replay: { state: 'ready', id: 'a', match: lineupMatch, timeline: nobody, art: storedArt },
+      onError: () => {},
+    })
+
+    await act(() => Bun.sleep(5))
+
+    expect(statusText()).toContain("Some art didn't load")
+    expect(button('Try again')).not.toBeNull()
+  })
+
   test('a match that begins with a legend still waiting for their art keeps the loading note', async () => {
     const { files } = legendStore()
     const onlyFirst = timeline.positions.slots.filter((slot) => slot.slot === 1)

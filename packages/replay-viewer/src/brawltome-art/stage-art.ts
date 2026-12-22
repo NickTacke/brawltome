@@ -38,9 +38,11 @@ type StagePiece = Omit<MapPiece, 'file'> & { image: ImageBitmap }
 export type StageArt = {
   background: { image: ImageBitmap; width: number; height: number } | undefined
   pieces: StagePiece[]
+  // some of its images failed to load, so the level is drawn without them
+  isMissingArt: boolean
 }
 
-export const noStageArt: StageArt = { background: undefined, pieces: [] }
+export const noStageArt: StageArt = { background: undefined, pieces: [], isMissingArt: false }
 
 // releaseStageArt gives a level's images back; the level is never drawn again
 export function releaseStageArt(stage: StageArt): void {
@@ -232,7 +234,9 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
     return image ? [{ ...piece, image }] : []
   })
 
-  return { background, pieces }
+  const isMissingArt = images.size < urls.size || (wanted !== undefined && background === undefined)
+
+  return { background, pieces, isMissingArt }
 }
 
 // a piece is drawn from its top left and turned about that corner. a negative width or height mirrors it, and the

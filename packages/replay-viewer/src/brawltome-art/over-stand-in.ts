@@ -27,7 +27,6 @@ type Arrived = { atMs: number; pose: Pose }
 const arriveMs = 280
 // a sheet on its way is the usual start of a match. one that still isn't there after this is worth a word
 const lateMs = 2500
-const staleMs = 500
 
 const poseOf = ({ animation, weapon, look }: PlayerDrawing): Pose => ({ animation, weapon, look })
 
@@ -84,16 +83,19 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
   const isStandInShown = (slot: number) => stoodInFrame.get(slot) === frame - 1 || tookOverFrame === frame
 
   // since when each player has waited for art that is on its way, and whether anyone has for long
-  const waits = new Map<number, { sinceMs: number; seenMs: number }>()
+  const waits = new Map<number, { sinceMs: number; seenFrame: number }>()
   let isLate = false
   // a match that begins with a legend still waiting says so at once, with no gap after the first load's own note
   let hasBeenWhole = false
 
-  const isWaited = (now: number) => [...waits.values()].some((wait) => now - wait.seenMs < staleMs)
+  // counted in frames and not in time: a paused match draws one only when some of its art arrives
+  const isStillDrawn = (wait: { seenFrame: number }) => frame - wait.seenFrame <= 1
 
   const startDraw = (slot: number) => {
     if (drawnThisFrame.has(slot)) {
-      hasBeenWhole = hasBeenWhole || !isWaited(performance.now())
+      const wasWaited = [...waits.values()].some((wait) => wait.seenFrame === frame)
+
+      hasBeenWhole = hasBeenWhole || !wasWaited
       drawnThisFrame.clear()
       frame += 1
     }
@@ -103,9 +105,12 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
 
   const noteWaiting = (slot: number, isComing: boolean) => {
     const now = performance.now()
+    const before = waits.get(slot)
 
     if (isComing) {
-      waits.set(slot, { sinceMs: waits.get(slot)?.sinceMs ?? now, seenMs: now })
+      const sinceMs = before && isStillDrawn(before) ? before.sinceMs : now
+
+      waits.set(slot, { sinceMs, seenFrame: frame })
     } else {
       waits.delete(slot)
     }
@@ -113,9 +118,7 @@ export function playersOver(standIn: ArtStandIn, onFading: () => void): PlayersO
     // a player who is no longer drawn, knocked out while they waited, is not waiting for anything
     const lateAfterMs = hasBeenWhole ? lateMs : 0
 
-    const isLateNow = [...waits.values()].some(
-      (wait) => now - wait.seenMs < staleMs && now - wait.sinceMs >= lateAfterMs,
-    )
+    const isLateNow = [...waits.values()].some((wait) => isStillDrawn(wait) && now - wait.sinceMs >= lateAfterMs)
 
     if (isLateNow !== isLate) {
       isLate = isLateNow

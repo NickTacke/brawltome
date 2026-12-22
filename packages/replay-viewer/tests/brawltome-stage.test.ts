@@ -120,6 +120,13 @@ describe('loading the level', () => {
 
     expect(stage.pieces.map((part) => sourceOf(part.image))).toEqual(['art/aaa111.webp'])
     expect(isStageDrawn(stage)).toBe(true)
+    expect(stage.isMissingArt).toBe(true)
+  })
+
+  test('misses nothing when every image it can ask for arrived', async () => {
+    mapPieces = [piece(), piece({ file: 'Outside.png' })]
+
+    expect((await loadStage()).isMissingArt).toBe(false)
   })
 
   test('keeps the pieces when only the background fails', async () => {

@@ -252,15 +252,28 @@ function stageSourceOf(replay: Replay, stepMs: number): StageSource {
 }
 
 // the level's art, or none when it fails: the players still play over the viewer's background, and the failure goes
-// to onError
-async function loadStage(source: StageSource, options: BrawltomeArtOptions, signal: AbortSignal): Promise<StageArt> {
+// to onError. so does a level that is drawn without some of its images
+async function loadStage(
+  source: StageSource,
+  options: BrawltomeArtOptions,
+  signal: AbortSignal,
+  onStoppedShort: LoadHooks['onStoppedShort'],
+): Promise<StageArt> {
   try {
-    return await loadStageArt(source, options.fetch ?? fetch, signal)
+    const stage = await loadStageArt(source, options.fetch ?? fetch, signal)
+
+    if (stage.isMissingArt) {
+      onStoppedShort?.()
+      options.onError?.(new Error(`load every image of the level of ${options.manifestUrl}`))
+    }
+
+    return stage
   } catch (error) {
     if (signal.aborted || isAbort(error)) {
       throw error
     }
 
+    onStoppedShort?.()
     options.onError?.(new Error(`load the level of ${options.manifestUrl}`, { cause: error }))
 
     return noStageArt
@@ -300,7 +313,8 @@ function artOver(standIn: ArtStandIn | undefined, options: BrawltomeArtOptions):
     changes.notify()
 
     // the level loads after the players, so a map file that fails still leaves a match that plays
-    const loaded = await loadStage(stageSourceOf(art.replay, stepMsOf(timeline)), options, signal)
+    const source = stageSourceOf(art.replay, stepMsOf(timeline))
+    const loaded = await loadStage(source, options, signal, standIn?.onStoppedShort)
 
     stage = loaded
     changes.notify()
