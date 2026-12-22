@@ -49,6 +49,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
   const artStore = art?.store ?? null
   const artHosts = art?.hosts ?? null
   const { logger } = runtime
+
   const mapPictures = createMapPictures({
     sql: runtime.database.sql,
     artStore,
