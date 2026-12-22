@@ -1,15 +1,17 @@
 import { use, useMemo, useState } from 'react'
 import { statLabel } from '../../../player/player-styles'
-import { formatDamage } from '../../match-format'
+import { formatDamage, momentClock } from '../../match-format'
 import type { MatchPlayer } from '../../match-players'
 import type { Clip } from '../clips/clip'
-import { clipOfRun } from '../clips/clip'
+import { clipOfDrop, clipOfRun } from '../clips/clip'
 import { useClipMarks } from '../clips/clip-marks'
 import type { MatchStory, StoryHit } from '../match-story'
 import { MoveChips } from '../moments/MoveChips'
 import type { MatchReplay } from '../replay/match-replay'
 import { StillsContext } from '../replay/stills'
 import type { Swings } from '../replay/swings'
+import type { DroppedFollowUp } from '../strings/dropped-follow-ups'
+import { readDroppedFollowUps } from '../strings/dropped-follow-ups'
 import { landedStartersOf, readStarters } from '../strings/follow-up-tree'
 import type { StringRun } from '../strings/string-run'
 import type { TopString } from '../strings/top-strings'
@@ -82,15 +84,46 @@ function RibbonKey({ slot }: { slot: number }) {
   )
 }
 
+function DroppedList({ story, dropped }: { story: MatchStory; dropped: DroppedFollowUp[] }) {
+  const mark = useClipMarks()
+
+  return (
+    <div className="mt-8">
+      <h3 className={statLabel}>Dropped</h3>
+      <div className="mt-2 -ml-2.5 flex flex-wrap gap-x-2 gap-y-1">
+        {dropped.map((drop) => (
+          <button
+            key={drop.run.startMs}
+            type="button"
+            className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm transition-colors hover:bg-white/[0.06]"
+            {...mark([clipOfDrop(story, drop)])}
+          >
+            <span className="text-soft tabular-nums">{momentClock(drop.run.startMs)}</span>
+            <span className="font-semibold text-strong">
+              {drop.after} <span className="font-normal text-soft">&gt;</span> {drop.code}
+            </span>
+            <span className="text-soft">{drop.lateSteps > 0 ? `${drop.lateSteps}f late` : 'missed'}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function moreText(count: number): string {
   return count === 1 ? '1 more starter' : `${count} more starters`
 }
 
-type StringsProps = { story: MatchStory; swings: Swings; slot: number }
+type StringsProps = { story: MatchStory; replay: MatchReplay; swings: Swings; slot: number }
 
-function Strings({ story, swings, slot }: StringsProps) {
+function Strings({ story, replay, swings, slot }: StringsProps) {
   const [isWhole, setIsWhole] = useState(false)
   const starters = useMemo(() => landedStartersOf(readStarters(swings, slot)), [swings, slot])
+
+  const dropped = useMemo(
+    () => readDroppedFollowUps({ swings, hurtboxes: replay.timeline.hurtboxes }, slot),
+    [swings, replay, slot],
+  )
 
   const { mostUsed, mostDamage } = topStringsOf(starters)
 
@@ -137,14 +170,15 @@ function Strings({ story, swings, slot }: StringsProps) {
           onPress={() => setIsWhole(!isWhole)}
         />
       ) : null}
+      {dropped.length > 0 ? <DroppedList story={story} dropped={dropped} /> : null}
     </>
   )
 }
 
 type StringsSectionProps = { story: MatchStory; replay: MatchReplay | null; picked: MatchPlayer }
 
-// what followed each starter. it is read from the replay, so its place is kept while that loads, and it is left out when
-// there is none or one that recorded no casts
+// what followed each starter, and the follow-ups that should have landed. it is read from the replay, so its place is
+// kept while that loads, and it is left out when there is none or one that recorded no casts
 export function StringsSection({ story, replay, picked }: StringsSectionProps) {
   const { canDraw } = use(StillsContext)
   const { slot } = picked
@@ -157,7 +191,11 @@ export function StringsSection({ story, replay, picked }: StringsSectionProps) {
 
   return (
     <StatSection id="string-tree" title="Strings" side={<RibbonKey slot={slot} />}>
-      {swings ? <Strings key={slot} story={story} swings={swings} slot={slot} /> : <div className="h-96" />}
+      {replay && swings ? (
+        <Strings key={slot} story={story} replay={replay} swings={swings} slot={slot} />
+      ) : (
+        <div className="h-96" />
+      )}
     </StatSection>
   )
 }

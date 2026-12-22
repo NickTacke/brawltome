@@ -10,6 +10,8 @@ export type Press = {
   step: number
   // as players write it, such as `nlight`
   code: string
+  // the game's name for the cast that started it
+  move: string
   // the game's name for what it was swung or thrown with, such as `RocketLance`
   weapon: string
 }
@@ -35,6 +37,6 @@ export function readPresses(timeline: ReplayTimelineInput): Press[] {
       return []
     }
 
-    return [{ player, step, code, weapon: weaponAt(player, step, code === 'throw') }]
+    return [{ player, step, code, move, weapon: weaponAt(player, step, code === 'throw') }]
   })
 }
