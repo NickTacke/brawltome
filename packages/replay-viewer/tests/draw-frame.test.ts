@@ -61,6 +61,21 @@ describe('drawFrame', () => {
     expect(calls.map((call) => call.kind)).toEqual(['stage', 'object', 'player', 'player'])
   })
 
+  test('tells the stage the step, also between two', () => {
+    const steps: number[] = []
+
+    const art: ArtAdapter = {
+      ...recordingArt([]),
+      drawStage: (_, stage) => {
+        steps.push(stage.step)
+      },
+    }
+
+    drawFrame(frameAt(150.5, art))
+
+    expect(steps).toEqual([150.5])
+  })
+
   test('hands the adapter everything it needs to draw a player', () => {
     const calls: Call[] = []
 

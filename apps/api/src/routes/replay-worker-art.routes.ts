@@ -7,7 +7,7 @@ import type { Lease } from './replay-worker-requests'
 import { leaseOf, readBounded, workerReportSchema } from './replay-worker-requests'
 
 // after a match is stored the replay worker exports its art: it claims an art job, asks which files the art bucket
-// lacks, sends those one by one, then the manifest. a predraw job ends with its patch's set index instead, and a match
+// lacks, sends those, then the manifest. a predraw job ends with its patch's set index instead, and a match
 // job waiting for its patch's sets is put back for later. mounted under the parse routes, so their token check covers
 // these
 

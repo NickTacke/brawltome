@@ -11,9 +11,11 @@ With the brawlhalla-anims export bundle mounted, one more loop draws art. It cla
 `/internal/replays/art`, runs the bundle's `export.ts plan` on the match's line, asks the api which of the planned
 files the art bucket lacks, downloads the art groups and map file it has (the render reads them), then runs `render`
 for the rest. A warm job runs `warm` for a whole patch instead. Every new file goes up through the api, sheets and
-packs first and map files last, since the api refuses a map file before the sheets it names; then the manifest. While
-the export draws a match or warms a patch, only `REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export
-has the memory. The worker never holds storage keys.
+packs first and map files last, since the api refuses a map file before the sheets it names; then the manifest. Files
+are read and sent eight at once, as each spends about 0.2 s waiting for the bucket, and the last 100 MB read stay in
+memory, as matches share most of them. While the export draws a match without sets or warms a patch, only
+`REPLAY_PROCESSES_DURING_ART` bh-native processes run, so the export has the memory. The worker never holds storage
+keys.
 
 With a bundle that has `render --sets`, `predraw merge` and effects drawn ahead (brawlhalla-anims a6915aa or
 later), the worker reports the sets' format with each claim, and the api hands it two more things:
@@ -31,7 +33,8 @@ later), the worker reports the sets' format with each claim, and the api hands i
   path. The worker downloads it and runs `plan --sets` and `render --sets`, which name the players' sets instead of
   drawing them. If the bucket lacks one of the sets, the job goes back for ten minutes instead. Otherwise the worker
   downloads the sets' files, not their sheets, which the render reads to cut each set down to what the match draws.
-  Without an index the match is drawn as before.
+  That render took up to 1 GB when measured, so every bh-native process keeps running. Without an index the match is
+  drawn as before.
 - The export refuses an index of another set format, or one named from another `BrawlhallaAir.swf` than the game
   folder's, and that would fail the match for good. So the worker checks both first, and on a mismatch logs why and
   draws the match as without an index.
@@ -45,7 +48,7 @@ later), the worker reports the sets' format with each claim, and the api hands i
 | `REPLAY_WORK_DIR` | `/work` |
 | `REPLAY_NEWEST_PROCESSES` / `REPLAY_PREVIOUS_PROCESSES` | `3` / `1`; each takes about 1.5 GB |
 | `REPLAY_ANIMS_PATH` | `/opt/anims/current`, the export bundle; art is off without its `scripts/export.ts` |
-| `REPLAY_PROCESSES_DURING_ART` | `1`, the bh-native processes left running while the export draws a match or warms a patch |
+| `REPLAY_PROCESSES_DURING_ART` | `1`, the bh-native processes left running while the export draws a match without sets or warms a patch |
 | `REPLAY_ART_WARM_TIMEOUT_MS` | `3600000`; a plan or render is stopped after 15 minutes, a warm after this |
 | `REPLAY_ART_PREDRAW_TIMEOUT_MS` | `43200000`, for `predraw name` and for all parts of `predraw draw` each |
 | `REPLAY_PREDRAW_CHECK` | off; `1` runs `predraw draw --check`, which leaves out a set further than its limit from the look baked in |

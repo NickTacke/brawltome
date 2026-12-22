@@ -11,14 +11,19 @@ import { withoutNulCharacters } from '../domain/source-values'
 import type { ClanWeeklySnapshotPayload } from './clan-weekly-snapshot-contract'
 import { clanWeeklySnapshotContract } from './clan-weekly-snapshot-contract'
 import type { ClanSource } from './refresh-clan'
+import { markAdmissionFailures } from './source-admission'
 import { ClanWeeklySnapshotSourceDown, ClanWeeklySnapshotYield, decideSnapshotFailure } from './weekly-snapshot-failure'
 import type { GuildStatsFetcher } from './weekly-snapshot-fetch'
-import { fetchGuildStats, markAdmissionFailures } from './weekly-snapshot-fetch'
+import { fetchGuildStats, fetchGuildStatsOnce } from './weekly-snapshot-fetch'
 
 export const defaultClanWeeklySnapshotSliceGuilds = 100
 
-// guilds in a row that fail every retry before the run takes V1 to be down and waits. each has failed three calls
-// over about 2.5 s, so five in a row is 15 failed calls: a 1% error rate or a few broken guilds won't get there
+// a slice ends at the first guild that answers after this long. it leaves room for one drop-out before the worker's
+// 55 s to drain are over, since a slice that a deploy cuts off costs the run an attempt
+export const clanWeeklySnapshotSliceLimitMs = 20_000
+
+// guilds in a row that fail every retry before the run takes V1 to be down and waits. each has failed four calls
+// over about 32 s, so five in a row is 20 failed calls: a short drop-out or a few deleted guilds won't get there
 export const clanWeeklySnapshotOutageGuilds = 5
 
 // how long the run waits out guilds failing in a row before it takes them for broken guilds instead. Brawlhalla's
@@ -58,6 +63,7 @@ type SliceProgress = {
   storedGuilds: number
   skippedGuilds: number
   failedGuilds: FailedGuild[]
+  isOutOfTime: boolean
   // the run row notes when guilds started failing in a row, until one answers
   isSourceDown: boolean
 }
@@ -84,13 +90,8 @@ function requireLease<Result>(result: WeeklySnapshotWriteResult<Result>): Result
   return result
 }
 
-// a 404 can't be told from a hiccup and a payload that doesn't parse won't parse on a retry, so such a guild
-// misses this week instead of holding up the others
-function readProfile(payload: unknown | null, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
-  if (payload === null) {
-    return { error: new Error('ambiguous guild stats 404') }
-  }
-
+// a payload that doesn't parse won't parse on a retry, so the guild misses this week instead of holding up the others
+function readProfile(payload: unknown, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
   try {
     return { profile: parseGuildStats(withoutNulCharacters(payload), clanId) }
   } catch (error) {
@@ -107,7 +108,7 @@ async function skipGuild(slice: SnapshotSlice, clanId: number, error: unknown): 
   requireLease(await dependencies.snapshots.skipGuild(lease, skipped))
 }
 
-async function saveGuild(slice: SnapshotSlice, clanId: number, payload: unknown | null): Promise<boolean> {
+async function saveGuild(slice: SnapshotSlice, clanId: number, payload: unknown): Promise<boolean> {
   const { weekStarting, lease, dependencies } = slice
   const read = readProfile(payload, clanId)
 
@@ -126,7 +127,6 @@ async function saveGuild(slice: SnapshotSlice, clanId: number, payload: unknown 
   return true
 }
 
-// a failed guild is only skipped once a later one gets an answer, so the guilds an outage hit are fetched again
 async function skipFailedGuilds(slice: SnapshotSlice, progress: SliceProgress): Promise<void> {
   for (const { clanId, error } of progress.failedGuilds) {
     await skipGuild(slice, clanId, error)
@@ -192,6 +192,37 @@ async function clearSourceDown(slice: SnapshotSlice, progress: SliceProgress): P
   progress.isSourceDown = false
 }
 
+async function recordGuild(
+  slice: SnapshotSlice,
+  progress: SliceProgress,
+  clanId: number,
+  payload: unknown,
+): Promise<void> {
+  if (await saveGuild(slice, clanId, payload)) {
+    progress.storedGuilds += 1
+  } else {
+    progress.skippedGuilds += 1
+  }
+}
+
+// a later guild just got an answer, so each failed guild is asked for once more. one that fails even now is skipped
+async function settleFailedGuilds(slice: SnapshotSlice, progress: SliceProgress): Promise<void> {
+  const { failedGuilds } = progress
+
+  progress.failedGuilds = []
+
+  for (const { clanId } of failedGuilds) {
+    const fetched = await fetchGuildStatsOnce(slice.fetcher, clanId)
+
+    if ('payload' in fetched) {
+      await recordGuild(slice, progress, clanId, fetched.payload)
+    } else {
+      await skipGuild(slice, clanId, fetched.error)
+      progress.skippedGuilds += 1
+    }
+  }
+}
+
 async function snapshotGuild(slice: SnapshotSlice, progress: SliceProgress, clanId: number): Promise<void> {
   const fetched = await fetchGuildStats(slice.fetcher, clanId)
 
@@ -202,21 +233,32 @@ async function snapshotGuild(slice: SnapshotSlice, progress: SliceProgress, clan
     return
   }
 
-  await skipFailedGuilds(slice, progress)
+  await settleFailedGuilds(slice, progress)
   await clearSourceDown(slice, progress)
-
-  if (await saveGuild(slice, clanId, fetched.payload)) {
-    progress.storedGuilds += 1
-  } else {
-    progress.skippedGuilds += 1
-  }
+  await recordGuild(slice, progress, clanId, fetched.payload)
 }
 
 async function snapshotGuilds(slice: SnapshotSlice, clanIds: number[], isSourceDown: boolean): Promise<SliceProgress> {
   const { dependencies, tools } = slice
-  const progress: SliceProgress = { storedGuilds: 0, skippedGuilds: 0, failedGuilds: [], isSourceDown }
+
+  const progress: SliceProgress = {
+    storedGuilds: 0,
+    skippedGuilds: 0,
+    failedGuilds: [],
+    isOutOfTime: false,
+    isSourceDown,
+  }
+
+  const endsAt = dependencies.now().getTime() + clanWeeklySnapshotSliceLimitMs
 
   for (const [index, clanId] of clanIds.entries()) {
+    // guilds failing in a row keep the slice going, or it would end before there are enough to call it an outage
+    if (progress.failedGuilds.length === 0 && dependencies.now().getTime() >= endsAt) {
+      progress.isOutOfTime = true
+
+      return progress
+    }
+
     if (index > 0) {
       await dependencies.waitBetweenGuilds(dependencies.guildDelayMs, tools.signal)
     }
@@ -312,7 +354,7 @@ async function runWeeklySnapshot(
 
   logSlice(slice, progress)
 
-  if (clanIds.length === dependencies.sliceGuilds) {
+  if (progress.isOutOfTime || clanIds.length === dependencies.sliceGuilds) {
     throw new ClanWeeklySnapshotYield(weekStarting)
   }
 
