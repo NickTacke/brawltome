@@ -79,8 +79,9 @@ export function MatchHeader({ match, insights, story, wayBack }: MatchHeaderProp
   // beside the replay the way back comes first, where there is no room for all of it
   const extrasWidth = wayBack ? 'lg:@max-[68rem]:hidden' : ''
 
+  // no container on a phone: older browsers would fix the way back to it instead of to the window
   return (
-    <header className="@container">
+    <header className="lg:@container">
       <div className="flex min-h-16 items-center gap-6 px-6 py-2 max-lg:flex-wrap max-lg:gap-x-5 max-lg:gap-y-2 max-lg:px-4 max-lg:pt-0">
         {winners ? <Side side={winners} /> : null}
         <Score story={story} />

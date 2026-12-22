@@ -34,7 +34,7 @@ export function WayBack({ title, goBack, index, count, step }: WayBackProps) {
         <span>
           Back
           {/* the names beside it need the room more */}
-          <span className="lg:@max-[44rem]:hidden"> to {title}</span>
+          <span className="lg:@max-[44rem]:sr-only"> to {title}</span>
         </span>
       </button>
     </div>
