@@ -652,6 +652,15 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(key, `${parse.id}/data`)).status).toBe(200)
   })
 
+  test('five reads at once of a parse that gave up its data all say it is queued', async () => {
+    const key = await clientWithKey()
+    const parse = await expiredParse(key)
+    const answers = await Promise.all(Array.from({ length: 5 }, () => read(key, parse.id)))
+    const parses = await Promise.all(answers.map((answer) => answer.json() as Promise<Parse>))
+
+    expect(parses.map(({ status }) => status)).toEqual(Array.from({ length: 5 }, () => 'queued'))
+  })
+
   test.each([true, false])('reading it again counts as a file sent today, public key: %p', async (isPublic) => {
     const key = await clientWithKey({ isPublic, dailyParseLimit: 1 })
     const parse = await expiredParse(key)

@@ -128,8 +128,10 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
   async function readParse(client: ApiClient, parseId: string, digest: string) {
     let state = await readExtract(database.sql, digest)
 
-    if (state.status === 'gone' && (await reviveParse(database, client, digest))) {
-      state = { status: 'queued' }
+    if (state.status === 'gone') {
+      await reviveParse(database, client, digest)
+      // read again whatever came of it, since another request may have queued the file first
+      state = await readExtract(database.sql, digest)
     }
 
     const art = state.status === 'done' ? await peekParseArt(artDeps, digest) : null
