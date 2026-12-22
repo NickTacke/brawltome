@@ -17,6 +17,7 @@ export {
 } from './account-visitor'
 export { type BusiestHoursContract, busiestHoursSchema } from './busiest-hours'
 export {
+  type ClanMembershipContract,
   type ClanProfileContract,
   type ClanRefreshInputContract,
   type ClanRefreshResponseContract,

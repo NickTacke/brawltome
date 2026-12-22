@@ -76,6 +76,7 @@ export const clanStandingSchema = z
     lifetimeXpRank: clanRankSchema,
     // guild points earned last week, null until two weekly snapshots a week apart exist
     lastWeekPoints: decimalXpSchema.nullable(),
+    // among those points, while weekRank is the game's own
     lastWeekRank: clanRankSchema,
     ...clanBadgeShape,
   })
@@ -124,6 +125,7 @@ export const clanRefreshResponseSchema = z
 
 export type ClanProfileContract = z.infer<typeof clanProfileSchema>
 export type ClanStandingContract = z.infer<typeof clanStandingSchema>
+export type ClanMembershipContract = z.infer<typeof playerClanMembershipSchema>
 export type RankedClanListContract = z.infer<typeof rankedClanListSchema>
 export type ClanRefreshInputContract = z.infer<typeof clanRefreshInputSchema>
 export type ClanRefreshResponseContract = z.infer<typeof clanRefreshResponseSchema>
