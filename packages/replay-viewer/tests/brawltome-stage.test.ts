@@ -30,7 +30,15 @@ const manifest = {
 // Gone.png has an image the store answers 404 for, and Outside.png one that leaves the store altogether
 const artAssets = { 'Plat.png': 'art/aaa111.webp', 'Gone.png': 'art/ccc333.webp', 'Outside.png': '../secret.webp' }
 
-type MapPiece = { file: string; x: number; y: number; width: number; height: number; rotation: number }
+type MapPiece = {
+  file: string
+  x: number
+  y: number
+  width: number
+  height: number
+  rotation: number
+  movement?: unknown
+}
 
 const piece = (over: Partial<MapPiece> = {}): MapPiece => ({
   file: 'Plat.png',
@@ -43,6 +51,7 @@ const piece = (over: Partial<MapPiece> = {}): MapPiece => ({
 })
 
 let mapPieces: MapPiece[]
+let movements: unknown
 
 // the art store as these tests serve it: json as itself, an image as its own path, so a drawn image says which file
 // it came from
@@ -54,7 +63,7 @@ function storeFetch(url: string): Promise<Response> {
   }
 
   if (path === 'maps/abc123.json') {
-    return Promise.resolve(Response.json({ format: 3, layout: { art: mapPieces }, artAssets }))
+    return Promise.resolve(Response.json({ format: 3, layout: { art: mapPieces, movements }, artAssets }))
   }
 
   if (path === 'art/ccc333.webp') {
@@ -83,21 +92,24 @@ afterAll(() => {
 
 beforeEach(async () => {
   mapPieces = [piece(), piece({ file: 'Gone.png' }), piece({ file: 'Outside.png' })]
+  movements = undefined
 
   const replay = await loadReplay(manifestUrl, { baseUrl: store, fetch: storeFetch })
 
-  source = { assetUrl: replay.assetUrl, mapPath: replay.manifest.map.layout, background: replay.manifest.background }
+  const { map, background } = replay.manifest
+
+  source = { assetUrl: replay.assetUrl, mapPath: map.layout, background, stepMs: 16 }
 })
 
 const loadStage = () => loadStageArt(source, storeFetch, new AbortController().signal)
 
-const frame = { width: 1920, height: 1080, levelToCanvas: [1, 0, 0, 1, 0, 0] } as StageDrawing
+const frame = { width: 1920, height: 1080, levelToCanvas: [1, 0, 0, 1, 0, 0], step: 0 } as StageDrawing
 
 // the stage drawn on a fresh canvas: the background first, then one entry per piece that has its art
-async function drawnStage(): Promise<Drawn[]> {
+async function drawnStage(step = 0): Promise<Drawn[]> {
   const ctx = fakeContext({ width: 1920, height: 1080 } as HTMLCanvasElement)
 
-  drawStageArt(ctx, await loadStage(), frame)
+  drawStageArt(ctx, await loadStage(), { ...frame, step })
 
   return imagesOf(ctx)
 }
@@ -199,6 +211,123 @@ describe('drawing a piece', () => {
 
     expect(platform.box).toEqual([0, 0, 200, 40])
     expect(cornerOf(platform, 1, 1)).toEqual([300, 10])
+  })
+})
+
+describe('a piece of a moving platform', () => {
+  // slides 80 right over 100 steps, waits 50 and goes back
+  const slide = {
+    periodMs: 4000,
+    keys: [
+      [0, 90, 40, 0],
+      [1600, 170, 40, 0],
+      [2400, 170, 40, 0],
+      [4000, 90, 40, 0],
+    ],
+  }
+
+  const cornerAt = async (step: number) => {
+    const [, platform] = await drawnStage(step)
+
+    return cornerOf(platform, 0, 0).map((value) => Math.round(value * 1000) / 1000)
+  }
+
+  test('is where the platform has moved it by the step, between two steps too', async () => {
+    mapPieces = [piece({ movement: 0 })]
+    movements = [slide]
+
+    expect(await cornerAt(0)).toEqual([100, 50])
+    expect(await cornerAt(50)).toEqual([140, 50])
+    expect(await cornerAt(50.5)).toEqual([140.4, 50])
+    expect(await cornerAt(100)).toEqual([180, 50])
+    expect(await cornerAt(125)).toEqual([180, 50])
+    expect(await cornerAt(200)).toEqual([140, 50])
+  })
+
+  test('goes round again after the last key', async () => {
+    mapPieces = [piece({ movement: 0 })]
+    movements = [slide]
+
+    expect(await cornerAt(250)).toEqual([100, 50])
+    expect(await cornerAt(250 * 7 + 50)).toEqual([140, 50])
+  })
+
+  test('takes its own movement, and leaves a piece without one still', async () => {
+    mapPieces = [piece({ movement: 1 }), piece({ movement: 0 }), piece()]
+
+    movements = [
+      slide,
+      {
+        periodMs: 1600,
+        keys: [
+          [0, 0, 0, 0],
+          [800, 0, 30, 0],
+          [1600, 0, 0, 0],
+        ],
+      },
+    ]
+
+    const [, ...pieces] = await drawnStage(50)
+
+    expect(pieces.map((drawn) => cornerOf(drawn, 0, 0))).toEqual([
+      [100, 80],
+      [140, 50],
+      [100, 50],
+    ])
+  })
+
+  // the platform is at 90, 50 and starts turned by 10, which the piece's own place has in it
+  test('turns about the platform, by how far that has turned since the start', async () => {
+    mapPieces = [piece({ movement: 0, rotation: 10 })]
+
+    movements = [
+      {
+        periodMs: 1600,
+        keys: [
+          [0, 90, 50, 10],
+          [800, 90, 50, 100],
+          [1600, 90, 50, 10],
+        ],
+      },
+    ]
+
+    const [, start] = await drawnStage(0)
+    const [, turned] = await drawnStage(50)
+    const [startX, startY] = cornerOf(start, 1, 0)
+
+    expect(cornerOf(turned, 0, 0).map(Math.round)).toEqual([90, 60])
+    expect(cornerOf(turned, 1, 0).map(Math.round)).toEqual([90 - (startY - 50), 50 + (startX - 90)].map(Math.round))
+  })
+
+  test('stays where the match starts it when its movement is not one', async () => {
+    const [start, , end] = [slide.keys[0], slide.keys[1], slide.keys[3]]
+
+    const wrong: unknown[] = [
+      null,
+      { keys: slide.keys },
+      { ...slide, periodMs: 0 },
+      { ...slide, periodMs: 5000 },
+      { ...slide, keys: 'none' },
+      { ...slide, keys: [] },
+      { ...slide, keys: [start, [1600, 170, 40], end] },
+      { ...slide, keys: [start, [1600, 170, null, 0], end] },
+      { ...slide, keys: [start, [2400, 170, 40, 0], [1600, 170, 40, 0], end] },
+    ]
+
+    movements = wrong
+    mapPieces = [...wrong.keys(), wrong.length, -1, 0.5, 'first'].map((movement) => piece({ movement }))
+
+    const [, ...pieces] = await drawnStage(50)
+
+    expect(pieces).toHaveLength(mapPieces.length)
+    expect(pieces.every((drawn) => cornerOf(drawn, 0, 0).join() === '100,50')).toBe(true)
+  })
+
+  test('stays there too when the movements are no list', async () => {
+    mapPieces = [piece({ movement: 0 })]
+    movements = { 0: slide }
+
+    expect(await cornerAt(50)).toEqual([100, 50])
   })
 })
 

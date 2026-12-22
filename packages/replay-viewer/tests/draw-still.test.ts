@@ -12,12 +12,12 @@ const cameraView = { x: -1000, y: -700, width: 2400, height: 1350 }
 const hitStep = 300
 
 // whether each player drawn had a tint, in the order they were drawn
-type Drawn = { tinted: boolean[]; stages: number }
+type Drawn = { tinted: boolean[]; stageSteps: number[] }
 
 function artThat(isReady: boolean, drawn: Drawn): ArtAdapter {
   return {
-    drawStage: () => {
-      drawn.stages += 1
+    drawStage: (_, stage) => {
+      drawn.stageSteps.push(stage.step)
     },
     drawPlayer: (_, drawing) => {
       drawn.tinted.push(drawing.tint !== undefined)
@@ -43,7 +43,7 @@ function hitTimeline(): ReplayTimeline {
 }
 
 function drawWith(options: Partial<StillOptions>, isReady = true, size = { width: 320, height: 180 }) {
-  const drawn: Drawn = { tinted: [], stages: 0 }
+  const drawn: Drawn = { tinted: [], stageSteps: [] }
   const canvas = { ...size, clientWidth: size.width } as HTMLCanvasElement
 
   canvas.getContext = (() => fakeContext(canvas)) as unknown as HTMLCanvasElement['getContext']
@@ -68,7 +68,7 @@ function stillOf(drawPlayer: (ctx: CanvasRenderingContext2D) => void) {
 
   const source = {
     match: prepareMatch(hitTimeline()),
-    art: { ...artThat(true, { tinted: [], stages: 0 }), drawPlayer },
+    art: { ...artThat(true, { tinted: [], stageSteps: [] }), drawPlayer },
     cameraView,
     onError: (error: Error) => {
       errors.push(error)
@@ -89,8 +89,8 @@ describe('cropTo', () => {
 })
 
 describe('drawStill', () => {
-  test('draws the stage and its players', () => {
-    expect(drawWith({})).toEqual({ isWhole: true, drawn: { tinted: [false, false], stages: 1 } })
+  test('draws the stage at its step, and its players', () => {
+    expect(drawWith({})).toEqual({ isWhole: true, drawn: { tinted: [false, false], stageSteps: [150] } })
   })
 
   test('leaves the players to an overlay that asks for that', () => {
@@ -134,7 +134,10 @@ describe('drawStill', () => {
   })
 
   test('draws nothing on a canvas without a size', () => {
-    expect(drawWith({}, true, { width: 0, height: 0 })).toEqual({ isWhole: false, drawn: { tinted: [], stages: 0 } })
+    expect(drawWith({}, true, { width: 0, height: 0 })).toEqual({
+      isWhole: false,
+      drawn: { tinted: [], stageSteps: [] },
+    })
   })
 
   test('puts the canvas back after a player, under the transform the overlay set', () => {

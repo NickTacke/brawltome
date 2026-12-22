@@ -123,9 +123,9 @@ function frameCounter(frame: Frame, kind: 'player' | 'object') {
 }
 
 function drawStage(frame: Frame): void {
-  const { art, match, view, width, height, levelToCanvas, scale, pixelRatio } = frame
+  const { art, match, step, view, width, height, levelToCanvas, scale, pixelRatio } = frame
   const level = match.timeline.stage
-  const stage = { view, bounds: match.bounds, stage: level, scale, width, height, levelToCanvas, pixelRatio }
+  const stage = { view, bounds: match.bounds, stage: level, scale, width, height, levelToCanvas, pixelRatio, step }
 
   inLevel(frame, 'the stage', () => art.drawStage?.(frame.ctx, stage))
 }

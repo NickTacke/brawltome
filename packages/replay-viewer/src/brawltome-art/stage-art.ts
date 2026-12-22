@@ -5,6 +5,8 @@ import { mapArtUrl } from '@brawltome/replay-art'
 import { backgroundToCanvas } from '@brawltome/replay-core'
 import type { StageDrawing } from '../art-adapter'
 import type { ArtFetch } from './art-options'
+import type { Movement } from './stage-movement'
+import { movementOf, moveWithPlatform } from './stage-movement'
 
 // what the stage needs of a loaded match: where its files are, and the two the level is drawn from
 export type StageSource = {
@@ -12,10 +14,21 @@ export type StageSource = {
   assetUrl: (path: string) => string
   mapPath: string
   background: { asset: string; width: number; height: number } | undefined
+  // the length of a step of the match, which the platforms move by
+  stepMs: number
 }
 
-// a piece of platform art: where its top left goes, its drawn size and its turn in degrees about that corner
-type MapPiece = { file: string; x: number; y: number; width: number; height: number; rotation: number }
+// a piece of platform art: where its top left goes, its drawn size and its turn in degrees about that corner. one of a
+// platform that moves is where the match starts it
+type MapPiece = {
+  file: string
+  x: number
+  y: number
+  width: number
+  height: number
+  rotation: number
+  movement?: Movement
+}
 
 type StagePiece = Omit<MapPiece, 'file'> & { image: ImageBitmap }
 
@@ -34,12 +47,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 
 // the map file comes off the network, so a piece that isn't the shape the format promises is left out rather than
 // drawn somewhere wrong
-function mapPieceOf(value: unknown): MapPiece | undefined {
+function mapPieceOf(value: unknown, movements: Array<Movement | undefined>): MapPiece | undefined {
   if (!isRecord(value)) {
     return undefined
   }
 
-  const { file, x, y, width, height, rotation } = value
+  const { file, x, y, width, height, rotation, movement } = value
 
   if (typeof file !== 'string' || !isNumber(x) || !isNumber(y)) {
     return undefined
@@ -49,17 +62,23 @@ function mapPieceOf(value: unknown): MapPiece | undefined {
     return undefined
   }
 
-  return { file, x, y, width, height, rotation }
+  const piece = { file, x, y, width, height, rotation }
+  const moves = isNumber(movement) ? movements[movement] : undefined
+
+  return moves ? { ...piece, movement: moves } : piece
 }
 
-function mapPiecesOf(map: unknown): MapPiece[] {
+function mapPiecesOf(map: unknown, stepMs: number): MapPiece[] {
   const layout = isRecord(map) ? map.layout : undefined
 
   if (!isRecord(layout) || !Array.isArray(layout.art)) {
     return []
   }
 
-  return layout.art.flatMap((piece: unknown) => mapPieceOf(piece) ?? [])
+  const listed: unknown[] = Array.isArray(layout.movements) ? layout.movements : []
+  const movements = listed.map((movement) => movementOf(movement, stepMs))
+
+  return layout.art.flatMap((piece: unknown) => mapPieceOf(piece, movements) ?? [])
 }
 
 function artAssetsOf(map: unknown): Record<string, string> {
@@ -164,7 +183,7 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 
   signal.throwIfAborted()
 
-  const mapPieces = mapPiecesOf(map)
+  const mapPieces = mapPiecesOf(map, source.stepMs)
   const urls = urlsOf(source, mapPieces, artAssetsOf(map))
   const [background, images] = await Promise.all([backgroundOf(source, get, signal), imagesOf(urls, get, signal)])
 
@@ -183,8 +202,13 @@ export async function loadStageArt(source: StageSource, get: ArtFetch, signal: A
 // a piece is drawn from its top left and turned about that corner. a negative width or height mirrors it, and the
 // canvas leaves a negative drawing size unmirrored, so the piece is flipped by its sign and drawn at its plain size.
 // the flip comes before the turn, as the game scales a piece and then turns it
-function drawPiece(ctx: CanvasRenderingContext2D, piece: StagePiece): void {
+function drawPiece(ctx: CanvasRenderingContext2D, piece: StagePiece, step: number): void {
   ctx.save()
+
+  if (piece.movement) {
+    moveWithPlatform(ctx, piece.movement, step)
+  }
+
   ctx.translate(piece.x, piece.y)
   ctx.rotate((piece.rotation * Math.PI) / 180)
   ctx.scale(piece.width < 0 ? -1 : 1, piece.height < 0 ? -1 : 1)
@@ -203,6 +227,6 @@ export function drawStageArt(ctx: CanvasRenderingContext2D, stage: StageArt, fra
   ctx.setTransform(...frame.levelToCanvas)
 
   for (const piece of stage.pieces) {
-    drawPiece(ctx, piece)
+    drawPiece(ctx, piece, frame.step)
   }
 }
