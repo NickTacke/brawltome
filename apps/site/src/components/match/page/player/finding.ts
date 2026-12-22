@@ -5,7 +5,7 @@ export type CountedMove = { hit: StoryHit; count: number }
 
 // what is said under a picture of one of the times: what the hit player was doing, said of the player or of their
 // enemy, or the damage the hit player was on
-export type Caption = 'own' | 'theirs' | 'enemy-damage' | 'ko-damage'
+export type Caption = 'own' | 'theirs' | 'enemy-damage'
 
 // one thing about a player's match, with every time it happened: something that cost them, or something that worked
 export type Finding = {

@@ -16,7 +16,9 @@ function summaryOf(moments: StoryMoment[]): string | null {
     return null
   }
 
-  return `${countOpenings(moments.length)}, ${formatDamage(damageOf(moments) / moments.length)} damage each`
+  const each = `${formatDamage(damageOf(moments) / moments.length)} damage`
+
+  return `${countOpenings(moments.length)}, ${moments.length > 1 ? `${each} each` : each}`
 }
 
 function readGroups(story: MatchStory, { slot, player }: MatchPlayer): FindingGroup[] {

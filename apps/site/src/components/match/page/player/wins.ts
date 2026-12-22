@@ -1,4 +1,5 @@
-import type { MatchStory, StoryMoment } from '../match-story'
+import type { MatchStory, StoryKo, StoryMoment } from '../match-story'
+import { killingHitsOf } from '../match-story'
 import type { Finding } from './finding'
 import { countMoves, rankFindings } from './finding'
 import { killChancesOf } from './kill-chances'
@@ -46,9 +47,14 @@ function situationWins(story: MatchStory, slot: number): Finding[] {
   return [...bySituation].map(([situation, moments]) => situationWin(situation, moments))
 }
 
-// the openings that took a stock, beside how many chances there were
+function isTakenBy({ killer, victim, isByTeammate }: StoryKo, slot: number): boolean {
+  return killer === slot && victim !== slot && !isByTeammate
+}
+
+// every stock they took, also one that went too long after the last hit for an opening to be credited with it, beside
+// how many chances there were
 function koWins(story: MatchStory, slot: number): Finding[] {
-  const taken = momentsWonBy(story, slot).filter(({ ko }) => ko !== null)
+  const taken = story.moments.filter(({ ko }) => ko !== null && isTakenBy(ko, slot))
   const chances = killChancesOf(story, slot).all.length
 
   if (taken.length === 0) {
@@ -62,9 +68,9 @@ function koWins(story: MatchStory, slot: number): Finding[] {
     damage: damageOf(taken),
     note: chances > 0 ? `${countOpenings(chances)} on an enemy in the red` : null,
     koDamage: null,
-    moves: countMoves(taken.flatMap(({ hits }) => hits.slice(-1))),
+    moves: countMoves(taken.flatMap(({ ko }) => (ko ? killingHitsOf(ko).slice(-1) : []))),
     moments: hardestFirst(taken),
-    caption: 'ko-damage',
+    caption: 'theirs',
   }
 
   return [win]

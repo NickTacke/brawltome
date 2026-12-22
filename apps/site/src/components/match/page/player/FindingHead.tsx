@@ -1,7 +1,8 @@
+import { use } from 'react'
 import { formatDamage } from '../../match-format'
 import { damageTextColour } from '../../match-styles'
 import type { Clip } from '../clips/clip'
-import { useClipMarks } from '../clips/clip-marks'
+import { ClipMarksContext, useClipMarks } from '../clips/clip-marks'
 import { MoveChips } from '../moments/MoveChips'
 import type { CountedMove, Finding } from './finding'
 
@@ -49,15 +50,20 @@ export function spokenFinding({ title, count, damage, koDamage }: Finding): stri
   return `${title}, ${count === 1 ? 'once' : `${count} times`}, ${formatDamage(damage)} damage`
 }
 
-// plays every time of a finding in the replay, one after the other
+// plays the hardest time of a finding in the replay, which steps on to the others from there
 function WatchAll({ clips }: { clips: Clip[] }) {
   const mark = useClipMarks()
+  const hasReplay = use(ClipMarksContext) !== null
+
+  if (!hasReplay) {
+    return null
+  }
 
   return (
     <button
       type="button"
       className="-mx-3 flex h-9 cursor-pointer items-center rounded-md px-3 text-sm font-semibold text-soft transition-colors hover:bg-white/[0.06] hover:text-strong focus-visible:outline-2 focus-visible:outline-primary max-lg:h-11"
-      {...mark(clips)}
+      {...mark(clips, { clips, index: 0 })}
     >
       Watch all {clips.length}
     </button>

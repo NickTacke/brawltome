@@ -35,14 +35,14 @@ type WeaponMovesProps = { used: UsedWeapon; slot: number; story: MatchStory }
 
 // a weapon with the damage it did, and every move pressed with it
 function WeaponMoves({ used, slot, story }: WeaponMovesProps) {
-  const { weapon, damage, moves } = used
+  const { weapon, isWeapon, damage, moves } = used
 
   return (
     <div>
       <h3 className="flex items-center gap-2.5">
-        <img src={weaponImageUrl(weapon)} alt="" className="size-7 object-contain" />
+        {isWeapon ? <img src={weaponImageUrl(weapon)} alt="" className="size-7 object-contain" /> : null}
         <span className="text-lg font-bold text-strong">{weaponLabel(weapon)}</span>
-        <span className="text-soft tabular-nums">{formatDamage(damage)} damage</span>
+        {damage > 0 ? <span className="text-soft tabular-nums">{formatDamage(damage)} damage</span> : null}
       </h3>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {moves.map((move) => (
@@ -59,6 +59,7 @@ type StringMarkProps = { string: TopString; slot: number; story: MatchStory }
 function StringMark({ string, slot, story }: StringMarkProps) {
   const mark = useClipMarks()
   const { hits, damage, times } = string
+  const often = times.length === 1 ? 'once' : `${times.length} times`
 
   const clips = times.flatMap((time) => {
     const clip = clipOfString(story, time)
@@ -69,7 +70,7 @@ function StringMark({ string, slot, story }: StringMarkProps) {
   return (
     <button
       type="button"
-      aria-label={`${hits.map(({ code }) => code).join(', ')}, ${formatDamage(damage)} damage, ${times.length} times`}
+      aria-label={`${hits.map(({ code }) => code).join(', ')}, ${formatDamage(damage)} damage, ${often}`}
       className={`flex min-h-9 w-full items-center gap-3 text-left transition-[filter] duration-100 hover:brightness-125 ${cardPress}`}
       {...mark(clips)}
     >

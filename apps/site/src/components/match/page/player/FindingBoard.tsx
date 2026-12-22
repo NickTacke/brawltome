@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { formatDamage } from '../../match-format'
 import { walkMarks } from '../clips/clip-marks'
 import type { MatchStory } from '../match-story'
@@ -7,7 +8,7 @@ import { pageSides } from '../stats/page-sides'
 import { useIsWide } from '../use-is-wide'
 import { CountedMoves, FindingFigure, FindingHead, GroupTitle, spokenFinding } from './FindingHead'
 import type { Finding } from './finding'
-import { holdPlace, isPushedUp } from './hold-place'
+import { holdPlace, isPushedUp, showStart } from './hold-place'
 import { MomentCard } from './MomentCard'
 import { captionOf } from './moment-caption'
 import { useMomentClips } from './use-moment-clips'
@@ -32,7 +33,7 @@ function FindingTimes({ finding, group, isTitled, slot, story, replay }: TimesPr
     <section
       aria-label={spokenFinding(finding)}
       data-title={group.title}
-      className="min-w-0 rounded-md bg-raised p-6 max-lg:mt-1 max-lg:mb-3 max-lg:px-4 max-lg:py-4"
+      className="min-w-0 rounded-md bg-raised p-6 lg:sticky lg:top-16 max-lg:mt-1 max-lg:mb-3 max-lg:px-4 max-lg:py-4"
     >
       <div role="toolbar" tabIndex={-1} aria-label={finding.title} onKeyDown={walkMarks} className="outline-none">
         <FindingHead finding={finding} slot={slot} clips={clips} isTitled={isTitled} />
@@ -93,15 +94,26 @@ export function FindingBoard({ groups, slot, story, replay }: FindingBoardProps)
   const all = groups.flatMap((group) => group.findings.map((finding) => ({ finding, group })))
   const picked = all.find(({ finding }) => finding.key === pickedKey) ?? all[0]
 
+  // the times are taller or shorter than the ones before, which would move the line from under the pointer
   const pick = (key: string, line: HTMLElement) => {
+    const show = () => setPickedKey(key)
     const board = boardRef.current
     const lines = linesRef.current
-    const isBoardHeld = isWide && board !== null && lines !== null && isPushedUp(lines)
 
-    // the times are taller or shorter than the ones before, which would move the line from under the pointer
-    const placeOf = () => (isBoardHeld ? board.getBoundingClientRect().bottom : line.getBoundingClientRect().top)
+    if (!isWide || !board || !lines) {
+      holdPlace(() => line.getBoundingClientRect().top, show)
 
-    holdPlace(placeOf, () => setPickedKey(key))
+      return
+    }
+
+    if (isPushedUp(lines)) {
+      holdPlace(() => board.getBoundingClientRect().bottom, show)
+
+      return
+    }
+
+    flushSync(show)
+    showStart(board, lines)
   }
 
   const times = picked ? (

@@ -222,7 +222,7 @@ describe('what worked', () => {
       title: 'Stock taken',
       count: 1,
       note: '2 openings on an enemy in the red',
-      caption: 'ko-damage',
+      caption: 'theirs',
     })
 
     expect(readWins({ ...storyOf([chance]), moments: moments.slice(0, 1) }, 1).at(-1)?.note).toBe(
@@ -230,6 +230,19 @@ describe('what worked', () => {
     )
 
     expect(readWins(story, 1).map(({ key }) => key)).toEqual(['won-ground'])
+  })
+
+  test('counts every stock the player took, as the match does', () => {
+    for (const name of fixtures) {
+      const story = readMatchStory(readInsights(name))
+
+      for (const { slot, kos } of story.players) {
+        const taken = readWins(story, slot).find(({ key }) => key === 'kos')
+
+        expect(taken?.count ?? 0).toBe(kos)
+        expect(taken?.moments ?? []).toHaveLength(kos)
+      }
+    }
   })
 
   test('counts every opening of the match once, under what the enemy was doing', () => {
@@ -264,27 +277,27 @@ describe('the moves a player pressed', () => {
         expect(moves.length).toBeGreaterThan(0)
         expect(moves.every(({ uses, landed }) => uses > 0 && landed <= uses)).toBe(true)
 
-        for (const { hit, moments } of moves) {
-          const isIn = ({ code, weapon }: { code: string; weapon: string }) =>
-            code === hit.code && weapon === hit.weapon
+        for (const { hit, moments, damage } of moves) {
+          const isIn = ({ weapon }: { weapon: string }) => weapon === hit.weapon
 
           expect(moments.every(({ attacker, hits }) => attacker === player.slot && hits.some(isIn))).toBe(true)
+          expect(damage > 0 && moments.length === 0).toBe(false)
         }
       }
     }
   })
 
-  test('have every move that began an opening among them', () => {
-    const story = readMatchStory(readInsights('duel-a'))
+  test('leave no opening out', () => {
+    for (const name of fixtures) {
+      const story = readMatchStory(readInsights(name))
 
-    for (const player of story.players) {
-      const pressed = readUsedWeapons(story, player).flatMap(({ moves }) => moves.map(({ hit }) => hit))
-      const openers = momentsWonBy(story, player.slot).flatMap(({ hits }) => hits.slice(0, 1))
+      for (const player of story.players) {
+        const weapons = readUsedWeapons(story, player)
+        const played = new Set(weapons.flatMap(({ moves }) => moves.flatMap(({ moments }) => moments)))
+        // a bot flies in on its own, nobody pressed it
+        const won = momentsWonBy(story, player.slot).filter(({ hits }) => hits.some(({ code }) => code !== 'botflyby'))
 
-      expect(openers.length).toBeGreaterThan(0)
-
-      for (const { code, weapon } of openers) {
-        expect(pressed.some((hit) => hit.code === code && hit.weapon === weapon)).toBe(true)
+        expect(won.filter((moment) => !played.has(moment)).map(({ key }) => key)).toEqual([])
       }
     }
   })
@@ -328,11 +341,10 @@ describe('what led to a hit, in words', () => {
     expect(leadWords(leadOf('free'), 'theirs')).toBe('Clean hit')
   })
 
-  test('is the damage of the player who was hit for a kill chance and a stock taken', () => {
-    const story = storyOf([{ attacker: 1, damage: 12, lead: leadOf('free'), damageFrom: 160 }], [koOf(2, 1, 184)])
-    const [chance, taken] = story.moments
+  test('is the damage of the player who was hit for a kill chance', () => {
+    const story = storyOf([{ attacker: 1, damage: 12, lead: leadOf('free'), damageFrom: 160 }])
+    const [chance] = story.moments
 
     expect(chance && captionOf('enemy-damage', story, chance)).toBe('Enemy at 160')
-    expect(taken && captionOf('ko-damage', story, taken)).toBe('KO at 184')
   })
 })

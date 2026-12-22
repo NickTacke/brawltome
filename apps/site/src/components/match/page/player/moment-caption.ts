@@ -19,7 +19,5 @@ export function captionOf(caption: Caption, story: MatchStory, moment: StoryMome
       return leadWords(moment.lead, 'theirs')
     case 'enemy-damage':
       return enemyDamage(story, moment)
-    case 'ko-damage':
-      return moment.ko ? `KO at ${formatDamage(moment.ko.damage)}` : ''
   }
 }
