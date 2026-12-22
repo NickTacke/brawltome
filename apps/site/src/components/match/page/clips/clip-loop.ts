@@ -4,7 +4,7 @@ import { drawLive } from '../replay/live-drawing'
 import type { MatchReplay } from '../replay/match-replay'
 import { fitToBox } from '../replay/stills'
 import type { Clip } from './clip'
-import { landedAt, loopOf } from './clip'
+import { landedAt, loopOf, paceAt } from './clip'
 import { clipCamera } from './clip-camera'
 
 const shape = 16 / 9
@@ -78,7 +78,7 @@ export function playClipLoop(loop: ClipLoop): () => void {
   return everyFrame((passedMs) => {
     // the clock waits for art that is still on its way
     if (paint(atMs)) {
-      atMs += passedMs
+      atMs += passedMs * paceAt(clip, atMs)
     }
 
     onFrame((atMs - fromMs) / (toMs - fromMs), landedAt(clip, timeOfStep(source, stepOfTime(source, atMs))))

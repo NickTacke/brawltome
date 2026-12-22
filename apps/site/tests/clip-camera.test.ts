@@ -46,6 +46,12 @@ describe("the mini player's camera", () => {
     expect(isInView(3, hitStep)).toBe(true)
   })
 
+  test('waits where the hit lands', () => {
+    const [waiting, hit] = [viewAt(range.fromStep), viewAt(stepOfTime(source, clip.startMs) - 60)]
+
+    expect(waiting).toEqual(hit)
+  })
+
   test('keeps the shape of the picture at every step', () => {
     for (let step = range.fromStep; step <= range.toStep; step += 1) {
       const view = viewAt(step)

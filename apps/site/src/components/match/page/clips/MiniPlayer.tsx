@@ -36,7 +36,7 @@ function useClipTurn(shown: MiniShown | null) {
 }
 
 const boxLook =
-  'pointer-events-none invisible fixed top-0 left-0 z-40 w-[23rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md bg-raised opacity-0 shadow-2xl transition-[opacity,visibility] duration-150 ease-out data-[gliding=true]:transition-[opacity,visibility,translate] data-[open=true]:visible data-[open=true]:opacity-100 motion-reduce:transition-none'
+  'pointer-events-none invisible fixed top-0 left-0 z-40 w-[28rem] max-w-[calc(100vw-1rem)] overflow-hidden rounded-md bg-raised opacity-0 shadow-2xl transition-[opacity,visibility] duration-150 ease-out data-[gliding=true]:transition-[opacity,visibility,translate] data-[open=true]:visible data-[open=true]:opacity-100 motion-reduce:transition-none'
 
 // the one small replay of the page, beside whatever mark is pointed at. it plays that mark's moments again and again
 export function MiniPlayer({ shown, story, replay, onClip }: MiniPlayerProps) {

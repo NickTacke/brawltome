@@ -1,11 +1,13 @@
 import type { KeyboardEvent, PointerEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { momentClock } from '../../match-format'
 import type { TimeStore } from '../../viewer/time-store'
 import type { MatchStory } from '../match-story'
 import type { MatchReplay } from '../replay/match-replay'
-import { DamageWave } from './DamageWave'
+import { DamageLanes } from './DamageLanes'
+import { damageLanesOf } from './damage-lanes'
 import { HoverPicture } from './HoverPicture'
+import { KoMarks } from './KoMarks'
 import { shareOf, timeAfterKey } from './timeline-place'
 
 type MatchTimelineProps = {
@@ -72,11 +74,16 @@ function useTimePointer(durationMs: number, onSeek: (timeMs: number) => void) {
   }
 }
 
-// the match as its damage and its KOs. it is the replay's seek line, and shows any moment as a picture on the way there
+// room before each lane for whose it is, and after it for who took the last stock
+const laneRoom = 'pr-11 pl-13 max-lg:pr-7 max-lg:pl-10'
+
+// the match as the damage everyone carried and the KOs that ended it. it is the replay's seek line, and shows any
+// moment as a picture on the way there
 export function MatchTimeline({ story, replay, time, onSeek }: MatchTimelineProps) {
   const { durationMs } = story
   const rootRef = usePlayhead(time, durationMs)
   const { trackRef, hoverMs, handlers } = useTimePointer(durationMs, onSeek)
+  const sides = useMemo(() => damageLanesOf(story), [story])
 
   const onKeyDown = (event: KeyboardEvent) => {
     const isShortcut = event.altKey || event.ctrlKey || event.metaKey
@@ -89,27 +96,32 @@ export function MatchTimeline({ story, replay, time, onSeek }: MatchTimelineProp
   }
 
   return (
-    <div
-      ref={rootRef}
-      role="slider"
-      tabIndex={0}
-      aria-label="Seek"
-      aria-valuemin={0}
-      aria-valuemax={Math.round(durationMs / 1000)}
-      aria-valuenow={0}
-      className="relative cursor-pointer touch-none px-4 pb-3 select-none"
-      onKeyDown={onKeyDown}
-      {...handlers}
-    >
-      <div ref={trackRef} className="pointer-events-none relative h-30 max-lg:h-26">
-        <DamageWave story={story} />
-        <span
-          className="absolute inset-y-0 w-0.5 -translate-x-1/2 rounded-full bg-strong"
-          style={{ left: 'calc(var(--played, 0) * 100%)' }}
-        />
-        {hoverMs === null ? null : (
-          <HoverPicture timeMs={hoverMs} share={shareOf(hoverMs, durationMs)} story={story} replay={replay} />
-        )}
+    <div className="relative">
+      <div
+        ref={rootRef}
+        role="slider"
+        tabIndex={0}
+        aria-label="Seek"
+        aria-valuemin={0}
+        aria-valuemax={Math.round(durationMs / 1000)}
+        aria-valuenow={0}
+        className={`cursor-pointer touch-none pb-4 select-none ${laneRoom}`}
+        onKeyDown={onKeyDown}
+        {...handlers}
+      >
+        <div ref={trackRef} className="pointer-events-none relative">
+          <DamageLanes sides={sides} />
+          <span
+            className="absolute -inset-y-1 w-0.5 -translate-x-1/2 rounded-full bg-strong"
+            style={{ left: 'calc(var(--played, 0) * 100%)' }}
+          />
+          {hoverMs === null ? null : (
+            <HoverPicture timeMs={hoverMs} share={shareOf(hoverMs, durationMs)} story={story} replay={replay} />
+          )}
+        </div>
+      </div>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 ${laneRoom}`}>
+        <KoMarks sides={sides} story={story} />
       </div>
     </div>
   )

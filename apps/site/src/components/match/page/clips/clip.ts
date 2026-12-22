@@ -215,6 +215,18 @@ export function loopOf(clip: Clip): { fromMs: number; toMs: number } {
   return { fromMs: Math.max(clip.startMs - leadInMs, 0), toMs: clip.endMs + holdMs }
 }
 
+// the hit that takes a stock is over in a blink, so it goes by slowly
+const slowPace = 0.3
+const slowBeforeMs = 90
+const slowAfterMs = 170
+
+// how fast a clip runs at a moment, where 1 is the match's own speed
+export function paceAt({ ko }: Clip, timeMs: number): number {
+  const isAtKill = ko !== null && timeMs >= ko.flightFromMs - slowBeforeMs && timeMs <= ko.flightFromMs + slowAfterMs
+
+  return isAtKill ? slowPace : 1
+}
+
 export function landedAt({ startMs, hits }: Clip, timeMs: number): number {
   return hits.filter((hit) => startMs + hit.offsetMs <= timeMs).length
 }

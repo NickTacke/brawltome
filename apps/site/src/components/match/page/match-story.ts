@@ -1,4 +1,4 @@
-import type { Knockout, Lead, MatchInsights, PunishCause, SummaryPlayer } from '@brawltome/contracts'
+import type { Knockout, Lead, MatchInsights, PunishCause, Stock, SummaryPlayer } from '@brawltome/contracts'
 import { comparePlayers } from '../review/lane-players'
 import { insightCode } from './replay/cast-code'
 import type { TeamHit } from './replay/team-hits'
@@ -64,6 +64,8 @@ export type MatchStory = {
   sides: StorySide[]
   openings: StoryOpening[]
   kos: StoryKo[]
+  // every life of everybody
+  stocks: Stock[]
   moments: StoryMoment[]
 }
 
@@ -201,6 +203,7 @@ export function readMatchStory(insights: MatchInsights, teamHits: TeamHit[] = []
     sides: readSides(players),
     openings,
     kos,
+    stocks: insights.insights.players.flatMap(({ stocks }) => stocks),
     moments: readMoments(insights.insights, openings, kos),
   }
 }

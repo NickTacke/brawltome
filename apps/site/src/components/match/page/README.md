@@ -6,7 +6,7 @@ before it is still there at `/match/<id>?page=old`.
 - Owns: the match read as openings and KOs in order (`match-story.ts`), the result line (`header/`), the list of
   openings and how the page plays them (`moments/`), the pictures of single moments and what is drawn over the match
   as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
-  damage and KOs as the replay's seek line (`timeline/`), the small player that shows what a mark
+  damage everyone carried and the KOs as the replay's seek line (`timeline/`), the small player that shows what a mark
   stands for (`clips/`), and the sections below (`stats/`).
 - Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
@@ -24,6 +24,9 @@ figure builds its clips with `clips/clip.ts` and hands them to `useClipMarks()`,
   figure with several clips, a step to the next one.
 
 The replay stops when it is scrolled out of view or the small player opens, so only one of the two plays.
+
+The timeline is a lane for each player: their lives, each climbing in the game's own damage colours up to the KO that
+ended it, with who took it. A KO there opens the small player like any other mark.
 
 Below the replay a colour is always the player who did it and grey is a miss (`stats/mark-look.ts`), so no section needs
 a key. A section shows the few rows that matter most and keeps the rest behind "N more".

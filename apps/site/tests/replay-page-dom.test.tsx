@@ -103,7 +103,7 @@ const seekLine = () => container.querySelector('[aria-label="Seek"]')
 const buttonOf = (text: string) =>
   [...container.querySelectorAll('button')].find((button) => button.textContent?.includes(text))
 
-const koMarks = () => [...container.querySelectorAll<HTMLButtonElement>('section[aria-labelledby="kos"] button')]
+const koMarks = () => [...container.querySelectorAll<HTMLButtonElement>('[role="toolbar"][aria-label="KOs"] button')]
 
 describe('the match page', () => {
   test('plays the replay with the damage and KOs as its only seek line', async () => {
@@ -258,13 +258,14 @@ describe('the match page', () => {
     expect(shown()).not.toContain('Back to')
   })
 
-  test('shows every KO of the match as a picture that plays it', async () => {
+  test('plays a KO from its mark on the timeline, which needs no way back', async () => {
     await open(match)
 
     expect(koMarks()).toHaveLength(4)
 
     await act(async () => koMarks()[0]?.click())
-    expect(container.textContent).toContain('Back to KOs')
+    expect(Number(seekLine()?.getAttribute('aria-valuenow'))).toBeGreaterThan(0)
+    expect(container.textContent).not.toContain('Back to')
   })
 
   test('offers no clip while the match is still being drawn', async () => {
@@ -272,7 +273,7 @@ describe('the match page', () => {
 
     expect(koMarks().length).toBeGreaterThan(0)
     await act(async () => koMarks()[0]?.click())
-    expect(container.textContent).not.toContain('Back to')
+    expect(seekLine()?.getAttribute('aria-valuenow')).toBe('0')
   })
 
   test('says when the numbers of a match may be off', async () => {

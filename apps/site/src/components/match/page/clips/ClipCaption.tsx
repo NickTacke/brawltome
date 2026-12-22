@@ -37,7 +37,7 @@ export function ClipCaption({ clip, story, landed, place }: ClipCaptionProps) {
         {place ? <span className="text-[0.8125rem] text-soft tabular-nums">{place}</span> : null}
         <span className="ml-auto flex items-baseline gap-3">
           {clip.ko ? <KoAt damage={clip.ko.damage} /> : null}
-          {clip.damage > 0 ? (
+          {clip.damage > 0 && !clip.ko ? (
             <span className="text-lg leading-none font-bold text-strong tabular-nums">{formatDamage(clip.damage)}</span>
           ) : null}
         </span>

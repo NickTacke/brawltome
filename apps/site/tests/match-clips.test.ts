@@ -8,6 +8,7 @@ import {
   clipOfSwing,
   landedAt,
   loopOf,
+  paceAt,
 } from '../src/components/match/page/clips/clip'
 import type { MiniShown } from '../src/components/match/page/clips/mini-control'
 import { CLOSE_AFTER_MS, createMiniControl, OPEN_AFTER_MS } from '../src/components/match/page/clips/mini-control'
@@ -53,6 +54,15 @@ describe('a clip', () => {
     expect(fromMs).toBeLessThan(5000)
     expect(toMs).toBeGreaterThan(5900)
     expect(loopOf({ ...clip, startMs: 100 }).fromMs).toBe(0)
+  })
+
+  test('slows down for the hit that takes a stock, and for no other', () => {
+    const clip = clipOfKo(story, ko)
+
+    expect(paceAt(clip, 5000)).toBe(1)
+    expect(paceAt(clip, ko.flightFromMs)).toBeLessThan(1)
+    expect(paceAt(clip, 6500)).toBe(1)
+    expect(paceAt({ ...clip, ko: null }, ko.flightFromMs)).toBe(1)
   })
 
   test('runs on to the KO when it took the stock', () => {

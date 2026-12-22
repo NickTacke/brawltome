@@ -5,15 +5,15 @@ import type { MatchReplay } from '../replay/match-replay'
 import type { Point } from '../replay/point'
 import type { Clip } from './clip'
 
-// a camera of the mini player's own, close enough to read a small picture: it keeps to the players the clip is about,
-// and after the hit that takes a stock to the one flying out
+// a camera of the mini player's own, close enough to read a small picture: it waits where the next hit of the clip
+// lands, so the players come into the picture for it, and after the hit that takes a stock it goes with the one flying
 
 // from the feet, a player's position, to about the middle of their body, in level units
 const bodyMiddle = 110
-const room = { x: 760, y: 520 }
-const narrowest = 1350
-const widest = 3000
-const flightWidth = 1900
+const room = { x: 620, y: 460 }
+const narrowest = 1100
+const widest = 2600
+const flightWidth = 1500
 // the hit itself is seen before the camera goes after them
 const followAfterMs = 120
 
@@ -47,13 +47,21 @@ function frame(points: Point[], aspectRatio: number): Framing | null {
   return { x: (left + right) / 2, y: (top + bottom) / 2, width: Math.min(width, widest) }
 }
 
-function framingAt({ source, timeline }: MatchReplay, clip: Clip, step: number, aspectRatio: number): Framing | null {
+// the step of the hit the players are on their way to. after the last one, and in a clip without hits, it is now
+function nextHitStep({ source }: MatchReplay, { startMs, hits }: Clip, step: number): number {
+  const hitSteps = hits.map(({ offsetMs }) => stepOfTime(source, startMs + offsetMs))
+
+  return hitSteps.find((hitStep) => hitStep >= step) ?? step
+}
+
+function framingAt(replay: MatchReplay, clip: Clip, step: number, aspectRatio: number): Framing | null {
+  const { source, timeline } = replay
   const { ko } = clip
   const flightStep = ko ? stepOfTime(source, ko.flightFromMs + followAfterMs) : Number.POSITIVE_INFINITY
   // once out, a player is put back at the start, which the camera must not follow
   const lastStep = ko ? stepOfTime(source, ko.timeMs) - 1 : timeline.endStep
-  const at = Math.min(step, lastStep)
   const isFlying = ko !== null && step >= flightStep
+  const at = Math.min(isFlying ? step : nextHitStep(replay, clip, step), lastStep)
   const followed = isFlying ? [ko.victim] : clip.slots
 
   const points = followed.flatMap((slot) => {
