@@ -24,6 +24,7 @@ const drawingNotes: Record<Wait, string> = {
 }
 
 export const LOADING_NOTE = 'Loading legends'
+export const LOADING_MAP_NOTE = 'Loading the map'
 export const LOAD_FAILED_NOTE = "Legends didn't load"
 
 type Waiting = Pick<Playable, 'art' | 'isArtComing' | 'note'>
