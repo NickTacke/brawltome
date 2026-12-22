@@ -2,11 +2,15 @@ import type { LeaderboardOutput } from '@brawltome/contracts'
 import { parseLeaderboardOutput } from '@brawltome/contracts'
 import type { PlayerReferenceQueries } from '@brawltome/player'
 import type { RankingQueries } from '../domain/leaderboard-views'
+import type { ReadGuilds } from './add-guilds'
+import { addGuilds } from './add-guilds'
 import { enrichLeaderboardEntries } from './enrich-leaderboard-entries'
+
+type PlayerReads = { references: PlayerReferenceQueries; readGuilds: ReadGuilds }
 
 export async function readNamedLeaderboard(
   rankingQueries: Pick<RankingQueries, 'getLeaderboard'>,
-  references: PlayerReferenceQueries,
+  { references, readGuilds }: PlayerReads,
   input: Parameters<RankingQueries['getLeaderboard']>[0],
 ): Promise<LeaderboardOutput> {
   const output = parseLeaderboardOutput(await rankingQueries.getLeaderboard(input))
@@ -15,7 +19,8 @@ export async function readNamedLeaderboard(
     return output
   }
 
-  const entries = await enrichLeaderboardEntries(output.entries, references)
+  const named = await enrichLeaderboardEntries(output.entries, references)
+  const entries = await addGuilds(named, readGuilds)
 
   return parseLeaderboardOutput({ ...output, entries })
 }

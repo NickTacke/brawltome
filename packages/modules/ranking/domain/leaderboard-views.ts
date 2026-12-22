@@ -1,5 +1,13 @@
+import type { DayChange } from './day-change'
 import type { LeaderboardScope, PublishedLeaderboardIdentity, PublishedLeaderboardRow } from './leaderboard-publication'
 import type { LeaderboardMode, RegionalLeaderboardScope } from './leaderboard-source'
+
+// ordered by rating, standing is the place by rating rather than the stored one
+export type LeaderboardViewEntry = Omit<PublishedLeaderboardRow, 'peakRating'> & {
+  peakRating: number | null
+  games: number
+  dayChange: DayChange | null
+}
 
 export type LeaderboardView =
   | {
@@ -28,8 +36,9 @@ export type LeaderboardView =
       pageSize: number
       hasMore: boolean
       totalRows: number
-      // ordered by rating, standing is the place by rating rather than the stored one
-      entries: Array<Omit<PublishedLeaderboardRow, 'peakRating'> & { peakRating: number | null; games: number }>
+      // only 2% of the board played more games than this
+      highGames: number
+      entries: LeaderboardViewEntry[]
     }
   | {
       status: 'unavailable'

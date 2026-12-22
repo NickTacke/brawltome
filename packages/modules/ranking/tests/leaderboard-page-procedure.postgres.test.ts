@@ -128,7 +128,7 @@ describe('leaderboardPage', () => {
       sourceRank: 1,
       identity: {
         type: 'one-vs-one-player',
-        player: { brawlhallaId: namedPlayerId, name: 'Current Name', bestLegendNameKey: 'bodvar' },
+        player: { brawlhallaId: namedPlayerId, name: 'Current Name', bestLegendNameKey: 'bodvar', guild: null },
       },
       region: 'EU',
       rating: 2_499,
@@ -137,6 +137,7 @@ describe('leaderboardPage', () => {
       losses: 10,
       games: 50,
       tier: 'Diamond',
+      dayChange: null,
     })
   })
 
@@ -149,7 +150,7 @@ describe('leaderboardPage', () => {
 
     expect(page.entries[2].identity).toEqual({
       type: 'one-vs-one-player',
-      player: { brawlhallaId: 102, name: 'Captured 2', bestLegendNameKey: null },
+      player: { brawlhallaId: 102, name: 'Captured 2', bestLegendNameKey: null, guild: null },
     })
   })
 

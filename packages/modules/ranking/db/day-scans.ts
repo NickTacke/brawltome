@@ -1,8 +1,8 @@
 import type { Queryable } from '@brawltome/foundation'
 
 // retention keeps a day of scans, so the oldest one left is a bit less than a day back
-const longestDay = '24 hours'
-const shortestDay = '20 hours'
+export const longestDay = '24 hours'
+export const shortestDay = '20 hours'
 
 // each region's 1v1 scans of the last day, counted back from its newest one. a region that scanned for less than most
 // of a day is left out, and an empty board says nothing about who plays

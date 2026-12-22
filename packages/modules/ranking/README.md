@@ -33,6 +33,9 @@ runtime code uses them, but the retention function `rankings.expire_v1_generatio
 - `jobs/`: the queue jobs, their contracts and schedules
 - `planners/`: `hourly-games-recorder.ts`, which counts each hour once it is over
 
+The leaderboard page also gives each row's change since the oldest scan of the last 24 hours, or null when the board
+has less than 20 hours of scans, the row wasn't listed then or its season started again since.
+
 The leaderboard page, recent activity and recent movers each read in one repeatable-read transaction, so retention
 can't delete a board halfway through a read.
 
@@ -56,6 +59,6 @@ The main groups in `index.ts`:
 ## What it depends on
 
 - `queue`: jobs, schedules and the lease fences
-- `player`: player names and ranked profiles for the procedures
+- `player`: player names, guilds and ranked profiles for the procedures
 - `game-data`: the ranked regions and modes
 - `contracts`, `foundation` and `telemetry`: the shared API types, database helpers and metrics

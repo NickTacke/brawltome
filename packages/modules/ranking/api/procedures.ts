@@ -14,7 +14,7 @@ import {
 } from '@brawltome/contracts'
 import type { ModuleRuntime } from '@brawltome/foundation'
 import { createReadCache, internalProcedure } from '@brawltome/foundation'
-import { createPostgresPlayerReferences, readPlayerRankedProfile } from '@brawltome/player'
+import { createPostgresPlayerReferences, readPlayerGuilds, readPlayerRankedProfile } from '@brawltome/player'
 import { readBusiestHours } from '../db/busiest-hours'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../db/postgres-ranking'
@@ -29,6 +29,8 @@ const dayScansLifetimeMs = 15 * 60 * 1000
 export function createRankingProcedures(runtime: ModuleRuntime) {
   const { queries } = createPostgresRanking(runtime.database)
   const references = createPostgresPlayerReferences(runtime.database)
+
+  const readGuilds = (brawlhallaIds: readonly number[]) => readPlayerGuilds(runtime.database.sql, brawlhallaIds)
 
   const cachedDayClimbers = createReadCache(
     () => readNamedDayClimbers(runtime.database.sql, references),
@@ -87,7 +89,9 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     })
     .input(leaderboardPageInputSchema)
     .output(leaderboardOutputSchema)
-    .handler(({ input }) => readNamedLeaderboard(queries, references, { ...input, pageSize: leaderboardPageSize }))
+    .handler(({ input }) =>
+      readNamedLeaderboard(queries, { references, readGuilds }, { ...input, pageSize: leaderboardPageSize }),
+    )
 
   const recentActivityPage = internalProcedure
     .route({

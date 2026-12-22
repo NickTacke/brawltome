@@ -6,7 +6,7 @@ type Contestant = FixedTeamIdentity['players'][number]
 type EnrichableEntry = { identity: LeaderboardIdentity }
 type ReferenceById = ReadonlyMap<number, PlayerReference | null>
 
-function contestantsOf(identity: LeaderboardIdentity): readonly Contestant[] {
+export function contestantsOf(identity: LeaderboardIdentity): readonly Contestant[] {
   return identity.type === 'fixed-two-vs-two-team' ? identity.players : [identity.player]
 }
 
