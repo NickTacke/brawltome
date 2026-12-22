@@ -7,6 +7,7 @@ import { pageSides } from '../stats/page-sides'
 import { useIsWide } from '../use-is-wide'
 import { CountedMoves, FindingFigure, FindingHead, GroupTitle, spokenFinding } from './FindingHead'
 import type { Finding } from './finding'
+import { holdPlace } from './hold-place'
 import { MomentCard } from './MomentCard'
 import { captionOf } from './moment-caption'
 import { useMomentClips } from './use-moment-clips'
@@ -35,7 +36,7 @@ function FindingTimes({ finding, group, isTitled, slot, story, replay }: TimesPr
     >
       <div role="toolbar" tabIndex={-1} aria-label={finding.title} onKeyDown={walkMarks} className="outline-none">
         <FindingHead finding={finding} slot={slot} clips={clips} isTitled={isTitled} />
-        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 max-lg:-mx-4 max-lg:mt-3 max-lg:flex max-lg:snap-x max-lg:scroll-px-4 max-lg:gap-3 max-lg:overflow-x-auto max-lg:px-4 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-7 max-lg:-mx-4 max-lg:mt-1.5 max-lg:-mb-1.5 max-lg:flex max-lg:snap-x max-lg:scroll-px-4 max-lg:gap-3 max-lg:overflow-x-auto max-lg:px-4 max-lg:py-1.5 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map(({ moment }, index) => (
             <MomentCard
               key={moment.key}
@@ -52,7 +53,7 @@ function FindingTimes({ finding, group, isTitled, slot, story, replay }: TimesPr
   )
 }
 
-type LineProps = { finding: Finding; slot: number; isPicked: boolean; onPick: () => void }
+type LineProps = { finding: Finding; slot: number; isPicked: boolean; onPick: (line: HTMLElement) => void }
 
 // one finding on a line: how often, what, with which moves and what it came to
 function FindingLine({ finding, slot, isPicked, onPick }: LineProps) {
@@ -64,7 +65,7 @@ function FindingLine({ finding, slot, isPicked, onPick }: LineProps) {
       type="button"
       aria-pressed={isPicked}
       aria-label={spokenFinding(finding)}
-      onClick={onPick}
+      onClick={(event) => onPick(event.currentTarget)}
       className={`flex h-12 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-left transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-primary ${look}`}
     >
       <span
@@ -89,6 +90,15 @@ export function FindingBoard({ groups, slot, story, replay }: FindingBoardProps)
   const isWide = useIsWide()
   const all = groups.flatMap((group) => group.findings.map((finding) => ({ finding, group })))
   const picked = all.find(({ finding }) => finding.key === pickedKey) ?? all[0]
+
+  const pick = (key: string, line: HTMLElement) => {
+    // beside the lines the times move none of them, but under a line they push the ones below it
+    if (isWide) {
+      setPickedKey(key)
+    } else {
+      holdPlace(line, () => setPickedKey(key))
+    }
+  }
 
   const times = picked ? (
     <FindingTimes
@@ -118,7 +128,7 @@ export function FindingBoard({ groups, slot, story, replay }: FindingBoardProps)
                     finding={finding}
                     slot={slot}
                     isPicked={finding === picked?.finding}
-                    onPick={() => setPickedKey(finding.key)}
+                    onPick={(line) => pick(finding.key, line)}
                   />
                   {/* a narrow page has no room beside the lines, so the times open under theirs */}
                   {!isWide && finding === picked?.finding ? <div className="mx-3">{times}</div> : null}
