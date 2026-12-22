@@ -131,7 +131,8 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   answer at all end the run, since V1 is down then, and so do four and a half minutes when V1 is slow
 
 After its refreshes, every `clan-leaderboard-refresh` run also rates the 1,500 stored clans rated longest ago, so each
-clan's `ratings` row is about 20 minutes old at most. That step reads our own data only and goes on when V1 is down. The members' ratings come in through `readMemberRatings`, which the worker binds to the player module. A new season
+clan's `ratings` row is about half an hour old at most. That step reads our own data only and goes on when V1 is down.
+The members' ratings come in through `readMemberRatings`, which the worker binds to the player module. A new season
 starts everybody over: until it is noticed the numbers mix both seasons, and then few members are rated for a while.
 
 A rate limit ends either run too, and pauses V1 for every caller as any 429 does. An outage pauses nothing.

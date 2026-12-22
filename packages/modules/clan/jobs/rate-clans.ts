@@ -4,7 +4,7 @@ import { saveClanRatings } from '../db/save-clan-ratings'
 import type { MemberRating } from '../domain/clan-ratings'
 import { rateClan } from '../domain/clan-ratings'
 
-// every stored clan about every 20 minutes, at a run every five
+// every stored clan about twice an hour, at a run every five minutes
 export const clansRatedPerRun = 1_500
 
 export type RateClansDependencies = {
