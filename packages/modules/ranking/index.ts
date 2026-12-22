@@ -16,6 +16,7 @@ import { moveEffectTables } from './migrations/0013-move-effect-tables'
 import { dropEffectTableCompatibility } from './migrations/0014-drop-effect-table-compatibility'
 import { publishRegionsApart } from './migrations/0015-publish-regions-apart'
 import { cascadeLeaderboardEffects } from './migrations/0016-cascade-leaderboard-effects'
+import { addHourlyGames } from './migrations/0017-add-hourly-games'
 
 export { enrichLeaderboardEntries } from './api/enrich-leaderboard-entries'
 export {
@@ -94,6 +95,7 @@ export {
   disableRankingRetentionSchedule,
   reconcileRankingRetentionSchedule,
 } from './jobs/retention-schedule'
+export { createHourlyGamesRecorder } from './planners/hourly-games-recorder'
 export {
   maxRankingRetentionBatch,
   maxRankingRetentionHours,
@@ -121,6 +123,7 @@ const migrations = [
   dropEffectTableCompatibility,
   publishRegionsApart,
   cascadeLeaderboardEffects,
+  addHourlyGames,
 ] as const
 
 export const rankingModule = {

@@ -1,21 +1,24 @@
 import type {
+  BusiestHoursContract,
   DayClimberContract,
   DayClimbersContract,
-  HourlyGamesContract,
   RankedLadderContract,
   RankedLaddersContract,
   SeasonLegendContract,
   SeasonLegendsContract,
 } from '@brawltome/contracts'
+import type { Ladder } from '../src/components/stats/ladder'
+import { regionLadderOf } from '../src/components/stats/ladder'
+import type { Ladders } from '../src/components/stats/stats-regions'
 
-type Ladders = NonNullable<RankedLaddersContract>
+type Hours = NonNullable<BusiestHoursContract>
 type SeasonLegends = NonNullable<SeasonLegendsContract>
 
 const ladderSteps = 230
 const startsAt = '2026-12-16T14:00:00.000Z'
 
 // players by rating, ten games each and half of them won
-export function ladderWith(playersByRating: Record<number, number>) {
+function stepsWith(playersByRating: Record<number, number>) {
   const players = Array.from({ length: ladderSteps }, () => 0)
 
   for (const [rating, count] of Object.entries(playersByRating)) {
@@ -30,11 +33,23 @@ export function regionLadder(
   region: RankedLadderContract['region'],
   playersByRating: Record<number, number>,
 ): RankedLadderContract {
-  return { mode, region, ...ladderWith(playersByRating) }
+  return { mode, region, ...stepsWith(playersByRating) }
 }
 
-export function laddersOf(ladders: RankedLadderContract[]): Ladders {
+export function ladderWith(playersByRating: Record<number, number>): Ladder {
+  const { players, tierGames, tierWins } = regionLadderOf(regionLadder('1v1', 'EU', playersByRating))
+
+  return { players, tierGames, tierWins }
+}
+
+// what the api answers
+export function laddersAnswerOf(ladders: RankedLadderContract[]): NonNullable<RankedLaddersContract> {
   return { season: 43, startsAt, lowestRating: 200, ratingStep: 10, ladders }
+}
+
+// what the page gets
+export function laddersOf(ladders: RankedLadderContract[]): Ladders {
+  return { season: 43, startsAt, ladders: ladders.map(regionLadderOf) }
 }
 
 export function legendOf(legendNameKey: string, changes: Partial<SeasonLegendContract> = {}): SeasonLegendContract {
@@ -82,6 +97,10 @@ export function climbersIn(
   return { region, from: '2026-12-20T20:00:00.000Z', to: '2026-12-21T20:00:00.000Z', climbers }
 }
 
-export function hoursOf(region: HourlyGamesContract[number]['region']): HourlyGamesContract[number] {
+export function hoursOf(regions: Array<Hours['regions'][number]['region']>, days = 7): Hours {
+  return { days, regions: regions.map(regionHoursOf) }
+}
+
+function regionHoursOf(region: Hours['regions'][number]['region']): Hours['regions'][number] {
   return { region, games: Array.from({ length: 24 }, (_, hour) => hour * 10) }
 }

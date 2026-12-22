@@ -93,6 +93,20 @@ function createFakes(options: FakeOptions = {}) {
         return 13
       },
     },
+    hourlyGames: {
+      tick: async () => {
+        calls.push(['hourly-games'])
+
+        return 23
+      },
+    },
+    ladderDays: {
+      tick: async () => {
+        calls.push(['ladder-days'])
+
+        return 29
+      },
+    },
     operationRetention: {
       tick: async () => {
         calls.push(['operation-retention'])
@@ -152,14 +166,16 @@ describe('worker planners', () => {
       'freshness',
       'ranked-coverage',
       'leaderboard-schedules',
+      'hourly-games',
+      'ladder-days',
       'operation-retention',
     ])
 
     // 2 activated + 7 monitoring + 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage
-    // + 5 schedules + 17 pruned
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 5 + 17)
+    // + 5 schedules + 23 recorded hours + 29 ladders + 17 pruned
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 5 + 23 + 29 + 17)
     // the schedules are already in place on the second tick
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 17)
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 23 + 29 + 17)
   })
 
   test('runs the planners in a fixed order', async () => {
@@ -180,6 +196,8 @@ describe('worker planners', () => {
       'retention-schedule',
       'deep-crawl-schedule',
       'clan-weekly-snapshot-schedule',
+      'hourly-games',
+      'ladder-days',
       'operation-retention',
     ])
   })
@@ -207,7 +225,7 @@ describe('worker planners', () => {
 
     // 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage + 5 schedules
     // + 17 pruned, without primary monitoring
-    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 5 + 7 + 11 + 13 + 5 + 17)
+    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 5 + 7 + 11 + 13 + 5 + 23 + 29 + 17)
     expect(callNames(calls)).toContain('clan-weekly-snapshot-schedule')
     expect(errors).toEqual([{ event: 'worker.planner.failed', fields: { planner: 'primary-monitoring' } }])
 

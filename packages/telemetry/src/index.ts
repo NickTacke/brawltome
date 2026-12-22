@@ -285,6 +285,8 @@ const buildMetricsCatalog = (operationKind: readonly string[]): Readonly<Record<
         'player-name-verification',
         'freshness',
         'leaderboard-schedules',
+        'hourly-games',
+        'ladder-days',
         'operation-retention',
       ],
     },

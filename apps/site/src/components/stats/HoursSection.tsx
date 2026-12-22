@@ -1,4 +1,4 @@
-import type { HourlyGamesContract } from '@brawltome/contracts'
+import type { BusiestHoursContract } from '@brawltome/contracts'
 import { useState } from 'react'
 import { formatGrouped } from '../player/player-format'
 import { statLabel } from '../player/player-styles'
@@ -11,9 +11,6 @@ import { useLocalHour } from './use-local-hour'
 
 const hoursPerLabel = 3
 const hoursPerPhoneLabel = 6
-// hours that "now" and "yesterday" cover on the axis
-const wordRoom = { before: 1, after: 3 }
-const phoneWordRoom = { before: 2, after: 5 }
 const stepColours = ['bg-primary/10', 'bg-primary/35', 'bg-primary/65', 'bg-primary'] as const
 
 const unknownColour = 'border border-dashed border-line'
@@ -38,7 +35,7 @@ function BusyKey() {
 }
 
 function gamesText(games: HourGames): string {
-  return games === null ? 'not measured' : `${formatGrouped(games)} games by the top 1,000`
+  return games === null ? 'not measured' : `${formatGrouped(games)} games an hour by the top 1,000`
 }
 
 function hourColour(games: HourGames, most: number): string {
@@ -50,16 +47,15 @@ type HourCellProps = {
   games: HourGames
   colour: string
   isNow: boolean
-  isAfterGap: boolean
   isMain: boolean
 }
 
-function HourCell({ time, games, colour, isNow, isAfterGap, isMain }: HourCellProps) {
+function HourCell({ time, games, colour, isNow, isMain }: HourCellProps) {
   const [isHovered, setIsHovered] = useState(false)
 
   return (
     <div
-      className={`relative rounded-[0.1875rem] ${colour} ${isMain ? 'h-9 max-sm:h-7' : 'h-5 max-sm:h-4'} ${isNow ? 'ring-1 ring-strong/70' : ''} ${isAfterGap ? 'ml-1.5 max-sm:ml-1' : ''}`}
+      className={`rounded-[0.1875rem] sm:relative ${colour} ${isMain ? 'h-9 max-sm:h-7' : 'h-5 max-sm:h-4'} ${isNow ? 'ring-1 ring-strong/70' : ''}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -90,7 +86,8 @@ function RegionName({ region, isMain, hint }: RegionNameProps) {
   )
 }
 
-type RegionHours = HourlyGamesContract[number]
+type BusiestHours = NonNullable<BusiestHoursContract>
+type RegionHours = BusiestHours['regions'][number]
 type RegionRowProps = { entry: RegionHours; clock: Clock; isMain?: boolean; hint?: string }
 
 function RegionRow({ entry: { region, games: byUtcHour }, clock, isMain = false, hint }: RegionRowProps) {
@@ -102,7 +99,8 @@ function RegionRow({ entry: { region, games: byUtcHour }, clock, isMain = false,
   return (
     <li className={`${rowColumns} gap-y-1.5 ${isMain ? 'mb-3' : ''}`}>
       <RegionName region={region} isMain={isMain} hint={hint} />
-      <div className={cellColumns} aria-hidden="true">
+      {/* on a phone the row places the tooltip, as beside an outer hour it would leave the screen */}
+      <div className={`${cellColumns} relative`} aria-hidden="true">
         {hours.map((entry) => (
           <HourCell
             key={entry.hour}
@@ -110,7 +108,6 @@ function RegionRow({ entry: { region, games: byUtcHour }, clock, isMain = false,
             games={entry.games}
             colour={hourColour(entry.games, most)}
             isNow={entry.hour === clock.currentHour}
-            isAfterGap={isFirstOfYesterday(entry.hour, clock.currentHour)}
             isMain={isMain}
           />
         ))}
@@ -125,34 +122,23 @@ function RegionRow({ entry: { region, games: byUtcHour }, clock, isMain = false,
   )
 }
 
-// later hours have not come yet today, so theirs are from the day before
-function isFirstOfYesterday(hour: number, currentHour: number | null): boolean {
-  return currentHour !== null && hour === currentHour + 1
-}
+// narrower screens name fewer hours, and none so close to "now" that the two touch
+function labelVisibility(hour: number, currentHour: number | null): string {
+  const hoursFromNow = currentHour === null ? hoursPerDay : Math.abs(hour - currentHour)
 
-function axisLabel(hour: number, { currentHour, isTwelveHourClock }: Clock): string {
-  if (hour === currentHour) {
-    return 'Now'
+  if (hoursFromNow === 0) {
+    return ''
   }
 
-  if (isFirstOfYesterday(hour, currentHour)) {
-    return 'Yesterday'
+  if (hour % hoursPerLabel !== 0 || hoursFromNow === 1) {
+    return 'hidden'
   }
 
-  return hour % hoursPerLabel === 0 && !isCrowded(hour, currentHour, wordRoom) ? hourText(hour, isTwelveHourClock) : ''
-}
-
-// both words need the room of their neighbours
-function isCrowded(hour: number, currentHour: number | null, room: { before: number; after: number }): boolean {
-  return currentHour !== null && hour >= currentHour - room.before && hour <= currentHour + room.after
-}
-
-function isOnPhoneAxis(hour: number, { currentHour }: Clock): boolean {
-  if (isFirstOfYesterday(hour, currentHour)) {
-    return hour <= hoursPerDay - phoneWordRoom.after
+  if (hoursFromNow === 2) {
+    return 'max-md:hidden'
   }
 
-  return hour === currentHour || (hour % hoursPerPhoneLabel === 0 && !isCrowded(hour, currentHour, phoneWordRoom))
+  return hour % hoursPerPhoneLabel !== 0 || hoursFromNow === 3 ? 'max-sm:hidden' : ''
 }
 
 function HourAxis({ clock }: { clock: Clock }) {
@@ -165,9 +151,11 @@ function HourAxis({ clock }: { clock: Clock }) {
         {hours.map((hour) => (
           <span
             key={hour}
-            className={`numeric flex text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start ${isFirstOfYesterday(hour, clock.currentHour) ? 'justify-start pl-1.5' : 'justify-center'} ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
+            className={`numeric flex justify-center text-[0.6875rem] whitespace-nowrap max-sm:first:justify-start max-sm:last:justify-end ${hour === clock.currentHour ? 'font-bold text-strong' : 'text-soft'}`}
           >
-            <span className={isOnPhoneAxis(hour, clock) ? '' : 'max-sm:hidden'}>{axisLabel(hour, clock)}</span>
+            <span className={labelVisibility(hour, clock.currentHour)}>
+              {hour === clock.currentHour ? 'Now' : hourText(hour, clock.isTwelveHourClock)}
+            </span>
           </span>
         ))}
       </div>
@@ -176,12 +164,16 @@ function HourAxis({ clock }: { clock: Clock }) {
   )
 }
 
-type HoursSectionProps = { hours: HourlyGamesContract; regions: RegionOption[]; region: RegionChoice }
+function periodText(days: number): string {
+  return days === 1 ? 'last 24 hours' : `last ${days} days`
+}
+
+type HoursSectionProps = { hours: BusiestHours; regions: RegionOption[]; region: RegionChoice }
 
 export function HoursSection({ hours, regions, region }: HoursSectionProps) {
   const clock = useLocalHour()
   const mainRegion: RankedRegion = region === 'all' ? clock.region : region
-  const bySize = regions.flatMap(({ value }) => hours.find((entry) => entry.region === value) ?? [])
+  const bySize = regions.flatMap(({ value }) => hours.regions.find((entry) => entry.region === value) ?? [])
   const main = bySize.find((entry) => entry.region === mainRegion)
   const others = bySize.filter((entry) => entry !== main)
 
@@ -189,7 +181,7 @@ export function HoursSection({ hours, regions, region }: HoursSectionProps) {
     <StatsSection
       id="hours"
       title="Busiest hours"
-      note="Top 1,000 players per region, last 24 hours, in your time"
+      note={`Top 1,000 players per region, ${periodText(hours.days)}, in your time`}
       controls={<BusyKey />}
     >
       {/* shown once the visitor's clock is known, so no row or label moves under their eyes */}

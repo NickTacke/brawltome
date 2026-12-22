@@ -129,6 +129,7 @@ describe('oRPC router built from a module list', () => {
       'recentActivityMovers',
       'dayClimbers',
       'hourlyGames',
+      'busiestHours',
     ])
 
     expect(Object.keys(router.statistics)).toEqual(['seasonLegends'])

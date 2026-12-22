@@ -19,6 +19,7 @@ import { createDiscoveryPlanner, createPostgresDiscovery, readDiscoveryConfig } 
 import { checkModuleList } from '@brawltome/foundation'
 import {
   createFreshnessPlanner,
+  createLadderDayRecorder,
   createPlayerNameVerificationExecutor,
   createPlayerNameVerificationPlanner,
   createPostgresCareerPlayers,
@@ -47,6 +48,7 @@ import {
   waitForRenewal,
 } from '@brawltome/queue'
 import {
+  createHourlyGamesRecorder,
   createLeaderboardDeepCrawlProgress,
   createPostgresRanking,
   defaultDeepCrawlSlicePages,
@@ -466,6 +468,8 @@ const planners = createPlanners({
   nameVerification: nameVerificationPlanner,
   freshness: freshnessPlanner,
   rankedCoverage: rankedCoveragePlanner,
+  hourlyGames: createHourlyGamesRecorder(databases.main),
+  ladderDays: createLadderDayRecorder(databases.main),
   operationRetention: operationRetentionPlanner,
   schedules: {
     store: {

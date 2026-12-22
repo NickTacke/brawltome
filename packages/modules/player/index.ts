@@ -24,6 +24,7 @@ import { movePrimaryMonitoringWatermark } from './migrations/0021-move-primary-m
 import { dropPrimaryMonitoringWatermarkView } from './migrations/0022-drop-primary-monitoring-watermark-view'
 import { addTeammateNameSignals } from './migrations/0023-add-teammate-name-signals'
 import { dropRankedPulseTables } from './migrations/0024-drop-ranked-pulse-tables'
+import { addLadderDays } from './migrations/0025-add-ladder-days'
 
 export { mapPlayerRankedProfile } from './api/map-ranked-profile'
 export { readPlayerRankedProfile } from './api/read-ranked-profile'
@@ -110,6 +111,7 @@ export {
   type PostgresPlayerNameVerifications,
 } from './name-verification'
 export { createFreshnessPlanner } from './planners/freshness-planner'
+export { createLadderDayRecorder } from './planners/ladder-day-recorder'
 export {
   createPlayerNameVerificationExecutor,
   createPlayerNameVerificationPlanner,
@@ -207,6 +209,7 @@ const migrations = [
   dropPrimaryMonitoringWatermarkView,
   addTeammateNameSignals,
   dropRankedPulseTables,
+  addLadderDays,
 ] as const
 
 export const playerModule = {

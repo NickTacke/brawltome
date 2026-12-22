@@ -1,20 +1,16 @@
-import type {
-  DayClimbersContract,
-  HourlyGamesContract,
-  RankedLaddersContract,
-  SeasonLegendsContract,
-} from '@brawltome/contracts'
-import { dayClimbersSchema, hourlyGamesSchema, rankedLaddersSchema, seasonLegendsSchema } from '@brawltome/contracts'
-import { lowestRating, ratingStep } from '../components/stats/ladder'
+import type { BusiestHoursContract, DayClimbersContract, SeasonLegendsContract } from '@brawltome/contracts'
+import { busiestHoursSchema, dayClimbersSchema, rankedLaddersSchema, seasonLegendsSchema } from '@brawltome/contracts'
+import { lowestRating, ratingStep, regionLadderOf } from '../components/stats/ladder'
+import type { Ladders } from '../components/stats/stats-regions'
 import { readApi } from './api'
 import { cachedRead } from './cached-read'
 import { optionalRead } from './optional-read'
 
 export type StatsPageData = {
-  ladders: NonNullable<RankedLaddersContract>
+  ladders: Ladders
   // each of these is one section, which stays away when its read failed
   legends: SeasonLegendsContract
-  hours: HourlyGamesContract | null
+  hours: BusiestHoursContract
   climbers: DayClimbersContract | null
 }
 
@@ -23,14 +19,18 @@ export type StatsPageData = {
 const cacheTimes = { freshMs: 60_000, retryMs: 30_000 }
 
 // the page counts in these steps, and any other would shift every number on it
-async function readLadders(): Promise<RankedLaddersContract> {
-  const ladders = await readApi('/ladders', rankedLaddersSchema, 'load the ladders')
+async function readLadders(): Promise<Ladders | null> {
+  const answer = await readApi('/ladders', rankedLaddersSchema, 'load the ladders')
 
-  if (ladders && (ladders.lowestRating !== lowestRating || ladders.ratingStep !== ratingStep)) {
+  if (!answer) {
+    return null
+  }
+
+  if (answer.lowestRating !== lowestRating || answer.ratingStep !== ratingStep) {
     throw new Error('load the ladders: other rating steps than the page counts in')
   }
 
-  return ladders
+  return { season: answer.season, startsAt: answer.startsAt, ladders: answer.ladders.map(regionLadderOf) }
 }
 
 export function createStatsLoader(): () => Promise<StatsPageData> {
@@ -42,7 +42,7 @@ export function createStatsLoader(): () => Promise<StatsPageData> {
   )
 
   const loadHours = cachedRead(
-    () => readApi('/hourly-games', hourlyGamesSchema, 'load the hourly games', optionalRead),
+    () => readApi('/busiest-hours', busiestHoursSchema, 'load the busiest hours', optionalRead),
     cacheTimes,
   )
 
