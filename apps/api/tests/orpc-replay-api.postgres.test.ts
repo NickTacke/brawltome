@@ -59,7 +59,7 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
       logger: silentLogger,
       replays: {
         files: objectStore,
-        art: { store: artStore, baseUrl: artBaseUrl },
+        art: { store: artStore, hosts: { files: artBaseUrl, packs: 'https://api.brawltome.app/match-art' } },
         operatorAccountIds: [],
         isOpen: false,
       },

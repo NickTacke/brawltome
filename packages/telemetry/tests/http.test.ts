@@ -57,6 +57,10 @@ describe('HTTP telemetry adapters', () => {
     expect(normalizeHttpRoute('/events/player/42/refresh')).toBe('events')
   })
 
+  test('labels the files of match art apart, as one match asks for a few hundred', () => {
+    expect(normalizeHttpRoute('/match-art/4a6d0c55/dev-1-9d3c1f0e/manifest.json')).toBe('match_art')
+  })
+
   test('accepts explicitly trusted internal propagation', async () => {
     const telemetry = createTelemetry({ service: 'api', drainIntervalMs: 0 })
 

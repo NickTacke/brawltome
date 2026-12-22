@@ -1,6 +1,6 @@
 import type { Sql } from '@brawltome/foundation'
-import type { ArtResult } from './art-complete'
-import { completeArtJob } from './art-complete'
+import type { ArtResult, PackedArtResult } from './art-complete'
+import { completeArtJob, completePackedArtJob } from './art-complete'
 import type { ArtFailure, ArtJobKind, LiveArtJob } from './art-lease'
 import { deferArtJob, failExhaustedArtJobs, findLiveArtJob, finishArtWithFailure, giveBack } from './art-lease'
 import { parseArtPath } from './art-paths'
@@ -16,10 +16,11 @@ import { noteWorkerReport } from './maintenance'
 import type { ReplaysDeps, WorkerReport } from './model'
 
 // after a match is stored, the worker on VM 106 exports its legends' art: it claims an art job, asks which files the
-// art bucket lacks, sends those, then the manifest. the worker holds no storage keys and its uploads aren't trusted:
-// every file is checked against its path before it is stored, and a manifest only once the bucket has every file it
-// names. a predraw job draws a patch's pre-drawn sets and its set index the same way; once the patch has an index
-// and an operator switched it on, a worker that can draw from sets is handed it with each match job of the patch
+// art bucket lacks, sends those, then the match's art pack: the manifest and the files no other match draws with. the
+// worker holds no storage keys and its uploads aren't trusted: every file is checked against its path before it is
+// stored, and a manifest only once the bucket or the pack has every file it names. a predraw job draws a patch's
+// pre-drawn sets and its set index the same way; once the patch has an index and an operator switched it on, a worker
+// that can draw from sets is handed it with each match job of the patch
 
 export type ClaimedArtJob = {
   jobId: string
@@ -250,6 +251,7 @@ export type ReplayArtJobs = {
   store(jobId: string, leaseToken: string, path: string, bytes: Uint8Array): Promise<StoreArtOutcome>
   read(jobId: string, leaseToken: string, path: string): Promise<ReadArtOutcome>
   complete(jobId: string, leaseToken: string, result: ArtResult): Promise<CompleteOutcome>
+  completePacked(jobId: string, leaseToken: string, result: PackedArtResult): Promise<CompleteOutcome>
   fail(jobId: string, leaseToken: string, failure: ArtFailure): Promise<boolean>
   renew(jobId: string, leaseToken: string): Promise<boolean>
   release(jobId: string, leaseToken: string): Promise<boolean>
@@ -267,6 +269,7 @@ export function createReplayArtJobs(deps: ReplaysDeps): ReplayArtJobs {
     store: (jobId, leaseToken, path, bytes) => storeArtFile(deps, jobId, leaseToken, path, bytes),
     read: (jobId, leaseToken, path) => readArtFile(deps, jobId, leaseToken, path),
     complete: (jobId, leaseToken, result) => completeArtJob(deps, jobId, leaseToken, result),
+    completePacked: (jobId, leaseToken, result) => completePackedArtJob(deps, jobId, leaseToken, result),
     fail: (jobId, leaseToken, failure) => failArtJob(deps, jobId, leaseToken, failure),
     renew: (jobId, leaseToken) => renewArtLease(deps, jobId, leaseToken),
     release: (jobId, leaseToken) => releaseArtJob(deps, jobId, leaseToken),

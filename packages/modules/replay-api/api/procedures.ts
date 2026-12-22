@@ -119,7 +119,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
   const artDeps = {
     database,
     artStore: replays.art?.store ?? null,
-    artBaseUrl: replays.art?.baseUrl ?? null,
+    artHosts: replays.art?.hosts ?? null,
   }
 
   // a done parse carries its art once somebody asked for it. reading the parse asks for nothing: a site polls every

@@ -20,7 +20,7 @@ import {
 } from '@brawltome/player'
 import { createPostgresRefreshOperations } from '@brawltome/queue'
 import { readPlayerBoardRanks } from '@brawltome/ranking'
-import { createReplayJobs, inspectReplayQueue, readReplaysConfig } from '@brawltome/replays'
+import { createMatchArt, createReplayJobs, inspectReplayQueue, readReplaysConfig } from '@brawltome/replays'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
 import { createS3ObjectStore } from '@brawltome/s3'
 import { instrumentHttpHandler, observeSourceCall, renderPrometheus } from '@brawltome/telemetry'
@@ -47,9 +47,10 @@ import { createVisitorRefreshProcedures } from './orpc/visitor-refresh'
 import { createVisitorViewProcedures } from './orpc/visitor-views'
 import { createPostgresReadiness } from './postgres-readiness'
 import { createRefreshEventStreams } from './refresh-event-streams'
-import { readReplayStorageConfig } from './replay-storage-config'
+import { MATCH_ART_PATH, readReplayStorageConfig } from './replay-storage-config'
 import { createDesktopRankedRoutes } from './routes/desktop-ranked.routes'
 import { createDesktopV1Routes, lobbiesPerMinute } from './routes/desktop-v1.routes'
+import { createMatchArtRoutes } from './routes/match-art.routes'
 import { createRefreshEventRoutes } from './routes/refresh-events.routes'
 import { createReplayWorkerRoutes } from './routes/replay-worker.routes'
 import { readAuthenticatedRefreshIpLimit, readPort, readRuntimeConfig, readShutdownAnnounceMs } from './runtime-config'
@@ -113,8 +114,11 @@ const replaysConfig = readReplaysConfig(process.env)
 const replayFiles = replayConfig.storage ? createS3ObjectStore(replayConfig.storage) : null
 
 const replayArt = replayConfig.art
-  ? { store: createS3ObjectStore(replayConfig.art.storage), baseUrl: replayConfig.art.baseUrl }
+  ? { store: createS3ObjectStore(replayConfig.art.storage), hosts: replayConfig.art.hosts }
   : null
+
+// about sixty matches' art packs
+const matchArtCacheBytes = 32 * 1024 * 1024
 
 const moduleLogger = createModuleLogger(telemetry.logger)
 
@@ -200,6 +204,13 @@ const orpcRouter = createOrpcRouter(apiModules, moduleRuntime, {
 })
 
 const app = new Hono()
+
+// ahead of the cors rules below: any site that plays a match loads its art
+if (replayArt) {
+  const matchArt = createMatchArt({ artStore: replayArt.store, cacheBytes: matchArtCacheBytes })
+
+  app.route(MATCH_ART_PATH, createMatchArtRoutes({ matchArt, artBaseUrl: replayArt.hosts.files }))
+}
 
 app.use(
   '/*',

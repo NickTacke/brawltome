@@ -234,7 +234,11 @@ export const replayArtSchema = z
         'Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` ' +
           'or `failed` keeps it',
       ),
-    baseUrl: z.string().url().nullable().describe('Null for `none`'),
+    baseUrl: z
+      .string()
+      .url()
+      .nullable()
+      .describe('Differs per match, and some files under it answer with a redirect. Null for `none`'),
   })
   .meta({ id: 'ReplayArt' })
 

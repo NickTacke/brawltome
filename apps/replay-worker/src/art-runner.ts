@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { ArtClient, ArtFailureCode, ArtJob, ArtResult, ClaimedArt } from './art-client'
+import type { ArtClient, ArtFailureCode, ArtJob, ArtResult, ClaimedArt, PackedArtResult } from './art-client'
 import { ArtRefusedError, LeaseLostError, ResultUnansweredError } from './art-client'
 import type { Exporter } from './art-export'
 import type { JobFiles } from './art-files'
@@ -10,6 +10,7 @@ import {
   isStorePath,
   jobFiles,
   listStore,
+  ownPathsIn,
   readIndexMerges,
   readIndexOrigin,
   readIndexSets,
@@ -19,14 +20,16 @@ import {
   writeHave,
   writeStoreFile,
 } from './art-files'
+import { writeArtPack } from './art-pack'
 import { FileCache } from './file-cache'
 import { inParallel } from './in-parallel'
 import { isRecord, isStringArray } from './json'
 import type { ProcessPool } from './process-pool'
 
 // beside the parse loop: claims an art job, has the export plan and draw only what the art bucket lacks, sends the
-// new files through the api, then the manifest. a warm job draws a patch's base looks and maps instead of a match, and
-// a predraw job a patch's pre-drawn sets and their index. a match job of a patch with an index is drawn from its sets
+// new files other matches can share through the api, then the match's own files and manifest in one pack. a warm job
+// draws a patch's base looks and maps instead of a match, and a predraw job a patch's pre-drawn sets and their index. a
+// match job of a patch with an index is drawn from its sets
 
 // half the 1.2 a skin is drawn at, for effects and for the class art that isn't a body or weapon: it's soft or moves
 // fast, and takes half the bytes this way
@@ -70,7 +73,11 @@ type Attempt = { job: ClaimedArt; files: JobFiles; leaseLost: AbortSignal }
 
 type Failure = { kind: 'failure'; code: ArtFailureCode; message: string }
 // waiting: the sets a match is drawn from aren't all in the art bucket yet
-type Outcome = { kind: 'result'; result: ArtResult } | { kind: 'waiting'; missingSets: string[] } | Failure
+type Outcome =
+  | { kind: 'result'; result: ArtResult }
+  | { kind: 'packed-result'; result: PackedArtResult }
+  | { kind: 'waiting'; missingSets: string[] }
+  | Failure
 type StepOutput = { kind: 'done'; stdout: string } | Failure
 
 // what the runner reads of the export's plan (ExportPlan in the export's scripts/export-plan.ts); with --sets, the
@@ -159,6 +166,8 @@ export class ArtRunner {
 
       if (outcome.kind === 'result') {
         await this.deps.art.result(job, outcome.result)
+      } else if (outcome.kind === 'packed-result') {
+        await this.deps.art.packedResult(job, outcome.result)
       } else if (outcome.kind === 'waiting') {
         await this.waitForSets(job, outcome.missingSets)
       } else {
@@ -258,17 +267,15 @@ export class ArtRunner {
       return rendered
     }
 
-    await this.upload(attempt, downloaded)
+    const ownPaths = ownPathsIn(writtenBeside(files.store, downloaded), planPaths)
 
-    const manifest: unknown = JSON.parse(readFileSync(files.manifest, 'utf8'))
+    await this.upload(attempt, [...downloaded, ...ownPaths])
 
-    if (!isRecord(manifest)) {
-      return failure('export-failed', 'the manifest is not a json object')
-    }
-
+    const ownFiles = ownPaths.map((path) => ({ path, bytes: readFileSync(join(files.store, path)) }))
+    const pack = writeArtPack(readFileSync(files.manifest), ownFiles)
     const maps = [{ patch: plan.patch, mapId: plan.mapId, path: plan.mapPath }]
 
-    return { kind: 'result', result: { manifest, maps, artFormat: this.artFormatOf(isFromSets) } }
+    return { kind: 'packed-result', result: { pack, maps, artFormat: this.artFormatOf(isFromSets) } }
   }
 
   // downloads the patch's set index, if the claim named one, and says whether the export can draw the match from it
@@ -523,11 +530,10 @@ export class ArtRunner {
 
   // sends what the export wrote that the bucket still lacks: a sheet shared with another match may be there already.
   // only a path the export wrote is read, whatever the api answers. several go at once, but a file only after every
-  // file it may name is stored
-  private async upload(attempt: Attempt, downloaded: string[]): Promise<void> {
+  // file it may name is stored. leftOut: what came down from the bucket, or goes up in the match's pack
+  private async upload(attempt: Attempt, leftOut: string[]): Promise<void> {
     const { job, files } = attempt
-    const downloadedPaths = new Set(downloaded)
-    const written = listStore(files.store).filter((path) => !downloadedPaths.has(path))
+    const written = writtenBeside(files.store, leftOut)
     const writtenPaths = new Set(written)
     const missing = await this.deps.art.missing(job, written)
 
@@ -619,6 +625,13 @@ export class ArtRunner {
 
     return { kind: 'done', stdout: run.stdout }
   }
+}
+
+// the store's files but these
+function writtenBeside(store: string, paths: string[]): string[] {
+  const leftOut = new Set(paths)
+
+  return listStore(store).filter((path) => !leftOut.has(path))
 }
 
 // the sha256 of a file's bytes, as the export names a set index's game by

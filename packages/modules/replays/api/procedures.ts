@@ -47,9 +47,16 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
   const { files, art, operatorAccountIds, isOpen } = runtime.replays
   const operators = new Set(operatorAccountIds)
   const artStore = art?.store ?? null
-  const artBaseUrl = art?.baseUrl ?? null
+  const artHosts = art?.hosts ?? null
   const { logger } = runtime
-  const mapPictures = createMapPictures({ sql: runtime.database.sql, artStore, artBaseUrl, logger })
+
+  const mapPictures = createMapPictures({
+    sql: runtime.database.sql,
+    artStore,
+    artBaseUrl: artHosts?.files ?? null,
+    logger,
+  })
+
   const lists = { sql: runtime.database.sql, mapPictures }
 
   // until replays open to everyone, only operators see anything; to others the pages don't exist yet
@@ -125,7 +132,7 @@ export function createReplayProcedures(runtime: ReplaysRuntime) {
       await requireSight(context.visitorSessionToken, 'NOT_FOUND')
 
       const found = await getMatch(
-        { database: runtime.database, objectStore: objectStore(), artStore, artBaseUrl, mapPictures, logger },
+        { database: runtime.database, objectStore: objectStore(), artStore, artHosts, mapPictures, logger },
         input.id,
       )
 

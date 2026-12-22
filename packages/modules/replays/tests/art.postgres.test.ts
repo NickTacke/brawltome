@@ -7,7 +7,7 @@ import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
-import { completeArtJob } from '../art-complete'
+import { completeArtJob, completePackedArtJob } from '../art-complete'
 import { queueArtJob, queueMatchArt, queueWarmJob } from '../art-queue'
 import { artFor, peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
@@ -23,7 +23,7 @@ import { getMatch } from '../reads'
 import { storeReplayFile } from '../replay-files'
 import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
-import { fakeArtExport } from './fixtures/art'
+import { fakeArtExport, fakePackedExport, packOf } from './fixtures/art'
 import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
 
@@ -36,6 +36,7 @@ type MemoryStore = ReturnType<typeof createMemoryObjectStore>
 const noPictures = async () => new Map<string, string>()
 
 const artBaseUrl = 'https://art.brawltome.app'
+const artHosts = { files: artBaseUrl, packs: 'https://api.brawltome.app/match-art' }
 
 describe.skipIf(!connectionString)('art jobs', () => {
   let database: TestDatabase
@@ -154,7 +155,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   }
 
   function artReadDeps() {
-    return { database, artStore: deps.artStore, artBaseUrl }
+    return { database, artStore: deps.artStore, artHosts }
   }
 
   async function digestOf(matchId: string): Promise<string> {
@@ -197,6 +198,23 @@ describe.skipIf(!connectionString)('art jobs', () => {
       manifest: art.manifest,
       maps: [{ patch: '11.00', mapId: 136, path: art.mapPath }],
       artFormat: 3,
+    })
+  }
+
+  // the same run by a worker that packs the match's own files
+  async function exportPackedArt(claimed: ClaimedArtJob, art = fakePackedExport()) {
+    const { jobId, leaseToken } = claimed
+
+    for (const [path, bytes] of art.shared) {
+      const stored = await storeArtFile(deps, jobId, leaseToken, path, bytes)
+
+      expect(['stored', 'exists']).toContain(stored.status)
+    }
+
+    return completePackedArtJob(deps, jobId, leaseToken, {
+      pack: art.pack,
+      maps: [{ patch: '11.00', mapId: 136, path: art.mapPath }],
+      artFormat: 4,
     })
   }
 
@@ -303,7 +321,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await peekParseArt(artReadDeps(), customRoom)).toEqual(none)
     expect(await peekParseArt(artReadDeps(), fakeReplay().digest)).toEqual(none)
-    expect(await peekParseArt({ database, artStore: null, artBaseUrl: null }, drawable)).toEqual(none)
+    expect(await peekParseArt({ database, artStore: null, artHosts: null }, drawable)).toEqual(none)
   })
 
   test('a match nobody uploaded or opened has its art queued by the first visit', async () => {
@@ -311,7 +329,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await artJobs()).toEqual([])
 
-    const match = await getMatch({ ...deps, artBaseUrl: null, mapPictures: noPictures }, matchId)
+    const match = await getMatch({ ...deps, artHosts: null, mapPictures: noPictures }, matchId)
 
     expect(match?.art.state).toBe('queued')
     expect(await artJobs()).toEqual([{ kind: 'match', matchId, patch: '11.00', status: 'pending' }])
@@ -319,7 +337,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
   test('two visits opening a match nobody uploaded both read its art as queued', async () => {
     const matchId = await apiMatch()
-    const readDeps = { ...deps, artBaseUrl: null, mapPictures: noPictures }
+    const readDeps = { ...deps, artHosts: null, mapPictures: noPictures }
 
     const visits = await Promise.all([getMatch(readDeps, matchId), getMatch(readDeps, matchId)])
 
@@ -516,7 +534,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   test('a process without an art bucket reads a parse as none and queues nothing', async () => {
     const digest = await digestOf(await apiMatch())
 
-    expect(await readParseArt({ database, artStore: null, artBaseUrl: null }, digest)).toEqual({
+    expect(await readParseArt({ database, artStore: null, artHosts: null }, digest)).toEqual({
       state: 'none',
       manifestUrl: null,
       baseUrl: null,
@@ -532,7 +550,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(await exportArt(claimed)).toBe('completed')
     expect(await readParseArt(artReadDeps(), digest)).toMatchObject({ state: 'ready' })
 
-    expect(await readParseArt({ database, artStore: null, artBaseUrl: null }, digest)).toEqual({
+    expect(await readParseArt({ database, artStore: null, artHosts: null }, digest)).toEqual({
       state: 'none',
       manifestUrl: null,
       baseUrl: null,
@@ -598,6 +616,104 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     expect(await mapFiles()).toEqual([{ patch: '11.00', mapId: 136, path: art.mapPath }])
     expect((await artJobs())[0]?.status).toBe('completed')
+  })
+
+  test('a packed export stores one object for the match beside the files others share', async () => {
+    const matchId = await apiMatch()
+    const digest = await digestOf(matchId)
+
+    await readParseArt(artReadDeps(), digest)
+
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+    const art = fakePackedExport()
+
+    expect(await exportPackedArt(claimed, art)).toBe('completed')
+
+    const attempt = `${matchId}/dev-1-${claimed.leaseToken}`
+    const packKey = `matches/${attempt}/art.pack`
+
+    expect(await artOf(matchId)).toEqual({ state: 'ready', manifestKey: packKey, format: 4, failure: null })
+    expect(deps.artStore.keys()).toEqual([...art.shared.keys(), packKey].sort())
+    expect(await mapFiles()).toEqual([{ patch: '11.00', mapId: 136, path: art.mapPath }])
+
+    expect(await readParseArt(artReadDeps(), digest)).toEqual({
+      state: 'ready',
+      manifestUrl: `${artHosts.packs}/${attempt}/manifest.json`,
+      baseUrl: `${artHosts.packs}/${attempt}/`,
+    })
+  })
+
+  test('a packed export replaces the manifest before it, and the next one its pack', async () => {
+    const matchId = await parsedMatch()
+
+    await exportArt((await claimArtJob(deps, report)) as ClaimedArtJob)
+    const attempts: string[] = []
+
+    for (const _ of [1, 2]) {
+      await queueArtJob(deps, matchId)
+
+      const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+      expect(await exportPackedArt(claimed)).toBe('completed')
+      attempts.push(claimed.leaseToken)
+    }
+
+    const own = deps.artStore.keys().filter((key) => key.startsWith('matches/'))
+
+    expect(own).toEqual([`matches/${matchId}/dev-1-${attempts[1]}/art.pack`])
+  })
+
+  test('a pack that is broken, or whose manifest names a file nobody holds, fails the job and stores nothing', async () => {
+    const { manifest, own } = fakePackedExport()
+    const manifestFile: [string, Uint8Array] = ['manifest.json', new TextEncoder().encode(JSON.stringify(manifest))]
+    const withoutGroups = [...own].filter(([path]) => !path.startsWith('art/'))
+
+    for (const pack of [new Uint8Array(10), packOf([manifestFile, ...withoutGroups])]) {
+      const matchId = await parsedMatch()
+      const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+      expect(await exportPackedArt(claimed, { ...fakePackedExport(), pack })).toBe('failed')
+      expect(await artOf(matchId)).toMatchObject({ state: 'failed', failure: { code: 'export-failed' } })
+    }
+
+    expect(deps.artStore.keys().filter((key) => key.startsWith('matches/'))).toEqual([])
+  })
+
+  test('a packed art group naming a sheet the bucket lacks fails the job', async () => {
+    const matchId = await parsedMatch()
+    const claimed = (await claimArtJob(deps, report)) as ClaimedArtJob
+    const art = fakePackedExport()
+    const [cutGroup = ''] = [...art.own.keys()].filter((path) => path.startsWith('art/'))
+    const group = { format: 4, sheets: [{ src: 'sheets/ffffffffffffffff.webp' }] }
+    const manifest = new TextEncoder().encode(JSON.stringify(art.manifest))
+    const own = new Map([...art.own, [cutGroup, new TextEncoder().encode(JSON.stringify(group))] as const])
+
+    expect(await exportPackedArt(claimed, { ...art, pack: packOf([['manifest.json', manifest], ...own]) })).toBe(
+      'failed',
+    )
+
+    expect((await artOf(matchId))?.failure?.code).toBe('export-failed')
+  })
+
+  test('a pack from an attempt that lost its lease, or for a warm job, is not stored', async () => {
+    const claimed = await claimedMatchJob()
+
+    await database.sql`
+      UPDATE replays.art_jobs SET lease_expires_at = clock_timestamp() - interval '1 second' WHERE id = ${claimed.jobId}
+    `
+
+    const { pack } = fakePackedExport()
+    const result = { pack, maps: [], artFormat: 4 }
+
+    expect(await completePackedArtJob(deps, claimed.jobId, claimed.leaseToken, result)).toBe('lease-lost')
+
+    await queueWarmJob(deps, '11.00')
+
+    const warm = (await claimArtJob(deps, report)) as ClaimedArtJob
+
+    expect(warm.kind).toBe('warm')
+    expect(await completePackedArtJob(deps, warm.jobId, warm.leaseToken, result)).toBe('failed')
+    expect(deps.artStore.keys()).toEqual([])
   })
 
   test('a manifest key fits for the longest build a worker may report', async () => {
@@ -1231,7 +1347,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
       await readPublicParseArt(artReadDeps(), await digestOf(matchId), 100)
     }
 
-    await getMatch({ ...deps, artBaseUrl: null, mapPictures: noPictures }, visited)
+    await getMatch({ ...deps, artHosts: null, mapPictures: noPictures }, visited)
     await readParseArt(artReadDeps(), await digestOf(read))
     await readPublicParseArt(artReadDeps(), await digestOf(low), 100)
 
@@ -1332,7 +1448,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const [first, second] = [await apiMatch(), await apiMatch()]
 
     await readPublicParseArt(artReadDeps(), await digestOf(first), 1)
-    await getMatch({ ...deps, artBaseUrl: null, mapPictures: noPictures }, first)
+    await getMatch({ ...deps, artHosts: null, mapPictures: noPictures }, first)
 
     expect(await readPublicParseArt(artReadDeps(), await digestOf(second), 1)).toBe('total-used-up')
 

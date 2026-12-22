@@ -160,7 +160,7 @@ export interface operations {
                             state: "none" | "queued" | "ready" | "failed";
                             /** @description Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` or `failed` keeps it */
                             manifestUrl: string | null;
-                            /** @description Null for `none` */
+                            /** @description Differs per match, and some files under it answer with a redirect. Null for `none` */
                             baseUrl: string | null;
                         } | null;
                     };
@@ -345,7 +345,7 @@ export interface operations {
                             state: "none" | "queued" | "ready" | "failed";
                             /** @description Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` or `failed` keeps it */
                             manifestUrl: string | null;
-                            /** @description Null for `none` */
+                            /** @description Differs per match, and some files under it answer with a redirect. Null for `none` */
                             baseUrl: string | null;
                         } | null;
                     };
@@ -1467,7 +1467,7 @@ export interface operations {
                         state: "none" | "queued" | "ready" | "failed";
                         /** @description Lists the art files as paths under `baseUrl`. Null until the first export finishes; a later `queued` or `failed` keeps it */
                         manifestUrl: string | null;
-                        /** @description Null for `none` */
+                        /** @description Differs per match, and some files under it answer with a redirect. Null for `none` */
                         baseUrl: string | null;
                     };
                 };

@@ -25,6 +25,13 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   and stored art stays. A match names the map file of its patch and map (`mapFileUrl`), so its page can draw the
   level before the match's own art is there.
 
+A match's art is stored in two parts. Files other matches can share (sheets, map files, sets and the objects' art
+groups) are single objects in the art bucket, listed in `art_files`. What only that match draws with (its manifest, the
+art groups cut down for it and its animation packs, about 40 files) is one object, an art pack (`art-pack.ts`), so a
+match costs one write and can be deleted on its own. `matches.art_manifest_key` names the pack, or the manifest of art
+drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs for the api's `/match-art` route, and
+`artAddressesOf` gives the addresses for both kinds.
+
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
 on it, else the job fails with `not-your-match`.
@@ -65,6 +72,7 @@ rest, and every ten minutes the job that has waited longest gets its turn instea
   art, and then no addresses either.
 - `readPublicParseArt`, the same for a public replay API key. New art goes last in the queue, and none is queued past
   the daily total the caller gives. Art counts for the day it was asked for, also once a visitor moved it up.
+- `createMatchArt`, which reads a file of a match's art for the api to serve, keeping the packs read last in memory.
 - `readReplaysConfig`, for the api: reads `REPLAY_OPERATOR_ACCOUNTS` (account ids, comma separated) and
   `REPLAYS_OPEN` (`true` opens replays to everyone) into the runtime part. The buckets and the worker token are read
   by the app.
