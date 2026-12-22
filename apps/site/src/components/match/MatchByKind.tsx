@@ -1,9 +1,9 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
 import { Suspense } from 'react'
 import { MatchView } from '../matches/MatchView'
-import { MatchPage } from './MatchPage'
+import { LazyMatchPage } from './lazy-match-page'
 import { pageKindOf } from './match-page-model'
-import { LazyReplayPage } from './page/lazy-replay-page'
+import { ReplayPage } from './page/ReplayPage'
 
 type MatchByKindProps = { match: MatchDetailContract; isViewer?: boolean; isOldPage?: boolean }
 
@@ -16,12 +16,12 @@ export function MatchByKind({ match, isViewer = false, isOldPage = false }: Matc
 
   // keyed by the match, so opening another starts fresh: no art, clock or camera carries over
   if (isOldPage || isViewer) {
-    return <MatchPage key={match.id} match={match} insights={insights} isViewer={isViewer} />
+    return (
+      <Suspense>
+        <LazyMatchPage key={match.id} match={match} insights={insights} isViewer={isViewer} />
+      </Suspense>
+    )
   }
 
-  return (
-    <Suspense>
-      <LazyReplayPage key={match.id} match={match} insights={insights} />
-    </Suspense>
-  )
+  return <ReplayPage key={match.id} match={match} insights={insights} />
 }

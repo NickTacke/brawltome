@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { LazyMatchPage } from '../src/components/match/lazy-match-page'
 import { MatchByKind } from '../src/components/match/MatchByKind'
 import { formatClock } from '../src/components/match/match-format'
 import type { StageTools } from '../src/components/match/stage/stage-tools'
@@ -113,7 +114,7 @@ const swappedGlobals = [
 
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 
-beforeAll(() => {
+beforeAll(async () => {
   globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
 
   GlobalRegistrator.register()
@@ -135,6 +136,8 @@ beforeAll(() => {
     }
     disconnect() {}
   } as unknown as typeof IntersectionObserver
+
+  await LazyMatchPage.preload?.()
 })
 
 afterAll(async () => {

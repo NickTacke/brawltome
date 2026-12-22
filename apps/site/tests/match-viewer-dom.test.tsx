@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 import { act } from 'react'
 import type { Root } from 'react-dom/client'
 import { createRoot } from 'react-dom/client'
+import { LazyMatchPage } from '../src/components/match/lazy-match-page'
 import { MatchByKind } from '../src/components/match/MatchByKind'
 import { slotColour } from '../src/components/match/match-styles'
 import type { StageTools } from '../src/components/match/stage/stage-tools'
@@ -37,7 +38,7 @@ const swappedGlobals = ['fetch', 'requestAnimationFrame', 'cancelAnimationFrame'
 
 let globalsBefore: Map<string, PropertyDescriptor | undefined>
 
-beforeAll(() => {
+beforeAll(async () => {
   globalsBefore = new Map(swappedGlobals.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]))
 
   GlobalRegistrator.register()
@@ -52,6 +53,8 @@ beforeAll(() => {
 
   globalThis.requestAnimationFrame = () => 0
   globalThis.cancelAnimationFrame = () => undefined
+
+  await LazyMatchPage.preload?.()
 })
 
 afterAll(async () => {

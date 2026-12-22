@@ -8,7 +8,7 @@ before it is still there at `/match/<id>?page=old`.
   as it plays, with every attack pressed in it (`replay/`), what followed what in a player's strings (`strings/`), the
   stocks as the replay's seek line (`timeline/`), the small player that shows what a mark
   stands for (`clips/`), and the sections below (`stats/`).
-- Exposes: `LazyReplayPage`, which downloads the page only where it is shown.
+- Exposes: `ReplayPage`.
 - Depends on: `@brawltome/replay-viewer`, which plays the match and draws every picture, and the match folder's viewer
   wiring (`viewer/`), art (`stage/use-match-art.ts`), names, colours and move notation.
 
