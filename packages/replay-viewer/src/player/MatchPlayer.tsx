@@ -14,6 +14,7 @@ import { useControllable } from '../hooks/use-controllable'
 import { useFrameDrawing } from '../hooks/use-frame-drawing'
 import { useFullscreen } from '../hooks/use-fullscreen'
 import { useHandPlayback } from '../hooks/use-hand-playback'
+import { useHasStage } from '../hooks/use-has-stage'
 import { useIdleControls } from '../hooks/use-idle-controls'
 import { useLatest } from '../hooks/use-latest'
 import type { Playback } from '../hooks/use-playback'
@@ -310,7 +311,7 @@ type PlayerStageProps = {
   fadeRef: RefObject<HTMLCanvasElement | null>
   hasControls: boolean
   isReady: boolean
-  // shown under a canvas nothing is drawn on yet
+  // shown under a canvas whose level isn't drawn yet
   pictureUrl: string | null
   note: StageNoteContent | undefined
   isShowingInputs: boolean
@@ -407,6 +408,8 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const cameraTrack = useMemo(() => cameraFor(match, playback.speed, shownRatio), [match, playback.speed, shownRatio])
   const { isIdle, isWaking } = useIdleControls(rootRef, fullscreen.isFullscreen && playback.playing)
 
+  const hasStage = useHasStage(drawingArt)
+
   useArtStateReport(artState, props.onArtStateChange)
   useTakeOver(canvasRef, fadeRef, shown.drawn)
 
@@ -493,7 +496,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       fadeRef={fadeRef}
       hasControls={controls}
       isReady={shown.drawn !== null}
-      pictureUrl={drawingArt === null ? (props.mapPictureUrl ?? null) : null}
+      pictureUrl={hasStage ? null : (props.mapPictureUrl ?? null)}
       note={controls ? undefined : note}
       isShowingInputs={overlays.inputs}
       isIdle={isIdle}

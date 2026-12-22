@@ -399,6 +399,28 @@ describe('a match played before its art', () => {
     expect(imagesOf(ctx)).toHaveLength(1)
   })
 
+  test('says when its level is drawn, for a match that starts before a slow map', async () => {
+    let answerMap: (response: Response) => void = () => {}
+
+    const slowMap = (url: string) =>
+      url === pictureUrl
+        ? new Promise<Response>((resolve) => {
+            answerMap = resolve
+          })
+        : storeFetch(url)
+
+    const art = standInArt({ players: [], pictureUrl, fetch: slowMap, waitForPicturesMs: 5 })
+
+    await art.preload?.(timeline, signal())
+
+    expect(art.hasStage?.()).toBe(false)
+
+    answerMap(new Response(pictureUrl))
+    await Bun.sleep(5)
+
+    expect(art.hasStage?.()).toBe(true)
+  })
+
   test('gives its pictures back when the viewer leaves the match, and draws none of them after', async () => {
     const leaving = new AbortController()
     const art = standInArt({ players: [{ slot: 1, portraitUrl }], map, weaponPictures, fetch: siteFetch })

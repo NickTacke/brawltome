@@ -3,11 +3,11 @@
 // once the art has the match. of the objects only the weapons are shown, as the game's badges; effects are left out
 import type { ReplayTimelineInput } from '@brawltome/replay-core'
 import { stepMsOf } from '@brawltome/replay-core'
-import type { ArtAdapter, ObjectDrawing, PlayerDrawing } from '../art-adapter'
+import type { ObjectDrawing, PlayerDrawing, ViewerArt } from '../art-adapter'
 import type { ArtFetch } from '../brawltome-art/art-options'
 import { drawBubbleRing } from '../brawltome-art/bubble-ring'
 import type { StageArt } from '../brawltome-art/stage-art'
-import { imageAt, noStageArt, releaseStageArt } from '../brawltome-art/stage-art'
+import { imageAt, isStageDrawn, noStageArt, releaseStageArt } from '../brawltome-art/stage-art'
 import type { FightSigns } from './fight-signs'
 import { fightSigns, noFightSigns } from './fight-signs'
 import { drawPortrait } from './portrait'
@@ -59,7 +59,7 @@ function releaseOnAbort(loading: Map<number, ImageBitmap>, signal: AbortSignal):
   })
 }
 
-export function standInArt(options: StandInOptions): ArtAdapter {
+export function standInArt(options: StandInOptions): ViewerArt {
   const get = options.fetch ?? fetch
   const listeners = new Set<() => void>()
   let portraits = new Map<number, ImageBitmap>()
@@ -152,6 +152,7 @@ export function standInArt(options: StandInOptions): ArtAdapter {
   return {
     preload,
     drawStage: (ctx, drawing) => drawStandInStage(ctx, stage, drawing),
+    hasStage: () => isStageDrawn(stage),
     drawPlayer,
     drawObject,
     drawBubble: drawBubbleRing,

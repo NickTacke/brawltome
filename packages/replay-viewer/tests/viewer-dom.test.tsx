@@ -1844,6 +1844,34 @@ describe('a stand-in for the art', () => {
     expect(button('Play').disabled).toBe(false)
   })
 
+  test('keeps the map picture under the players until the level itself is drawn', async () => {
+    const standIn = recordingArt()
+    const listeners = new Set<() => void>()
+    let isLevelDrawn = false
+
+    const slowLevel: ViewerArt = {
+      ...standIn.art,
+      hasStage: () => isLevelDrawn,
+      subscribe: (redraw) => {
+        listeners.add(redraw)
+
+        return () => listeners.delete(redraw)
+      },
+    }
+
+    render({ art: undefined, standIn: slowLevel, mapPictureUrl: 'https://site.test/maps/a.webp' })
+    await act(() => Bun.sleep(0))
+    runFrames(2)
+
+    expect(standIn.players.length).toBeGreaterThan(0)
+    expect(container.querySelector('.btv-state-picture')).not.toBeNull()
+
+    isLevelDrawn = true
+    act(() => listeners.forEach((redraw) => redraw()))
+
+    expect(container.querySelector('.btv-state-picture')).toBeNull()
+  })
+
   test('says it on the stage for a viewer without its bar', async () => {
     const standIn = recordingArt()
 
