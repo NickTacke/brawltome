@@ -1,0 +1,51 @@
+import type { MyMatchesContract } from '@brawltome/contracts'
+import type { ListMatch, MatchList } from '../matches-model'
+
+// the visitor's own first page says how many matches they have in all
+export type FirstPage = MatchList & Partial<Pick<MyMatchesContract, 'record'>>
+
+// the pages opened after the first, and the version of the first page they follow
+export type LaterPages = { version: string; pages: MatchList[] }
+
+// changes whenever matches came in or moved. an older match lands on a later page and leaves the first as it was, but
+// not the visitor's record
+export function versionOf({ matches, nextCursor, record }: FirstPage): string {
+  const ids = matches.map((match) => match.id)
+
+  return [...ids, nextCursor, record?.games, record?.lastParsedAt].join(' ')
+}
+
+type LoadPage = (cursor: string) => Promise<MatchList>
+
+// reads on after the first page until this many later ones are open, or the list ends
+export async function openPages(
+  first: FirstPage,
+  opened: MatchList[],
+  wanted: number,
+  loadPage: LoadPage,
+): Promise<LaterPages> {
+  const pages = [...opened]
+  let cursor = (pages.at(-1) ?? first).nextCursor
+
+  while (cursor && pages.length < wanted) {
+    const page = await loadPage(cursor)
+
+    pages.push(page)
+    cursor = page.nextCursor
+  }
+
+  return { version: versionOf(first), pages }
+}
+
+// a match that moved between two loads is on both pages, and stays where it came first
+export function joinPages(first: MatchList, pages: MatchList[]): MatchList {
+  const matches = new Map<string, ListMatch>()
+
+  for (const match of [first, ...pages].flatMap((page) => page.matches)) {
+    if (!matches.has(match.id)) {
+      matches.set(match.id, match)
+    }
+  }
+
+  return { matches: [...matches.values()], nextCursor: (pages.at(-1) ?? first).nextCursor }
+}

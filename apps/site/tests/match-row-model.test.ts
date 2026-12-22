@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { MatchSummaryContract } from '@brawltome/contracts'
-import { queueLabel, resultFor, rowViewOf, shortAgo } from '../src/components/matches/match-row-model'
+import { queueLabel, resultFor, rowViewOf, shortAgo } from '../src/components/matches/list/match-row-model'
 
 type Line = { slot: number; id: number; team?: number; deaths: number; isWinner: boolean; score?: number | null }
 
@@ -58,6 +58,16 @@ describe('a match row', () => {
     expect(resultFor(oneVsOne, 99)).toBeNull()
   })
 
+  test('a player on both sides under one id leads with the side their result is told of', () => {
+    const twice = matchOf([
+      { slot: 1, id: 11, deaths: 3, isWinner: false },
+      { slot: 2, id: 11, deaths: 1, isWinner: true },
+    ])
+
+    expect(rowViewOf(twice, 11)).toMatchObject({ kind: 'versus', firstScore: 1, secondScore: 3 })
+    expect(resultFor(twice, 11)).toEqual({ kind: 'lost' })
+  })
+
   test('keeps a 2v2 team together on one side', () => {
     const twos = matchOf(
       [
@@ -104,6 +114,24 @@ describe('a match row', () => {
 
     expect(resultFor(tied, 12)).toEqual({ kind: 'place', place: 1 })
     expect(resultFor(tied, 13)).toEqual({ kind: 'place', place: 3 })
+  })
+
+  test('teams in a timed match of three share the place of their scores together', () => {
+    const teams = matchOf(
+      [
+        { slot: 1, id: 11, team: 1, deaths: 2, isWinner: true, score: 5 },
+        { slot: 2, id: 12, team: 2, deaths: 3, isWinner: false, score: 40 },
+        { slot: 3, id: 13, team: 3, deaths: 3, isWinner: false, score: 20 },
+        { slot: 4, id: 14, team: 1, deaths: 1, isWinner: true, score: 60 },
+        { slot: 5, id: 15, team: 2, deaths: 3, isWinner: false, score: 10 },
+        { slot: 6, id: 16, team: 3, deaths: 3, isWinner: false, score: 21 },
+      ],
+      { hasTeams: true, stocks: null },
+    )
+
+    const places = teams.players.map((player) => resultFor(teams, player.brawlhallaId))
+
+    expect(places).toEqual([1, 2, 3, 1, 2, 3].map((place) => ({ kind: 'place', place })))
   })
 
   // the summary doesn't say who went out first, so a stock free for all only knows who won

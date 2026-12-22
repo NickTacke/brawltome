@@ -14,6 +14,9 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   on a new bh-native build. The worker claims them in that order.
 - `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
   a ranked game the replay API sent, which has no upload.
+  A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
+  (`list_queue`, counted from its players), each player's hardest string (`match_players.best_string`) and when it was
+  played.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws. A patch's set index names its
   pre-drawn sets, and its match jobs are drawn from them only while an operator has switched it on
@@ -25,11 +28,25 @@ A job doesn't know who asked for it. When it finishes, the file becomes a match 
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
 on it, else the job fails with `not-your-match`.
 
+A replay doesn't say when it was played, but the game writes the file as the match ends, so an upload carries the time
+its file was last changed. `matches.played_at` is the earliest its uploads say, because a copy only ever has a later
+one, and null when none does. A time more than 30 days before the worker first reported the match's patch is a wrong
+clock and doesn't count. A player's matches go by that time, or by when they were first read; everyone's list goes
+by when they were read.
+
+The best strings are worked out with the insights, right after a match is stored. `best_string_timeline_key` names the
+line they came from, so a match where it isn't the current `timeline_key` still needs them; until then the lists show
+the ones from the parse before. The worker's claims start the upkeep that fills these in, five a minute and next to the
+claim (`match-list-upkeep.ts`). A match that fails is tried again every hour. A `best_string` that is null was never
+worked out; json's own `null` is a player who landed none. They aren't worked out again for a new `INSIGHTS_VERSION`: if
+it reads punishes differently, empty `best_string_timeline_key` and `best_string_tried_at` in a migration.
+
 A match somebody waits on has its art queued as it is stored: one a player uploaded, or a ranked game the replay
 API waits on, since a partner's viewer draws it right after the parse. A match stored before that, which nothing
 has drawn, waits for the first visitor who opens it or the first read of its parse. Sending a file again queues no
 new export. A match whose art was queued once is drawn again on each new parser build and art format, like every
-match somebody waits on.
+match somebody waits on. The match stored last is drawn first, and every ten minutes the job that has waited longest
+gets its turn instead, so none is passed by for good.
 
 ## What it exposes
 

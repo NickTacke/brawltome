@@ -1,6 +1,17 @@
-import type { MatchSummaryContract, MyMatchesContract, MyReplayContract } from '@brawltome/contracts'
+import type { MatchListQueue, MatchSummaryContract, MyMatchesContract, MyReplayContract } from '@brawltome/contracts'
 
-export type MatchList = { matches: MatchSummaryContract[]; nextCursor: string | null }
+export type ListName = 'yours' | 'everyone'
+
+export type Queue = MatchListQueue
+
+// listed here again for the route: importing the contracts' list would put every contract in the site's main script
+export const listQueues = ['1v1', '2v2', 'ffa'] as const satisfies readonly Queue[]
+
+export const queueNames: Record<Queue, string> = { '1v1': '1v1', '2v2': '2v2', ffa: 'FFA' }
+
+export type ListMatch = MatchSummaryContract
+
+export type MatchList = { matches: ListMatch[]; nextCursor: string | null }
 
 export type MatchesPage =
   | { kind: 'comingSoon' }
@@ -30,8 +41,8 @@ export function uploadsInView(replays: MyReplayContract[], now: Date): MyReplayC
   })
 }
 
-// short enough to sit beside a file name in the side column
-const rejectionText: Partial<Record<NonNullable<MyReplayContract['rejection']>, string>> = {
+// short enough to sit beside a file name on a phone
+const rejectionTexts: Partial<Record<NonNullable<MyReplayContract['rejection']>, string>> = {
   'not-your-match': 'Not your match',
   'patch-not-supported': 'Patch too old',
   'not-a-replay': 'Not a replay',
@@ -39,6 +50,10 @@ const rejectionText: Partial<Record<NonNullable<MyReplayContract['rejection']>, 
   'too-many-pending': 'Too many waiting',
   'daily-limit': 'Daily limit reached',
   'never-ended': 'Not a full match',
+}
+
+export function rejectionText(rejection: MyReplayContract['rejection']): string {
+  return (rejection && rejectionTexts[rejection]) ?? 'Couldn’t read it'
 }
 
 export function replayStatusText(replay: MyReplayContract): string {
@@ -54,7 +69,7 @@ export function replayStatusText(replay: MyReplayContract): string {
     return 'Ready'
   }
 
-  return (replay.rejection && rejectionText[replay.rejection]) ?? 'Couldn’t read it'
+  return rejectionText(replay.rejection)
 }
 
 // 187000 → "3:07"

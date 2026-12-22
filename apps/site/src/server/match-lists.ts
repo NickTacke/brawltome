@@ -1,10 +1,24 @@
 import '@tanstack/react-start/server-only'
 import type { MyMatchesContract, RecentMatchesContract } from '@brawltome/contracts'
-import { myMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
+import { MAX_MATCHES_PER_PAGE, myMatchesSchema, recentMatchesSchema } from '@brawltome/contracts'
+import type { Queue } from '../components/matches/matches-model'
 import { readApi } from './api'
 
-function pagePath(path: string, cursor: string | undefined): string {
-  return cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path
+export type MatchListOptions = { cursor?: string | undefined; queue?: Queue | undefined }
+
+// a session's record is only told once all of its matches are loaded, so the page asks for as many as it may
+function pagePath(path: string, { cursor, queue }: MatchListOptions): string {
+  const query = new URLSearchParams({ limit: String(MAX_MATCHES_PER_PAGE) })
+
+  if (cursor) {
+    query.set('cursor', cursor)
+  }
+
+  if (queue) {
+    query.set('queue', queue)
+  }
+
+  return `${path}?${query}`
 }
 
 function visitorHeaders(sessionToken: string | undefined) {
@@ -12,14 +26,17 @@ function visitorHeaders(sessionToken: string | undefined) {
 }
 
 // the visitor's session decides whether they may see replays yet
-export function loadRecentMatches(sessionToken: string | undefined, cursor?: string): Promise<RecentMatchesContract> {
-  const path = pagePath('/matches', cursor)
+export function loadRecentMatches(
+  sessionToken: string | undefined,
+  options: MatchListOptions = {},
+): Promise<RecentMatchesContract> {
+  const path = pagePath('/matches', options)
 
   return readApi(path, recentMatchesSchema, 'load recent matches', visitorHeaders(sessionToken))
 }
 
-export function loadMyMatches(sessionToken: string, cursor?: string): Promise<MyMatchesContract> {
-  const path = pagePath('/me/matches', cursor)
+export function loadMyMatches(sessionToken: string, options: MatchListOptions = {}): Promise<MyMatchesContract> {
+  const path = pagePath('/me/matches', options)
 
   return readApi(path, myMatchesSchema, 'load your matches', visitorHeaders(sessionToken))
 }
