@@ -124,15 +124,14 @@ Two jobs keep the guilds at the top of the game's weekly ranking stored, whether
   saved, since the week turned over halfway. A guild's `previous_rank` comes from the newest of the 8 days before on
   which most ranks differ: the last board of the week before. It is null for a guild that wasn't on that board, and for
   all of them when that board is missing or older. After an outage of nearly a week it can be from two weeks back
-- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 100 guilds whose profile is older than 12 hours
+- `clan-leaderboard-refresh` runs every five minutes and refreshes up to 200 guilds whose profile is older than 12 hours
   or whose roster is older than a day, the longest unchecked first. It covers the newest board and the top 500 of all time
   by points and by lifetime xp, since a big guild can be too quiet for the weekly ranking. It publishes the way a refresh
   does. A section that was just checked rests for an hour, also when the check failed. Three guilds in a row with no
-  answer at all end the run, since V1 is down then
+  answer at all end the run, since V1 is down then, and so do four and a half minutes when V1 is slow
 
-After its refreshes, every `clan-leaderboard-refresh` run also rates the 400 stored clans rated longest ago, so each
-clan's `ratings` row is about an hour and a half old at most. That step reads our own data only and goes on when V1 is
-down. The members' ratings come in through `readMemberRatings`, which the worker binds to the player module. A new season
+After its refreshes, every `clan-leaderboard-refresh` run also rates the 1,500 stored clans rated longest ago, so each
+clan's `ratings` row is about 20 minutes old at most. That step reads our own data only and goes on when V1 is down. The members' ratings come in through `readMemberRatings`, which the worker binds to the player module. A new season
 starts everybody over: until it is noticed the numbers mix both seasons, and then few members are rated for a while.
 
 A rate limit ends either run too, and pauses V1 for every caller as any 429 does. An outage pauses nothing.
