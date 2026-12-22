@@ -65,6 +65,9 @@ describe.skipIf(!connectionString)('art jobs', () => {
 
     earlierWarmJobId = warmed?.id
 
+    // the longest waiting job just had its turn, so claims take the newest match unless a test says so
+    await database.sql`UPDATE replays.maintenance SET last_run_at = clock_timestamp()`
+
     deps = {
       database,
       objectStore: createMemoryObjectStore(),
@@ -1151,8 +1154,6 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const older = await parsedMatch()
     const newer = await parsedMatch()
 
-    await database.sql`UPDATE replays.matches SET played_at = now() - interval '1 day' WHERE id = ${older}`
-    await database.sql`UPDATE replays.matches SET played_at = now() WHERE id = ${newer}`
     await queueWarmJob(deps, '11.00')
 
     const order = []
@@ -1164,6 +1165,41 @@ describe.skipIf(!connectionString)('art jobs', () => {
     }
 
     expect(order).toEqual(['warm', newer, older])
+  })
+
+  test('the match stored last goes first, however long ago it was played and whoever sent it', async () => {
+    const upload = await parsedMatch()
+    const partnerFile = await apiMatch()
+    const oldReplay = await parsedMatch()
+
+    await database.sql`UPDATE replays.matches SET played_at = now() WHERE id = ${upload}`
+    await database.sql`UPDATE replays.matches SET played_at = now() - interval '1 year' WHERE id = ${oldReplay}`
+
+    const order = []
+
+    for (let claim = 0; claim < 3; claim++) {
+      order.push((await claimArtJob(deps, report))?.matchId)
+    }
+
+    expect(order).toEqual([oldReplay, partnerFile, upload])
+  })
+
+  test('a match that newer ones keep passing by gets its turn, one job every ten minutes', async () => {
+    const waiting = await apiMatch()
+    const second = await parsedMatch()
+
+    await database.sql`UPDATE replays.matches SET played_at = now() WHERE id = ${second}`
+
+    const newer = await parsedMatch()
+
+    await database.sql`
+      UPDATE replays.maintenance SET last_run_at = clock_timestamp() - interval '11 minutes'
+      WHERE name = 'longest-waiting-art'
+    `
+
+    expect((await claimArtJob(deps, report))?.matchId).toBe(waiting)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(newer)
+    expect((await claimArtJob(deps, report))?.matchId).toBe(second)
   })
 
   test('a warm job stores its maps without a manifest', async () => {
