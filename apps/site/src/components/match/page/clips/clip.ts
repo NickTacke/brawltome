@@ -1,3 +1,4 @@
+import type { Stock } from '@brawltome/contracts'
 import type { MatchStory, StoryHit, StoryKo, StoryOpening } from '../match-story'
 import { killingHitsOf } from '../match-story'
 
@@ -14,7 +15,12 @@ export type Clip = {
   hits: StoryHit[]
   damage: number
   ko: StoryKo | null
+  // said in place of the hits when there are none
+  label: string | null
 }
+
+// a stock that never ended is shown in its last moments
+const stillUpMs = 2500
 
 export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
   const ko = story.kos.find((entry) => entry.opening === opening) ?? null
@@ -28,6 +34,7 @@ export function clipOfOpening(story: MatchStory, opening: StoryOpening): Clip {
     hits: opening.hits,
     damage: opening.damage,
     ko,
+    label: null,
   }
 }
 
@@ -46,6 +53,47 @@ export function clipOfKo(story: MatchStory, ko: StoryKo): Clip {
     hits: killingHitsOf(ko),
     damage: 0,
     ko,
+    label: null,
+  }
+}
+
+type LoneHit = {
+  timeMs: number
+  // when its last hit landed, for a move that hits more than once
+  lastMs: number
+  attacker: number
+  target: number
+  code: string
+  weapon: string
+  damage: number
+}
+
+// a hit that belongs to no opening, such as one on a teammate
+export function clipOfHit({ timeMs, lastMs, attacker, target, code, weapon, damage }: LoneHit): Clip {
+  return {
+    key: `hit-${attacker}-${timeMs}-${code}`,
+    startMs: timeMs,
+    endMs: lastMs,
+    slots: [attacker, target],
+    attacker,
+    hits: [{ code, weapon, damage, offsetMs: 0, isTrue: false }],
+    damage,
+    ko: null,
+    label: null,
+  }
+}
+
+export function clipOfLastMoments(stock: Stock): Clip {
+  return {
+    key: `up-${stock.slot}`,
+    startMs: Math.max(stock.endMs - stillUpMs, stock.startMs),
+    endMs: stock.endMs,
+    slots: [stock.slot],
+    attacker: null,
+    hits: [],
+    damage: 0,
+    ko: null,
+    label: 'Still up',
   }
 }
 

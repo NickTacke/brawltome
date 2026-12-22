@@ -19,6 +19,8 @@ export type MatchReplay = {
   exits: KoExit[]
   // in the order they landed
   hits: LiveHit[]
+  // moves that hit a teammate, in the order they happened
+  teamHits: TeamHit[]
 }
 
 // the box a player is out past; a level without blast lines ends where its camera does
@@ -63,5 +65,6 @@ export function readMatchReplay({ insights, story, teamHits, source, timeline }:
     timeline,
     exits: blast ? readKoExits(story.kos, timeline, source, blast) : [],
     hits: [...readEnemyHits(insights, source), ...teamHits].toSorted((left, right) => left.timeMs - right.timeMs),
+    teamHits,
   }
 }

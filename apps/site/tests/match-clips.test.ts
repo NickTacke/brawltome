@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { clipOfKo, clipOfOpening, landedAt, loopOf } from '../src/components/match/page/clips/clip'
+import { clipOfHit, clipOfKo, clipOfOpening, landedAt, loopOf } from '../src/components/match/page/clips/clip'
 import type { MiniShown } from '../src/components/match/page/clips/mini-control'
 import { CLOSE_AFTER_MS, createMiniControl, OPEN_AFTER_MS } from '../src/components/match/page/clips/mini-control'
 import { placeMini } from '../src/components/match/page/clips/mini-place'
@@ -14,6 +14,7 @@ const opening: StoryOpening = {
   startMs: 5000,
   endMs: 5900,
   damage: 30,
+  damageFrom: 150,
   hits,
 }
 
@@ -26,6 +27,7 @@ const ko: StoryKo = {
   code: 'nair',
   weapon: 'Sword',
   opening,
+  lastOpening: opening,
   flightFromMs: 5900,
 }
 
@@ -51,6 +53,13 @@ describe('a clip', () => {
     const clip = clipOfKo(story, { ...ko, opening: null, killer: null })
 
     expect([clip.startMs, clip.endMs, clip.slots]).toEqual([5900, 7000, [2]])
+  })
+
+  test('of a hit on a teammate stays with that move', () => {
+    const hit = { timeMs: 5400, lastMs: 5600, attacker: 1, target: 3, code: 'nair', weapon: 'Sword', damage: 10 }
+    const clip = clipOfHit(hit)
+
+    expect([clip.slots, clip.startMs, clip.endMs, clip.damage]).toEqual([[1, 3], 5400, 5600, 10])
   })
 
   test('knows which of its hits have landed', () => {

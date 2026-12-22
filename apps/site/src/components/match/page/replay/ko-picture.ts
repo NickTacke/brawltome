@@ -16,8 +16,8 @@ export const impactSteps = 2
 const figureSpacing = 330
 const mostFigures = 7
 const faint = 0.6
-// how much of the level the picture shows, in level units
-const levelWidth = 1700
+// how much of the level a small picture shows, in level units
+const smallWidth = 1700
 
 function drawFlight(ctx: CanvasRenderingContext2D, frame: OverlayFrame, exit: KoExit, hitStep: number): void {
   const { ko, path, samples } = exit
@@ -38,7 +38,7 @@ function drawFlight(ctx: CanvasRenderingContext2D, frame: OverlayFrame, exit: Ko
   frame.drawPlayer(ko.victim, hitStep, { hasTint: false })
 }
 
-export function koPictureOf({ source }: MatchReplay, exit: KoExit): Picture {
+export function koPictureOf({ source }: MatchReplay, exit: KoExit, levelWidth = smallWidth): Picture {
   const hitStep = stepOfTime(source, exit.ko.flightFromMs) + impactSteps
 
   return (aspectRatio) => ({
