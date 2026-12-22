@@ -9,6 +9,7 @@ import { RPCHandler } from '@orpc/server/fetch'
 import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import type { ReadArt } from '../docs/player/example-replay'
 import type { OrpcContext, OrpcContextOptions } from './context'
 import { createOrpcContext, discordSecuritySchemeName } from './context'
 import type { NamedPublicApiSection } from './reference'
@@ -86,11 +87,18 @@ function mountHandler(
   })
 }
 
+const noArt: ReadArt = async () => ({ manifestUrl: null, baseUrl: null })
+
 // the serve.ts wrapper already covers admission, telemetry and shutdown; this adds the routes behind it
 export function createOrpcRoutes(
-  options: OrpcContextOptions & { router: MountableRouter; publicSections?: readonly NamedPublicApiSection[] },
+  options: OrpcContextOptions & {
+    router: MountableRouter
+    publicSections?: readonly NamedPublicApiSection[]
+    // where the match in the docs' player finds its art; without it, at the address stored with that match
+    readArt?: ReadArt
+  },
 ): Hono {
-  const { telemetry, internalSecret, discordInternalSecret, router, publicSections = [] } = options
+  const { telemetry, internalSecret, discordInternalSecret, router, publicSections = [], readArt = noArt } = options
   const routes = new Hono()
   const readOpenApiDocument = createOpenApiDocumentReader(router)
 
@@ -125,7 +133,7 @@ export function createOrpcRoutes(
   mountHandler(routes, REST_PREFIX, restHandler, contextOptions)
 
   routes.get('/openapi.json', async (c) => c.json(await readOpenApiDocument()))
-  routes.route('/', createReferenceRoutes({ router, sections: publicSections, serverUrl: REST_PREFIX }))
+  routes.route('/', createReferenceRoutes({ router, sections: publicSections, serverUrl: REST_PREFIX, readArt }))
 
   return routes
 }
