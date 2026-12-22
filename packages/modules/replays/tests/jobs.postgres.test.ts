@@ -14,6 +14,13 @@ import { makeLine } from './fixtures/lines'
 import { fakeReplay } from './fixtures/replays'
 
 const connectionString = process.env.DATABASE_URL
+
+// as replays from before patch 10.09 have them
+const namesOnly = [
+  { slot: 1, brawlhallaId: 0, name: 'Alpha' },
+  { slot: 2, brawlhallaId: 0, name: 'Bravo' },
+]
+
 const report = { build: 'dev-1', patches: ['11.00'], artFormat: null }
 
 describe.skipIf(!connectionString)('replay jobs', () => {
@@ -192,6 +199,25 @@ describe.skipIf(!connectionString)('replay jobs', () => {
 
     expect(result).toBe('completed')
     expect((await uploadStatus(outcome?.uploadId ?? null))?.status).toBe('done')
+  })
+
+  test('a replay whose players have no id becomes a match of whoever uploads it', async () => {
+    const replay = fakeReplay()
+    const first = await uploadAs(await playerAccount(5555), replay.bytes)
+    const claimed = await claimJob(deps, report)
+
+    const result = await completeJob(deps, {
+      jobId: claimed?.jobId as string,
+      leaseToken: claimed?.leaseToken as string,
+      line: makeLine({ patch: '9.05', players: namesOnly }),
+    })
+
+    const second = await uploadAs(await playerAccount(7777), replay.bytes)
+
+    expect(result).toBe('completed')
+    expect((await uploadStatus(first?.uploadId ?? null))?.status).toBe('done')
+    expect(second).toMatchObject({ status: 'done', rejection: null })
+    expect(second?.matchId).toBeString()
   })
 
   test('a later upload of a parsed file joins its match at once, if the uploader played in it', async () => {

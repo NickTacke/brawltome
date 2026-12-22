@@ -46,6 +46,10 @@ A job doesn't know who asked for it. When it finishes, the file becomes a match 
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
 on it, else the job fails with `not-your-match`.
 
+A replay from before patch 10.09 names its players without their ids, so nothing tells who played in it. Any upload of
+one becomes a match, but only its own page shows it: it is in no player's list and not in the recent matches, and its
+players have no link to a profile.
+
 A replay doesn't say when it was played, but the game writes the file as the match ends, so an upload carries the time
 its file was last changed. `matches.played_at` is the earliest its uploads say, because a copy only ever has a later
 one, and null when none can be right: a time from before the match's patch was out, from after the next one was, or

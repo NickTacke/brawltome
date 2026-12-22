@@ -15,19 +15,27 @@ type MatchHeaderProps = {
 
 type SideProps = { side: StorySide; isLeft: boolean }
 
-// the picture stands on the score's side, so both teams face it
-function PlayerLink({ player, isLeft }: { player: SummaryPlayer; isLeft: boolean }) {
-  return (
-    <Link
-      to="/player/$id"
-      params={{ id: String(player.brawlhallaId) }}
-      className={`group flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right' : ''}`}
-    >
+// the picture stands on the score's side, so both teams face it. a player without an id has no profile to link to
+function PlayerName({ player, isLeft }: { player: SummaryPlayer; isLeft: boolean }) {
+  const look = `flex max-w-full min-w-0 items-center gap-2.5 ${isLeft ? 'flex-row-reverse text-right' : ''}`
+
+  const content = (
+    <>
       <LegendMark player={player} slot={player.slot} className="size-9 rounded-md max-lg:size-8" isDecorative />
       <span className="min-w-0 leading-tight">
         <span className="block truncate font-bold text-strong group-hover:underline">{player.name}</span>
         <span className="block truncate text-[0.8125rem] text-soft">{player.legendName}</span>
       </span>
+    </>
+  )
+
+  if (player.brawlhallaId === null) {
+    return <div className={look}>{content}</div>
+  }
+
+  return (
+    <Link to="/player/$id" params={{ id: String(player.brawlhallaId) }} className={`group ${look}`}>
+      {content}
     </Link>
   )
 }
@@ -38,7 +46,7 @@ function Side({ side, isLeft }: SideProps) {
       className={`flex min-w-0 items-center gap-6 max-lg:flex-col max-lg:gap-1.5 @max-[64rem]:flex-col @max-[64rem]:gap-1.5 ${isLeft ? 'justify-end max-lg:items-end @max-[64rem]:items-end' : 'max-lg:items-start @max-[64rem]:items-start'}`}
     >
       {side.players.map((player) => (
-        <PlayerLink key={player.slot} player={player} isLeft={isLeft} />
+        <PlayerName key={player.slot} player={player} isLeft={isLeft} />
       ))}
     </div>
   )

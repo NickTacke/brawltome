@@ -27,7 +27,8 @@ const weaponRowSchema = z
 const summaryPlayerSchema = z
   .object({
     slot,
-    brawlhallaId: z.number().int(),
+    // null in a replay from before patch 10.09, which only names its players
+    brawlhallaId: z.number().int().nullable(),
     name: z.string(),
     legendKey: z.string(),
     legendName: z.string(),

@@ -84,6 +84,8 @@ export const matchSummarySchema = z
 
 const matchPlayerSchema = matchPlayerSummarySchema
   .extend({
+    // null in a replay from before patch 10.09, which only names its players. such a match is in no list
+    brawlhallaId: brawlhallaIdSchema.nullable(),
     damageDealt: z.number(),
     damageTaken: z.number(),
     kos: z.number().int(),

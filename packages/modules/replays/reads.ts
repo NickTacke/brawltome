@@ -20,7 +20,11 @@ import type { ObjectStore } from './object-store'
 import { playbackPathOf } from './playback'
 import { storedRejection } from './rejection'
 
-type PlayerRow = Omit<MatchDetailContract['players'][number], 'isWinner' | 'legendKey'> & { matchId: string }
+type PlayerRow = Omit<MatchDetailContract['players'][number], 'isWinner' | 'legendKey' | 'brawlhallaId'> & {
+  matchId: string
+  // 0 for a player whose replay has none
+  brawlhallaId: number
+}
 
 // the game's own replay file names: [11.00] BigCrystalTemple.replay
 export function replayFileName(patch: string, mapName: string): string {
@@ -88,6 +92,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
     failedChecks: row.failedChecks,
     players: players.map(({ matchId: _matchId, ...player }) => ({
       ...player,
+      brawlhallaId: player.brawlhallaId || null,
       ...legendNamesOf({ id: player.legendId, name: player.legendName }),
       isWinner: winners.has(player.slot),
     })),

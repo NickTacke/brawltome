@@ -11,12 +11,17 @@ export async function waitingUploads(sql: Sql | TransactionSql, digest: string):
   `
 }
 
-// operators' uploads own any match
+// operators' uploads own any match, and so does every upload of one whose players have no id: replays from before patch
+// 10.09 only name them, so nobody can be told apart from a player of it
 export async function owningUploads(
   deps: Pick<ReplaysDeps, 'accounts'>,
   uploads: WaitingUpload[],
   playerIds: readonly number[],
 ): Promise<Set<string>> {
+  if (playerIds.every((id) => id === 0)) {
+    return new Set(uploads.map((upload) => upload.id))
+  }
+
   const owners = new Set<string>()
 
   for (const upload of uploads) {

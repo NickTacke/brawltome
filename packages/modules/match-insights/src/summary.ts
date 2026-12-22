@@ -51,7 +51,7 @@ function readPlayer(facts: MatchFacts, result: SideResult, player: LinePlayer): 
 
   return {
     slot: player.slot,
-    brawlhallaId: player.brawlhallaId,
+    brawlhallaId: player.brawlhallaId || null,
     name: player.name,
     ...legendNamesOf(player.legend),
     side,

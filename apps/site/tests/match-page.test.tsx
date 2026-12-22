@@ -408,3 +408,18 @@ test('every player links to their profile, apart from picking them', () => {
     expect(markup).toContain(`href="/player/${player.brawlhallaId}"`)
   }
 })
+
+test('players without an id are named, with no link to a profile', () => {
+  const match = matchDetailOf('doubles-b', noArt)
+  const { insights } = match
+
+  if (!insights) {
+    throw new Error('doubles-b has no insights')
+  }
+
+  const players = insights.summary.players.map((player) => ({ ...player, brawlhallaId: null }))
+  const markup = markupOf({ ...match, insights: { ...insights, summary: { ...insights.summary, players } } })
+
+  expect(markup).toContain(players[0]?.name ?? 'no player')
+  expect(markup).not.toContain('/player/')
+})

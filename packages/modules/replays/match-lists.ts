@@ -20,6 +20,11 @@ function playedBy(sql: Sql, brawlhallaId: number) {
   return sql`match.id IN (SELECT match_id FROM replays.match_players WHERE brawlhalla_id = ${brawlhallaId})`
 }
 
+// a match from before patch 10.09 has players without an id. anyone may upload one, so only its own page shows it
+function namesEveryPlayer(sql: Sql) {
+  return sql`NOT EXISTS (SELECT 1 FROM replays.match_players WHERE match_id = match.id AND brawlhalla_id = 0)`
+}
+
 export function listPlayerMatches(
   deps: MatchListDeps,
   brawlhallaId: number,
@@ -29,7 +34,7 @@ export function listPlayerMatches(
 }
 
 export function listRecentMatches(deps: MatchListDeps, input: MatchPageInput): Promise<MatchPage> {
-  return listMatches(deps, deps.sql`true`, input)
+  return listMatches(deps, namesEveryPlayer(deps.sql), input)
 }
 
 async function listMatches(

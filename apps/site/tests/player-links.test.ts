@@ -22,8 +22,9 @@ describe('MatchLine', () => {
   // opening a match has its art drawn, which a mouse passing over a list must not
   test('does not open a match when its line is hovered', () => {
     const match = matchDetailOf('duel-a', { state: 'none', manifestUrl: null, baseUrl: null })
-    const playerId = match.players[0]?.brawlhallaId ?? 0
-    const row = MatchLine({ line: lineOf(match, playerId), playerId, mark: undefined })
+    const players = match.players.map((player) => ({ ...player, brawlhallaId: player.brawlhallaId ?? 0 }))
+    const playerId = players[0]?.brawlhallaId ?? 0
+    const row = MatchLine({ line: lineOf({ ...match, players }, playerId), playerId, mark: undefined })
     const link = [row.props.children].flat().find((child) => child?.props?.to === '/match/$id')
 
     expect(link.props.preload).toBe(false)
