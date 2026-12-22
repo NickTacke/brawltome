@@ -64,6 +64,7 @@ describe('leaderboard page', () => {
 
   test('marks a Valhallan, and nobody else', () => {
     expect(renderBoard(boardWith({ tier: 'Valhallan' }))).toContain('aria-label="Valhallan"')
+    expect(renderBoard(boardWith({ tier: 'Valhallan 1' }))).toContain('aria-label="Valhallan"')
     expect(renderBoard(boardWith({ tier: 'Diamond' }))).not.toContain('aria-label="Valhallan"')
   })
 
