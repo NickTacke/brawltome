@@ -21,12 +21,12 @@ export async function noteWorkerReport(
 ): Promise<{ isNewBuild: boolean }> {
   const sql = deps.database.sql
 
-  for (const patch of report.patches) {
-    await notePatch(sql, patch)
-  }
+  await notePatches(sql, [...report.patches, ...(report.libraryPatches ?? [])])
 
   if (deps.artStore) {
-    // decided from the art jobs, not from worker_reports, which holds patches reported before there was art
+    // only for patches with a process running: a patch from the library has too few matches for a whole patch's art, so
+    // each of its matches is drawn by itself. decided from the art jobs, not from worker_reports, which holds patches
+    // reported before there was art
     for (const patch of report.patches) {
       await queueFirstWarmArt(sql, patch)
     }
@@ -39,10 +39,14 @@ export async function noteWorkerReport(
   return noteBuild(sql, report.build)
 }
 
-async function notePatch(sql: Sql, patch: string): Promise<void> {
+// in order, so two claims at once lock the rows alike. the worker claims every two seconds and files are kept by the
+// day, so a row is written at most once a minute
+async function notePatches(sql: Sql, patches: string[]): Promise<void> {
   await sql`
-    INSERT INTO replays.worker_reports (patch) VALUES (${patch})
+    INSERT INTO replays.worker_reports (patch)
+    SELECT DISTINCT patch FROM unnest(${patches}::text[]) AS reported (patch) ORDER BY patch
     ON CONFLICT (patch) DO UPDATE SET last_reported_at = clock_timestamp()
+      WHERE worker_reports.last_reported_at < clock_timestamp() - interval '1 minute'
   `
 }
 
@@ -77,6 +81,7 @@ async function noteBuild(sql: Sql, build: string): Promise<{ isNewBuild: boolean
   })
 }
 
+// patch by patch, as the worker loads a game anew for each change of old patch, and jobs go in the order they came
 async function queueReparses(transaction: TransactionSql, build: string): Promise<void> {
   await transaction`
     INSERT INTO replays.jobs (digest, kind)
@@ -85,6 +90,7 @@ async function queueReparses(transaction: TransactionSql, build: string): Promis
     JOIN replays.replay_files AS file ON file.digest = match.digest
     WHERE file.deleted_at IS NULL AND match.merged_into IS NULL AND match.build <> ${build}
       AND match.timeline_key IS NOT NULL
+    ORDER BY file.patch, file.digest
     ON CONFLICT (digest) WHERE status IN ('pending', 'processing') DO NOTHING
   `
 }

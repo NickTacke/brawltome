@@ -38,13 +38,15 @@ export function PlayerPick({ matchPlayer, isPicked, stocks, isCompact, onPick }:
         </span>
         {stocks > 0 ? <StockPips left={player.stocksLeft} total={stocks} /> : null}
       </button>
-      <a
-        href={`/player/${player.brawlhallaId}`}
-        aria-label={`${player.name}’s profile`}
-        className="ml-3 shrink-0 text-xs font-semibold text-soft transition-colors hover:text-strong hover:underline"
-      >
-        Profile
-      </a>
+      {player.brawlhallaId === null ? null : (
+        <a
+          href={`/player/${player.brawlhallaId}`}
+          aria-label={`${player.name}’s profile`}
+          className="ml-3 shrink-0 text-xs font-semibold text-soft transition-colors hover:text-strong hover:underline"
+        >
+          Profile
+        </a>
+      )}
     </div>
   )
 }

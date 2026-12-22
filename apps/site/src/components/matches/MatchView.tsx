@@ -16,6 +16,23 @@ const stats: Array<{ label: string; value: (player: Player) => string }> = [
   { label: 'Time in the air', value: (player) => `${Math.round(player.timeInAirMs / 1000)} s` },
 ]
 
+function PlayerName({ player }: { player: Player }) {
+  if (player.brawlhallaId === null) {
+    return <span className="font-semibold text-strong">{player.name}</span>
+  }
+
+  return (
+    <Link
+      to="/player/$id"
+      params={{ id: String(player.brawlhallaId) }}
+      preload={false}
+      className="font-semibold text-strong hover:underline"
+    >
+      {player.name}
+    </Link>
+  )
+}
+
 export function MatchView({ match }: { match: MatchDetailContract }) {
   return (
     <div className="mx-auto max-w-4xl py-10">
@@ -61,14 +78,7 @@ export function MatchView({ match }: { match: MatchDetailContract }) {
             {match.players.map((player) => (
               <tr key={player.slot}>
                 <td className="py-2 pr-4">
-                  <Link
-                    to="/player/$id"
-                    params={{ id: String(player.brawlhallaId) }}
-                    preload={false}
-                    className="font-semibold text-strong hover:underline"
-                  >
-                    {player.name}
-                  </Link>
+                  <PlayerName player={player} />
                   <span className="block text-xs text-soft capitalize">{player.legendName.toLowerCase()}</span>
                 </td>
                 {stats.map((stat) => (

@@ -5,6 +5,7 @@ import { createArtClient } from './art-client'
 import { createExporter, exportCommand } from './art-export'
 import { ArtRunner } from './art-runner'
 import { readArtFormat, readConfig, readSetFormat } from './config'
+import { OlderReplays } from './older-replays'
 import { ProcessPool } from './process-pool'
 import { runOnce } from './worker'
 
@@ -20,19 +21,23 @@ const setFormat = readSetFormat(config.animsPath)
 const pool = await ProcessPool.start({
   command: [config.bhnativePath],
   gameRoot: config.gameRoot,
+  libraryPath: config.libraryPath,
   newestProcesses: config.newestProcesses,
-  previousProcesses: config.previousProcesses,
+  olderProcesses: config.olderProcesses,
   build,
   replayTimeoutMs: config.replayTimeoutMs,
   restartDelayMs: config.restartDelayMs,
 })
 
 const api = createApiClient({ apiUrl: config.apiUrl, token: config.token })
+const olderReplays = new OlderReplays(Math.max(config.olderProcesses, 1))
 let isStopping = false
 
 console.log(
-  `replay worker ready: build ${build}, ${config.newestProcesses} + ${config.previousProcesses} bh-native processes`,
+  `replay worker ready: build ${build}, ${config.newestProcesses} + ${config.olderProcesses} bh-native processes`,
 )
+
+console.log(`patches from the library: ${pool.report().libraryPatches.length}`)
 
 console.log(artFormat === null ? `art export off: none at ${config.animsPath}` : `art export on: format ${artFormat}`)
 
@@ -46,6 +51,7 @@ async function loop(): Promise<void> {
       const outcome = await runOnce({
         api,
         pool,
+        olderReplays,
         workDir: config.workDir,
         renewEveryMs: config.renewEveryMs,
         artFormat,
@@ -94,15 +100,19 @@ async function artLoop(format: number): Promise<void> {
   }
 }
 
-// a replay already playing finishes and is answered; nothing new is claimed. a predraw goes on until the container is
-// killed, and the next worker draws the rest
+// a replay already playing finishes and is answered; nothing new is claimed, and those that wait for the process for
+// older patches go back to the api at once. a predraw goes on until the container is killed, and the next worker draws
+// the rest
 process.on('SIGTERM', () => {
   isStopping = true
+  void olderReplays.stop()
 })
 
 // one loop per process for the newest patch, so that many replays play at once
 const parseLoops = Array.from({ length: config.newestProcesses }, loop)
 const artLoops = artFormat === null ? [] : [artLoop(artFormat)]
 
-await Promise.all([...parseLoops, ...artLoops])
+await Promise.all(parseLoops)
+await olderReplays.stop()
+await Promise.all(artLoops)
 pool.close()

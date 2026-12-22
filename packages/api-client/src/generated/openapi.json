@@ -1562,7 +1562,8 @@
                                 "description": "`team` in a team match, else `slot`. Group players by this"
                               },
                               "brawlhallaId": {
-                                "type": "integer"
+                                "type": "integer",
+                                "description": "0 in a replay from before patch 10.09, which only names its players"
                               },
                               "name": {
                                 "type": "string"

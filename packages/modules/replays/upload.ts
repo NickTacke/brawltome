@@ -63,7 +63,7 @@ async function uploadOne(
   const { digest } = file
   const existing = await findUpload(deps.database.sql, input.accountId, digest)
 
-  if (existing) {
+  if (existing && !isWorthAnotherTry(existing)) {
     await noteEarlierTime(deps, existing, playedAt)
 
     return { ...existing, fileName: file.name }
@@ -93,6 +93,11 @@ async function uploadOne(
   }
 
   return { ...recorded, fileName: file.name }
+}
+
+// the worker may play the file's patch by now, or be well again. any other refusal would come out the same
+function isWorthAnotherTry({ status, rejection }: Pick<UploadOutcome, 'status' | 'rejection'>): boolean {
+  return status === 'rejected' && (rejection === 'patch-not-supported' || rejection === 'worker-error')
 }
 
 // a file sent again may be the first to say when it was played, or the original of a copy sent before. the match is
@@ -180,14 +185,17 @@ async function findUpload(
   }
 }
 
+// a file sent again after a refusal keeps its upload, so today's are counted by the parses they started
 async function checkLimits(sql: Sql | TransactionSql, accountId: string): Promise<UploadRejectionCode | null> {
   const [counts] = await sql<Array<{ pending: number; today: number }>>`
     SELECT
       (SELECT count(*)::int FROM replays.uploads AS upload
         WHERE upload.account_id = ${accountId} AND upload.status = 'queued') AS pending,
-      (SELECT count(*)::int FROM replays.uploads
-        WHERE account_id = ${accountId}
-          AND created_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS today
+      (SELECT count(*)::int FROM replays.uploads AS upload
+        LEFT JOIN replays.jobs AS job
+          ON job.digest = upload.digest AND job.kind = 'parse' AND job.created_at >= day.start
+        WHERE upload.account_id = ${accountId} AND upload.created_at >= day.start) AS today
+    FROM (SELECT date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC' AS start) AS day
   `
 
   if ((counts?.pending ?? 0) >= MAX_PENDING_PER_ACCOUNT) {
@@ -213,7 +221,9 @@ async function recordUpload(
   return deps.database.sql.begin(async (transaction) => {
     await transaction`SELECT pg_advisory_xact_lock(hashtextextended(${`replay-uploads:${input.accountId}`}, 0))`
 
-    if (await findUpload(transaction, input.accountId, digest)) {
+    const existing = await findUpload(transaction, input.accountId, digest)
+
+    if (existing && !isWorthAnotherTry(existing)) {
       return null
     }
 
@@ -229,6 +239,9 @@ async function recordUpload(
       INSERT INTO replays.uploads (account_id, digest, byte_size, file_name, by_operator, played_at)
       VALUES (${input.accountId}, ${digest}, ${file.bytes.byteLength}, ${file.name.slice(0, 255)}, ${input.isOperator},
         ${file.playedAt})
+      ON CONFLICT (account_id, digest) DO UPDATE SET status = 'queued', rejection = NULL,
+        created_at = clock_timestamp(),
+        played_at = least(replays.uploads.played_at, excluded.played_at)
     `
 
     // a file whose match has its line, or that has an active job, doesn't need another parse

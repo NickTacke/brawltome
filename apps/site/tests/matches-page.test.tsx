@@ -311,6 +311,14 @@ describe('a match page', () => {
     expect(html).not.toContain('may be off')
   })
 
+  test('names a player without an id, with no link to a profile', async () => {
+    const players = match.players.map((player) => ({ ...player, brawlhallaId: null }))
+    const html = await renderInRouter(<MatchView match={{ ...match, players }} />)
+
+    expect(html).toContain('Alpha')
+    expect(html).not.toContain('/player/')
+  })
+
   test('warns when the numbers could not be checked, and hides the save button once the file is gone', async () => {
     const html = await renderInRouter(
       <MatchView

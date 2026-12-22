@@ -12,9 +12,11 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   `is_private` says the sites that sent it keep it off BrawlTome. Its match is stored and drawn like any other, but
   hidden while nobody uploaded it here: no list, record, page or download has it (`match-visibility.ts`). Whatever
   shows a match to a visitor reads it with `findShownMatchRow` or leaves out `isHidden`.
-- `uploads`: a BrawlTome player's upload of a file.
+- `uploads`: a BrawlTome player's upload of a file. One refused because the worker didn't play its patch, or failed
+  itself, is queued again when the player sends the file again, and counts as sent then. Any other refusal stays.
 - `jobs`: one active job per file. `parse` for a site upload, `extract` for a replay-api parse, `reparse` for a match
-  on a new bh-native build. The worker claims them in that order.
+  on a new bh-native build. The worker claims them in that order, without the re-parses of patches it has replays
+  waiting for.
 - `matches`, `match_players`, `match_uploads`: a parsed file uploaded by one of its players, or by an operator, or
   a ranked game the replay API sent, which has no upload.
   A match also keeps what the match lists show and filter on, so a list never reads the object store: its queue
@@ -25,6 +27,8 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   stay, the insights (`insights_key`) until `INSIGHTS_VERSION` goes up. Whoever opens it again has its file parsed again
   (`reviveMatch`), while the file is kept. An uploaded match keeps everything, and so does one
   BrawlTome uses on its own pages, like the match in the docs (`keepMatch`).
+- `worker_reports`: the patches the worker plays, those it loads from its library included. A patch's replay files are
+  kept while it is reported (`maintenance.ts`).
 - `patch_releases`: when each patch came out.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
   A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
@@ -45,6 +49,10 @@ drawn before packs. `createMatchArt` (`match-art.ts`) reads files out of packs f
 A job doesn't know who asked for it. When it finishes, the file becomes a match if an upload by one of its players
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
 on it, else the job fails with `not-your-match`.
+
+A replay from before patch 10.09 names its players without their ids, so nothing tells who played in it. Any upload of
+one becomes a match, but only its own page shows it: it is in no player's list and not in the recent matches, and its
+players have no link to a profile.
 
 A replay doesn't say when it was played, but the game writes the file as the match ends, so an upload carries the time
 its file was last changed. `matches.played_at` is the earliest its uploads say, because a copy only ever has a later

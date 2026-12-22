@@ -19,7 +19,7 @@ const replayPlayerSchema = z.object({
   slot,
   team: z.number().int().describe('1 or 2 in a team match, else 0'),
   side: z.number().int().describe('`team` in a team match, else `slot`. Group players by this'),
-  brawlhallaId: z.number().int(),
+  brawlhallaId: z.number().int().describe('0 in a replay from before patch 10.09, which only names its players'),
   name: z.string(),
   legendId: z.number().int(),
   legendName: z.string().describe('Game name, like `WU SHANG`'),

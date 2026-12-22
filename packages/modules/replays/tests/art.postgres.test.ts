@@ -1609,6 +1609,12 @@ describe.skipIf(!connectionString)('art jobs', () => {
     ])
   })
 
+  test('a patch the worker only has in its library is not warmed', async () => {
+    await noteWorkerReport(deps, { ...report, patches: ['11.01'], libraryPatches: ['11.00', '10.09', '8.15'] })
+
+    expect(await artJobs()).toEqual([{ kind: 'warm', matchId: null, patch: '11.01', status: 'pending' }])
+  })
+
   test('a patch whose warm job failed is not warmed again on its own', async () => {
     await database.sql`
       INSERT INTO replays.art_jobs (kind, patch, status, failure)

@@ -98,6 +98,21 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
     expect(await reparseJobs()).toBe(1)
   })
 
+  test('a new build’s re-parses come patch by patch', async () => {
+    for (const patch of ['8.15', '10.09', '8.15', '10.09', '8.15']) {
+      await storedReplay({ patch, build: 'dev-1' })
+    }
+
+    await noteWorkerReport(deps, { build: 'dev-2', patches: ['11.00'], artFormat: null })
+
+    const jobs = await database.sql<Array<{ patch: string }>>`
+      SELECT file.patch FROM replays.jobs AS job JOIN replays.replay_files AS file ON file.digest = job.digest
+      WHERE job.kind = 'reparse' ORDER BY job.created_at
+    `
+
+    expect(jobs.map((job) => job.patch)).toEqual(['10.09', '10.09', '8.15', '8.15', '8.15'])
+  })
+
   test('a build whose re-parses could not be queued is new again on the next report', async () => {
     await storedReplay({ patch: '11.00', build: 'dev-1' })
 
@@ -219,6 +234,18 @@ describe.skipIf(!connectionString)('replay maintenance', () => {
     `
 
     expect(patch?.seen).toBe(true)
+  })
+
+  test('a patch the worker has in its library keeps its files', async () => {
+    await reported('10.09', 60, 20)
+    await reported('11.00', 10, 0)
+    await reported('11.01', 1, 0)
+
+    const { hex } = await storedReplay({ patch: '10.09', build: 'dev-1' })
+
+    await claimJob(deps, { build: 'dev-1', patches: ['11.01'], libraryPatches: ['11.00', '10.09'], artFormat: null })
+
+    expect(deps.objectStore.keys()).toEqual([`replays/${hex}.replay`])
   })
 
   test('the queue inspection counts jobs by status and ages the oldest waiting one', async () => {

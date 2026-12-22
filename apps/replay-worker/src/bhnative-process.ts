@@ -1,10 +1,9 @@
 import type { Subprocess } from 'bun'
+import type { GameSource } from './game-source'
 import { isRecord } from './json'
 
-// one `bhnative replay <game folder> --stdin` process: it starts the game once, then answers each replay path it
-// reads on stdin with one JSON line on stdout, in order
-
-const READY_TEXT = 'the game has started'
+// one `bhnative replay ... --stdin` process: it answers each replay path it reads on stdin with one JSON line on
+// stdout, in order
 
 export type ReplayAnswer = {
   exit: number
@@ -28,7 +27,7 @@ export class BhnativeProcess {
 
   private constructor(
     private readonly child: Subprocess<'pipe', 'pipe', 'pipe'>,
-    readonly gameFolder: string,
+    readonly source: GameSource,
   ) {
     this.exited = child.exited.then((code) => {
       this.isAlive = false
@@ -41,28 +40,28 @@ export class BhnativeProcess {
     })
   }
 
-  // resolves once the game says it's ready, rejects if it exits or takes longer than readyTimeoutMs
-  static async start(command: string[], gameFolder: string, readyTimeoutMs = 300_000): Promise<BhnativeProcess> {
-    const child = Bun.spawn([...command, 'replay', gameFolder, '--stdin'], {
+  // resolves once it says it's ready, rejects if it exits or takes longer than readyTimeoutMs
+  static async start(command: string[], source: GameSource, readyTimeoutMs = 300_000): Promise<BhnativeProcess> {
+    const child = Bun.spawn([...command, ...source.args], {
       stdin: 'pipe',
       stdout: 'pipe',
       stderr: 'pipe',
       env: { ...process.env },
     })
 
-    const started = new BhnativeProcess(child, gameFolder)
-    const ready = waitForReady(child.stderr, gameFolder)
-
-    const timeout = Bun.sleep(readyTimeoutMs).then(() => {
-      throw new Error(`bhnative for ${gameFolder} wasn't ready after ${readyTimeoutMs} ms`)
-    })
+    const started = new BhnativeProcess(child, source)
+    const ready = waitForReady(child.stderr, source)
 
     const exitedEarly = started.exited.then((code) => {
-      throw new Error(`bhnative for ${gameFolder} exited with ${code} before it was ready`)
+      throw new Error(`bhnative for ${source.path} exited with ${code} before it was ready`)
     })
 
     try {
-      await Promise.race([ready, timeout, exitedEarly])
+      const start = await withTimeout(Promise.race([ready, exitedEarly]), readyTimeoutMs)
+
+      if (start === 'timed-out') {
+        throw new Error(`bhnative for ${source.path} wasn't ready after ${readyTimeoutMs} ms`)
+      }
     } catch (error) {
       child.kill()
       throw error
@@ -118,7 +117,7 @@ export class BhnativeProcess {
     const parsed: unknown = JSON.parse(raw)
 
     if (!isRecord(parsed) || typeof parsed.exit !== 'number') {
-      throw new Error(`bhnative for ${this.gameFolder} answered without an exit code: ${raw.slice(0, 200)}`)
+      throw new Error(`bhnative for ${this.source.path} answered without an exit code: ${raw.slice(0, 200)}`)
     }
 
     const patch = typeof parsed.patch === 'string' ? parsed.patch : undefined
@@ -147,7 +146,7 @@ export class BhnativeProcess {
       }
     } catch (error) {
       for (const waiter of this.waiters.splice(0)) {
-        waiter.reject(new Error(`read bhnative answers for ${this.gameFolder}`, { cause: error }))
+        waiter.reject(new Error(`read bhnative answers for ${this.source.path}`, { cause: error }))
       }
     }
   }
@@ -158,7 +157,7 @@ function versionText(value: unknown): string | undefined {
   return typeof value === 'number' || typeof value === 'string' ? String(value) : undefined
 }
 
-async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: string): Promise<void> {
+async function waitForReady(stderr: ReadableStream<Uint8Array>, source: GameSource): Promise<void> {
   // stepped by hand: leaving a for-await would ask the reader to close, and that request waits behind the drain
   // below, which never finishes
   const reader = lines(stderr)
@@ -167,10 +166,10 @@ async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: stri
     const { value, done } = await reader.next()
 
     if (done) {
-      throw new Error(`bhnative for ${gameFolder} closed its log before it was ready`)
+      throw new Error(`bhnative for ${source.path} closed its log before it was ready`)
     }
 
-    if (value.includes(READY_TEXT)) {
+    if (value.includes(source.readyText)) {
       break
     }
   }
@@ -178,7 +177,7 @@ async function waitForReady(stderr: ReadableStream<Uint8Array>, gameFolder: stri
   // keep reading, so a full stderr pipe never blocks the game; its notes go to the worker's log
   void (async () => {
     for await (const line of reader) {
-      console.error(`bhnative ${gameFolder}: ${line}`)
+      console.error(`bhnative ${source.path}: ${line}`)
     }
   })()
 }

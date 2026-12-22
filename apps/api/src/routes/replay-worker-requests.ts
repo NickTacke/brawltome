@@ -4,9 +4,13 @@ const idSchema = z.uuid()
 
 // artFormat is the art export format the worker runs; a worker without the export sends none. setFormat is the
 // format of the pre-drawn sets its export draws and draws matches from; a worker whose export can't sends none
+// libraryPatches are every patch the worker can load when a replay needs it; one without a library sends none.
+// busyPatches have replays waiting on the worker; an older worker sends none
 export const workerReportSchema = z.object({
   build: z.string().min(1).max(64),
   patches: z.array(z.string().max(16)).max(10),
+  libraryPatches: z.array(z.string().max(16)).max(500).optional(),
+  busyPatches: z.array(z.string().max(16)).max(500).optional(),
   artFormat: z.number().int().min(1).max(32767).nullable().default(null),
   setFormat: z.number().int().min(1).max(32767).nullable().optional(),
 })

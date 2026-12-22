@@ -201,6 +201,25 @@ describe.skipIf(!connectionString)('replay procedures', () => {
     expect(listed.matches.map((summary) => summary.id)).toContain(matchId)
   })
 
+  test('a match whose players have no id is readable, but not in the recent matches', async () => {
+    const listed = await parsedMatch()
+    const unlisted = await parsedMatch()
+
+    await database.sql`UPDATE replays.match_players SET brawlhalla_id = 0 WHERE match_id = ${unlisted}`
+
+    const match = await call(procedures.match, { id: unlisted }, visitor())
+    const recent = await call(procedures.recentMatches, {}, visitor())
+    const ids = recent.matches.map((summary) => summary.id)
+
+    expect(match.players.map(({ brawlhallaId, name }) => ({ brawlhallaId, name }))).toEqual([
+      { brawlhallaId: null, name: 'Alpha' },
+      { brawlhallaId: null, name: 'Bravo' },
+    ])
+
+    expect(ids).toContain(listed)
+    expect(ids).not.toContain(unlisted)
+  })
+
   test('recent matches list every parsed match, newest first, each with its result and no picture yet', async () => {
     const older = await parsedMatch()
     const newer = await parsedMatch()
