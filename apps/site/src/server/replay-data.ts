@@ -1,6 +1,7 @@
 import '@tanstack/react-start/server-only'
 import type { MatchDetailContract, MyReplayContract, ReplayUploadResultContract } from '@brawltome/contracts'
 import { matchDetailSchema, myReplaysSchema, replayUploadResultSchema } from '@brawltome/contracts'
+import type { ReplayBatch } from '../components/matches/replay-form'
 import type { AccountWriteRequest } from './account-writes'
 import { ApiAnswerError, postApiForm, readApi, readApiFile } from './api'
 import { logFailure, siteTelemetry } from './telemetry'
@@ -14,7 +15,7 @@ export type UploadAnswer =
 // files are about 25 KB; a whole batch still goes in one request well within this
 const uploadTimeoutMs = 30_000
 
-export async function uploadForVisitor(files: File[], request: AccountWriteRequest): Promise<UploadAnswer> {
+export async function uploadForVisitor(batch: ReplayBatch, request: AccountWriteRequest): Promise<UploadAnswer> {
   if (!request.isSameOrigin) {
     siteTelemetry.logger.error('site.replays.upload_refused')
 
@@ -25,15 +26,8 @@ export async function uploadForVisitor(files: File[], request: AccountWriteReque
     return { kind: 'signedOut' }
   }
 
-  const form = new FormData()
-
-  // the api reads the files as an array; oRPC spells array entries in form data with brackets
-  for (const [index, file] of files.entries()) {
-    form.append(`files[${index}]`, file, file.name)
-  }
-
   try {
-    const result = await postApiForm('/replays', form, replayUploadResultSchema, 'upload replays', {
+    const result = await postApiForm('/replays', apiFormOf(batch), replayUploadResultSchema, 'upload replays', {
       headers: { 'x-visitor-session': request.session.token },
       timeoutMs: uploadTimeoutMs,
     })
@@ -52,6 +46,21 @@ export async function uploadForVisitor(files: File[], request: AccountWriteReque
 
     return { kind: 'failed' }
   }
+}
+
+// the api reads both as arrays; oRPC spells array entries in form data with brackets
+function apiFormOf({ files, lastModifiedMs = [] }: ReplayBatch): FormData {
+  const form = new FormData()
+
+  for (const [index, file] of files.entries()) {
+    form.append(`files[${index}]`, file, file.name)
+  }
+
+  for (const [index, timeMs] of lastModifiedMs.entries()) {
+    form.append(`lastModifiedMs[${index}]`, String(timeMs))
+  }
+
+  return form
 }
 
 export async function loadMyReplays(sessionToken: string): Promise<MyReplayContract[]> {

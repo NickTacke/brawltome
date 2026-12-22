@@ -2,6 +2,7 @@ import { matchIdSchema } from '@brawltome/contracts'
 import { createServerFn } from '@tanstack/react-start'
 import { setResponseHeader } from '@tanstack/react-start/server'
 import { z } from 'zod'
+import { readReplayForm } from '../components/matches/replay-form'
 import { loadMatchesPage } from './load-matches-page'
 import { loadMyMatches, loadRecentMatches } from './match-lists'
 import { loadMatch, uploadForVisitor } from './replay-data'
@@ -23,11 +24,7 @@ export const uploadReplays = createServerFn({ method: 'POST' })
 
     return data
   })
-  .handler(({ data }) => {
-    const files = data.getAll('files').filter((value): value is File => value instanceof File)
-
-    return uploadForVisitor(files, currentWriteRequest())
-  })
+  .handler(({ data }) => uploadForVisitor(readReplayForm(data), currentWriteRequest()))
 
 export const getMatch = createServerFn({ method: 'GET' })
   .validator((id: unknown) => matchIdSchema.parse(id))
