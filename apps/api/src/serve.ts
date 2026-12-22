@@ -24,6 +24,7 @@ import {
   createMatchArt,
   createReplayJobs,
   inspectReplayQueue,
+  keepMatch,
   readParseArt,
   readReplaysConfig,
 } from '@brawltome/replays'
@@ -289,8 +290,12 @@ app.route(
     discordInternalSecret: process.env.DISCORD_INTERNAL_API_SECRET,
     router: orpcRouter,
     publicSections: listPublicApiSections(apiModules),
-    readArt: (digest) =>
-      readParseArt({ database, artStore: replayArt?.store ?? null, artHosts: replayArt?.hosts ?? null }, digest),
+    readArt: async (digest) => {
+      // the docs always show this one, also when nobody played it for months
+      await keepMatch(database, digest)
+
+      return readParseArt({ database, artStore: replayArt?.store ?? null, artHosts: replayArt?.hosts ?? null }, digest)
+    },
   }),
 )
 

@@ -20,7 +20,8 @@ The `replays` schema, described in `db/tables.ts`. The main tables:
   A match nobody uploaded gives up its line, timeline and art at `kept_until`: 30 days after it was stored or its data
   was read, 90 days after somebody played it back (`match-expiry.ts`). Its result, stats, best strings and insights
   stay, the insights (`insights_key`) until `INSIGHTS_VERSION` goes up. Whoever opens it again has its file parsed again
-  (`reviveMatch`), while the file is kept. An uploaded match keeps everything.
+  (`reviveMatch`), while the file is kept. An uploaded match keeps everything, and so does
+  one BrawlTome shows itself (`keepMatch`), like the match in the docs.
 - `extracts`: a parsed file that became no match, kept for 7 days after the replay API last asked for it.
   A match whose file is parsed again also has a row here until that is done, or for 7 days when it failed.
 - `art_jobs`, `art_files`, `map_files`, `set_indexes`: the art the match page draws. A patch's set index names its
