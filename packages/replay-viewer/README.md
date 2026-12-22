@@ -81,6 +81,31 @@ answer with nothing to try again, given from the start, is half as high and has 
 | art that takes more than a second to load | the match playing already, each player a tile in their colour on the level. The tile points the way they face, fades while they dodge and is thrown back when they are hit, and a move's reach is drawn under it. The control bar says how much has loaded. The art takes over in place, at the same step |
 | art that fails to load | the same, with Try again in the control bar |
 
+### Pictures of your own
+
+The API's answer has none of these. A page that passes `replay` can add them to its `match`, and the viewer shows them
+until the art is there, and for good in a match whose art never comes:
+
+```ts
+const match = {
+  ...answer.match,
+  mapPictureUrl: '/maps/shadowscar-landing.webp',
+  weaponPictureUrls: { Sword: '/weapons/sword.svg', RocketLance: '/weapons/lance.svg' },
+  players: answer.match.players.map((player) => ({ ...player, portraitUrl: portraits[player.legendDisplayName] })),
+}
+
+<ReplayViewer replay={{ ...answer, match }} />
+```
+
+| Field | |
+| --- | --- |
+| `players[].portraitUrl` | the legend's picture, shown in the player's tile instead of their colour alone. Its top is cut square |
+| `mapPictureUrl` | the map's background, under the players when the level's own art can't be read, and behind who plays while the replay can't play yet |
+| `weaponPictureUrls` | a picture for each weapon by its game name (`Sword`, `Hammer`, `RocketLance`, `Pistol`, `Fists` and so on). A tile then holds the weapon its player carries, and a weapon on the level shows as its picture |
+
+A picture that fails to load is left out, and the match plays without it. Pictures on another origin need CORS
+headers, as the viewer fetches them itself.
+
 ## Props
 
 ### Source
