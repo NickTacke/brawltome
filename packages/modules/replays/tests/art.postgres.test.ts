@@ -7,14 +7,16 @@ import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
 import type { ClaimedArtJob } from '../art'
 import { claimArtJob, failArtJob, missingArtFiles, readArtFile, releaseArtJob } from '../art'
 import { completeArtJob, completePackedArtJob } from '../art-complete'
-import { countLowPriorityArtToday, queueArtJob, queueWarmJob } from '../art-queue'
-import { peekParseArt, readParseArt } from '../art-read'
+import { queueArtJob, queueWarmJob } from '../art-queue'
+import { artFor, peekParseArt, readParseArt, readPublicParseArt } from '../art-read'
 import { storeArtFile } from '../art-upload'
 import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
 import type { WorkerReport } from '../jobs'
 import { claimJob, completeJob } from '../jobs'
 import { inspectReplayQueue, noteWorkerReport } from '../maintenance'
+import type { StoredMatchRow } from '../match-row'
+import { findMatchRow } from '../match-row'
 import type { ReplaysDeps } from '../model'
 import { getMatch } from '../reads'
 import { storeReplayFile } from '../replay-files'
@@ -1328,12 +1330,12 @@ describe.skipIf(!connectionString)('art jobs', () => {
     const uploaded = await apiMatch(replay)
 
     for (const matchId of [low, visited, read, uploaded]) {
-      await readParseArt(artReadDeps(), await digestOf(matchId), { isLowPriority: true })
+      await readPublicParseArt(artReadDeps(), await digestOf(matchId), 100)
     }
 
     await getMatch({ ...deps, artHosts: null, mapPictures: noPictures }, visited)
     await readParseArt(artReadDeps(), await digestOf(read))
-    await readParseArt(artReadDeps(), await digestOf(low), { isLowPriority: true })
+    await readPublicParseArt(artReadDeps(), await digestOf(low), 100)
 
     const accountId = randomUUID()
 
@@ -1351,7 +1353,7 @@ describe.skipIf(!connectionString)('art jobs', () => {
   test('waiting low priority work does not age the queues', async () => {
     const matchId = await apiMatch()
 
-    await readParseArt(artReadDeps(), await digestOf(matchId), { isLowPriority: true })
+    await readPublicParseArt(artReadDeps(), await digestOf(matchId), 100)
     await database.sql`UPDATE replays.art_jobs SET created_at = clock_timestamp() - interval '2 hours'`
 
     await database.sql`
@@ -1362,22 +1364,64 @@ describe.skipIf(!connectionString)('art jobs', () => {
     expect(await inspectReplayQueue(database.sql)).toMatchObject({ oldestPendingAgeMs: 0, oldestArtPendingAgeMs: 0 })
   })
 
-  test('low priority art is claimed after the rest, and counted for today only', async () => {
+  test('art a public key asked for is claimed after the rest', async () => {
     const low = await apiMatch()
     const normal = await apiMatch()
 
     // the newest match goes first otherwise
     await database.sql`UPDATE replays.matches SET created_at = clock_timestamp() + interval '1 hour' WHERE id = ${low}`
-    await readParseArt(artReadDeps(), await digestOf(low), { isLowPriority: true })
+    await readPublicParseArt(artReadDeps(), await digestOf(low), 100)
     await readParseArt(artReadDeps(), await digestOf(normal))
 
-    expect(await countLowPriorityArtToday(database.sql)).toBe(1)
     expect((await claimArtJob(deps, report))?.matchId).toBe(normal)
     expect((await claimArtJob(deps, report))?.matchId).toBe(low)
+  })
+
+  test('public keys asking at the same moment queue no more art than the daily total', async () => {
+    const digests: string[] = []
+
+    for (const _ of [1, 2, 3, 4, 5]) {
+      digests.push(await digestOf(await apiMatch()))
+    }
+
+    const answers = await Promise.all(digests.map((digest) => readPublicParseArt(artReadDeps(), digest, 2)))
+
+    expect(answers.filter((answer) => answer === 'total-used-up')).toHaveLength(3)
+    expect(await artJobs()).toHaveLength(2)
+
+    // one of the two asked for is still answered
+    const asked = digests[answers.findIndex((answer) => answer !== 'total-used-up')]
+
+    expect(await readPublicParseArt(artReadDeps(), asked, 2)).toMatchObject({ state: 'queued' })
+  })
+
+  test('public art counts for its day, also once a visitor moved it up', async () => {
+    const [first, second] = [await apiMatch(), await apiMatch()]
+
+    await readPublicParseArt(artReadDeps(), await digestOf(first), 1)
+    await getMatch({ ...deps, artHosts: null, mapPictures: noPictures }, first)
+
+    expect(await readPublicParseArt(artReadDeps(), await digestOf(second), 1)).toBe('total-used-up')
 
     await database.sql`UPDATE replays.art_jobs SET created_at = created_at - interval '1 day'`
 
-    expect(await countLowPriorityArtToday(database.sql)).toBe(0)
+    expect(await readPublicParseArt(artReadDeps(), await digestOf(second), 1)).toMatchObject({ state: 'queued' })
+  })
+
+  test('art a public key asks for while a visitor opens the match does not stay last', async () => {
+    const matchId = await apiMatch()
+    const row = (await findMatchRow(database.sql, matchId)) as StoredMatchRow
+
+    // the visitor read the match before the public key queued its art
+    await readPublicParseArt(artReadDeps(), await digestOf(matchId), 100)
+
+    expect((await artFor(artReadDeps(), row)).state).toBe('queued')
+
+    const [job] = await database.sql<Array<{ isLowPriority: boolean }>>`
+      SELECT is_low_priority AS "isLowPriority" FROM replays.art_jobs WHERE match_id = ${matchId}
+    `
+
+    expect(job?.isLowPriority).toBe(false)
   })
 
   test('a match that shows no art yet is claimed before a newer one that is drawn again', async () => {

@@ -2,8 +2,7 @@ import type { MatchDetailContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import type { ArtHosts } from './art-addresses'
 import { artAddressesOf } from './art-addresses'
-import { queueMatchArt, raiseWaitingArt } from './art-queue'
-import type { Priority } from './job-priority'
+import { queueMatchArt, queuePublicArt, raiseWaitingArt } from './art-queue'
 import type { ArtState, StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
 import type { ReplaysDeps } from './model'
@@ -25,26 +24,31 @@ function artOf(row: StoredMatchRow, state: ArtState, artHosts: ArtHosts | null):
 
 // a match nobody asked art of yet, such as one the replay api brought in, is queued by whoever asks first: the
 // visitor opening the page, or a client reading its art. the legends show once the worker is through
-export async function artFor(
-  deps: ArtReadDeps,
-  row: StoredMatchRow,
-  priority?: Priority,
-): Promise<MatchDetailContract['art']> {
-  if (row.artState === 'queued' && !priority?.isLowPriority) {
-    await raiseWaitingArt(deps.database.sql, row.id)
+export async function artFor(deps: ArtReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
+  const sql = deps.database.sql
+
+  if (row.artState === 'queued') {
+    await raiseWaitingArt(sql, row.id)
   }
 
   if (!isArtUnasked(deps, row)) {
     return artOf(row, row.artState, deps.artHosts)
   }
 
-  const isQueued = await queueMatchArt(deps.database.sql, row.id, priority)
+  const isQueued = await queueMatchArt(sql, row.id)
 
   if (isQueued) {
     return artOf(row, 'queued', deps.artHosts)
   }
 
-  // another visit queued it first, or its art finished since the row was read
+  // another visit or a public key queued it first
+  await raiseWaitingArt(sql, row.id)
+
+  return currentArtOf(deps, row)
+}
+
+// for art whose state changed since the row was read
+async function currentArtOf(deps: ArtReadDeps, row: StoredMatchRow): Promise<MatchDetailContract['art']> {
   const [current] = await deps.database.sql<Array<{ artState: ArtState }>>`
     SELECT art_state AS "artState" FROM replays.matches WHERE id = ${row.id}
   `
@@ -76,22 +80,40 @@ export async function peekParseArt(deps: ArtReadDeps, digest: string): Promise<M
 // asks for a parse's art, so it is queued unless it was before. a parse has art once its file is a BrawlTome match,
 // which every ranked game is. nothing is drawn for the rest, nor for a match the game recorded no timeline for, and a
 // process without an art bucket serves nothing, whatever the match row says
-export async function readParseArt(
-  deps: ArtReadDeps,
-  digest: string,
-  priority?: Priority,
-): Promise<MatchDetailContract['art']> {
-  if (!deps.artHosts) {
-    return noArt
-  }
-
-  const row = await matchOfFile(deps.database.sql, digest)
+export async function readParseArt(deps: ArtReadDeps, digest: string): Promise<MatchDetailContract['art']> {
+  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest) : null
 
   if (!row) {
     return noArt
   }
 
-  return withoutEmptyAddresses(await artFor(deps, row, priority))
+  return withoutEmptyAddresses(await artFor(deps, row))
+}
+
+// the same for a public replay-api key: new art goes last in the queue, and none is queued past the daily total of all
+// public keys. art somebody asked for before is answered at the total too
+export async function readPublicParseArt(
+  deps: ArtReadDeps,
+  digest: string,
+  dailyTotal: number,
+): Promise<MatchDetailContract['art'] | 'total-used-up'> {
+  const row = deps.artHosts ? await matchOfFile(deps.database.sql, digest) : null
+
+  if (!row) {
+    return noArt
+  }
+
+  if (!isArtUnasked(deps, row)) {
+    return withoutEmptyAddresses(artOf(row, row.artState, deps.artHosts))
+  }
+
+  const outcome = await queuePublicArt(deps.database.sql, row.id, dailyTotal)
+
+  if (outcome === 'total-used-up') {
+    return outcome
+  }
+
+  return withoutEmptyAddresses(await currentArtOf(deps, row))
 }
 
 // none carries no addresses, so a caller can read the state alone

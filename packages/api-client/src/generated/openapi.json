@@ -160,7 +160,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Null for `none`"
+                              "description": "Differs per match, and some files under it answer with a redirect. Null for `none`"
                             }
                           },
                           "required": [
@@ -661,7 +661,7 @@
                                   "type": "null"
                                 }
                               ],
-                              "description": "Null for `none`"
+                              "description": "Differs per match, and some files under it answer with a redirect. Null for `none`"
                             }
                           },
                           "required": [
@@ -4277,7 +4277,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Null for `none`"
+                      "description": "Differs per match, and some files under it answer with a redirect. Null for `none`"
                     }
                   },
                   "required": [
