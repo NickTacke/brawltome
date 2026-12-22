@@ -225,6 +225,10 @@ describe('what worked', () => {
       caption: 'ko-damage',
     })
 
+    expect(readWins({ ...storyOf([chance]), moments: moments.slice(0, 1) }, 1).at(-1)?.note).toBe(
+      '1 opening on an enemy in the red',
+    )
+
     expect(readWins(story, 1).map(({ key }) => key)).toEqual(['won-ground'])
   })
 

@@ -7,7 +7,7 @@ import type { FindingGroup } from './FindingBoard'
 import { FindingBoard } from './FindingBoard'
 import { readFixes } from './fixes'
 import { MovesSection } from './MovesSection'
-import { damageOf, momentsLostBy, momentsWonBy } from './own-moments'
+import { countOpenings, damageOf, momentsLostBy, momentsWonBy } from './own-moments'
 import { readWins } from './wins'
 
 // neutral in one line: how often it went one way, and what an opening gave
@@ -16,7 +16,7 @@ function summaryOf(moments: StoryMoment[]): string | null {
     return null
   }
 
-  return `${moments.length} openings, ${formatDamage(damageOf(moments) / moments.length)} damage each`
+  return `${countOpenings(moments.length)}, ${formatDamage(damageOf(moments) / moments.length)} damage each`
 }
 
 function readGroups(story: MatchStory, { slot, player }: MatchPlayer): FindingGroup[] {

@@ -5,7 +5,7 @@ import type { MatchStory, StoryHit, StoryKo, StoryMoment } from '../match-story'
 import type { CountedMove, Finding } from './finding'
 import { countMoves, rankFindings } from './finding'
 import { killChancesOf } from './kill-chances'
-import { damageOf, hardestFirst, momentsLostBy } from './own-moments'
+import { countOpenings, damageOf, hardestFirst, momentsLostBy } from './own-moments'
 import type { Situation } from './situation'
 import { situationOf } from './situation'
 
@@ -129,7 +129,7 @@ function missedKillFixes(story: MatchStory, slot: number): Finding[] {
     title: 'Kill chance missed',
     count: missed.length,
     damage: damageOf(missed),
-    note: `of ${all.length} openings on an enemy in the red`,
+    note: `of ${countOpenings(all.length)} on an enemy in the red`,
     koDamage: null,
     moves: [],
     moments: hardestFirst(missed),

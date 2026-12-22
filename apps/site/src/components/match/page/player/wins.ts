@@ -2,7 +2,7 @@ import type { MatchStory, StoryMoment } from '../match-story'
 import type { Finding } from './finding'
 import { countMoves, rankFindings } from './finding'
 import { killChancesOf } from './kill-chances'
-import { damageOf, hardestFirst, momentsWonBy } from './own-moments'
+import { countOpenings, damageOf, hardestFirst, momentsWonBy } from './own-moments'
 import type { Situation } from './situation'
 import { situationOf } from './situation'
 
@@ -60,7 +60,7 @@ function koWins(story: MatchStory, slot: number): Finding[] {
     title: taken.length > 1 ? 'Stocks taken' : 'Stock taken',
     count: taken.length,
     damage: damageOf(taken),
-    note: chances > 0 ? `${chances} openings on an enemy in the red` : null,
+    note: chances > 0 ? `${countOpenings(chances)} on an enemy in the red` : null,
     koDamage: null,
     moves: countMoves(taken.flatMap(({ hits }) => hits.slice(-1))),
     moments: hardestFirst(taken),
