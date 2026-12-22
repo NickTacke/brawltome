@@ -61,7 +61,12 @@ function createVerificationJobs(verify: Verify) {
       clanSource: {} as DiscoveryJobDependencies['clanSource'],
       leaseActive: async () => true,
     },
-    clan: { clans: {} as never, createBrawlhallaClient: () => ({}) as never, weeklySnapshot: {} as never },
+    clan: {
+      clans: {} as never,
+      createBrawlhallaClient: () => ({}) as never,
+      weeklySnapshot: {} as never,
+      leaderboard: {} as never,
+    },
     accounts,
     player: idlePlayerDependencies,
     statistics: idleStatisticsDependencies,

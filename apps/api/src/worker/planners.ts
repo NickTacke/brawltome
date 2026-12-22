@@ -1,4 +1,4 @@
-import type { CreateClanWeeklySnapshotSchedule } from '@brawltome/clan'
+import type { CreateClanLeaderboardSchedule, CreateClanWeeklySnapshotSchedule } from '@brawltome/clan'
 import type { PrimaryMonitoringSnapshot } from '@brawltome/player'
 import type { PostgresRefreshOperations, ReconcileResourceSchedulesResult } from '@brawltome/queue'
 import type {
@@ -23,6 +23,8 @@ export type ScheduleStore = {
   deepCrawl(schedule: CreateLeaderboardDeepCrawlSchedule): Promise<ScheduleResult>
   disableDeepCrawl(scheduleKey: string): Promise<ScheduleResult>
   clanWeeklySnapshot(schedule: CreateClanWeeklySnapshotSchedule): Promise<ScheduleResult>
+  clanLeaderboard(schedule: CreateClanLeaderboardSchedule): Promise<ScheduleResult>
+  clanLeaderboardRefresh(schedule: CreateClanLeaderboardSchedule): Promise<ScheduleResult>
   seasonPicks(schedule: CreateSeasonPicksSchedule): Promise<ScheduleResult>
 }
 
@@ -55,6 +57,8 @@ export type PlannerDependencies = {
       definitions: readonly CreateLeaderboardDeepCrawlSchedule[]
     }
     clanWeeklySnapshot: CreateClanWeeklySnapshotSchedule
+    clanLeaderboard: CreateClanLeaderboardSchedule
+    clanLeaderboardRefresh: CreateClanLeaderboardSchedule
     seasonPicks: CreateSeasonPicksSchedule
   }
   telemetry: { logger: { info(event: string, fields: Record<string, unknown>): void } }
@@ -145,6 +149,15 @@ async function reconcileClanWeeklySnapshotSchedule({ schedules, telemetry }: Pla
   return isScheduleChanged(snapshot) ? 1 : 0
 }
 
+async function reconcileClanLeaderboardSchedules({ schedules, telemetry }: PlannerDependencies): Promise<number> {
+  const board = await schedules.store.clanLeaderboard(schedules.clanLeaderboard)
+  const refresh = await schedules.store.clanLeaderboardRefresh(schedules.clanLeaderboardRefresh)
+
+  telemetry.logger.info('clan.leaderboard.scheduled', { outcome: board.outcome, refreshOutcome: refresh.outcome })
+
+  return [board, refresh].filter(isScheduleChanged).length
+}
+
 async function reconcileSeasonPicksSchedule({ schedules, telemetry }: PlannerDependencies): Promise<number> {
   const { outcome } = await schedules.store.seasonPicks(schedules.seasonPicks)
 
@@ -168,11 +181,12 @@ function createScheduleReconciliationPlanner(dependencies: PlannerDependencies):
       const retention = await reconcileRetentionSchedule(dependencies)
       const deepCrawl = await reconcileDeepCrawlSchedules(dependencies)
       const clanWeeklySnapshot = await reconcileClanWeeklySnapshotSchedule(dependencies)
+      const clanLeaderboard = await reconcileClanLeaderboardSchedules(dependencies)
       const seasonPicks = await reconcileSeasonPicksSchedule(dependencies)
 
       isReconciled = true
 
-      return leaderboard + retention + deepCrawl + clanWeeklySnapshot + seasonPicks
+      return leaderboard + retention + deepCrawl + clanWeeklySnapshot + clanLeaderboard + seasonPicks
     },
   }
 }

@@ -122,6 +122,8 @@ function createFakes(options: FakeOptions = {}) {
         deepCrawl: scheduleStore('deep-crawl-schedule'),
         disableDeepCrawl: scheduleStore('disable-deep-crawl'),
         clanWeeklySnapshot: scheduleStore('clan-weekly-snapshot-schedule'),
+        clanLeaderboard: scheduleStore('clan-leaderboard-schedule'),
+        clanLeaderboardRefresh: scheduleStore('clan-leaderboard-refresh-schedule'),
         seasonPicks: scheduleStore('season-picks-schedule'),
       },
       leaderboard: [{ scheduleKey: 'rankings:1v1:v1' }, { scheduleKey: 'rankings:2v2:v1' }] as never,
@@ -137,6 +139,8 @@ function createFakes(options: FakeOptions = {}) {
         scheduleKey: 'clans:weekly-snapshot:v1',
         firstDueAt: '2026-11-19T10:30:00.000Z',
       } as never,
+      clanLeaderboard: { scheduleKey: 'clans:leaderboard:v1' } as never,
+      clanLeaderboardRefresh: { scheduleKey: 'clans:leaderboard-refresh:v1' } as never,
       seasonPicks: { scheduleKey: 'statistics:season-picks:v1' } as never,
     },
     telemetry: { logger: { info: (event, fields) => logs.push({ event, fields }) } },
@@ -174,8 +178,8 @@ describe('worker planners', () => {
     ])
 
     // 2 activated + 7 monitoring + 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage
-    // + 6 schedules + 23 recorded hours + 29 ladders + 17 pruned
-    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 6 + 23 + 29 + 17)
+    // + 8 schedules + 23 recorded hours + 29 ladders + 17 pruned
+    expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
     // the schedules are already in place on the second tick
     expect(await runPlanners(planners, idleTelemetry)).toBe(2 + 7 + 19 + 5 + 7 + 11 + 13 + 23 + 29 + 17)
   })
@@ -198,6 +202,8 @@ describe('worker planners', () => {
       'retention-schedule',
       'deep-crawl-schedule',
       'clan-weekly-snapshot-schedule',
+      'clan-leaderboard-schedule',
+      'clan-leaderboard-refresh-schedule',
       'season-picks-schedule',
       'hourly-games',
       'ladder-days',
@@ -226,9 +232,9 @@ describe('worker planners', () => {
       errors.push({ event, fields })
     }
 
-    // 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage + 6 schedules
+    // 19 discovery + 5 cohort + 7 name verification + 11 freshness + 13 coverage + 8 schedules
     // + 17 pruned, without primary monitoring
-    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 5 + 7 + 11 + 13 + 6 + 23 + 29 + 17)
+    expect(await runPlanners(createPlanners(dependencies), telemetry)).toBe(19 + 5 + 7 + 11 + 13 + 8 + 23 + 29 + 17)
     expect(callNames(calls)).toContain('clan-weekly-snapshot-schedule')
     expect(errors).toEqual([{ event: 'worker.planner.failed', fields: { planner: 'primary-monitoring' } }])
 
@@ -252,7 +258,7 @@ describe('worker planners', () => {
       const fakes = createFakes()
       const planner = schedulesPlanner(fakes)
 
-      expect(await planner.tick()).toBe(6)
+      expect(await planner.tick()).toBe(8)
 
       const callsAfterFirstTick = fakes.calls.length
 
@@ -263,6 +269,7 @@ describe('worker planners', () => {
         'ranking.retention.scheduled',
         'leaderboard.deep_crawl.scheduled',
         'clan.weekly_snapshot.scheduled',
+        'clan.leaderboard.scheduled',
         'statistics.season_picks.scheduled',
       ])
     })
@@ -272,7 +279,7 @@ describe('worker planners', () => {
 
       await schedulesPlanner(fakes).tick()
 
-      expect(await schedulesPlanner(fakes).tick()).toBe(6)
+      expect(await schedulesPlanner(fakes).tick()).toBe(8)
     })
 
     test('try again on the next tick when reconciling failed part way', async () => {
@@ -280,8 +287,8 @@ describe('worker planners', () => {
       const planner = schedulesPlanner(fakes)
 
       await expect(planner.tick()).rejects.toThrow('schedule store unavailable')
-      expect(await planner.tick()).toBe(6)
-      expect(fakes.logs).toHaveLength(4)
+      expect(await planner.tick()).toBe(8)
+      expect(fakes.logs).toHaveLength(5)
     })
 
     test('count only schedules that changed', async () => {
@@ -306,6 +313,8 @@ describe('worker planners', () => {
         'disable-retention',
         'disable-deep-crawl',
         'clan-weekly-snapshot-schedule',
+        'clan-leaderboard-schedule',
+        'clan-leaderboard-refresh-schedule',
         'season-picks-schedule',
       ])
 
@@ -323,6 +332,10 @@ describe('worker planners', () => {
         {
           event: 'clan.weekly_snapshot.scheduled',
           fields: { outcome: 'already-disabled', firstDueAt: '2026-11-19T10:30:00.000Z' },
+        },
+        {
+          event: 'clan.leaderboard.scheduled',
+          fields: { outcome: 'already-disabled', refreshOutcome: 'already-disabled' },
         },
         { event: 'statistics.season_picks.scheduled', fields: { outcome: 'already-disabled' } },
       ])
