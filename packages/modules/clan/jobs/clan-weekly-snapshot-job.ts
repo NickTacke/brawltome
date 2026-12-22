@@ -84,8 +84,8 @@ function requireLease<Result>(result: WeeklySnapshotWriteResult<Result>): Result
   return result
 }
 
-// a 404 can't be told from a hiccup and a payload that doesn't parse won't parse on a retry, so such a guild
-// misses this week instead of holding up the others
+// a 404 that outlasts the retries is a guild that no longer exists, and a payload that doesn't parse won't parse on a
+// retry, so such a guild misses this week instead of holding up the others
 function readProfile(payload: unknown | null, clanId: number): { profile: ClanProfileWrite } | { error: unknown } {
   if (payload === null) {
     return { error: new Error('ambiguous guild stats 404') }

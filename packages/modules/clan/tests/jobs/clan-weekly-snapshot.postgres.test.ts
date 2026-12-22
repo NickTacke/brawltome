@@ -16,6 +16,7 @@ const weekMs = 7 * 24 * 60 * 60 * 1000
 type SourceAnswer =
   | { guildPoints: string; rank?: number }
   | { failures: number; guildPoints: string }
+  | { notFoundAnswers: number; guildPoints: string }
   | 'not-found'
   | 'invalid'
   | 'nul-text'
@@ -101,6 +102,12 @@ function answerFor(answers: Map<number, SourceAnswer>, clanId: number, failedCal
   if ('failures' in answer && (failedCalls.get(clanId) ?? 0) < answer.failures) {
     failedCalls.set(clanId, (failedCalls.get(clanId) ?? 0) + 1)
     throw new Error(`Brawlhalla API timeout for guild ${clanId}`)
+  }
+
+  if ('notFoundAnswers' in answer && (failedCalls.get(clanId) ?? 0) < answer.notFoundAnswers) {
+    failedCalls.set(clanId, (failedCalls.get(clanId) ?? 0) + 1)
+
+    return null
   }
 
   const rank = 'rank' in answer ? answer.rank : undefined
@@ -485,12 +492,36 @@ describe('clan weekly snapshot job', () => {
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
     expect(sourceCalls).toEqual([401, 402, 402, 402])
-    expect(retryWaits).toEqual([500, 2_000])
+    expect(retryWaits).toEqual([2_000, 10_000])
     expect(pauses).toEqual([])
 
     expect(await readSnapshots(week)).toEqual([
       { clanId: 401, guildPoints: '4' },
       { clanId: 402, guildPoints: '77' },
+    ])
+  })
+
+  test('waits out a spell of 404s and stores the guild in the same attempt', async () => {
+    for (const clanId of [405, 406]) {
+      await storeGuild(clanId)
+    }
+
+    const answers = new Map<number, SourceAnswer>([
+      [405, { notFoundAnswers: 3, guildPoints: '31' }],
+      [406, { guildPoints: '32' }],
+    ])
+
+    const { job, queue, sourceCalls, retryWaits, sourceAdmission } = createHarness(answers)
+
+    const week = await scheduleWeek(queue, 'spell-of-404s')
+
+    expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
+    expect(sourceCalls).toEqual([405, 405, 405, 405, 406])
+    expect(retryWaits).toEqual([2_000, 10_000, 20_000])
+
+    expect(await readSnapshots(week)).toEqual([
+      { clanId: 405, guildPoints: '31' },
+      { clanId: 406, guildPoints: '32' },
     ])
   })
 
@@ -509,7 +540,7 @@ describe('clan weekly snapshot job', () => {
     const week = await scheduleWeek(queue, 'failing-guild')
 
     expect(await runJobOnce(queue, job, { sourceAdmission })).toBe('succeeded')
-    expect(sourceCalls).toEqual([411, 411, 411, 412])
+    expect(sourceCalls).toEqual([411, 411, 411, 411, 412])
     expect(pauses).toEqual([])
     expect(await readSnapshots(week)).toEqual([{ clanId: 412, guildPoints: '8' }])
     expect(await isWeekCompleted(week)).toBe(true)
