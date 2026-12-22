@@ -25,11 +25,10 @@ A job doesn't know who asked for it. When it finishes, the file becomes a match 
 (or an operator) waits on it, or if the replay API waits on a ranked game; else an extract if the replay API waits
 on it, else the job fails with `not-your-match`.
 
-A match somebody waits on has its art queued as it is stored: one a player uploaded, or a ranked game the replay
-API waits on, since a partner's viewer draws it right after the parse. A match stored before that, which nothing
-has drawn, waits for the first visitor who opens it or the first read of its parse. Sending a file again queues no
-new export. A match whose art was queued once is drawn again on each new parser build and art format, like every
-match somebody waits on.
+A match a player uploaded has its art queued as it is stored. One the replay API brought in waits for the first
+visitor who opens it or the first client that asks for its art, since most of them are never watched. Sending a file
+again queues no new export. A match whose art was queued once is drawn again on each new parser build and art
+format, like every uploaded match.
 
 ## What it exposes
 
@@ -41,6 +40,7 @@ match somebody waits on.
   `readReplayTimeline` for the full timeline: every player's and game object's state, animations and looks. Both
   are trimmed once per build and trim, kept in the object store, and deleted with their extract. The trims
   (`REPLAY_DATA_TRIM`, `REPLAY_TIMELINE_TRIM` in `keys.ts`) go up one whenever a trim keeps something new.
+- `peekParseArt`, a parse's art as it stands, by digest, or null while nobody has asked for it.
 - `readParseArt`, where a parse's art is served, by digest. It is the read the match page does, so both queue the
   export the same way and follow a merge to the match that holds the art. A file that is no BrawlTome match has no
   art, and then no addresses either.

@@ -254,7 +254,7 @@ export const replayParseSchema = z
       .enum(replayParseFailures)
       .nullable()
       .describe('Set when `failed`. Retry `patch-not-supported` after a parser update'),
-    art: replayArtSchema.nullable().describe('Set when `done`'),
+    art: replayArtSchema.nullable().describe('Set when `done`, once `/art` was called for this match'),
   })
   .meta({ id: 'ReplayParse' })
 

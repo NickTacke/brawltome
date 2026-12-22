@@ -78,12 +78,13 @@ export const replay = async (id: string) => {
 
 ## While the replay is read and drawn
 
-`getReplay` always answers with a `state`, and the viewer shows each one.
+`getReplay` always answers with a `state`, and the viewer shows each one. The first call for a match starts its
+drawing, so call it when somebody opens the replay.
 
 | `state` | Lasts | Answer has | Means |
 | --- | --- | --- | --- |
 | `parsing` | about 10 s | `id` | the file is being read |
-| `drawing` | about a minute | `id`, `match` | BrawlTome draws the legends and the map |
+| `drawing` | 10 to 20 s | `id`, `match` | BrawlTome draws the legends and the map |
 | `ready` | | `id`, `match`, `timeline`, `art` | everything to play it back |
 | `failed` | | `id`, `reason`, `match` when it was read | it can't be played back |
 
@@ -95,7 +96,7 @@ export const replay = async (id: string) => {
 The same calls in plain HTTP.
 
 `/data` has the match and each player's stats, `/timeline` every step for your own replay player, and `/art` where
-the match art is served. The [Replay API reference](/docs/reference/replay-api) lists every field.
+the match art is served, drawn once you ask for it. The [Replay API reference](/docs/reference/replay-api) lists every field.
 
 ```sh curl
 curl https://api.brawltome.app/v1/replay-api/parses \

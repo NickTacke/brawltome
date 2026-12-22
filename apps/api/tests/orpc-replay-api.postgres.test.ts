@@ -361,44 +361,33 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect((await read(await clientWithKey(), `${parse.id}/timeline`)).status).toBe(404)
   })
 
-  test('a ranked parse queues its art when it is done, and the parse and the art read both say so', async () => {
+  test('a ranked parse has null art until its art is read, which queues it once', async () => {
     const key = await clientWithKey()
     const parse = await sent(key)
 
     await finishNext({ line: realLine() })
 
-    const [jobs] = await database.sql<Array<{ count: number }>>`
-      SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
-    `
+    const queuedJobs = async () => {
+      const [jobs] = await database.sql<Array<{ count: number }>>`
+        SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
+      `
 
-    const done = (await (await read(key, parse.id)).json()) as Parse
-    const art = (await (await read(key, `${parse.id}/art`)).json()) as Art
+      return jobs?.count
+    }
 
-    expect(jobs?.count).toBe(1)
-    expect(art).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
-    expect(done.art).toEqual(art)
-  })
+    const unasked = (await (await read(key, parse.id)).json()) as Parse
 
-  test('reading a parse queues the art of a match nobody asked art of yet, once', async () => {
-    const key = await clientWithKey()
-    const parse = await sent(key)
+    expect(unasked).toMatchObject({ status: 'done', art: null })
+    expect(await queuedJobs()).toBe(0)
 
-    await finishNext({ line: realLine() })
+    const first = (await (await read(key, `${parse.id}/art`)).json()) as Art
+    const second = (await (await read(key, `${parse.id}/art`)).json()) as Art
+    const asked = (await (await read(key, parse.id)).json()) as Parse
 
-    // as a match the replay api brought in before its art was drawn at parse time
-    await database.sql`DELETE FROM replays.art_jobs`
-    await database.sql`UPDATE replays.matches SET art_state = 'none'`
-
-    const first = (await (await read(key, parse.id)).json()) as Parse
-    const second = (await (await read(key, parse.id)).json()) as Parse
-
-    const [jobs] = await database.sql<Array<{ count: number }>>`
-      SELECT count(*)::int AS count FROM replays.art_jobs WHERE kind = 'match' AND status = 'pending'
-    `
-
-    expect(first.art).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
-    expect(second.art).toEqual(first.art)
-    expect(jobs?.count).toBe(1)
+    expect(first).toEqual({ state: 'queued', manifestUrl: null, baseUrl: artBaseUrl })
+    expect(second).toEqual(first)
+    expect(asked.art).toEqual(first)
+    expect(await queuedJobs()).toBe(1)
   })
 
   test('a parse points at the manifest of its match once the art is drawn', async () => {

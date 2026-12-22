@@ -8,7 +8,7 @@ import {
 } from '@brawltome/contracts'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import type { ObjectStore } from '@brawltome/replays'
-import { readExtract, readParseArt, readReplayData, readReplayTimeline } from '@brawltome/replays'
+import { peekParseArt, readExtract, readParseArt, readReplayData, readReplayTimeline } from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ORPCError, ValidationError } from '@orpc/server'
@@ -109,10 +109,11 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     artBaseUrl: replays.art?.baseUrl ?? null,
   }
 
-  // a done parse carries its art, and reading it queues the export of a match nobody asked art of yet
+  // a done parse carries its art once somebody asked for it. reading the parse asks for nothing: a site polls every
+  // parse it sent, and watches few of them
   async function readParse(parseId: string, digest: string) {
     const state = await readExtract(database.sql, digest)
-    const art = state.status === 'done' ? await readParseArt(artDeps, digest) : null
+    const art = state.status === 'done' ? await peekParseArt(artDeps, digest) : null
 
     return describeParse(parseId, state, art)
   }
@@ -288,7 +289,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
       operationId: 'replayApi.art',
       summary: 'Get the art of a parse',
       description:
-        'The legend and map art of the match; the same as `art` on a done parse. Poll while `state` is `queued`.',
+        'The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.',
       tags,
     })
     .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })
