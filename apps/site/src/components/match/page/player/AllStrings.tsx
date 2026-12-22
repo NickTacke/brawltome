@@ -21,7 +21,7 @@ function DroppedList({ story, dropped }: { story: MatchStory; dropped: DroppedFo
           <button
             key={drop.run.startMs}
             type="button"
-            className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm transition-colors hover:bg-white/[0.06] max-lg:h-11"
+            className="flex h-8 items-center gap-2 rounded-md px-2.5 text-sm transition-colors enabled:cursor-pointer enabled:hover:bg-white/[0.06] max-lg:h-11"
             {...mark([clipOfDrop(story, drop)])}
           >
             <span className="text-soft tabular-nums">{momentClock(drop.run.startMs)}</span>

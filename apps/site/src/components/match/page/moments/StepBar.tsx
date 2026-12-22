@@ -29,10 +29,16 @@ function beginningOf(moment: StoryMoment | undefined, players: SummaryPlayer[]):
   return victim && evidence ? `${victim}: ${evidence.charAt(0).toLowerCase()}${evidence.slice(1)}` : ''
 }
 
-type StepBarProps = { story: MatchStory; drive: MomentDrive; index: number }
+type StepBarProps = {
+  story: MatchStory
+  drive: MomentDrive
+  index: number
+  // false while the replay loads: the bar keeps its room and shows nothing to press
+  isLive: boolean
+}
 
 // one opening back or on, and whether the replay halts on each
-export function StepBar({ story, drive, index }: StepBarProps) {
+export function StepBar({ story, drive, index, isLive }: StepBarProps) {
   const { shown, isStopping } = drive
   // with a filter on, the last one of the list the replay has been through
   const place = shown.findLastIndex((moment) => moment.index <= index)
@@ -42,7 +48,7 @@ export function StepBar({ story, drive, index }: StepBarProps) {
       <p className="h-5 truncate px-2 text-[0.8125rem] leading-5 text-soft">
         {beginningOf(shown[place], story.players)}
       </p>
-      <div className="flex items-center">
+      <div className={`flex items-center ${isLive ? '' : 'invisible'}`}>
         <StepButton label="Previous opening" keyName="P" onPress={() => drive.step(-1)}>
           <AltArrowLeft className="size-5" aria-hidden />
         </StepButton>

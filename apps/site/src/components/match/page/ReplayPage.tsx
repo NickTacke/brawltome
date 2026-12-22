@@ -5,6 +5,7 @@ import { ReliabilityNote } from '../ReliabilityNote'
 import { useMatchArt } from '../stage/use-match-art'
 import { createTimeStore } from '../viewer/time-store'
 import { useReplayAnswer } from '../viewer/use-replay-answer'
+import { isPlayable } from '../viewer/viewer-answer'
 import { ClipMarksContext } from './clips/clip-marks'
 import { MiniPlayer } from './clips/MiniPlayer'
 import { useClipPlayback } from './clips/use-clip-playback'
@@ -12,10 +13,12 @@ import { WayBack } from './clips/WayBack'
 import { MatchHeader } from './header/MatchHeader'
 import { MatchStage } from './MatchStage'
 import { readMatchStory } from './match-story'
+import type { ReplayPlay } from './moments/MomentsPanel'
 import { MomentsPanel } from './moments/MomentsPanel'
 import { useMomentDrive } from './moments/use-moment-drive'
 import { useStepKeys } from './moments/use-step-keys'
 import { readMatchReplay } from './replay/match-replay'
+import type { ArtState } from './replay/stills'
 import { StillsContext } from './replay/stills'
 import { readTeamHits } from './replay/team-hits'
 import { MatchStats } from './stats/MatchStats'
@@ -36,6 +39,14 @@ const heroColumns =
 // the replay and what goes with it lie on a slightly darker ground than the page, so what the match says begins where it ends
 const theatre = 'border-b border-line bg-[color-mix(in_oklab,var(--color-ink)_92%,black)]'
 
+function playOf(canPlay: boolean, hasFailed: boolean): ReplayPlay {
+  if (canPlay) {
+    return 'live'
+  }
+
+  return hasFailed ? 'none' : 'coming'
+}
+
 type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 
 // the match page round its replay: the stage first, with who played over it, their stocks as its timeline
@@ -53,11 +64,12 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
 
   // state, not a ref, so the pictures are drawn once the replay is there to draw them
   const [viewer, setViewer] = useState<ReplayViewerHandle | null>(null)
-  const [isArtMissing, setArtMissing] = useState(false)
-  const canDraw = answer?.state !== 'failed' && !isArtMissing
-  // a match still being drawn has no replay to play a clip in
-  const canPlay = canDraw && answer?.state === 'ready'
-  const stills = useMemo(() => ({ viewer, canDraw }), [viewer, canDraw])
+  const [artState, setArtState] = useState<ArtState>('loading')
+  // a match plays, and has its pictures drawn, from its timeline on; its own art takes over when it comes
+  const canPlay = isPlayable(answer)
+  const canDraw = canPlay || answer.state === 'parsing'
+  const play = playOf(canPlay, answer.state === 'failed')
+  const stills = useMemo(() => ({ viewer, canDraw, artState }), [viewer, canDraw, artState])
   const [time] = useState(createTimeStore)
   const stageRef = useRef<HTMLDivElement>(null)
   const drive = useMomentDrive({ viewer, clock, moments: story.moments })
@@ -78,11 +90,10 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   // the seek line stays the same between renders, so the viewer isn't drawn again with the page
   const driveRef = useLatest(drive)
   const seekTo = useCallback((timeMs: number) => driveRef.current.seekTo(timeMs), [driveRef])
-  const followArt = useCallback((state: 'loading' | 'ready' | 'failed') => setArtMissing(state === 'failed'), [])
 
   const timeline = useMemo(
-    () => <MatchTimeline story={story} replay={replay} time={time} onSeek={seekTo} />,
-    [story, replay, time, seekTo],
+    () => <MatchTimeline story={story} replay={replay} time={time} onSeek={canPlay ? seekTo : null} />,
+    [story, replay, time, seekTo, canPlay],
   )
 
   return (
@@ -102,7 +113,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     replay={replay}
                     drive={drive}
                     time={time}
-                    onArtStateChange={followArt}
+                    onArtStateChange={setArtState}
                   >
                     {timeline}
                   </MatchStage>
@@ -112,7 +123,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
               {/* the list is as tall as the replay beside it, however many openings it holds */}
               <aside className="relative min-w-0 border-line/50 lg:border-x">
                 <div className="flex flex-col lg:absolute lg:inset-0">
-                  <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} />
+                  <MomentsPanel story={story} replay={replay} drive={drive} time={time} isStrip={!isWide} play={play} />
                 </div>
               </aside>
             </div>

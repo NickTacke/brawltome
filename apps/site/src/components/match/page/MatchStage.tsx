@@ -18,7 +18,9 @@ const gameShape = 16 / 9
 // the stage runs to its column's edges, so it has no corners of its own, and lies on the page's ground
 const stageTheme = { ...viewerTheme, '--btv-radius': '0', '--btv-background': 'transparent' } as CSSProperties
 // the timeline shows a picture over itself, which the viewer's own scrolling would cut off in fullscreen
-const stageLook = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
+const pageInFullscreen = '[&:fullscreen_.btv-page]:max-h-none! [&:fullscreen_.btv-page]:overflow-visible!'
+// who played stands in the header right over the stage
+const stageLook = `${pageInFullscreen} [&_.btv-lineup]:hidden!`
 
 type MatchStageProps = {
   ref: Ref<ReplayViewerHandle>
