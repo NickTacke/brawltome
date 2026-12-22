@@ -3,8 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./dead-letter-hooks": "./jobs/dead-letter-hooks.ts"
+    ".": "./index.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script"
@@ -14,11 +13,9 @@
     "@brawltome/foundation": "workspace:*",
     "@brawltome/game-data": "workspace:*",
     "@brawltome/player": "workspace:*",
-    "@brawltome/queue": "workspace:*",
-    "drizzle-orm": "0.45.4"
+    "@brawltome/queue": "workspace:*"
   },
   "devDependencies": {
-    "@brawltome/telemetry": "workspace:*",
     "@orpc/server": "1.16.2",
     "@types/bun": "latest",
     "typescript": "^5.7.0"

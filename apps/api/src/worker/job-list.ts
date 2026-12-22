@@ -38,7 +38,7 @@ export type WorkerPlayerDependencies = Pick<PlayerJobDependencies, 'rankedPlayer
   createBrawlhallaClient: BrawlhallaClientFactory<PlayerBrawlhallaClient>
 }
 
-export type WorkerStatisticsDependencies = Omit<StatisticsJobDependencies, 'seasonPicks'> & {
+export type WorkerStatisticsDependencies = {
   // the worker's Brawlhalla client, built around the running job's source admission
   createBrawlhallaClient: BrawlhallaClientFactory<SeasonPicksSource>
   seasonPicks: Omit<StatisticsJobDependencies['seasonPicks'], 'createAdmittedSource'>
@@ -91,10 +91,9 @@ function createPlayerWorkerJobs(
 }
 
 function createStatisticsWorkerJobs(statistics: WorkerStatisticsDependencies): Array<JobDefinition<unknown>> {
-  const { createBrawlhallaClient, seasonPicks, ...dependencies } = statistics
+  const { createBrawlhallaClient, seasonPicks } = statistics
 
   return createStatisticsJobs({
-    ...dependencies,
     seasonPicks: { ...seasonPicks, createAdmittedSource: admitEachRequest(createBrawlhallaClient) },
   })
 }

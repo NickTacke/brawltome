@@ -80,7 +80,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/request-admission': ['.'],
     '@brawltome/replay-api': ['.'],
     '@brawltome/replays': ['.', './testing'],
-    '@brawltome/statistics': ['.', './dead-letter-hooks'],
+    '@brawltome/statistics': ['.'],
   },
   testOnlyExports: {
     '@brawltome/accounts': ['./testing'],

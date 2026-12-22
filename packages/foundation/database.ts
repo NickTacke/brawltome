@@ -6,7 +6,6 @@ export type Sql = postgres.Sql
 export type TransactionSql = postgres.TransactionSql
 // a client or a transaction
 export type Queryable = postgres.ISql
-export type JsonValue = postgres.JSONValue
 
 export type Database = {
   sql: Sql

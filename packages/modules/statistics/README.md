@@ -1,20 +1,22 @@
 # Statistics
 
-Collects a sample of ranked players and serves how often each legend is picked and won with this season.
+Reads what ranked players pick and serves how often each legend is picked and won with this season.
 
 ## What it owns
 
-- The `statistics` schema: the runs of the old collector (generations), the players picked per region and bracket
-  (cohorts), what the Brawlhalla API answered for them (observations), and the publications built from a finished run.
-  Triggers keep nearly all of it from being changed or deleted
 - `statistics.season_picks`: what a player picked in a season, one row per player and season. Finished seasons stay
-- Its queue jobs: collecting one player, publishing a finished run, and reading season picks. The payload types are in
-  `jobs/statistics-job-contracts.ts` and `jobs/season-picks-contract.ts`
+- The `season-picks` queue job that fills it
+- The other tables of the `statistics` schema, all from the old collector: its runs (generations), the players picked
+  per region and bracket (cohorts), what the Brawlhalla API answered for them (observations), and the publications
+  built from a finished run. Nothing writes them anymore, and triggers keep nearly all of it from being changed or
+  deleted
 
 The old collector ran every six days, for up to 750 players of every region from platinum and as many from diamond and
-up. It was stopped on 2026-12-22, when `season-picks` took over: the worker no longer calls `reconcileStatisticsCohort`,
-so no run starts or goes on. Its jobs are still registered so the queued ones can finish. Its rows stay, because the
-changes since last season are read from them.
+up. It was stopped on 2026-12-22, when `season-picks` took over, and its code is gone. Its rows have to stay: they are
+the only record of Season 42, and the changes since last season are read from its observations.
+
+The queue keeps the collector's operations too, because those tables point at them. The dead-letter CLI still lists the
+failed ones, but don't replay them: no job runs their kinds anymore, so a replay fails again.
 
 ## Season picks
 
@@ -58,29 +60,22 @@ It answers no legends until 400 players were seen, and nothing at all before a s
 ## Layout
 
 - `domain/`: the rules behind the season's legends
-- `db/`: the read of the collected players, and the job effects
+- `db/`: the picks the job stores, and the read of what the old collector stored
 - `api/`: the oRPC procedures, and what they read
-- `jobs/`: the queue jobs, their contracts and their reservations
-
-The collector itself still has the old layout: `cohort.ts`, `publication.ts`, `legend-meta.ts`, `weapon-usage.ts` and
-`source.ts` hold its rules, and `postgres.ts` its store.
+- `jobs/`: the `season-picks` job, its contract and its schedule
+- `source.ts`: checks a player's answer from the V1 API
 
 ## What it exposes
 
 The main groups in `index.ts`:
 
 - `statisticsModule`: the module object (name, migrations and the oRPC procedures)
-- `createPostgresStatistics` and `createStatisticsJobs`, for the operations worker, and `statisticsJobContracts`, for
-  the app's list of job kinds
-- `createStatisticsReservations` and `reconcileStatisticsCohort`, which only tests use since the old collector stopped
+- `createStatisticsJobs`, for the operations worker, and `statisticsJobContracts`, for the app's list of job kinds
 - `reconcileSeasonPicksSchedule` and `seasonPicksIntervalMs`, for the worker's schedules
-- `decodeRankedEvidence` and `decodeLifetimeEvidence`, for the API client that fetches a collected player
-
-`@brawltome/statistics/dead-letter-hooks` shows a dead letter's effects in the dead-letter CLI.
 
 ## What it depends on
 
-- `queue`: jobs and the lease fences
+- `queue`: the job and its schedule
 - `player`: season starts, the refreshed players, and who is on each ladder
 - `game-data`: legends, weapons and the ranked regions
 - `contracts` and `foundation`: the shared API types and database helpers

@@ -12,7 +12,7 @@ import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import type { TestJobPayload } from '@brawltome/queue/testing'
 import { proofTestContract, testJobContract } from '@brawltome/queue/testing'
 import { rankingModule } from '@brawltome/ranking'
-import { createStatisticsReservations, statisticsModule } from '@brawltome/statistics'
+import { statisticsModule } from '@brawltome/statistics'
 import postgres from 'postgres'
 import { createTestJobs } from './fixtures/queue'
 
@@ -105,53 +105,6 @@ async function createDeadLetter(
   return { operations, operationId: accepted.operationId, lease }
 }
 
-async function createCollectionDeadLetter() {
-  const operations = createPostgresRefreshOperations({ database }, { contracts: [], jobs: createTestJobs() })
-
-  const reservations = createStatisticsReservations(database)
-  const cohortId = randomUUID()
-  const operationKey = `statistics:${cohortId}:42:ranked`
-
-  const reserved = await reservations.reserveStatisticsCollection({
-    kind: 'statistics-ranked-collection',
-    dedupeKey: operationKey,
-    operationKey,
-    workClass: 'global-statistics',
-    payload: { cohortId, brawlhallaId: 42 },
-    provenance: { source: 'statistics-cohort-reconciliation', requestedBy: 'issue-209' },
-    maxAttempts: 1,
-  })
-
-  await reservations.activateStatisticsCollection(reserved.operationId)
-
-  const lease = requireLease(
-    await operations.claim('statistics-worker', 10_000, admission, 'statistics-ranked-collection'),
-  )
-
-  await operations.fail(lease, { code: 'source_failed', message: 'repairable', retryable: false }, 0)
-
-  return lease
-}
-
-async function sealCollection(collectionOperationId: string) {
-  const reservations = createStatisticsReservations(database)
-  const operationKey = `statistics:${randomUUID()}:publication`
-
-  const publication = await reservations.reserveStatisticsPublication({
-    kind: 'statistics-publication',
-    dedupeKey: operationKey,
-    operationKey,
-    workClass: 'global-statistics',
-    payload: { generationId: randomUUID(), product: 'ranked' },
-    provenance: { source: 'statistics-publication-validation', requestedBy: 'issue-210' },
-  })
-
-  await database.sql`
-    INSERT INTO statistics.statistics_collection_seals (collection_operation_id, publication_operation_id)
-    VALUES (${collectionOperationId}, ${publication.operationId})
-  `
-}
-
 function operatorEnv(rawToken: string) {
   return {
     DEAD_LETTER_DATABASE_URL: connectionString,
@@ -234,29 +187,16 @@ describe('dead-letter CLI', () => {
         0,
       )
 
-      const collection = await createCollectionDeadLetter()
-      const inspection = await runCli(['inspect', collection.operationId], env)
-
-      expect(inspection.exitCode, inspection.stderr).toBe(0)
-      expect(JSON.parse(inspection.stdout)).toMatchObject({ ok: true, data: { statisticsEffects: [] } })
-
-      const sealedCollection = await createCollectionDeadLetter()
-
-      await sealCollection(sealedCollection.effectOperationId)
-
-      const sealedReplay = await runCli(['replay', sealedCollection.operationId, '--reason', 'source repaired'], env)
-
-      expect(sealedReplay.exitCode).toBe(1)
-
-      expect(JSON.parse(sealedReplay.stderr)).toEqual({
-        ok: false,
-        error: { code: 'operation_failed', message: 'dead-letter operation failed' },
-      })
-
       const restricted = postgres(operatorUrl.toString(), { max: 1 })
 
       try {
         await expect((async () => restricted`DELETE FROM queue.operations`)()).rejects.toMatchObject({
+          code: '42501',
+        })
+
+        await expect(
+          (async () => restricted`SELECT FROM statistics.statistics_collection_effects`)(),
+        ).rejects.toMatchObject({
           code: '42501',
         })
 
@@ -398,6 +338,41 @@ describe('dead-letter CLI', () => {
     expect(JSON.parse(stdout)).toMatchObject({ ok: true, data: { operation: { operationId } } })
   })
 
+  test('answers a failed database call without saying what went wrong', async () => {
+    const rawToken = `raw-secret-${randomUUID()}`
+
+    const listed = await runCli(['list'], {
+      ...operatorEnv(rawToken),
+      DEAD_LETTER_DATABASE_URL: 'postgres://invalid:invalid@127.0.0.1:1/invalid',
+    })
+
+    expect(listed.exitCode).toBe(1)
+
+    expect(JSON.parse(listed.stderr)).toEqual({
+      ok: false,
+      error: { code: 'operation_failed', message: 'dead-letter operation failed' },
+    })
+  })
+
+  // production still holds thousands from the old statistics collector
+  test('a dead letter of a kind the app no longer has can still be inspected and discarded', async () => {
+    const rawToken = `raw-secret-${randomUUID()}`
+    const { operationId } = await createDeadLetter('retired-kind')
+
+    await database.sql`UPDATE queue.operations SET kind = 'statistics-ranked-collection' WHERE id = ${operationId}`
+
+    const inspected = await runCli(['inspect', operationId], operatorEnv(rawToken))
+
+    expect(JSON.parse(inspected.stdout)).toMatchObject({
+      ok: true,
+      data: { operation: { kind: 'statistics-ranked-collection' }, proofEffects: [], leaderboardEffects: [] },
+    })
+
+    const discarded = await runCli(['discard', operationId, '--reason', 'collector retired'], operatorEnv(rawToken))
+
+    expect(JSON.parse(discarded.stdout)).toMatchObject({ ok: true, data: { outcome: 'discarded' } })
+  })
+
   test('inspect prints every effect field, in one order, for a kind with or without effects', async () => {
     const rawToken = `raw-secret-${randomUUID()}`
     const undescribed = await createDeadLetter('no-describer', testJobContract)
@@ -424,8 +399,6 @@ describe('dead-letter CLI', () => {
       'proofEffects',
       'interactiveEffects',
       'leaderboardEffects',
-      'statisticsEffects',
-      'statisticsPublicationEffects',
       'schedule',
       'auditActions',
     ]
@@ -443,8 +416,6 @@ describe('dead-letter CLI', () => {
         { section: 'stats', leaseToken: undescribed.lease.leaseToken, completedAt: expect.any(String) },
       ],
       leaderboardEffects: [],
-      statisticsEffects: [],
-      statisticsPublicationEffects: [],
       schedule: null,
       auditActions: [],
     })
@@ -460,8 +431,6 @@ describe('dead-letter CLI', () => {
       ],
       interactiveEffects: [],
       leaderboardEffects: [],
-      statisticsEffects: [],
-      statisticsPublicationEffects: [],
     })
   })
 })

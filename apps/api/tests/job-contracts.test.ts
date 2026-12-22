@@ -19,12 +19,7 @@ import {
   leaderboardDeepCrawlContract,
   rankingRetentionContract,
 } from '@brawltome/ranking'
-import {
-  seasonPicksContract,
-  statisticsCollectionContract,
-  statisticsLegendMetaPublicationContract,
-  statisticsPublicationContract,
-} from '@brawltome/statistics'
+import { seasonPicksContract } from '@brawltome/statistics'
 
 type Sample = { name: string; workClass: WorkClass; payload: unknown }
 
@@ -198,29 +193,6 @@ const cases: Array<{ job: JobContract<unknown>; accepted: Sample[]; rejected: Sa
     rejected: [
       { name: 'unknown owner', workClass: 'projection', payload: { owner: 'guild' } },
       { name: 'extra field', workClass: 'projection', payload: { owner: 'clan', extra: true } },
-    ],
-  },
-  {
-    job: statisticsCollectionContract('statistics-ranked-collection'),
-    accepted: [{ name: 'member', workClass: 'global-statistics', payload: { cohortId: uuid, brawlhallaId: 1 } }],
-    rejected: [
-      { name: 'not a uuid', workClass: 'global-statistics', payload: { cohortId: 'cohort', brawlhallaId: 1 } },
-      { name: 'other work class', workClass: 'maintenance', payload: { cohortId: uuid, brawlhallaId: 1 } },
-    ],
-  },
-  {
-    job: statisticsPublicationContract,
-    accepted: [{ name: 'product', workClass: 'global-statistics', payload: { generationId: uuid, product: 'ranked' } }],
-    rejected: [
-      { name: 'unknown product', workClass: 'global-statistics', payload: { generationId: uuid, product: 'legend' } },
-      { name: 'extra field', workClass: 'global-statistics', payload: { generationId: uuid, product: 'ranked', x: 1 } },
-    ],
-  },
-  {
-    job: statisticsLegendMetaPublicationContract,
-    accepted: [{ name: 'generation', workClass: 'global-statistics', payload: { generationId: uuid } }],
-    rejected: [
-      { name: 'extra field', workClass: 'global-statistics', payload: { generationId: uuid, product: 'ranked' } },
     ],
   },
 ]

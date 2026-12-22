@@ -92,7 +92,7 @@ function leaseWithPayload(kind: string, payload: unknown): Lease<unknown> {
 }
 
 describe('worker job list', () => {
-  test('a job exists for every kind the queue has ever held', () => {
+  test('a job exists for every kind that can have live rows', () => {
     // a kind that drops off this list would have its live rows dead-lettered at the next claim
     const kindsInProduction = [
       'primary-player-verification',
@@ -111,10 +111,6 @@ describe('worker job list', () => {
       'player-discovery-projection',
       'clan-discovery-projection',
       'discovery-reconciliation',
-      'statistics-ranked-collection',
-      'statistics-lifetime-collection',
-      'statistics-publication',
-      'statistics-legend-meta-publication',
       'season-picks',
       'esports-refresh',
       'esports-sets-backfill',

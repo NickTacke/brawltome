@@ -1,6 +1,6 @@
 import { hostname } from 'node:os'
 import { createPostgresAccounts } from '@brawltome/accounts'
-import type { BhApiClientOptions, RequestQueue } from '@brawltome/bhapi'
+import type { BhApiClientOptions } from '@brawltome/bhapi'
 import {
   BhApiClient,
   brawlhallaV0RequestLimit,
@@ -64,7 +64,7 @@ import {
   reconcileRankingRetentionSchedule,
 } from '@brawltome/ranking'
 import { createPostgresRequestAdmission } from '@brawltome/request-admission'
-import { createPostgresStatistics, reconcileSeasonPicksSchedule } from '@brawltome/statistics'
+import { reconcileSeasonPicksSchedule } from '@brawltome/statistics'
 import { instrumentHttpHandler, renderPrometheus } from '@brawltome/telemetry'
 import { serve } from 'bun'
 import { Hono } from 'hono'
@@ -89,7 +89,6 @@ import { runOperationsWorker } from './operations-worker-runtime'
 import { createPostgresReadiness } from './postgres-readiness'
 import { readAuthenticatedRefreshIpLimit, readPort, readRuntimeConfig } from './runtime-config'
 import { createRuntimeLifecycle } from './runtime-lifecycle'
-import { createStatisticsCollection } from './statistics-collection-source'
 import { createRuntimeTelemetry } from './telemetry'
 import { createWorkerJobs } from './worker/job-list'
 import { createOperationRetentionPlanner, readOperationRetentionRowsPerMinute } from './worker/operation-retention'
@@ -132,8 +131,6 @@ const accounts = createPostgresAccounts(databases.main)
 // use the main one, so they never queue behind a reconciliation that holds the discovery connections for minutes
 const discovery = createPostgresDiscovery(databases.discovery)
 const discoveryChecks = createPostgresDiscovery(databases.main)
-
-const statistics = createPostgresStatistics(databases.main)
 
 const ranking = createPostgresRanking(databases.main)
 const clans = createPostgresClans(databases.main)
@@ -240,9 +237,6 @@ const workerJobs = createWorkerJobs({
     verifyName: executePlayerNameVerification,
   },
   statistics: {
-    statistics,
-    sourceAdmission: { admitSource: (input) => requestAdmission.admitSource(input) },
-    ...createStatisticsCollection((queue) => createWorkerBhApiClient(undefined, queue)),
     createBrawlhallaClient: createWorkerBhApiClient,
     seasonPicks: {
       database: databases.main,
@@ -303,15 +297,12 @@ function createPrimaryPlayerEvidenceResolver(lease: Lease<unknown>) {
   return createSteamPlayerEvidenceResolver(admittedBhapi)
 }
 
-function createWorkerBhApiClient(
-  beforeRequest?: BhApiClientOptions['beforeRequest'],
-  v1Queue: RequestQueue = bhapiV1Queue,
-): BhApiClient {
+function createWorkerBhApiClient(beforeRequest: BhApiClientOptions['beforeRequest']): BhApiClient {
   return new BhApiClient({
     apiKey,
     telemetry,
     v0Queue: bhapiV0Queue,
-    v1Queue,
+    v1Queue: bhapiV1Queue,
     beforeRequest,
     onRateLimited: ({ domain, retryAfterMs }) =>
       requestAdmission.pauseSource(domain, Math.max(1, Math.ceil(retryAfterMs / 1_000))),

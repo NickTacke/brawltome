@@ -50,7 +50,7 @@ another one:
 
 A module that hasn't been rebuilt keeps its old layout, arranged the way it grew.
 
-- `request-admission` still has its old layout, and so does the collector in `statistics`.
+- `request-admission` still has its old layout.
 - `player` is halfway: its ranked profile reads and writes are in `db/`, but its career, names, leaderboard
   observations and discovery facts are not.
 - `replays` and `replay-api` keep most of their files next to `index.ts`.
