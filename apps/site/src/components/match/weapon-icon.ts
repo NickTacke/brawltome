@@ -27,3 +27,10 @@ export function weaponIconName(weapon: string): string | null {
 
   return iconNames[base] ?? null
 }
+
+// the picture of every weapon a player can hold, by the game's name; unarmed has none to hold
+export const heldWeaponPictureUrls: Record<string, string> = Object.fromEntries(
+  Object.entries(iconNames)
+    .filter(([weapon]) => weapon !== 'Unarmed')
+    .map(([weapon, icon]) => [weapon, `/images/weapons/${icon}.svg`]),
+)

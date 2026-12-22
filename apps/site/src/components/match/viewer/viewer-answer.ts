@@ -1,6 +1,7 @@
 import type { MatchDetailContract, MatchInsights } from '@brawltome/contracts'
 import type { ReplayAnswer, ReplayMatchInput, ReplayTimelineInput } from '@brawltome/replay-viewer'
 import { legendAvatarUrl } from '../../guild/legend-avatar-url'
+import { heldWeaponPictureUrls } from '../weapon-icon'
 
 type Art = MatchDetailContract['art']
 
@@ -38,6 +39,7 @@ export function viewerMatchOf(insights: MatchInsights, kind: MatchKind): ReplayM
     })),
     map: mapOf(kind.mapFileUrl),
     mapPictureUrl: kind.mapPictureUrl ?? null,
+    weaponPictureUrls: heldWeaponPictureUrls,
   }
 }
 
