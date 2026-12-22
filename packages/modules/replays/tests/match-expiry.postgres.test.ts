@@ -255,7 +255,7 @@ describe.skipIf(!connectionString)('matches nobody opens', () => {
     expect((await readExtract(database.sql, match.digest)).status).toBe('done')
   })
 
-  test('one BrawlTome shows itself keeps everything, also after it is opened or parsed again', async () => {
+  test('one BrawlTome uses on its own pages keeps everything, also after it is opened or parsed again', async () => {
     const match = await apiMatch()
 
     await keepMatch(deps.database, match.digest)
