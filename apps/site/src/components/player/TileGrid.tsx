@@ -20,7 +20,8 @@ type TileGridProps<Item> = {
   columnsClass?: string
   collapsedRows?: number
   renderTile: (item: Item, isSelected: boolean) => ReactNode
-  renderCard: (item: Item) => ReactNode
+  // without it a tile has no hover card, for tiles that say it all themselves
+  renderCard?: (item: Item) => ReactNode
   renderDetail: (item: Item, close: () => void) => ReactNode
   // a tile with nothing more to show only has its hover card
   canOpen?: (item: Item) => boolean
@@ -146,7 +147,8 @@ type TileRowsProps<Item> = Pick<
   clampRows?: number | undefined
   className?: string
   onToggle: (item: Item) => void
-  onHover: (item: Item, tile: HTMLElement) => void
+  // missing when the tiles have no hover card
+  onHover?: (item: Item, tile: HTMLElement) => void
   onLeave: () => void
   onClose: () => void
 }
@@ -217,7 +219,7 @@ function TileRows<Item>(props: TileRowsProps<Item>) {
         // an open tile's details are already on screen, its hover card would only cover them
         function showCard(tile: HTMLElement) {
           if (!isSelected) {
-            onHover(item, tile)
+            onHover?.(item, tile)
           }
         }
 
@@ -335,7 +337,7 @@ export function TileGrid<Item>({
     selectedKey,
     closingKey,
     onToggle: toggle,
-    onHover: hoverCard.show,
+    onHover: renderCard && hoverCard.show,
     onLeave: hoverCard.hide,
     onClose: () => select(null),
   }
@@ -362,7 +364,9 @@ export function TileGrid<Item>({
         </div>
       )}
       {hasMore && <ShowMoreButton isExpanded={isExpanded} onToggle={toggleExpanded} />}
-      {hoverCard.card && <HoverCard card={hoverCard.card} renderCard={renderCard} isHintShown={isCardHintShown} />}
+      {hoverCard.card && renderCard && (
+        <HoverCard card={hoverCard.card} renderCard={renderCard} isHintShown={isCardHintShown} />
+      )}
     </div>
   )
 }

@@ -2,6 +2,8 @@ import type { IconProps } from '@solar-icons/react'
 import { BookBookmark, Chart, Cup, Gamepad, PieChart, UsersGroupRounded } from '@solar-icons/react'
 import { Link } from '@tanstack/react-router'
 import type { ComponentType } from 'react'
+import type { PageStage } from './page-stage'
+import { stageLabels } from './page-stage'
 import { RailAccountLink } from './rail/RailAccountLink'
 import { RailPlayers } from './rail/RailPlayers'
 import { railTooltipLook } from './rail/rail-tooltip'
@@ -10,31 +12,33 @@ import { HouseOutline } from './rail-icons'
 import { socialLinks } from './social-links'
 
 type RailIcon = ComponentType<IconProps>
-type RailItem = { to: string; label: string; icon: RailIcon; exact?: boolean; wip?: boolean }
+type RailItem = { to: string; label: string; icon: RailIcon; exact?: boolean; stage?: PageStage }
 
 export const railItems: RailItem[] = [
   { to: '/', label: 'Home', icon: HouseOutline, exact: true },
   { to: '/leaderboard', label: 'Leaderboards', icon: Chart },
-  { to: '/stats', label: 'Statistics', icon: PieChart, wip: true },
-  { to: '/matches', label: 'Matches', icon: Gamepad, wip: true },
+  { to: '/stats', label: 'Statistics', icon: PieChart, stage: 'wip' },
+  { to: '/matches', label: 'Matches', icon: Gamepad, stage: 'soon' },
   { to: '/queue', label: 'Queue', icon: UsersGroupRounded },
-  { to: '/learn', label: 'Learn', icon: BookBookmark, wip: true },
-  { to: '/tournaments', label: 'Tournaments', icon: Cup, wip: true },
+  { to: '/learn', label: 'Learn', icon: BookBookmark, stage: 'soon' },
+  { to: '/tournaments', label: 'Tournaments', icon: Cup, stage: 'soon' },
 ]
 
 const tooltipStyle = `absolute left-full ml-3 ${railTooltipLook}`
 
-export function RailLink({ to, label, icon: Icon, exact, wip }: RailItem) {
+export function RailLink({ to, label, icon: Icon, exact, stage }: RailItem) {
+  const labelWithStage = stage ? `${label} (${stageLabels[stage]})` : label
+
   return (
     <Link
       to={to}
-      aria-label={wip ? `${label} (Soon)` : label}
+      aria-label={labelWithStage}
       activeOptions={{ exact: exact ?? false, includeSearch: false }}
       activeProps={{ className: 'bg-white/[0.08] !text-text' }}
-      className={`group relative my-2 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text ${wip ? 'opacity-60 hover:opacity-80' : ''}`}
+      className={`group relative my-2 flex size-10 items-center justify-center rounded-control text-soft transition-colors hover:bg-white/[0.04] hover:text-text ${stage === 'soon' ? 'opacity-60 hover:opacity-80' : ''}`}
     >
       <Icon className="size-6" weight="Linear" aria-hidden="true" />
-      <span className={tooltipStyle}>{`${label}${wip ? ' (Soon)' : ''}`}</span>
+      <span className={tooltipStyle}>{labelWithStage}</span>
     </Link>
   )
 }

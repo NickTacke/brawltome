@@ -1,17 +1,10 @@
 import type { IconProps } from '@solar-icons/react'
-import { BookBookmark, Cup, Gamepad, PieChart } from '@solar-icons/react'
+import { BookBookmark, Cup, Gamepad } from '@solar-icons/react'
 import type { ComponentType } from 'react'
 
 export type ComingSoonFeature = { title: string; tagline: string; description: string; icon: ComponentType<IconProps> }
 
 export const comingSoonFeatures = {
-  stats: {
-    title: 'Statistics',
-    tagline: 'Win rates, pick rates, tier list. Real ranked data',
-    description:
-      'Legends and weapons ranked by win rate, pick rate, tier. Filter by rank bracket and region. Pulled from every ranked player we track, updated as the meta shifts',
-    icon: PieChart,
-  },
   matches: {
     title: 'Matches',
     tagline: 'Full ranked history. Every replay, every stat',
