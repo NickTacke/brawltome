@@ -14,7 +14,7 @@ import type { PageColors } from './slot-colors'
 import { matchColors } from './slot-colors'
 import { frameMessageOf, isOnItsWay } from './source/frame-message'
 import type { Playable } from './source/playable'
-import { LOAD_FAILED_NOTE, playableOf } from './source/playable'
+import { LOAD_FAILED_NOTE, LOADING_MAP_NOTE, playableOf } from './source/playable'
 import type { ReplayAnswer, ReplayArtInput, ReplayMatchInput } from './source/replay-answer'
 import { useReplaySource } from './source/use-replay-source'
 import { useWait, waitingIdOf } from './source/wait'
@@ -206,7 +206,12 @@ function Player(props: PlayerProps) {
       return art.told.isWaiting ? { copy: playable.note, loaded } : undefined
     }
 
-    return artState === 'failed' ? { copy: LOAD_FAILED_NOTE, onRetry: retryArt } : { copy: playable.note, loaded }
+    if (artState === 'failed') {
+      return { copy: LOAD_FAILED_NOTE, onRetry: retryArt }
+    }
+
+    // the level loads after the legends, and they show together
+    return loaded >= 1 ? { copy: LOADING_MAP_NOTE } : { copy: playable.note, loaded }
   }
 
   return (
