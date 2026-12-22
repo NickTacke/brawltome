@@ -620,7 +620,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(deps.objectStore.keys()).toContain(match?.timelineKey)
   })
 
-  // the worker gives up on an answer after 30 seconds, and may send the result again while the first is still stored
+  // the same result can arrive twice, for example when a request is replayed on the way
   test('a result sent twice at the same moment leaves the match its line', async () => {
     const { objectStore } = deps
     let written = 0
