@@ -100,6 +100,7 @@ describe('oRPC router built from a module list', () => {
       'rankedList',
       'standingById',
     ])
+
     expect(Object.keys(router.discovery)).toEqual(['search'])
     expect(Object.keys(router.esports)).toEqual(['byPlayerId'])
 
