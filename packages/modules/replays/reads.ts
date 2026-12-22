@@ -62,15 +62,16 @@ async function insightsOrNull(deps: MatchReadDeps, row: StoredMatchRow): Promise
   }
 }
 
+// a hidden match is never opened, so asking for one neither keeps its data longer nor has its file played again
+async function openShownMatch(sql: Sql, id: string): Promise<StoredMatchRow | null> {
+  const isShown = (await findShownMatchRow(sql, id)) !== null
+
+  return isShown ? openMatch(sql, id) : null
+}
+
 export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDetailContract | null> {
   const sql = deps.database.sql
-
-  // before it is opened, so asking for a hidden match neither keeps its data longer nor has its file played again
-  if (!(await findShownMatchRow(sql, id))) {
-    return null
-  }
-
-  const row = await openMatch(sql, id)
+  const row = await openShownMatch(sql, id)
 
   if (!row) {
     return null
