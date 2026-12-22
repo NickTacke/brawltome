@@ -183,7 +183,7 @@ async function storeLine(
     SELECT id, build, timeline_key AS "timelineKey" FROM replays.matches WHERE digest = ${job.digest}
   `
 
-  const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, job.leaseToken) }
+  const stored = { matchId: existing?.id ?? randomUUID(), lineKey: lineKey(job.digest, job.build, randomUUID()) }
 
   // written first, so a stored match or extract always has its line; dropped again below if nothing keeps it
   await deps.objectStore.put(stored.lineKey, Bun.gzipSync(new TextEncoder().encode(rawLine)), 'application/gzip')

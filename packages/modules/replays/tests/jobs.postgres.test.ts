@@ -115,7 +115,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     `
 
     expect(match).toMatchObject({ build: 'dev-1', players: 2 })
-    expect(match?.timelineKey).toBe(`lines/${replay.hex}/dev-1-${claimed?.leaseToken}.json.gz`)
+    expect(match?.timelineKey).toStartWith(`lines/${replay.hex}/dev-1-`)
     expect(deps.objectStore.keys()).toContain(match?.timelineKey)
     expect(await uploadStatus(outcome?.uploadId ?? null)).toEqual({ status: 'done', code: null })
   })
@@ -299,7 +299,7 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     expect(match).toMatchObject({ build: 'dev-2', isReliable: false })
 
     expect(deps.objectStore.keys().filter((key) => key.startsWith('lines/'))).toEqual([
-      `lines/${replay.hex}/dev-2-${second?.leaseToken}.json.gz`,
+      expect.stringContaining(`lines/${replay.hex}/dev-2-`),
     ])
   })
 
@@ -618,5 +618,52 @@ describe.skipIf(!connectionString)('replay jobs', () => {
     `
 
     expect(deps.objectStore.keys()).toContain(match?.timelineKey)
+  })
+
+  // the worker gives up on an answer after 30 seconds, and may send the result again while the first is still stored
+  test('a result sent twice at the same moment leaves the match its line', async () => {
+    const { objectStore } = deps
+    let written = 0
+    let letBothGoOn = () => {}
+
+    const bothWritten = new Promise<void>((resolve) => {
+      letBothGoOn = resolve
+    })
+
+    const waitingDeps: ReplaysDeps = {
+      ...deps,
+      objectStore: {
+        ...objectStore,
+        put: async (key, body, contentType) => {
+          await objectStore.put(key, body, contentType)
+
+          if (!key.startsWith('lines/')) {
+            return
+          }
+
+          written++
+
+          if (written === 2) {
+            letBothGoOn()
+          }
+
+          await bothWritten
+        },
+      },
+    }
+
+    await uploadAs(await playerAccount(1001))
+
+    const claimed = await claimJob(deps, report)
+    const result = { jobId: claimed?.jobId as string, leaseToken: claimed?.leaseToken as string, line: makeLine() }
+    const answers = await Promise.all([completeJob(waitingDeps, result), completeJob(waitingDeps, result)])
+
+    expect(answers.sort()).toEqual(['completed', 'lease-lost'])
+
+    const [match] = await database.sql<Array<{ timelineKey: string }>>`
+      SELECT timeline_key AS "timelineKey" FROM replays.matches
+    `
+
+    expect(objectStore.keys().filter((key) => key.startsWith('lines/'))).toEqual([match?.timelineKey])
   })
 })

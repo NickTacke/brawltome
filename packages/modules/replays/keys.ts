@@ -5,11 +5,11 @@ export function replayKey(digest: string): string {
   return `replays/${digest.replace(/^sha256:/, '')}.replay`
 }
 
-// one line per parse attempt, named by its lease: a re-parse never overwrites the line still in use, and an attempt
-// that lost its lease only deletes its own. it is written before the attempt knows whether the line becomes a match's
-// timeline or an extract, so the name fits both
-export function lineKey(digest: string, build: string, leaseToken: string): string {
-  return `lines/${digest.replace(/^sha256:/, '')}/${build}-${leaseToken}.json.gz`
+// one per result a worker sends, named by an id of its own: a re-parse never overwrites the line still in use, and a
+// result that is refused only deletes its own, also when the same one was sent twice. it is written before the result
+// knows whether the line becomes a match's timeline or an extract, so the name fits both
+export function lineKey(digest: string, build: string, resultId: string): string {
+  return `lines/${digest.replace(/^sha256:/, '')}/${build}-${resultId}.json.gz`
 }
 
 export const MATCH_ART_FOLDER = 'matches'
