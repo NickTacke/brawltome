@@ -21,7 +21,6 @@ import type { Playback } from '../hooks/use-playback'
 import { nextSpeed, usePlayback } from '../hooks/use-playback'
 import type { PreloadState } from '../hooks/use-preload'
 import { useShownArt } from '../hooks/use-shown-art'
-import { useTakeOver } from '../hooks/use-take-over'
 import { useViewerKeys } from '../hooks/use-viewer-keys'
 import type { Knockout } from '../knockouts'
 import { knockoutsOf, nextKnockoutStep, previousKnockoutStep } from '../knockouts'
@@ -308,7 +307,6 @@ type PlayerStageProps = {
   rootRef: RefObject<HTMLDivElement | null>
   playback: Playback
   match: Match
-  fadeRef: RefObject<HTMLCanvasElement | null>
   hasControls: boolean
   isReady: boolean
   // shown under a canvas whose level isn't drawn yet
@@ -362,7 +360,6 @@ function PlayerStage(props: PlayerStageProps) {
         onPointerDown={hasControls ? onPointerDown : undefined}
         onClick={hasControls ? onClick : undefined}
       />
-      <canvas ref={props.fadeRef} className="btv-canvas-fade" aria-hidden="true" />
       {props.note ? <StageNote {...props.note} /> : null}
       {isShowingStart ? (
         <button type="button" className="btv-start" aria-label="Play match" onClick={start}>
@@ -380,7 +377,6 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const fadeRef = useRef<HTMLCanvasElement>(null)
   const size = useCanvasSize(stageRef)
   const match = useMatch(timeline, props.players)
   const { standIn, standInAfterMs = 0 } = props
@@ -411,7 +407,6 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const hasStage = useHasStage(drawingArt)
 
   useArtStateReport(artState, props.onArtStateChange)
-  useTakeOver(canvasRef, fadeRef, shown.drawn)
 
   useFrameDrawing({
     canvasRef,
@@ -493,7 +488,6 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
       rootRef={rootRef}
       playback={byHand}
       match={match}
-      fadeRef={fadeRef}
       hasControls={controls}
       isReady={shown.drawn !== null}
       pictureUrl={hasStage ? null : (props.mapPictureUrl ?? null)}

@@ -135,8 +135,6 @@ export const VIEWER_CSS = withFallbacks(`
 .btv-lineup-legend { font-size: 12px; margin-top: -6px; }
 /* a replay that never plays needs no room for a match */
 .btv-stage[data-compact='true'] { min-height: 196px; }
-/* the frame the art before drew last, faded out over the art that took the match over */
-.btv-canvas-fade { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 /* over the level's art, so it is outlined as the damage over a player is */
 .btv-note {
   position: absolute; left: 12px; top: 10px; max-width: calc(100% - 24px); display: flex; flex-wrap: wrap;

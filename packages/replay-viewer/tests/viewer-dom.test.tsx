@@ -1767,18 +1767,7 @@ describe('a stand-in for the art', () => {
     expect(stepOf(handle)).toBeGreaterThan(stepBefore)
   })
 
-  test('gives the frame it faded out back once the fade has ended', async () => {
-    const fades: Array<{ onfinish: (() => void) | null; finish: () => void }> = []
-    const animateBefore = HTMLCanvasElement.prototype.animate
-
-    HTMLCanvasElement.prototype.animate = (() => {
-      const fading = { onfinish: null, finish: () => {} }
-
-      fades.push(fading)
-
-      return fading
-    }) as never
-
+  test('lays no second picture over the match when the art takes it over', async () => {
     const real = lateArt()
     const standIn = recordingArt().art
     const { rerender } = render({ art: undefined, standIn, noteFor })
@@ -1786,14 +1775,8 @@ describe('a stand-in for the art', () => {
     rerender({ art: real.art, standIn, noteFor })
     await real.arrive()
 
-    const fade = container.querySelector<HTMLCanvasElement>('.btv-canvas-fade')
-
-    expect(fade?.width).toBe(640)
-
-    fades[0]?.onfinish?.()
-    HTMLCanvasElement.prototype.animate = animateBefore
-
-    expect([fade?.width, fade?.height]).toEqual([0, 0])
+    // a frozen frame over a match that keeps moving shows everything twice while the camera moves
+    expect(container.querySelectorAll('.btv-stage canvas')).toHaveLength(1)
   })
 
   test('holds back for art that may arrive at once, showing the level alone', async () => {
