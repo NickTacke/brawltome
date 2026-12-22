@@ -97,6 +97,7 @@ export async function getMatch(deps: MatchReadDeps, id: string): Promise<MatchDe
   }
 }
 
+// the newest ones, and every one of the last hour, as a big drop is more than the limit and each links to its match
 export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Promise<MyReplayContract[]> {
   const rows = await sql<
     Array<{
@@ -116,7 +117,10 @@ export async function listMyReplays(sql: Sql, accountId: string, limit = 50): Pr
     LEFT JOIN replays.match_uploads AS link ON link.upload_id = upload.id
     WHERE upload.account_id = ${accountId}
     ORDER BY upload.created_at DESC, upload.id DESC
-    LIMIT ${limit}
+    LIMIT greatest(${limit}::bigint, (
+      SELECT count(*) FROM replays.uploads
+      WHERE account_id = ${accountId} AND created_at > clock_timestamp() - interval '1 hour'
+    ))
   `
 
   return rows.map((row) => ({

@@ -8,6 +8,7 @@ import { queueExtract } from '../extracts'
 import { replaysModule } from '../index'
 import { claimJob, completeJob } from '../jobs'
 import type { ReplaysDeps } from '../model'
+import { listMyReplays } from '../reads'
 import { storeReplayFile } from '../replay-files'
 import { createMemoryObjectStore } from '../testing'
 import { uploadReplays } from '../upload'
@@ -115,6 +116,17 @@ describe.skipIf(!connectionString)('when a match was played', () => {
 
     expect(await playedAt(first)).toEqual(played)
     expect(await playedAt(second)).toEqual(laterCopy)
+  })
+
+  test('a drop of more replays than the list’s limit is listed whole for an hour', async () => {
+    const files = Array.from({ length: 5 }, () => ({ replay: fakeReplay() }))
+    const accountId = await send(1001, files)
+
+    expect(await listMyReplays(database.sql, accountId, 2)).toHaveLength(5)
+
+    await database.sql`UPDATE replays.uploads SET created_at = created_at - interval '2 hours'`
+
+    expect(await listMyReplays(database.sql, accountId, 2)).toHaveLength(2)
   })
 
   test('is unknown for an upload that does not say', async () => {
