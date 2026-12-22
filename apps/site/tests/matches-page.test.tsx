@@ -201,12 +201,16 @@ describe('the matches page', () => {
       throw new Error('the match has two players')
     }
 
-    const bestString = { damage: 48, moves: ['Down light', 'Side air'].map((move) => ({ move, weapon: 'Sword' })) }
+    const bestString = {
+      damage: 48,
+      moves: ['Down light', 'ModeSwapAirSide'].map((move) => ({ move, weapon: 'Sword' })),
+    }
     const mine = { ...yourMatches, matches: [summary({ players: [alpha, { ...bravo, bestString }] })] }
 
     const html = await renderInRouter(<MatchesView page={signedInPage({ mine })} />)
 
     expect(html).toContain('dlight')
+    expect(html).toContain('sair')
     expect(html).toContain('Best string · 48')
   })
 
