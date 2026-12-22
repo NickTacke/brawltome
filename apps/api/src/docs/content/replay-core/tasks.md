@@ -147,7 +147,7 @@ for (const bubble of bubblesAt(view, players)) {
 }
 ```
 
-![Teros past the right edge, drawn inside a grey bubble](https://api.brawltome.app/docs/stills/off-screen.webp)
+![Teros past the right edge, drawn inside a pale bubble](https://api.brawltome.app/docs/stills/off-screen.webp)
 
 ## Read damage and buttons
 
