@@ -6,14 +6,20 @@ import { createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import { runJobOnce } from '@brawltome/queue/testing'
 import { createPostgresClans } from '../../db/postgres-clans'
 import { saveLeaderboard } from '../../db/save-leaderboard'
+import type { MemberRating } from '../../domain/clan-ratings'
 import { clanModule } from '../../index'
 import type { ClanLeaderboardPayload } from '../../jobs/clan-leaderboard-contracts'
 import { clanLeaderboardLimitMs, clanLeaderboardPages, createClanLeaderboardJob } from '../../jobs/clan-leaderboard-job'
-import { clanLeaderboardRefreshGuilds, createClanLeaderboardRefreshJob } from '../../jobs/clan-leaderboard-refresh-job'
+import {
+  allTimeLeaderboardGuilds,
+  clanLeaderboardRefreshGuilds,
+  createClanLeaderboardRefreshJob,
+} from '../../jobs/clan-leaderboard-refresh-job'
 import {
   reconcileClanLeaderboardRefreshSchedule,
   reconcileClanLeaderboardSchedule,
 } from '../../jobs/clan-leaderboard-schedules'
+import { clansRatedPerRun } from '../../jobs/rate-clans'
 
 const noon = '2026-12-22T12:00:00.000Z'
 const hourMs = 60 * 60 * 1000
@@ -128,6 +134,28 @@ function saveWeek(collectedOn: string, placesBelow: number) {
   return saveLeaderboard(database, { collectedOn, entries })
 }
 
+type StoredRatings = {
+  clanId: number
+  ratedAt: Date
+  ratedMembers: number
+  averageRating: number | null
+  diamond: number
+  topPlayerId: number | null
+  topRating: number | null
+  topLegend: string | null
+}
+
+async function readRatings() {
+  const rows = await database.sql<StoredRatings[]>`
+    SELECT clan_id AS "clanId", rated_at AS "ratedAt", rated_members AS "ratedMembers",
+           average_rating AS "averageRating", diamond, top_player_id AS "topPlayerId", top_rating AS "topRating",
+           top_legend AS "topLegend"
+    FROM clans.ratings ORDER BY clan_id
+  `
+
+  return [...rows]
+}
+
 function guildStats(clanId: number) {
   return {
     guild_id: clanId,
@@ -149,7 +177,11 @@ function guildMembers(clanId: number) {
 
 type RefreshAnswer = 'found' | 'missing' | 'rate-limited' | 'lease-lost'
 
-async function refresh(answerFor: (clanId: number, section: string) => RefreshAnswer = () => 'found', at = noon) {
+async function refresh(
+  answerFor: (clanId: number, section: string) => RefreshAnswer = () => 'found',
+  at = noon,
+  memberRatings: MemberRating[] = [],
+) {
   const calls: string[] = []
   const failures: unknown[] = []
 
@@ -186,6 +218,8 @@ async function refresh(answerFor: (clanId: number, section: string) => RefreshAn
       info: () => {},
       error: (_event, error, fields) => void failures.push({ error: String(error), ...fields }),
     },
+    readMemberRatings: async (playerIds) =>
+      memberRatings.filter(({ brawlhallaId }) => playerIds.includes(brawlhallaId)),
   })
 
   const outcome = await runScheduled(job, reconcileClanLeaderboardRefreshSchedule)
@@ -407,6 +441,44 @@ describe('clan leaderboard refresh job', () => {
     expect((await refresh()).calls).toEqual(['profile 20', 'roster 20'])
   })
 
+  test('also takes the guilds with the most points or lifetime xp of all time', async () => {
+    const quietGuilds = allTimeLeaderboardGuilds + 2
+
+    // guild 1 leads by points and the last one by xp. guild 501 is just outside the top 500 of either
+    await database.sql`INSERT INTO clans.clans (clan_id) SELECT generate_series(1, ${quietGuilds}::int)`
+
+    await database.sql`
+      INSERT INTO clans.profiles (clan_id, clan_name, clan_create_date, clan_xp, clan_lifetime_xp, guild_points)
+      SELECT id, 'Guild', now(), 0, CASE WHEN id = ${quietGuilds}::int THEN 9999 ELSE 1000 - id END, 1000 - id
+      FROM generate_series(1, ${quietGuilds}::int) id
+    `
+
+    await database.sql`
+      INSERT INTO clans.profile_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT id, ${noon}::timestamptz, '{}', ${noon}::timestamptz, '{}'
+      FROM generate_series(2, ${allTimeLeaderboardGuilds}::int) id
+    `
+
+    await database.sql`
+      INSERT INTO clans.roster_state (clan_id, checked_at, check_provenance, last_success_at, last_success_provenance)
+      SELECT clan_id, checked_at, check_provenance, last_success_at, last_success_provenance FROM clans.profile_state
+    `
+
+    // a guild without points isn't at the top of them
+    await database.sql`INSERT INTO clans.clans (clan_id) VALUES (600)`
+
+    await database.sql`
+      INSERT INTO clans.profiles (clan_id, clan_name, clan_create_date, clan_xp, clan_lifetime_xp, guild_points)
+      VALUES (600, 'Guild', now(), 0, 0, NULL)
+    `
+
+    await saveGuilds([700])
+
+    const { calls } = await refresh()
+
+    expect(calls.filter((call) => call.startsWith('profile'))).toEqual(['profile 700', 'profile 1', 'profile 502'])
+  })
+
   test('refreshes a profile after 12 hours and a roster after a day', async () => {
     await saveGuilds([10])
     await refresh()
@@ -481,6 +553,59 @@ describe('clan leaderboard refresh job', () => {
 
     expect(outcome).toBe('succeeded')
     expect(calls).toEqual(['profile 1'])
+  })
+
+  test('rates each guild by its members, also when V1 is down', async () => {
+    const ratings = [
+      { brawlhallaId: 100, rating: 2100, tier: 'Diamond', mainLegend: 'bodvar' },
+      { brawlhallaId: 999, rating: 2400, tier: 'Diamond', mainLegend: 'ada' },
+    ]
+
+    await saveGuilds([10, 20])
+    await refresh()
+    await refresh(() => 'missing', hoursAfterNoon(30), ratings)
+
+    const ratedAt = new Date(hoursAfterNoon(30))
+    const noTopPlayer = { topPlayerId: null, topRating: null, topLegend: null }
+
+    expect(await readRatings()).toEqual([
+      {
+        clanId: 10,
+        ratedAt,
+        ratedMembers: 1,
+        averageRating: 2100,
+        diamond: 1,
+        topPlayerId: 100,
+        topRating: 2100,
+        topLegend: 'bodvar',
+      },
+      { clanId: 20, ratedAt, ratedMembers: 0, averageRating: null, diamond: 0, ...noTopPlayer },
+    ])
+  })
+
+  test('keeps newer ratings that another worker saved', async () => {
+    await saveGuilds([10])
+    await refresh(undefined, hoursAfterNoon(2))
+    await refresh(undefined, hoursAfterNoon(1), [{ brawlhallaId: 100, rating: 1500, tier: 'Gold 1', mainLegend: null }])
+
+    expect(await readRatings()).toMatchObject([{ ratedAt: new Date(hoursAfterNoon(2)), ratedMembers: 0 }])
+  })
+
+  test('rates the guilds rated longest ago first, those never rated before them', async () => {
+    const guilds = Array.from({ length: clansRatedPerRun + 1 }, (_, index) => index + 1)
+
+    await saveGuilds(guilds)
+    await refresh(() => 'rate-limited')
+    expect(await readRatings()).toHaveLength(clansRatedPerRun)
+
+    await refresh(() => 'rate-limited', hoursAfterNoon(1))
+
+    const rated = await readRatings()
+    const justRated = rated.filter(({ ratedAt }) => ratedAt.toISOString() === hoursAfterNoon(1))
+
+    expect(rated).toHaveLength(clansRatedPerRun + 1)
+    expect(justRated).toHaveLength(clansRatedPerRun)
+    expect(justRated.at(-1)?.clanId).toBe(clansRatedPerRun + 1)
   })
 
   test('stops once another worker has taken the run over', async () => {

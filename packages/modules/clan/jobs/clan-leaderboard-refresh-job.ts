@@ -5,13 +5,18 @@ import { listDueLeaderboardClans } from '../db/list-due-leaderboard-clans'
 import type { ClanLeaderboardPayload } from './clan-leaderboard-contracts'
 import { clanLeaderboardRefreshContract } from './clan-leaderboard-contracts'
 import type { ClanLeaderboardJobDependencies } from './clan-leaderboard-job'
+import type { RateClansDependencies } from './rate-clans'
+import { rateClans } from './rate-clans'
 import type { ClanSectionStore, ClanSource } from './refresh-clan'
 import { processRefreshClanSection } from './refresh-clan'
 import { isRateLimited } from './source-admission'
 
-// 7,200 guilds a day, where the 2,000 on the board take 4,000. it is about 2% of the calls V1 allows
+// 7,200 guilds a day, where the 2,400 or so on the rankings take under 5,000. it is about 2% of the calls V1 allows
 export const clanLeaderboardRefreshGuilds = 25
 export const clanLeaderboardRefreshIntervalMs = 5 * 60 * 1000
+
+// from the top of the all-time points and of the lifetime xp
+export const allTimeLeaderboardGuilds = 500
 
 const hourMs = 60 * 60 * 1000
 const profileStaleMs = 12 * hourMs
@@ -26,6 +31,7 @@ export type ClanLeaderboardRefreshJobDependencies = Omit<ClanLeaderboardJobDepen
   clans: ClanSectionStore
   // the Brawlhalla client, with every call going through this attempt's admission
   createAdmittedSource: (admitSource: SourceAdmitter) => ClanSource
+  readMemberRatings: RateClansDependencies['readMemberRatings']
 }
 
 type RefreshRun = {
@@ -41,6 +47,7 @@ function listDueClans({ database, now }: ClanLeaderboardRefreshJobDependencies):
     profileStaleBefore: new Date(nowMs - profileStaleMs),
     rosterStaleBefore: new Date(nowMs - rosterStaleMs),
     restedBefore: new Date(nowMs - restAfterCheckMs),
+    allTimeClans: allTimeLeaderboardGuilds,
     limit: clanLeaderboardRefreshGuilds,
   })
 }
@@ -117,8 +124,9 @@ async function runClanLeaderboardRefresh(
   const source = dependencies.createAdmittedSource(admitSource)
   const dueClans = await listDueClans(dependencies)
   const progress = await refreshClans({ dependencies, source, signal: tools.signal }, dueClans)
+  const rated = await rateClans(dependencies)
 
-  dependencies.logger.info('clan.leaderboard_refresh.run', { due: dueClans.length, ...progress })
+  dependencies.logger.info('clan.leaderboard_refresh.run', { due: dueClans.length, ...progress, rated })
 
   return (await tools.queue.complete(lease)) === 'lease-lost' ? 'lease_lost' : 'succeeded'
 }

@@ -126,6 +126,9 @@ export const matchDetailSchema = matchSummarySchema
     // null for a match the page isn't designed for: anything but a stock 1v1 or 2v2 with a timeline
     insights: matchInsightsSchema.nullable(),
     art: matchArtSchema,
+    // the map's own file in the art bucket, which draws the level before the match's art is there; null for a map
+    // that was never drawn on this patch
+    mapFileUrl: z.string().url().nullable().optional(),
     // where the site serves the match's trimmed timeline for playback; null whenever insights are
     playbackPath: z.string().nullable(),
     // where the site serves the match's full timeline in the replay api's shape; null for a match without one

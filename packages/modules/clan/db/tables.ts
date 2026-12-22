@@ -137,3 +137,20 @@ export const leaderboardRanks = clansSchema.table(
   },
   (table) => [primaryKey({ columns: [table.collectedOn, table.clanId] })],
 )
+
+// what a clan's members who are on this season's 1v1 ladder add up to; without any there is no average or top player.
+// top_legend is that player's main legend, null when it isn't known
+export const ratings = clansSchema.table('ratings', {
+  clanId: integer('clan_id').primaryKey(),
+  ratedAt: timestamp('rated_at', { withTimezone: true }).notNull(),
+  ratedMembers: integer('rated_members').notNull(),
+  averageRating: integer('average_rating'),
+  valhallan: integer('valhallan').notNull(),
+  diamond: integer('diamond').notNull(),
+  platinum: integer('platinum').notNull(),
+  gold: integer('gold').notNull(),
+  silverOrLower: integer('silver_or_lower').notNull(),
+  topPlayerId: integer('top_player_id'),
+  topRating: integer('top_rating'),
+  topLegend: text('top_legend'),
+})

@@ -77,6 +77,7 @@ export const idleClanLeaderboardDependencies: WorkerClanDependencies['leaderboar
   wait: async () => {},
   now: () => new Date(),
   logger: idleTelemetry.logger,
+  readMemberRatings: async () => [],
 }
 
 export const idlePlayerDependencies: WorkerPlayerDependencies = {
