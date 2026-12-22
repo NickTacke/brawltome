@@ -33,18 +33,16 @@ export function regionsWithOwnShares(samples: SeasonSamples): RankedRegion[] {
   return rankedRegions.filter((region) => hasPlayersInBoth(samples, region, regionPlayersFloor))
 }
 
-function regionWeights(samples: SeasonSamples): Array<{ region: RankedRegion; weight: number }> {
+export type RegionWeight = { region: RankedRegion; weight: number }
+
+export function regionWeights(samples: SeasonSamples): RegionWeight[] {
   const regions = rankedRegions.filter((region) => hasPlayersInBoth(samples, region, weighedPlayersFloor))
   const total = regions.reduce((sum, region) => sum + (samples.ladderPlayers.get(region) ?? 0), 0)
 
   return regions.map((region) => ({ region, weight: (samples.ladderPlayers.get(region) ?? 0) / Math.max(total, 1) }))
 }
 
-function worldwideShare(
-  sample: PickSample,
-  legendId: number,
-  weights: ReturnType<typeof regionWeights>,
-): ShareEstimate {
+export function worldwideShare(sample: PickSample, legendId: number, weights: RegionWeight[]): ShareEstimate {
   const estimates = weights.map(({ region, weight }) => ({ weight, ...estimateShare(sample, legendId, region) }))
 
   return {

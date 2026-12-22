@@ -4,6 +4,7 @@ import { rankedRegions } from '@brawltome/game-data/ranked'
 
 type SeasonFilter = { startsAt: string; ratingFloor: number }
 type PicksFilter = SeasonFilter & { knownIds: number[] }
+type LadderFilter = SeasonFilter & { gamesFloor: number }
 
 export type SeasonPicks = {
   brawlhallaId: number
@@ -50,17 +51,17 @@ export async function readSeasonPicks(
   }))
 }
 
-// how many players on the 1v1 ladder are rated at least the floor, per region
+// how many players on the 1v1 ladder reach both floors, per region
 export async function countSeasonPlayers(
   database: Database,
-  { startsAt, ratingFloor }: SeasonFilter,
+  { startsAt, ratingFloor, gamesFloor }: LadderFilter,
 ): Promise<Map<RankedRegion, number>> {
   const rows = await database.sql<Array<{ region: RankedRegion; players: number }>>`
     SELECT region, count(*)::int AS players
     FROM players.leaderboard_ranked_observations
     WHERE observed_at >= ${startsAt}
       AND rating >= ${ratingFloor}
-      AND games > 0
+      AND games >= ${gamesFloor}
       AND region = ANY(${[...rankedRegions]}::text[])
     GROUP BY region
   `

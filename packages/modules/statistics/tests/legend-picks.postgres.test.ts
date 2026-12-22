@@ -1,0 +1,204 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { LegendPicksContract } from '@brawltome/contracts'
+import { legendPicksSchema } from '@brawltome/contracts'
+import type { TestDatabase } from '@brawltome/foundation/testing'
+import { createTestDatabase, silentLogger } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
+import { queueModule } from '@brawltome/queue'
+import { call } from '@orpc/server'
+import { createStatisticsProcedures } from '../api/procedures'
+import { readLegendPicks } from '../api/read-legend-picks'
+import { statisticsModule } from '../index'
+import type { CollectedPlayer } from './season-legend-fixtures'
+import { insertCollectedRun, insertRefreshedPlayer, insertReset } from './season-legend-fixtures'
+
+const random = 2
+const bodvar = 3
+const cassidy = 4
+
+const lastSeason = '2026-04-10T12:00:00.000Z'
+const seasonStart = '2026-06-24T14:00:00.000Z'
+const thisSeason = '2026-07-01T12:00:00.000Z'
+
+const internalCaller = { context: { isInternalCaller: true } }
+const outsideCaller = { context: { isInternalCaller: false } }
+
+let database: TestDatabase
+let withoutStarts: LegendPicksContract
+let firstSeason: LegendPicksContract
+let tooFew: LegendPicksContract
+let withoutLadder: LegendPicksContract
+let oneShort: LegendPicksContract
+let answer: LegendPicksContract
+
+function crowd(
+  firstId: number,
+  count: number,
+  legendId: number,
+  observedAt: string,
+  rating?: number,
+): CollectedPlayer[] {
+  return Array.from({ length: count }, (_, index) => ({
+    brawlhallaId: firstId + index,
+    observedAt,
+    rating,
+    legends: [{ legendId, games: 10, wins: 6 }],
+  }))
+}
+
+type Standing = { region?: string; rating?: number; games?: number }
+
+async function insertStandings(firstId: number, count: number, standing: Standing = {}) {
+  const { region = 'EU', rating = 2000, games = 10 } = standing
+
+  await database.sql`
+    INSERT INTO players.leaderboard_ranked_observations
+      (brawlhalla_id, region, rating, peak_rating, tier, wins, games, observed_at)
+    SELECT brawlhalla_id, ${region}, ${rating}, ${rating}, NULL, 0, ${games}, ${thisSeason}
+    FROM generate_series(${firstId}::int, ${firstId + count - 1}::int) AS brawlhalla_id
+  `
+}
+
+function legendIn(legends: LegendPicksContract, nameKey: string) {
+  const found = legends?.legends.find(({ legendNameKey }) => legendNameKey === nameKey)
+
+  if (!found) {
+    throw new Error(`no legend ${nameKey}`)
+  }
+
+  return found
+}
+
+beforeAll(async () => {
+  database = await createTestDatabase({
+    label: 'statistics_legend_picks',
+    modules: [queueModule, playerModule, statisticsModule],
+  })
+
+  withoutStarts = await readLegendPicks(database)
+
+  await insertReset(database, { firstId: 100, day: '2026-03-25T15:00:00.000Z' })
+
+  // 399 who come back, and 100 who don't
+  await insertCollectedRun(database, {
+    players: [...crowd(5000, 399, cassidy, lastSeason), ...crowd(6000, 100, bodvar, lastSeason)],
+  })
+
+  withoutLadder = await readLegendPicks(database)
+
+  await insertStandings(1, 600)
+  await insertStandings(1001, 200, { region: 'US-E' })
+  // neither is one of the players the shares are about
+  await insertStandings(701, 50, { games: 9 })
+  await insertStandings(801, 50, { rating: 1999 })
+
+  firstSeason = await readLegendPicks(database)
+
+  await insertReset(database, { firstId: 200, day: '2026-06-24T15:00:00.000Z' })
+
+  tooFew = await readLegendPicks(database)
+
+  // the east coast has enough players this season, but nobody was seen in the last
+  await insertCollectedRun(database, { region: 'US-E', players: crowd(8000, 400, cassidy, thisSeason) })
+
+  // a quarter of the 400 moved to bodvar, and the 50 who are new play nothing else
+  await insertCollectedRun(database, {
+    players: [
+      ...crowd(5000, 300, cassidy, thisSeason),
+      ...crowd(5300, 100, bodvar, thisSeason),
+      ...crowd(7000, 50, bodvar, thisSeason),
+      ...crowd(7100, 1, random, thisSeason),
+    ],
+  })
+
+  oneShort = await readLegendPicks(database)
+
+  // was not diamond yet last season, but is the same player
+  await insertCollectedRun(database, { players: crowd(5399, 1, cassidy, lastSeason, 1700) })
+
+  answer = await readLegendPicks(database)
+}, 60_000)
+
+afterAll(async () => {
+  await database?.drop()
+}, 20_000)
+
+describe('readLegendPicks', () => {
+  test('is null before any season start has been seen', () => {
+    expect(withoutStarts).toBeNull()
+  })
+
+  test('has no changes in the first detected season', () => {
+    expect(firstSeason).toMatchObject({ season: 40, changeScopes: [] })
+    expect(legendIn(firstSeason, 'cassidy').changes).toEqual([])
+  })
+
+  test('needs 400 players seen in both seasons for a change', () => {
+    expect(oneShort).toMatchObject({ season: 41, startsAt: seasonStart, changeScopes: [] })
+    expect(legendIn(oneShort, 'cassidy').changes).toEqual([])
+  })
+
+  test('names no legends while too few players were seen, or without a ladder to weigh the regions by', () => {
+    expect(tooFew).toMatchObject({ season: 41, legends: [], scopes: [{ scope: 'all', players: 0 }] })
+    expect(withoutLadder).toMatchObject({ season: 40, legends: [] })
+    expect(withoutLadder?.scopes[0]).toEqual({ scope: 'all', players: 499, ladderPlayers: 0 })
+  })
+
+  test('says how many players it counted, and how many the ladder holds', () => {
+    expect(legendPicksSchema.parse(answer)?.scopes).toEqual([
+      { scope: 'all', players: 851, ladderPlayers: 800 },
+      { scope: 'US-E', players: 400, ladderPlayers: 200 },
+      { scope: 'EU', players: 451, ladderPlayers: 600 },
+    ])
+  })
+
+  test('counts everybody of this season for the picks', () => {
+    const [worldwide, eastCoast, europe] = legendIn(answer, 'bodvar').picks
+
+    expect(worldwide?.share).toBeCloseTo(0.75 * (150 / 451), 10)
+    expect(eastCoast).toEqual({ scope: 'US-E', share: 0 })
+    expect(europe?.share).toBeCloseTo(150 / 451, 10)
+  })
+
+  test('compares the same players for the changes', () => {
+    expect(answer?.changeScopes).toEqual([
+      { scope: 'all', players: 400 },
+      { scope: 'EU', players: 400 },
+    ])
+
+    expect(legendIn(answer, 'bodvar').changes).toMatchObject([
+      { scope: 'all', from: 0, to: 0.25 },
+      { scope: 'EU', from: 0, to: 0.25 },
+    ])
+
+    expect(legendIn(answer, 'cassidy').changes[0]).toMatchObject({ from: 1, to: 0.75 })
+  })
+
+  test('leaves out what is not a legend', () => {
+    expect(answer?.legends.map(({ legendNameKey }) => legendNameKey).sort()).toEqual(['bodvar', 'cassidy'])
+  })
+})
+
+describe('statistics.legendPicks', () => {
+  test('answers the site, and rejects callers from outside', async () => {
+    const { legendPicks } = createStatisticsProcedures({ database, logger: silentLogger })
+
+    expect(await call(legendPicks, undefined, internalCaller)).toEqual(answer)
+    await expect(call(legendPicks, undefined, outsideCaller)).rejects.toThrow()
+  })
+
+  test('says which answer could not be read', async () => {
+    const loggedEvents: string[] = []
+    const logger = { ...silentLogger, error: (event: string) => void loggedEvents.push(event) }
+    const { legendPicks } = createStatisticsProcedures({ database, logger })
+
+    await insertRefreshedPlayer(database, {
+      brawlhallaId: 9001,
+      observedAt: thisSeason,
+      legends: [{ legendId: 5, games: 10, wins: 11 }],
+    })
+
+    await expect(call(legendPicks, undefined, internalCaller)).rejects.toThrow()
+    expect(loggedEvents).toEqual(['statistics.legend_picks.read_failed'])
+  })
+})

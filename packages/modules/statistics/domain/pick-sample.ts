@@ -34,25 +34,34 @@ export function countedPlayers(ratingFloor: number, ...sources: SeasonPicks[][])
   return [...newestById.values()].filter((picks) => picks.rating >= ratingFloor && gamesOf(picks) >= pickGamesFloor)
 }
 
-export function samplePicks(players: SeasonPicks[]): PickSample {
+type PlayerShares = { region: RankedRegion; shares: Map<number, number> }
+
+export function sharesOf(player: SeasonPicks): Map<number, number> {
+  const totalGames = gamesOf(player)
+
+  return new Map(player.legends.map(({ legendId, games }) => [legendId, games / totalGames]))
+}
+
+export function sampleShares(players: PlayerShares[]): PickSample {
   const sample: PickSample = { players: players.length, playersByRegion: new Map(), sumsByLegend: new Map() }
 
-  for (const player of players) {
-    const totalGames = gamesOf(player)
+  for (const { region, shares } of players) {
+    sample.playersByRegion.set(region, (sample.playersByRegion.get(region) ?? 0) + 1)
 
-    sample.playersByRegion.set(player.region, (sample.playersByRegion.get(player.region) ?? 0) + 1)
-
-    for (const { legendId, games } of player.legends) {
-      const share = games / totalGames
+    for (const [legendId, share] of shares) {
       const sumsByRegion = sample.sumsByLegend.get(legendId) ?? new Map<RankedRegion, ShareSums>()
-      const { sum, squares } = sumsByRegion.get(player.region) ?? { sum: 0, squares: 0 }
+      const { sum, squares } = sumsByRegion.get(region) ?? { sum: 0, squares: 0 }
 
-      sumsByRegion.set(player.region, { sum: sum + share, squares: squares + share * share })
+      sumsByRegion.set(region, { sum: sum + share, squares: squares + share * share })
       sample.sumsByLegend.set(legendId, sumsByRegion)
     }
   }
 
   return sample
+}
+
+export function samplePicks(players: SeasonPicks[]): PickSample {
+  return sampleShares(players.map((player) => ({ region: player.region, shares: sharesOf(player) })))
 }
 
 function spreadOf(players: number, { sum, squares }: ShareSums): number {
