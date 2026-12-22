@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { randomUUID } from 'node:crypto'
 import type { TestDatabase } from '@brawltome/foundation/testing'
 import { createTestDatabase } from '@brawltome/foundation/testing'
+import { playerModule } from '@brawltome/player'
 import type { AdmissionConfig, DeadLetterOperations, Lease } from '@brawltome/queue'
 import { createPostgresDeadLetterOperations, createPostgresRefreshOperations, queueModule } from '@brawltome/queue'
 import {
@@ -47,7 +48,7 @@ function requireLease(lease: Lease<unknown> | null): Lease<unknown> {
 beforeAll(async () => {
   database = await createTestDatabase({
     label: 'statistics_dead_letters',
-    modules: [queueModule, statisticsModule],
+    modules: [queueModule, playerModule, statisticsModule],
   })
 
   deadLetters = createPostgresDeadLetterOperations(database, statisticsDeadLetterHooks)
