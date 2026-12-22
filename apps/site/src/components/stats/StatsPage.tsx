@@ -17,7 +17,7 @@ const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeri
 export function StatsPage({ ladders, legends, hours, climbers }: StatsPageData) {
   const [region, setRegion] = useState<RegionChoice>('all')
   const regions = useMemo(() => regionsBySize(ladders), [ladders])
-  const hasHours = hours !== null && hours.length > 0
+  const hasHours = hours !== null && hours.regions.length > 0
   const regionsWithClimbers = climbers?.filter((ranked) => ranked.climbers.length > 0) ?? []
   const hasClimbers = regionsWithClimbers.length > 0
   const dayStyle = hasHours && hasClimbers ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:gap-x-14' : ''

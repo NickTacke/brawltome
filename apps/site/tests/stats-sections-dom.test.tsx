@@ -48,7 +48,7 @@ const legends = seasonOf(
 const data: StatsPageData = {
   ladders,
   legends,
-  hours: [hoursOf('EU'), hoursOf('BRZ')],
+  hours: hoursOf(['EU', 'BRZ']),
   climbers: [climbersIn('EU', [climberOf(1, 100)]), climbersIn('BRZ', [climberOf(2, 120)])],
 }
 
@@ -154,8 +154,8 @@ describe('the stats page', () => {
     expect(container.textContent).toContain('Ranked since December 16')
   })
 
-  test('leaves out the sections that have nothing', async () => {
-    await mountPage({ legends: null, hours: [], climbers: [climbersIn('EU', [])] })
+  test.each([null, hoursOf([])])('leaves out the sections that have nothing', async (hours) => {
+    await mountPage({ legends: null, hours, climbers: [climbersIn('EU', [])] })
 
     expect([...container.querySelectorAll('h2')].map(({ textContent }) => textContent)).toEqual(['Ranks'])
   })
@@ -301,11 +301,52 @@ describe('busiest hours', () => {
 
     expect(cells).toHaveLength(24)
     expect(cells.findIndex(({ className }) => className.includes('ring-1'))).toBe(19)
-    expect(cells.findIndex(({ className }) => className.includes('ml-1.5'))).toBe(20)
 
     const axis = [...(section('hours').querySelector(String.raw`.mb-1\.5 > div`)?.children ?? [])]
 
-    expect(axis.slice(19, 21).map(({ textContent }) => textContent)).toEqual(['Now', 'Yesterday'])
+    const labelsWithout = (...hiding: string[]) =>
+      axis
+        .filter((label) => !hiding.includes(label.firstElementChild?.className ?? ''))
+        .map(({ textContent }) => textContent)
+
+    // it is 19:00 for the visitor
+    expect(labelsWithout('hidden')).toEqual(['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', 'Now', '21:00'])
+    expect(labelsWithout('hidden', 'max-md:hidden', 'max-sm:hidden')).toEqual(['00:00', '06:00', '12:00', 'Now'])
+  })
+
+  test('tells the games of an hour, and that an hour was not measured', async () => {
+    const [europe] = hoursOf(['EU']).regions
+    const games = (europe?.games ?? []).map((played, hour) => (hour === 0 ? null : played))
+
+    await mountPage({ hours: { days: 7, regions: [{ region: 'EU', games }] } })
+
+    const cells = cellsOf(section('hours').querySelector('li') ?? undefined)
+
+    const tooltips = cells.map((cell) => {
+      act(() => void cell.dispatchEvent(new MouseEvent('mouseover', { bubbles: true })))
+
+      const text = cell.textContent
+
+      act(() => void cell.dispatchEvent(new MouseEvent('mouseout', { bubbles: true })))
+
+      return text
+    })
+
+    expect(tooltips.filter((text) => text?.endsWith(' 230 games an hour by the top 1,000'))).toHaveLength(1)
+    expect(tooltips.filter((text) => text?.endsWith(' not measured'))).toHaveLength(1)
+    expect(cells.filter(({ className }) => className.includes('border-dashed'))).toHaveLength(1)
+  })
+
+  test('says how many days the numbers cover', async () => {
+    await mountPage()
+
+    expect(textOf('hours')).toContain('last 7 days')
+  })
+
+  test('calls the first day the last 24 hours', async () => {
+    await mountPage({ hours: hoursOf(['EU'], 1) })
+
+    expect(textOf('hours')).toContain('last 24 hours')
   })
 
   test('puts a chosen region first, without calling it near', async () => {

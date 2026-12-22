@@ -17,13 +17,13 @@ const listed = [regionLadder('1v1', 'EU', { 1500: 40, 1700: 10 }), regionLadder(
 const answer = laddersAnswerOf(listed)
 const ladders = laddersOf(listed)
 const legends = seasonOf([legendOf('teros')])
-const hours = [hoursOf('EU')]
+const hours = hoursOf(['EU'])
 const climbers = [climbersIn('EU', [climberOf(1, 100)])]
 
 const answers: Record<string, unknown> = {
   '/ladders': answer,
   '/legends/season': legends,
-  '/hourly-games': hours,
+  '/busiest-hours': hours,
   '/climbers': climbers,
 }
 
@@ -46,12 +46,12 @@ describe('loadStats', () => {
 
     await load()
 
-    expect(urls.toSorted()).toEqual(['/climbers', '/hourly-games', '/ladders', '/legends/season'])
+    expect(urls.toSorted()).toEqual(['/busiest-hours', '/climbers', '/ladders', '/legends/season'])
   })
 
   test.each([
     ['/legends/season', 'legends'],
-    ['/hourly-games', 'hours'],
+    ['/busiest-hours', 'hours'],
     ['/climbers', 'climbers'],
   ])('leaves a section out when %s fails', async (path, section) => {
     answerWith({ [path]: { status: 500, body: {} } })
