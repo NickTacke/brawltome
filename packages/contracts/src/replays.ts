@@ -145,7 +145,7 @@ export const recentMatchesSchema = z
   .meta({ id: 'RecentMatches' })
 
 // what a list can be narrowed to, counted from who played, so custom rooms are in it too. 1v1 is two players without
-// teams, 2v2 four players in teams, and ffa any match with more than two sides
+// teams, 2v2 two teams of two, and ffa any match with more than two sides
 export const matchListQueues = ['1v1', '2v2', 'ffa'] as const
 
 export const MAX_MATCHES_PER_PAGE = 50

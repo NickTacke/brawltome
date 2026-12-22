@@ -2,6 +2,7 @@ import { MAX_REPLAYS_PER_UPLOAD } from '@brawltome/contracts'
 import { useRouter } from '@tanstack/react-router'
 import { useState } from 'react'
 import { uploadReplays } from '../../server/replays'
+import { writeReplayForm } from './replay-form'
 
 export type ReplayUpload = { isUploading: boolean; message: string | null; upload: (files: File[]) => Promise<void> }
 
@@ -24,12 +25,7 @@ export function useReplayUpload(): ReplayUpload {
     setMessage(null)
 
     for (let start = 0; start < replays.length; start += MAX_REPLAYS_PER_UPLOAD) {
-      const form = new FormData()
-
-      for (const file of replays.slice(start, start + MAX_REPLAYS_PER_UPLOAD)) {
-        form.append('files', file, file.name)
-      }
-
+      const form = writeReplayForm(replays.slice(start, start + MAX_REPLAYS_PER_UPLOAD))
       const answer = await uploadReplays({ data: form }).catch(() => ({ kind: 'failed' }) as const)
 
       if (answer.kind !== 'uploaded') {
