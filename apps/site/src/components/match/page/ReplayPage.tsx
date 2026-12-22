@@ -66,7 +66,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
 
   const isInSet = wayBack.title !== null && wayBack.count > 1
 
-  // N and P go through the clips of the mark that was pressed, or else through the list
+  // the keys N and P go through the clips of the mark that was pressed, or else through the list
   useStepKeys({ ...drive, step: isInSet ? wayBack.step : drive.step }, isSeen)
 
   // the seek line stays the same between renders, so the viewer isn't drawn again with the page
