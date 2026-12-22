@@ -56,7 +56,7 @@ export class LeaseLostError extends Error {}
 // lease running out settles it
 export class ResultUnansweredError extends Error {}
 
-// 422: the api won't store a file, manifest or pack the export made
+// 422 or 413: the api won't store a file, manifest or pack the export made
 export class ArtRefusedError extends Error {}
 
 export type ArtClient = {
@@ -267,8 +267,9 @@ async function expectOk(response: Response, action: string): Promise<void> {
     throw new LeaseLostError(`${action}: the job's lease is gone`)
   }
 
-  if (response.status === 422) {
-    throw new ArtRefusedError(`${action}: the api refused it: ${reason}`)
+  // 413: too large, and drawing it again would make the same file
+  if (response.status === 422 || response.status === 413) {
+    throw new ArtRefusedError(`${action}: the api refused it: ${response.status} ${reason}`)
   }
 
   throw new Error(`${action}: the api answered ${response.status} ${reason}`.trim())

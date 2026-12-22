@@ -84,6 +84,7 @@ describe('the art runner', () => {
   let lostUploads: Set<string>
   // how long the api takes to answer a result
   let resultDelayMs: number
+  let isPackTooLarge: boolean
   // how long the api takes to read or store an art file
   let transferDelayMs: number
   // art files on their way right now
@@ -124,6 +125,7 @@ describe('the art runner', () => {
     failedUploads = new Map()
     lostUploads = new Set()
     resultDelayMs = 0
+    isPackTooLarge = false
     transferDelayMs = 0
     sending = 0
     reading = 0
@@ -204,6 +206,10 @@ describe('the art runner', () => {
 
       received.results.push({ ...result, ...packOf(new Uint8Array(await request.arrayBuffer())) })
       await Bun.sleep(resultDelayMs)
+    }
+
+    if (action === 'packed-result' && isPackTooLarge) {
+      return new Response(null, { status: 413 })
     }
 
     if (action === 'failure') {
@@ -680,6 +686,15 @@ describe('the art runner', () => {
     expect(received.calls.slice(-4)).toEqual(['limit 1', 'render', 'unlimit', 'failure'])
     expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('boom') }])
     expect(warnings()).toEqual([])
+  })
+
+  test('a pack the api finds too large fails the job for good, since drawing it again makes the same one', async () => {
+    isPackTooLarge = true
+    nextJob = { kind: 'match', fake: 'ok' }
+
+    await runner().runOnce()
+
+    expect(received.failures).toEqual([{ code: 'export-failed', message: expect.stringContaining('413') }])
   })
 
   test('a render past its timeout reports export-failed, and the pool is unlimited after it', async () => {
