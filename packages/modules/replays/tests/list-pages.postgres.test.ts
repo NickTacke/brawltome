@@ -105,6 +105,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
     const four = await stored({ teams: [0, 0, 0, 0], gameQueue: 'ranked' })
     const threeTeams = await stored({ teams: [1, 1, 2, 2, 3, 3], hasTeams: true })
     const threes = await stored({ teams: [1, 1, 1, 2, 2, 2], hasTeams: true })
+    const threeOnOne = await stored({ teams: [1, 1, 1, 2], hasTeams: true })
 
     const inQueue = async (list: typeof yours, queue?: MatchListQueue) => idsOf(await list({ queue })).sort()
 
@@ -112,7 +113,7 @@ describe.skipIf(!connectionString)('pages of matches', () => {
       expect(await inQueue(list, '1v1')).toEqual([custom, ranked].sort())
       expect(await inQueue(list, '2v2')).toEqual([teams])
       expect(await inQueue(list, 'ffa')).toEqual([four, threeTeams].sort())
-      expect(await inQueue(list)).toEqual([custom, ranked, teams, four, threeTeams, threes].sort())
+      expect(await inQueue(list)).toEqual([custom, ranked, teams, four, threeTeams, threes, threeOnOne].sort())
     }
   })
 
