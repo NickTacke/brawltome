@@ -105,7 +105,7 @@ export const currentArchitecturePolicy: ArchitecturePolicy = {
     '@brawltome/request-admission': [],
     '@brawltome/replay-api': ['@brawltome/replays'],
     '@brawltome/replays': ['@brawltome/accounts', '@brawltome/match-insights'],
-    '@brawltome/statistics': ['@brawltome/queue'],
+    '@brawltome/statistics': ['@brawltome/player', '@brawltome/queue'],
   },
   contractsDependencies: ['@brawltome/game-data'],
   localImportAliases: {
