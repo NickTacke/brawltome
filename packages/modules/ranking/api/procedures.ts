@@ -1,6 +1,8 @@
 import {
   busiestHoursSchema,
   dayClimbersSchema,
+  leaderboardFindInputSchema,
+  leaderboardFindOutputSchema,
   leaderboardOutputSchema,
   leaderboardPageInputSchema,
   leaderboardPageSize,
@@ -19,6 +21,7 @@ import { readBusiestHours } from '../db/busiest-hours'
 import { readPlayerBoardRanks } from '../db/player-board-ranks'
 import { createPostgresRanking } from '../db/postgres-ranking'
 import { withOfficialValhallanTier } from '../domain/official-tier'
+import { findNamedRows } from './find-named-rows'
 import { readNamedDayClimbers } from './read-named-day-climbers'
 import { readNamedLeaderboard } from './read-named-leaderboard'
 import { readNamedRecentActivity, readNamedRecentMovers } from './read-named-recent-activity'
@@ -93,6 +96,18 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
       readNamedLeaderboard(queries, { references, readGuilds }, { ...input, pageSize: leaderboardPageSize }),
     )
 
+  const leaderboardFind = internalProcedure
+    .route({
+      method: 'GET',
+      path: '/leaderboards/{mode}/{region}/find',
+      operationId: 'ranking.leaderboardFind',
+      summary: 'The rows of a ranked leaderboard with a name, a place or a rating',
+      tags: ['ranking'],
+    })
+    .input(leaderboardFindInputSchema)
+    .output(leaderboardFindOutputSchema)
+    .handler(({ input }) => findNamedRows(runtime.database.sql, references, input))
+
   const recentActivityPage = internalProcedure
     .route({
       method: 'GET',
@@ -143,6 +158,7 @@ export function createRankingProcedures(runtime: ModuleRuntime) {
     rankedById,
     boardRanksById,
     leaderboardPage,
+    leaderboardFind,
     recentActivityPage,
     recentActivityMovers,
     dayClimbers,

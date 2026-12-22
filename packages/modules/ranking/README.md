@@ -27,7 +27,7 @@ runtime code uses them, but the retention function `rankings.expire_v1_generatio
   - reads: `leaderboard-page.ts`, `recent-activity.ts`, `recent-movers.ts`, `valhallan-evidence.ts` and
     `regional-boards.ts`
   - writes: `publish-generation.ts`, `collection-failures.ts` and `expire-generations.ts`
-- `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/busiest-hours.ts`, `db/record-hourly-games.ts`,
+- `db/find-on-board.ts`, `db/player-board-ranks.ts`, `db/day-climbers.ts`, `db/busiest-hours.ts`, `db/record-hourly-games.ts`,
   `db/leaderboard-effects.ts` and `db/deep-crawl-progress.ts` are called directly
 - `api/`: the oRPC procedures, which put current player names on the boards
 - `jobs/`: the queue jobs, their contracts and schedules
@@ -59,6 +59,6 @@ The main groups in `index.ts`:
 ## What it depends on
 
 - `queue`: jobs, schedules and the lease fences
-- `player`: player names, guilds and ranked profiles for the procedures
+- `player`: player names, guilds and ranked profiles for the procedures, and the search for a current name
 - `game-data`: the ranked regions and modes
 - `contracts`, `foundation` and `telemetry`: the shared API types, database helpers and metrics
