@@ -13,7 +13,7 @@
     {
       "name": "replay-api",
       "x-displayName": "Replay API",
-      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts with the first\n`GET /replay-api/parses/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done parse\nis null; after it, both carry the same art.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 5 s. Takes 10 to 20 s, longer when busy |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | Drawn again the next time BrawlTome rebuilds its art |\n\nOn a public key, `failed` with null URLs means that the public keys used up their drawings for today; ask again\nafter 00:00 UTC.\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a BrawlTome match, on the players' profiles | 30 days after the last read, 90 days after the timeline or the art was read |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\nAsking for the parse of a ranked replay after that has the file parsed again, for as long as BrawlTome runs its\npatch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The\nBrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays\n`expired` until they start over.\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| Uploads per day, over all public keys | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| Matches drawn per day, over all public keys | `GET /replay-api/parses/{id}/art` | `failed` as the state |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file on the same day returns its existing parse and doesn't count toward the daily limit. A public\nkey gets one try a day for a file that fails to parse."
+      "description": "Upload a Brawlhalla `.replay` file and read back the match: players, stats, a step-by-step timeline and the\nart to draw it.\n\n## Timeline\n\nTimes are in steps of `stepMs` ms. A series is `[step, value]` pairs, one per change. A custom room has no\ntimeline (`NO_TIMELINE`).\n\n`stepZeroTime`, `stage`, `motion`, `hitboxes`, `hurtboxes`, `launches` and `casts` are null, and `playerLooks`\nis empty, for replays parsed before the parser recorded them.\n\n## Art\n\nA parse has art when its file is a BrawlTome match, as every ranked game is. Drawing starts with the first\n`GET /replay-api/parses/{id}/art`, so call it when somebody opens the replay. Until then `art` on a done parse\nis null; after it, both carry the same art.\n\n| State | What to do |\n| --- | --- |\n| `queued` | Poll every 5 s. Takes 10 to 20 s, longer when busy |\n| `ready` | `manifestUrl` names the files under `baseUrl` |\n| `none` | No art; both URLs are null |\n| `failed` | Drawn again the next time BrawlTome rebuilds its art |\n\nOn a public key, `failed` with null URLs means that the public keys used up their drawings for today; ask again\nafter 00:00 UTC.\n\nRe-uploading the file changes neither `none` nor `failed`. `getReplay` in `@brawltome/api-client` returns the\nart with the rest.\n\n## Publication and retention\n\n| Replay | Published | Data kept |\n| --- | --- | --- |\n| Ranked (`match.isRanked`) | As a public BrawlTome match, unless it is `private` | 30 days after the last read, 90 days after the timeline or the art was read |\n| Unranked, custom | No | 7 days after the last upload of the file |\n\nA public match is in BrawlTome's match list and on its players' profiles, and its file can be downloaded. Upload\nwith `visibility` set to `private`, or change it later, and BrawlTome shows the match nowhere. Your own calls\nanswer the same, the art too.\n\nIt covers the file, not the game. The match still shows when a player uploads the same file on BrawlTome, when\nanother site sent it as `public`, or when an opponent uploads their own recording.\n\nAsking for the parse of a ranked replay after that has the file parsed again, for as long as BrawlTome runs its\npatch: it is `queued`, and its data, timeline and art answer `NOT_DONE` until it is done. Later it is `expired`. The\nBrawlTome match keeps its result and stats. Reading one again counts as an upload, and past your limits it stays\n`expired` until they start over.\n\n## Limits\n\n| Limit | Scope | Error |\n| --- | --- | --- |\n| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |\n| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| Uploads per day, over all public keys | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |\n| Matches drawn per day, over all public keys | `GET /replay-api/parses/{id}/art` | `failed` as the state |\n| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |\n\nRe-uploading a file on the same day returns its existing parse and doesn't count toward the daily limit. A public\nkey gets one try a day for a file that fails to parse."
     }
   ],
   "components": {
@@ -45,6 +45,14 @@
                     "type": "string",
                     "format": "binary",
                     "description": "The `.replay` file"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private"
+                    ],
+                    "description": "`private` keeps the match off BrawlTome. Left out, a new file is `public` and one you sent before stays as it was"
                   }
                 },
                 "required": [
@@ -74,6 +82,14 @@
                         "expired"
                       ],
                       "type": "string"
+                    },
+                    "visibility": {
+                      "enum": [
+                        "public",
+                        "private"
+                      ],
+                      "type": "string",
+                      "description": "`private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same"
                     },
                     "patch": {
                       "anyOf": [
@@ -179,11 +195,72 @@
                   "required": [
                     "id",
                     "status",
+                    "visibility",
                     "patch",
                     "build",
                     "isReliable",
                     "failure",
                     "art"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_VISIBILITY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_VISIBILITY"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "`visibility` is `public` or `private`"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
                   ]
                 }
               }
@@ -576,6 +653,14 @@
                       ],
                       "type": "string"
                     },
+                    "visibility": {
+                      "enum": [
+                        "public",
+                        "private"
+                      ],
+                      "type": "string",
+                      "description": "`private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same"
+                    },
                     "patch": {
                       "anyOf": [
                         {
@@ -680,6 +765,7 @@
                   "required": [
                     "id",
                     "status",
+                    "visibility",
                     "patch",
                     "build",
                     "isReliable",
@@ -711,6 +797,387 @@
                         "message": {
                           "type": "string",
                           "default": "This isn't a parse id; a parse id is a UUID"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHORIZED, KEY_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "UNAUTHORIZED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Send your key in the header Authorization: Bearer <key>"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "KEY_REVOKED"
+                        },
+                        "status": {
+                          "const": 401
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This key was revoked"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "NOT_FOUND"
+                        },
+                        "status": {
+                          "const": 404
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "You have no parse with this id"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "RATE_LIMITED"
+                        },
+                        "status": {
+                          "const": 429
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "Too many requests; try again later"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "retryAfterSeconds"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message",
+                        "data"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": false
+                        },
+                        "code": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "replayApi.setVisibility",
+        "summary": "Hide or show a replay",
+        "description": "`private` takes the match off BrawlTome, `public` puts a ranked one back. Works for any replay you ever sent, and doesn't count as an upload.",
+        "tags": [
+          "replay-api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private"
+                    ]
+                  }
+                },
+                "required": [
+                  "visibility"
+                ]
+              },
+              "example": {
+                "visibility": "private"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "visibility": {
+                      "enum": [
+                        "public",
+                        "private"
+                      ],
+                      "type": "string",
+                      "description": "`private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "visibility"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_ID, INVALID_VISIBILITY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_ID"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "This isn't a parse id; a parse id is a UUID"
+                        },
+                        "data": {}
+                      },
+                      "required": [
+                        "defined",
+                        "code",
+                        "status",
+                        "message"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "defined": {
+                          "const": true
+                        },
+                        "code": {
+                          "const": "INVALID_VISIBILITY"
+                        },
+                        "status": {
+                          "const": 400
+                        },
+                        "message": {
+                          "type": "string",
+                          "default": "`visibility` is `public` or `private`"
                         },
                         "data": {}
                       },

@@ -84,12 +84,31 @@ after an upload, `waitForParse` and `getData` are enough.
 A `ready` replay's match and timeline don't change, but its art moves when BrawlTome redraws it: cache the answer
 for minutes, not days. An unknown id or a spent rate limit throws a `BrawltomeApiError`; answer with its `status`.
 
+## Private replays
+
+A ranked replay you upload becomes a public match on BrawlTome, on its players' profiles and with the file to
+download. Unranked and custom ones never do. To keep a ranked one off BrawlTome, send it as `private`:
+
+```ts
+const { id } = await brawltome.uploadReplay(file, { visibility: 'private' })
+
+// later, when the player wants to share it
+await brawltome.setVisibility(id, 'public')
+```
+
+All your own calls work the same for a private replay, `getReplay` and its art too. `setVisibility` also hides
+replays you sent before, and doesn't count as an upload.
+
+It covers the file, not the game: the match still shows on BrawlTome when a player uploads the same file there, when
+another site sent it as `public`, or when an opponent uploads their own recording.
+
 ## API
 
 | Call | Returns |
 | --- | --- |
 | `createClient({ key, baseUrl?, fetch? })` | the client |
-| `uploadReplay(file, fileName?)` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer` |
+| `uploadReplay(file, { fileName?, visibility? })` | the parse, usually `queued`. `file` is a `Blob`, `Uint8Array` (a Node `Buffer` too) or `ArrayBuffer`. A string in place of the options is the file name |
+| `setVisibility(id, visibility)` | nothing, once the replay is `public` or `private` |
 | `getParse(id)` | the parse: `queued`, `done`, `failed` or `expired` |
 | `waitForParse(id, { intervalMs?, timeoutMs?, signal? })` | the parse once it's `done`, `failed` or `expired` |
 | `getData(id)` | `ReplayData`: players and end-of-match stats |
@@ -110,6 +129,7 @@ only adds fields. Their parts have names too:
 
 | Type | Is |
 | --- | --- |
+| `ReplayVisibility` | `parse.visibility`: `public` or `private` |
 | `ReplayMatch` | `data.match` |
 | `ReplayMatchResult` | `data.match.result` |
 | `ReplayPlayer` | one of `data.match.players` |
@@ -150,6 +170,7 @@ try {
 | `FILE_TOO_LARGE` | 413 | the file is over 2 MiB |
 | `NOT_A_REPLAY` | 422 | the file isn't a Brawlhalla replay |
 | `INVALID_ID` | 400 | the id isn't a parse id (a UUID) |
+| `INVALID_VISIBILITY` | 400 | the visibility isn't `public` or `private` |
 | `NOT_FOUND` | 404 | you have no parse with this id |
 | `NOT_DONE` | 409 | the parse isn't done yet |
 | `NO_TIMELINE` | 404 | a custom room records no timeline |

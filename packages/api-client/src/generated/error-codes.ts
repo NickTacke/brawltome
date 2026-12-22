@@ -4,6 +4,7 @@ export const apiErrorCodes = [
   "DAILY_LIMIT",
   "FILE_TOO_LARGE",
   "INVALID_ID",
+  "INVALID_VISIBILITY",
   "KEY_REVOKED",
   "NOT_A_REPLAY",
   "NOT_DONE",

@@ -38,7 +38,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Hide or show a replay
+         * @description `private` takes the match off BrawlTome, `public` puts a ranked one back. Works for any replay you ever sent, and doesn't count as an upload.
+         */
+        patch: operations["replayApi.setVisibility"];
         trace?: never;
     };
     "/replay-api/parses/{id}/data": {
@@ -128,6 +132,11 @@ export interface operations {
                      * @description The `.replay` file
                      */
                     file: string;
+                    /**
+                     * @description `private` keeps the match off BrawlTome. Left out, a new file is `public` and one you sent before stays as it was
+                     * @enum {string}
+                     */
+                    visibility?: "public" | "private";
                 };
             };
         };
@@ -143,6 +152,11 @@ export interface operations {
                         id: string;
                         /** @enum {string} */
                         status: "queued" | "done" | "failed" | "expired";
+                        /**
+                         * @description `private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same
+                         * @enum {string}
+                         */
+                        visibility: "public" | "private";
                         /** @description Game patch, set when `done` */
                         patch: string | null;
                         /** @description Parser version, set when `done` */
@@ -163,6 +177,32 @@ export interface operations {
                             /** @description Differs per match, and some files under it answer with a redirect. Null for `none` */
                             baseUrl: string | null;
                         } | null;
+                    };
+                };
+            };
+            /** @description INVALID_VISIBILITY */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_VISIBILITY";
+                        /** @constant */
+                        status: 400;
+                        /** @default `visibility` is `public` or `private` */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
                     };
                 };
             };
@@ -328,6 +368,11 @@ export interface operations {
                         id: string;
                         /** @enum {string} */
                         status: "queued" | "done" | "failed" | "expired";
+                        /**
+                         * @description `private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same
+                         * @enum {string}
+                         */
+                        visibility: "public" | "private";
                         /** @description Game patch, set when `done` */
                         patch: string | null;
                         /** @description Parser version, set when `done` */
@@ -365,6 +410,174 @@ export interface operations {
                         /** @constant */
                         status: 400;
                         /** @default This isn't a parse id; a parse id is a UUID */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED, KEY_REVOKED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "UNAUTHORIZED";
+                        /** @constant */
+                        status: 401;
+                        /** @default Send your key in the header Authorization: Bearer <key> */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "KEY_REVOKED";
+                        /** @constant */
+                        status: 401;
+                        /** @default This key was revoked */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "NOT_FOUND";
+                        /** @constant */
+                        status: 404;
+                        /** @default You have no parse with this id */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+            /** @description RATE_LIMITED */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "RATE_LIMITED";
+                        /** @constant */
+                        status: 429;
+                        /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: false;
+                        code: string;
+                        status: number;
+                        message: string;
+                        data?: unknown;
+                    };
+                };
+            };
+        };
+    };
+    "replayApi.setVisibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "visibility": "private"
+                 *     }
+                 */
+                "application/json": {
+                    /** @enum {string} */
+                    visibility: "public" | "private";
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /**
+                         * @description `private`: BrawlTome shows the match on none of its own pages. Your own calls answer the same
+                         * @enum {string}
+                         */
+                        visibility: "public" | "private";
+                    };
+                };
+            };
+            /** @description INVALID_ID, INVALID_VISIBILITY */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_ID";
+                        /** @constant */
+                        status: 400;
+                        /** @default This isn't a parse id; a parse id is a UUID */
+                        message: string;
+                        data?: unknown;
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "INVALID_VISIBILITY";
+                        /** @constant */
+                        status: 400;
+                        /** @default `visibility` is `public` or `private` */
                         message: string;
                         data?: unknown;
                     } | {

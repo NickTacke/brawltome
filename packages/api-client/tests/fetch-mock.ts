@@ -41,6 +41,7 @@ export function parseBody(status: 'queued' | 'done' | 'failed' | 'expired', art:
   return {
     id: parseId,
     status,
+    visibility: 'public',
     patch: isDone ? '9.05' : null,
     build: isDone ? '1.2.0' : null,
     isReliable: isDone ? true : null,

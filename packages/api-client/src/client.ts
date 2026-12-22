@@ -2,7 +2,7 @@ import { readErrorResponse } from './errors'
 import { readJson } from './read-json'
 import type { Replay } from './replay'
 import { createReplayReader } from './replay'
-import type { ParseStatus, ReplayArt, ReplayData, ReplayParse, ReplayTimeline } from './types'
+import type { ParseStatus, ReplayArt, ReplayData, ReplayParse, ReplayTimeline, ReplayVisibility } from './types'
 import type { WaitOptions } from './wait'
 import { waitUntilFinished } from './wait'
 
@@ -21,8 +21,18 @@ export type ClientOptions = {
 
 export type ReplayFile = Blob | Uint8Array | ArrayBuffer
 
+export type UploadOptions = {
+  /** `match.replay` when left out */
+  fileName?: string
+  /** `private` keeps the match off BrawlTome. left out, a new file is `public` and one sent before stays as it was */
+  visibility?: ReplayVisibility
+}
+
 export type BrawltomeClient = {
-  uploadReplay(file: ReplayFile, fileName?: string): Promise<ReplayParse>
+  /** a string is the file's name */
+  uploadReplay(file: ReplayFile, options?: UploadOptions | string): Promise<ReplayParse>
+  /** hides a replay you sent from BrawlTome, or shows it there again; resolves once it is */
+  setVisibility(id: string, visibility: ReplayVisibility): Promise<void>
   getParse(id: string): Promise<ReplayParse>
   /** polls until the parse is `done`, `failed` or `expired`, and returns it */
   waitForParse(id: string, options?: WaitOptions): Promise<ReplayParse>
@@ -99,12 +109,26 @@ export function createClient(options: ClientOptions): BrawltomeClient {
   const getReplay = createReplayReader({ getParse, getData, getTimeline, getArt })
 
   return {
-    uploadReplay(file, fileName = 'match.replay') {
+    uploadReplay(file, uploadOptions = {}) {
+      const { fileName = 'match.replay', visibility } =
+        typeof uploadOptions === 'string' ? { fileName: uploadOptions } : uploadOptions
+
       const form = new FormData()
 
       form.append('file', toBlob(file), fileName)
 
+      if (visibility !== undefined) {
+        form.append('visibility', visibility)
+      }
+
       return requestJson<ReplayParse>('/replay-api/parses', { method: 'POST', body: form })
+    },
+    async setVisibility(id, visibility) {
+      await requestJson(parsePath(id), {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ visibility }),
+      })
     },
     getParse,
     waitForParse(id, waitOptions = {}) {
