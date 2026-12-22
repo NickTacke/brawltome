@@ -1745,6 +1745,29 @@ describe('a stand-in for the art', () => {
     expect(states).toEqual(['loading', 'ready'])
   })
 
+  test('keeps a portrait for a player whose art is still loading after the take-over, and plays on', async () => {
+    let hasSheets = false
+    const standIn = recordingArt()
+    const real = recordingArt({ isReady: () => hasSheets })
+    const { handle } = render({ art: real.art, standIn: standIn.art, standInAfterMs: 0, noteFor })
+
+    await act(() => Bun.sleep(0))
+    act(() => handle.current?.play())
+    standIn.players.length = 0
+    runFrames(3)
+
+    // the art has the match, the stand-in fills in for the player it cannot draw yet, and the clock is not held
+    expect(noteText()).toBeNull()
+    expect(standIn.players.length).toBeGreaterThan(0)
+    expect(stepOf(handle)).toBeGreaterThan(0)
+
+    hasSheets = true
+    standIn.players.length = 0
+    runFrames(2)
+
+    expect(standIn.players).toHaveLength(0)
+  })
+
   test('holds back for art that may arrive at once, showing the level alone', async () => {
     const standIn = recordingArt()
     const real = lateArt()

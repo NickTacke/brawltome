@@ -377,7 +377,7 @@ function MatchPlayerWithRef(props: MatchPlayerProps, ref: Ref<ReplayViewerHandle
   const match = useMatch(timeline, props.players)
   const { standIn, standInAfterMs = 0 } = props
   const shown = useShownArt({ art, standIn, standInAfterMs, timeline, onError: props.onError })
-  const drawingArt = shown.drawn ?? shown.stageOnly
+  const drawingArt = shown.live ?? shown.stageOnly
   const artState = art || props.isArtComing !== false ? shown.artState : 'failed'
   const fullscreen = useFullscreen(rootRef)
   const aspectRatio = props.aspectRatio ?? GAME_ASPECT_RATIO
