@@ -1,4 +1,4 @@
-import type { MatchSummaryContract } from '@brawltome/contracts'
+import type { MatchStringContract, MatchSummaryContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
 import { legendNamesOf } from '@brawltome/match-insights'
 import { winningSlots } from './match-result'
@@ -18,6 +18,8 @@ export type SummaryRow = {
   parsedAt: Date
 }
 
+export type ListedRow = SummaryRow & { playedAt: Date | null }
+
 export type SummaryPlayer = {
   matchId: string
   slot: number
@@ -32,15 +34,19 @@ export type SummaryPlayer = {
   score: number | null
 }
 
+// null for a player who landed no string, and until it is worked out
+export type ListedPlayer = SummaryPlayer & { bestString: MatchStringContract | null }
+
 // in slot order
-export async function summaryPlayersOf(sql: Sql, matchIds: string[]): Promise<SummaryPlayer[]> {
+export async function listedPlayersOf(sql: Sql, matchIds: string[]): Promise<ListedPlayer[]> {
   if (matchIds.length === 0) {
     return []
   }
 
-  const rows = await sql<SummaryPlayer[]>`
+  const rows = await sql<ListedPlayer[]>`
     SELECT match_id AS "matchId", slot, brawlhalla_id AS "brawlhallaId", name, team, legend_id AS "legendId",
-      legend_name AS "legendName", kos, deaths, damage_dealt AS "damageDealt", score
+      legend_name AS "legendName", kos, deaths, damage_dealt AS "damageDealt", score,
+      best_string AS "bestString"
     FROM replays.match_players WHERE match_id IN ${sql(matchIds)}
     ORDER BY match_id, slot
   `
@@ -82,5 +88,21 @@ export function summaryOf(
       score: player.score,
       isWinner: winners.has(player.slot),
     })),
+  }
+}
+
+// a match as a list shows it, with what the match page works out for itself
+export function listedMatchOf(
+  row: ListedRow,
+  players: ListedPlayer[],
+  mapPictureUrl: string | null,
+): MatchSummaryContract {
+  const summary = summaryOf(row, players, mapPictureUrl)
+  const bestStrings = new Map(players.map((player) => [player.slot, player.bestString]))
+
+  return {
+    ...summary,
+    playedAt: row.playedAt?.toISOString() ?? null,
+    players: summary.players.map((player) => ({ ...player, bestString: bestStrings.get(player.slot) ?? null })),
   }
 }

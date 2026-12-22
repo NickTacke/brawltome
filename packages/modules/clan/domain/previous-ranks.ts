@@ -1,0 +1,30 @@
+import type { ClanLeaderboardEntry } from './guild-leaderboard'
+
+export type RankedClanEntry = ClanLeaderboardEntry & { previousRank: number | null }
+
+export type ClanLeaderboard = {
+  // the UTC day
+  collectedOn: string
+  // one entry per clan
+  entries: ClanLeaderboardEntry[]
+}
+
+// the game ranks guilds once a week. no rank differs between two boards of one week, and nearly all do between two
+// weeks, so half is far from either
+const otherWeekShare = 0.5
+
+function isOfAnotherWeek(entries: ClanLeaderboardEntry[], earlierRanks: ReadonlyMap<number, number>): boolean {
+  const known = entries.filter(({ clanId }) => earlierRanks.has(clanId))
+  const changed = known.filter(({ clanId, rank }) => earlierRanks.get(clanId) !== rank)
+
+  return changed.length > known.length * otherWeekShare
+}
+
+// gives each guild its rank of the week before: the one on the last of the earlier boards that belongs to another week.
+// the earlier boards come newest first
+export function addPreviousRanks(entries: ClanLeaderboardEntry[], earlierBoards: ClanLeaderboard[]): RankedClanEntry[] {
+  const earlierRanks = earlierBoards.map((board) => new Map(board.entries.map(({ clanId, rank }) => [clanId, rank])))
+  const previousRanks = earlierRanks.find((ranks) => isOfAnotherWeek(entries, ranks))
+
+  return entries.map((entry) => ({ ...entry, previousRank: previousRanks?.get(entry.clanId) ?? null }))
+}

@@ -11,7 +11,8 @@ import { addSetIndexes } from './migrations/0007-add-set-indexes'
 import { addExtracts } from './migrations/0008-add-extracts'
 import { restoreParsedAt } from './migrations/0009-restore-parsed-at'
 import { addSetSwitch } from './migrations/0010-add-set-switch'
-import { addLowPriority } from './migrations/0011-add-low-priority'
+import { addListFields } from './migrations/0011-add-list-fields'
+import { addLowPriority } from './migrations/0012-add-low-priority'
 
 export type { ReplaysRuntime } from './api/runtime'
 export type { ClaimedArtJob, ReadArtOutcome, ReplayArtJobs } from './art'
@@ -60,6 +61,7 @@ const migrations = [
   addExtracts,
   restoreParsedAt,
   addSetSwitch,
+  addListFields,
   addLowPriority,
 ] as const
 
