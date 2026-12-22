@@ -1,6 +1,6 @@
 import type { MatchDetailContract } from '@brawltome/contracts'
 import type { Sql } from '@brawltome/foundation'
-import { queueMatchArt } from './art-queue'
+import { queueMatchArt, raiseWaitingArt } from './art-queue'
 import type { Priority } from './job-priority'
 import type { ArtState, StoredMatchRow } from './match-row'
 import { findMatchRow } from './match-row'
@@ -26,6 +26,10 @@ export async function artFor(
   row: StoredMatchRow,
   priority?: Priority,
 ): Promise<MatchDetailContract['art']> {
+  if (row.artState === 'queued' && !priority?.isLowPriority) {
+    await raiseWaitingArt(deps.database.sql, row.id)
+  }
+
   if (!isArtUnasked(deps, row)) {
     return artOf(row, row.artState, deps.artBaseUrl)
   }

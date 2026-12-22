@@ -46,18 +46,20 @@ const keyErrors = {
   RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
 }
 
-const dailyLimit = {
-  status: 429,
-  message: 'Your daily limit is used up; it starts over at midnight UTC',
-  data: retryAfter,
-}
-
 const publicDailyLimitMessage = 'The daily limit all public keys share is used up; it starts over at midnight UTC'
+
+// an error here would keep a published viewer loading for minutes, and failed tells it at once. nothing is stored, so
+// the next day's first read queues the art
+const artOverLimit = { state: 'failed' as const, manifestUrl: null, baseUrl: null }
 
 const submitErrors = {
   FILE_TOO_LARGE: { status: 413, message: 'A replay file is at most 2 MiB' },
   NOT_A_REPLAY: { status: 422, message: 'This file is not a Brawlhalla replay' },
-  DAILY_LIMIT: dailyLimit,
+  DAILY_LIMIT: {
+    status: 429,
+    message: 'Your daily limit is used up; it starts over at midnight UTC',
+    data: retryAfter,
+  },
   TOO_MANY_PENDING: {
     status: 429,
     message: 'Too many of your files wait on their parse; send more once some are done',
@@ -129,13 +131,13 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     return describeParse(parseId, state, art)
   }
 
-  // only art that nobody asked for yet has to be drawn, so the rest is answered at the limit too
+  // only art nobody asked for yet has to be drawn, so the rest is answered at the limit too
   async function isPublicArtUsedUp(digest: string): Promise<boolean> {
-    if ((await countLowPriorityArtToday(database.sql)) < PUBLIC_DAILY_ART_TOTAL) {
+    if ((await peekParseArt(artDeps, digest)) !== null) {
       return false
     }
 
-    return (await peekParseArt(artDeps, digest)) === null
+    return (await countLowPriorityArtToday(database.sql)) >= PUBLIC_DAILY_ART_TOTAL
   }
 
   // every request of a client counts against the burst budget its key carries, reads included
@@ -312,7 +314,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         'The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.',
       tags,
     })
-    .errors({ NOT_FOUND: notFound, NOT_DONE: notDone, DAILY_LIMIT: dailyLimit })
+    .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })
     .input(replayParseIdSchema)
     .output(replayArtSchema)
     .handler(async ({ context, input, errors }) => {
@@ -331,7 +333,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
       const { isPublic } = context.client
 
       if (isPublic && (await isPublicArtUsedUp(digest))) {
-        throw errors.DAILY_LIMIT({ message: publicDailyLimitMessage, data: untilMidnight() })
+        return artOverLimit
       }
 
       return readParseArt(artDeps, digest, { isLowPriority: isPublic })

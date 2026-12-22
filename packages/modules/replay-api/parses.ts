@@ -30,17 +30,23 @@ export async function readParseCounts(
   return { sentToday, recentDigests: recent.map((parse) => parse.digest) }
 }
 
-// the files every public client sent today (UTC), without this client's own parse of this file
-export async function countPublicParsesToday(
-  sql: Sql | TransactionSql,
-  clientId: string,
-  digest: string,
-): Promise<number> {
+export async function isSentToday(sql: Sql | TransactionSql, clientId: string, digest: string): Promise<boolean> {
+  const [parse] = await sql`
+    SELECT 1 FROM replay_api.parses
+    WHERE client_id = ${clientId} AND digest = ${digest}
+      AND requested_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+  `
+
+  return parse !== undefined
+}
+
+// the files every public client sent today (UTC)
+export async function countPublicParsesToday(sql: Sql | TransactionSql): Promise<number> {
   const [row] = await sql<Array<{ count: number }>>`
     SELECT count(*)::int AS count FROM replay_api.parses AS parse
     JOIN replay_api.clients AS client ON client.id = parse.client_id
-    WHERE client.is_public AND NOT (parse.client_id = ${clientId} AND parse.digest = ${digest})
-      AND parse.requested_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+    WHERE client.is_public
+      AND parse.requested_at >= date_trunc('day', statement_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
   `
 
   return row?.count ?? 0

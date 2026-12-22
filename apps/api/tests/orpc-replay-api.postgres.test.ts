@@ -516,7 +516,25 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     expect(body.code).toBe('DAILY_LIMIT')
     expect(body.message).toContain('all public keys share')
     expect(body.data?.retryAfterSeconds).toBeGreaterThan(0)
+    expect((await send(publicKey, first)).status).toBe(200)
     expect((await send(invitedKey)).status).toBe(200)
+  })
+
+  test('a public key gets one try a day for a file that fails, an invited key as many as it sends', async () => {
+    const bytes = replayBytes()
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+
+    await sent(publicKey, bytes)
+    await finishNext({ failure: 'game-error' })
+
+    expect((await sent(publicKey, bytes)).status).toBe('failed')
+    expect((await sent(invitedKey, bytes)).status).toBe('queued')
+
+    await finishNext({ failure: 'game-error' })
+    await database.sql`UPDATE replay_api.parses SET requested_at = requested_at - interval '1 day'`
+
+    expect((await sent(publicKey, bytes)).status).toBe('queued')
   })
 
   test('public keys share a daily total of drawn matches, and still read art asked for before', async () => {
@@ -529,12 +547,11 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     await finishNext({ line: realLine() })
     await usePublicTotals()
 
-    const refused = await read(publicKey, `${parse.id}/art`)
+    const artOf = async (key: string, id: string) => (await (await read(key, `${id}/art`)).json()) as Art
 
-    expect(refused.status).toBe(429)
-    expect(((await refused.json()) as ErrorBody).code).toBe('DAILY_LIMIT')
-    expect((await read(invitedKey, `${invitedParse.id}/art`)).status).toBe(200)
-    expect((await read(publicKey, `${parse.id}/art`)).status).toBe(200)
+    expect(await artOf(publicKey, parse.id)).toEqual({ state: 'failed', manifestUrl: null, baseUrl: null })
+    expect(await artOf(invitedKey, invitedParse.id)).toMatchObject({ state: 'queued' })
+    expect(await artOf(publicKey, parse.id)).toMatchObject({ state: 'queued' })
   })
 
   test('a client with 50 files waiting is told to wait', async () => {

@@ -10,7 +10,7 @@ import {
 } from '@brawltome/replays'
 import type { ApiClient } from './clients'
 import { MAX_PENDING_PARSES, PUBLIC_DAILY_PARSE_TOTAL } from './limits'
-import { countPublicParsesToday, lockClient, readParseCounts, recordParse } from './parses'
+import { countPublicParsesToday, isSentToday, lockClient, readParseCounts, recordParse } from './parses'
 
 export type SubmitRefusal =
   | 'file-too-large'
@@ -58,7 +58,12 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
       return { refusal }
     }
 
+    const isRetryLater = client.isPublic && (await hasFailedToday(transaction, client.id, file.digest))
     const parseId = await recordParse(transaction, client.id, file.digest)
+
+    if (isRetryLater) {
+      return { parseId, digest: file.digest }
+    }
 
     await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
 
@@ -77,8 +82,7 @@ async function checkLimits(
     return 'daily-limit'
   }
 
-  // clients are locked one by one, so files sent at the same moment can go a few over
-  if (client.isPublic && (await countPublicParsesToday(sql, client.id, digest)) >= PUBLIC_DAILY_PARSE_TOTAL) {
+  if (client.isPublic && (await isPublicTotalUsedUp(sql, client.id, digest))) {
     return 'public-daily-limit'
   }
 
@@ -96,4 +100,25 @@ async function checkLimits(
   }
 
   return 'too-many-pending'
+}
+
+// a file this client sent earlier today is counted already, so it is taken at the limit too. clients are locked one by
+// one, so files sent at the same moment can go a few over
+async function isPublicTotalUsedUp(sql: Sql | TransactionSql, clientId: string, digest: string): Promise<boolean> {
+  if ((await countPublicParsesToday(sql)) < PUBLIC_DAILY_PARSE_TOTAL) {
+    return false
+  }
+
+  return !(await isSentToday(sql, clientId, digest))
+}
+
+// a file that doesn't parse counts once a day however often it is sent, so a public client gets one try a day for it
+async function hasFailedToday(sql: Sql | TransactionSql, clientId: string, digest: string): Promise<boolean> {
+  if (!(await isSentToday(sql, clientId, digest))) {
+    return false
+  }
+
+  const state = await readExtract(sql, digest)
+
+  return state.status === 'failed'
 }
