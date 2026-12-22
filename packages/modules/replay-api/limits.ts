@@ -5,6 +5,13 @@ export const DEFAULT_REQUEST_LIMIT_PER_WINDOW = 100
 // how many files a new key may send a day unless the command names another number
 export const DEFAULT_DAILY_PARSE_LIMIT = 500
 
+// what a new public key may send a day unless the command names another number
+export const DEFAULT_PUBLIC_DAILY_PARSE_LIMIT = 100
+
+// all public keys together. raise these with what the replay server and the storage bill can carry
+export const PUBLIC_DAILY_PARSE_TOTAL = 2000
+export const PUBLIC_DAILY_ART_TOTAL = 2000
+
 // a client may have this many files waiting on their parse; more wait until some are done
 export const MAX_PENDING_PARSES = 50
 // files sent this recently count towards the pending cap; a parse settles long before

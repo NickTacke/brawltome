@@ -103,15 +103,21 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
 
   // a client as the key command leaves it: only the key's sha256 is stored
   async function clientWithKey(
-    options: { dailyParseLimit?: number; requestLimitPerWindow?: number; status?: 'active' | 'revoked' } = {},
+    options: {
+      dailyParseLimit?: number
+      requestLimitPerWindow?: number
+      status?: 'active' | 'revoked'
+      isPublic?: boolean
+    } = {},
   ) {
     const key = `bt_${randomUUID().replaceAll('-', '')}`
     const keyHash = createHash('sha256').update(key).digest('hex')
 
     await database.sql`
-      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window)
+      INSERT INTO replay_api.clients (name, key_hash, key_prefix, status, daily_parse_limit, request_limit_per_window,
+        is_public)
       VALUES (${`site-${keyHash.slice(0, 8)}`}, ${keyHash}, ${key.slice(0, 8)}, ${options.status ?? 'active'},
-        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100})
+        ${options.dailyParseLimit ?? 500}, ${options.requestLimitPerWindow ?? 100}, ${options.isPublic ?? false})
     `
 
     return key
@@ -477,6 +483,58 @@ describe.skipIf(!connectionString)('replay-api over /v1', () => {
     `
 
     expect(tracked?.count).toBe(digests.length)
+  })
+
+  // what other public keys used up today
+  async function usePublicTotals() {
+    const other = await clientWithKey({ isPublic: true })
+
+    await database.sql`
+      INSERT INTO replay_api.parses (client_id, digest)
+      SELECT id, 'sha256:' || number FROM replay_api.clients, generate_series(1, 2000) AS number
+      WHERE key_prefix = ${other.slice(0, 8)} AND is_public
+    `
+
+    await database.sql`
+      INSERT INTO replays.art_jobs (kind, patch, status, is_low_priority)
+      SELECT 'warm', '11.00', 'completed', true FROM generate_series(1, 2000)
+    `
+  }
+
+  test('public keys share a daily total of files, and invited keys do not', async () => {
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+    const first = replayBytes()
+
+    await sent(publicKey, first)
+    await usePublicTotals()
+
+    const refused = await send(publicKey)
+    const body = (await refused.json()) as ErrorBody
+
+    expect(refused.status).toBe(429)
+    expect(body.code).toBe('DAILY_LIMIT')
+    expect(body.message).toContain('all public keys share')
+    expect(body.data?.retryAfterSeconds).toBeGreaterThan(0)
+    expect((await send(invitedKey)).status).toBe(200)
+  })
+
+  test('public keys share a daily total of drawn matches, and still read art asked for before', async () => {
+    const publicKey = await clientWithKey({ isPublic: true })
+    const invitedKey = await clientWithKey()
+    const bytes = replayBytes()
+    const parse = await sent(publicKey, bytes)
+    const invitedParse = await sent(invitedKey, bytes)
+
+    await finishNext({ line: realLine() })
+    await usePublicTotals()
+
+    const refused = await read(publicKey, `${parse.id}/art`)
+
+    expect(refused.status).toBe(429)
+    expect(((await refused.json()) as ErrorBody).code).toBe('DAILY_LIMIT')
+    expect((await read(invitedKey, `${invitedParse.id}/art`)).status).toBe(200)
+    expect((await read(publicKey, `${parse.id}/art`)).status).toBe(200)
   })
 
   test('a client with 50 files waiting is told to wait', async () => {

@@ -43,6 +43,7 @@ export const replayApiSection: PublicApiSection = {
     '| --- | --- | --- |',
     '| Requests per 15 min, set per key | All endpoints | `RATE_LIMITED` |',
     '| Uploads per day, set per key | `POST /replay-api/parses`, resets 00:00 UTC | `DAILY_LIMIT` |',
+    '| Uploads and matches drawn per day, over all public keys | `POST /replay-api/parses` and `/art` | `DAILY_LIMIT` |',
     '| 50 pending parses | `POST /replay-api/parses` | `TOO_MANY_PENDING` |',
     '',
     "Re-uploading a file returns its existing parse and doesn't count toward the daily limit.",

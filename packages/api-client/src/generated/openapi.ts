@@ -1586,7 +1586,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description RATE_LIMITED */
+            /** @description RATE_LIMITED, DAILY_LIMIT */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1600,6 +1600,18 @@ export interface operations {
                         /** @constant */
                         status: 429;
                         /** @default Too many requests; try again later */
+                        message: string;
+                        data: {
+                            retryAfterSeconds: number;
+                        };
+                    } | {
+                        /** @constant */
+                        defined: true;
+                        /** @constant */
+                        code: "DAILY_LIMIT";
+                        /** @constant */
+                        status: 429;
+                        /** @default Your daily limit is used up; it starts over at midnight UTC */
                         message: string;
                         data: {
                             retryAfterSeconds: number;

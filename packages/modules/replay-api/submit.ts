@@ -9,10 +9,15 @@ import {
   trackReplayFile,
 } from '@brawltome/replays'
 import type { ApiClient } from './clients'
-import { MAX_PENDING_PARSES } from './limits'
-import { lockClient, readParseCounts, recordParse } from './parses'
+import { MAX_PENDING_PARSES, PUBLIC_DAILY_PARSE_TOTAL } from './limits'
+import { countPublicParsesToday, lockClient, readParseCounts, recordParse } from './parses'
 
-export type SubmitRefusal = 'file-too-large' | 'not-a-replay' | 'daily-limit' | 'too-many-pending'
+export type SubmitRefusal =
+  | 'file-too-large'
+  | 'not-a-replay'
+  | 'daily-limit'
+  | 'public-daily-limit'
+  | 'too-many-pending'
 
 export type SubmitOutcome = { parseId: string; digest: string } | { refusal: SubmitRefusal }
 
@@ -55,7 +60,7 @@ export async function submitParse(deps: SubmitDeps, client: ApiClient, upload: U
 
     const parseId = await recordParse(transaction, client.id, file.digest)
 
-    await queueExtract(deps.objectStore, transaction, file)
+    await queueExtract(deps.objectStore, transaction, file, { isLowPriority: client.isPublic })
 
     return { parseId, digest: file.digest }
   })
@@ -65,11 +70,16 @@ async function checkLimits(
   sql: Sql | TransactionSql,
   client: ApiClient,
   digest: string,
-): Promise<'daily-limit' | 'too-many-pending' | null> {
+): Promise<'daily-limit' | 'public-daily-limit' | 'too-many-pending' | null> {
   const counts = await readParseCounts(sql, client.id, digest)
 
   if (counts.sentToday >= client.dailyParseLimit) {
     return 'daily-limit'
+  }
+
+  // clients are locked one by one, so files sent at the same moment can go a few over
+  if (client.isPublic && (await countPublicParsesToday(sql, client.id, digest)) >= PUBLIC_DAILY_PARSE_TOTAL) {
+    return 'public-daily-limit'
   }
 
   const pending = await listPendingExtracts(sql, counts.recentDigests)

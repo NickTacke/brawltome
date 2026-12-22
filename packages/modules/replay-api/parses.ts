@@ -30,6 +30,22 @@ export async function readParseCounts(
   return { sentToday, recentDigests: recent.map((parse) => parse.digest) }
 }
 
+// the files every public client sent today (UTC), without this client's own parse of this file
+export async function countPublicParsesToday(
+  sql: Sql | TransactionSql,
+  clientId: string,
+  digest: string,
+): Promise<number> {
+  const [row] = await sql<Array<{ count: number }>>`
+    SELECT count(*)::int AS count FROM replay_api.parses AS parse
+    JOIN replay_api.clients AS client ON client.id = parse.client_id
+    WHERE client.is_public AND NOT (parse.client_id = ${clientId} AND parse.digest = ${digest})
+      AND parse.requested_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'
+  `
+
+  return row?.count ?? 0
+}
+
 // a file sent before keeps its parse id
 export async function recordParse(transaction: TransactionSql, clientId: string, digest: string): Promise<string> {
   const [parse] = await transaction<Array<{ id: string }>>`

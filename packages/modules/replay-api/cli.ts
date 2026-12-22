@@ -3,10 +3,10 @@ import { join } from 'node:path'
 import type { Sql } from '@brawltome/foundation'
 import type { ApiClient } from './clients'
 import { createClient, listClients, revokeClient, setClientLimits } from './clients'
-import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_REQUEST_LIMIT_PER_WINDOW } from './limits'
+import { DEFAULT_DAILY_PARSE_LIMIT, DEFAULT_PUBLIC_DAILY_PARSE_LIMIT, DEFAULT_REQUEST_LIMIT_PER_WINDOW } from './limits'
 
 // bun run replay-api-client create --name <site> [--daily-limit <parses>] [--request-limit <requests>]
-//   [--folder <dir>]
+//   [--public] [--folder <dir>]
 // bun run replay-api-client set-limits --name <site> [--daily-limit <parses>] [--request-limit <requests>]
 // bun run replay-api-client revoke --name <site>
 // bun run replay-api-client list
@@ -44,7 +44,9 @@ export async function runClientCommand(args: string[], deps: ClientCommandDeps):
 
 async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
   const name = nameOf(args)
-  const dailyParseLimit = limitOf(args, '--daily-limit') ?? DEFAULT_DAILY_PARSE_LIMIT
+  const isPublic = args.includes('--public')
+  const defaultDailyLimit = isPublic ? DEFAULT_PUBLIC_DAILY_PARSE_LIMIT : DEFAULT_DAILY_PARSE_LIMIT
+  const dailyParseLimit = limitOf(args, '--daily-limit') ?? defaultDailyLimit
   const requestLimitPerWindow = limitOf(args, '--request-limit') ?? DEFAULT_REQUEST_LIMIT_PER_WINDOW
 
   const folder = option(args, '--folder') ?? deps.keyFolder
@@ -62,7 +64,7 @@ async function create(args: string[], deps: ClientCommandDeps): Promise<void> {
   })
 
   try {
-    const { client, key } = await createClient(deps.sql, { name, dailyParseLimit, requestLimitPerWindow })
+    const { client, key } = await createClient(deps.sql, { name, dailyParseLimit, requestLimitPerWindow, isPublic })
 
     await file.writeFile(key)
     deps.print(`created ${client.name} (${client.keyPrefix}), ${describeLimits(client)}`)
@@ -115,7 +117,9 @@ async function list(deps: ClientCommandDeps): Promise<void> {
     const created = client.createdAt.toISOString().slice(0, 10)
     const limits = `${client.dailyParseLimit} parses/day  ${client.requestLimitPerWindow} requests/window`
 
-    deps.print(`${client.name}  ${client.keyPrefix}  ${client.status}  ${limits}  since ${created}`)
+    deps.print(
+      `${client.name}  ${client.keyPrefix}  ${client.status}  ${client.isPublic ? 'public' : 'invited'}  ${limits}  since ${created}`,
+    )
   }
 }
 

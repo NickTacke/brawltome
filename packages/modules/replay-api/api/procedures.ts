@@ -8,7 +8,14 @@ import {
 } from '@brawltome/contracts'
 import { apiKeySecuritySchemeName, publicProcedure } from '@brawltome/foundation'
 import type { ObjectStore } from '@brawltome/replays'
-import { peekParseArt, readExtract, readParseArt, readReplayData, readReplayTimeline } from '@brawltome/replays'
+import {
+  countLowPriorityArtToday,
+  peekParseArt,
+  readExtract,
+  readParseArt,
+  readReplayData,
+  readReplayTimeline,
+} from '@brawltome/replays'
 import { toOpenAPISchema } from '@orpc/openapi'
 import type { ORPCErrorConstructorMap } from '@orpc/server'
 import { ORPCError, ValidationError } from '@orpc/server'
@@ -16,7 +23,7 @@ import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { z } from 'zod'
 import { acceptsGzip } from '../accept-encoding'
 import { authenticateClient } from '../clients'
-import { secondsUntilUtcMidnight } from '../limits'
+import { PUBLIC_DAILY_ART_TOTAL, secondsUntilUtcMidnight } from '../limits'
 import { describeParse } from '../parse-state'
 import { findParseDigest } from '../parses'
 import type { SubmitRefusal } from '../submit'
@@ -39,14 +46,18 @@ const keyErrors = {
   RATE_LIMITED: { status: 429, message: 'Too many requests; try again later', data: retryAfter },
 }
 
+const dailyLimit = {
+  status: 429,
+  message: 'Your daily limit is used up; it starts over at midnight UTC',
+  data: retryAfter,
+}
+
+const publicDailyLimitMessage = 'The daily limit all public keys share is used up; it starts over at midnight UTC'
+
 const submitErrors = {
   FILE_TOO_LARGE: { status: 413, message: 'A replay file is at most 2 MiB' },
   NOT_A_REPLAY: { status: 422, message: 'This file is not a Brawlhalla replay' },
-  DAILY_LIMIT: {
-    status: 429,
-    message: 'Your daily limit is used up; it starts over at midnight UTC',
-    data: retryAfter,
-  },
+  DAILY_LIMIT: dailyLimit,
   TOO_MANY_PENDING: {
     status: 429,
     message: 'Too many of your files wait on their parse; send more once some are done',
@@ -116,6 +127,15 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
     const art = state.status === 'done' ? await peekParseArt(artDeps, digest) : null
 
     return describeParse(parseId, state, art)
+  }
+
+  // only art that nobody asked for yet has to be drawn, so the rest is answered at the limit too
+  async function isPublicArtUsedUp(digest: string): Promise<boolean> {
+    if ((await countLowPriorityArtToday(database.sql)) < PUBLIC_DAILY_ART_TOTAL) {
+      return false
+    }
+
+    return (await peekParseArt(artDeps, digest)) === null
   }
 
   // every request of a client counts against the burst budget its key carries, reads included
@@ -292,7 +312,7 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         'The legend and map art of the match. The first call starts the drawing; poll while `state` is `queued`.',
       tags,
     })
-    .errors({ NOT_FOUND: notFound, NOT_DONE: notDone })
+    .errors({ NOT_FOUND: notFound, NOT_DONE: notDone, DAILY_LIMIT: dailyLimit })
     .input(replayParseIdSchema)
     .output(replayArtSchema)
     .handler(async ({ context, input, errors }) => {
@@ -308,7 +328,13 @@ export function createReplayApiProcedures(runtime: ReplayApiRuntime) {
         throw errors.NOT_DONE()
       }
 
-      return readParseArt(artDeps, digest)
+      const { isPublic } = context.client
+
+      if (isPublic && (await isPublicArtUsedUp(digest))) {
+        throw errors.DAILY_LIMIT({ message: publicDailyLimitMessage, data: untilMidnight() })
+      }
+
+      return readParseArt(artDeps, digest, { isLowPriority: isPublic })
     })
 
   return { submit, parse, data, timeline, art }
@@ -332,6 +358,10 @@ function isInputError(error: unknown): boolean {
   return error instanceof ORPCError && error.code === 'BAD_REQUEST' && error.cause instanceof ValidationError
 }
 
+function untilMidnight() {
+  return { retryAfterSeconds: secondsUntilUtcMidnight(new Date()) }
+}
+
 function refusalError(errors: ORPCErrorConstructorMap<typeof submitErrors>, refusal: SubmitRefusal): Error {
   switch (refusal) {
     case 'file-too-large':
@@ -339,7 +369,9 @@ function refusalError(errors: ORPCErrorConstructorMap<typeof submitErrors>, refu
     case 'not-a-replay':
       return errors.NOT_A_REPLAY()
     case 'daily-limit':
-      return errors.DAILY_LIMIT({ data: { retryAfterSeconds: secondsUntilUtcMidnight(new Date()) } })
+      return errors.DAILY_LIMIT({ data: untilMidnight() })
+    case 'public-daily-limit':
+      return errors.DAILY_LIMIT({ message: publicDailyLimitMessage, data: untilMidnight() })
     case 'too-many-pending':
       return errors.TOO_MANY_PENDING()
   }
