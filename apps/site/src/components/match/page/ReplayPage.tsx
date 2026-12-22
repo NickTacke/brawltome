@@ -53,7 +53,7 @@ type ReplayPageProps = { match: MatchDetailContract; insights: MatchInsights }
 // and every opening beside it. what the match says about each player follows below
 export function ReplayPage({ match, insights }: ReplayPageProps) {
   const art = useMatchArt(match.id, match.art)
-  const { answer, clock, readTimeline, playerColors } = useReplayAnswer(match, insights, art)
+  const { answer, clock, readTimeline, playerColors, retryTimeline } = useReplayAnswer(match, insights, art)
   const teamHits = useMemo(() => (clock ? readTeamHits(clock) : []), [clock])
   const story = useMemo(() => readMatchStory(insights, teamHits), [insights, teamHits])
 
@@ -67,8 +67,10 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
   const [artState, setArtState] = useState<ArtState>('loading')
   // a match plays, and has its pictures drawn, from its timeline on; its own art takes over when it comes
   const canPlay = isPlayable(answer)
-  const canDraw = canPlay || answer.state === 'parsing'
-  const play = playOf(canPlay, answer.state === 'failed')
+  // a download that can be tried again keeps the room of what it brings, so the page stays where it is meanwhile
+  const mayCome = answer.state !== 'failed' || retryTimeline !== undefined
+  const canDraw = canPlay || mayCome
+  const play = playOf(canPlay, !mayCome)
   const stills = useMemo(() => ({ viewer, canDraw, artState }), [viewer, canDraw, artState])
   const [time] = useState(createTimeStore)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -114,6 +116,7 @@ export function ReplayPage({ match, insights }: ReplayPageProps) {
                     drive={drive}
                     time={time}
                     onArtStateChange={setArtState}
+                    onRetry={retryTimeline}
                   >
                     {timeline}
                   </MatchStage>

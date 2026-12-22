@@ -383,6 +383,33 @@ describe('the match page', () => {
     expect(container.textContent).toContain('Player A')
   })
 
+  test('downloads a replay that failed again on try again, and plays it', async () => {
+    const report = spyOn(console, 'error').mockImplementation(() => {})
+
+    await open(match, { stepMs: undefined })
+    report.mockRestore()
+
+    expect(container.textContent).toContain("Couldn't read this replay.")
+    expect(seekLine()).toBeNull()
+
+    timelineAnswer = () => Response.json(demo.timeline)
+
+    await act(async () => {
+      container.querySelector<HTMLElement>('.btv-retry')?.click()
+      await Bun.sleep(20)
+    })
+
+    expect(container.querySelector('.btv canvas')).not.toBeNull()
+    expect(seekLine()).not.toBeNull()
+    expect(container.querySelector('.btv-retry')).toBeNull()
+  })
+
+  test('offers no try again for a match without a replay to download', async () => {
+    await open({ ...match, timelinePath: null })
+
+    expect(container.querySelector('.btv-retry')).toBeNull()
+  })
+
   test('leaves a match without insights, as a free-for-all, on the plain page', async () => {
     await open({ ...match, insights: null })
 

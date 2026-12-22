@@ -1,5 +1,5 @@
 import type { ReplayTimelineInput } from '@brawltome/replay-viewer'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { ViewerTimeline } from './viewer-answer'
 
 function isTimeline(value: unknown): value is ReplayTimelineInput {
@@ -96,9 +96,16 @@ type Answer = { path: string; timeline: ViewerTimeline }
 const loading: ViewerTimeline = { state: 'loading' }
 const none: ViewerTimeline = { state: 'none' }
 
-// the match's full timeline, downloaded once per address; none for a match without one
-export function useViewerTimeline(path: string | null): ViewerTimeline {
+// the match's full timeline, downloaded once per address; none for a match without one. retry downloads one that
+// failed again
+export function useViewerTimeline(path: string | null): { timeline: ViewerTimeline; retry: () => void } {
   const [answer, setAnswer] = useState<Answer | null>(null)
+  const [attempt, setAttempt] = useState(0)
+
+  const retry = useCallback(() => {
+    setAnswer(null)
+    setAttempt((count) => count + 1)
+  }, [])
 
   useEffect(() => {
     if (!path) {
@@ -123,12 +130,12 @@ export function useViewerTimeline(path: string | null): ViewerTimeline {
       })
 
     return () => controller.abort()
-  }, [path])
+  }, [path, attempt])
 
   if (!path) {
-    return none
+    return { timeline: none, retry }
   }
 
   // an answer for an earlier address says nothing about this one
-  return answer?.path === path ? answer.timeline : loading
+  return { timeline: answer?.path === path ? answer.timeline : loading, retry }
 }

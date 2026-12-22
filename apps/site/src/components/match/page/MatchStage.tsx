@@ -31,6 +31,7 @@ type MatchStageProps = {
   drive: MomentDrive
   time: TimeStore
   onArtStateChange: ReplayViewerProps['onArtStateChange']
+  onRetry: ReplayViewerProps['onRetry']
   // the seek line. keep it the same between renders
   children: ReactNode
 }
@@ -45,6 +46,7 @@ export function MatchStage({
   drive,
   time,
   onArtStateChange,
+  onRetry,
   children,
 }: MatchStageProps) {
   // the viewer keeps one set of callbacks, so the page drawing again never draws it again
@@ -78,6 +80,7 @@ export function MatchStage({
       drawOverlay={drawOverlay}
       onStepChange={followStep}
       onArtStateChange={onArtStateChange}
+      onRetry={onRetry}
       onPlayingChange={onPlayingChange}
       onSeek={onSeek}
       className={stageLook}
